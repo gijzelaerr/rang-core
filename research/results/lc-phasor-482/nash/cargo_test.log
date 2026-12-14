@@ -1,0 +1,62 @@
+fmt rc=0
+    Finished `release` profile [optimized] target(s) in 5m 18s
+     Running unittests src/lib.rs (target/release/build/rang-core/56f3f7a24e9b0cef/out/rang_core-56f3f7a24e9b0cef)
+
+running 13 tests
+test lightcurve::tests::grouped_sums_add_up_to_the_ungrouped_ones_and_follow_the_spectrum ... ok
+test lightcurve::tests::grouped_sums_independent_of_the_thread_count ... ok
+test lightcurve::tests::grouped_sums_refuse_a_bad_grouping_and_leave_an_empty_group_nan ... ok
+test lightcurve::tests::independent_of_the_thread_count ... ok
+test lightcurve::tests::one_pass_sums_equal_the_two_kernels_bit_for_bit_at_1_2_and_8_threads ... ok
+test lightcurve::tests::one_pass_sums_refuse_what_the_two_kernels_refuse ... ok
+test lightcurve::tests::recovers_a_predicted_point_source_and_nothing_elsewhere_on_average ... ok
+test lightcurve::tests::recurrence_error_against_the_chain_length ... chain of 1 channels: max |dS| / A = 0.000e0
+chain of 16 channels: max |dS| / A = 1.175e-15
+chain of 64 channels: max |dS| / A = 1.490e-15
+chain of 256 channels: max |dS| / A = 1.402e-15
+chain of 1024 channels: max |dS| / A = 9.887e-16
+chain of 16 channels: max |dz| = 4.943e-13
+chain of 64 channels: max |dz| = 4.856e-13
+chain of 256 channels: max |dz| = 4.497e-13
+chain of 1024 channels: max |dz| = 4.017e-13
+ok
+test lightcurve::tests::recurrence_falls_back_on_uneven_channels ... ok
+test lightcurve::tests::recurrence_refuses_what_direct_refuses ... ok
+test lightcurve::tests::recurrence_within_tolerance_of_direct_and_thread_independent ... nchan 1 groups 1: max |dS| / A = 0.000e0
+nchan 3 groups 3: max |dS| / A = 2.171e-15
+nchan 24 groups 4: max |dS| / A = 2.598e-15
+nchan 64 groups 4: max |dS| / A = 8.755e-16
+nchan 65 groups 5: max |dS| / A = 1.139e-15
+nchan 130 groups 2: max |dS| / A = 2.576e-16
+nchan 1024 groups 16: max |dS| / A = 1.490e-15
+ok
+test lightcurve::tests::refuses_bad_shapes_and_positions ... ok
+test lightcurve::tests::weights_and_flags_enter_the_sums ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 451 filtered out; finished in 0.26s
+
+test rc=0
+error: the loop variable `h` is only used to index `sol.gains[t * s.nant]`
+    --> src/cal/diag.rs:1494:26
+     |
+1494 |                 for h in 0..2 {
+     |                          ^^^^
+     |
+note: for this index operation
+    --> src/cal/diag.rs:1495:29
+     |
+1495 |                     assert!(sol.gains[t * s.nant][h].im.abs() < 1e-12);
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#needless_range_loop
+     = note: `-D clippy::needless-range-loop` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::needless_range_loop)]`
+help: consider using an iterator
+     |
+1494 -                 for h in 0..2 {
+1494 +                 for <item> in &sol.gains[t * s.nant] {
+     |
+
+error: could not compile `rang-core` (lib test) due to 1 previous error
+clippy rc=101
+    Finished `release` profile [optimized] target(s) in 18.85s
+clippy 1.93 rc=0

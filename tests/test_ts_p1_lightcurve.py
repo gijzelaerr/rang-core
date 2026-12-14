@@ -317,6 +317,50 @@ def test_dynamic_spectrum_run_equals_the_two_pass_run(small, monkeypatch):
         assert repr(new[key]) == repr(plain[key]), key
 
 
+def test_recurrence_agrees_with_direct_within_the_frozen_tolerance(monkeypatch):
+    """Issue #482, the phasor recurrence (the default) against
+    `RANG_LIGHTCURVE_METHOD=direct`: every sum within 1e-9 of the weighted
+    mean amplitude of its samples (research/results/lc-phasor-482), weight
+    sums and sample counts bit for bit; the variable is read at each call."""
+    rng = np.random.default_rng(482)
+    nrow, nchan, groups = 500 + 37, 200, 8  # three segments of 64 and a tail
+    uvw = rng.uniform(-8000.0, 8000.0, (nrow, 3))
+    freq = 544e6 + 544e6 / 4096 * np.arange(nchan)
+    shape = (nrow, nchan)
+    vis = (rng.standard_normal(shape) + 1j * rng.standard_normal(shape)).astype(
+        np.complex64
+    )
+    weight = rng.uniform(0.1, 3.0, shape).astype(np.float32)
+    weight[rng.uniform(size=shape) < 0.2] = 0.0
+    weight[5] = 0.0
+    vis[weight == 0.0] = np.nan  # flagged samples never enter the sums
+    lm = np.array([[0.007, 0.002], [-0.003, 0.004], [0.0, 0.0]])
+
+    def run(method):
+        if method is None:
+            monkeypatch.delenv("RANG_LIGHTCURVE_METHOD", raising=False)
+        else:
+            monkeypatch.setenv("RANG_LIGHTCURVE_METHOD", method)
+        return lc.dft_with_groups(uvw, freq, vis, weight, lm, groups)
+
+    (flux, wsum, n), (gflux, gw, gn) = run(None)
+    (dflux, dwsum, dn), (dgflux, dgw, dgn) = run("direct")
+    assert wsum.hex() == dwsum.hex() and n == dn
+    assert gw.tobytes() == dgw.tobytes() and gn.tobytes() == dgn.tobytes()
+    amp = np.where(weight > 0, weight * np.abs(np.nan_to_num(vis)), 0.0).astype(float)
+    a_full = amp.sum() / wsum
+    a_group = amp.reshape(nrow, groups, -1).sum(axis=(0, 2)) / gw
+    assert np.all(np.abs(flux - dflux) <= 1e-9 * a_full)
+    assert np.all(np.abs(gflux - dgflux) <= 1e-9 * a_group)
+    assert flux.tobytes() != dflux.tobytes()  # the recurrence did run
+    again = run("recurrence")
+    assert again[0][0].tobytes() == flux.tobytes()
+    assert again[1][0].tobytes() == gflux.tobytes()
+    monkeypatch.setenv("RANG_LIGHTCURVE_METHOD", "fast")
+    with pytest.raises(ValueError, match="RANG_LIGHTCURVE_METHOD"):
+        lc.dft(uvw, freq, vis, weight, lm)
+
+
 def test_extension_has_the_kernel():
     assert hasattr(core.extension(), "lightcurve_dft")
     assert hasattr(core.extension(), "lightcurve_dft_with_groups")

@@ -18,6 +18,13 @@
 //! the component predictor (`crate::predict`, positive Fourier phase). The
 //! sums run over fixed blocks of rows in parallel and are added in block
 //! order, so the result does not depend on the thread count.
+//!
+//! The phase factor is evaluated by `Method`: `Direct` takes `sin` and `cos`
+//! at every sample; `Recurrence` (the default, issue #482) takes them at the
+//! first channel of every `SEGMENT` channels and steps across the segment,
+//! as `crate::predict` does (here with the step's factor taken once per row
+//! and position on an evenly spaced band), within `RECURRENCE_TOLERANCE` of `Direct`
+//! (`research/results/lc-phasor-482/README.md`).
 
 use rayon::prelude::*;
 
@@ -26,6 +33,343 @@ pub const SPEED_OF_LIGHT: f64 = 299_792_458.0;
 /// Rows per block of the parallel sum (fixed: results are bit-identical at
 /// any thread count).
 const BLOCK_ROWS: usize = 64;
+
+/// How the phase factor `exp(-2πi (u l + v m + w (n - 1)) ν / c)` is
+/// evaluated across the channels of one row and position.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Method {
+    /// `sin` and `cos` at every sample: the kernels as they were before
+    /// issue #482's recurrence, bit for bit.
+    Direct,
+    /// `sin` and `cos` at the first channel of every `SEGMENT` channels (the
+    /// same expression as `Direct`, so those channels agree bit for bit),
+    /// then `z(ν + dν) = z(ν) exp(i φ dν)` across the segment, within
+    /// `RECURRENCE_TOLERANCE` of `Direct`. Terms are added to every sum in
+    /// `Direct`'s order, so only the phase factor differs.
+    Recurrence,
+}
+
+impl Method {
+    /// `RANG_LIGHTCURVE_METHOD`: `direct` selects `Direct`; unset, empty or
+    /// `recurrence` selects `Recurrence`.
+    pub fn from_env() -> Result<Self, String> {
+        match std::env::var("RANG_LIGHTCURVE_METHOD").as_deref() {
+            Err(_) | Ok("") | Ok("recurrence") => Ok(Method::Recurrence),
+            Ok("direct") => Ok(Method::Direct),
+            Ok(_) => Err("RANG_LIGHTCURVE_METHOD must be direct or recurrence".into()),
+        }
+    }
+}
+
+/// Channels per recurrence segment (`crate::predict::SEGMENT`'s value): the
+/// re-seeding interval. Each segment starts from a direct `sin_cos`, and a
+/// channel's factor is then at most `LANES - 1 + SEGMENT / LANES - 1`
+/// complex products from it. Segments start at fixed channel indices, so
+/// the result does not depend on blocks or threads.
+pub const SEGMENT: usize = 64;
+
+/// Interleaved recurrence chains per segment (`SEGMENT` is a multiple):
+/// each steps `LANES` channels at a time, so the products pipeline and a
+/// chain holds at most `SEGMENT / LANES` products after the seeds.
+const LANES: usize = 8;
+
+/// The tolerance of `Recurrence` against `Direct`, for every sum:
+/// `|S_rec - S_dir| <= RECURRENCE_TOLERANCE * Σ w |V| / Σ w`, the weighted
+/// mean amplitude of the sum's samples (frozen in
+/// `research/results/lc-phasor-482/README.md` before the code; 30 to 60
+/// times below the rounding of one float32 visibility). Measured: the
+/// phase factor itself within 5e-13 at phases to 1,400 rad, the sums within
+/// 7e-15 of that amplitude on real data.
+pub const RECURRENCE_TOLERANCE: f64 = 1e-9;
+
+/// The phase error, in radians, a segment may take from channels that are
+/// not exactly evenly spaced; a segment above it is evaluated directly for
+/// that row and position (`crate::predict::PHASE_SLACK`'s value).
+pub const PHASE_SLACK: f64 = 1e-11;
+
+/// One fixed channel segment of the phase scale `-2π ν / c`: its channels,
+/// the even step it is walked with, and the largest departure of its
+/// channels from that grid. The step is the band's (first to last channel
+/// over the channel count) where the segment follows it to within the
+/// rounding of the scale values (4 ulp), so an evenly spaced band has one
+/// step and the step's phase factor is taken once per row and position;
+/// otherwise the segment's own (its first to its last channel).
+struct Segment {
+    start: usize,
+    end: usize,
+    step: f64,
+    departure: f64,
+}
+
+fn segments(scale: &[f64], length: usize) -> Vec<Segment> {
+    let nchan = scale.len();
+    let band = if nchan > 1 {
+        (scale[nchan - 1] - scale[0]) / (nchan - 1) as f64
+    } else {
+        0.0
+    };
+    (0..nchan)
+        .step_by(length)
+        .map(|start| {
+            let end = (start + length).min(nchan);
+            let departure = |step: f64| {
+                (start..end)
+                    .map(|j| (scale[j] - (scale[start] + (j - start) as f64 * step)).abs())
+                    .fold(0.0, f64::max)
+            };
+            let rounding = 4.0 * f64::EPSILON * scale[start].abs().max(scale[end - 1].abs());
+            let (step, departure) = if departure(band) <= rounding {
+                (band, departure(band))
+            } else {
+                let own = if end - start > 1 {
+                    (scale[end - 1] - scale[start]) / (end - 1 - start) as f64
+                } else {
+                    0.0
+                };
+                (own, departure(own))
+            };
+            Segment {
+                start,
+                end,
+                step,
+                departure,
+            }
+        })
+        .collect()
+}
+
+/// The arguments of one kernel call after validation: `scale` is
+/// `-2π ν / c` per channel and `nm1` is `n - 1` per position.
+struct Inputs<'a> {
+    uvw: &'a [f64],
+    scale: &'a [f64],
+    vis: &'a [f32],
+    weight: &'a [f32],
+    lm: &'a [f64],
+    nm1: &'a [f64],
+}
+
+/// The phase factor of one step and of `LANES` steps for one row and
+/// position, kept from segment to segment while the step is the same.
+#[derive(Clone, Copy)]
+struct Step {
+    /// The bits of the step it was taken for (`None`: not taken yet).
+    of: Option<u64>,
+    one: (f64, f64),
+    lanes: (f64, f64),
+}
+
+impl Step {
+    const NONE: Step = Step {
+        of: None,
+        one: (1.0, 0.0),
+        lanes: (1.0, 0.0),
+    };
+
+    /// (re, im) of `exp(i base step)` and of its `LANES`-th power (by three
+    /// squarings).
+    #[inline]
+    fn get(&mut self, base: f64, step: f64) -> ((f64, f64), (f64, f64)) {
+        if self.of != Some(step.to_bits()) {
+            let (si, sr) = (base * step).sin_cos();
+            let square = |(r, i): (f64, f64)| (r * r - i * i, 2.0 * r * i);
+            self.of = Some(step.to_bits());
+            self.one = (sr, si);
+            self.lanes = square(square(square((sr, si))));
+        }
+        (self.one, self.lanes)
+    }
+}
+
+/// `cos` and `sin` of `scale[c] * base` for the channels of `seg`, into
+/// `cos[..n]` and `sin[..n]`: by recurrence from the first channel's direct
+/// value, or directly when the segment's channels are not evenly spaced
+/// within `PHASE_SLACK` for this `base` (or anything is not finite).
+#[inline]
+fn segment_phasors(
+    scale: &[f64],
+    seg: &Segment,
+    base: f64,
+    step: &mut Step,
+    cos: &mut [f64],
+    sin: &mut [f64],
+) {
+    let nu = &scale[seg.start..seg.end];
+    let n = nu.len();
+    let (cos, sin) = (&mut cos[..n], &mut sin[..n]);
+    // False for a NaN product (a non-finite coordinate or frequency), which
+    // goes the direct way, as `Direct` would treat it.
+    let even = base.abs() * seg.departure <= PHASE_SLACK;
+    if !even {
+        for ((c, s), sc) in cos.iter_mut().zip(sin.iter_mut()).zip(nu) {
+            (*s, *c) = (sc * base).sin_cos();
+        }
+        return;
+    }
+    // LANES independent chains (channels j, j + 1, ...), each stepping LANES
+    // channels, so the products pipeline (`predict_block_recurrence`).
+    let ((sr, si), (snr, sni)) = step.get(base, seg.step);
+    let (mut zr, mut zi) = ([0.0; LANES], [0.0; LANES]);
+    (zi[0], zr[0]) = (nu[0] * base).sin_cos();
+    for k in 1..LANES {
+        zr[k] = zr[k - 1] * sr - zi[k - 1] * si;
+        zi[k] = zr[k - 1] * si + zi[k - 1] * sr;
+    }
+    let (cos_full, cos_tail) = cos.as_chunks_mut::<LANES>();
+    let (sin_full, sin_tail) = sin.as_chunks_mut::<LANES>();
+    for (c, s) in cos_full.iter_mut().zip(sin_full) {
+        *c = zr;
+        *s = zi;
+        for k in 0..LANES {
+            let r = zr[k] * snr - zi[k] * sni;
+            zi[k] = zr[k] * sni + zi[k] * snr;
+            zr[k] = r;
+        }
+    }
+    // The last `n mod LANES` channels, from copies: an index that varies at
+    // run time into `zr` and `zi` themselves would keep both in memory in
+    // the loop above (issue #445).
+    let (tr, ti) = (zr, zi);
+    for (k, (c, s)) in cos_tail.iter_mut().zip(sin_tail).enumerate() {
+        (*c, *s) = (tr[k], ti[k]);
+    }
+}
+
+/// The full-band and (with `groups` > 0) per-group sums of `Recurrence`, in
+/// segments of `length` channels. Each sum receives its terms in `Direct`'s
+/// order: rows in fixed blocks, channels ascending, blocks in block order.
+/// Per row and segment the samples are copied to float64 once, a sample
+/// without weight as zeros: its term is then a zero, which leaves a sum's
+/// bits as they are (a sum that starts at +0.0 is never -0.0), so a flagged
+/// NaN never enters the arithmetic and no branch is needed per position.
+fn recurrence_sums(
+    inp: &Inputs,
+    groups: usize,
+    length: usize,
+) -> Result<(DftSums, GroupedSums), String> {
+    let nchan = inp.scale.len();
+    let nrow = inp.uvw.len() / 3;
+    let nsrc = inp.nm1.len();
+    let segs = segments(inp.scale, length);
+    // Channels per group and each channel's group; without groups
+    // (`groups` = 0) neither is used.
+    let per = nchan.checked_div(groups).unwrap_or(0);
+    let group_of: Vec<usize> = match nchan.checked_div(groups) {
+        Some(per) => (0..nchan).map(|c| c / per).collect(),
+        None => Vec::new(),
+    };
+    let empty = || {
+        (
+            DftSums {
+                numerator: vec![0.0; nsrc],
+                weight_sum: 0.0,
+                samples: 0,
+            },
+            GroupedSums {
+                groups,
+                numerator: vec![0.0; nsrc * groups],
+                weight_sum: vec![0.0; groups],
+                samples: vec![0; groups],
+            },
+        )
+    };
+    let blocks: Vec<Result<(DftSums, GroupedSums), String>> = (0..nrow.div_ceil(BLOCK_ROWS))
+        .into_par_iter()
+        .map(|b| {
+            let (mut full, mut grouped) = empty();
+            let mut base = vec![0.0; nsrc];
+            let (mut wt, mut re, mut im) =
+                (vec![0.0; length], vec![0.0; length], vec![0.0; length]);
+            let (mut cos, mut sin) = (vec![0.0; length], vec![0.0; length]);
+            let mut steps = vec![Step::NONE; nsrc];
+            for r in b * BLOCK_ROWS..((b + 1) * BLOCK_ROWS).min(nrow) {
+                let (u, v, w) = (inp.uvw[3 * r], inp.uvw[3 * r + 1], inp.uvw[3 * r + 2]);
+                for (s, x) in base.iter_mut().enumerate() {
+                    *x = u * inp.lm[2 * s] + v * inp.lm[2 * s + 1] + w * inp.nm1[s];
+                }
+                steps.fill(Step::NONE);
+                for seg in &segs {
+                    let n = seg.end - seg.start;
+                    let mut any = false;
+                    for j in 0..n {
+                        let c = seg.start + j;
+                        let k = r * nchan + c;
+                        let x = inp.weight[k] as f64;
+                        if x == 0.0 {
+                            (wt[j], re[j], im[j]) = (0.0, 0.0, 0.0);
+                            continue;
+                        }
+                        let (a, b) = (inp.vis[2 * k] as f64, inp.vis[2 * k + 1] as f64);
+                        if !(a.is_finite() && b.is_finite() && x.is_finite()) {
+                            return Err(format!("row {r} channel {c}: non-finite sample"));
+                        }
+                        (wt[j], re[j], im[j]) = (x, a, b);
+                        any = true;
+                        full.weight_sum += x;
+                        full.samples += 1;
+                        if groups > 0 {
+                            grouped.weight_sum[group_of[c]] += x;
+                            grouped.samples[group_of[c]] += 1;
+                        }
+                    }
+                    if !any {
+                        continue;
+                    }
+                    for (s, &phase) in base.iter().enumerate() {
+                        segment_phasors(inp.scale, seg, phase, &mut steps[s], &mut cos, &mut sin);
+                        let (cos, sin) = (&cos[..n], &sin[..n]);
+                        let (wt, re, im) = (&wt[..n], &re[..n], &im[..n]);
+                        let mut acc = full.numerator[s];
+                        if groups > 0 {
+                            let gsum = &mut grouped.numerator[s * groups..(s + 1) * groups];
+                            // One run of channels per group, its sum in a
+                            // register: the same additions in the same
+                            // order, without a store per sample.
+                            let mut j = 0;
+                            while j < n {
+                                let g = group_of[seg.start + j];
+                                let end = n.min((g + 1) * per - seg.start);
+                                let mut group = gsum[g];
+                                for j in j..end {
+                                    let term = wt[j] * (re[j] * cos[j] - im[j] * sin[j]);
+                                    acc += term;
+                                    group += term;
+                                }
+                                gsum[g] = group;
+                                j = end;
+                            }
+                        } else {
+                            for j in 0..n {
+                                acc += wt[j] * (re[j] * cos[j] - im[j] * sin[j]);
+                            }
+                        }
+                        full.numerator[s] = acc;
+                    }
+                }
+            }
+            Ok((full, grouped))
+        })
+        .collect();
+    let (mut full, mut grouped) = empty();
+    for block in blocks {
+        let (f, g) = block?;
+        for (t, n) in full.numerator.iter_mut().zip(&f.numerator) {
+            *t += n;
+        }
+        full.weight_sum += f.weight_sum;
+        full.samples += f.samples;
+        for (t, n) in grouped.numerator.iter_mut().zip(&g.numerator) {
+            *t += n;
+        }
+        for (t, n) in grouped.weight_sum.iter_mut().zip(&g.weight_sum) {
+            *t += n;
+        }
+        for (t, n) in grouped.samples.iter_mut().zip(&g.samples) {
+            *t += n;
+        }
+    }
+    Ok((full, grouped))
+}
 
 /// The sums of one interval: `numerator[s] = Σ w Re[...]` per position, the
 /// weight sum and the count of samples with a nonzero weight.
@@ -56,12 +400,25 @@ impl DftSums {
 /// `vis` (nrow × nchan complex, interleaved re, im), `weight` (nrow × nchan;
 /// zero for a flagged or unselected sample) and `lm` (nsrc × 2, direction
 /// cosines). A non-finite visibility with a nonzero weight is an error.
+/// The phase factor is evaluated by `Method::from_env`.
 pub fn dft_sums(
     uvw: &[f64],
     freq: &[f64],
     vis: &[f32],
     weight: &[f32],
     lm: &[f64],
+) -> Result<DftSums, String> {
+    dft_sums_method(uvw, freq, vis, weight, lm, Method::from_env()?)
+}
+
+/// `dft_sums` with the phase factor by `method`.
+pub fn dft_sums_method(
+    uvw: &[f64],
+    freq: &[f64],
+    vis: &[f32],
+    weight: &[f32],
+    lm: &[f64],
+    method: Method,
 ) -> Result<DftSums, String> {
     let nchan = freq.len();
     if !uvw.len().is_multiple_of(3) {
@@ -91,6 +448,17 @@ pub fn dft_sums(
         .iter()
         .map(|f| -2.0 * std::f64::consts::PI * f / SPEED_OF_LIGHT)
         .collect();
+    if method == Method::Recurrence {
+        let inp = Inputs {
+            uvw,
+            scale: &scale,
+            vis,
+            weight,
+            lm,
+            nm1: &nm1,
+        };
+        return recurrence_sums(&inp, 0, SEGMENT).map(|sums| sums.0);
+    }
     let blocks: Vec<Result<DftSums, String>> = (0..nrow.div_ceil(BLOCK_ROWS))
         .into_par_iter()
         .map(|b| {
@@ -180,6 +548,19 @@ pub fn dft_sums_grouped(
     lm: &[f64],
     groups: usize,
 ) -> Result<GroupedSums, String> {
+    dft_sums_grouped_method(uvw, freq, vis, weight, lm, groups, Method::from_env()?)
+}
+
+/// `dft_sums_grouped` with the phase factor by `method`.
+pub fn dft_sums_grouped_method(
+    uvw: &[f64],
+    freq: &[f64],
+    vis: &[f32],
+    weight: &[f32],
+    lm: &[f64],
+    groups: usize,
+    method: Method,
+) -> Result<GroupedSums, String> {
     let nchan = freq.len();
     if groups == 0 || nchan == 0 || !nchan.is_multiple_of(groups) {
         return Err(format!(
@@ -213,6 +594,17 @@ pub fn dft_sums_grouped(
         .iter()
         .map(|f| -2.0 * std::f64::consts::PI * f / SPEED_OF_LIGHT)
         .collect();
+    if method == Method::Recurrence {
+        let inp = Inputs {
+            uvw,
+            scale: &scale,
+            vis,
+            weight,
+            lm,
+            nm1: &nm1,
+        };
+        return recurrence_sums(&inp, groups, SEGMENT).map(|sums| sums.1);
+    }
     let empty = || GroupedSums {
         groups,
         numerator: vec![0.0; nsrc * groups],
@@ -281,6 +673,19 @@ pub fn dft_sums_with_groups(
     lm: &[f64],
     groups: usize,
 ) -> Result<(DftSums, GroupedSums), String> {
+    dft_sums_with_groups_method(uvw, freq, vis, weight, lm, groups, Method::from_env()?)
+}
+
+/// `dft_sums_with_groups` with the phase factor by `method`.
+pub fn dft_sums_with_groups_method(
+    uvw: &[f64],
+    freq: &[f64],
+    vis: &[f32],
+    weight: &[f32],
+    lm: &[f64],
+    groups: usize,
+    method: Method,
+) -> Result<(DftSums, GroupedSums), String> {
     let nchan = freq.len();
     if groups == 0 || nchan == 0 || !nchan.is_multiple_of(groups) {
         return Err(format!(
@@ -314,6 +719,17 @@ pub fn dft_sums_with_groups(
         .iter()
         .map(|f| -2.0 * std::f64::consts::PI * f / SPEED_OF_LIGHT)
         .collect();
+    if method == Method::Recurrence {
+        let inp = Inputs {
+            uvw,
+            scale: &scale,
+            vis,
+            weight,
+            lm,
+            nm1: &nm1,
+        };
+        return recurrence_sums(&inp, groups, SEGMENT);
+    }
     let empty = || {
         (
             DftSums {
@@ -444,6 +860,265 @@ mod tests {
                 assert_eq!(again, old);
             }
         }
+    }
+
+    /// The case of the recurrence tests: `nrow` rows of up to 3 km, an even
+    /// UHF grid of `nchan` channels, weights with zeros (every 7th sample, a
+    /// whole row, the middle of a segment) and a NaN under a zero weight.
+    fn recurrence_case(nrow: usize, nchan: usize) -> (Vec<f64>, Vec<f64>, Vec<f32>, Vec<f32>) {
+        let freq: Vec<f64> = (0..nchan)
+            .map(|k| 544e6 + 544e6 / 1024.0 * k as f64)
+            .collect();
+        let uvw = uvw(nrow);
+        let mut vis: Vec<f32> = (0..2 * nrow * nchan)
+            .map(|k| ((k * 7919) % 1009) as f32 * 1e-3 - 0.5)
+            .collect();
+        let mut weight: Vec<f32> = (0..nrow * nchan)
+            .map(|k| 0.25 + ((k * 31) % 17) as f32 * 0.37)
+            .collect();
+        for k in (0..weight.len()).step_by(7) {
+            weight[k] = 0.0;
+        }
+        for c in 0..nchan {
+            weight[5 * nchan + c] = 0.0; // a row without weight
+        }
+        for c in nchan / 3..nchan / 2 {
+            weight[9 * nchan + c] = 0.0; // a run inside a row
+        }
+        vis[2 * 7] = f32::NAN; // sample 7 has no weight
+        vis[2 * (5 * nchan) + 1] = f32::INFINITY;
+        (uvw, freq, vis, weight)
+    }
+
+    /// Positions out to 0.02 rad (phases above 1,000 rad at 3 km).
+    const RECURRENCE_LM: [f64; 8] = [0.01, 0.002, -0.003, 0.004, 0.0, 0.0, 0.02, -0.015];
+
+    /// `Σ w |V| / Σ w` of the full band and of each of `groups` groups: the
+    /// scale of `RECURRENCE_TOLERANCE`.
+    fn amplitudes(vis: &[f32], weight: &[f32], nchan: usize, groups: usize) -> (f64, Vec<f64>) {
+        let per = nchan / groups;
+        let (mut num, mut den) = (vec![0.0; groups], vec![0.0; groups]);
+        for (k, &w) in weight.iter().enumerate() {
+            if w != 0.0 {
+                let g = (k % nchan) / per;
+                num[g] += w as f64 * (vis[2 * k] as f64).hypot(vis[2 * k + 1] as f64);
+                den[g] += w as f64;
+            }
+        }
+        let full = num.iter().sum::<f64>() / den.iter().sum::<f64>();
+        (full, num.iter().zip(&den).map(|(n, d)| n / d).collect())
+    }
+
+    /// The largest `|S_a - S_b| / A` over the full-band and group sums.
+    fn worst(a: &(DftSums, GroupedSums), b: &(DftSums, GroupedSums), amp: &(f64, Vec<f64>)) -> f64 {
+        let groups = a.1.groups;
+        let mut worst: f64 = 0.0;
+        for (x, y) in a.0.numerator.iter().zip(&b.0.numerator) {
+            worst = worst.max((x - y).abs() / a.0.weight_sum / amp.0);
+        }
+        for (k, (x, y)) in a.1.numerator.iter().zip(&b.1.numerator).enumerate() {
+            let g = k % groups;
+            worst = worst.max((x - y).abs() / a.1.weight_sum[g] / amp.1[g]);
+        }
+        worst
+    }
+
+    fn bits(s: &(DftSums, GroupedSums)) -> Vec<u64> {
+        (s.0.numerator.iter())
+            .chain(&s.1.numerator)
+            .chain(&s.1.weight_sum)
+            .map(|x| x.to_bits())
+            .chain([s.0.weight_sum.to_bits(), s.0.samples])
+            .chain(s.1.samples.iter().copied())
+            .collect()
+    }
+
+    /// Issue #482, the recurrence: within `RECURRENCE_TOLERANCE` of `Direct`
+    /// for channel counts of one channel, one segment, segments with a tail
+    /// and many segments; weight sums and sample counts bit for bit; the
+    /// three kernels one result; the same bits at 1, 2 and 8 threads.
+    #[test]
+    fn recurrence_within_tolerance_of_direct_and_thread_independent() {
+        let nrow = 300 + 37;
+        let pool = |n| {
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(n)
+                .build()
+                .unwrap()
+        };
+        for (nchan, groups) in [
+            (1, 1),
+            (3, 3),
+            (24, 4),
+            (64, 4),
+            (65, 5),
+            (130, 2),
+            (1024, 16),
+        ] {
+            let (uvw, freq, vis, weight) = recurrence_case(nrow, nchan);
+            let lm = RECURRENCE_LM;
+            let run = |m| dft_sums_with_groups_method(&uvw, &freq, &vis, &weight, &lm, groups, m);
+            let direct = run(Method::Direct).unwrap();
+            let rec = pool(1).install(|| run(Method::Recurrence).unwrap());
+            assert_eq!(rec.0.weight_sum.to_bits(), direct.0.weight_sum.to_bits());
+            assert_eq!(rec.0.samples, direct.0.samples);
+            assert_eq!(rec.1.samples, direct.1.samples);
+            for (a, b) in rec.1.weight_sum.iter().zip(&direct.1.weight_sum) {
+                assert_eq!(a.to_bits(), b.to_bits());
+            }
+            let amp = amplitudes(&vis, &weight, nchan, groups);
+            let w = worst(&rec, &direct, &amp);
+            println!("nchan {nchan} groups {groups}: max |dS| / A = {w:.3e}");
+            assert!(w <= RECURRENCE_TOLERANCE, "{nchan}: {w}");
+            if nchan == 1 {
+                // The seed is `Direct`'s own expression.
+                assert_eq!(bits(&rec), bits(&direct));
+            }
+            let m = Method::Recurrence;
+            let alone = dft_sums_method(&uvw, &freq, &vis, &weight, &lm, m).unwrap();
+            let by_group =
+                dft_sums_grouped_method(&uvw, &freq, &vis, &weight, &lm, groups, m).unwrap();
+            assert_eq!(bits(&(alone, by_group)), bits(&rec));
+            for threads in [2, 8] {
+                let again = pool(threads).install(|| run(Method::Recurrence).unwrap());
+                assert_eq!(bits(&again), bits(&rec), "{nchan} at {threads} threads");
+            }
+        }
+    }
+
+    /// The error against the chain length (the re-seeding interval): 16, 64
+    /// (`SEGMENT`), 256 and the full band of 1,024 channels in one chain.
+    /// Run with `--nocapture` for the figures of the note.
+    #[test]
+    fn recurrence_error_against_the_chain_length() {
+        let (nrow, nchan, groups) = (300 + 37, 1024, 16);
+        let (uvw, freq, vis, weight) = recurrence_case(nrow, nchan);
+        let lm = RECURRENCE_LM;
+        let direct =
+            dft_sums_with_groups_method(&uvw, &freq, &vis, &weight, &lm, groups, Method::Direct)
+                .unwrap();
+        let amp = amplitudes(&vis, &weight, nchan, groups);
+        let nm1: Vec<f64> = (0..lm.len() / 2)
+            .map(|s| {
+                let r2 = lm[2 * s] * lm[2 * s] + lm[2 * s + 1] * lm[2 * s + 1];
+                -r2 / ((1.0 - r2).sqrt() + 1.0)
+            })
+            .collect();
+        let scale: Vec<f64> = freq
+            .iter()
+            .map(|f| -2.0 * std::f64::consts::PI * f / SPEED_OF_LIGHT)
+            .collect();
+        let inp = Inputs {
+            uvw: &uvw,
+            scale: &scale,
+            vis: &vis,
+            weight: &weight,
+            lm: &lm,
+            nm1: &nm1,
+        };
+        for length in [1, 16, 64, 256, 1024] {
+            let rec = recurrence_sums(&inp, groups, length).unwrap();
+            let w = worst(&rec, &direct, &amp);
+            println!("chain of {length} channels: max |dS| / A = {w:.3e}");
+            assert!(w <= RECURRENCE_TOLERANCE, "{length}: {w}");
+            if length == 1 {
+                // Every channel a seed: `Direct`, bit for bit (zero terms
+                // for the samples without weight included).
+                assert_eq!(bits(&rec), bits(&direct));
+            }
+        }
+        // The phase factor itself: |z_rec - z_dir| at the end of each
+        // chain, for phases up to 1,400 rad.
+        for length in [16, 64, 256, 1024] {
+            let (mut cos, mut sin) = (vec![0.0; length], vec![0.0; length]);
+            let mut worst: f64 = 0.0;
+            for seg in segments(&scale, length) {
+                for k in 0..200 {
+                    let base = 0.307 * k as f64 - 1.0;
+                    let mut step = Step::NONE;
+                    segment_phasors(&scale, &seg, base, &mut step, &mut cos, &mut sin);
+                    for j in 0..seg.end - seg.start {
+                        let (s, c) = (scale[seg.start + j] * base).sin_cos();
+                        worst = worst.max((cos[j] - c).hypot(sin[j] - s));
+                    }
+                }
+            }
+            println!("chain of {length} channels: max |dz| = {worst:.3e}");
+            assert!(worst <= RECURRENCE_TOLERANCE, "{length}: {worst}");
+        }
+    }
+
+    /// Uneven channels go the direct way (bit for bit `Direct`, also where
+    /// only one segment is uneven and for a non-finite coordinate); a
+    /// reversed even grid stays within the tolerance.
+    #[test]
+    fn recurrence_falls_back_on_uneven_channels() {
+        let (nrow, nchan, groups) = (100 + 37, 132, 2); // segments of 64, 64 and 4
+        let (mut uvw, mut freq, vis, weight) = recurrence_case(nrow, nchan);
+        let lm = RECURRENCE_LM;
+        let both = |uvw: &[f64], freq: &[f64]| {
+            let run = |m| dft_sums_with_groups_method(uvw, freq, &vis, &weight, &lm, groups, m);
+            (
+                run(Method::Direct).unwrap(),
+                run(Method::Recurrence).unwrap(),
+            )
+        };
+        let amp = amplitudes(&vis, &weight, nchan, groups);
+        freq.reverse();
+        let (direct, rec) = both(&uvw, &freq);
+        assert!(worst(&rec, &direct, &amp) <= RECURRENCE_TOLERANCE);
+        assert_ne!(bits(&rec), bits(&direct)); // the recurrence did run
+        // One channel of the second segment 1 Hz off the grid: 3 km x 0.02
+        // x 2 pi / c x 1 Hz is 1e-6 rad, above the slack, for most rows.
+        freq[70] += 1.0;
+        let (direct, rec) = both(&uvw, &freq);
+        assert!(worst(&rec, &direct, &amp) <= RECURRENCE_TOLERANCE);
+        // Two even halves with different steps (the band's step fits no
+        // segment, each takes its own).
+        let mut two: Vec<f64> = (0..nchan).map(|k| 544e6 + 0.5e6 * k as f64).collect();
+        for (k, f) in two.iter_mut().enumerate().skip(64) {
+            *f += 0.25e6 * (k - 63) as f64;
+        }
+        let scale: Vec<f64> = two
+            .iter()
+            .map(|f| -2.0 * std::f64::consts::PI * f / SPEED_OF_LIGHT)
+            .collect();
+        let segs = segments(&scale, SEGMENT);
+        assert!(segs[0].step != segs[1].step);
+        assert!(segs.iter().all(|s| s.departure < 1e-13));
+        let (direct, rec) = both(&uvw, &two);
+        assert!(worst(&rec, &direct, &amp) <= RECURRENCE_TOLERANCE);
+        assert_ne!(bits(&rec), bits(&direct));
+        // Every segment uneven: `Direct` for every position but the phase
+        // centre, whose phase is zero either way.
+        for (k, f) in freq.iter_mut().enumerate() {
+            *f *= 1.0 + 1e-4 * ((k * 37) % 11) as f64;
+        }
+        let (direct, rec) = both(&uvw, &freq);
+        assert_eq!(bits(&rec), bits(&direct));
+        // A NaN coordinate: NaN sums both ways, in the same places.
+        uvw[3 * 11] = f64::NAN;
+        let (direct, rec) = both(&uvw, &freq);
+        assert_eq!(bits(&rec), bits(&direct));
+        assert!(direct.0.numerator.iter().all(|x| x.is_nan()));
+    }
+
+    /// Both methods refuse the same non-finite sample with the same words,
+    /// and neither lets a NaN under a zero weight into a sum.
+    #[test]
+    fn recurrence_refuses_what_direct_refuses() {
+        let (uvw, freq, mut vis, weight) = recurrence_case(100, 130);
+        let lm = RECURRENCE_LM;
+        for m in [Method::Direct, Method::Recurrence] {
+            let s = dft_sums_method(&uvw, &freq, &vis, &weight, &lm, m).unwrap();
+            assert!(s.numerator.iter().all(|x| x.is_finite()));
+        }
+        vis[2 * (40 * 130 + 100)] = f32::NAN; // weight 0.25 + ...: not zero
+        assert!(weight[40 * 130 + 100] != 0.0);
+        let d = dft_sums_method(&uvw, &freq, &vis, &weight, &lm, Method::Direct).unwrap_err();
+        let r = dft_sums_method(&uvw, &freq, &vis, &weight, &lm, Method::Recurrence).unwrap_err();
+        assert_eq!(d, r);
+        assert_eq!(d, "row 40 channel 100: non-finite sample");
     }
 
     #[test]

@@ -1,0 +1,105 @@
+{
+ "reference": "runs/img-base-1",
+ "files": 18,
+ "others": {
+  "runs/img-base-2": {
+   "identical": 18,
+   "differ": [],
+   "csv": {}
+  },
+  "runs/img-base-3": {
+   "identical": 18,
+   "differ": [],
+   "csv": {}
+  },
+  "runs/img-direct-1": {
+   "identical": 18,
+   "differ": [],
+   "csv": {}
+  },
+  "runs/img-branch-1": {
+   "identical": 15,
+   "differ": [
+    "dynspec.csv",
+    "lightcurve.csv",
+    "lightcurve.json"
+   ],
+   "csv": {
+    "dynspec.csv": {
+     "rows": 7680,
+     "columns": {
+      "flux_jy": {
+       "differing": 7407,
+       "max_abs": 1.721713049906981e-16
+      }
+     }
+    },
+    "lightcurve.csv": {
+     "rows": 480,
+     "columns": {
+      "flux_jy": {
+       "differing": 459,
+       "max_abs": 2.168404344971009e-17
+      }
+     }
+    }
+   }
+  },
+  "runs/img-branch-2": {
+   "identical": 15,
+   "differ": [
+    "dynspec.csv",
+    "lightcurve.csv",
+    "lightcurve.json"
+   ],
+   "csv": {
+    "dynspec.csv": {
+     "rows": 7680,
+     "columns": {
+      "flux_jy": {
+       "differing": 7407,
+       "max_abs": 1.721713049906981e-16
+      }
+     }
+    },
+    "lightcurve.csv": {
+     "rows": 480,
+     "columns": {
+      "flux_jy": {
+       "differing": 459,
+       "max_abs": 2.168404344971009e-17
+      }
+     }
+    }
+   }
+  },
+  "runs/img-branch-3": {
+   "identical": 15,
+   "differ": [
+    "dynspec.csv",
+    "lightcurve.csv",
+    "lightcurve.json"
+   ],
+   "csv": {
+    "dynspec.csv": {
+     "rows": 7680,
+     "columns": {
+      "flux_jy": {
+       "differing": 7407,
+       "max_abs": 1.721713049906981e-16
+      }
+     }
+    },
+    "lightcurve.csv": {
+     "rows": 480,
+     "columns": {
+      "flux_jy": {
+       "differing": 459,
+       "max_abs": 2.168404344971009e-17
+      }
+     }
+    }
+   }
+  }
+ }
+}

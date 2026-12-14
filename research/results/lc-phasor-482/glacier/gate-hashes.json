@@ -1,0 +1,48 @@
+{
+ "platform": "win32-amd64",
+ "direct": {
+  "csv:lightcurve/lightcurve.csv": "f8a0c0cfcd7ac9f527a83e3f8574a1921c80c1d8c0bb364cd29ff49afb8f4190",
+  "csv:lightcurve/dynspec.csv": "3893aa265ab384d55e44350be9b7f9c839c08af328c1af87eaca9befdd68b731",
+  "json:lightcurve/lightcurve.json": "f759dbef0c3a3dee68ad1bb787c45a0b940d1452bd053a1dd9685b4db11e6386",
+  "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits": "6123b0d71fdedc4123e1652557986ab126b144ae451783a025fc43e74bbfcc98",
+  "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits#header": "5df3c1e02c5475227836e55886f27b89e4e7ad4a5d692b6f48bbf906a4c162da",
+  "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits": "04715b728078b95c16f448cc55ac0ec7ebda48b3b0d4ddf4c8460a76bb8b1816",
+  "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits#header": "020cafd52cf3a6e9df1552f614c9049080a02aa3da7143b37c83a02fe33645d7",
+  "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits": "4e7145876b00d00ddb651222cd2b1d1bb8b84a70fe0903b9513430bfe8ed9d37",
+  "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits#header": "9a81b5a476f83d56d2f51df8bb63dea7a2d4e6d0bcca5f573e7867b36232383f",
+  "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits": "3aba0858777301886254afa9b2d20371edec1f1c9d4f53569eaacd43c0d35540",
+  "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits#header": "87590c75fbb4353e2a6c3892608a3ecd7059b2fcf17874c36176d8426f4364ee"
+ },
+ "recurrence": {
+  "csv:lightcurve/lightcurve.csv": "3731bb927b09ee4f17d62aad2ae400ba137702704b7d344368e668753f6ff9dc",
+  "csv:lightcurve/dynspec.csv": "97156d94bcea9ae8f9b2c0c2165274cc0fb1db30f58df299117c03935a144805",
+  "json:lightcurve/lightcurve.json": "643ef39752a4ada1261d5acbc0fdb1e60e0828a365147972a093a2ce5ac6fb8d",
+  "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits": "6123b0d71fdedc4123e1652557986ab126b144ae451783a025fc43e74bbfcc98",
+  "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits#header": "5df3c1e02c5475227836e55886f27b89e4e7ad4a5d692b6f48bbf906a4c162da",
+  "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits": "04715b728078b95c16f448cc55ac0ec7ebda48b3b0d4ddf4c8460a76bb8b1816",
+  "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits#header": "020cafd52cf3a6e9df1552f614c9049080a02aa3da7143b37c83a02fe33645d7",
+  "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits": "4e7145876b00d00ddb651222cd2b1d1bb8b84a70fe0903b9513430bfe8ed9d37",
+  "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits#header": "9a81b5a476f83d56d2f51df8bb63dea7a2d4e6d0bcca5f573e7867b36232383f",
+  "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits": "3aba0858777301886254afa9b2d20371edec1f1c9d4f53569eaacd43c0d35540",
+  "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits#header": "87590c75fbb4353e2a6c3892608a3ecd7059b2fcf17874c36176d8426f4364ee"
+ },
+ "reference": {
+  "csv:lightcurve/lightcurve.csv": "f8a0c0cfcd7ac9f527a83e3f8574a1921c80c1d8c0bb364cd29ff49afb8f4190",
+  "csv:lightcurve/dynspec.csv": "3893aa265ab384d55e44350be9b7f9c839c08af328c1af87eaca9befdd68b731",
+  "json:lightcurve/lightcurve.json": "f759dbef0c3a3dee68ad1bb787c45a0b940d1452bd053a1dd9685b4db11e6386",
+  "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits": "6123b0d71fdedc4123e1652557986ab126b144ae451783a025fc43e74bbfcc98",
+  "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits#header": "5df3c1e02c5475227836e55886f27b89e4e7ad4a5d692b6f48bbf906a4c162da",
+  "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits": "04715b728078b95c16f448cc55ac0ec7ebda48b3b0d4ddf4c8460a76bb8b1816",
+  "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits#header": "020cafd52cf3a6e9df1552f614c9049080a02aa3da7143b37c83a02fe33645d7",
+  "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits": "4e7145876b00d00ddb651222cd2b1d1bb8b84a70fe0903b9513430bfe8ed9d37",
+  "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits#header": "9a81b5a476f83d56d2f51df8bb63dea7a2d4e6d0bcca5f573e7867b36232383f",
+  "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits": "3aba0858777301886254afa9b2d20371edec1f1c9d4f53569eaacd43c0d35540",
+  "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits#header": "87590c75fbb4353e2a6c3892608a3ecd7059b2fcf17874c36176d8426f4364ee"
+ },
+ "direct_equals_reference": true,
+ "changed": [
+  "csv:lightcurve/dynspec.csv",
+  "csv:lightcurve/lightcurve.csv",
+  "json:lightcurve/lightcurve.json"
+ ]
+}

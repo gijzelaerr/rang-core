@@ -1,0 +1,34 @@
+{
+ "reference": "gate-base/lightcurve",
+ "files": 7,
+ "others": {
+  "gate-branch/lightcurve": {
+   "identical": 4,
+   "differ": [
+    "dynspec.csv",
+    "lightcurve.csv",
+    "lightcurve.json"
+   ],
+   "csv": {
+    "dynspec.csv": {
+     "rows": 64,
+     "columns": {
+      "flux_jy": {
+       "differing": 48,
+       "max_abs": 9.540979117872439e-17
+      }
+     }
+    },
+    "lightcurve.csv": {
+     "rows": 16,
+     "columns": {
+      "flux_jy": {
+       "differing": 12,
+       "max_abs": 1.214306433183765e-17
+      }
+     }
+    }
+   }
+  }
+ }
+}

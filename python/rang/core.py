@@ -188,6 +188,17 @@ ENVIRONMENT = (
         "core/src/predict.rs",
     ),
     _v(
+        "RANG_LIGHTCURVE_METHOD",
+        "unset (recurrence)",
+        "speed",
+        "`direct` evaluates the light-curve DFT's phase factor with sin and cos "
+        "at every sample (the kernels before issue #482's recurrence, bit for "
+        "bit); the default recurrence agrees within 1e-9 of the weighted mean "
+        "visibility amplitude",
+        "results/lc-phasor-482/README",
+        "core/src/lightcurve.rs",
+    ),
+    _v(
         "RANG_GEMCLEAN_SIMD",
         "unset (the best the CPU has)",
         "speed",
