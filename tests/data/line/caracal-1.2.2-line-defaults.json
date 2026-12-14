@@ -1,0 +1,253 @@
+{
+ "enable": false,
+ "label_in": "corr",
+ "line_name": "HI",
+ "restfreq": "1.420405752GHz",
+ "ncpu": 0,
+ "rewind_flags": {
+  "enable": true,
+  "mode": "reset_worker",
+  "version": "auto",
+  "mstransform_version": "auto"
+ },
+ "overwrite_flagvers": false,
+ "subtractmodelcol": {
+  "enable": true,
+  "force": false
+ },
+ "addmodelcol": {
+  "enable": false,
+  "force": false
+ },
+ "mstransform": {
+  "enable": false,
+  "col": "corrected",
+  "doppler": {
+   "enable": true,
+   "telescope": "meerkat",
+   "mode": "frequency",
+   "frame": "bary",
+   "veltype": "radio",
+   "changrid": "auto"
+  },
+  "uvlin": {
+   "enable": true,
+   "fitorder": 1,
+   "fitspw": "",
+   "exclude_known_sources": false,
+   "known_sources_cat": "",
+   "known_sources_radius": 1.0,
+   "known_sources_flux": 0.0,
+   "known_sources_dv": 30.0
+  },
+  "obsinfo": true
+ },
+ "flag_mst_errors": {
+  "enable": false,
+  "strategy": "postmst.rfis",
+  "readmode": "auto"
+ },
+ "flag_u_zeros": {
+  "enable": false,
+  "use_mstransform": true,
+  "transfer_flags": [],
+  "method": "madThreshold",
+  "make_plots": true,
+  "cleanup": true,
+  "robust": 1.5,
+  "taper": 60.0,
+  "imsize": 400,
+  "cell": 20.0,
+  "chans": [
+   0,
+   100
+  ],
+  "thresholds": [
+   300.0
+  ],
+  "dilateU": 0,
+  "dilateV": 0
+ },
+ "sunblocker": {
+  "enable": false,
+  "use_mstransform": true,
+  "imsize": 900,
+  "cell": 2.0,
+  "thr": 4.0,
+  "vampirisms": false,
+  "flagonlyday": false,
+  "uvmin": 0.0,
+  "uvmax": 2000.0
+ },
+ "predict_noise": {
+  "enable": false,
+  "tsyseff": 20.5,
+  "diam": 13.5
+ },
+ "make_cube": {
+  "enable": false,
+  "image_with": "wsclean",
+  "use_mstransform": true,
+  "stokes": "I",
+  "spwid": 0,
+  "nchans": 0,
+  "firstchan": 0,
+  "binchans": 1,
+  "npix": [
+   900,
+   900
+  ],
+  "cell": 2.0,
+  "padding": 1.2,
+  "weight": "briggs",
+  "robust": 0.0,
+  "taper": 0.0,
+  "niter": 1000000,
+  "gain": 0.1,
+  "wscl_onlypsf": false,
+  "wscl_mgain": 1.0,
+  "wscl_sofia_niter": 2,
+  "wscl_sofia_converge": 1.1,
+  "wscl_removeintermediate": false,
+  "wscl_user_clean_mask": "",
+  "wscl_auto_mask": 10.0,
+  "wscl_auto_thr": 0.5,
+  "wscl_make_cube": true,
+  "wscl_noupdatemod": true,
+  "wscl_multiscale": false,
+  "wscl_multiscale_scales": "",
+  "wscl_multiscale_bias": 0.6,
+  "wscl_nrdeconvsubimg": 1,
+  "wscl_beam": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "casa_thr": "10mJy",
+  "casa_port2fits": false
+ },
+ "remove_stokes_axis": {
+  "enable": false
+ },
+ "pb_cube": {
+  "enable": false,
+  "apply_pb": false,
+  "pb_type": "gauss",
+  "dish_size": 13.5,
+  "cutoff": 0.1
+ },
+ "freq_to_vel": {
+  "enable": false,
+  "reverse": false
+ },
+ "imcontsub": {
+  "enable": false,
+  "label_out": "",
+  "input_cube": "",
+  "mask_image": "",
+  "sigma_clip": [
+   5.0
+  ],
+  "order": [
+   3
+  ],
+  "segments": [
+   1000.0
+  ],
+  "cont_fit_tol": 0.0,
+  "overwrite": false,
+  "rest_freq": 1420.4057,
+  "ra_chunks": 4,
+  "ncpus": 4
+ },
+ "do_sourcefinding": false,
+ "sofia2_settings": {
+  "imcontsub": false,
+  "input_mask": "",
+  "input_noise": "",
+  "input_weights": "",
+  "flag_auto": "false",
+  "flag_catalog": "",
+  "flag_radius": 5,
+  "flag_region": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "flag_threshold": 5.0,
+  "scaleNoise": {
+   "enable": true,
+   "mode": "spectral",
+   "statistic": "mad",
+   "fluxRange": "negative",
+   "windowXY": 25,
+   "windowZ": 15,
+   "interpolate": false,
+   "scfind": false
+  },
+  "scfind": {
+   "enable": true,
+   "kernelsXY": [
+    0,
+    3,
+    6
+   ],
+   "kernelsZ": [
+    0,
+    3,
+    7,
+    15
+   ],
+   "threshold": 4.0,
+   "statistic": "mad",
+   "fluxRange": "negative"
+  },
+  "linker": {
+   "enable": true,
+   "radiusXY": 3,
+   "radiusZ": 3,
+   "minSizeXY": 2,
+   "minSizeZ": 2,
+   "maxSizeXY": 0,
+   "maxSizeZ": 0
+  },
+  "reliability": {
+   "enable": false,
+   "threshold": 0.9,
+   "scaleKernel": 0.4,
+   "autoKernel": false,
+   "minPixels": 0,
+   "minSNR": 3.0,
+   "plot": true
+  },
+  "dilation": {
+   "enable": false,
+   "iterationsXY": 10,
+   "iterationsZ": 5,
+   "threshold": 0.001
+  },
+  "parameter": {
+   "enable": false
+  },
+  "output_writeCubelets": false,
+  "output_thresholdMom12": 0.0,
+  "output_writeCatASCII": false,
+  "output_writeCatXML": false,
+  "output_writeRawMask": false,
+  "output_writeMask2d": false,
+  "output_writeMoments": false
+ },
+ "sharpener": {
+  "enable": false,
+  "catalog": "PYBDSF",
+  "chans_per_plot": 50,
+  "thr": 20.0,
+  "width": "1.0d",
+  "label": ""
+ },
+ "report": false,
+ "cabs": []
+}

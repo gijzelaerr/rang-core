@@ -73,7 +73,8 @@ smooth+clip (SoFiA-2's algorithm in Rust, CARACal's kernels) and `rang-core
 line sofia CUBE --outdir DIR` runs an installed SoFiA-2 for the catalogue; `rang-core
 line transfer-model MS --name NAME --channels-out N [--spectral-pol K]` predicts
 the continuum model of the averaged selfcal copy into MODEL_DATA at the line
-MS's native channels.
+MS's native channels; `rang-core line caracal FILE` maps a CARACal line
+section onto the `line` stage of `rang-core run`.
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
@@ -550,8 +551,67 @@ selfcal:
     mode: "off"  # off, or a learned mode (propose is the documented default when learning is on; replace only for products labelled approximate)
     weights: null  # the ONNX weights file of the learned mode
     force: false  # run a mode whose gates the weights file has not passed, or outside its envelope (experiments only; recorded in the receipt)
+line:
+  field: ["target"]  # the line field: target or FIELD names or ids
+  line_name: HI  # a name for the cubes (CARACal line_name)
+  restfreq: "1.420405752GHz"  # the rest frequency (velocity axis, BEAMS)
+  transfer_model:
+    name: null  # model images NAME-model.fits or NAME-000k-model.fits of the continuum (selfcal on an averaged copy), predicted into MODEL_DATA at the native channels first (L4); null: MODEL_DATA as it is
+    channels_out: 1  # the model images' channel count
+    spectral_pol: null  # a per-pixel polynomial of this degree in frequency (null: each channel takes its group's image, as WSClean -predict)
+  subtract_model: true  # CORRECTED_DATA -= MODEL_DATA first (L5, CARACal subtractmodelcol); a second subtraction is skipped
+  uvlin:
+    enable: true  # subtract a uv polynomial continuum (L7)
+    fitorder: 1  # its order
+    fitspw: ""  # the line-free channels it is fitted on, CASA-style; empty: all
+  doppler:
+    enable: true  # regrid to a new MS in `frame` (L6)
+    frame: bary  # the output frame
+    changrid: auto  # auto: the grid every row covers (CARACal's rule); or 'nchan,start,width' with units (Hz or km/s)
+    interpolation: nearest  # nearest (CARACal's) or linear in frequency
+  cube:
+    enable: true  # image a cube channel by channel (L8, L10)
+    firstchan: 0  # the first channel imaged
+    nchans: 0  # channels imaged; 0: all from firstchan
+    npix: [900, 900]  # image size in pixels
+    cell: 2.0  # pixel size in arcsec
+    padding: 1.2  # gemclean -padding
+    weight: briggs  # visibility weighting
+    robust: 0.0  # briggs robustness
+    taper: 0.0  # Gaussian taper FWHM in arcsec; 0: none
+    niter: 1000000  # clean iterations per channel
+    gain: 0.1  # minor-cycle gain
+    mgain: 1.0  # major-cycle gain
+    auto_mask: 10.0  # gemclean -auto-mask (sigma)
+    auto_threshold: 0.5  # gemclean -auto-threshold (sigma)
+    multiscale: false  # multiscale clean
+    multiscale_scales: []  # scales in pixels; empty: automatic
+    multiscale_bias: 0.6  # gemclean -multiscale-scale-bias
+    batch: 16  # channels per gemclean process (memory)
+    mask_iterations: 2  # imaging runs: the first with the auto-mask, each later one with a smooth+clip mask of the previous cube (L9; CARACal wscl_sofia_niter)
+    mask_converge: 1.1  # stop when the cube's rms fell by this factor or less since the previous run (CARACal wscl_sofia_converge)
+    velocity: false  # a radio-velocity axis (freq_to_vel)
+    drop_stokes: false  # no Stokes axis (remove_stokes_axis)
+    extra_args: []  # more gemclean options
+  mask:
+    kernels_xy: [0.0, 3.0, 6.0]  # Gaussian FWHM in pixels
+    kernels_z: [0, 3, 7, 15]  # boxcar widths in channels
+    threshold: 4.0  # in sigma
+    statistic: mad  # the noise estimator
+    flux_range: negative  # the voxels the noise is measured on
+    scale_noise: spectral  # each channel by its own noise
+    radius_xy: 3  # linker merge radius, pixels
+    radius_z: 3  # linker merge radius, channels
+    min_xy: 2  # linker minimum size, pixels
+    min_z: 2  # linker minimum size, channels
+  imcontsub:
+    enable: false  # image-plane continuum subtraction (L12)
+    order: 3  # B-spline order
+    segments: 1000.0  # knot spacing in km/s
+    fit_tol: 0.0  # per cent of masked channels allowed
+  qa: true  # per-channel noise and flags as JSON (L13)
 run:
-  stages: ["flag", "calibrate", "apply", "image", "selfcal"]  # stages of rang-core run, executed in the order flag, calibrate, apply, image, selfcal
+  stages: ["flag", "calibrate", "apply", "image", "selfcal"]  # stages of rang-core run, executed in the order flag, calibrate, apply, image, selfcal, line (line only when listed)
 # A calibration term (calibrate.*.terms, selfcal.terms):
 #   type: null  # the term
 #   name: null  # the table name (default: the type)
@@ -590,7 +650,7 @@ run:
 ```text
 $ rang-core config check -h
 usage: rang-core config check [-h]
-                              [--stage {flag,calibrate,apply,image,selfcal}]
+                              [--stage {flag,calibrate,apply,image,selfcal,line}]
                               [--all]
                               config [ms]
 
@@ -600,7 +660,7 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  --stage {flag,calibrate,apply,image,selfcal}
+  --stage {flag,calibrate,apply,image,selfcal,line}
                         check for these stages (default: run.stages;
                         repeatable)
   --all                 check for every stage, not only run.stages: refuses
@@ -773,6 +833,7 @@ spectral-line steps:
   mask       CUBE [-o MASK]: a 3-D clean mask by smooth+clip and a linker (L9, SoFiA-2's algorithm, CARACal's kernels)
   sofia      CUBE --outdir DIR [--set KEY=VALUE]: run an installed SoFiA-2 for the source catalogue (L14; GPL-3.0+, a separate program)
   transfer-model MS --name NAME [--channels-out N] [--spectral-pol K]: predict the continuum model images into MODEL_DATA at the native channels (L4)
+  caracal    CONFIG: map a CARACal 1.2.2 line section onto rang's `line` keys, and name every key rang refuses
   image      MS --name NAME [--batch K] [--mask CUBE] -- OPTIONS: a cube by gemclean in channel batches, each channel as a one-channel run (L8)
 ```
 
@@ -932,7 +993,8 @@ usage: rang-core line mask [-h] [-o OUT] [--kernels-xy KERNELS_XY]
                            [--replacement REPLACEMENT] [--statistic {mad,std}]
                            [--flux-range {negative,positive,full}] [--no-link]
                            [--min-xy MIN_XY] [--min-z MIN_Z] [--radius RADIUS]
-                           [--keep-negative] [--overwrite]
+                           [--keep-negative] [--scale-noise {none,spectral}]
+                           [--overwrite]
                            cube
 
 a 3-D clean mask by smooth+clip and a linker (L9, SoFiA-2's algorithm,
@@ -962,6 +1024,9 @@ options:
   --min-z MIN_Z         linker: channels (5)
   --radius RADIUS       linker: merge radius z,y,x (1,1,1)
   --keep-negative
+  --scale-noise {none,spectral}
+                        spectral: divide each channel by its own noise first
+                        (SoFiA-2 scaleNoise, CARACal's default)
   --overwrite
 ```
 
@@ -1015,6 +1080,20 @@ options:
                         and evaluate it at every channel (default: each
                         channel takes its group's image, as WSClean -predict)
   --column COLUMN
+```
+
+```text
+$ rang-core line caracal -h
+usage: rang-core line caracal [-h] config
+
+map a CARACal 1.2.2 line section onto rang's `line` keys, and name every key
+rang refuses
+
+positional arguments:
+  config      a CARACal 1.2.2 configuration (or its line section)
+
+options:
+  -h, --help  show this help message and exit
 ```
 
 ```text

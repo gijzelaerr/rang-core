@@ -1,0 +1,520 @@
+# SPDX-License-Identifier: MIT
+"""The line stage of `rang-core run` (issue #218): CARACal 1.2.2's line
+worker in rang's own steps (research/spectral-line-scope.md section 2a,
+research/l1-line-gate.md). `run.stages` runs it only when listed.
+
+In order, on the run's MS and then on the regridded one:
+
+1. `transfer_model` (L4): model images predicted into MODEL_DATA at the
+   native channels, when `line.transfer_model.name` is set;
+2. `subtract_model` (L5): CORRECTED_DATA -= MODEL_DATA (skipped when the
+   column already records a subtraction, so a rerun does not subtract
+   twice);
+3. `uvlin` (L7): a uv polynomial continuum per row and correlation
+   (skipped when already recorded);
+4. `doppler` (L6): a new MS `<run>/line/<ms name>.mst` in the frame, on
+   CARACal's common grid (`changrid: auto`) or an explicit one;
+5. `cube` (L8, L9, L10): gemclean channel by channel in batches into
+   `<run>/line/cube_<j>/`, assembled into `<line_name>_<j>.image.fits`;
+   the first run with gemclean's auto-mask, each later one with a
+   smooth+clip mask of the previous cube, until the cube's rms fell by
+   `mask_converge` or less (CARACal's wscl_sofia loop);
+6. `imcontsub` (L12) and `qa` (L13) on the last cube.
+
+`from_caracal` maps a CARACal line section onto the `line` keys, or
+refuses it by CARACal key name; `rang-core line caracal FILE` prints both.
+"""
+
+import json
+from pathlib import Path
+
+import numpy as np
+
+
+class LineStageError(Exception):
+    pass
+
+
+def gemclean_args(cube, field_id):
+    """The gemclean options of `line.cube` (everything but the channels,
+    name and mask, which `line_image.run` sets)."""
+    nx, ny = cube["npix"]
+    args = [
+        "-size", nx, ny,
+        "-scale", f"{cube['cell']}asec",
+        "-padding", cube["padding"],
+        "-niter", cube["niter"],
+        "-gain", cube["gain"],
+        "-mgain", cube["mgain"],
+        "-auto-threshold", cube["auto_threshold"],
+        "-pol", "I",
+        "-field", field_id,
+        "-data-column", "DATA",
+        "-no-update-model-required",
+    ]  # fmt: skip
+    if cube["weight"] == "briggs":
+        args += ["-weight", "briggs", cube["robust"]]
+    else:
+        args += ["-weight", cube["weight"]]
+    if cube["taper"] > 0:
+        args += ["-taper-gaussian", f"{cube['taper']}asec"]
+    if cube["multiscale"]:
+        args += ["-multiscale", "-multiscale-scale-bias", cube["multiscale_bias"]]
+        if cube["multiscale_scales"]:
+            args += [
+                "-multiscale-scales",
+                ",".join(str(int(s)) for s in cube["multiscale_scales"]),
+            ]
+    return [str(a) for a in args] + [str(a) for a in cube["extra_args"]]
+
+
+def cube_rms(path, mask=None):
+    """sqrt(mean x²) over the finite voxels of the FITS cube `path`
+    (outside `mask`, a cube of the same shape, when given)."""
+    from astropy.io import fits
+
+    with fits.open(path, memmap=False) as h:
+        data = np.asarray(h[0].data, np.float64)
+    keep = np.isfinite(data)
+    if mask is not None:
+        with fits.open(mask, memmap=False) as h:
+            m = np.asarray(h[0].data).reshape(data.shape)
+        keep &= m == 0
+    if not keep.any():
+        return float("nan")
+    return float(np.sqrt(np.mean(data[keep] ** 2)))
+
+
+def _channels(cube, nchan):
+    first = int(cube["firstchan"])
+    count = int(cube["nchans"]) or nchan - first
+    if not 0 <= first < nchan or first + count > nchan or count < 1:
+        raise LineStageError(
+            f"line.cube: channels {first}~{first + count - 1}; the MS has 0~{nchan - 1}"
+        )
+    return first, first + count
+
+
+def stage_line(ctx):
+    from . import (
+        core_pipeline,
+        line,
+        line_cube,
+        line_image,
+        line_mask,
+        line_regrid,
+        line_transfer,
+    )
+
+    config, ms, run = ctx["config"], Path(ctx["ms"]), ctx["run"]
+    log = ctx.get("log") or print
+    cfg = config["line"]
+    out_dir = run.stage_dir("line")
+    fields = core_pipeline.resolve_fields(
+        cfg["field"], config, ctx["info"], "line.field"
+    )
+    if len(fields) != 1:
+        raise core_pipeline.StageFailed(
+            f"line.field: one field, not {len(fields)} ({fields})"
+        )
+    field = int(fields[0])
+    try:
+        rest_hz, kind = line_regrid._quantity(cfg["restfreq"])
+    except line_regrid.RegridError as exc:
+        raise core_pipeline.StageFailed(f"line.restfreq: {exc}") from None
+    if kind != "freq":
+        raise core_pipeline.StageFailed("line.restfreq: a frequency, such as 1.42GHz")
+    summary = {"field_id": field, "steps": []}
+
+    def step(name, record):
+        summary["steps"].append(name)
+        summary[name] = record
+        log(f"rang-core: line: {name} done")
+
+    try:
+        tm = cfg["transfer_model"]
+        if tm["name"]:
+            name = core_pipeline._resolve_path(tm["name"], ctx["config_path"])
+            step(
+                "transfer_model",
+                line_transfer.transfer(
+                    ms,
+                    name,
+                    field,
+                    channels_out=tm["channels_out"],
+                    spectral_pol=tm["spectral_pol"],
+                ),
+            )
+        if cfg["subtract_model"]:
+            if line.subtraction_state(ms) is not None:
+                step("subtract_model", {"skipped": "already subtracted"})
+            else:
+                step("subtract_model", line.subtract_model(ms))
+        uvlin = cfg["uvlin"]
+        if uvlin["enable"]:
+            if line.subtraction_state(ms, keyword=line.CONTSUB_KEYWORD) is not None:
+                step("uvlin", {"skipped": "already subtracted"})
+            else:
+                step(
+                    "uvlin",
+                    line.uv_contsub(
+                        ms, fitspw=uvlin["fitspw"] or None, order=uvlin["fitorder"]
+                    ),
+                )
+        image_ms = ms
+        dop = cfg["doppler"]
+        if dop["enable"]:
+            frame = dop["frame"].upper()
+            if dop["changrid"] == "auto":
+                nchan, start, width = line_regrid.common_grid(ms, frame, [field])
+            else:
+                parts = [p.strip() for p in dop["changrid"].split(",")]
+                if len(parts) != 3:
+                    raise LineStageError(
+                        "line.doppler.changrid: auto or 'nchan,start,width'"
+                    )
+                nchan, start, width = parts
+            image_ms = out_dir / (ms.name + ".mst")
+            step(
+                "doppler",
+                line_regrid.regrid(
+                    ms,
+                    image_ms,
+                    frame=frame,
+                    nchan=nchan,
+                    start=start,
+                    width=width,
+                    restfreq_hz=rest_hz,
+                    interpolation=dop["interpolation"],
+                    overwrite=True,
+                ),
+            )
+        cube = cfg["cube"]
+        if cube["enable"]:
+            step(
+                "cube",
+                _cube_loop(
+                    image_ms,
+                    field,
+                    cfg,
+                    rest_hz,
+                    out_dir,
+                    log,
+                    line_cube,
+                    line_image,
+                    line_mask,
+                ),
+            )
+            final = Path(summary["cube"]["final"])
+            if cfg["imcontsub"]["enable"]:
+                from . import line_imcontsub
+
+                ic = cfg["imcontsub"]
+                mask = summary["cube"].get("final_mask")
+                step(
+                    "imcontsub",
+                    line_imcontsub.subtract(
+                        final,
+                        mask=mask,
+                        order=ic["order"],
+                        segments_kms=ic["segments"],
+                        fit_tol=ic["fit_tol"],
+                        overwrite=True,
+                    ),
+                )
+            if cfg["qa"]:
+                from . import line_qa
+
+                out = final.with_name(final.stem + "-qa.json")
+                record = line_qa.write(final, out, image_ms)
+                step("qa", {"path": str(out), **record["summary"]})
+    except (
+        LineStageError,
+        line.LineError,
+        line_regrid.RegridError,
+        line_image.LineImageError,
+        line_mask.MaskError,
+        line_transfer.TransferError,
+    ) as exc:
+        raise core_pipeline.StageFailed(f"line: {exc}") from None
+    (out_dir / "summary.json").write_text(
+        json.dumps(summary, indent=1, default=str) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    summary["image_ms"] = str(image_ms)
+    return summary
+
+
+def _cube_loop(ms, field, cfg, rest_hz, out_dir, log, line_cube, line_image, line_mask):
+    cube, mcfg = cfg["cube"], cfg["mask"]
+    channels = _channels(cube, line_image.ms_channels(ms))
+    args = gemclean_args(cube, field)
+    runs, rms, mask = [], [], None
+    iterations = max(1, int(cube["mask_iterations"]))
+    specsys = line_cube.specsys_of_ms(ms)
+    final = final_mask = None
+    for j in range(iterations):
+        name = out_dir / f"cube_{j}" / cfg["line_name"]
+        extra = list(args)
+        if mask is None:
+            extra += ["-auto-mask", str(cube["auto_mask"])]
+        line_image.run(
+            ms, name, extra, channels=channels, batch=int(cube["batch"]), mask=mask,
+            log=lambda text: log(f"rang-core: line: {text}"),
+        )  # fmt: skip
+        path = out_dir / f"{cfg['line_name']}_{j}.image.fits"
+        line_cube.assemble(
+            line_cube.channel_files(name, "image"), path, specsys=specsys,
+            restfreq_hz=rest_hz, velocity=False, drop_stokes=cube["drop_stokes"],
+            overwrite=True,
+        )  # fmt: skip
+        rms.append(cube_rms(path))
+        runs.append({"cube": str(path), "rms": rms[-1], "mask": mask and str(mask)})
+        final, final_mask = path, mask
+        if len(rms) > 1 and rms[-2] / rms[-1] <= cube["mask_converge"]:
+            break
+        if j + 1 < iterations:
+            mask = out_dir / f"{cfg['line_name']}_{j}.mask.fits"
+            line_mask.make(
+                path, mask, kernels_xy=mcfg["kernels_xy"], kernels_z=mcfg["kernels_z"],
+                threshold=mcfg["threshold"], statistic=mcfg["statistic"],
+                flux_range=mcfg["flux_range"], scale_noise=mcfg["scale_noise"],
+                radius=(mcfg["radius_z"], mcfg["radius_xy"], mcfg["radius_xy"]),
+                min_xy=mcfg["min_xy"], min_z=mcfg["min_z"], overwrite=True,
+            )  # fmt: skip
+    record = {
+        "channels": list(channels),
+        "runs": runs,
+        "final": str(final),
+        "final_mask": final_mask and str(final_mask),
+    }
+    if cube["velocity"]:
+        vel = final.with_name(final.stem + "-vrad.fits")
+        line_cube.assemble(
+            line_cube.channel_files(out_dir / f"cube_{len(runs) - 1}" / cfg["line_name"], "image"),
+            vel, specsys=specsys, restfreq_hz=rest_hz, velocity=True,
+            drop_stokes=cube["drop_stokes"], overwrite=True,
+        )  # fmt: skip
+        record["velocity_cube"] = str(vel)
+    return record
+
+
+# -- CARACal 1.2.2's line section --------------------------------------------------
+
+# CARACal key (dotted, under `line`) -> rang key (dotted, under `line`), for
+# values that carry over as they are.
+SAME = {
+    "line_name": "line_name",
+    "restfreq": "restfreq",
+    "subtractmodelcol.enable": "subtract_model",
+    "mstransform.uvlin.enable": "uvlin.enable",
+    "mstransform.uvlin.fitorder": "uvlin.fitorder",
+    "mstransform.uvlin.fitspw": "uvlin.fitspw",
+    "mstransform.doppler.enable": "doppler.enable",
+    "mstransform.doppler.changrid": "doppler.changrid",
+    "make_cube.enable": "cube.enable",
+    "make_cube.firstchan": "cube.firstchan",
+    "make_cube.nchans": "cube.nchans",
+    "make_cube.padding": "cube.padding",
+    "make_cube.weight": "cube.weight",
+    "make_cube.robust": "cube.robust",
+    "make_cube.taper": "cube.taper",
+    "make_cube.niter": "cube.niter",
+    "make_cube.gain": "cube.gain",
+    "make_cube.wscl_mgain": "cube.mgain",
+    "make_cube.wscl_auto_mask": "cube.auto_mask",
+    "make_cube.wscl_auto_thr": "cube.auto_threshold",
+    "make_cube.wscl_multiscale": "cube.multiscale",
+    "make_cube.wscl_multiscale_bias": "cube.multiscale_bias",
+    "make_cube.wscl_sofia_niter": "cube.mask_iterations",
+    "make_cube.wscl_sofia_converge": "cube.mask_converge",
+    "remove_stokes_axis.enable": "cube.drop_stokes",
+    "freq_to_vel.enable": "cube.velocity",
+    "imcontsub.enable": "imcontsub.enable",
+    "imcontsub.order": "imcontsub.order",
+    "imcontsub.segments": "imcontsub.segments",
+    "imcontsub.cont_fit_tol": "imcontsub.fit_tol",
+    "sofia2_settings.scfind.kernelsXY": "mask.kernels_xy",
+    "sofia2_settings.scfind.kernelsZ": "mask.kernels_z",
+    "sofia2_settings.scfind.threshold": "mask.threshold",
+    "sofia2_settings.scfind.statistic": "mask.statistic",
+    "sofia2_settings.scfind.fluxRange": "mask.flux_range",
+    "sofia2_settings.linker.radiusXY": "mask.radius_xy",
+    "sofia2_settings.linker.radiusZ": "mask.radius_z",
+    "sofia2_settings.linker.minSizeXY": "mask.min_xy",
+    "sofia2_settings.linker.minSizeZ": "mask.min_z",
+    "predict_noise.enable": "qa",
+}
+
+# CARACal keys rang accepts at the given values only (CARACal's default
+# first), with what rang does instead.
+FIXED = {
+    "enable": ((True, False), "the line stage runs when run.stages lists it"),
+    "mstransform.enable": ((True, False), "off turns uvlin and doppler off"),
+    "label_in": (("corr",), "the run's MS"),
+    "ncpu": ((0,), "rang uses every core (data.threads)"),
+    "rewind_flags.enable": ((True,), "rang restores the stage's flags on a rerun"),
+    "rewind_flags.mode": (("reset_worker",), "per stage, as reset_worker"),
+    "rewind_flags.version": (("auto",), ""),
+    "rewind_flags.mstransform_version": (("auto",), ""),
+    "overwrite_flagvers": ((False,), ""),
+    "subtractmodelcol.force": ((False,), "a second subtraction is skipped"),
+    "addmodelcol.enable": ((False,), "use rang-core line subtract --add"),
+    "addmodelcol.force": ((False,), ""),
+    "mstransform.col": (("corrected",), "CORRECTED_DATA (else DATA) into DATA"),
+    "mstransform.doppler.telescope": (("meerkat",), "ANTENNA positions are read"),
+    "mstransform.doppler.mode": (("frequency",), "the grid is in frequency"),
+    "mstransform.doppler.veltype": (("radio",), ""),
+    "mstransform.uvlin.exclude_known_sources": ((False,), "give uvlin.fitspw"),
+    "mstransform.obsinfo": ((True, False), "rang-core listobs"),
+    "flag_mst_errors.enable": ((False,), "issue #196: flag.line_safe"),
+    "flag_u_zeros.enable": ((False,), "issue #198"),
+    "sunblocker.enable": ((False,), "not ported (L18)"),
+    "make_cube.image_with": (("wsclean",), "gemclean, WSClean's options"),
+    "make_cube.use_mstransform": ((True,), "the regridded MS when doppler is on"),
+    "make_cube.stokes": (("I",), "Stokes I"),
+    "make_cube.spwid": ((0,), "one spectral window"),
+    "make_cube.binchans": ((1,), "no channel binning"),
+    "make_cube.wscl_onlypsf": ((False,), ""),
+    "make_cube.wscl_removeintermediate": ((False, True), "the channel files stay"),
+    "make_cube.wscl_user_clean_mask": (("",), "rang-core line image --mask"),
+    "make_cube.wscl_make_cube": ((True,), ""),
+    "make_cube.wscl_noupdatemod": ((True,), "MODEL_DATA is not written"),
+    "make_cube.wscl_nrdeconvsubimg": ((1,), ""),
+    "make_cube.wscl_beam": (([0, 0, 0], "0, 0, 0"), "per-plane beams in BEAMS"),
+    "make_cube.casa_thr": (("10mJy",), "CASA imaging is not used"),
+    "make_cube.casa_port2fits": ((False,), ""),
+    "pb_cube.enable": ((False,), "not yet (L11)"),
+    "imcontsub.overwrite": ((False, True), "the stage overwrites its outputs"),
+    "imcontsub.label_out": (("",), ""),
+    "imcontsub.input_cube": (("",), "the cube loop's last cube"),
+    "imcontsub.mask_image": (("",), "the cube loop's last mask"),
+    "imcontsub.rest_freq": ((1420.4057,), "line.restfreq"),
+    "imcontsub.sigma_clip": ((5,), "the line mask comes from the cube loop"),
+    "imcontsub.ra_chunks": ((4,), ""),
+    "imcontsub.ncpus": ((4,), ""),
+    "do_sourcefinding": ((False,), "rang-core line sofia"),
+    "sofia2_settings.scaleNoise.enable": ((True,), "mask.scale_noise"),
+    "sofia2_settings.scaleNoise.statistic": (("mad",), ""),
+    "sofia2_settings.scaleNoise.fluxRange": (("negative",), ""),
+    "sofia2_settings.scfind.enable": ((True,), ""),
+    "sofia2_settings.linker.enable": ((True,), ""),
+    "sofia2_settings.linker.maxSizeXY": ((0,), ""),
+    "sofia2_settings.linker.maxSizeZ": ((0,), ""),
+    "sofia2_settings.reliability.enable": ((False,), ""),
+    "sofia2_settings.dilation.enable": ((False,), ""),
+    "sharpener.enable": ((False,), "not ported (L18)"),
+    "report": ((False,), "rang writes receipts"),
+    "cabs": (("", []), "rang runs no containers"),
+    "freq_to_vel.reverse": ((False,), "a velocity cube is written beside the FREQ one"),
+}
+
+
+def _flatten(node, prefix=""):
+    out = {}
+    for k, v in node.items():
+        key = f"{prefix}{k}"
+        if isinstance(v, dict):
+            out.update(_flatten(v, key + "."))
+        else:
+            out[key] = v
+    return out
+
+
+def _same_value(a, b):
+    if isinstance(a, (list, tuple)) or isinstance(b, (list, tuple)):
+
+        def norm(x):
+            if isinstance(x, str):
+                x = [p for p in x.replace("[", "").replace("]", "").split(",")]
+            elif not isinstance(x, (list, tuple)):
+                x = [x]
+            return [float(p) for p in x]
+
+        try:
+            return norm(a) == norm(b)
+        except (TypeError, ValueError):
+            return False
+    if isinstance(a, str) and isinstance(b, str):
+        return a.strip().lower() == b.strip().lower()
+    return a == b
+
+
+def from_caracal(section):
+    """(rang `line` keys, refusals) for a CARACal 1.2.2 `line` section (a
+    dict): every key set is mapped, accepted at a value rang shares, or
+    refused by its CARACal name with the reason."""
+    flat = _flatten(section)
+    out, refused = {}, []
+
+    def put(dotted, value):
+        node = out
+        *path, last = dotted.split(".")
+        for p in path:
+            node = node.setdefault(p, {})
+        node[last] = value
+
+    for key, value in flat.items():
+        if key in ("imcontsub.order", "imcontsub.segments") and isinstance(value, list):
+            if len(value) != 1:
+                refused.append(
+                    f"line.{key}: {value!r}; rang fits one order and one segment "
+                    "length (one imcontsub iteration)"
+                )
+                continue
+            value = value[0]
+        if key in SAME:
+            put(SAME[key], value)
+        elif key == "mstransform.doppler.frame":
+            put("doppler.frame", str(value).lower())
+        elif key == "make_cube.npix":
+            v = value if isinstance(value, list) else [value]
+            put("cube.npix", [int(v[0]), int(v[-1])])
+        elif key == "make_cube.cell":
+            put("cube.cell", float(value))
+        elif key == "make_cube.wscl_multiscale_scales":
+            text = str(value).strip()
+            put(
+                "cube.multiscale_scales",
+                [int(s) for s in text.split(",") if s.strip()] if text else [],
+            )
+        elif key == "sofia2_settings.scaleNoise.mode":
+            if str(value) != "spectral":
+                refused.append(f"line.{key}: {value!r}; rang scales spectrally only")
+        elif key == "sofia2_settings.scaleNoise.scfind" or key.startswith(
+            ("sofia2_settings.scaleNoise.window", "sofia2_settings.scaleNoise.interp")
+        ):
+            continue  # spectral scaling uses whole planes
+        elif key in FIXED:
+            allowed, why = FIXED[key]
+            if not any(_same_value(value, a) for a in allowed):
+                refused.append(
+                    f"line.{key}: {value!r} is not supported"
+                    + (f" ({why})" if why else "")
+                )
+        elif key.startswith(
+            ("predict_noise.", "pb_cube.", "flag_u_zeros.", "sunblocker.",
+             "sharpener.", "flag_mst_errors.", "sofia2_settings.",
+             "mstransform.uvlin.known_sources")
+        ):  # fmt: skip
+            continue  # options of a step that is off or mapped as a whole
+        else:
+            refused.append(f"line.{key}: unknown to rang's line stage")
+    if flat.get("mstransform.enable") is False:
+        put("uvlin.enable", False)
+        put("doppler.enable", False)
+    return out, refused
+
+
+def caracal_command(path):
+    """`rang-core line caracal FILE`: the `line` section of a CARACal
+    configuration as rang keys, and the refusals."""
+    import yaml
+
+    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    section = raw.get("line", raw)
+    if not isinstance(section, dict):
+        raise LineStageError(f"{path}: no line section")
+    mapped, refused = from_caracal(section)
+    return {"line": mapped, "refused": refused}

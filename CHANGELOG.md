@@ -110,6 +110,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `run.stages: [..., line]` (issue #218): a `line` stage after selfcal, off unless listed (`run.stages` keeps its
+  default and every other stage hash is unchanged). In order: the model transfer (#200), model subtraction (#202),
+  the uv continuum (#206), the Doppler regrid to a new MS on CARACal's common grid (#204), the cube in channel
+  batches with CARACal's imaging and smooth+clip mask loop (#208, #212, #171), image-plane continuum subtraction
+  (#214, off) and the per-channel QA (#216). The `line` section mirrors CARACal 1.2.2's line keys;
+  `rang-core line caracal FILE` maps a CARACal line section onto it and names every key refused (`docs/limits.md`).
+  `rang-core line mask --scale-noise spectral` divides each channel by its own noise first (SoFiA-2's scaleNoise,
+  CARACal's default, and the stage's). Not yet run on the gate MS (a local run).
 - `rang-core line transfer-model MS --name NAME --channels-out N [--spectral-pol K]` (issue #200, spectral-line step
   L4): the model images of the averaged selfcal copy predicted into MODEL_DATA at the line MS's native channels. By
   default each channel takes its group's image, as WSClean 3.7 `-predict` (gemclean's predictor and rows, the bits

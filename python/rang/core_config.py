@@ -36,7 +36,10 @@ from pathlib import Path
 
 SCHEMA_NAME = "rang-config"
 VERSION = 1
-STAGES = ("flag", "calibrate", "apply", "image", "selfcal")
+STAGES = ("flag", "calibrate", "apply", "image", "selfcal", "line")
+# The stages `run.stages` runs by default and that carry `learned`; `line`
+# (issue #218) runs only when listed.
+CHAIN_STAGES = STAGES[:5]
 ROLES = ("fcal", "bpcal", "gcal", "xcal", "target")
 
 # The finish-plan task that adds each not-yet-implemented feature
@@ -987,14 +990,140 @@ SCHEMA = {
             ),
         },
     },
+    # Issue #218 (research/spectral-line-scope.md section 2a): the line stage,
+    # CARACal 1.2.2's line worker in rang's steps; `rang-core line caracal`
+    # maps a CARACal line section onto these keys or refuses by key name.
+    "line": {
+        "field": _k(["target"], "fields", f"the line field: target or {FIELD_DOC}"),
+        "line_name": _k("HI", "str", "a name for the cubes (CARACal line_name)"),
+        "restfreq": _k(
+            "1.420405752GHz", "str", "the rest frequency (velocity axis, BEAMS)"
+        ),
+        "transfer_model": {
+            "name": _k(
+                None,
+                "path?",
+                "model images NAME-model.fits or NAME-000k-model.fits of the "
+                "continuum (selfcal on an averaged copy), predicted into MODEL_DATA "
+                "at the native channels first (L4); null: MODEL_DATA as it is",
+            ),
+            "channels_out": _k(1, "int", "the model images' channel count"),
+            "spectral_pol": _k(
+                None,
+                "int?",
+                "a per-pixel polynomial of this degree in frequency (null: each "
+                "channel takes its group's image, as WSClean -predict)",
+            ),
+        },
+        "subtract_model": _k(
+            True,
+            "bool",
+            "CORRECTED_DATA -= MODEL_DATA first (L5, CARACal subtractmodelcol); a "
+            "second subtraction is skipped",
+        ),
+        "uvlin": {
+            "enable": _k(True, "bool", "subtract a uv polynomial continuum (L7)"),
+            "fitorder": _k(1, "int", "its order"),
+            "fitspw": _k(
+                "",
+                "str",
+                "the line-free channels it is fitted on, CASA-style; empty: all",
+            ),
+        },
+        "doppler": {
+            "enable": _k(True, "bool", "regrid to a new MS in `frame` (L6)"),
+            "frame": _k("bary", "choice", "the output frame", ("bary", "lsrk", "topo")),
+            "changrid": _k(
+                "auto",
+                "str",
+                "auto: the grid every row covers (CARACal's rule); or "
+                "'nchan,start,width' with units (Hz or km/s)",
+            ),
+            "interpolation": _k(
+                "nearest",
+                "choice",
+                "nearest (CARACal's) or linear in frequency",
+                ("nearest", "linear"),
+            ),
+        },
+        "cube": {
+            "enable": _k(True, "bool", "image a cube channel by channel (L8, L10)"),
+            "firstchan": _k(0, "int", "the first channel imaged"),
+            "nchans": _k(0, "int", "channels imaged; 0: all from firstchan"),
+            "npix": _k([900, 900], "size", "image size in pixels"),
+            "cell": _k(2.0, "float", "pixel size in arcsec"),
+            "padding": _k(1.2, "float", "gemclean -padding"),
+            "weight": _k(
+                "briggs",
+                "choice",
+                "visibility weighting",
+                ("briggs", "natural", "uniform"),
+            ),
+            "robust": _k(0.0, "float", "briggs robustness"),
+            "taper": _k(0.0, "float", "Gaussian taper FWHM in arcsec; 0: none"),
+            "niter": _k(1000000, "int", "clean iterations per channel"),
+            "gain": _k(0.1, "float", "minor-cycle gain"),
+            "mgain": _k(1.0, "float", "major-cycle gain"),
+            "auto_mask": _k(10.0, "float", "gemclean -auto-mask (sigma)"),
+            "auto_threshold": _k(0.5, "float", "gemclean -auto-threshold (sigma)"),
+            "multiscale": _k(False, "bool", "multiscale clean"),
+            "multiscale_scales": _k([], "ints", "scales in pixels; empty: automatic"),
+            "multiscale_bias": _k(0.6, "float", "gemclean -multiscale-scale-bias"),
+            "batch": _k(16, "int", "channels per gemclean process (memory)"),
+            "mask_iterations": _k(
+                2,
+                "int",
+                "imaging runs: the first with the auto-mask, each later one with a "
+                "smooth+clip mask of the previous cube (L9; CARACal wscl_sofia_niter)",
+            ),
+            "mask_converge": _k(
+                1.1,
+                "float",
+                "stop when the cube's rms fell by this factor or less since the "
+                "previous run (CARACal wscl_sofia_converge)",
+            ),
+            "velocity": _k(False, "bool", "a radio-velocity axis (freq_to_vel)"),
+            "drop_stokes": _k(False, "bool", "no Stokes axis (remove_stokes_axis)"),
+            "extra_args": _k([], "strs", "more gemclean options"),
+        },
+        "mask": {
+            "kernels_xy": _k([0.0, 3.0, 6.0], "floats", "Gaussian FWHM in pixels"),
+            "kernels_z": _k([0, 3, 7, 15], "ints", "boxcar widths in channels"),
+            "threshold": _k(4.0, "float", "in sigma"),
+            "statistic": _k("mad", "choice", "the noise estimator", ("mad", "std")),
+            "flux_range": _k(
+                "negative",
+                "choice",
+                "the voxels the noise is measured on",
+                ("negative", "positive", "full"),
+            ),
+            "scale_noise": _k(
+                "spectral",
+                "choice",
+                "each channel by its own noise",
+                ("spectral", "none"),
+            ),
+            "radius_xy": _k(3, "int", "linker merge radius, pixels"),
+            "radius_z": _k(3, "int", "linker merge radius, channels"),
+            "min_xy": _k(2, "int", "linker minimum size, pixels"),
+            "min_z": _k(2, "int", "linker minimum size, channels"),
+        },
+        "imcontsub": {
+            "enable": _k(False, "bool", "image-plane continuum subtraction (L12)"),
+            "order": _k(3, "int", "B-spline order"),
+            "segments": _k(1000.0, "float", "knot spacing in km/s"),
+            "fit_tol": _k(0.0, "float", "per cent of masked channels allowed"),
+        },
+        "qa": _k(True, "bool", "per-channel noise and flags as JSON (L13)"),
+    },
     "run": {
         # Owner decision E5-28 (research/e5-prereview.md): the whole chain, so
         # that `rang-core run` never images uncalibrated DATA by default.
         "stages": _k(
-            list(STAGES),
+            list(CHAIN_STAGES),
             "stages",
             "stages of rang-core run, executed in the order flag, calibrate, apply, "
-            "image, selfcal",
+            "image, selfcal, line (line only when listed)",
         ),
     },
 }
@@ -1018,7 +1147,7 @@ LEARNED_KEYS = {
         "envelope (experiments only; recorded in the receipt)",
     ),
 }
-for _stage in STAGES:
+for _stage in CHAIN_STAGES:
     SCHEMA[_stage]["learned"] = LEARNED_KEYS
 del _stage
 
@@ -1169,6 +1298,7 @@ STAGE_SECTIONS = {
     "apply": ("fields", "data", "calibrate", "apply"),
     "image": ("fields", "data", "image"),
     "selfcal": ("fields", "data", "image", "selfcal"),
+    "line": ("fields", "data", "line"),
 }
 
 
@@ -2947,6 +3077,7 @@ def defaults_yaml():
 __all__ = [
     "BEHAVIOUR_CHANGES",
     "CASA_TERMS",
+    "CHAIN_STAGES",
     "CHAIN_TERMS",
     "POL_TERMS",
     "SCHEMA",

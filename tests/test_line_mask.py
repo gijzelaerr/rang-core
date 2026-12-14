@@ -188,3 +188,26 @@ def test_sofia_parameters_and_missing_binary(tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", str(tmp_path))
     with pytest.raises(line_mask.MaskError, match="SoFiA-2 not found"):
         line_mask.sofia(tmp_path / "c.fits", tmp_path / "out")
+
+
+def test_spectral_noise_scaling(tmp_path):
+    rng = np.random.default_rng(2)
+    cube = rng.normal(0, 1.0, (12, 40, 40)).astype(np.float32)
+    cube[6] *= 10.0  # one loud channel
+    _write(tmp_path / "c.fits", cube, stokes=False)
+    plain = line_mask.make(
+        tmp_path / "c.fits", tmp_path / "a.fits", kernels_xy=[0], kernels_z=[0],
+        threshold=4.0, link=False,
+    )  # fmt: skip
+    scaled = line_mask.make(
+        tmp_path / "c.fits", tmp_path / "b.fits", kernels_xy=[0], kernels_z=[0],
+        threshold=4.0, link=False, scale_noise="spectral",
+    )  # fmt: skip
+    with fits.open(tmp_path / "a.fits") as a, fits.open(tmp_path / "b.fits") as b:
+        loud_a = int(np.asarray(a[0].data)[6].sum())
+        loud_b = int(np.asarray(b[0].data)[6].sum())
+    # Unscaled, the loud channel is all detections; scaled, it is like the rest.
+    assert loud_a > 100 and loud_b < 10
+    assert scaled["scale_noise"] == "spectral" and plain["scale_noise"] == "none"
+    noise = line_mask.channel_noise(cube)
+    assert 8 < noise[6] / np.median(noise) < 12
