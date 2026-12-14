@@ -160,6 +160,16 @@ def save(
     ms = Path(ms)
     if exists(ms, name):
         raise ValueError(f"flag version {name!r} exists")
+    # Issue #386: on Windows and macOS (case-insensitive file systems by
+    # default) flags.<name> and flags.<NAME> are one directory, so a name that
+    # differs from a listed one only in case would overwrite that backup.
+    # Refused on every platform, so a version list also works on the others.
+    for other, _ in versions(ms):
+        if other.casefold() == name.casefold():
+            raise ValueError(
+                f"flag version {name!r} differs from the existing version "
+                f"{other!r} only in case; choose another name"
+            )
     # A version is the directory flags.<name>: characters that nest it or that
     # Windows refuses in a file name are refused on every platform, so a name
     # saved on Linux also works on Windows.

@@ -302,6 +302,10 @@ the release notes are the section of this file for that version.
   from Linux's: `F_SETLK` 8, `F_WRLCK` 3; the struct sizes are asserted at build time). Other systems besides Linux,
   macOS and Windows keep the stub. Checked: `cargo clippy` for both macOS targets; the two-process lock test has not
   yet run on macOS (macOS is not in the tests matrix, issue #370). No output changes.
+- Flag versions, names that differ only in case (issue #386, audit row 21): `flags.<name>` and `flags.<NAME>` are
+  one directory on Windows and macOS, so saving `before` next to `Before` overwrote that backup there. A save whose
+  name equals a listed version's when case is ignored is now refused on every platform, so a version list also works
+  on the others. rang's own names (`rang_<stage>_<UTC time>`) never collide. No output changes.
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
