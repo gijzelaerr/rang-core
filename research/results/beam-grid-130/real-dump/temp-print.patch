@@ -1,0 +1,33 @@
+diff --git a/core/src/gemclean/cli.rs b/core/src/gemclean/cli.rs
+index 84cf3575..65b15ead 100644
+--- a/core/src/gemclean/cli.rs
++++ b/core/src/gemclean/cli.rs
+@@ -3383,6 +3383,28 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
+         o.cycles.len(),
+         o.stop
+     );
++    // TEMPORARY (research/beam-grid-130.md section 4): per-cycle stale_linf / peak_start.
++    for c in &o.cycles {
++        println!(
++            "TEMP cycle {}: peak_start {:.6e} threshold {:.6e} components {} abs_flux {:.6e} \
++             stale_linf {:.6e} ratio {:.6e} resyncs {:?} resync_s {:.3} minor_s {:.3} major_s {:.3}",
++            c.index,
++            c.peak_start,
++            c.threshold,
++            c.components,
++            c.abs_flux,
++            c.stale_linf,
++            c.stale_linf / c.peak_start,
++            c.resyncs,
++            c.timings.resync,
++            c.timings.minor,
++            c.timings.major
++        );
++    }
++    println!(
++        "TEMP totals: resync_s {:.3} minor_s {:.3} major_s {:.3} total_s {:.3}",
++        o.timings.resync, o.timings.minor, o.timings.major, o.timings.total
++    );
+     let json = obj(&[
+         ("dump", text(&args.ms.display().to_string())),
+         ("channels", weights.len().to_string()),

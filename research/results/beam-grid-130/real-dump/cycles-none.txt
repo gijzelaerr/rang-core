@@ -1,0 +1,4 @@
+TEMP cycle 0: peak_start 2.781319e-2 threshold 1.680846e-3 components 2633 abs_flux 3.936020e0 stale_linf 1.911196e-8 ratio 6.871546e-7 resyncs Resyncs { drift: 0, tau: 0, every: 0, threshold: 0 } resync_s 50.206 minor_s 35.297 major_s 1.121
+TEMP cycle 1: peak_start 2.787959e-3 threshold 1.371524e-3 components 10932 abs_flux 4.540268e0 stale_linf 1.104040e-8 ratio 3.960030e-6 resyncs Resyncs { drift: 0, tau: 0, every: 0, threshold: 0 } resync_s 34.828 minor_s 30.291 major_s 1.021
+TEMP cycle 2: peak_start 1.252653e-3 threshold 7.254572e-4 components 46143 abs_flux 6.279705e0 stale_linf 1.275909e-8 ratio 1.018566e-5 resyncs Resyncs { drift: 0, tau: 0, every: 0, threshold: 0 } resync_s 27.600 minor_s 39.816 major_s 1.162
+TEMP cycle 3: peak_start 7.824825e-4 threshold 6.022846e-4 components 6443 abs_flux 1.016909e0 stale_linf 1.237785e-8 ratio 1.581869e-5 resyncs Resyncs { drift: 0, tau: 0, every: 0, threshold: 0 } resync_s 9.913 minor_s 9.276 major_s 0.989

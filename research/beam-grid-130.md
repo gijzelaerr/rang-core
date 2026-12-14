@@ -86,3 +86,43 @@ core/target/release/gemclean -replay -name OUT/rp1.5 -size 1024 1024 -scale 2ase
 
 The per-cycle `stale_linf` was read from `joined.integrated.cycles` by a temporary print in
 `run_replay` (not committed: the replay JSON is unchanged).
+
+## Real replay dump (2026-12-14, owner's choice on #130)
+
+Read on nash before any more code, as the owner chose on 2026-12-14. Branch e310efad, the
+temporary per-cycle print of section 4 applied as
+[temp-print.patch](results/beam-grid-130/real-dump/temp-print.patch) (not committed to the code).
+
+- **Dump:** dev-img-3k (UHF gate run D, target scan 4, 1,024 channels) with D's image arguments
+  adapted to the cut: 3,072² at 3″, Briggs 0.5, `-mgain 0.9`, `-auto-threshold 3`, `-auto-mask 5`,
+  multiscale, `-fit-spectral-pol 2`, 8 joined channels, CORRECTED_DATA, field 3, unit weights,
+  `-niter 1 -nmiter 1 -replay-dump`. 439,425 rows, 8 channels × (3,072² dirty, 6,144² psf2n),
+  2.9 GB, kept at `nash:~/rang-data/outputs/20261214-beam-grid-130/dump/`
+  ([SHA-256](results/beam-grid-130/real-dump/dump-SHA256SUMS)). Dump run 5:01 wall, 15.2 GB peak.
+- **Replays:** no flag, `-beam-grid 2`, `1.5`, `1.25`, one at a time in a 10-slot / 24 GB shared
+  hold on nash, nice 19, ionice -c3 ([bg.sh](results/beam-grid-130/real-dump/bg.sh)). Rule at this
+  cut's `mgain 0.9`: `stale_linf / peak_start ≤ (1 − 0.9)/2 = 0.05` in every major cycle.
+- **Check:** the no-flag and `-beam-grid 2` models are byte-identical in all 8 channels and their
+  ratios are 7e-7 to 1.6e-5, as expected of an exact grid.
+
+| Cycle | none / f2 ratio | f1.5 ratio | f1.25 ratio | resync s: none, f1.5, f1.25 |
+| ---: | ---: | ---: | ---: | --- |
+| 0 | 6.9e-7 | 0.020 | 0.027 | 50.2, 32.6, 26.7 |
+| 1 | 4.0e-6 | **0.063** | **0.099** | 34.8, 25.1, 23.6 |
+| 2 | 1.0e-5 | **0.103** | **0.244** | 27.6, 20.8, 20.6 |
+| 3 | 1.6e-5 | 0.017 | 0.036 | 9.9, 9.1, 10.0 |
+
+Four major cycles in every arm, all stopping at the threshold. Clean seconds 250.0 (none), 255.9
+(f2), 217.0 (f1.5, −13 %), 218.7 (f1.25); resync total 122.5, 124.2, 87.6 (−28 %), 81.0 s.
+Components 66,151 / 66,151 / 66,182 / 66,912; model sum 34.645 / 34.645 / 34.396 (−0.7 %) /
+32.699 Jy (−5.6 %). Folded sidelobe fraction (`beam grid:` line) 5.7e-3 to 1.3e-2 per channel at
+1.5 (sides 4,608²) and 6.3e-3 to 1.3e-2 at 1.25 (3,840²).
+
+**Verdict: the rule fails at 1.5 on real data**, in cycles 1 and 2 (0.063 and 0.103 against
+0.05); cycles 0 and 3 pass. Unlike the simulated replays, where only the last cycle failed, the
+failures here are in the middle cycles, where the model's flux grows fastest (cycle 2 cleans
+46,000 components). So `-beam-grid 1.5` does not go to the batch list as is. A fixed
+"early cycles only" switch would fold only cycle 0 here (about 18 s of 122 s resync); the per-cycle
+bound of the next step (fold while `2 × wrap fraction × b(0) × cycle |flux|` stays under
+`(1 − mgain)/2` of the cycle's peak) is the variant this reading supports, since it decides cycle
+by cycle. Cut timings on a shared host. The run root, except `dump/`, is removed.

@@ -1,0 +1,12 @@
+beam grid: resyncs on 4608² (-beam-grid 1.5, 1.500 of the side), exact to ±2304 pixels; largest |b|/b(0) past that 8.833e-3
+beam grid: resyncs on 4608² (-beam-grid 1.5, 1.500 of the side), exact to ±2304 pixels; largest |b|/b(0) past that 5.656e-3
+beam grid: resyncs on 4608² (-beam-grid 1.5, 1.500 of the side), exact to ±2304 pixels; largest |b|/b(0) past that 6.337e-3
+beam grid: resyncs on 4608² (-beam-grid 1.5, 1.500 of the side), exact to ±2304 pixels; largest |b|/b(0) past that 7.186e-3
+beam grid: resyncs on 4608² (-beam-grid 1.5, 1.500 of the side), exact to ±2304 pixels; largest |b|/b(0) past that 7.389e-3
+beam grid: resyncs on 4608² (-beam-grid 1.5, 1.500 of the side), exact to ±2304 pixels; largest |b|/b(0) past that 9.215e-3
+beam grid: resyncs on 4608² (-beam-grid 1.5, 1.500 of the side), exact to ±2304 pixels; largest |b|/b(0) past that 1.065e-2
+beam grid: resyncs on 4608² (-beam-grid 1.5, 1.500 of the side), exact to ±2304 pixels; largest |b|/b(0) past that 1.265e-2
+TEMP cycle 0: peak_start 2.781297e-2 threshold 1.680846e-3 components 2369 abs_flux 3.854759e0 stale_linf 5.569551e-4 ratio 2.002501e-2 resyncs Resyncs { drift: 0, tau: 0, every: 0, threshold: 0 } resync_s 32.567 minor_s 32.920 major_s 1.396
+TEMP cycle 1: peak_start 2.775738e-3 threshold 1.373295e-3 components 11034 abs_flux 4.592996e0 stale_linf 1.750880e-4 ratio 6.307802e-2 resyncs Resyncs { drift: 0, tau: 0, every: 0, threshold: 0 } resync_s 25.072 minor_s 30.376 major_s 1.286
+TEMP cycle 2: peak_start 1.246494e-3 threshold 7.226169e-4 components 46394 abs_flux 6.317182e0 stale_linf 1.286207e-4 ratio 1.031860e-1 resyncs Resyncs { drift: 0, tau: 0, every: 0, threshold: 0 } resync_s 20.849 minor_s 40.275 major_s 1.348
+TEMP cycle 3: peak_start 1.207763e-3 threshold 6.012694e-4 components 6385 abs_flux 9.944557e-1 stale_linf 2.059086e-5 ratio 1.704876e-2 resyncs Resyncs { drift: 0, tau: 0, every: 0, threshold: 0 } resync_s 9.096 minor_s 11.017 major_s 1.319
