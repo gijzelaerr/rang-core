@@ -93,6 +93,22 @@ def latest_tests_run(runs: list[dict]) -> dict | None:
     return max(mine, key=lambda r: (r.get("created_at", ""), r.get("run_attempt", 0)))
 
 
+def commit_runs(repo: str, sha: str) -> list[dict]:
+    """The tests.yml runs on one commit.
+
+    GitHub's filtered run lists (head_sha=, branch=, status=) leave out a run
+    that is still queued (seen 2026-12-14), so a head pushed minutes ago would
+    read as `none`. When the filter finds nothing, the workflow's newest runs
+    are scanned for the commit instead.
+    """
+    base = f"repos/{repo}/actions/workflows/tests.yml/runs"
+    runs = gh_api(f"{base}?head_sha={sha}&per_page=100")["workflow_runs"]  # type: ignore[index]
+    if not runs:
+        recent = gh_api(f"{base}?per_page=100")["workflow_runs"]  # type: ignore[index]
+        runs = [r for r in recent if r.get("head_sha") == sha]
+    return runs
+
+
 def classify(run: dict | None, jobs: list[dict]) -> tuple[str, list[str]]:
     """(state, failed job names) for one run; state is green/red/pending/none."""
     if run is None:
@@ -125,8 +141,8 @@ def check_head(repo: str, ref: str) -> dict:
             "run_id": None,
             "url": None,
         }
-    data = gh_api(f"repos/{repo}/actions/runs?head_sha={sha}&per_page=100")
-    run = latest_tests_run(data.get("workflow_runs", []))  # type: ignore[union-attr]
+    runs = commit_runs(repo, sha)
+    run = latest_tests_run(runs)
     jobs: list[dict] = []
     state, failed = classify(run, jobs)
     if state == "red":

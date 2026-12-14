@@ -60,13 +60,13 @@ ANSWERS = {
     "repos/o/r/commits/31bc42ad": {"sha": RED},
     "repos/o/r/commits/heads/busy": {"sha": PENDING},
     "repos/o/r/commits/heads/stale": {"sha": NORUN},
-    f"repos/o/r/actions/runs?head_sha={GREEN}&per_page=100": {
+    f"repos/o/r/actions/workflows/tests.yml/runs?head_sha={GREEN}&per_page=100": {
         "workflow_runs": [
             _run(2, GREEN, "completed", "success"),
             _run(3, GREEN, "completed", "failure", path=".github/workflows/docs.yml"),
         ]
     },
-    f"repos/o/r/actions/runs?head_sha={RED}&per_page=100": {
+    f"repos/o/r/actions/workflows/tests.yml/runs?head_sha={RED}&per_page=100": {
         "workflow_runs": [_run(1, RED, "completed", "failure")]
     },
     "repos/o/r/actions/runs/1/jobs?per_page=100": {
@@ -76,11 +76,18 @@ ANSWERS = {
             {"name": "pytest windows-2025", "conclusion": "failure"},
         ]
     },
-    f"repos/o/r/actions/runs?head_sha={PENDING}&per_page=100": {
+    f"repos/o/r/actions/workflows/tests.yml/runs?head_sha={PENDING}&per_page=100": {
         "workflow_runs": [_run(4, PENDING, "in_progress", None)]
     },
-    f"repos/o/r/actions/runs?head_sha={NORUN}&per_page=100": {
-        "workflow_runs": [_run(5, NORUN, "completed", "cancelled")]
+    f"repos/o/r/actions/workflows/tests.yml/runs?head_sha={NORUN}&per_page=100": {
+        "workflow_runs": []
+    },
+    # The filtered list leaves out queued runs; the unfiltered one has them.
+    "repos/o/r/actions/workflows/tests.yml/runs?per_page=100": {
+        "workflow_runs": [
+            _run(5, NORUN, "completed", "cancelled"),
+            _run(7, GREEN, "queued", None),
+        ]
     },
 }
 
@@ -141,7 +148,9 @@ def test_wait_for_a_run_to_appear(monkeypatch, capsys):
     def gh_api(path):
         if path == "repos/o/r/commits/heads/new":
             return {"sha": sha}
-        return {"workflow_runs": next(runs)}
+        if "head_sha=" in path:
+            return {"workflow_runs": next(runs)}
+        return {"workflow_runs": []}
 
     monkeypatch.setattr(ci_gate, "gh_api", gh_api)
     monkeypatch.setattr(ci_gate.time, "sleep", lambda s: None)
