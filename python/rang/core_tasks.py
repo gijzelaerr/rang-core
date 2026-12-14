@@ -739,9 +739,11 @@ def plan_apply_casa(ms, chunks, ctx, paths):
 
 def settings(config):
     """(executor, processes, threads) of `config['data']`."""
+    from . import core_chunks
+
     data = config.get("data", {}) if config else {}
     kind = data.get("executor") or "local"
-    processes = int(data.get("processes") or 1)
+    processes = core_chunks.processes_of(config)
     threads = data.get("threads")
     return kind, processes, None if threads is None else int(threads)
 

@@ -107,7 +107,8 @@ keeps it instead. The single stages (`rang-core flag`, `calibrate`, `apply`,
 flag, calibrate and apply hold; they read in chunks within it. `auto` takes
 the smallest of the heavy-lock booking, the cgroup limit, the Slurm job's
 memory and 80 % of the memory available, and the run logs which; results do
-not depend on it.
+not depend on it. `data.processes: auto` runs the chunk tasks of flag, the complex
+solve and apply in one process per 4 booked cores (and per 2 GiB).
 `RAYON_NUM_THREADS` sets the core's threads, `image.threads` GeMClean's;
 `image.threads` and `data.threads` left null follow `RAYON_NUM_THREADS`, and
 with it unset every core is used. On a host shared with other heavy jobs, run
