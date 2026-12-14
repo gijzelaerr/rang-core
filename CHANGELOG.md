@@ -110,6 +110,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core line cube NAME` (issue #171, spectral-line step L10): gemclean's per-channel files
+  (`<name>-NNNN-<kind>.fits`, every kind found or `--kind`) stacked into one `<name>-<kind>-cube.fits` with NAXIS3 =
+  n, each plane's values unchanged; per-plane restoring beams in CASA's BEAMS table (CASAMBM = T) when they differ, else
+  BMAJ/BMIN/BPA; SPECSYS from `--specsys` or `--ms` (gemclean itself always writes TOPOCENT, issue #525), RESTFRQ;
+  `--velocity` (VRAD axis), `--drop-stokes` and all-zero channels blanked to NaN (`--keep-empty` keeps them), as
+  CARACal 1.2.2's line worker does after stacking. Unevenly spaced channels are refused. A new command; nothing else
+  changes.
+
 - `rang-core line regrid MS OUT` (issue #204, spectral-line step L6): a new MS Doppler-regridded to BARY or LSRK on an
   explicit grid (`--nchan`, `--start`, `--width` in frequency or radio velocity, `--restfreq` for other lines; no grid:
   the input grid moved to the frame at the first row, CASA's default), per row by astropy's correction at the row's
