@@ -71,7 +71,7 @@ defaults:
 
 env:
   # The toolchain of tools/check-all.sh and tools/wheel/build.sh.
-  RUST_VERSION: "1.93.1"
+  RUST_VERSION: "1.100.1"
   MATURIN_VERSION: "v1.16.0"
 
 jobs:

@@ -32,7 +32,7 @@ py -3.14 -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
-This needs Rust 1.93 and `cargo` on `PATH`; maturin builds the extension
+This needs Rust 1.89 or newer and `cargo` on `PATH`; maturin builds the extension
 `rang._core` during the install. Check it:
 
 ```sh

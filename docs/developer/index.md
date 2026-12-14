@@ -55,7 +55,7 @@ The {doc}`../concepts/index` pages give each port with its oracle; the
 
 ## Build
 
-From a checkout, with Rust 1.93 and `cargo` on `PATH` ({doc}`../installation`,
+From a checkout, with Rust 1.89 or newer and `cargo` on `PATH` ({doc}`../installation`,
 "From source"):
 
 ```sh
