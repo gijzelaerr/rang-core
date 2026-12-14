@@ -5,6 +5,7 @@ Each entry is one report and its verdict, newest first within a section.
 
 
 - **Start of v0.4.0 (2026-11-19):** [next-session.md](next-session.md), the brief for the next coordinator (state on disk, standing rules, four parallel work packages, hosts); the plan is [dl-plan.md](dl-plan.md). The pause of 2026-11-13 is in [handoff-2026-11-13.md](handoff-2026-11-13.md).
+- **Handoff of 2026-12-14:** [handoff-2026-12-14.md](handoff-2026-12-14.md): the day's merges, #131 still running on nash, the next issues in order and the owner decisions open; start the next coordinator session there.
 ## Start here
 
 - [Batch list](batch-list.md) (2026-12-12; procedure, empty): the options merged off by default on cut evidence that wait for the next full-size batch run on `main` (`AGENTS.md`, Claims); the runner is proposed, not built.
