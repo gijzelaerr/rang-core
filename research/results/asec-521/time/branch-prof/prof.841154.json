@@ -1,0 +1,180 @@
+{
+ "G Gsec": {
+  "cal_chunks._read": [
+   24,
+   7.986234072595835
+  ],
+  "cal_apply.pack": [
+   24,
+   0.2707053069025278
+  ],
+  "cal_apply.apply": [
+   24,
+   2.958513578865677
+  ],
+  "cal_gain._pre_apply": [
+   24,
+   2.959363089874387
+  ],
+  "cal_gain.over_channels": [
+   24,
+   1.203453960828483
+  ],
+  "cal_gain.sigma_weights_rows": [
+   24,
+   1.2096802038140595
+  ],
+  "cal_gain.row_weights": [
+   24,
+   0.25111002661287785
+  ],
+  "_Field.prepare": [
+   24,
+   6.995960094034672
+  ],
+  "cal_chunks.accumulate": [
+   24,
+   4.279483611695468
+  ],
+  "cal_chunks._averaged": [
+   1,
+   2.936301715672016
+  ],
+  "cal_chunks._load_averaged": [
+   1,
+   22.98795307101682
+  ],
+  "cal_gain.frequency_averaged": [
+   1,
+   1.1551157771609724
+  ]
+ },
+ "A Asec": {
+  "FlagAhead.__init__": [
+   1,
+   0.4655318045988679
+  ],
+  "WriteBack.begin": [
+   2,
+   0.11767654540017247
+  ],
+  "WriteBack.ensure_column": [
+   1,
+   0.001829987857490778
+  ],
+  "WriteBack.read": [
+   345,
+   14.92274415679276
+  ],
+  "applycal._read_chunk": [
+   37,
+   14.707167605869472
+  ],
+  "applycal._compute_chunk": [
+   37,
+   9.17588613415137
+  ],
+  "FlagAhead.tap": [
+   37,
+   81.62649118946865
+  ],
+  "WriteBack.write": [
+   37,
+   30.968595318030566
+  ],
+  "cal_apply.pack": [
+   9,
+   0.14336857572197914
+  ],
+  "cal_apply.apply": [
+   9,
+   2.685586682520807
+  ],
+  "applycal._correct": [
+   9,
+   3.9190013487823308
+  ],
+  "WriteBack.write_flags": [
+   13,
+   0.6017026496119797
+  ],
+  "core_flag.flag_rows_untimed": [
+   4,
+   99.4023688165471
+  ],
+  "cal_chain._flag_wait": [
+   7,
+   80.82392321806401
+  ],
+  "WriteBack.close": [
+   2,
+   0.003081408329308033
+  ],
+  "applycal.applycal": [
+   1,
+   138.17715516127646
+  ],
+  "WriteBack.read_rows": [
+   4,
+   0.3997932248748839
+  ],
+  "FlagAhead.take": [
+   4,
+   5.639821831602603
+  ],
+  "cal_chain.flag_corrected": [
+   1,
+   11.042985096108168
+  ]
+ },
+ "F F": {
+  "cal_chunks._read": [
+   24,
+   0.1400231127627194
+  ],
+  "cal_apply.pack": [
+   24,
+   0.2398724020458758
+  ],
+  "cal_apply.apply": [
+   24,
+   2.9317628294229507
+  ],
+  "cal_gain._pre_apply": [
+   24,
+   2.932647821493447
+  ],
+  "cal_gain.over_channels": [
+   24,
+   1.2227157675661147
+  ],
+  "cal_gain.sigma_weights_rows": [
+   24,
+   1.2288617021404207
+  ],
+  "cal_gain.row_weights": [
+   24,
+   0.2443846040405333
+  ],
+  "_Field.prepare": [
+   24,
+   6.979014379438013
+  ],
+  "cal_chunks.accumulate": [
+   24,
+   4.39154329104349
+  ],
+  "cal_chunks._averaged": [
+   1,
+   2.7265086914412677
+  ],
+  "cal_chunks._load_averaged": [
+   1,
+   15.085665069054812
+  ],
+  "cal_gain.frequency_averaged": [
+   1,
+   1.1590703018009663
+  ]
+ }
+}

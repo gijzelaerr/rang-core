@@ -1,0 +1,388 @@
+{
+ "-": {
+  "WriteBack.begin": [
+   1,
+   5.049830134026706
+  ],
+  "WriteBack.ensure_column": [
+   1,
+   0.003034415189176798
+  ],
+  "WriteBack.read": [
+   45,
+   4.994437536690384
+  ],
+  "WriteBack.write": [
+   7,
+   12.015291785355657
+  ],
+  "WriteBack.close": [
+   1,
+   0.0024537290446460247
+  ]
+ },
+ "K K": {
+  "cal_chunks._read": [
+   60,
+   38.50677654938772
+  ],
+  "cal_gain._weights_rows": [
+   60,
+   3.058652871288359
+  ],
+  "cal_gain.row_weights": [
+   60,
+   0.6094704065471888
+  ],
+  "_Field.prepare": [
+   60,
+   3.6718303970992565
+  ],
+  "cal_chunks.accumulate": [
+   60,
+   2.5290149115025997
+  ],
+  "cal_chunks._averaged": [
+   1,
+   1.3619762351736426
+  ],
+  "cal_chunks._load_averaged": [
+   1,
+   46.98751587839797
+  ]
+ },
+ "G G": {
+  "cal_chunks._read": [
+   60,
+   2.0457978383637965
+  ],
+  "cal_apply.pack": [
+   60,
+   0.25734508875757456
+  ],
+  "cal_apply.apply": [
+   60,
+   4.122640712652355
+  ],
+  "cal_gain._pre_apply": [
+   60,
+   4.1238395711407065
+  ],
+  "cal_gain.over_channels": [
+   60,
+   3.1036021490581334
+  ],
+  "cal_gain.sigma_weights_rows": [
+   60,
+   3.12104315450415
+  ],
+  "cal_gain.row_weights": [
+   60,
+   0.6380885923281312
+  ],
+  "_Field.prepare": [
+   60,
+   7.8894408186897635
+  ],
+  "cal_chunks.accumulate": [
+   60,
+   1.734378440771252
+  ],
+  "cal_chunks._averaged": [
+   1,
+   1.4847522042691708
+  ],
+  "cal_chunks._load_averaged": [
+   1,
+   14.858030196279287
+  ],
+  "cal_gain.frequency_averaged": [
+   1,
+   0.6182066276669502
+  ]
+ },
+ "B B": {
+  "cal_chunks._read": [
+   60,
+   0.6761037325486541
+  ],
+  "cal_apply.pack": [
+   60,
+   0.5104386853054166
+  ],
+  "cal_apply.apply": [
+   60,
+   4.923441770020872
+  ],
+  "cal_gain._pre_apply": [
+   60,
+   4.924671558197588
+  ],
+  "cal_gain.over_channels": [
+   60,
+   3.0985569218173623
+  ],
+  "cal_gain.sigma_weights_rows": [
+   60,
+   3.115588082000613
+  ],
+  "cal_gain.row_weights": [
+   60,
+   0.6389717226848006
+  ],
+  "_Field.prepare": [
+   60,
+   8.685222876258194
+  ],
+  "cal_chunks.accumulate": [
+   60,
+   1.6917444337159395
+  ],
+  "cal_chunks._averaged": [
+   1,
+   1.3757483270019293
+  ],
+  "cal_chunks._load_averaged": [
+   1,
+   14.305516799911857
+  ]
+ },
+ "extend extendflags": {
+  "WriteBack.begin": [
+   1,
+   0.10774875991046429
+  ],
+  "WriteBack.read": [
+   248,
+   12.104053436312824
+  ],
+  "WriteBack.write_flags": [
+   40,
+   1.8649011640809476
+  ],
+  "WriteBack.close": [
+   1,
+   0.004064706154167652
+  ]
+ },
+ "Gpol Gpol": {
+  "cal_chunks._read": [
+   30,
+   9.376498952507973
+  ],
+  "cal_pol.rotate": [
+   30,
+   0.8071169606409967
+  ],
+  "cal_apply.pack": [
+   60,
+   0.45769308041781187
+  ],
+  "cal_apply.apply": [
+   60,
+   4.594282340724021
+  ],
+  "cal_gain._pre_apply": [
+   30,
+   4.5960653107613325
+  ],
+  "cal_gain.over_channels": [
+   30,
+   1.7017267211340368
+  ],
+  "cal_gain.sigma_weights_rows": [
+   30,
+   1.7120099342428148
+  ],
+  "cal_gain.row_weights": [
+   30,
+   0.3167068148031831
+  ],
+  "cal_gain.model_divided": [
+   30,
+   19.195952461566776
+  ],
+  "_Field.prepare": [
+   30,
+   40.49159196065739
+  ],
+  "cal_chunks.accumulate": [
+   30,
+   1.8990035173483193
+  ],
+  "cal_chunks._averaged": [
+   2,
+   7.699810643214732
+  ],
+  "cal_chunks._load_averaged": [
+   2,
+   60.794495671987534
+  ],
+  "cal_gain.frequency_averaged": [
+   2,
+   2.9983738544397056
+  ],
+  "cal_gain.phase_only": [
+   4,
+   0.0042615788988769054
+  ]
+ },
+ "KCROSS Kcross": {
+  "cal_chunks._read": [
+   30,
+   0.5040311831980944
+  ],
+  "cal_pol.rotate": [
+   30,
+   0.8669469216838479
+  ],
+  "cal_apply.pack": [
+   60,
+   0.8218952314928174
+  ],
+  "cal_apply.apply": [
+   60,
+   5.203774440102279
+  ],
+  "cal_gain._pre_apply": [
+   30,
+   5.205321455840021
+  ],
+  "cal_gain.over_channels": [
+   30,
+   1.6923795621842146
+  ],
+  "cal_gain.sigma_weights_rows": [
+   30,
+   1.7021646429784596
+  ],
+  "cal_gain.row_weights": [
+   30,
+   0.31502294167876244
+  ],
+  "_PolField.prepare": [
+   30,
+   8.630964394193143
+  ],
+  "cal_chunks.accumulate": [
+   30,
+   0.8325167405419052
+  ],
+  "cal_chunks._averaged": [
+   1,
+   1.387003913987428
+  ],
+  "cal_chunks._load_averaged": [
+   1,
+   12.682572200894356
+  ]
+ },
+ "Xf Xf": {
+  "cal_chunks._read": [
+   30,
+   0.49986275052651763
+  ],
+  "cal_pol.rotate": [
+   30,
+   0.8649225826375186
+  ],
+  "cal_apply.pack": [
+   30,
+   0.9230578364804387
+  ],
+  "cal_apply.apply": [
+   30,
+   5.804144132416695
+  ],
+  "cal_gain._pre_apply": [
+   30,
+   5.8053521621041
+  ],
+  "cal_gain.over_channels": [
+   30,
+   1.5361004187725484
+  ],
+  "cal_gain.sigma_weights_rows": [
+   30,
+   1.544090086594224
+  ],
+  "cal_gain.row_weights": [
+   30,
+   0.31502853566780686
+  ],
+  "_PolField.prepare": [
+   30,
+   8.540143909864128
+  ],
+  "cal_chunks.accumulate": [
+   30,
+   0.821599374525249
+  ],
+  "cal_chunks._averaged": [
+   1,
+   1.393530081026256
+  ],
+  "cal_chunks._load_averaged": [
+   1,
+   12.560758974868804
+  ]
+ },
+ "Df Df": {
+  "cal_chunks._read": [
+   60,
+   0.7302467171102762
+  ],
+  "cal_pol.rotate": [
+   60,
+   1.854078280273825
+  ],
+  "cal_apply.pack": [
+   120,
+   1.4175347252748907
+  ],
+  "cal_apply.apply": [
+   120,
+   12.642725043464452
+  ],
+  "cal_gain._pre_apply": [
+   60,
+   12.645958077628165
+  ],
+  "cal_gain.over_channels": [
+   60,
+   3.8948319600895047
+  ],
+  "cal_gain.sigma_weights_rows": [
+   60,
+   3.9197463509626687
+  ],
+  "cal_gain.row_weights": [
+   60,
+   0.6355906664393842
+  ],
+  "_PolField.prepare": [
+   60,
+   20.53038081014529
+  ],
+  "cal_chunks.accumulate": [
+   60,
+   1.5190780493430793
+  ],
+  "cal_chunks.accumulate_gauge": [
+   60,
+   0.8786577261053026
+  ],
+  "cal_chunks._averaged": [
+   1,
+   2.075864630751312
+  ],
+  "cal_chunks._load_averaged": [
+   1,
+   28.417363794054836
+  ],
+  "cal_chunks.gauge": [
+   1,
+   29.12251674104482
+  ]
+ }
+}

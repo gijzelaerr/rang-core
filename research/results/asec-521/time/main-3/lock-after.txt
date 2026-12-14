@@ -1,0 +1,5 @@
+exclusive: free
+shared: 10/44 slots, 24/320 GB
+  10 slots 24 GB pid 911861 (using ~1.0 cores, 1.4/24 GB resident, sustained ~1.7 cores over 3 of 10 min): nice -n 19 ionice -c3 bash scripts/build_arm.sh /home/gijs/rang-data/outputs/20261214-lc-phasor-482/wt-branch
+lending: 0 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX)
+booked 10 slots, using ~1.0 cores, 1.4 GB resident

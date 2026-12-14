@@ -94,6 +94,18 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Calibrate, the A step (issue #521): the Tricolour port runs on each scan's corrected visibilities as `applycal`
+  hands over its chunks, on a worker thread beside the apply's reads and writes, instead of after the whole apply on
+  a column read back from the MS (`cal_chain.FlagAhead`; `RANG_FLAG_AHEAD=0` gives the old order). CORRECTED_DATA is
+  still written, every row. Under a memory limit the step's apply chunks shrink so that a scan in the flagger fits
+  beside one (dev-cal, 8 GB: 15,161 rows instead of 29,867). Python only. Outputs identical (dev-cal
+  `differences: []`; 210 table files, all 24 columns and the file list of the MS equal in eight runs; 18 new tests
+  against main's `flag_corrected`; gain-hash and output-hash references unchanged). dev-cal calibrate 382.6 ->
+  361.8 s mean of 3 + 3 runs (-5.4 %, ranges 17 s apart; Asec 166.0 -> 151.3 s; peak RSS 4.48 -> 3.49 GB; nash, 8
+  threads, shared, cut timings). Measured, not shipped: the four scans' flag calls at once are a null (100.7 ->
+  99.2 s: one call already uses the 8 threads). Not changed: the CORRECTED_DATA write (31 s: the whole MS's column,
+  which later commands and `dev_bench` read) and the flag calls' 100 s, so Asec still sets the stage's wall time, by
+  68 s (`research/results/asec-521/`).
 - Calibrate, the solves' per-block passes (issue #517): a row's weight sum for the solution times is its weight
   times its unflagged channels when the weights are the same in every channel (unit weights, a per-row WEIGHT or
   SIGMA: exact in float64, the sum's own bits; NaN, infinite and negative-zero weights and per-cell weights keep

@@ -1,0 +1,10 @@
+field 2 scans [3, 5, 6, 8] rows [29295, 29295, 29295, 29295] RAYON_NUM_THREADS 8
+rep 0 serial   wall  100.70 s  cpu  787.32 s  cpu/wall  7.82
+rep 0 parallel wall   99.24 s  cpu  786.53 s  cpu/wall  7.93  equal True
+rep 1 serial   wall  101.41 s  cpu  791.36 s  cpu/wall  7.80
+rep 1 parallel wall   99.67 s  cpu  789.01 s  cpu/wall  7.92  equal True
+field 2 scans [3, 5, 6, 8] rows [29295, 29295, 29295, 29295] RAYON_NUM_THREADS 4
+rep 0 serial   wall  193.97 s  cpu  764.04 s  cpu/wall  3.94
+rep 0 parallel wall  191.54 s  cpu  763.06 s  cpu/wall  3.98  equal True
+rep 1 serial   wall  193.41 s  cpu  761.93 s  cpu/wall  3.94
+rep 1 parallel wall  191.45 s  cpu  761.53 s  cpu/wall  3.98  equal True

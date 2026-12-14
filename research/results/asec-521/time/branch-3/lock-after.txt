@@ -1,0 +1,5 @@
+exclusive: free
+shared: 10/44 slots, 24/320 GB
+  10 slots 24 GB pid 923751 (using ~1.1 cores, 1.5/24 GB resident, sustained ~1.2 cores over 4 of 10 min): nice -n 19 ionice -c3 bash scripts/cargo_test.sh
+lending: 0 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX)
+booked 10 slots, using ~1.1 cores, 1.5 GB resident
