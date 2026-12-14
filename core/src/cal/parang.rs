@@ -48,6 +48,64 @@ pub fn rotate(
             // P = [[c, s], [-s, c]]; V = P_p M P_q^T.
             let pp = [[cp, sp], [-sp, cp]];
             let pq = [[cq, sq], [-sq, cq]];
+            // The 16 products `P_p[a][i] P_q[b][j]` are the row's, not the
+            // channel's (issue #483): formed once here, the same f64 products
+            // the channel loop formed, summed below in the same order.
+            let w: [[[[f64; 2]; 2]; 2]; 2] = std::array::from_fn(|a| {
+                std::array::from_fn(|b| {
+                    std::array::from_fn(|i| std::array::from_fn(|j| pp[a][i] * pq[b][j]))
+                })
+            });
+            for c in 0..nchan {
+                let m: [[(f64, f64); 2]; 2] = std::array::from_fn(|i| {
+                    std::array::from_fn(|j| {
+                        let k = 8 * c + 2 * (2 * i + j);
+                        (f64::from(d[k]), f64::from(d[k + 1]))
+                    })
+                });
+                for (a, wa) in w.iter().enumerate() {
+                    for (b, wab) in wa.iter().enumerate() {
+                        let (mut re, mut im) = (0.0, 0.0);
+                        for (wrow, row) in wab.iter().zip(&m) {
+                            for (w, v) in wrow.iter().zip(row) {
+                                re += w * v.0;
+                                im += w * v.1;
+                            }
+                        }
+                        let k = 8 * c + 2 * (2 * a + b);
+                        o[k] = re as f32;
+                        o[k + 1] = im as f32;
+                    }
+                }
+            }
+        });
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The kernel before issue #483, serial: the 16 products formed inside
+    /// the channel loop. The reference `rotate` must keep the bits of.
+    fn rotate_per_channel(
+        data: &[f32],
+        nchan: usize,
+        angle_p: &[f64],
+        angle_q: &[f64],
+        inverse: bool,
+        out: &mut [f32],
+    ) {
+        let sign = if inverse { -1.0 } else { 1.0 };
+        for (r, (o, d)) in out
+            .chunks_mut(8 * nchan.max(1))
+            .zip(data.chunks(8 * nchan.max(1)))
+            .enumerate()
+        {
+            let (sp, cp) = (sign * angle_p[r]).sin_cos();
+            let (sq, cq) = (sign * angle_q[r]).sin_cos();
+            let pp = [[cp, sp], [-sp, cp]];
+            let pq = [[cq, sq], [-sq, cq]];
             for c in 0..nchan {
                 let m: [[(f64, f64); 2]; 2] = std::array::from_fn(|i| {
                     std::array::from_fn(|j| {
@@ -71,13 +129,76 @@ pub fn rotate(
                     }
                 }
             }
-        });
-    Ok(())
-}
+        }
+    }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+    #[test]
+    fn row_products_keep_the_per_channel_bits() {
+        // 257 rows x 33 channels of mixed magnitudes, signed zeros, a NaN and
+        // an infinity; angles over several turns, with 0, -0 and quarter turns.
+        let (nrow, nchan) = (257usize, 33usize);
+        let mut state = 0x9e37_79b9_7f4a_7c15u64;
+        let mut next = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        let mut data: Vec<f32> = (0..8 * nrow * nchan)
+            .map(|_| {
+                let u = next();
+                let x = (u >> 40) as f32 / (1u64 << 24) as f32 - 0.5;
+                match u % 11 {
+                    0 => 0.0,
+                    1 => -0.0,
+                    2 => x * 1e30,
+                    3 => x * 1e-30,
+                    4 => x * 1e-42,
+                    _ => x * 100.0,
+                }
+            })
+            .collect();
+        data[5] = f32::NAN;
+        data[8 * nchan + 3] = f32::INFINITY;
+        let special = [
+            0.0,
+            -0.0,
+            std::f64::consts::FRAC_PI_2,
+            -std::f64::consts::PI,
+        ];
+        let mut angle = |r: usize| {
+            let u = next();
+            if r < 2 * special.len() {
+                special[r / 2]
+            } else {
+                ((u >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 40.0
+            }
+        };
+        let ap: Vec<f64> = (0..nrow).map(&mut angle).collect();
+        let aq: Vec<f64> = (0..nrow).map(|r| angle(nrow - 1 - r)).collect();
+        for inverse in [false, true] {
+            let mut new = vec![0f32; data.len()];
+            let mut old = vec![0f32; data.len()];
+            rotate(&data, nrow, nchan, &ap, &aq, inverse, &mut new).unwrap();
+            rotate_per_channel(&data, nchan, &ap, &aq, inverse, &mut old);
+            assert!(
+                new.iter()
+                    .zip(&old)
+                    .all(|(n, o)| n.to_bits() == o.to_bits())
+            );
+        }
+        // one channel, and none
+        let mut new = vec![0f32; 8 * nrow];
+        let mut old = vec![0f32; 8 * nrow];
+        rotate(&data[..8 * nrow], nrow, 1, &ap, &aq, false, &mut new).unwrap();
+        rotate_per_channel(&data[..8 * nrow], 1, &ap, &aq, false, &mut old);
+        assert!(
+            new.iter()
+                .zip(&old)
+                .all(|(n, o)| n.to_bits() == o.to_bits())
+        );
+        rotate(&[], nrow, 0, &ap, &aq, false, &mut []).unwrap();
+    }
 
     #[test]
     fn unpolarised_with_equal_angles_is_unchanged_and_inverse_round_trips() {
