@@ -1424,7 +1424,9 @@ def _inputs_changed(entry, inputs, config_path):
         old = (entry.get("summary") or {}).get("strategy_sha256")
         if old and "flag.strategy" in inputs:
             try:
-                text = Path(inputs["flag.strategy"]["path"]).read_text(encoding="utf-8")
+                text = Path(inputs["flag.strategy"]["path"]).read_text(
+                    encoding="utf-8-sig"
+                )
             except OSError:
                 return []
             if hashlib.sha256(text.encode("utf-8")).hexdigest() != old:
@@ -1530,7 +1532,7 @@ def _missing_model_files(config, config_path, stages):
         if path in parsed:
             continue
         parsed.add(path)
-        for text in strategy_problems(path.read_text(encoding="utf-8")):
+        for text in strategy_problems(path.read_text(encoding="utf-8-sig")):
             out.append(f"{key}: {path}: {text}")
     out += _missing_masks(config, config_path, stages)
     return out
@@ -1835,7 +1837,7 @@ def stage_flag(ctx):
     strategy_path = _resolve_path(cfg["strategy"], ctx["config_path"])
     if not strategy_path.is_file():
         raise StageFailed(f"flag.strategy: {strategy_path} not found")
-    text = strategy_path.read_text(encoding="utf-8")
+    text = strategy_path.read_text(encoding="utf-8-sig")
     strategies = core_flag.parse_strategy(text)
     if cfg["static_masks"] == "tricolour":
         mask_files = core_flag.static_mask_files()
@@ -2519,7 +2521,7 @@ def chain_terms(config, info, config_path):
                     raise StageFailed(
                         f"calibrate {name}: strategy {strategy} not found"
                     )
-                text = strategy.read_text(encoding="utf-8")
+                text = strategy.read_text(encoding="utf-8-sig")
                 a_term = {
                     "type": "A",
                     "name": name,

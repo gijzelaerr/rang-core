@@ -1161,7 +1161,7 @@ def load(path):
     """The YAML of `path` as a mapping (schema errors raise ConfigError)."""
     path = Path(path)
     try:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8-sig")
     except OSError as exc:
         raise ConfigError([("", f"cannot read {path}: {exc}")], source=path) from exc
     return loads(text, source=path)
