@@ -41,6 +41,7 @@ from . import cal_apply, core_ms, core_profile
 from .formats import caltable
 
 KINDS = {"ap": 0, "p": 1}
+PARALLEL_HANDS = (0, 3)
 DIRECTION_UPDATES = {"jacobi": 0, "gauss-seidel": 1}  # diag_dd::DirectionUpdate (DD10)
 # VisCal::Type order (C1 section 1.1): lower types correct the data while G
 # is solved, equal or higher types corrupt the model.
@@ -647,18 +648,81 @@ def sigma_weights(sigma, shape):
     rather than computed per channel: each value is the same element-wise
     expression of the same sigma, so the bytes are the same
     (research/k-parallel.md section 4)."""
+    return sigma_weights_rows(sigma, shape)[0]
+
+
+def sigma_weights_rows(sigma, shape):
+    """`sigma_weights` and, for a per-row SIGMA, its `(rows, correlations)`
+    float32 values before the copy over the channels (else None): what
+    `row_weights` takes as `per_row` (issue #517)."""
     sigma = np.asarray(sigma, np.float64)
     if sigma.ndim == 2:
         with np.errstate(divide="ignore"):
             w = np.where(sigma > 0, 1.0 / sigma**2, 0.0).astype(np.float32)
-        return np.broadcast_to(w[:, None, :], shape).copy()
+        return over_channels(w, shape), w
     with np.errstate(divide="ignore"):
-        return np.where(sigma > 0, 1.0 / sigma**2, 0.0).astype(np.float32)
+        return np.where(sigma > 0, 1.0 / sigma**2, 0.0).astype(np.float32), None
 
 
-def row_weights(weights, flag):
+def _over_channels(values, shape):
+    """`over_channels` as main wrote it (the reference of the tests)."""
+    return np.broadcast_to(values[:, None, :], shape).copy()
+
+
+def over_channels(values, shape):
+    """A new array of `shape` (rows, channels, correlations) holding the
+    per-row `values` (rows, correlations) in every channel
+    (`_over_channels`). Issue #517: a row's four float32 (or two float64)
+    values are 16 bytes, written as one element per channel through a
+    16-byte view instead of a four-element inner loop per channel; a copy
+    of the same bytes."""
+    values = np.asarray(values)
+    wide = _WIDE.get((values.dtype.str, values.shape[-1] if values.ndim == 2 else 0))
+    if (
+        wide is None
+        or len(shape) != 3
+        or values.shape != (shape[0], shape[2])
+        or not values.flags.c_contiguous
+        or 0 in shape
+    ):
+        return _over_channels(values, shape)
+    out = np.empty(shape, values.dtype)
+    out.reshape(shape[0], shape[1] * shape[2]).view(wide)[:] = values.view(wide)
+    return out
+
+
+# `over_channels`: (dtype, correlations) -> a 16-byte dtype whose copy moves
+# the bytes untouched (a void).
+_WIDE = {("<f4", 4): np.dtype("V16"), ("<f8", 2): np.dtype("V16")}
+
+# The cells (row x chan) of one hand `_row_weights_blocked` and
+# `model_divided` take at a time (issue #517), as `FREQUENCY_AVERAGE_CELLS`:
+# the double-precision temporaries stay in the cache.
+ROW_BLOCK_CELLS = 1 << 16
+
+
+def row_weights(weights, flag, per_row=None, skip=None):
     """Per row the unflagged parallel-hand weight summed over its channels
-    (`solution_times`; task W3b computes it per chunk of whole rows)."""
+    (`solution_times`; task W3b computes it per chunk of whole rows).
+
+    Issue #517. `skip` (rows, bool): those rows count as wholly flagged, as
+    if OR-ed into `flag`. `per_row` (rows, correlations; float32): `weights`
+    is these values in every channel (`over_channels`); the sum of a row's
+    hand is then its value times its unflagged channels
+    (`_row_weights_counted`), the same float64 as the sum, without a pass
+    over the weights. Else the sums are main's (`_row_weights`) in blocks
+    of rows; a row's sum does not depend on the other rows."""
+    if per_row is not None:
+        got = _row_weights_counted(per_row, flag, skip)
+        if got is not None:
+            return got
+    if skip is not None:
+        flag = np.asarray(flag, bool) | np.asarray(skip, bool)[:, None, None]
+    return _row_weights_blocked(weights, flag)
+
+
+def _row_weights(weights, flag):
+    """`row_weights` as main wrote it (the reference of the tests)."""
     # Per hand, not over all four correlations (research/selfcal-fastest.md):
     # the same values summed in the same order, without the float64 copy of
     # the cross hands.
@@ -668,6 +732,71 @@ def row_weights(weights, flag):
         return np.where(f[..., k], 0.0, np.asarray(w[..., k], float)).sum(1)
 
     return hand(0) + hand(3)
+
+
+def _row_weights_blocked(weights, flag):
+    """`_row_weights` in blocks of rows of `ROW_BLOCK_CELLS` cells."""
+    f, w = np.broadcast_arrays(np.asarray(flag, bool), np.asarray(weights))
+    if f.ndim != 3:
+        return _row_weights(weights, flag)
+    step = max(1, ROW_BLOCK_CELLS // max(1, f.shape[1]))
+    if f.shape[0] <= step:
+        return _row_weights(w, f)
+    return np.concatenate(
+        [
+            _row_weights(w[b : b + step], f[b : b + step])
+            for b in range(0, f.shape[0], step)
+        ]
+    )
+
+
+# `_row_weights_counted`: the most channels for which a count times a
+# float32 is exact in float64 (24 + 29 bits of significand).
+_COUNTED_CHANNELS = 1 << 29
+
+
+def _row_weights_counted(per_row, flag, skip=None):
+    """`row_weights` of weights that are `per_row` (rows, correlations) in
+    every channel, from the unflagged channels counted per row and hand;
+    None when that is not known to give the sum's bits.
+
+    The sum adds, in some order, `n` copies of a float32 `v` and zeros (the
+    flagged cells). Every partial sum is `k v` with `k <= n < 2^29`: at most
+    53 significant bits, so exact in float64 in any order, and the result is
+    `n v`, which the product gives exactly. Not taken (None): weights other
+    than float32; a hand with a NaN, an infinity (the NaN's bits) or a
+    negative zero (the zero's sign)."""
+    v = np.asarray(per_row)
+    f = np.asarray(flag)
+    if (
+        v.dtype != np.float32
+        or f.dtype != np.bool_
+        or v.ndim != 2
+        or f.ndim != 3
+        or v.shape[1] < 4
+        or f.shape != (v.shape[0], f.shape[1], v.shape[1])
+        or f.shape[1] >= _COUNTED_CHANNELS
+    ):
+        return None
+    out = None
+    for k in PARALLEL_HANDS:
+        vk = v[:, k].astype(np.float64)
+        if not np.isfinite(vk).all() or np.signbit(vk[vk == 0]).any():
+            return None
+        n = f.shape[1] - _count_true(f, k)
+        if skip is not None:
+            n = np.where(np.asarray(skip, bool), 0, n)
+        # `n v`, and the sum's +0.0 where nothing is unflagged (0 times a
+        # negative value is -0.0).
+        hand = np.where(n > 0, n * vk, 0.0)
+        out = hand if out is None else out + hand
+    return out
+
+
+def _count_true(flag, k):
+    """Per row the number of True cells of correlation `k` of a bool
+    `(rows, channels, correlations)` array."""
+    return np.count_nonzero(flag[..., k], axis=1)
 
 
 def times_from_row_weights(time, time_bin, row_w, ntime):
@@ -720,12 +849,22 @@ def _weights(c, weight_column, shape):
     everywhere (rang-core's `data.weights: uniform`), a (row, corr) column
     such as WEIGHT is repeated over the channels, and a (row, chan, corr)
     column is returned as read."""
+    return _weights_rows(c, weight_column, shape)[0]
+
+
+def _weights_rows(c, weight_column, shape):
+    """`_weights` and, when the weights are the same in every channel (unit
+    weights, a (row, corr) column), their `(rows, correlations)` float32
+    values (else None): `row_weights`'s `per_row` (issue #517)."""
     if weight_column is None:
-        return np.ones(shape, np.float32)
+        return np.ones(shape, np.float32), np.ones((shape[0], shape[2]), np.float32)
     w = c[weight_column]
     if np.ndim(w) == 2:
-        w = np.ascontiguousarray(np.broadcast_to(w[:, None, :], shape), np.float32)
-    return w
+        rows = np.ascontiguousarray(w, np.float32)
+        # The values cast to float32 and then copied: the bytes of the cast
+        # of the copy (main's order).
+        return over_channels(rows, shape), rows
+    return w, None
 
 
 def _pre_apply(
@@ -757,7 +896,9 @@ def _pre_apply(
             field_id=field_id,
             channels=channels,
         )
-        flag = flag | f
+        # `apply` returns the input flags OR the tables' (issue #517: no
+        # second OR here).
+        flag = f
     if upper:
         model, f = cal_apply.apply(
             model,
@@ -773,7 +914,7 @@ def _pre_apply(
             field_id=field_id,
             channels=channels,
         )
-        flag = flag | f
+        flag = f
     return data, model, flag
 
 
@@ -837,7 +978,11 @@ class _Field:
             self.meta["UVW"], uvrange
         )
         self.auto = self.meta["ANTENNA1"] == self.meta["ANTENNA2"]
-        self.cells = ["FLAG", data_column, *_weight_columns(weight_column)]
+        # Issue #477: with pre-applied tables the weights are SIGMA's
+        # (`prepare`), so the weight column is not read at all.
+        self.cells = ["FLAG", data_column]
+        if not tables:
+            self.cells += _weight_columns(weight_column)
         if model is None:
             self.cells.append(model_column)
         if tables:
@@ -878,9 +1023,7 @@ class _Field:
                 self.freq, self.tables, self.interp, self.nant, self.field_id,
                 solved=self.solved, channels=chans,
             )  # fmt: skip
-        weights = _weights(c, self.weight_column, data.shape)
-        if self.tables:
-            weights = sigma_weights(c[self.sigma_column], weights.shape)
+            weights, per_row = sigma_weights_rows(c[self.sigma_column], data.shape)
             if self.solve_calwt:
                 # After the SIGMA reset, before the row weights (solution
                 # times), the model division and any average.
@@ -889,8 +1032,15 @@ class _Field:
                     m["ANTENNA1"][pos], m["ANTENNA2"][pos], self.nant, self.field_id,
                 )  # fmt: skip
                 weights = weights * f[:, None, :].astype(np.float32)
-        used = flag | self.flag_row[pos][:, None, None] | self.auto[pos][:, None, None]
-        row_w = row_weights(weights, used)
+                if per_row is not None:  # the same float32 product per row
+                    per_row = per_row * f.astype(np.float32)
+        else:
+            weights, per_row = _weights_rows(c, self.weight_column, data.shape)
+        # Issue #517: the rows' own flags as `skip`, not OR-ed into a copy
+        # of the cell flags, and weights known per row not summed per cell.
+        row_w = row_weights(
+            weights, flag, per_row=per_row, skip=self.flag_row[pos] | self.auto[pos]
+        )
         if self.model_divided:
             # After the pre-applies and P, before any average; the row
             # weights (solution times) stay those of the undivided data.
@@ -929,13 +1079,49 @@ class _Field:
         )
 
 
+# The cells (row x chan x corr) `frequency_averaged` takes at a time (issue
+# #513): its double-precision temporaries (the masked weights and the
+# weighted data and model, 8 + 16 + 16 bytes a cell) then stay in the cache
+# instead of being three arrays of the chunk's size. The fastest of 2^12 to
+# 2^22 on nash (research/results/df-rest-513/micro.log).
+FREQUENCY_AVERAGE_CELLS = 1 << 14
+
+
 def frequency_averaged(data, model, weights, flag):
     """CASA's frequency pre-averaging of a G-type solve (task E2,
     `calibrate.average_freq`): `(row, chan, corr)` data and model become one
     channel, the weighted means over each row's and correlation's unflagged
     channels (weights the solve's), the weight their sum; a cell with no
     unflagged weight is flagged, data and model 0. Returns `(data, model,
-    weights, flag)` of shape `(row, 1, corr)`."""
+    weights, flag)` of shape `(row, 1, corr)`.
+
+    Issue #513: computed in blocks of rows of `FREQUENCY_AVERAGE_CELLS`
+    cells. A row's sums do not depend on the other rows, so the result is
+    that of the whole array at once (`_frequency_averaged`), bit for bit."""
+    shape = np.shape(data)
+    step = max(1, FREQUENCY_AVERAGE_CELLS // max(1, int(np.prod(shape[1:]))))
+    if len(shape) != 3 or shape[0] <= step:
+        return _frequency_averaged(data, model, weights, flag)
+    data = np.asarray(data)
+    model = np.broadcast_to(np.asarray(model), shape)
+    weights = np.broadcast_to(np.asarray(weights), shape)
+    flag = np.broadcast_to(np.asarray(flag, bool), shape)
+    out = (shape[0], 1, shape[2])
+    d = np.empty(out, np.complex64)
+    mdl = np.empty(out, np.complex64)
+    sw = np.empty(out, np.float32)
+    fl = np.empty(out, bool)
+    for b in range(0, shape[0], step):
+        s = slice(b, b + step)
+        d[s], mdl[s], sw[s], fl[s] = _frequency_averaged(
+            data[s], model[s], weights[s], flag[s]
+        )
+    return d, mdl, sw, fl
+
+
+def _frequency_averaged(data, model, weights, flag):
+    """`frequency_averaged` of the whole arrays at once (the reference of
+    the tests)."""
     w = np.where(np.asarray(flag, bool), 0.0, np.asarray(weights, np.float64))
     w = np.broadcast_to(w, np.shape(data))
     sw = w.sum(axis=1, keepdims=True)
@@ -950,9 +1136,6 @@ def frequency_averaged(data, model, weights, flag):
     )
 
 
-PARALLEL_HANDS = (0, 3)
-
-
 def model_divided(data, model, weights, flag):
     """CASA's `VisEquation::divideCorrByModel` on the parallel hands (task
     A3, `calibrate.casa_phase_weights`, research/e2b-misses.md 9.26): where
@@ -962,12 +1145,41 @@ def model_divided(data, model, weights, flag):
     The cross
     hands are returned unchanged (the `phase` kernel does not use them, and
     a flagged cross hand would drop the whole cell). Returns new `(data,
-    model, weights, flag)` arrays of the data's shape."""
+    model, weights, flag)` arrays of the data's shape.
+
+    Issue #517: computed in blocks of rows of `ROW_BLOCK_CELLS` cells a
+    hand, so the double-precision temporaries stay in the cache. Every
+    value is an element-wise expression of its own cell, so the result is
+    that of the whole arrays at once (`_model_divided`), bit for bit."""
     shape = np.shape(data)
     data = np.array(data, np.complex64)
     model = np.array(np.broadcast_to(model, shape), np.complex64)
     weights = np.array(np.broadcast_to(weights, shape), np.float32)
     flag = np.array(np.broadcast_to(flag, shape), bool)
+    if len(shape) != 3:
+        _divide_hands(data, model, weights, flag)
+        return data, model, weights, flag
+    step = max(1, ROW_BLOCK_CELLS // max(1, shape[1]))
+    for b in range(0, shape[0], step):
+        s = slice(b, b + step)
+        _divide_hands(data[s], model[s], weights[s], flag[s])
+    return data, model, weights, flag
+
+
+def _model_divided(data, model, weights, flag):
+    """`model_divided` of the whole arrays at once (the reference of the
+    tests)."""
+    shape = np.shape(data)
+    data = np.array(data, np.complex64)
+    model = np.array(np.broadcast_to(model, shape), np.complex64)
+    weights = np.array(np.broadcast_to(weights, shape), np.float32)
+    flag = np.array(np.broadcast_to(flag, shape), bool)
+    _divide_hands(data, model, weights, flag)
+    return data, model, weights, flag
+
+
+def _divide_hands(data, model, weights, flag):
+    """`model_divided` in place on arrays of its dtypes (main's loop)."""
     for c in PARALLEL_HANDS:
         m = model[..., c].astype(np.complex128)
         a2 = m.real**2 + m.imag**2
@@ -978,7 +1190,6 @@ def model_divided(data, model, weights, flag):
         weights[..., c] = np.where(ok, weights[..., c] * a2.astype(np.float32), 0)
         flag[..., c] |= ~ok
         model[..., c] = np.where(ok, np.complex64(1), model[..., c])
-    return data, model, weights, flag
 
 
 def phase_only(data, model, weights, flag):
@@ -1114,9 +1325,10 @@ def _solve_gain_field(
             stack.callback(passes.close)
 
         def load(chunk, trace):
+            """`(arrays, kept)`; `kept`: pass 1's arrays as `run` put them."""
             got = None if passes is None or trace else passes.get(id(chunk))
             if got is not None:
-                return got
+                return got, True
             if avg is None:
                 got = cal_chunks.load(
                     reader, fld.rows, chunk, fld.cells, fld.prepare, block
@@ -1126,20 +1338,18 @@ def _solve_gain_field(
                     reader, fld.rows, chunk, fld.cells, fld.prepare, block, avg,
                     cache=average_cache,
                 )  # fmt: skip
-            if passes is not None and trace and "row_w" in got:
-                passes.put(id(chunk), got)
-            return got
+            return got, False
 
         def run(chunk, max_iterations, stop_fraction, trace):
             pos = chunk.pos
-            arr = load(chunk, trace)
+            arr, kept = load(chunk, trace)
             if avg is None:
                 if not trace:
                     row_w[pos] = arr.pop("row_w")
             elif not trace:
                 row_w[arr["src"]] = arr["row_w"]
             fb = None if freq_bin is None else freq_bin[chunk.chans] - chunk.f0
-            if average_freq:
+            if average_freq and not kept:
                 if not chunk.whole:
                     raise RuntimeError("average_freq: a chunk without every channel")
                 arr["data"], arr["model"], arr["weights"], arr["flag"] = (
@@ -1147,6 +1357,11 @@ def _solve_gain_field(
                         arr["data"], arr["model"], arr["weights"], arr["flag"]
                     )
                 )
+            if passes is not None and trace and "row_w" in arr:
+                # P8: pass 2 takes these arrays back. Issue #513: with
+                # `average_freq` the ones averaged in frequency, one channel
+                # in the scratch files and one averaging per chunk, not two.
+                passes.put(id(chunk), arr)
             if casa_phase_weights:
                 arr["data"], arr["model"], arr["weights"] = phase_only(
                     arr["data"], arr["model"], arr["weights"], arr["flag"]

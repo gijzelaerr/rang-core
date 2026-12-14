@@ -613,31 +613,44 @@ class _PolField:
                 solved=self.solved,
                 channels=chans,
             )
-            weights = cal_gain.sigma_weights(c[self.sigma_column], data.shape)
+            weights, per_row = cal_gain.sigma_weights_rows(
+                c[self.sigma_column], data.shape
+            )
         elif self.weight_column is None:
             weights = np.ones(data.shape, np.float32)
+            per_row = np.ones((data.shape[0], data.shape[2]), np.float32)
         else:
             weights = np.asarray(c[self.weight_column], np.float32)
+            per_row = None
             if weights.ndim == 2:  # WEIGHT, repeated over channels (C2e's rule)
+                per_row = weights
                 weights = np.broadcast_to(weights[:, None, :], data.shape)
+        # Issue #517: `per_row`, the weights of a row when every channel
+        # has the same (`cal_gain.row_weights`); the factors below are the
+        # same float32 products per row.
         if self.calwt and self.tables:
             f = self.calwt_factor(m["TIME"][pos], a1, a2)
             weights = weights * f[:, None, :].astype(np.float32)
+            if per_row is not None:
+                per_row = per_row * f.astype(np.float32)
         elif self.solve_calwt and self.tables:
             f = cal_gain.calwt_factor(
                 self.tables, self.interp, self.solved, m["TIME"][pos], a1, a2,
                 len(self.names), self.field_id,
             )  # fmt: skip
             weights = weights * f[:, None, :].astype(np.float32)
+            if per_row is not None:
+                per_row = per_row * f.astype(np.float32)
         weights = np.ascontiguousarray(np.broadcast_to(weights, data.shape), np.float32)
         flag = np.ascontiguousarray(flag, bool)
-        used = flag | self.flag_row[pos][:, None, None]
         return {
             "data": np.ascontiguousarray(data, np.complex64),
             "model": np.ascontiguousarray(mdl, np.complex64),
             "weights": weights,
             "flag": flag,
-            "row_w": cal_gain.row_weights(weights, used),
+            "row_w": cal_gain.row_weights(
+                weights, flag, per_row=per_row, skip=self.flag_row[pos]
+            ),
             "angles": angles,
         }
 
@@ -1487,6 +1500,69 @@ def _df_finish(raw, settings, refants, order, degenerate, minsnr, minblperant):
     )
 
 
+def _kept(passes, get):
+    """`get` through `passes` (a `rang.cal_chunks.PassCache`): a chunk is
+    loaded once and its arrays are read back for every later pass."""
+
+    def kept(reader, chunk):
+        arr = passes.get(id(chunk))
+        if arr is None:
+            arr = get(reader, chunk)
+            passes.put(id(chunk), arr)
+        return arr
+
+    return kept
+
+
+def _df_chunks(
+    fld, chunks, get, refants, order, minsnr, minblperant, min_data_fraction
+):
+    """`df` over chunks: the gauge test over the whole field
+    (`rang.cal_chunks.gauge`, three passes over the chunks), then the solve
+    of each chunk. Returns `(DfSolution, data fraction or None, row_w)`."""
+    from . import cal_chunks
+
+    def cells():
+        # Averaged in time: the model averaged with one weight shared by
+        # the correlations (research/df-gauge.md).
+        with core_ms.open_table(fld.ms) as reader:
+            for c in chunks:
+                arr = get(reader, c)
+                c_ld = fld.chunk_loaded(c, arr)
+                row = c_ld.flag_row[:, None, None]
+                if "gauge_model" in arr:
+                    yield arr["gauge_model"], arr["gauge_flag"] | row
+                else:
+                    yield c_ld.model, c_ld.flag | row
+                del arr, c_ld
+
+    degenerate, rho = cal_chunks.gauge(cells)
+    _check_gauge(degenerate, rho)
+    ntime, nchan, nant = len(fld.keys), len(fld.freq), len(fld.names)
+    raw = {
+        "d": np.empty((ntime, nchan, nant, 2), np.complex128),
+        "flags": np.empty((ntime, nchan, nant, 2), bool),
+        "vr": np.empty((ntime, nchan, nant, 2)),
+        "vi": np.empty((ntime, nchan, nant, 2)),
+        "chi2": np.empty((ntime, nchan)),
+        "neq": np.empty((ntime, nchan)),
+        "npar": np.empty((ntime, nchan)),
+        "gauge": np.empty((ntime, nchan), np.int64),
+    }
+    frac = np.empty((ntime, nchan)) if min_data_fraction is not None else None
+    row_w = np.zeros(len(fld.rows))
+    raw[cal_gain.NONFINITE] = 0
+    for c, c_ld in _each_chunk(fld, chunks, get, row_w):
+        part = _df_kernel(c_ld, order, minblperant, degenerate)
+        raw[cal_gain.NONFINITE] += part.pop(cal_gain.NONFINITE)
+        for key, value in part.items():
+            _place(raw[key], c, value)
+        if frac is not None:
+            _place(frac, c, data_fraction(c_ld))
+    sol = _df_finish(raw, fld.settings, refants, order, degenerate, minsnr, minblperant)
+    return sol, frac, row_w
+
+
 def df(
     ms,
     *,
@@ -1529,47 +1605,22 @@ def df(
         fld, (chunks, get) = ld, parts
         refants = _refant_index(fld.names, refant)
         order = _flex_order(refants, fld.positions)
-
-        def cells():
-            # Averaged in time: the model averaged with one weight shared by
-            # the correlations (research/df-gauge.md).
-            with core_ms.open_table(fld.ms) as reader:
-                for c in chunks:
-                    arr = get(reader, c)
-                    c_ld = fld.chunk_loaded(c, arr)
-                    row = c_ld.flag_row[:, None, None]
-                    if "gauge_model" in arr:
-                        yield arr["gauge_model"], arr["gauge_flag"] | row
-                    else:
-                        yield c_ld.model, c_ld.flag | row
-                    del arr, c_ld
-
-        degenerate, rho = cal_chunks.gauge(cells)
-        _check_gauge(degenerate, rho)
-        ntime, nchan, nant = len(fld.keys), len(fld.freq), len(fld.names)
-        raw = {
-            "d": np.empty((ntime, nchan, nant, 2), np.complex128),
-            "flags": np.empty((ntime, nchan, nant, 2), bool),
-            "vr": np.empty((ntime, nchan, nant, 2)),
-            "vi": np.empty((ntime, nchan, nant, 2)),
-            "chi2": np.empty((ntime, nchan)),
-            "neq": np.empty((ntime, nchan)),
-            "npar": np.empty((ntime, nchan)),
-            "gauge": np.empty((ntime, nchan), np.int64),
-        }
-        frac = np.empty((ntime, nchan)) if min_data_fraction is not None else None
-        row_w = np.zeros(len(fld.rows))
-        raw[cal_gain.NONFINITE] = 0
-        for c, c_ld in _each_chunk(fld, chunks, get, row_w):
-            part = _df_kernel(c_ld, order, minblperant, degenerate)
-            raw[cal_gain.NONFINITE] += part.pop(cal_gain.NONFINITE)
-            for key, value in part.items():
-                _place(raw[key], c, value)
-            if frac is not None:
-                _place(frac, c, data_fraction(c_ld))
-        sol = _df_finish(
-            raw, fld.settings, refants, order, degenerate, minsnr, minblperant
+        # Issue #478: Df reads its chunks four times (the gauge test's three
+        # passes, then the solve). Averaged chunks are compact, so the first
+        # pass keeps each one's arrays in scratch files beside the MS and the
+        # other passes take them back as loaded (bit for bit; one chunk is
+        # kept in memory by `_PolField.chunks`).
+        passes = (
+            cal_chunks.PassCache(fld.ms) if average_time and len(chunks) > 1 else None
         )
+        try:
+            sol, frac, row_w = _df_chunks(
+                fld, chunks, get if passes is None else _kept(passes, get), refants,
+                order, minsnr, minblperant, min_data_fraction,
+            )  # fmt: skip
+        finally:
+            if passes is not None:
+                passes.close()
         ld = fld.loaded({"row_w": row_w})
     if min_data_fraction is not None:
         low = frac < float(min_data_fraction)

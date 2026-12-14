@@ -378,6 +378,144 @@ def test_df_gauge_with_unequal_xx_yy_weights(pol_ms):
         assert np.isfinite(got.err[~got.flags]).all()
 
 
+# -- channel chunks prepare their channels only (issue #478) -------------------------
+
+
+def _table_bytes(table):
+    return {
+        key: np.asarray(table.main[key]).tobytes()
+        for key in ("CPARAM", "FLAG", "PARAMERR", "SNR", "TIME")
+        if key in table.main
+    }
+
+
+def _whole_band_path(monkeypatch):
+    """Main's path before issue #478: every averaged chunk reads and
+    prepares whole rows, and Df loads its chunks in each of its passes."""
+    load = cal_chunks._load_averaged
+
+    def whole(*args, **kw):
+        return load(*args, **{**kw, "sliced": False})
+
+    monkeypatch.setattr(cal_chunks, "_load_averaged", whole)
+    monkeypatch.setattr(cal_pol, "_kept", lambda passes, get: get)
+
+
+@pytest.fixture(scope="module")
+def pre_applied(pol_ms):
+    """K, and a B with some solutions flagged, to pre-apply."""
+    k = cal_delay.gaincal(pol_ms, field_id=0, refant=0, model=unit(pol_ms, 0),
+                          weight_column="WEIGHT")  # fmt: skip
+    b = cal_bandpass.bandpass(pol_ms, field_id=0, refant=0, combine="scan",
+                              minblperant=2, gaintable=[k[0]], model=unit(pol_ms, 0),
+                              weight_column="WEIGHT")  # fmt: skip
+    mask = np.zeros(16, bool)
+    mask[[2, 11]] = True
+    flagged, n = cal_pol.flag_channels(b[0], mask)
+    assert n > 0
+    return [k[0], flagged]
+
+
+@pytest.mark.parametrize("solved", ["Df", "Xf"])
+def test_channel_chunks_equal_the_whole_band_path_bit_for_bit(
+    pol_ms, pre_applied, solved
+):
+    """Issue #478: an averaged chunk of some channels reads and prepares
+    those channels only (the pre-apply included), and its arrays are those
+    of the whole-band path, which prepared the band and cut it, bit for
+    bit: with tables pre-applied (flagged solutions too), `calwt` for Xf,
+    Df's gauge model, and read blocks that cut the source rows anywhere."""
+    polarised = unit(pol_ms, 1, (1.0, 0.05, 0.08, 0.0))
+    field, model = (0, unit(pol_ms, 0)) if solved == "Df" else (1, polarised)
+    fld, (chunks, get) = cal_pol._chunked(
+        pol_ms, budget(120), per_channel=True, what=solved, average_time=True,
+        gauge_model=solved == "Df", field_id=field, gaintable=pre_applied,
+        model=model, combine="scan", weight_column="WEIGHT", solved=solved,
+        calwt=solved == "Xf",
+    )  # fmt: skip
+    assert len(chunks) >= 2 and not any(c.whole for c in chunks)
+    widths = []
+    prepare = fld.prepare
+
+    def counted(pos, c, chans=None):
+        widths.append(np.shape(c["FLAG"])[1])
+        return prepare(pos, c, chans=chans)
+
+    fld.prepare = counted
+    keys = ["data", "model", "weights", "flag", "src", "row_w"]
+    if solved == "Df":
+        keys += ["gauge_model", "gauge_flag"]
+    with core_ms.open_table(pol_ms) as reader:
+        got = [get(reader, c) for c in chunks]
+        # One whole-band prepare for the rows' weight sums, the rest sliced.
+        nchan = len(fld.freq)
+        whole = widths.count(nchan)
+        assert sorted(set(widths) - {nchan}) == sorted(
+            {c.chans.stop - c.chans.start for c in chunks}
+        )
+        # As many whole-band prepares as one pass over the source rows,
+        # whatever the number of channel chunks.
+        assert whole * len(chunks) == len(widths) - whole
+        nsrc = len(fld.average.sources(chunks[0].pos)[0])
+        for block in (1, 7, 50, nsrc):
+            args = (reader, fld.rows, None, fld.cells, fld._prep, block, fld.average)
+            kw = {"gauge_model": solved == "Df"}
+            for i, c in enumerate(chunks):
+                a = (*args[:2], c, *args[3:])
+                old = cal_chunks._load_averaged(*a, sliced=False, **kw)
+                new = cal_chunks._load_averaged(*a, **kw)
+                for arr in (new, got[i]):
+                    assert sorted(arr) == sorted(old) == sorted(keys)
+                    for key in keys:
+                        assert arr[key].dtype == old[key].dtype, (key, block)
+                        assert arr[key].shape == old[key].shape, (key, block)
+                        assert arr[key].tobytes() == old[key].tobytes(), (key, block)
+
+
+def test_chunked_tables_equal_the_whole_band_path(pol_ms, pre_applied, monkeypatch):
+    """Df, Xf and B on averaged channel chunks: the tables of the sliced
+    path (and Df's kept passes) equal the whole-band path's, byte for
+    byte; Df prepares each cell twice (its channels once, the whole rows
+    once for the weight sums), not once per chunk and pass."""
+    polarised = unit(pol_ms, 1, (1.0, 0.05, 0.08, 0.0))
+    cells = []
+    prepare = cal_pol._PolField.prepare
+
+    def counted(self, pos, c, chans=None):
+        cells.append(len(pos) * np.shape(c["FLAG"])[1])
+        return prepare(self, pos, c, chans=chans)
+
+    monkeypatch.setattr(cal_pol._PolField, "prepare", counted)
+    common = {"gaintable": pre_applied, "combine": "scan", "weight_column": "WEIGHT",
+              "average_time": True, "budget": budget(120)}  # fmt: skip
+
+    def solves():
+        out = {}
+        cells.clear()
+        out["Df"] = cal_pol.df(pol_ms, field_id=0, model=unit(pol_ms, 0),
+                               minblperant=2, minsnr=0.0, min_data_fraction=0.1,
+                               **common)[0]  # fmt: skip
+        count = sum(cells)
+        out["Xf"] = cal_pol.xf(pol_ms, field_id=1, model=polarised, calwt=True,
+                               **common)[0]  # fmt: skip
+        out["B"] = cal_bandpass.bandpass(
+            pol_ms, field_id=0, refant=0, minblperant=2, gaintable=pre_applied[:1],
+            model=unit(pol_ms, 0), combine="scan", weight_column="WEIGHT",
+            average_time=True, budget=budget(120),
+        )[0]  # fmt: skip
+        return {k: _table_bytes(t) for k, t in out.items()}, count
+
+    new, new_cells = solves()
+    with monkeypatch.context() as m:
+        _whole_band_path(m)
+        old, old_cells = solves()
+    assert new == old
+    nrow, nchan = cal_fluxscale._field_rows(pol_ms, 0, 0)
+    assert new_cells == 2 * nrow * nchan
+    assert old_cells >= 8 * nrow * nchan  # two chunks or more, four passes
+    assert not list(Path(pol_ms).parent.glob(".rang-pass-*"))
+
+
 # -- the memory plan ----------------------------------------------------------------
 
 

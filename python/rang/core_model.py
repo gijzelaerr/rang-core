@@ -226,10 +226,18 @@ def write_model_data(
     single=False,
     stage="image",
     chunk_rows=None,
+    _read_first=False,
 ):
     """Predict `name`'s model images (`<name>-model.fits`, or
     `<name>-000k-model.fits` with `channels_out` > 1) into `column` of `ms`
-    for gemclean's selection, through `WriteBack`. Returns a summary."""
+    for gemclean's selection, through `WriteBack`. Returns a summary.
+
+    In a chunk of an existing column whose selected rows are consecutive,
+    when every channel has a model image, only those rows are written and
+    nothing is read first (issue #481: each of their cells is overwritten,
+    the other rows are not touched); any other chunk is read, changed and
+    written whole. `_read_first` does that for every chunk, as before #481
+    (the identity test's reference)."""
     ms = Path(ms)
     p = _predictor(
         ms, name, field, data_desc=data_desc, scans=scans, channels_out=channels_out,
@@ -269,11 +277,19 @@ def write_model_data(
             w.ensure_column(column, init=init)
         else:
             w.ensure_column(column, init=None)  # checks type and cell shape
+            whole = len(mapped) == nchan and not _read_first
             for start, n in w.chunks():
                 lo = np.searchsorted(rows, start)
-                if lo == len(rows) or rows[lo] >= start + n:
+                hi = np.searchsorted(rows, start + n)
+                if lo == hi:
                     continue
-                values = np.array(w.read(column, start, n), np.complex64)
+                if whole and rows[hi - 1] - rows[lo] == hi - lo - 1:
+                    # One run of rows, every cell of it written: nothing to
+                    # keep, and the chunk's other rows stay as they are.
+                    start, n = int(rows[lo]), int(hi - lo)
+                    values = np.zeros((n, nchan, ncorr), np.complex64)
+                else:
+                    values = np.array(w.read(column, start, n), np.complex64)
                 values, k = fill(values, start, n, blocks)
                 written += k
                 w.write(column, start, values)

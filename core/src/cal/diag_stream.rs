@@ -60,7 +60,7 @@ impl Block {
     /// Append the records in `bytes` (a whole number of records).
     pub fn extend_from_records(&mut self, bytes: &[u8]) {
         let word = |r: &[u8], k: usize| [r[4 * k], r[4 * k + 1], r[4 * k + 2], r[4 * k + 3]];
-        for r in bytes.chunks_exact(RECORD_BYTES) {
+        for r in bytes.as_chunks::<RECORD_BYTES>().0 {
             self.interval.push(u32::from_le_bytes(word(r, 0)));
             self.antenna1.push(u32::from_le_bytes(word(r, 1)));
             self.antenna2.push(u32::from_le_bytes(word(r, 2)));

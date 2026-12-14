@@ -92,6 +92,25 @@ CONFIGS = {
         },
         "apply_drop": ["F"],
     },
+    # dev-smoke with its one selfcal round an Sd solve (CARACal's Fslope)
+    # instead of Sp (issue #492): the delay_and_offset kernel and, at the
+    # `selfcal.solver_flags` default (`auto`: quartical when every term is
+    # Sd), the mad_flags pass and its FLAG write. D's `average_time: true`
+    # is refused with an Sd term (Sd solves every sample), so it is off.
+    "dev-smoke-sd": {
+        "fixture": "dev-smoke",
+        "stages": ["flag", "calibrate", "apply", "image", "selfcal"],
+        "set": {
+            "image.size": [1536, 1536],
+            "image.scale": "6asec",
+            "image.average_channels": 1,
+            "image.channels_out": 2,
+            "selfcal.rounds": 1,
+            "selfcal.terms": [{"type": "Sd", "solint": 120}],
+            "selfcal.average_time": False,
+        },
+        "apply_drop": ["F"],
+    },
     # dev-smoke's MS and settings with the field in the target's images
     # (research/dev-smoke-source.md): the strategy's static mask on every
     # baseline, not only `uvrange: "0~700"` (the averaged cut's sum_threshold
@@ -107,6 +126,25 @@ CONFIGS = {
             "image.channels_out": 2,
             "selfcal.rounds": 1,
             "selfcal.terms": [{"type": "Sp", "solint": 120}],
+        },
+        "static_mask_all_baselines": True,
+    },
+    # dev-smoke-sky with its one selfcal round an Sd solve (issue #520):
+    # dev-smoke-sd's selfcal settings on the configuration whose target
+    # images hold the field, so the delay_and_offset solve has a model to
+    # converge on and reports a converged_fraction that a change to the
+    # solver's convergence moves. `average_time` off as in dev-smoke-sd.
+    "dev-smoke-sky-sd": {
+        "fixture": "dev-smoke",
+        "stages": ["flag", "calibrate", "apply", "image", "selfcal"],
+        "set": {
+            "image.size": [1536, 1536],
+            "image.scale": "6asec",
+            "image.average_channels": 1,
+            "image.channels_out": 2,
+            "selfcal.rounds": 1,
+            "selfcal.terms": [{"type": "Sd", "solint": 120}],
+            "selfcal.average_time": False,
         },
         "static_mask_all_baselines": True,
     },

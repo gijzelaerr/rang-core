@@ -1,0 +1,19 @@
+dev-smoke-sd flag: rc 0, 73.3 s, CPU 521.1 s, I/O wait 0.0 s
+dev-smoke-sd calibrate: rc 0, 123.9 s, CPU 537.1 s, I/O wait 17.5 s
+note: calibrate waited 17.5 s of its 123.9 s on I/O (CPU 537.1 s, host I/O pressure 13.7 s, dirty at start 0.02 GB): not a CPU-bound timing
+dev-smoke-sd apply: rc 0, 17.7 s, CPU 36.7 s, I/O wait 1.9 s
+dev-smoke-sd image: rc 0, 61.3 s, CPU 391.4 s, I/O wait 0.1 s
+dev-smoke-sd selfcal: rc 0, 113.0 s, CPU 548.1 s, I/O wait 10.0 s
+BENCH 1 done
+dev-smoke-sd flag: rc 0, 74.7 s, CPU 524.7 s, I/O wait 0.5 s
+dev-smoke-sd calibrate: rc 0, 104.0 s, CPU 537.8 s, I/O wait 0.9 s
+dev-smoke-sd apply: rc 0, 18.6 s, CPU 38.0 s, I/O wait 1.5 s
+dev-smoke-sd image: rc 0, 60.4 s, CPU 389.4 s, I/O wait 0.0 s
+dev-smoke-sd selfcal: rc 0, 108.3 s, CPU 551.4 s, I/O wait 4.0 s
+0 differences from /home/gijs/rang-data/outputs/20261214-devbench-sd-492/run-1/bench.json
+flag: wall 73.3 -> 74.7 s, CPU 521.1 -> 524.7 s, I/O wait 0.0 -> 0.5 s
+calibrate: wall 123.9 -> 104.0 s, CPU 537.1 -> 537.8 s, I/O wait 17.5 -> 0.9 s
+apply: wall 17.7 -> 18.6 s, CPU 36.7 -> 38.0 s, I/O wait 1.9 -> 1.5 s
+image: wall 61.3 -> 60.4 s, CPU 391.4 -> 389.4 s, I/O wait 0.1 -> 0.0 s
+selfcal: wall 113.0 -> 108.3 s, CPU 548.1 -> 551.4 s, I/O wait 10.0 -> 4.0 s
+BENCH 2 done

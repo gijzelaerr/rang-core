@@ -62,7 +62,7 @@ fn nm1(l: f64, m: f64) -> f64 {
 pub fn mean_abs_w(m: &WgridMeasurement) -> f64 {
     let nchan = m.freq.len();
     let mut total = 0.0;
-    for (row, w) in m.uvw.chunks_exact(3).map(|c| c[2]).enumerate() {
+    for (row, w) in m.uvw.as_chunks::<3>().0.iter().map(|c| c[2]).enumerate() {
         for (ch, &f) in m.freq.iter().enumerate() {
             total += m.wgt[row * nchan + ch] * (w * f / C_LIGHT).abs();
         }

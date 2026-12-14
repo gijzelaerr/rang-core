@@ -1,0 +1,7 @@
+0.6.0 /home/gijs/Worktrees/rang/lightcurve-482-base/python/rang/_core.abi3.so d82e10f3e4d8552c9414d0949293e426205bed12b4f61066d20e3a38977bafda False
+0.6.0 /home/gijs/Worktrees/rang/lightcurve-482/python/rang/_core.abi3.so a2c5646917224971f23dfea1c5fd6ad170d04a6c50edfd4b603152a543c4ca6e True
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 6:45.26
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 6:36.83
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:11.11
+Model name:                              Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz
+2.5.5

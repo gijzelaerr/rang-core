@@ -1,0 +1,5 @@
+exclusive: free
+shared: 8/44 slots, 48/320 GB
+  8 slots 48 GB pid 3644792 (using ~7.5 cores, 22.0/48 GB resident, sustained ~7.2 cores (5-min ~7.1), lends 0): /usr/bin/time -v -o /home/gijs/rang-data/outputs/20261212-dev-img-eso/logs/hindcast.time .venv/bin/python tools/dev_img_cut.py hindcast --fi
+lending: 0 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX)
+booked 8 slots, using ~7.5 cores, 22.0 GB resident

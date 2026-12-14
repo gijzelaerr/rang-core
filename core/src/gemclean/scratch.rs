@@ -301,7 +301,7 @@ impl TempFile {
     pub fn read_c32(&self, offset: u64, n: usize) -> Result<Vec<Complex<f32>>, String> {
         let mut out = Vec::with_capacity(n);
         self.read_with(offset, n, 8, |b| {
-            for c in b.chunks_exact(8) {
+            for c in b.as_chunks::<8>().0 {
                 out.push(Complex::new(
                     f32::from_le_bytes(c[..4].try_into().expect("4 bytes")),
                     f32::from_le_bytes(c[4..].try_into().expect("4 bytes")),
@@ -396,8 +396,8 @@ impl TempFile {
     pub fn read_f32(&self, offset: u64, n: usize) -> Result<Vec<f32>, String> {
         let mut out = Vec::with_capacity(n);
         self.read_with(offset, n, 4, |b| {
-            for c in b.chunks_exact(4) {
-                out.push(f32::from_le_bytes(c.try_into().expect("4 bytes")));
+            for c in b.as_chunks::<4>().0 {
+                out.push(f32::from_le_bytes(*c));
             }
         })?;
         Ok(out)

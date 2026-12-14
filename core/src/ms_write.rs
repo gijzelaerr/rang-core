@@ -2952,7 +2952,9 @@ impl SsmW {
                 let ndim = read_order_u32(&read_at(&mut file, at, 4)?, big) as usize;
                 let dims = read_at(&mut file, at + 4, 4 * ndim)?;
                 let shape: Vec<i64> = dims
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .map(|d| i64::from(read_order_u32(d, big) as i32))
                     .collect();
                 at += 4 + 4 * ndim as u64;

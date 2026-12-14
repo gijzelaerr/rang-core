@@ -1,0 +1,8 @@
+heavy_lock: waiting for shared jobs to fit
+heavy_lock: waiting for head 01797083924553094360-linux-3386658.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for head 01797084913316448025-linux-3425089.json, which fits
+heavy_lock: waiting for shared jobs to fit
+heavy_lock: waiting for head 01797086648232005365-linux-3449878.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for head 01797088899424554730-linux-3480951.json, which fits
+heavy_lock: waiting for shared jobs to fit
+Terminated

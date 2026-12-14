@@ -112,16 +112,22 @@ pub fn read_row_gains(path: &Path) -> Result<RowGains, String> {
         s
     };
     let row_bin: Vec<i32> = take(sizes[0])
-        .chunks_exact(4)
-        .map(|b| i32::from_le_bytes(b.try_into().unwrap()))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|b| i32::from_le_bytes(*b))
         .collect();
     let freq_bin: Vec<u32> = take(sizes[1])
-        .chunks_exact(4)
-        .map(|b| u32::from_le_bytes(b.try_into().unwrap()))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|b| u32::from_le_bytes(*b))
         .collect();
     let gains: Vec<f64> = take(sizes[2])
-        .chunks_exact(8)
-        .map(|b| f64::from_le_bytes(b.try_into().unwrap()))
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .map(|b| f64::from_le_bytes(*b))
         .collect();
     let valid = take(sizes[3]).to_vec();
     if row_bin.iter().any(|&b| b >= nt as i32) || freq_bin.iter().any(|&b| b as usize >= nf) {
@@ -297,8 +303,10 @@ fn ints(data: &ColumnData, name: &str) -> Result<Vec<i32>, String> {
     expect(data, DataType::Int, name)?;
     Ok(data
         .bytes
-        .chunks_exact(4)
-        .map(|b| i32::from_ne_bytes(b.try_into().unwrap()))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|b| i32::from_ne_bytes(*b))
         .collect())
 }
 
@@ -306,8 +314,10 @@ fn doubles(data: &ColumnData, name: &str) -> Result<Vec<f64>, String> {
     expect(data, DataType::Double, name)?;
     Ok(data
         .bytes
-        .chunks_exact(8)
-        .map(|b| f64::from_ne_bytes(b.try_into().unwrap()))
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .map(|b| f64::from_ne_bytes(*b))
         .collect())
 }
 
@@ -315,8 +325,10 @@ fn floats(data: &ColumnData, name: &str) -> Result<Vec<f32>, String> {
     expect(data, DataType::Float, name)?;
     Ok(data
         .bytes
-        .chunks_exact(4)
-        .map(|b| f32::from_ne_bytes(b.try_into().unwrap()))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|b| f32::from_ne_bytes(*b))
         .collect())
 }
 
@@ -344,8 +356,10 @@ impl F32Cells {
         } else {
             F32Cells::Owned(
                 bytes
-                    .chunks_exact(4)
-                    .map(|b| f32::from_ne_bytes(b.try_into().unwrap()))
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .map(|b| f32::from_ne_bytes(*b))
                     .collect(),
             )
         }
@@ -392,8 +406,10 @@ fn complex_f32(data: ColumnData, name: &str) -> Result<F32Cells, String> {
         Some(DataType::Complex) => Ok(F32Cells::new(data.bytes)),
         Some(DataType::DComplex) => Ok(F32Cells::Owned(
             data.bytes
-                .chunks_exact(8)
-                .map(|b| f64::from_ne_bytes(b.try_into().unwrap()) as f32)
+                .as_chunks::<8>()
+                .0
+                .iter()
+                .map(|b| f64::from_ne_bytes(*b) as f32)
                 .collect(),
         )),
         other => err(format!(
@@ -1416,7 +1432,7 @@ fn all_finite(xs: &[f32]) -> bool {
 /// value is not finite.
 fn nonfinite_data_cells(d: &[f32], f: &[u8]) -> u64 {
     f.iter()
-        .zip(d.chunks_exact(2))
+        .zip(d.as_chunks::<2>().0)
         .filter(|(f, c)| **f == 0 && !(c[0].is_finite() && c[1].is_finite()))
         .count() as u64
 }

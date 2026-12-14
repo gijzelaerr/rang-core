@@ -1,0 +1,4 @@
+{"read_first": true, "seconds": 21.721, "rows_written": 148428, "model_reads": [2, 0.978], "put_and_flush": [2, 2.386]}
+{"read_first": false, "seconds": 17.468, "rows_written": 148428, "put_and_flush": [2, 1.008]}
+{"read_first": true, "seconds": 19.415, "rows_written": 148428, "model_reads": [2, 0.952], "put_and_flush": [2, 1.286]}
+{"read_first": false, "seconds": 17.403, "rows_written": 148428, "put_and_flush": [2, 0.868]}

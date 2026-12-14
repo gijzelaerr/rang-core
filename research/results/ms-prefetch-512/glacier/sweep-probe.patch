@@ -1,0 +1,51 @@
+diff --git a/core/src/gemclean/multiscale.rs b/core/src/gemclean/multiscale.rs
+index 6f976f58..be6cf8be 100644
+--- a/core/src/gemclean/multiscale.rs
++++ b/core/src/gemclean/multiscale.rs
+@@ -1483,6 +1483,10 @@ where
+     let (mx, my) = centre;
+     let ptrs: Vec<Shared> = vals.iter_mut().map(|v| Shared(v.as_mut_ptr())).collect();
+     let ptrs = &ptrs;
++    static PROBE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
++    let ahead = *PROBE.get_or_init(|| {
++        std::env::var("RANG_PROBE512").ok().and_then(|v| v.parse().ok()).unwrap_or(usize::MAX / 2)
++    });
+     let task = |c: usize, out: &mut [f64]| -> (f64, usize) {
+         let lo = c * SUB_CHUNK;
+         let hi = lo + out.len();
+@@ -1492,7 +1496,14 @@ where
+             let v = unsafe { std::slice::from_raw_parts_mut(ptr.0.add(lo), hi - lo) };
+             let t = twice[k].as_ref();
+             let ck = values[k];
+-            for (val, &(x, y)) in v.iter_mut().zip(&pos_xy[lo..hi]) {
++            let xy = &pos_xy[lo..hi];
++            for (j, (val, &(x, y))) in v.iter_mut().zip(xy).enumerate() {
++                if let Some(&(fx, fy)) = xy.get(j + ahead) {
++                    // The address may lie outside the kernel (a position
++                    // the clip below skips): it is never dereferenced.
++                    let at = (fy - my + half) * n as isize + (fx - mx + half);
++                    prefetch(t.as_ptr().wrapping_offset(at));
++                }
+                 let (px, py) = (x - mx + half, y - my + half);
+                 if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
+                     *val -= t[py as usize * n + px as usize].into() * ck;
+@@ -1535,6 +1546,19 @@ where
+     (found, scratch[found])
+ }
+ 
++/// Asks the cache for the line at `p` ahead of its use. No memory is read
++/// and no result can change; `p` need not be a valid address.
++#[inline(always)]
++fn prefetch<E>(p: *const E) {
++    #[cfg(target_arch = "x86_64")]
++    // SAFETY: a prefetch is a hint that faults on no address.
++    unsafe {
++        std::arch::x86_64::_mm_prefetch(p as *const i8, std::arch::x86_64::_MM_HINT_T0)
++    };
++    #[cfg(not(target_arch = "x86_64"))]
++    let _ = p;
++}
++
+ /// The larger of two (value, index) maxima, the lower index on ties.
+ fn first_largest(a: (f64, usize), b: (f64, usize)) -> (f64, usize) {
+     if b.0 > a.0 || (b.0 == a.0 && b.1 < a.1) {

@@ -1,0 +1,24 @@
+TIME main 1 wall 494.2 rc 0
+exclusive: linux pid 3306079 since 2026-12-12T12:25:35+00:00: /home/gijs/rang-data/outputs/20261212-ionice-499/driver.sh P Q W; using ~0.0 cores IDLE, 0.0/320 GB resident
+shared: 0/44 slots, 0/320 GB
+booked 44 slots, using ~0.0 cores, 0.0 GB resident
+TIME branch 1 wall 4918.5 rc 0
+queue 1: 01797082930549334047-linux-3373449 (exclusive, waited 7 min; waits for shared jobs to fit)
+lending: 0 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX)
+booked 8 slots, using ~4.1 cores, 2.8 GB resident
+TIME branch 2 wall 439.2 rc 0
+queue 1: 01797082930549334047-linux-3373449 (exclusive, waited 16 min; waits for shared jobs to fit)
+lending: 1 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX); a borrower fits up to 17 slots (cores 37, host 17, cap 47)
+booked 8 slots, using ~4.1 cores, 2.2 GB resident
+TIME main 2 wall 2088.5 rc 0
+queue 1: 01797085512664016588-linux-3436792 (exclusive, waited 9 min; waits for shared jobs to fit)
+lending: 0 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX)
+booked 4 slots, using ~1.0 cores, 1.8 GB resident
+TIME main 3 wall 494.5 rc 0
+queue 1: 01797085512664016588-linux-3436792 (exclusive, waited 18 min; waits for shared jobs to fit)
+lending: 1 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX); a borrower fits up to 22 slots (cores 41, host 22, cap 51)
+booked 4 slots, using ~0.7 cores, 0.8 GB resident
+TIME branch 3 wall 3329.9 rc 0
+queue 1: 01797089496388394832-linux-3492056 (exclusive, waited 8 min; waits for shared jobs to fit)
+lending: 0 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX)
+booked 16 slots, using ~16.4 cores, 4.9 GB resident

@@ -1,0 +1,10 @@
+2026-12-11T15:58:40+02:00 start dev-cal main-1
+PROF main 1 rc 0 548.5 s
+2026-12-11T16:12:31+02:00 end dev-cal main-1 dev-cal calibrate: rc 0, 558.5 s
+2026-12-11T16:14:54+02:00 start dev-cal branch-1
+2026-12-11T16:28:21+02:00 end dev-cal branch-1 0 differences from /home/gijs/rang-data/outputs/20261211-fieldcache-views-454/bench/dev-cal/main-1/bench.json
+2026-12-11T16:14:54+02:00 start dev-smoke main-1
+2026-12-11T16:24:49+02:00 end dev-smoke main-1 dev-smoke selfcal: rc 0, 69.3 s
+2026-12-11T16:24:49+02:00 start dev-smoke branch-1
+2026-12-11T16:32:35+02:00 end dev-smoke branch-1 2 differences from /home/gijs/rang-data/outputs/20261211-fieldcache-views-454/bench/dev-smoke/main-1/bench.json
+PROF branch 1 rc 0 490.1 s

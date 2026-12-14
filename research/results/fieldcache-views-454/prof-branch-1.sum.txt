@@ -1,0 +1,38 @@
+                                              reads        GB        s
+all                                            1524    124.49     21.2
+  view possible (1 run, all channels)          1449    122.34     19.3
+  channel cut                                     0      0.00      0.0
+  out of order                                    0      0.00      0.0
+  several runs                                   75      2.15      1.9
+  served as views (branch)                      883     99.38      0.2
+
+per step (all | view possible)
+K K                                             187     20.55      0.6 |    177     20.19      0.3
+G G                                             247     20.55      1.4 |    236     20.19      1.1
+B B                                             247     20.55      1.4 |    236     20.19      1.1
+extend extendflags                              212     11.65     10.2 |    212     11.65     10.2
+Gpol Gpol                                       130     10.21      4.7 |    120     10.20      4.7
+KCROSS Kcross                                   127     10.21      0.5 |    116      9.86      0.2
+Xf Xf                                           127     10.21      0.9 |    116      9.86      0.6
+Df Df                                           247     20.55      1.4 |    236     20.19      1.1
+
+per column
+DATA                                            331     53.05      0.9
+MODEL_DATA                                      330     53.05      5.0
+FLAG                                            426     18.27     15.0
+UVW                                               7      0.04      0.0
+SIGMA                                           270      0.02      0.1
+TIME                                             27      0.02      0.0
+ANTENNA1                                         27      0.01      0.0
+ANTENNA2                                         27      0.01      0.0
+SCAN_NUMBER                                      26      0.01      0.0
+FIELD_ID                                         26      0.01      0.0
+DATA_DESC_ID                                     20      0.00      0.0
+FLAG_ROW                                          7      0.00      0.0
+
+per caller (first frame outside the I/O layer)
+core_profile.inner:98                          1524    124.49     21.2
+
+writes of cached columns (written/deferred/dropped)
+  deferred  FLAG             cached/taken=True n=40
+  written   FLAG             cached/taken=True n=30

@@ -543,7 +543,7 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
         let cell = self.opts.pixsize_x.max(self.opts.pixsize_y);
         let fmax = self.freq.iter().fold(0.0_f64, |a, &f| a.max(f.abs()));
         let (mut reach, mut wmax) = (0.0_f64, 0.0_f64);
-        for c in self.uvw.chunks_exact(3) {
+        for c in self.uvw.as_chunks::<3>().0 {
             reach = reach.max(c[0].abs()).max(c[1].abs());
             wmax = wmax.max(c[2].abs());
         }

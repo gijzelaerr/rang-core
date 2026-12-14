@@ -1,0 +1,7 @@
+dev-smoke flag: rc 0, 81.4 s, CPU 576.6 s, I/O wait 0.0 s
+dev-smoke calibrate: rc 0, 109.4 s, CPU 560.1 s, I/O wait 0.4 s
+dev-smoke apply: rc 0, 18.5 s, CPU 41.4 s, I/O wait 0.0 s
+0 differences from /home/gijs/rang-data/outputs/20261212-ionice-499/q-c3-1/bench.json
+flag: wall 79.7 -> 81.4 s, CPU 566.6 -> 576.6 s, I/O wait 0.0 -> 0.0 s
+calibrate: wall 112.4 -> 109.4 s, CPU 562.6 -> 560.1 s, I/O wait 1.1 -> 0.4 s
+apply: wall 18.7 -> 18.5 s, CPU 41.4 -> 41.4 s, I/O wait 0.3 -> 0.0 s

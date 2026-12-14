@@ -1,0 +1,23 @@
+	Command being timed: "env PROF513_OUT=/home/gijs/rang-data/outputs/20261212-df-rest-513/time/main-prof/prof.json /home/gijs/rang-data/outputs/20261212-df-rest-513/venv-main/bin/python /home/gijs/rang-data/outputs/20261212-df-rest-513/prof513.py calibrate /home/gijs/rang-data/outputs/20261212-df-rest-513/cfg/dev-cal.yaml /home/gijs/rang-data/outputs/20261212-df-rest-513/time/main-prof/dev-cal.ms --run-dir /home/gijs/rang-data/outputs/20261212-df-rest-513/time/main-prof/run"
+	User time (seconds): 1403.68
+	System time (seconds): 375.14
+	Percent of CPU this job got: 411%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 7:12.01
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 4613948
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 115861648
+	Voluntary context switches: 39060
+	Involuntary context switches: 4831
+	Swaps: 0
+	File system inputs: 120
+	File system outputs: 130817632
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

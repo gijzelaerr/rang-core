@@ -1,0 +1,3 @@
+dev-cal calibrate: rc 0, 377.1 s, CPU 1632.7 s, I/O wait 8.0 s
+0 differences from /home/gijs/rang-data/outputs/20261214-cal-hot-517/bench/main-1/bench.json
+calibrate: wall 424.9 -> 377.1 s, CPU 1751.8 -> 1632.7 s, I/O wait 7.1 -> 8.0 s

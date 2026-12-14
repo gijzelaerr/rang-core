@@ -129,6 +129,30 @@ def test_a_replayed_solve_runs_its_chunks_in_workers(cal_ms):
     assert tasks["chain-chunk"] >= 4  # two passes of two chunks or more
 
 
+def test_an_averaged_b_runs_its_channel_chunks_in_workers(cal_ms):
+    """Issue #478: an averaged B on channel chunks reads and prepares each
+    chunk's channels only, in workers too (the counted pass of a chunk task
+    goes without the rows' weight sums, as the unaveraged sliced load): the
+    same table as one process."""
+    tables = {}
+    term = {"type": "B", "name": "B", "fields": [0], "solint": "inf",
+            "combine": "scan", "refant": 0, "refantmode": "flex", "minsnr": 3.0,
+            "minblperant": 3, "uvrange": "", "preapply": [], "interp": [],
+            "max_iterations": 50, "stop_criterion": 1e-7, "stop_fraction": 0.99,
+            "model": "unit", "fillgaps": 0}  # fmt: skip
+    common = {"model_column": "MODEL_DATA", "weight_column": "WEIGHT",
+              "budget": budget(120, rows=480), "average_time": True}  # fmt: skip
+    one = cal_chain._solve_one(cal_ms, term, 0, tables, common)
+    r = cal_chain.recipe("solve_one", cal_ms, term, 0, tables, common)
+    assert r is not None
+    with core_tasks.executor({"data": {"processes": 2, "threads": 2}}) as ex:
+        with cal_chunks.dispatching(cal_chunks.Dispatch(ex, r)):
+            got = cal_chain._solve_one(cal_ms, term, 0, tables, common)
+        tasks = ex.describe()["tasks"]
+    assert cal_chain._sha(one[0]) == cal_chain._sha(got[0])
+    assert tasks["chain-chunk"] >= 4  # two passes of two chunks or more
+
+
 def test_a_replayed_k_zero_start_solve_runs_its_chunks_in_workers(cal_ms):
     """research/k-ambiguity.md section 10: K with `zero_start` traces two
     runs and pass 2 takes one iteration count per run, through `chain-chunk`

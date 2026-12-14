@@ -404,7 +404,9 @@ pub fn cal_delay_offset_solve_kept(
         )));
     }
     let prior: Vec<(usize, usize)> = c_slice(&prior_counts, "prior_counts")?
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|c| (c[0] as usize, c[1] as usize))
         .collect();
     if from_iteration > 0 && !prior.is_empty() {
@@ -488,14 +490,16 @@ pub fn cal_bandpass_fill_gaps(
     let sol = exact_mut(&mut sol, "sol", 2 * n)?;
     let flag = exact_mut(&mut flag, "flag", n)?;
     let mut s: Vec<Complex32> = sol
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|c| Complex32::new(c[0], c[1]))
         .collect();
     let mut f: Vec<bool> = flag.iter().map(|&x| x != 0).collect();
     detach(py, || {
         bandpass::fill_gaps(&mut s, &mut f, nrow, nchan, npar, maxgap)
     });
-    for (o, v) in sol.chunks_exact_mut(2).zip(&s) {
+    for (o, v) in sol.as_chunks_mut::<2>().0.iter_mut().zip(&s) {
         o[0] = v.re;
         o[1] = v.im;
     }

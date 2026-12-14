@@ -1,0 +1,15 @@
+heavy_lock: waiting for shared jobs to fit
+main t3 1 0 18.33 1.301
+branch t3 1 0 17.94 0.895
+main t1 1 0 51.95 28.422
+branch t1 1 0 45.65 22.268
+main t3 2 0 18.14 1.153
+branch t3 2 0 18.01 0.919
+main t1 2 0 52.16 28.562
+branch t1 2 0 46.02 22.499
+main t3 3 0 17.95 1.196
+branch t3 3 0 18.02 0.903
+main t1 3 0 52.4 28.795
+branch t1 3 0 45.75 22.385
+
+rc=0

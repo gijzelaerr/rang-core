@@ -92,6 +92,98 @@ def test_dev_smoke_sky_differs_in_the_mask_and_f_only(d_cfg, tmp_path):
     assert dev_bench.CONFIGS["dev-smoke-sky"]["fixture"] == "dev-smoke"
 
 
+def test_dev_smoke_sd_differs_in_the_selfcal_term_only(d_cfg, tmp_path):
+    """Issue #492: dev-smoke with one Sd round. `average_time` must be false
+    (the config check refuses it with an Sd term) and `solver_flags` stays
+    at its default, where `auto` runs the mad_flags pass for Sd terms."""
+    smoke = configured("dev-smoke", d_cfg, tmp_path / "a")
+    sd = configured("dev-smoke-sd", d_cfg, tmp_path / "b")
+    selfcal = sd.pop("selfcal")
+    assert selfcal == {
+        "rounds": 1,
+        "terms": [{"type": "Sd", "solint": 120}],
+        "average_time": False,
+    }
+    assert smoke.pop("selfcal")["terms"] == [{"type": "Sp", "solint": 120}]
+    assert sd == smoke
+    assert dev_bench.CONFIGS["dev-smoke-sd"]["fixture"] == "dev-smoke"
+    assert [p.name for p in (tmp_path / "b").iterdir()] == ["dev-smoke-sd.yaml"]
+
+
+def test_dev_smoke_sd_passes_the_config_check_where_average_time_refuses(
+    d_cfg, tmp_path
+):
+    """The override the configuration exists for: D's `average_time: true`
+    with an Sd term is a refusal, the configuration's `false` is not."""
+    core_config = pytest.importorskip("rang.core_config")
+    sd = configured("dev-smoke-sd", d_cfg, tmp_path / "o")["selfcal"]
+    for average_time, refused in ((False, False), (True, True)):
+        cfg, errors = core_config.resolve(
+            {"version": 1, "selfcal": {**sd, "average_time": average_time}}
+        )
+        assert not errors
+        paths = [r.path for r in core_config.refusals(cfg, ["selfcal"])]
+        assert ("selfcal.average_time" in paths) is refused
+        assert core_config.selfcal_solver_flags(cfg["selfcal"])["mode"] == "quartical"
+
+
+def test_dev_smoke_sky_sd_is_sky_with_the_sd_round(d_cfg, tmp_path):
+    """Issue #520: dev-smoke-sky (the mask on every baseline, F applied, so
+    the target holds its field and the Sd solve converges) with
+    dev-smoke-sd's selfcal settings, and nothing else of either changed."""
+    sky = configured("dev-smoke-sky", d_cfg, tmp_path / "a")
+    sd = configured("dev-smoke-sd", d_cfg, tmp_path / "b")
+    sky_sd = configured("dev-smoke-sky-sd", d_cfg, tmp_path / "c")
+    assert sky_sd["selfcal"] == sd["selfcal"]
+    assert sky_sd["selfcal"]["terms"] == [{"type": "Sd", "solint": 120}]
+    assert sky_sd["selfcal"]["average_time"] is False
+    assert "solver_flags" not in sky_sd["selfcal"]
+    # its own copy of the strategy without the mask's uvrange, as sky's
+    strategy = Path(sky_sd["flag"].pop("strategy"))
+    assert strategy == tmp_path / "c" / "dev-smoke-sky-sd-strategy.yaml"
+    assert strategy.read_bytes() == Path(sky["flag"].pop("strategy")).read_bytes()
+    assert "uvrange" not in strategy.read_text()
+    # F stays in the target's chain, where dev-smoke-sd drops it
+    assert sky_sd["apply"] == sky["apply"] == yaml.safe_load(D_YAML)["apply"]
+    assert sd["apply"]["targets"][0]["tables"] == ["K", "B", "Df"]
+    sky_sd.pop("selfcal")
+    sky.pop("selfcal")
+    assert sky_sd == sky
+    spec = dev_bench.CONFIGS["dev-smoke-sky-sd"]
+    assert spec["fixture"] == "dev-smoke"
+    assert spec["stages"] == dev_bench.CONFIGS["dev-smoke-sky"]["stages"]
+    assert sorted(p.name for p in (tmp_path / "c").iterdir()) == [
+        "dev-smoke-sky-sd-strategy.yaml",
+        "dev-smoke-sky-sd.yaml",
+    ]
+
+
+def test_dev_smoke_sky_sd_passes_the_config_check(d_cfg, tmp_path):
+    core_config = pytest.importorskip("rang.core_config")
+    selfcal = configured("dev-smoke-sky-sd", d_cfg, tmp_path / "o")["selfcal"]
+    cfg, errors = core_config.resolve({"version": 1, "selfcal": selfcal})
+    assert not errors
+    paths = [r.path for r in core_config.refusals(cfg, ["selfcal"])]
+    assert "selfcal.average_time" not in paths
+    assert core_config.selfcal_solver_flags(cfg["selfcal"])["mode"] == "quartical"
+
+
+def test_the_sky_configurations_are_frozen(d_cfg, tmp_path):
+    """Archived hashes of the named configurations depend on their
+    settings: the sky pair differ from dev-smoke and dev-smoke-sd in the
+    strategy and the apply chain only."""
+    for plain, sky in (
+        ("dev-smoke", "dev-smoke-sky"),
+        ("dev-smoke-sd", "dev-smoke-sky-sd"),
+    ):
+        a = configured(plain, d_cfg, tmp_path / plain)
+        b = configured(sky, d_cfg, tmp_path / sky)
+        for cfg in (a, b):
+            cfg["flag"].pop("strategy")
+            cfg.pop("apply")
+        assert a == b
+
+
 def test_mask_all_baselines_refuses_another_strategy(tmp_path):
     for text in ("strategies:\n", STRATEGY + STRATEGY):
         (tmp_path / "s.yaml").write_text(text)

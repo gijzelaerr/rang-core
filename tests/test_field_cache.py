@@ -149,6 +149,8 @@ def test_the_chain_is_bit_for_bit_with_and_without_the_cache(
 
     assert stable(r_on["steps"], "on") == stable(r_off["steps"], "off")
     assert any(s["io"].get("cache_reads") for s in r_on["steps"])
+    # issue #454: the solves' chunk loads read views of the cache
+    assert any(s["io"].get("cache_views") for s in r_on["steps"])
     assert not any(s["io"].get("cache_reads") for s in r_off["steps"])
 
 
@@ -184,3 +186,98 @@ def test_held_flag_writes_reach_the_ms_once_and_every_read_sees_them(src, tmp_pa
         assert c._dirty["FLAG"].any()
     with core_ms.open_table(ms) as t:
         assert np.array_equal(t.getcol("FLAG"), flag)  # written at close
+
+
+def test_views_are_read_only_and_keep_their_values_across_writes(src, tmp_path):
+    """Issue #454: inside `views()` a read of one run of cached rows, all
+    channels, is a read-only view of the cache's file; a write of the column
+    afterwards moves the column to a new file, so the view keeps the values
+    it was read with (as a copy), and later reads see the write."""
+    ms = shutil.copytree(src, tmp_path / "x.ms")
+    field = _fields(ms)
+    rows = np.flatnonzero(field == 0)
+    run = rows[:6]
+    assert np.all(np.diff(run) == 1)
+    with core_ms.open_table(ms) as t:
+        want = {n: t.getcol(n) for n in ("DATA", "FLAG")}
+    nchan = want["DATA"].shape[1]
+    with core_fieldcache.active(ms, rows, field[rows], {"DATA", "FLAG"}) as c:
+        with core_profile.profile() as p, core_ms.open_table(ms) as t:
+            with core_fieldcache.views():
+                data = t.getcol_rows("DATA", run)
+                whole = t.getcol_rows("DATA", run, chans=slice(0, nchan))
+                flag = t.getcol_rows("FLAG", run)
+                sliced = t.getcol_rows("DATA", run, chans=slice(2, 9))
+                reordered = t.getcol_rows("DATA", run[::-1])
+            copied = t.getcol_rows("DATA", run)  # outside views(): a copy
+        assert p.io["cache_reads"] == 6 and p.io["cache_views"] == 3
+        for v in (data, whole, flag):
+            assert type(v) is np.ndarray and not v.flags.writeable
+        for v in (sliced, reordered, copied):
+            assert v.flags.writeable and v.flags.c_contiguous
+        assert np.array_equal(data, want["DATA"][run])
+        assert np.array_equal(whole, want["DATA"][run])
+        assert np.array_equal(sliced, want["DATA"][run][:, 2:9])
+        assert np.array_equal(reordered, want["DATA"][run[::-1]])
+        with pytest.raises(ValueError):
+            data[0, 0, 0] = 0
+        # A FLAG write (not deferred here) after a view: the view keeps the
+        # old flags, the next reads see the new ones, all copies from then on.
+        new = ~want["FLAG"][run]
+        with wb.WriteBack(ms, stage="test") as w:
+            w.write_flags(int(run[0]), new)
+        assert np.array_equal(flag, want["FLAG"][run])
+        with core_profile.profile() as p, core_ms.open_table(ms) as t:
+            with core_fieldcache.views():
+                again = t.getcol_rows("FLAG", run)
+            assert np.array_equal(again, new) and again.flags.writeable
+            with wb.WriteBack(ms, stage="test") as w:
+                w.write_flags(int(run[0]), want["FLAG"][run])
+        assert p.io.get("cache_moves", 0) == 0  # moved once, before
+        assert c._moves == 1
+        directory = c.directory
+        del data, whole, flag
+    assert not directory.exists()
+
+
+def test_a_solve_with_tables_does_not_read_the_weight_column(
+    src, tmp_path, monkeypatch
+):
+    """Issue #477: a term with pre-applied tables takes its weights from
+    SIGMA, so its field asks for no weight column and the cache fills none
+    for it; the tables and the MS are those of the chain that read it."""
+    from rang import cal_gain
+
+    real_init = cal_gain._Field.__init__
+    real_fill = core_fieldcache.FieldCache._fill
+    fills = []
+
+    def fill(self, source, name, col, field):
+        fills.append((arm, name, int(field)))
+        return real_fill(self, source, name, col, field)
+
+    def old_init(self, *args, weight_column, tables, **kw):
+        # the cells before #477: the weight column whatever the tables
+        real_init(self, *args, weight_column=weight_column, tables=tables, **kw)
+        if tables and weight_column is not None:
+            self.cells.insert(2, weight_column)
+
+    monkeypatch.setattr(core_fieldcache.FieldCache, "_fill", fill)
+    for arm in ("new", "old"):
+        if arm == "old":
+            monkeypatch.setattr(cal_gain._Field, "__init__", old_init)
+        ms = shutil.copytree(src, tmp_path / arm / "x.ms")
+        _chain(ms, tmp_path / arm / "tables", reference_terms())
+    for name in ("K", "G", "B", "F", "F.append"):
+        same_table(tmp_path / "new/tables" / name, tmp_path / "old/tables" / name)
+    for name in COLUMNS:
+        assert _sha(tmp_path / "new/x.ms", name) == _sha(tmp_path / "old/x.ms", name)
+    weight = {
+        a: [f for b, n, f in fills if b == a and n == "WEIGHT"] for a in ("new", "old")
+    }
+    # K (no table) reads field 0's weights; G, B (field 0) and F (field 1)
+    # pre-apply tables and read SIGMA.
+    assert weight["new"] == [0]
+    assert sorted(weight["old"]) == [0, 1]
+    for a in ("new", "old"):
+        assert {f for b, n, f in fills if b == a and n == "SIGMA"} == {0, 1}

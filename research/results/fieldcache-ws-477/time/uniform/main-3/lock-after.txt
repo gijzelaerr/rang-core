@@ -1,0 +1,5 @@
+exclusive: free
+shared: 2/44 slots, 16/320 GB
+  2 slots 16 GB pid 3641587 (using ~1.0 cores, 0.7/16 GB resident): .venv-fx/bin/python /home/gijs/rang-data/outputs/20261212-dev-img-eso/fxtest/dev_fixtures.py build dev-img-eso-600 --source /home/gijs/rang-
+lending: 0 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX)
+booked 2 slots, using ~1.0 cores, 0.7 GB resident

@@ -94,6 +94,112 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Calibrate, the solves' per-block passes (issue #517): a row's weight sum for the solution times is its weight
+  times its unflagged channels when the weights are the same in every channel (unit weights, a per-row WEIGHT or
+  SIGMA: exact in float64, the sum's own bits; NaN, infinite and negative-zero weights and per-cell weights keep
+  the sum, now in row blocks); `model_divided` (`casa_phase_weights`) runs in row blocks; per-row weights are copied
+  over the channels 16 bytes at a time; the apply kernel reads and writes the bool flags without three copies a
+  call. Python only. Outputs identical (dev-cal `differences: []`; 210 table files and FLAG equal in nine runs;
+  34 new tests against main's path at 1 to 4,096 channels with non-finite values; gain-hash and output-hash
+  references unchanged). dev-cal calibrate 423.3 -> 374.7 s mean of 3 + 3 runs (-11.5 %, ranges 46 s apart; user +
+  sys 1,753 -> 1,627 s; nash, 8 threads, shared, cut timings): `row_weights` 47.2 -> 3.9 s, `_pre_apply` 60.6 ->
+  43.7 s, `model_divided` 38.6 -> 19.2 s, `sigma_weights` 28.1 -> 17.5 s, all `prepare` 207.4 -> 112.7 s. Not changed: the apply kernel's
+  arithmetic (a faster form changes the rounding) and Asec, 163 s (flagger core 100 s in four scans, CORRECTED_DATA
+  write 26 s), which now sets the stage's wall time by 79 s (`research/results/cal-hot-517/`).
+- Clippy on newer Rust (issue #519): `chunks_exact(N)` with a constant `N` is written as `as_chunks::<N>()` at 77 sites
+  (root crate, `core/`, the extension, examples), the one lint stable 1.99.1 raised. Clippy with warnings as errors
+  passes on 1.93 and on 1.99.1; the pin stays 1.93. Gain-hash and output-hash references unchanged
+  (`research/results/clippy-519/README.md`, which lists what a pin bump needs).
+- `tools/dev_bench.py` gains `dev-smoke-sky-sd` (issue #520): `dev-smoke-sky` with `dev-smoke-sd`'s selfcal round (Sd,
+  `solint` 120, `selfcal.average_time: false`), so the Sd solve runs on a target that holds its field and converges,
+  where `dev-smoke-sd`'s stops unconverged at 50 iterations. Tool only; no result of rang changes. First bench on nash
+  (shared 8 slots, cut timings): two runs, `differences: []`, 27 iterations and `converged_fraction` 0.99396 in both,
+  Sd solve 31 s, whole bench 571.6 and 565.0 s, selfcal 141.7 and 136.0 s
+  (`research/results/dev-bench-sdsky-520/`, `docs/agents/dev-fixtures.md`).
+- `tools/dev_bench.py` gains `dev-smoke-sd` (issue #492): dev-smoke with its one selfcal round an Sd solve
+  (`solint` 120, `selfcal.average_time: false`) instead of Sp, so the stock bench runs the `delay_and_offset` kernel
+  and, at the `selfcal.solver_flags` default, the mad_flags pass and its FLAG write without `--set` overrides. Tool
+  only; no result of rang changes. First bench on nash (shared 8 slots, cut timings): two runs, `differences: []`,
+  whole bench 536.2 and 504.9 s, selfcal 113.0 and 108.3 s, 5,538,250 cells flagged by the pass in both
+  (`research/results/dev-bench-sd-492/`, `docs/agents/dev-fixtures.md`).
+- Calibrate with `calibrate.average_freq` (issue #513, the rest of #478): `cal_gain.frequency_averaged` computes in
+  blocks of rows (its double-precision temporaries stay in the cache), and a solve on two chunks or more keeps the
+  frequency-averaged arrays for its second pass instead of the loaded ones (one averaging per chunk, scratch files
+  of one channel). Outputs identical (dev-cal `differences: []`; 210 table files and FLAG equal in eight runs; new
+  tests at 1,024 and 4,096 channels with non-finite cells; gain-hash and output-hash references unchanged). On
+  dev-cal the function and its scratch take 14.1 -> 3.8 s; calibrate 438.5 -> 428.0 s mean of 3 + 3 runs (-2.4 %,
+  ranges 1.7 s apart, nash shared, cut timings; "Faster" by the note's frozen rule, about -1 % on an idle host and
+  -3 % beside another job): the margin is inside what two profiled runs allow, so no gain is claimed (post hoc). The issue's other pieces (a `calwt_factor` memo, unaveraged Df's gauge loads, the whole-band
+  row-weight pass) do not run on dev-cal (0 calls) and are not implemented; Df there is one load of the field,
+  45 s, not the audit's 70 s of repeated prepares (`research/results/df-rest-513/`).
+- `rang-core lightcurve`, one DFT pass and no per-interval grid-edge array (issue #482; both ideas are from
+  Antigravity's audit): with `--channels-out M` the full-band DFT and the per-group DFT ran one after the other,
+  each evaluating every phase factor; one kernel (`rang._core.lightcurve_dft_with_groups`,
+  `rang.lightcurve.dft_with_groups`) now adds each sample's term to both sums in the order the two kernels did. With
+  snapshots, the count of weighted samples beyond the grid edge (`outside_grid`) expanded |u|, |v| over every
+  channel (132 MB per interval of 2,016 rows and 4,096 channels); it now expands only the rows that reach the edge
+  at the highest frequency, 64 at a time. **No output changes**: light curve, dynamic spectrum, `outside_grid`
+  counts and snapshot FITS are byte-identical. On the dev-img-3k cut (225 integrations, 1,024 channels, 32
+  positions, `--channels-out 16`, 12 threads; cut timings on nash, shared host, 3 interleaved runs per arm): wall
+  96.2 -> 61.9 s without snapshots (DFT 70.8 -> 36.4 s) and 152.4 -> 114.7 s with 15 snapshots of 15 integrations
+  (the count 9.0 -> 0.3 s); peak RSS unchanged. Without `--channels-out` the DFT is the old path; the count is faster in every snapshot run. Tests: the one-pass kernel against the two
+  kernels bit for bit at 1, 2 and 8 threads (Rust and Python), the count against the full product. The output-hash
+  gate did not run `lightcurve` then (a case since issue #515); its references are unchanged. The phasor recurrence of the same issue (not
+  byte-identical) is not done. `research/results/lightcurve-482/README.md`.
+- Calibrate (issue #477, found by Antigravity's audit): a solve with pre-applied tables takes its weights from SIGMA,
+  so its field no longer asks for the weight column (`cal_gain._Field` for K, G, B and F; the polarisation terms
+  through `cal_chain._solve_pol`), and the field cache no longer reads WEIGHT_SPECTRUM from the MS and copies it to
+  scratch for the fields only such terms use. Only `data.weights: as_is` read the column at all (`uniform` reads
+  none). Outputs identical (dev-cal `differences: []` in both weight modes; tables and FLAG equal in twelve runs;
+  gain-hash and output-hash references unchanged). With `as_is` on dev-cal 4.32 GB less read from the MS (64.26 ->
+  59.94 GB) and as much less scratch written; no wall-time gain: 443.0 -> 447.5 s mean of 3 + 3 runs (+1.0 %,
+  ranges overlapping; host nash, cut timing), a null (`research/results/fieldcache-ws-477/`).
+- Model column write (issue #481, after Antigravity's audit): `core_model.write_model_data` (`selfcal.write_model` and
+  `image.write_model`) no longer reads MODEL_DATA before overwriting it. In a chunk whose selected rows are consecutive,
+  with a model image for every channel, only those rows are written and nothing is read; other chunks are read and
+  written as before. The MS is byte-identical, `table.lock` included (test against the read-first path; nash dev-smoke
+  with `selfcal.write_model=true`: `differences: []`); gain-hash and output-hash references unchanged. Cut timing on
+  nash (dev-smoke, shared beside one 8-slot job, 3 interleaved runs): model step 17.35 -> 14.80 s, selfcal stage
+  70.89 -> 69.93 s (medians; the stage figure is borderline), peak RSS 3.35 GB both. The audit's header rewrite per flush was already gone (#491) and the
+  flush per chunk is kept; the `gemclean` binary's own `write_model_column` is not changed
+  (`research/results/model-write-481/`).
+- GeMClean, model column write (issue #481, the Rust half): `gemclean`'s own write (`-predict`, and the model update
+  after imaging unless `-no-update-model-required`) no longer reads the model column before overwriting it, by the rule
+  of the entry above: a chunk whose selected rows are consecutive, with a model image for every channel, is written
+  as that run of rows and not read; other chunks are read and written as before, and the flush per chunk is kept. The
+  MS is byte-identical, `table.lock` included (Rust test against the read-first path with runs inside tiles, gaps, a
+  partial channel map and an added column; stop28 `h5.ms`: one hash per file in 16 runs of both binaries, and in a pair that predicts a second model); gain-hash
+  and output-hash references unchanged. Cut timing on glacier (stop28 `h5.ms` 2048², `-j 8`, exclusive, 3 interleaved
+  runs, MS in the page cache): `-predict` 2.12 -> 2.01 s (medians, 3 of 3 pairs); the imaging run with the model
+  update 9.93 -> 9.97 s, a null (the write is 2.5 of 10 s and the gain is below the scatter); peak working set
+  unchanged (`research/results/gemclean-model-481/`).
+- Calibrate (issue #454): the solves' chunk loads read the field cache's columns as read-only views of its
+  scratch file instead of copies, when the rows are one ascending run of cached slots, every channel is read and the
+  column is neither deferred nor written in the block; a write after a view moves the column to a new file, so a view
+  keeps its values. Outputs identical (dev-cal `differences: []`; dev-smoke `[]` after the summary recheck; 210 table
+  files and FLAG equal in six runs). dev-cal calibrate 495.3 -> 451.9 s mean wall (-8.8 %; 493.9 / 498.0 / 494.2 ->
+  437.6 / 438.9 / 479.1 s, 3 + 3 interleaved, the last beside 16 busy cores), user + sys CPU -4.6 %, peak RSS equal
+  (4.40 GB); 99.4 of 124.5 GB of cache reads served as views (cut timings, nash). FLAG stays a copy in a one-process
+  run. `research/results/fieldcache-views-454/`.
+- Batch run (`tools/batch_run.py`, `research/batch-run.md`, `docs/agents/batch-run.md`): `main`'s defaults against the
+  options waiting in `research/batch-list.yaml` on a host's set of entries; the combined arm is read for harm, a
+  worse one is bisected by halves, otherwise each option gets its own arm for its note's rule; `main`'s drift since the
+  last run by output hashes. Validated on a simulated observation with stand-in options (culprits found as predicted,
+  6 arms in 362 s, cut timing); no full-size run yet, and the set and schedule are owner decisions.
+  `tools/image_terms.py` holds the real-data image terms of `research/wide-mask.md`. An ESO 137-006 image cut
+  (`dev-img-eso`, `tools/dev_img_cut.py`, `research/dev-img-eso.md`) was measured on nash and is not accepted as a
+  fixture: the first 1,200 s of scan 10 give every full-size verdict (four mask options worse, the base arm again equal
+  bytes), but the base arm takes 1,297 s at 8 slots against the note's limit of 900 s (cut timing, shared host). The
+  full-size verdict of `research/wide-mask.md` holds on today's code (M1 against M0 on regenerated data).
+  `tools/dev_fixtures.py` copies only the columns a fixture keeps: a cut of an MS written by rang, made
+  by removing the others after the copy, was refused by rang's reader (issue #514).
+- GeMClean `-multiscale`, sub-minor loop (issue #512): the loop's gather of the scale-convolved PSF asks the cache
+  for the kernel value 64 positions ahead (`_mm_prefetch` on x86-64, nothing elsewhere). No arithmetic changes: every
+  FITS is byte-identical to before. stop28 `h5.ms` 2048² Stokes I cleaned to 1 sigma (1,000,000 components), exclusive
+  host: the loop's seconds 24.73 -> 20.13 at 8 threads (wall 39.25 -> 34.63 s) and 28.56 -> 22.39 at 4 (wall
+  52.13 -> 45.73 s); a clean to 3 sigma gains 0.1-0.3 s (medians of 3 interleaved pairs, cut timings, host glacier,
+  the only CPU measured). The rule written before the runs asked for a gain in every pair and one 4-thread pair of
+  the first set was slower; the 4-thread figures are a post hoc repeat (`research/results/ms-prefetch-512/README.md`).
 - GeMClean weights phase (issue #496): `split_channels` gathers each output channel's kept rows straight from the
   data, with MF weighting on the thread pool and without the full `rows x nchan` gridding-weight array or the
   per-channel copies; `gridding_weights_tapered` forms its products on the pool; `grid_rows` sorts each block's
@@ -107,18 +213,32 @@ the release notes are the section of this file for that version.
   (`research/batch-list.md`; the runner is not built). `tools/scorecard.py`, a per-stage score against simulated
   truth, was measured as a screen for ideas and is not adopted (it missed three clean-mask options that failed on
   real data); it stays a research script.
-- Batch run (`tools/batch_run.py`, `research/batch-run.md`, `docs/agents/batch-run.md`): `main`'s defaults against the
-  options waiting in `research/batch-list.yaml` on a host's set of entries; the combined arm is read for harm, a
-  worse one is bisected by halves, otherwise each option gets its own arm for its note's rule; `main`'s drift since the
-  last run by output hashes. Validated on a simulated observation with stand-in options (culprits found as predicted,
-  6 arms in 362 s, cut timing); no full-size run yet, and the set and schedule are owner decisions.
-  `tools/image_terms.py` holds the real-data image terms of `research/wide-mask.md`. An ESO 137-006 image cut
-  (`dev-img-eso`, `tools/dev_img_cut.py`, `research/dev-img-eso.md`) was measured on nash and is not accepted as a
-  fixture: the first 1,200 s of scan 10 give every full-size verdict (four mask options worse, the base arm again equal
-  bytes), but the base arm takes 1,297 s at 8 slots against the note's limit of 900 s (cut timing, shared host). The
-  full-size verdict of `research/wide-mask.md` holds on today's code (M1 against M0 on regenerated data).
-  `tools/dev_fixtures.py` copies only the columns a fixture keeps: a cut of an MS written by rang, made
-  by removing the others after the copy, was refused by rang's reader (issue #514).
+- Calibrate with `calibrate.average_time`, channel chunks of B, Xf and Df (issue #478, from the Antigravity audit):
+  a chunk that holds some channels reads and pre-applies those channels only; before, each of the M chunks read and
+  pre-applied the whole band and cut it afterwards. The rows' weight sums come from one whole-band pass per solve.
+  Df, which reads its chunks four times (the gauge test's three passes and the solve), keeps its averaged chunks in
+  scratch files beside the MS after the first: 2 prepares of the field instead of 4 x M. Bit-identical: the old path
+  is kept as a test reference (arrays and Df, Xf, B tables compared byte for byte), and the gain-hash and output-hash
+  references are unchanged. On a 63-antenna, 4,096-channel cut (`w3.ms` field 0, K G B pre-applied, 4 threads,
+  shared host) Df takes 113.8 -> 36.1 s at the default 8 GiB (2 chunks) and 487.8 -> 67.1 s at 2 GiB (9 chunks); B
+  60.4 -> 38.4 s at 2 GiB (5 chunks) and is unchanged at 8 GiB (one chunk, same path); tables equal in every run
+  (cut timings, glacier, medians of 3 interleaved runs; `research/results/df-chunks-478/README.md`).
+- Calibrate and apply, `cal::apply::run` (issue #476, from the Antigravity audit): the per-term tables are compact.
+  A channel-invariant term (one solution channel and not K or KCROSS: G, T) holds one value per (antenna, time)
+  instead of one per channel of the band; an antenna with at most one slot (B, K, Df, Xf with `solint='inf'`) one row
+  for all its times; and a channel-sliced chunk fills its own channels, not the whole band. Bit-identical: the old
+  path is kept as a test reference and compared at 1, 2 and 8 threads, and the gain-hash and output-hash references
+  are unchanged. On a synthetic 64-antenna cut (4 threads, shared host) a 64-channel window of 64 dumps of a
+  4,096-channel band takes 2.27 -> 0.21 s for K, B, G, T, Df (tables 3.4 GB -> 0.8 MB) and 0.54 -> 0.10 s for G, T;
+  a whole-band chunk (4 dumps x 4,096 channels) is unchanged in time within the scatter (0.93 -> 0.87 s; tables
+  210 -> 31.5 MB), measured null (cut timings, glacier; `research/results/cal-apply-476/README.md`).
+- Checks (issue #515): the output-hash gate runs an eighth case, `lightcurve`: `rang-core lightcurve` on image's
+  outputs of A1 small (4 positions, one outside the snapshots; 4 intervals of 14 integrations; `--channels-out 4`;
+  4 dirty snapshots as FITS). It hashes `lightcurve.csv`, `dynspec.csv`, the snapshot FITS and `lightcurve.json`
+  without its `seconds` block and its `ms` path: 11 items, about 1 s. References added with `--add` on glacier and
+  nash; GitHub's `ubuntu-24.04` and `windows-2025` runners reproduce them (six jobs); the recorded cases are
+  unchanged. A four-ulp change in one target visibility fails this case alone on both hosts and both CI images
+  (`research/determinism-matrix.md` section 10).
 - CI (issue #433): the `tests` workflow runs the output-hash gate (`tools/output_hash_gate.py`) after pytest on
   `ubuntu-24.04` and `windows-2025`, reusing the extension the job built (about 25-40 s). GitHub's runners (AMD EPYC
   7763 and 9V45, Intel Xeon 8370C and 6975P-C, NumPy's AVX-512 dispatch on and off) reproduce the references
@@ -144,6 +264,14 @@ the release notes are the section of this file for that version.
   warnings in `warnings`. Solutions are unchanged, and records and summaries of finite data carry no new key.
   Negative weights: no rule added (WSClean uses them as given, CASA's G and B solver skips them, its K uses them;
   `research/ingest-numerics-381-382.md`, addendum).
+- GeMClean, joined minor loop (issue #487, from the Antigravity audit): a step subtracts every entry's beam patch
+  from the integrated working map in one pass (rows in bands over the threads, the entries in order inside each row)
+  and the entries' maps in parallel, instead of 2 kc single-threaded passes; a resync writes and clears only the
+  cycle's touched pixels of its delta buffer instead of zeroing n² per entry; the integrated model is summed at the
+  touched pixels. FITS byte-identical; on stop28 h5.ms 2048², 20,000 components, `-j 8`, 3 runs per arm: minor loop IQUV
+  over 4 joined channels 4.93 -> 2.75 s, Stokes I over 8 channels 2.41 -> 1.86 s, wall 74.9 -> 71.3 s and
+  37.9 -> 36.8 s (cut timings, glacier;
+  `research/results/gemclean-joined-487/README.md`).
 - Calibrate, `diag` solves (issue #486, from the Antigravity audit): an interval of 65,536 cells or more builds its
   per-antenna cell index once per solve instead of on every Gauss-Newton iteration (roles packed in a `u32`, 8 B per
   cell, held for the solve). Gains byte-identical; on a synthetic 64-antenna cut (2 intervals of 2.06 M cells, 50
@@ -157,6 +285,32 @@ the release notes are the section of this file for that version.
   1.35 -> 0.74 s for 16 x 256 (cut timings, glacier); with many dumps per interval the accumulation, unchanged,
   dominates. Tiling the accumulation over 16 channels kept the bits but was 17-95 % slower and was dropped
   (`research/results/df-solve-485/README.md`).
+- Calibrate, Df (issue #509, after #485): the solve's factorisation and accumulation with the same operations per
+  number in other loops. Cholesky row by row in axpy form, four steps to a pass, with `L^T` kept in the upper triangle
+  for the substitutions and the diagonal of `N^-1` (no transposed copy); only the lower triangle of the normal matrix
+  accumulated; a cell's real and imaginary equations added in one visit per entry; a channel's flags and weights read
+  once; the strided cells prefetched; buffers kept per thread. **Every output bit-identical**, the variances, errors
+  and SNRs included (unit tests against the earlier solve, and the bench's hashes equal #485's). On #485's synthetic
+  64-antenna cut (4 threads, exclusive, 3 interleaved runs per arm) the Df solve takes 2.55 -> 0.62 s for 1 dump x
+  4,096 channels, 0.72 -> 0.21 s for 4 x 1,024 and 0.38 -> 0.14 s for 16 x 256 (cut timings, glacier). Per-baseline
+  sums over the dumps of an interval reorder the additions and are not built: a proposal with a tolerance and a CASA
+  comparison is in the note (`research/results/df-chol-509/README.md`).
+- Convolver, `inverse_scaled` (issue #480; the idea is from Antigravity's audit): the rows between its two passes are
+  the convolver's own work space, kept between calls, instead of `n × keep` complex values allocated and zero-filled
+  per call (268 MB at 4096²), and a task inverts 8 columns and writes each row's values as one run, as the column pass
+  of a convolution does. Bit-identical to the old form at 1, 2 and 8 threads (unit test, f64 and f32 transforms).
+  **No image and no GeMClean timing changes**: the function is the inverse half of P10's find_maxima form (b), which
+  is not wired, and only `p10_bench` and a unit test call it (the issue's "gridding" was wrong). In `p10_bench` at
+  4096² a call takes 0.119 -> 0.077 s and form (b) over 3 scales 0.530 -> 0.398 s (medians of 3, 4 threads, shared-lock
+  probes on glacier, cut timings), still 2.2 times form (a). GeMClean on stop28's `h5.ms` (2048², Stokes I and IQUV):
+  every FITS equal, wall time and peak memory equal (null). A convolver it is called on keeps those rows until
+  dropped (`research/results/convolver-480/README.md`).
+- GeMClean, multiscale sub-minor loop (issue #488, measured null; the idea is from Antigravity's audit): the selected
+  positions as horizontal runs, so that a component is subtracted from contiguous pieces of the kernel. On stop28's
+  `h5.ms` (2048², Stokes I) the runs are 1.2 to 1.7 pixels long, so there is nothing to vectorise; a bit-identical
+  implementation (every FITS equal) took 34.4 -> 42.9 s in the loop on a clean of 1,000,000 components and
+  1.62 -> 1.65 s at 170,552 (medians of 3, shared-lock probes on glacier, cut timings), so nothing shipped. Extended
+  emission on real data was not tried (`research/results/ms-spans-488/README.md`).
 - Calibrate, P's angle table (issue #483, measured null): the geocentric terms were already computed once per field by
   #450; broadcasting the remaining per-antenna arithmetic gained nothing (about 10 % of the table, slower above 450
   times), so nothing shipped. A test checks the shared part keeps every MeerKAT antenna's angle bits.
