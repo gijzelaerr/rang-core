@@ -155,6 +155,7 @@ python/rang/cal_refant.py,268,b-copyleft,CARACal,GPL-2.0 (CARACal; only or or-la
 python/rang/cal_selfcal.py,458,c-src,CARACal,GPL-2.0,CARACal selfcal worker; CubiCal semantics,0,CARACal selfcal worker,-
 python/rang/cal_stream.py,216,a,-,-,-,0,-,-
 python/rang/calmodels.py,788,c-src,CASA,LGPL-2.0-or-later,"CASA Imager.cc sjy_setmanualflux; casacore SpectralIndex, SkyCompRep, Flux, Polynomial; CARACal nrao_xcal.yml values",0,setjy manual flux and spectral models,-
+python/rang/caracal_config.py,997,c,-,-,CARACal configuration key names and 1.1.4 schema defaults (facts; no code),0,-,-
 python/rang/check.py,671,a,-,-,-,0,-,-
 python/rang/core.py,975,a,-,-,-,0,-,-
 python/rang/core_actions.py,189,a,-,-,-,0,-,-

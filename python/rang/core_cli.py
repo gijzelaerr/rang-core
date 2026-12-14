@@ -1060,7 +1060,7 @@ USER_COMMANDS = {
 }
 # Other top-level commands.
 TOP_LEVEL = {
-    "config": "defaults | check CONFIG [MS]: the configuration schema",
+    "config": "defaults | check CONFIG [MS] | from-caracal CARACAL.yml: the configuration schema",
     "example": "ms-to-image DIR: write a worked example (data and configuration)",
     "listobs": "MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs",
     "split": "MS OUT [--field F] [--chanbin N] [--timebin S]: select and average into a new MS",
@@ -1515,6 +1515,10 @@ def _update_receipt_index(run_dir, name, code, extra):
 def _configure_config(p):
     sub = p.add_subparsers(dest="action", required=True)
     sub.add_parser("defaults", help="print every key with its default and comment")
+    sub.add_parser(
+        "from-caracal",
+        help="a configuration from a CARACal one (rang-core config from-caracal -h)",
+    )
     check = sub.add_parser("check", help="validate a configuration")
     check.add_argument("config")
     check.add_argument("ms", nargs="?", help="also resolve its fields against this MS")
@@ -1535,6 +1539,10 @@ def _configure_config(p):
 
 def _config_command(argv):
     """`rang-core config defaults | check`: no receipt (nothing is written)."""
+    if argv[:1] == ["from-caracal"]:
+        from . import caracal_config
+
+        return caracal_config.main(argv[1:])
     args = argparse.ArgumentParser(prog="rang-core config")
     _configure_config(args)
     args = args.parse_args(argv)

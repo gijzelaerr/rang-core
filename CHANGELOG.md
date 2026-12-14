@@ -330,6 +330,14 @@ the release notes are the section of this file for that version.
   available, rounded down to 0.1 GiB; the run logs the value and its source. A resource key: results and stage
   hashes do not depend on it. Numbers, and the 8 GiB default, are unchanged.
 
+- `rang-core config from-caracal CARACAL.yml [-o CONFIG] [--ms MS]` (issue #353): a rang configuration from a
+  CARACal one, clean-room from CARACal's key names and schema defaults. `obsconf` roles (by name, or `all`,
+  `longest`, `nearest` from the MS's scan intents with `--ms`), `prep.specweights`, Tricolour's strategy,
+  `crosscal` (model, primary and secondary order, solint, calmode, combine, fillgaps), `polcal` (xcal angle, fcal
+  leakage) and `selfcal` (`img_*`, rounds, gain types, solution intervals, masks) are mapped; every other key is
+  listed with its reason, as comments in the file and on stderr. On the UHF and S-band gates' three paired
+  configurations the converted calibration equals the hand-written one apart from keys the test lists. Not yet
+  checked against CARACal 1.2.2's own shipped configurations or field roles on E2-N (local, with the oracle).
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
