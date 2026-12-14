@@ -296,6 +296,12 @@ the release notes are the section of this file for that version.
   line outside a strategy") and the first name of a flag-version list. Configurations (PyYAML already skipped a BOM),
   flag strategies, sky models in every text format and `FLAG_VERSION_LIST` are now read as `utf-8-sig`, so a file with a
   BOM reads as the same file without it. No output changes for files without a BOM.
+- MS table writer, the lock on macOS (issue #402): macOS took no inter-process lock, so nothing stopped a second
+  writer to the same Measurement Set. It now takes casacore's `fcntl` byte-range lock as Linux does (casacore's
+  `LockFile` uses fcntl on every POSIX system), with macOS's own `struct flock` layout and constants (they differ
+  from Linux's: `F_SETLK` 8, `F_WRLCK` 3; the struct sizes are asserted at build time). Other systems besides Linux,
+  macOS and Windows keep the stub. Checked: `cargo clippy` for both macOS targets; the two-process lock test has not
+  yet run on macOS (macOS is not in the tests matrix, issue #370). No output changes.
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
