@@ -60,7 +60,7 @@ for d in sorted(Path("time").glob("*")):
     )
 print()
 print("steps\trun\tstep\ttotal\tread\tprepare\tsolve\twrite")
-for d in sorted(Path("time").glob("*-prof")):
+for d in sorted(Path("time").glob("*-prof*")):
     steps = json.loads((d / "run/calibrate/summary.json").read_text())["steps"]
     for s in steps:
         sec = s["seconds"]
@@ -76,7 +76,7 @@ for d in sorted(Path("time").glob("*-prof")):
         )
 print()
 print("profile\tprocess\tstep\tfunction\tcalls\tseconds")
-for d in sorted(Path("time").glob("*-prof")):
+for d in sorted(Path("time").glob("*-prof*")):
     files = sorted(d.glob("prof.*.json"), key=lambda p: int(p.name.split(".")[1]))
     for i, f in enumerate(files):
         prof = json.loads(f.read_text())

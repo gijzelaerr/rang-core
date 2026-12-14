@@ -3,6 +3,7 @@ branch-1	376.4	1326.9	304.9	4.482	103.2	214.3	47.9	16.8	17.9	38.4	25.6	164.8	17.
 branch-2	371.4	1318.4	303.4	4.481	102.2	213.0	47.5	17.1	17.7	38.6	25.1	160.0	17.3	66.7	14.0	13.9	31.6	c74cb5350216	ba130863f3c2
 branch-3	376.4	1324.2	301.8	4.483	103.4	211.2	48.0	17.2	18.0	38.1	25.3	164.6	16.8	66.1	14.0	13.6	31.8	c74cb5350216	ba130863f3c2
 branch-prof	375.5	1323.7	302.9	4.481	102.5	212.9	47.4	16.8	17.7	38.0	25.0	164.5	17.5	66.7	15.3	14.0	31.8	c74cb5350216	ba130863f3c2
+branch-prof2	376.4	1320.1	306.9	4.482	104.6	213.3	48.0	16.8	17.8	38.3	25.5	163.7	17.5	66.4	14.7	14.0	31.9	c74cb5350216	ba130863f3c2
 main-1	423.6	1388.4	366.1	4.615	105.0	312.8	56.5	31.3	32.2	38.6	30.9	164.0	22.7	93.3	20.3	20.9	44.6	c74cb5350216	ba130863f3c2
 main-2	423.8	1388.8	362.9	4.614	103.9	309.9	56.0	30.8	32.2	38.4	30.9	164.7	22.9	90.2	20.4	20.7	44.6	c74cb5350216	ba130863f3c2
 main-3	422.6	1399.1	354.9	4.615	102.4	308.9	55.9	31.0	33.3	38.2	30.4	163.8	22.8	92.4	20.4	19.6	43.7	c74cb5350216	ba130863f3c2
@@ -20,6 +21,17 @@ steps	branch-prof	Gpol	66.7	21.4	45.2	0.0	0.1
 steps	branch-prof	Kcross	15.3	1.0	13.5	0.0	0.8
 steps	branch-prof	Xf	14.0	0.6	13.2	0.1	0.0
 steps	branch-prof	Df	31.8	0.9	30.1	0.7	0.0
+steps	branch-prof2	K	48.0	36.4	9.4	2.2	0.0
+steps	branch-prof2	G	16.8	2.3	14.5	0.0	0.0
+steps	branch-prof2	B	17.8	0.9	14.6	2.3	0.0
+steps	branch-prof2	Gsec	25.5	8.6	16.9	0.0	0.1
+steps	branch-prof2	Asec	163.7	19.3	15.4	99.7	29.4
+steps	branch-prof2	F	17.5	0.4	17.0	0.0	0.1
+steps	branch-prof2	extendflags	38.3	12.1	24.3	0.0	1.9
+steps	branch-prof2	Gpol	66.4	22.2	44.0	0.0	0.1
+steps	branch-prof2	Kcross	14.7	1.0	13.6	0.0	0.0
+steps	branch-prof2	Xf	14.0	0.6	13.3	0.1	0.0
+steps	branch-prof2	Df	31.9	0.9	30.2	0.7	0.0
 steps	main-prof	K	55.5	34.5	18.8	2.1	0.0
 steps	main-prof	G	31.0	3.1	27.9	0.0	0.0
 steps	main-prof	B	32.2	1.6	28.2	2.3	0.0
@@ -147,6 +159,137 @@ branch-prof	1	F F	cal_gain.frequency_averaged	1	1.18
 branch-prof	1	F F	cal_apply.pack	24	0.26
 branch-prof	1	F F	cal_gain.row_weights	24	0.24
 branch-prof	1	F F	cal_chunks._read	24	0.14
+branch-prof2	0	-	WriteBack.write	7	9.52
+branch-prof2	0	-	WriteBack.begin	1	5.06
+branch-prof2	0	-	WriteBack.read	45	5.05
+branch-prof2	0	-	WriteBack.ensure_column	1	0.00
+branch-prof2	0	-	WriteBack.close	1	0.00
+branch-prof2	0	K K	cal_chunks._load_averaged	1	44.53
+branch-prof2	0	K K	cal_chunks._read	60	36.03
+branch-prof2	0	K K	_Field.prepare	60	3.68
+branch-prof2	0	K K	cal_gain._weights_rows	60	3.05
+branch-prof2	0	K K	cal_chunks.accumulate	60	2.52
+branch-prof2	0	K K	cal_chunks._averaged	1	1.37
+branch-prof2	0	K K	cal_gain.row_weights	60	0.63
+branch-prof2	0	G G	cal_chunks._load_averaged	1	15.02
+branch-prof2	0	G G	_Field.prepare	60	7.85
+branch-prof2	0	G G	cal_gain._pre_apply	60	4.12
+branch-prof2	0	G G	cal_apply.apply	60	4.12
+branch-prof2	0	G G	cal_gain.sigma_weights_rows	60	3.11
+branch-prof2	0	G G	cal_gain.over_channels	60	3.09
+branch-prof2	0	G G	cal_chunks._read	60	2.05
+branch-prof2	0	G G	cal_chunks.accumulate	60	1.72
+branch-prof2	0	G G	cal_chunks._averaged	1	1.63
+branch-prof2	0	G G	cal_gain.row_weights	60	0.61
+branch-prof2	0	G G	cal_gain.frequency_averaged	1	0.61
+branch-prof2	0	G G	cal_apply.pack	60	0.25
+branch-prof2	0	B B	cal_chunks._load_averaged	1	14.37
+branch-prof2	0	B B	_Field.prepare	60	8.77
+branch-prof2	0	B B	cal_gain._pre_apply	60	5.01
+branch-prof2	0	B B	cal_apply.apply	60	5.01
+branch-prof2	0	B B	cal_gain.sigma_weights_rows	60	3.12
+branch-prof2	0	B B	cal_gain.over_channels	60	3.10
+branch-prof2	0	B B	cal_chunks.accumulate	60	1.70
+branch-prof2	0	B B	cal_chunks._averaged	1	1.40
+branch-prof2	0	B B	cal_chunks._read	60	0.69
+branch-prof2	0	B B	cal_gain.row_weights	60	0.63
+branch-prof2	0	B B	cal_apply.pack	60	0.52
+branch-prof2	0	extend extendflags	WriteBack.read	248	11.98
+branch-prof2	0	extend extendflags	WriteBack.write_flags	40	1.85
+branch-prof2	0	extend extendflags	WriteBack.begin	1	0.11
+branch-prof2	0	extend extendflags	WriteBack.close	1	0.00
+branch-prof2	0	Gpol Gpol	cal_chunks._load_averaged	2	60.77
+branch-prof2	0	Gpol Gpol	_Field.prepare	30	40.98
+branch-prof2	0	Gpol Gpol	cal_gain.model_divided	30	19.15
+branch-prof2	0	Gpol Gpol	cal_chunks._read	30	9.51
+branch-prof2	0	Gpol Gpol	cal_chunks._averaged	2	6.94
+branch-prof2	0	Gpol Gpol	cal_gain._pre_apply	30	4.76
+branch-prof2	0	Gpol Gpol	cal_apply.apply	60	4.76
+branch-prof2	0	Gpol Gpol	cal_gain.frequency_averaged	2	3.09
+branch-prof2	0	Gpol Gpol	cal_chunks.accumulate	30	1.89
+branch-prof2	0	Gpol Gpol	cal_gain.sigma_weights_rows	30	1.73
+branch-prof2	0	Gpol Gpol	cal_gain.over_channels	30	1.72
+branch-prof2	0	Gpol Gpol	cal_pol.rotate	30	0.83
+branch-prof2	0	Gpol Gpol	cal_apply.pack	60	0.47
+branch-prof2	0	Gpol Gpol	cal_gain.row_weights	30	0.31
+branch-prof2	0	Gpol Gpol	cal_gain.phase_only	4	0.00
+branch-prof2	0	KCROSS Kcross	cal_chunks._load_averaged	1	13.54
+branch-prof2	0	KCROSS Kcross	_PolField.prepare	30	8.86
+branch-prof2	0	KCROSS Kcross	cal_gain._pre_apply	30	5.42
+branch-prof2	0	KCROSS Kcross	cal_apply.apply	60	5.42
+branch-prof2	0	KCROSS Kcross	cal_gain.sigma_weights_rows	30	1.70
+branch-prof2	0	KCROSS Kcross	cal_gain.over_channels	30	1.69
+branch-prof2	0	KCROSS Kcross	cal_chunks._averaged	1	1.40
+branch-prof2	0	KCROSS Kcross	cal_pol.rotate	30	0.89
+branch-prof2	0	KCROSS Kcross	cal_chunks._read	30	0.88
+branch-prof2	0	KCROSS Kcross	cal_apply.pack	60	0.86
+branch-prof2	0	KCROSS Kcross	cal_chunks.accumulate	30	0.83
+branch-prof2	0	KCROSS Kcross	cal_gain.row_weights	30	0.31
+branch-prof2	0	Xf Xf	cal_chunks._load_averaged	1	12.87
+branch-prof2	0	Xf Xf	_PolField.prepare	30	8.68
+branch-prof2	0	Xf Xf	cal_gain._pre_apply	30	5.91
+branch-prof2	0	Xf Xf	cal_apply.apply	30	5.91
+branch-prof2	0	Xf Xf	cal_gain.sigma_weights_rows	30	1.55
+branch-prof2	0	Xf Xf	cal_gain.over_channels	30	1.54
+branch-prof2	0	Xf Xf	cal_chunks._averaged	1	1.42
+branch-prof2	0	Xf Xf	cal_apply.pack	30	0.96
+branch-prof2	0	Xf Xf	cal_pol.rotate	30	0.89
+branch-prof2	0	Xf Xf	cal_chunks.accumulate	30	0.83
+branch-prof2	0	Xf Xf	cal_chunks._read	30	0.50
+branch-prof2	0	Xf Xf	cal_gain.row_weights	30	0.32
+branch-prof2	0	Df Df	cal_chunks.gauge	1	28.93
+branch-prof2	0	Df Df	cal_chunks._load_averaged	1	28.24
+branch-prof2	0	Df Df	_PolField.prepare	60	20.43
+branch-prof2	0	Df Df	cal_gain._pre_apply	60	12.63
+branch-prof2	0	Df Df	cal_apply.apply	120	12.62
+branch-prof2	0	Df Df	cal_gain.sigma_weights_rows	60	3.86
+branch-prof2	0	Df Df	cal_gain.over_channels	60	3.84
+branch-prof2	0	Df Df	cal_chunks._averaged	1	1.96
+branch-prof2	0	Df Df	cal_pol.rotate	60	1.82
+branch-prof2	0	Df Df	cal_chunks.accumulate	60	1.54
+branch-prof2	0	Df Df	cal_apply.pack	120	1.38
+branch-prof2	0	Df Df	cal_chunks.accumulate_gauge	60	0.87
+branch-prof2	0	Df Df	cal_chunks._read	60	0.72
+branch-prof2	0	Df Df	cal_gain.row_weights	60	0.63
+branch-prof2	1	G Gsec	cal_chunks._load_averaged	1	23.55
+branch-prof2	1	G Gsec	cal_chunks._read	24	8.29
+branch-prof2	1	G Gsec	_Field.prepare	24	7.04
+branch-prof2	1	G Gsec	cal_chunks.accumulate	24	4.37
+branch-prof2	1	G Gsec	cal_gain._pre_apply	24	2.97
+branch-prof2	1	G Gsec	cal_apply.apply	24	2.97
+branch-prof2	1	G Gsec	cal_chunks._averaged	1	2.90
+branch-prof2	1	G Gsec	cal_gain.frequency_averaged	1	1.23
+branch-prof2	1	G Gsec	cal_gain.sigma_weights_rows	24	1.22
+branch-prof2	1	G Gsec	cal_gain.over_channels	24	1.21
+branch-prof2	1	G Gsec	cal_apply.pack	24	0.28
+branch-prof2	1	G Gsec	cal_gain.row_weights	24	0.25
+branch-prof2	1	A Asec	cal_chain.flag_corrected	1	107.31
+branch-prof2	1	A Asec	core_flag.flag_rows	4	99.70
+branch-prof2	1	A Asec	applycal.applycal	1	56.43
+branch-prof2	1	A Asec	WriteBack.write	19	28.46
+branch-prof2	1	A Asec	WriteBack.read	233	15.73
+branch-prof2	1	A Asec	applycal._read_chunk	19	15.48
+branch-prof2	1	A Asec	applycal._compute_chunk	19	10.09
+branch-prof2	1	A Asec	applycal._correct	5	4.38
+branch-prof2	1	A Asec	WriteBack.read_rows	8	2.97
+branch-prof2	1	A Asec	cal_apply.apply	5	2.53
+branch-prof2	1	A Asec	WriteBack.write_flags	9	0.90
+branch-prof2	1	A Asec	WriteBack.begin	2	0.12
+branch-prof2	1	A Asec	cal_apply.pack	5	0.08
+branch-prof2	1	A Asec	WriteBack.close	2	0.00
+branch-prof2	1	A Asec	WriteBack.ensure_column	1	0.00
+branch-prof2	1	F F	cal_chunks._load_averaged	1	15.54
+branch-prof2	1	F F	_Field.prepare	24	7.07
+branch-prof2	1	F F	cal_chunks.accumulate	24	4.50
+branch-prof2	1	F F	cal_gain._pre_apply	24	2.96
+branch-prof2	1	F F	cal_apply.apply	24	2.96
+branch-prof2	1	F F	cal_chunks._averaged	1	2.81
+branch-prof2	1	F F	cal_gain.sigma_weights_rows	24	1.25
+branch-prof2	1	F F	cal_gain.over_channels	24	1.24
+branch-prof2	1	F F	cal_gain.frequency_averaged	1	1.21
+branch-prof2	1	F F	cal_apply.pack	24	0.26
+branch-prof2	1	F F	cal_gain.row_weights	24	0.25
+branch-prof2	1	F F	cal_chunks._read	24	0.15
 main-prof	0	-	WriteBack.write	7	8.57
 main-prof	0	-	WriteBack.begin	1	5.06
 main-prof	0	-	WriteBack.read	45	4.92

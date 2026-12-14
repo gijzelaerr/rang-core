@@ -131,17 +131,19 @@ and the branch at 264056c7 (`venv-branch`: main's wheel with the branch's
 `python/rang/*.py` copied over it; the branch changes no Rust;
 `overlay.sha`). All runs on nash, 2026-12-14 02:58 to 04:31 (nash's clock), shared 10
 slots / 24 GB, nice 19, ionice -c3, `RAYON_NUM_THREADS=8`; no other job
-held the lock after any run (`lock-after.txt`; load average 3 to 4.7 before
-the runs, other users' processes).
+held the lock after any run (`lock-after.txt`). The 1-minute load average
+before the timed runs was 3.0 to 3.6 (`times.tsv`); it was 0.1 four minutes
+after the last run, so most of it is the previous run's own tail, not
+shown to be anything else.
 
 ### Identity: holds
 
 - `dev_bench dev-cal`: main-2 against main-1 `differences: []`, branch-1
   against main-1 `differences: []` (`bench/`).
 - The 210 calibrate table files (`tables.sha`) and the MS's FLAG
-  (`flag.sha`) are equal in all eight calibrate runs (3 + 3 timed, the two
+  (`flag.sha`) are equal in all nine calibrate runs (3 + 3 timed, the three
   profiled).
-- Tests (`tests/test_cal_hot_517.py`, 34):
+- Tests (`tests/test_cal_hot_517.py`, 34; run again on the merged branch):
   - counted row weights against main's sums at 1, 7, 8, 9, 17, 129, 257,
     1,023, 1,024 and 4,096 channels, 0 to 64 rows, values near float32's
     largest, subnormal, negative, zero and 1/3, flags of three densities
@@ -164,7 +166,10 @@ the runs, other users' processes).
   - the solves: K (unit weights, WEIGHT, averaged), G (plain, unit, with K
     pre-applied, averaged, chunked, `p`, `p` with CASA's phase weights),
     Gpol (with and without CASA's phase weights, averaged, chunked),
-    Kcross, Xf and Df (whole and chunked) with small blocks: every table
+    Kcross, Xf and Df (whole and chunked), and G, Gpol, Kcross, Df with
+    `solve_calwt` and Xf with `calwt` (the factors on the per-row
+    values), with small blocks: every `row_weights` call's result equals
+    main's sums of the weights it was given, and every table
     column's bytes equal main's path (the sums, the broadcast copy, the
     whole-array division, and the kernel fed a uint8 copy and its uint8
     output copied to bool, which also asserts every output byte is 0 or 1
@@ -186,12 +191,18 @@ Seconds over all nine solve steps (wall lane: K, G, B, Gsec, F):
 | `row_weights` (main: without the OR of the rows' flags) | 47.2 | 3.9 | 31.5 -> 2.3 |
 | `_pre_apply` | 60.6 | 43.7 | 22.2 -> 15.1 |
 | `model_divided` (Gpol) | 38.6 | 19.2 | - |
-| `sigma_weights` | 28.1 | not timed apart (now `sigma_weights_rows`); inside `prepare` | |
+| `sigma_weights` (branch: `sigma_weights_rows`, from `branch-prof2`) | 28.1 | 17.5 | 14.9 -> 8.7 |
+
+The first profiled branch run had no timer on the branch's
+`sigma_weights_rows`; a second (`time/branch-prof2/`, 376.4 s, with timers
+on it, `over_channels` and `_weights_rows`; tables and FLAG equal, the
+ninth run) gives the figure. Unit weights for K (`np.ones`) are unchanged
+at 3.0 s.
 
 `_pre_apply` fell by more than the micro-benchmark's three flag passes
-(0.013 s a block, about 5 s over all calls): 16.9 s, so the copies cost
-more inside the stage (fresh pages each call) than best-of-3 on a warm
-heap shows.
+(0.013 s a block, about 5 s over all calls): 16.9 s. Consistent with
+copies that cost more inside the stage (fresh pages each call) than
+best-of-3 on a warm heap; not shown.
 
 ### Timing (`time/`, `times-collected.tsv`; cut timings, nash)
 
@@ -221,9 +232,9 @@ with 13.7 s of I/O wait against 7.1) -> 377.1 s, CPU 1,751.8 / 1,762.3 ->
   slowest branch run 376.4 s, fastest main run 422.6 s; the two profiled
   runs agree (419.9 and 375.5 s). User + sys 1,753.4 -> 1,626.5 s
   (-7.2 %).
-- More than the 25 to 40 s expected: `_pre_apply` and the `prepare`
-  remainder (the OR of the rows' flags, the fresh arrays) gave more than
-  the micro-benchmark's figures.
+- More than the 25 to 40 s expected: `_pre_apply` and the rest of
+  `prepare` (which held the OR of the rows' flags) fell by more than the
+  micro-benchmark's figures.
 - Where the wall went: K -8.3, G -14.0, B -14.7 s before the fork (-37 s);
   the child lane Gsec -5.4, F -5.6 s, Asec unchanged (-12 s). The parent
   lane's Gpol to Df fell by 51 s (177 -> 127 s), which does not show in
@@ -301,8 +312,11 @@ and `dev_bench`'s lines), `cfg/dev-cal.yaml`, `overlay.sha`, `micro.log`,
 
 - Ready to merge on ordinary checks (no result changes, references
   unchanged; Python only). The full local check was not run by this
-  session. Base dd596cd5; local main's df-chol-509 merge (Rust, Df solve)
-  does not touch these files.
+  session. Measured from base dd596cd5; origin/main db4e9c36 (df-chol-509,
+  lightcurve-gate-515, gemclean-model-481) is merged in at aa8e4162: none
+  of the three touches `python/rang/` (`git diff --name-only`), so the
+  Python overlay timed is the merged branch's; df-chol-509 changes Df's
+  solve in Rust (0.7 s of dev-cal's Df step), not in the timed wheel.
 - `ROW_BLOCK_CELLS` is 2^16 from nash's micro-benchmark (`model_divided`
   0.789 s; 2^14 0.845 s). On glacier, beside the quick check, 2^14 was
   faster (0.30 against 0.42 s; whole array 0.47 s): one run, a loaded
