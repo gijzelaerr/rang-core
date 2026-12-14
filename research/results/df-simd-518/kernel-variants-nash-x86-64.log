@@ -1,0 +1,20 @@
+avx2 true avx512f false
+identity ok
+sweep   avx2      chol   677.2 us
+sweep   avx2b8    chol   671.4 us
+blocked sse2      chol  1012.4 us  invd  1035.3 us
+blocked avx2      chol   621.0 us  invd   500.8 us
+blocked avx2b10   chol   639.8 us  invd   488.3 us
+blocked avx2b8    chol   602.0 us  invd   494.1 us
+blocked avx2b6    chol   615.2 us  invd   509.5 us
+blocked avx2b4    chol   646.0 us  invd   522.4 us
+scalar k4    chol  1151.5 us  invd  1077.3 us
+sse2    R=1  chol  1334.4 us  invd  1226.2 us
+sse2    R=2  chol   962.8 us  invd   896.5 us
+sse2    R=4  chol   882.5 us  invd   817.1 us
+avx2    R=1  chol  1027.5 us  invd  1054.8 us
+avx2    R=2  chol   743.7 us  invd   696.2 us
+avx2    R=3  chol   671.3 us  invd   580.8 us
+avx2    R=4  chol   653.5 us  invd   604.5 us
+avx2    R=6  chol   685.3 us  invd   572.5 us
+avx2    R=8  chol   755.7 us  invd   599.0 us

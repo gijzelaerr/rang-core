@@ -1,0 +1,69 @@
+Mon 14 Dec 2026 07:58:51 SAST
+main    ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/main_core.so mtime=Mon Dec 14 06:44:58 2026
+NT=1 NCH=4096 npar=254 times=2.616 2.544 2.558 median=2.558 hash=20747f1a85cd4217 var=560924d774760b9d
+branch  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/simd2_core.so mtime=Mon Dec 14 07:53:31 2026
+NT=1 NCH=4096 npar=254 times=1.699 1.702 1.603 median=1.699 hash=20747f1a85cd4217 var=560924d774760b9d
+main    ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/main_core.so mtime=Mon Dec 14 06:44:58 2026
+NT=1 NCH=4096 npar=254 times=2.762 2.554 2.535 median=2.554 hash=20747f1a85cd4217 var=560924d774760b9d
+branch  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/simd2_core.so mtime=Mon Dec 14 07:53:31 2026
+NT=1 NCH=4096 npar=254 times=1.663 1.704 1.616 median=1.663 hash=20747f1a85cd4217 var=560924d774760b9d
+main    ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/main_core.so mtime=Mon Dec 14 06:44:58 2026
+NT=1 NCH=4096 npar=254 times=2.631 2.538 2.514 median=2.538 hash=20747f1a85cd4217 var=560924d774760b9d
+branch  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/simd2_core.so mtime=Mon Dec 14 07:53:31 2026
+NT=1 NCH=4096 npar=254 times=1.731 1.642 1.648 median=1.648 hash=20747f1a85cd4217 var=560924d774760b9d
+== branch against main
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 524288)
+PASS
+main    ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/main_core.so mtime=Mon Dec 14 06:44:58 2026
+NT=4 NCH=1024 npar=254 times=0.988 0.955 0.939 median=0.955 hash=956237978d30d34d var=d4f17732876d7f19
+branch  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/simd2_core.so mtime=Mon Dec 14 07:53:31 2026
+NT=4 NCH=1024 npar=254 times=0.769 0.725 0.758 median=0.758 hash=956237978d30d34d var=d4f17732876d7f19
+main    ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/main_core.so mtime=Mon Dec 14 06:44:58 2026
+NT=4 NCH=1024 npar=254 times=1.025 0.966 0.967 median=0.967 hash=956237978d30d34d var=d4f17732876d7f19
+branch  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/simd2_core.so mtime=Mon Dec 14 07:53:31 2026
+NT=4 NCH=1024 npar=254 times=0.735 0.711 0.710 median=0.711 hash=956237978d30d34d var=d4f17732876d7f19
+main    ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/main_core.so mtime=Mon Dec 14 06:44:58 2026
+NT=4 NCH=1024 npar=254 times=0.987 0.973 1.046 median=0.987 hash=956237978d30d34d var=d4f17732876d7f19
+branch  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/simd2_core.so mtime=Mon Dec 14 07:53:31 2026
+NT=4 NCH=1024 npar=254 times=0.749 0.729 0.721 median=0.729 hash=956237978d30d34d var=d4f17732876d7f19
+== branch against main
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 131072)
+PASS
+main    ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/main_core.so mtime=Mon Dec 14 06:44:58 2026
+NT=16 NCH=256 npar=254 times=0.565 0.499 0.459 median=0.499 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+branch  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/simd2_core.so mtime=Mon Dec 14 07:53:31 2026
+NT=16 NCH=256 npar=254 times=0.544 0.465 0.506 median=0.506 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+main    ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/main_core.so mtime=Mon Dec 14 06:44:58 2026
+NT=16 NCH=256 npar=254 times=0.566 0.508 0.461 median=0.508 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+branch  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/simd2_core.so mtime=Mon Dec 14 07:53:31 2026
+NT=16 NCH=256 npar=254 times=0.517 0.427 0.467 median=0.467 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+main    ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/main_core.so mtime=Mon Dec 14 06:44:58 2026
+NT=16 NCH=256 npar=254 times=0.661 0.537 0.486 median=0.537 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+branch  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/simd2_core.so mtime=Mon Dec 14 07:53:31 2026
+NT=16 NCH=256 npar=254 times=0.560 0.470 0.421 median=0.470 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+== branch against main
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 32768)
+PASS
+Mon 14 Dec 2026 08:00:58 SAST
+BENCH-DONE

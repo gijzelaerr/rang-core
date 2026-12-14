@@ -1,0 +1,93 @@
+Mon 14 Dec 2026 07:42:03 SAST
+tile0   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.836 1.724 1.695 median=1.724 hash=20747f1a85cd4217 var=560924d774760b9d
+tile2   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.792 1.596 1.569 median=1.596 hash=20747f1a85cd4217 var=560924d774760b9d
+tile4   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.684 1.589 1.570 median=1.589 hash=20747f1a85cd4217 var=560924d774760b9d
+tile8   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.772 1.616 1.557 median=1.616 hash=20747f1a85cd4217 var=560924d774760b9d
+tile16  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.675 1.594 1.601 median=1.601 hash=20747f1a85cd4217 var=560924d774760b9d
+tile0   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.806 1.769 1.718 median=1.769 hash=20747f1a85cd4217 var=560924d774760b9d
+tile2   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.791 1.605 1.580 median=1.605 hash=20747f1a85cd4217 var=560924d774760b9d
+tile4   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.658 1.601 1.594 median=1.601 hash=20747f1a85cd4217 var=560924d774760b9d
+tile8   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.673 1.602 1.556 median=1.602 hash=20747f1a85cd4217 var=560924d774760b9d
+tile16  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.684 1.573 1.623 median=1.623 hash=20747f1a85cd4217 var=560924d774760b9d
+tile0   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.813 1.725 1.790 median=1.790 hash=20747f1a85cd4217 var=560924d774760b9d
+tile2   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.689 1.603 1.591 median=1.603 hash=20747f1a85cd4217 var=560924d774760b9d
+tile4   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.737 1.575 1.577 median=1.577 hash=20747f1a85cd4217 var=560924d774760b9d
+tile8   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.748 1.630 1.538 median=1.630 hash=20747f1a85cd4217 var=560924d774760b9d
+tile16  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=1 NCH=4096 npar=254 times=1.668 1.565 1.537 median=1.565 hash=20747f1a85cd4217 var=560924d774760b9d
+tile0   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.815 0.783 0.796 median=0.796 hash=956237978d30d34d var=d4f17732876d7f19
+tile2   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.711 0.685 0.634 median=0.685 hash=956237978d30d34d var=d4f17732876d7f19
+tile4   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.734 0.603 0.655 median=0.655 hash=956237978d30d34d var=d4f17732876d7f19
+tile8   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.709 0.604 0.643 median=0.643 hash=956237978d30d34d var=d4f17732876d7f19
+tile16  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.801 0.685 0.672 median=0.685 hash=956237978d30d34d var=d4f17732876d7f19
+tile0   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.810 0.797 0.760 median=0.797 hash=956237978d30d34d var=d4f17732876d7f19
+tile2   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.726 0.688 0.680 median=0.688 hash=956237978d30d34d var=d4f17732876d7f19
+tile4   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.745 0.631 0.629 median=0.631 hash=956237978d30d34d var=d4f17732876d7f19
+tile8   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.717 0.630 0.640 median=0.640 hash=956237978d30d34d var=d4f17732876d7f19
+tile16  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.759 0.674 0.652 median=0.674 hash=956237978d30d34d var=d4f17732876d7f19
+tile0   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.792 0.778 0.772 median=0.778 hash=956237978d30d34d var=d4f17732876d7f19
+tile2   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.718 0.705 0.730 median=0.718 hash=956237978d30d34d var=d4f17732876d7f19
+tile4   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.691 0.652 0.655 median=0.655 hash=956237978d30d34d var=d4f17732876d7f19
+tile8   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.689 0.592 0.620 median=0.620 hash=956237978d30d34d var=d4f17732876d7f19
+tile16  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=4 NCH=1024 npar=254 times=0.755 0.704 0.655 median=0.704 hash=956237978d30d34d var=d4f17732876d7f19
+tile0   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.604 0.496 0.436 median=0.496 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+tile2   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.514 0.483 0.493 median=0.493 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+tile4   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.600 0.536 0.426 median=0.536 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+tile8   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.671 0.567 0.504 median=0.567 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+tile16  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.712 0.639 0.575 median=0.639 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+tile0   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.539 0.517 0.452 median=0.517 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+tile2   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.556 0.413 0.433 median=0.433 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+tile4   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.590 0.505 0.457 median=0.505 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+tile8   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.644 0.595 0.520 median=0.595 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+tile16  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.755 0.623 0.574 median=0.623 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+tile0   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.578 0.474 0.434 median=0.474 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+tile2   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.561 0.483 0.405 median=0.483 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+tile4   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.624 0.505 0.453 median=0.505 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+tile8   ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.712 0.597 0.552 median=0.597 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+tile16  ext=/home/gijs/rang-data/outputs/20261214-df-simd-518/gather1_core.so mtime=Mon Dec 14 07:36:34 2026
+NT=16 NCH=256 npar=254 times=0.673 0.629 0.577 median=0.629 hash=f22489cdf25327f6 var=bc9e2a31611dc23e
+Mon 14 Dec 2026 07:46:51 SAST
+BENCH-DONE

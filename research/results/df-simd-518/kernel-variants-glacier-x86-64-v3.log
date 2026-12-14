@@ -1,0 +1,32 @@
+avx2 true avx512f true
+identity ok
+sweep   avx2      chol   209.6 us
+sweep   avx2b8    chol   183.4 us
+sweep   avx512    chol   249.3 us
+sweep   avx512b16 chol   250.2 us
+sweep   avx512b24 chol   269.4 us
+blocked sse2      chol   292.7 us  invd   251.0 us
+blocked avx2      chol   170.2 us  invd   136.9 us
+blocked avx2b10   chol   174.7 us  invd   118.0 us
+blocked avx2b8    chol   156.9 us  invd   121.2 us
+blocked avx2b6    chol   161.4 us  invd   122.8 us
+blocked avx2b4    chol   164.7 us  invd   138.8 us
+blocked avx512    chol   130.5 us  invd    91.1 us
+blocked avx512b24 chol   133.5 us  invd    91.4 us
+blocked avx512b16 chol   126.0 us  invd    89.9 us
+blocked avx512b8  chol   120.8 us  invd    86.5 us
+blocked avx512b6  chol   126.4 us  invd    90.7 us
+scalar k4    chol   241.9 us  invd   226.5 us
+sse2    R=1  chol   314.9 us  invd   311.2 us
+sse2    R=2  chol   275.8 us  invd   260.3 us
+sse2    R=4  chol   275.5 us  invd   339.7 us
+avx2    R=1  chol   330.4 us  invd   326.2 us
+avx2    R=2  chol   287.0 us  invd   262.6 us
+avx2    R=3  chol   286.9 us  invd   237.3 us
+avx2    R=4  chol   273.1 us  invd   237.8 us
+avx2    R=6  chol   218.1 us  invd   170.4 us
+avx2    R=8  chol   218.2 us  invd   181.5 us
+avx512  R=1  chol   341.5 us  invd   238.4 us
+avx512  R=2  chol   183.3 us  invd   230.8 us
+avx512  R=4  chol   229.3 us  invd   208.9 us
+avx512  R=8  chol   300.8 us  invd   208.5 us

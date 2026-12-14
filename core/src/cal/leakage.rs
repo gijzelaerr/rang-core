@@ -56,16 +56,57 @@
 //! ascending order, with no fused multiply-add. Issue #509 changed the
 //! loops around those operations, not the operations
 //! (`research/results/df-chol-509/README.md`); the tests keep the earlier
-//! solve as `reference` and compare bit for bit.
+//! solve as `reference` and compare bit for bit. Issue #518 added vector
+//! bodies of the factorisation and of the diagonal of the inverse for
+//! x86-64 (`leakage_simd.rs`: AVX2 or AVX-512F, chosen at run time), which
+//! keep those operations too; other CPUs, aarch64 among them, run the
+//! scalar bodies below (`research/results/df-simd-518/README.md`). It also
+//! reads the cells of a few adjacent channels in one pass over the rows
+//! (`gather`) before accumulating each channel from the copy.
 
 use rayon::prelude::*;
 
 use crate::wgridder::prefetch;
 
+#[cfg(target_arch = "x86_64")]
+#[path = "leakage_simd.rs"]
+mod simd;
+
+/// The instruction set of the factorisation and of the diagonal of the
+/// inverse. Every level gives the same bits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(not(target_arch = "x86_64"), allow(dead_code))]
+enum Level {
+    Scalar,
+    Avx2,
+    Avx512,
+}
+
+/// The best level this CPU has (always `Scalar` off x86-64).
+fn detected() -> Level {
+    static LEVEL: std::sync::OnceLock<Level> = std::sync::OnceLock::new();
+    *LEVEL.get_or_init(|| {
+        #[cfg(target_arch = "x86_64")]
+        {
+            if std::is_x86_feature_detected!("avx512f") {
+                return Level::Avx512;
+            }
+            if std::is_x86_feature_detected!("avx2") {
+                return Level::Avx2;
+            }
+        }
+        Level::Scalar
+    })
+}
+
 /// How many rows ahead the passes over an interval's rows prefetch the
 /// cells of a channel: they stride by a whole row of channels, which the
 /// hardware prefetchers do not follow.
 const PREFETCH_AHEAD: usize = 8;
+
+/// The same for the pass that gathers a tile of channels (a row's cells of
+/// a tile are several cache lines; not tuned).
+const GATHER_AHEAD: usize = 2;
 
 /// One Df solve's inputs (see `crosshand::Problem` for the layouts).
 pub struct Problem<'a> {
@@ -319,6 +360,48 @@ fn inverse_diagonal(l: &[f64], n: usize, acc: &mut Vec<f64>, diag: &mut Vec<f64>
     }
 }
 
+/// `cholesky` at `level` (lowered to what the CPU has). The upper triangle
+/// and the diagonal are the same bits at every level; the strict lower
+/// triangle is `L` only at `Scalar` and scratch otherwise.
+fn cholesky_at(level: Level, a: &mut [f64], n: usize) -> bool {
+    match level.min(detected()) {
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY: `detected` found AVX-512F on this CPU.
+        Level::Avx512 => unsafe { simd::avx512::cholesky(a, n) },
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY: `detected` found AVX2 on this CPU.
+        Level::Avx2 => unsafe { simd::avx2::cholesky(a, n) },
+        _ => cholesky(a, n),
+    }
+}
+
+/// `inverse_diagonal` at `level` (lowered to what the CPU has): the same
+/// bits at every level.
+fn inverse_diagonal_at(level: Level, l: &[f64], n: usize, acc: &mut Vec<f64>, diag: &mut Vec<f64>) {
+    match level.min(detected()) {
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY: `detected` found AVX-512F on this CPU.
+        Level::Avx512 => unsafe { simd::avx512::inverse_diagonal(l, n, acc, diag) },
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY: `detected` found AVX2 on this CPU.
+        Level::Avx2 => unsafe { simd::avx2::inverse_diagonal(l, n, acc, diag) },
+        _ => inverse_diagonal(l, n, acc, diag),
+    }
+}
+
+/// The bytes of gathered cells and masks a tile may hold, and the most
+/// channels it may have (issue #518: on #485's bench wider tiles and
+/// larger buffers were slower with many dumps to an interval).
+const TILE_BYTES: usize = 4 << 20;
+const TILE_CHANNELS: usize = 4;
+
+/// The channels to a tile for an interval of `nr` rows; 1 leaves the cells
+/// where they are.
+fn tile_width(nr: usize) -> usize {
+    let per_channel = nr.max(1) * (std::mem::size_of::<Cell>() + 1);
+    (TILE_BYTES / per_channel).clamp(1, TILE_CHANNELS)
+}
+
 /// One worker thread's buffers, kept between channels (the normal matrix
 /// of 64 antennas is 516 KB, above the size at which an allocator maps
 /// and unmaps fresh pages per allocation).
@@ -331,6 +414,65 @@ struct Scratch {
     x: Vec<f64>,
     acc: Vec<f64>,
     diag: Vec<f64>,
+}
+
+/// The cross-hand cells of one row and channel, copied out of the row
+/// order of the inputs (issue #518): the model's four correlations, the
+/// data's XY and YX, their weights.
+#[derive(Clone, Copy, Default)]
+#[repr(C)]
+struct Cell {
+    model: [f32; 8],
+    data: [f32; 4],
+    weight: [f32; 2],
+}
+
+/// A tile of consecutive channels of one interval, gathered: per channel
+/// of the tile, the rows' masks and cells.
+#[derive(Default)]
+struct Tile {
+    mask: Vec<u8>,
+    cells: Vec<Cell>,
+}
+
+/// Copy the cross-hand cells of the channels `c0..c1` of `rows` into `tile`,
+/// one pass over the rows: a row's channels are adjacent in the inputs,
+/// where one channel's cells are a whole row of channels apart. The
+/// accumulation then reads a channel's cells in row order from the tile;
+/// the numbers and their order are the ones it reads in place.
+fn gather(p: &Problem, rows: &[usize], c0: usize, c1: usize, tile: &mut Tile) {
+    let (nr, width, nchan) = (rows.len(), c1 - c0, p.nchan);
+    tile.mask.clear();
+    tile.mask.resize(width * nr, 0);
+    tile.cells.clear();
+    tile.cells.resize(width * nr, Cell::default());
+    for (i, &r) in rows.iter().enumerate() {
+        if let Some(&ahead) = rows.get(i + GATHER_AHEAD) {
+            let cell = ahead * nchan + c0;
+            for k in (0..width).step_by(2) {
+                prefetch(p.data.as_ptr().wrapping_add(8 * (cell + k)));
+                prefetch(p.model.as_ptr().wrapping_add(8 * (cell + k)));
+            }
+            for k in (0..width).step_by(4) {
+                prefetch(p.weight.as_ptr().wrapping_add(4 * (cell + k)));
+            }
+            prefetch(p.flag.as_ptr().wrapping_add(4 * cell));
+        }
+        for k in 0..width {
+            let cell = r * nchan + c0 + k;
+            let usable = |h: usize| p.flag[4 * cell + h] == 0 && p.weight[4 * cell + h] > 0.0;
+            tile.mask[k * nr + i] = u8::from(usable(1)) | u8::from(usable(2)) << 1;
+            let (m, d) = (
+                &p.model[8 * cell..8 * cell + 8],
+                &p.data[8 * cell + 2..8 * cell + 6],
+            );
+            tile.cells[k * nr + i] = Cell {
+                model: [m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7]],
+                data: [d[0], d[1], d[2], d[3]],
+                weight: [p.weight[4 * cell + 1], p.weight[4 * cell + 2]],
+            };
+        }
+    }
 }
 
 struct ChanOut {
@@ -349,22 +491,27 @@ fn solve_channel(
     rows: &[usize],
     chan: usize,
     sc: &mut Scratch,
+    level: Level,
+    gathered: Option<(&[u8], &[Cell])>,
 ) -> ChanOut {
     let na = p.nant;
     let nchan = p.nchan;
     // Usable cross-hand cells per row (XY, YX), read once.
     sc.mask.clear();
-    sc.mask.extend(rows.iter().enumerate().map(|(i, &r)| {
-        if let Some(&ahead) = rows.get(i + PREFETCH_AHEAD) {
-            let cell = ahead * nchan + chan;
-            prefetch(p.flag.as_ptr().wrapping_add(4 * cell + 1));
-            prefetch(p.weight.as_ptr().wrapping_add(4 * cell + 1));
-        }
-        let cell = r * nchan + chan;
-        let usable = |k: usize| p.flag[4 * cell + k] == 0 && p.weight[4 * cell + k] > 0.0;
-        u8::from(usable(1)) | u8::from(usable(2)) << 1
-    }));
-    let mask = &sc.mask;
+    if gathered.is_none() {
+        sc.mask.extend(rows.iter().enumerate().map(|(i, &r)| {
+            if let Some(&ahead) = rows.get(i + PREFETCH_AHEAD) {
+                let cell = ahead * nchan + chan;
+                prefetch(p.flag.as_ptr().wrapping_add(4 * cell + 1));
+                prefetch(p.weight.as_ptr().wrapping_add(4 * cell + 1));
+            }
+            let cell = r * nchan + chan;
+            let usable = |k: usize| p.flag[4 * cell + k] == 0 && p.weight[4 * cell + k] > 0.0;
+            u8::from(usable(1)) | u8::from(usable(2)) << 1
+        }));
+    }
+    let mask = gathered.map_or(&sc.mask[..], |g| g.0);
+    let cells = gathered.map(|g| g.1);
     // minblperant, iterated.
     let mut used = vec![true; na];
     loop {
@@ -436,7 +583,9 @@ fn solve_channel(
     let rhs = &mut sc.rhs;
     let mut yy = 0f64;
     for (i, (&r, &usable)) in rows.iter().zip(mask).enumerate() {
-        if let Some(&ahead) = rows.get(i + PREFETCH_AHEAD) {
+        if cells.is_none()
+            && let Some(&ahead) = rows.get(i + PREFETCH_AHEAD)
+        {
             let cell = ahead * nchan + chan;
             prefetch(p.data.as_ptr().wrapping_add(8 * cell + 2));
             prefetch(p.model.as_ptr().wrapping_add(8 * cell));
@@ -451,17 +600,25 @@ fn solve_channel(
             continue;
         }
         let cell = r * nchan + chan;
-        let mxx = c(p.model, 4 * cell);
-        let myy = c(p.model, 4 * cell + 3);
+        let (mxx, myy) = match cells {
+            Some(cs) => (c(&cs[i].model, 0), c(&cs[i].model, 3)),
+            None => (c(p.model, 4 * cell), c(p.model, 4 * cell + 3)),
+        };
         for h in 0..2 {
             if usable & (1 << h) == 0 {
                 continue;
             }
             let k = 1 + h;
-            let v = c(p.data, 4 * cell + k);
-            let m = c(p.model, 4 * cell + k);
+            let (v, m, w) = match cells {
+                Some(cs) => (c(&cs[i].data, h), c(&cs[i].model, k), cs[i].weight[h]),
+                None => (
+                    c(p.data, 4 * cell + k),
+                    c(p.model, 4 * cell + k),
+                    p.weight[4 * cell + k],
+                ),
+            };
             let y = (v.0 - m.0, v.1 - m.1);
-            let w = f64::from(p.weight[4 * cell + k]);
+            let w = f64::from(w);
             // Both equations in one visit of each entry: it receives the
             // real equation's addend, then the imaginary one's, as when
             // the equations were accumulated one after the other.
@@ -486,7 +643,7 @@ fn solve_channel(
             }
         }
     }
-    if !cholesky(nm, n) {
+    if !cholesky_at(level, nm, n) {
         return out;
     }
     sc.x.clear();
@@ -497,7 +654,7 @@ fn solve_channel(
     let xb: f64 = x.iter().zip(rhs.iter()).map(|(a, b)| a * b).sum();
     out.chi2 = (yy - xb).max(0.0);
     // Diagonal of N^-1.
-    inverse_diagonal(nm, n, &mut sc.acc, &mut sc.diag);
+    inverse_diagonal_at(level, nm, n, &mut sc.acc, &mut sc.diag);
     let diag = &sc.diag;
     for a in 0..na {
         if !used[a] {
@@ -517,6 +674,24 @@ fn solve_channel(
 
 /// Solve Df per interval and channel.
 pub fn solve(p: &Problem, s: &Settings) -> Result<Solution, String> {
+    solve_at(p, s, detected())
+}
+
+/// `solve` with the factorisation and the diagonal of the inverse at
+/// `level`.
+fn solve_at(p: &Problem, s: &Settings, level: Level) -> Result<Solution, String> {
+    solve_with(p, s, level, None)
+}
+
+/// `solve_at` with `tile` channels gathered at a time (1: none; `None`:
+/// `tile_width` of each interval). The result is the same bits for every
+/// width.
+fn solve_with(
+    p: &Problem,
+    s: &Settings,
+    level: Level,
+    tile: Option<usize>,
+) -> Result<Solution, String> {
     check(p)?;
     let (nt, nc, na) = (p.ntime, p.nchan, p.nant);
     let mut rows = vec![Vec::new(); nt];
@@ -525,12 +700,43 @@ pub fn solve(p: &Problem, s: &Settings) -> Result<Solution, String> {
             rows[p.time_bin[r] as usize].push(r);
         }
     }
-    let jobs: Vec<(usize, usize)> = (0..nt).flat_map(|t| (0..nc).map(move |c| (t, c))).collect();
+    // Channels in tiles, per interval; a tile is one job. With few
+    // channels the tiles narrow until every thread has several jobs.
+    let fair = (nt * nc / (4 * rayon::current_num_threads().max(1))).max(1);
+    let jobs: Vec<(usize, usize, usize, bool)> = (0..nt)
+        .flat_map(|t| {
+            let width = tile
+                .unwrap_or_else(|| tile_width(rows[t].len()).min(fair))
+                .max(1);
+            (0..nc)
+                .step_by(width)
+                .map(move |c| (t, c, (c + width).min(nc), width > 1))
+        })
+        .collect();
     let outs: Vec<ChanOut> = jobs
         .par_iter()
-        .map_init(Scratch::default, |sc, &(t, c)| {
-            solve_channel(p, s, &rows[t], c, sc)
-        })
+        .map_init(
+            || (Scratch::default(), Tile::default()),
+            |(sc, tile), &(t, c0, c1, gathered)| {
+                let rows = &rows[t];
+                if !gathered {
+                    return vec![solve_channel(p, s, rows, c0, sc, level, None)];
+                }
+                gather(p, rows, c0, c1, tile);
+                let nr = rows.len();
+                (c0..c1)
+                    .map(|c| {
+                        let k = c - c0;
+                        let g = (
+                            &tile.mask[k * nr..(k + 1) * nr],
+                            &tile.cells[k * nr..(k + 1) * nr],
+                        );
+                        solve_channel(p, s, rows, c, sc, level, Some(g))
+                    })
+                    .collect()
+            },
+        )
+        .flatten_iter()
         .collect();
     let mut sol = Solution {
         d: vec![0.0; nt * nc * na * 4],
@@ -925,6 +1131,89 @@ mod tests {
         }
     }
 
+    /// The levels this CPU can run.
+    fn levels() -> Vec<Level> {
+        [Level::Scalar, Level::Avx2, Level::Avx512]
+            .into_iter()
+            .filter(|&l| l <= detected())
+            .collect()
+    }
+
+    /// Issue #518: every level this CPU has against the dot-product
+    /// forms, bit for bit: `L^T` in the upper triangle (the input's upper
+    /// triangle poisoned), the solve from it and the diagonal of the
+    /// inverse, at every size up to 41 (all remainders of the blocks of
+    /// 8, 4, 2 and 1 columns and of the vectors of 4 and 8 rows) and
+    /// at the sizes in use; and the same verdict on matrices that are not
+    /// positive definite, with the bad pivot in a first, a middle and a
+    /// last block.
+    #[test]
+    fn vector_levels_keep_every_bit() {
+        eprintln!("levels on this CPU: {:?}", levels());
+        let mut rng = Lcg(518);
+        for n in (1usize..=41).chain([61, 64, 127, 254]) {
+            let a = spd(n, &mut rng);
+            let mut old = a.clone();
+            assert!(reference::cholesky(&mut old, n));
+            let diag_old = reference::inverse_diagonal(&old, n);
+            let b: Vec<f64> = (0..n).map(|_| rng.next()).collect();
+            let mut x_old = b.clone();
+            reference::cholesky_solve(&old, n, &mut x_old);
+            for level in levels() {
+                let mut new = a.clone();
+                for i in 0..n {
+                    for j in i + 1..n {
+                        new[i * n + j] = f64::NAN;
+                    }
+                }
+                assert!(cholesky_at(level, &mut new, n));
+                for i in 0..n {
+                    for j in 0..=i {
+                        assert_eq!(
+                            new[j * n + i].to_bits(),
+                            old[i * n + j].to_bits(),
+                            "{level:?}, n = {n}, entry {i} {j}"
+                        );
+                    }
+                }
+                let mut x = b.clone();
+                cholesky_solve(&new, n, &mut x);
+                assert_eq!(bits(&x), bits(&x_old), "solve, {level:?}, n = {n}");
+                let (mut acc, mut diag) = (vec![7.0; 3], vec![7.0; 300]);
+                inverse_diagonal_at(level, &new, n, &mut acc, &mut diag);
+                assert_eq!(bits(&diag), bits(&diag_old), "diagonal, {level:?}, n = {n}");
+            }
+        }
+        for n in [64usize, 254] {
+            let a = spd(n, &mut rng);
+            for (i, j, v) in [
+                (0, 0, -1.0),
+                (17, 17, -1.0),
+                (n - 1, n - 1, 0.0),
+                (30, 30, f64::NAN),
+                (31, 31, f64::INFINITY),
+                (40, 3, 1e3),
+                (40, 3, f64::NAN),
+                (n - 2, 5, f64::INFINITY),
+                (n - 1, n - 3, 1e3),
+                (n / 2, n / 2 - 1, -1e3),
+            ] {
+                let mut bad = a.clone();
+                bad[i * n + j] = v;
+                bad[j * n + i] = v;
+                let mut old = bad.clone();
+                assert!(!reference::cholesky(&mut old, n), "{n} {i} {j} {v}");
+                for level in levels() {
+                    let mut new = bad.clone();
+                    assert!(
+                        !cholesky_at(level, &mut new, n),
+                        "{level:?} {n} {i} {j} {v}"
+                    );
+                }
+            }
+        }
+    }
+
     fn assert_same(new: &Solution, old: &Solution, what: &str) {
         assert_eq!(bits(&new.d), bits(&old.d), "d: {what}");
         assert_eq!(new.flag, old.flag, "flag: {what}");
@@ -1000,6 +1289,16 @@ mod tests {
             let new = solve(&p, &st).unwrap();
             let old = reference::solve_with(&p, &st, reference::inverse_diagonal).unwrap();
             assert_same(&new, &old, &format!("case {case}"));
+            for level in levels() {
+                let at = solve_at(&p, &st, level).unwrap();
+                assert_same(&at, &old, &format!("case {case}, {level:?}"));
+            }
+            // Issue #518: the cells read in place (1) and gathered in
+            // tiles of 2 to 5 channels and of all of them.
+            for tile in [1usize, 2, 3, 4, 5, nc] {
+                let at = solve_with(&p, &st, Level::Scalar, Some(tile)).unwrap();
+                assert_same(&at, &old, &format!("case {case}, tile {tile}"));
+            }
             flagged_some |= new.flag.iter().any(|&f| f) && new.flag.iter().any(|&f| !f);
             failed_some |= new
                 .npar
@@ -1055,6 +1354,22 @@ mod tests {
         let (mut acc, mut diag) = (Vec::new(), Vec::new());
         let t_new = time(&mut || inverse_diagonal(&l_new, n, &mut acc, &mut diag));
         eprintln!("inverse diagonal: {t_old:.0} -> {t_new:.0} us");
+        for level in levels() {
+            let mut best = (f64::MAX, f64::MAX);
+            for _ in 0..5 {
+                let t_chol = time(&mut || {
+                    w.copy_from_slice(&a);
+                    assert!(cholesky_at(level, &mut w, n));
+                });
+                let t_diag =
+                    time(&mut || inverse_diagonal_at(level, &l_new, n, &mut acc, &mut diag));
+                best = (best.0.min(t_chol), best.1.min(t_diag));
+            }
+            eprintln!(
+                "{level:?}: cholesky {:.0} us (with the copy), inverse diagonal {:.0} us",
+                best.0, best.1
+            );
+        }
         let b: Vec<f64> = (0..n).map(|_| rng.next()).collect();
         let mut x = b.clone();
         let t_old = time(&mut || {
@@ -1092,6 +1407,16 @@ mod tests {
                 best(&|| reference::solve_with(&p, &st, reference::inverse_diagonal).unwrap());
             let (new, t_new) = best(&|| solve(&p, &st).unwrap());
             assert_same(&new, &old, "timing");
+            for level in levels() {
+                let (at, t_at) = best(&|| solve_at(&p, &st, level).unwrap());
+                assert_same(&at, &old, "timing");
+                eprintln!("  {level:?}: {t_at:.3} ms per channel");
+            }
+            for tile in [1usize, 2, 4, 8] {
+                let (at, t_at) = best(&|| solve_with(&p, &st, detected(), Some(tile)).unwrap());
+                assert_same(&at, &old, "timing");
+                eprintln!("  tiles of {tile}: {t_at:.3} ms per channel");
+            }
             eprintln!(
                 "solve, {nt} dumps x {nc} channels, 1 thread: {t_old:.3} -> {t_new:.3} ms per channel"
             );

@@ -1,0 +1,92 @@
+Mon Dec 14 07:28:15 NST 2026
+tile0   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.355 0.341 0.363 median=0.355 hash=0f866ee863241a59 var=560924d774760b9d
+tile2   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.339 0.344 0.347 median=0.344 hash=0f866ee863241a59 var=560924d774760b9d
+tile4   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.344 0.341 0.344 median=0.344 hash=0f866ee863241a59 var=560924d774760b9d
+tile8   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.344 0.331 0.351 median=0.344 hash=0f866ee863241a59 var=560924d774760b9d
+tile16  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.342 0.356 0.344 median=0.344 hash=0f866ee863241a59 var=560924d774760b9d
+tile0   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.349 0.343 0.344 median=0.344 hash=0f866ee863241a59 var=560924d774760b9d
+tile2   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.350 0.345 0.350 median=0.350 hash=0f866ee863241a59 var=560924d774760b9d
+tile4   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.338 0.345 0.338 median=0.338 hash=0f866ee863241a59 var=560924d774760b9d
+tile8   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.338 0.332 0.337 median=0.337 hash=0f866ee863241a59 var=560924d774760b9d
+tile16  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.343 0.342 0.350 median=0.343 hash=0f866ee863241a59 var=560924d774760b9d
+tile0   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.347 0.365 0.374 median=0.365 hash=0f866ee863241a59 var=560924d774760b9d
+tile2   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.345 0.347 0.342 median=0.345 hash=0f866ee863241a59 var=560924d774760b9d
+tile4   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.340 0.341 0.343 median=0.341 hash=0f866ee863241a59 var=560924d774760b9d
+tile8   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.369 0.340 0.338 median=0.340 hash=0f866ee863241a59 var=560924d774760b9d
+tile16  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=1 NCH=4096 npar=254 times=0.345 0.337 0.351 median=0.345 hash=0f866ee863241a59 var=560924d774760b9d
+tile0   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.154 0.154 0.154 median=0.154 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile2   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.152 0.157 0.157 median=0.157 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile4   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.170 0.155 0.156 median=0.156 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile8   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.177 0.161 0.165 median=0.165 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile16  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.203 0.187 0.178 median=0.187 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile0   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.166 0.153 0.172 median=0.166 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile2   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.153 0.149 0.149 median=0.149 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile4   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.171 0.155 0.157 median=0.157 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile8   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.176 0.164 0.164 median=0.164 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile16  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.203 0.180 0.179 median=0.180 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile0   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.150 0.151 0.168 median=0.151 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile2   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.154 0.151 0.149 median=0.151 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile4   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.166 0.153 0.157 median=0.157 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile8   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.167 0.164 0.172 median=0.167 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile16  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=4 NCH=1024 npar=254 times=0.205 0.185 0.188 median=0.188 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+tile0   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.129 0.136 0.140 median=0.136 hash=570d78c90f45787d var=bc9e2a31611dc23e
+tile2   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.131 0.127 0.150 median=0.131 hash=570d78c90f45787d var=bc9e2a31611dc23e
+tile4   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.134 0.136 0.132 median=0.134 hash=570d78c90f45787d var=bc9e2a31611dc23e
+tile8   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.166 0.156 0.148 median=0.156 hash=570d78c90f45787d var=bc9e2a31611dc23e
+tile16  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.169 0.146 0.163 median=0.163 hash=570d78c90f45787d var=bc9e2a31611dc23e
+tile0   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.135 0.122 0.134 median=0.134 hash=570d78c90f45787d var=bc9e2a31611dc23e
+tile2   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.123 0.126 0.125 median=0.125 hash=570d78c90f45787d var=bc9e2a31611dc23e
+tile4   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.158 0.151 0.142 median=0.151 hash=570d78c90f45787d var=bc9e2a31611dc23e
+tile8   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.169 0.149 0.161 median=0.161 hash=570d78c90f45787d var=bc9e2a31611dc23e
+tile16  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.145 0.163 0.144 median=0.145 hash=570d78c90f45787d var=bc9e2a31611dc23e
+tile0   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.137 0.126 0.133 median=0.133 hash=570d78c90f45787d var=bc9e2a31611dc23e
+tile2   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.119 0.132 0.125 median=0.125 hash=570d78c90f45787d var=bc9e2a31611dc23e
+tile4   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.159 0.137 0.147 median=0.147 hash=570d78c90f45787d var=bc9e2a31611dc23e
+tile8   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.149 0.169 0.148 median=0.149 hash=570d78c90f45787d var=bc9e2a31611dc23e
+tile16  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/gather_core.pyd mtime=Mon Dec 14 07:24:57 2026
+NT=16 NCH=256 npar=254 times=0.171 0.161 0.143 median=0.161 hash=570d78c90f45787d var=bc9e2a31611dc23e
+Mon Dec 14 07:29:44 NST 2026
