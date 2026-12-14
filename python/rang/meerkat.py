@@ -129,6 +129,61 @@ def known_rfi_l(telescope, freq, width):
     return mask(KNOWN_RFI_L_ALL), mask(KNOWN_RFI_L_SHORT)
 
 
+# Issue #182 (research/gsec-scan3.md, `staticall` arm): MeerKAT UHF known RFI.
+# The lines are the site RFI of Tricolour 0.2.1's two static masks below
+# 1088 MHz (research/uhf-11.md section 2): GSM-900 downlink 915.8-960 MHz,
+# aviation transponders 1029.7-1030.5 and 1085.7-1088.4 MHz, DME near 1040.5
+# and 1051.6 MHz. CARACal's strategy flags them below 700 m only; on averaged
+# UHF data the long baselines keep GSM-900 and Gsec fails. The preset flags
+# the masks' channels on every baseline.
+UHF_BAND_HZ = (544.0e6, 1088.0e6)
+
+
+def static_mask_channels(freq, width, masks):
+    """bool (nchan,): channels holding a masked frequency in
+    `[centre - width/2, centre + width/2)`, as the core's `apply_static_mask`
+    (Tricolour's) selects them."""
+    freq = np.asarray(freq, np.float64)
+    half = np.abs(np.asarray(width, np.float64)) * 0.5
+    out = np.zeros(len(freq), bool)
+    for m in masks:
+        values = np.sort(np.asarray(m, np.float64).ravel())
+        values = values[~np.isnan(values)]
+        if values.size == 0:
+            continue
+        first = np.searchsorted(values, freq - half, side="left")
+        hit = first < values.size
+        out[hit] |= values[first[hit]] < (freq + half)[hit]
+    return out
+
+
+def known_rfi_uhf(telescope, freq, width):
+    """`(all_baselines, short_baselines)` bool (nchan,) channel masks of the
+    UHF known-RFI preset for one window: the shipped static masks on every
+    baseline, no short-baseline list. Refuses (ValueError) data that is not
+    MeerKAT or whose window is not inside UHF band."""
+    from . import core_flag
+
+    name = str(telescope).strip().upper()
+    if name not in ("MEERKAT", "MKAT"):
+        raise ValueError(
+            f"flag.known_rfi meerkat_uhf: telescope {telescope!r} is not MeerKAT"
+        )
+    freq = np.asarray(freq, np.float64)
+    width = np.asarray(width, np.float64)
+    lo = float(np.min(freq - np.abs(width) / 2))
+    hi = float(np.max(freq + np.abs(width) / 2))
+    tol = 1.0e6
+    if lo < UHF_BAND_HZ[0] - tol or hi > UHF_BAND_HZ[1] + tol:
+        raise ValueError(
+            f"flag.known_rfi meerkat_uhf: window {lo / 1e6:.1f}-{hi / 1e6:.1f} MHz is "
+            f"not inside UHF band ({UHF_BAND_HZ[0] / 1e6:.0f}-"
+            f"{UHF_BAND_HZ[1] / 1e6:.0f} MHz)"
+        )
+    masks = [core_flag.load_static_mask(p) for p in core_flag.static_mask_files()]
+    return static_mask_channels(freq, width, masks), np.zeros(len(freq), bool)
+
+
 # Nominal digitised bands, Hz (SARAO SSA-0003C-001 rev 02; S band is the MPIfR
 # receiver's 1750-3500 MHz). Issue #11 (research/uhf-11.md section 4): only L
 # is validated; the others are named, not supported.
