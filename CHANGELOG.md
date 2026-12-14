@@ -110,6 +110,9 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `selfcal.cleanmask_method: breizorro` for image 1 (issue #127): when the `image` stage runs before selfcal in
+  the same run, image 1's mask is made from that stage's image; without it the refusal stays (exit 2, now naming
+  `run.stages`). Configurations that do not ask for it are unchanged.
 - `run.stages: [..., line]` (issue #218): a `line` stage after selfcal, off unless listed (`run.stages` keeps its
   default and every other stage hash is unchanged). In order: the model transfer (#200), model subtraction (#202),
   the uv continuum (#206), the Doppler regrid to a new MS on CARACal's common grid (#204), the cube in channel
