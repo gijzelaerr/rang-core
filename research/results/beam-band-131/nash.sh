@@ -27,15 +27,15 @@ build() {
 one() { # name, extra_args JSON list or ""
   local name=$1 extra=$2 out=$R/runs/$1
   [ -e "$out/bench.json" ] && return 0
-  mkdir -p "$out"
-  { date -Is; uptime; python3 /home/gijs/Github/rang/tools/heavy_lock.py status; } > "$out/before.txt" 2>&1
+  # dev_bench.py makes --out itself and refuses an existing one: logs beside it
+  { date -Is; uptime; python3 /home/gijs/Github/rang/tools/heavy_lock.py status; } > "$out.before.txt" 2>&1
   local set_args=()
   [ -n "$extra" ] && set_args=(--set "image.extra_args=$extra")
   (cd "$SRC" && $LOCK nice -n 19 ionice -c3 .venv/bin/python tools/dev_bench.py dev-img-3k \
     --rang-core "$SRC/.venv/bin/rang-core" --threads 10 --d-cfg "$R/cfg" \
-    --out "$out" "${set_args[@]}") > "$out/bench.log" 2>&1
+    --out "$out" "${set_args[@]}") > "$out.bench.log" 2>&1
   echo "$name rc=$?"
-  { date -Is; uptime; python3 /home/gijs/Github/rang/tools/heavy_lock.py status; } > "$out/after.txt" 2>&1
+  { date -Is; uptime; python3 /home/gijs/Github/rang/tools/heavy_lock.py status; } > "$out.after.txt" 2>&1
 }
 
 runs() {
