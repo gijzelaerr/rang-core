@@ -157,15 +157,30 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--timeout", type=float, default=5400.0, help="give up waiting after this (s)"
     )
+    ap.add_argument(
+        "--grace",
+        type=float,
+        default=300.0,
+        help="with --wait, wait this long (s) for a run to appear on a head that has none",
+    )
     ap.add_argument("--json", action="store_true", help="print the results as JSON")
     args = ap.parse_args(argv)
 
     try:
         repo = args.repo or default_repo()
-        deadline = time.monotonic() + args.timeout
+        start = time.monotonic()
+        deadline = start + args.timeout
         while True:
             results = [check_head(repo, ref) for ref in args.refs]
-            pending = [r for r in results if r["state"] == "pending"]
+            # A head pushed seconds ago has no run yet: wait for one too, for
+            # up to --grace seconds.
+            late = time.monotonic() - start > args.grace
+            pending = [
+                r
+                for r in results
+                if r["state"] == "pending"
+                or (r["state"] == "none" and r["run_id"] is None and not late)
+            ]
             if not (args.wait and pending) or time.monotonic() > deadline:
                 break
             print(

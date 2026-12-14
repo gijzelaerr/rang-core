@@ -125,3 +125,25 @@ def test_latest_attempt_wins():
     ]
     assert ci_gate.latest_tests_run(runs)["id"] == 2
     assert ci_gate.latest_tests_run([]) is None
+
+
+def test_wait_for_a_run_to_appear(monkeypatch, capsys):
+    """--wait waits for a just-pushed head's run to appear, then for it to pass."""
+    sha = "b5517d3d" + "0" * 32
+    runs = iter(
+        [
+            [],
+            [_run(6, sha, "in_progress", None)],
+            [_run(6, sha, "completed", "success")],
+        ]
+    )
+
+    def gh_api(path):
+        if path == "repos/o/r/commits/heads/new":
+            return {"sha": sha}
+        return {"workflow_runs": next(runs)}
+
+    monkeypatch.setattr(ci_gate, "gh_api", gh_api)
+    monkeypatch.setattr(ci_gate.time, "sleep", lambda s: None)
+    assert ci_gate.main(["--repo", "o/r", "--wait", "new"]) == 0
+    assert "green    new" in capsys.readouterr().out
