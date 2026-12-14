@@ -174,7 +174,9 @@ learned stage that you can turn on:
   down-weights them: on the target it costs 5 % in rms at Briggs -0.5 and about
   5 % of source flux. Use it with natural weighting and check the quintile test
   first. A block with fewer than `minsamp` samples in a field with a single
-  short scan can get weight 0; the stage then warns.
+  short scan can get weight 0. `config check CONFIG MS` and `run` warn about a
+  field that cannot reach `minsamp`, apply warns about one left at weight 0,
+  and image refuses to image it (issue #475).
 - **Unit weights written into the MS (`data.write_weights`, off by default; issue #48,
   {gh}`research/calwt-48.md`).** With `data.weights: uniform` it writes CASA
   `initweights(wtmode='ones', dowtsp=True)` at apply, as CARACal's `prep.specweights:
