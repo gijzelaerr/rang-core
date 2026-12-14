@@ -110,6 +110,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core line image MS --name NAME [--batch K] [--mask CUBE] -- OPTIONS` (issues #208, #210, spectral-line step
+  L8): a line cube by gemclean in channel batches, each batch in its own process so memory follows the batch; planes
+  named `NAME-NNNN-<kind>.fits` for `line cube`. gemclean's `-channel-range s e -channels-out (e - s)` gives every
+  channel byte-identical to a one-channel run (measured, and tested), so batching changes nothing. With a mask cube
+  each channel runs alone with its own plane as `-fits-mask` (a 3-D mask, as CARACal passes SoFiA-2's to WSClean).
+  Memory on 500 and 5,000 channels and the WSClean comparison are for the local check. A new command; nothing else
+  changes.
+
 - `rang-core line qa CUBE --ms MS` (issue #216, spectral-line step L13): per cube plane the robust rms, the predicted
   natural-weighting Stokes I noise from the MS (1/sqrt(sum w_I) over the plane's unflagged visibilities, CASA's WEIGHT
   convention; equal to the noise of a naturally weighted sum of simulated visibilities, tested), their ratio, the flag
