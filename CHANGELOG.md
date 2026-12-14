@@ -110,6 +110,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core line subtract MS` (issue #202, spectral-line step L5; gate note `research/l1-line-gate.md`): CORRECTED_DATA
+  -= MODEL_DATA in NumPy's complex64 arithmetic, bit-identical to NumPy on the same columns, as CARACal 1.2.2's line
+  worker runs `subtractmodelcol`. A column keyword (`RANG_MODEL_SUBTRACTED`) refuses a second subtraction, `--add`
+  puts the model back, and an interrupted run resumes without doing a chunk twice (the chunk's original rows are
+  kept beside the MS until the row count moves on). A new command; nothing else changes.
+
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its

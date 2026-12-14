@@ -72,6 +72,11 @@ the residual (data column minus MODEL_DATA) after `rang-core run`, one point
 per integration by default: the exact DFT flux, the nearest pixel of the
 snapshot dirty image and its robust rms. It reads the MS only.
 
+**Spectral line** ({gh}`research/spectral-line-scope.md`,
+{gh}`research/l1-line-gate.md`): `rang-core line subtract MS` subtracts
+MODEL_DATA from CORRECTED_DATA once (a column keyword refuses a second
+subtraction; `--add` puts the model back).
+
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
 Protocol (stdio, extra `rang-core[mcp]`); `--allow-write` adds `run` and
@@ -165,6 +170,13 @@ def page():
     parts.append(_block("`listobs`", "rang-core listobs -h", _help("listobs")))
     parts.append(_block("`flagdata`", "rang-core flagdata -h", _help("flagdata")))
     parts.append(_block("`lightcurve`", "rang-core lightcurve -h", _help("lightcurve")))
+    from rang.line import VERBS as LINE_VERBS
+
+    parts.append(_block("`line`", "rang-core line -h", _help("line")))
+    for verb in LINE_VERBS:
+        parts.append(
+            f"```text\n$ rang-core line {verb} -h\n{_help('line', verb)}\n```\n"
+        )
     parts.append(_block("`mcp`", "rang-core mcp -h", _help("mcp")))
     parts.append(_block("`watch`", "rang-core watch -h", _help("watch")))
     parts.append(_block("`spool`", "rang-core spool -h", _help("spool")))

@@ -53,6 +53,11 @@ the residual (data column minus MODEL_DATA) after `rang-core run`, one point
 per integration by default: the exact DFT flux, the nearest pixel of the
 snapshot dirty image and its robust rms. It reads the MS only.
 
+**Spectral line** ({gh}`research/spectral-line-scope.md`,
+{gh}`research/l1-line-gate.md`): `rang-core line subtract MS` subtracts
+MODEL_DATA from CORRECTED_DATA once (a column keyword refuses a second
+subtraction; `--add` puts the model back).
+
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
 Protocol (stdio, extra `rang-core[mcp]`); `--allow-write` adds `run` and
@@ -97,6 +102,7 @@ other commands:
   listobs         MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs
   flagdata        MS [key=value ...]: CASA's flagdata modes, CASA's keywords
   mask            IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)
+  line            VERB MS ...: spectral-line steps (rang-core line -h)
   lightcurve      MS --position RA,DEC --out DIR: residual snapshot light curves
   research        STAGE VERB ARGS...: the research chains (rang-core research -h)
   check           [--rust | --python | --all]: the full local checks, portable
@@ -728,6 +734,34 @@ options:
                         or V, WSClean's -pol V for linear feeds, -i (XY -
                         YX)/2 with weight min(4 w_XY, 4 w_YX)
                         (research/ts-v-62.md)
+```
+
+## `line`
+
+```text
+$ rang-core line -h
+usage: rang-core line VERB ...
+
+spectral-line steps:
+  subtract   MS [--add]: CORRECTED_DATA -= MODEL_DATA, guarded against a second subtraction (L5, CARACal subtractmodelcol)
+```
+
+```text
+$ rang-core line subtract -h
+usage: rang-core line subtract [-h] [--add] [--column COLUMN] [--model MODEL]
+                               ms
+
+CORRECTED_DATA -= MODEL_DATA, guarded against a second subtraction (L5,
+CARACal subtractmodelcol)
+
+positional arguments:
+  ms               the Measurement Set, written in place
+
+options:
+  -h, --help       show this help message and exit
+  --add            add the model back (undo a recorded subtraction)
+  --column COLUMN  the data column (CORRECTED_DATA)
+  --model MODEL    the model column (MODEL_DATA)
 ```
 
 ## `mcp`
