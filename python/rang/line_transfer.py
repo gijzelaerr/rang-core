@@ -20,8 +20,11 @@ channels, before `rang-core line subtract`. Two modes:
   image per channel.
 
 Cells: XX = YY = I, XY = YX = 0 on the field's cross-correlation rows, as
-gemclean writes them; other rows keep their values, and a column added here
-starts at zero.
+gemclean writes them. The field's autocorrelation rows (data description 0)
+are set to zero, as WSClean 3.7 `-predict` leaves them (gate L-1 row L4,
+#200: a model column that held the calibrator model or clearcal's unity
+there kept it); other fields' rows keep their values, and a column added
+here starts at zero.
 """
 
 import tempfile
@@ -29,7 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core_model, core_writeback
+from . import core_model, core_ms, core_writeback
 
 BLOCK_BYTES = 256 << 20
 
@@ -95,6 +98,33 @@ def _write_terms(paths, terms, outdir):
     return names
 
 
+def zero_autocorrelations(ms, field, column, stage, data_desc=0):
+    """Zero `column` on `field`'s autocorrelation rows of `data_desc`.
+    Returns the number of rows set."""
+    with core_ms.open_table(ms) as t:
+        rows = np.flatnonzero(
+            (np.asarray(t.getcol("FIELD_ID")) == field)
+            & (np.asarray(t.getcol("ANTENNA1")) == np.asarray(t.getcol("ANTENNA2")))
+            & (np.asarray(t.getcol("DATA_DESC_ID")) == data_desc)
+        )
+    if rows.size == 0:
+        return 0
+    done = 0
+    with core_writeback.WriteBack(ms, stage=stage) as w:
+        for start, n in w.chunks():
+            lo = np.searchsorted(rows, start)
+            hi = np.searchsorted(rows, start + n)
+            if lo == hi:
+                continue
+            values = np.array(w.read(column, start, n))
+            if not np.any(values[rows[lo:hi] - start]):
+                continue
+            values[rows[lo:hi] - start] = 0
+            w.write(column, start, values)
+            done += hi - lo
+    return done
+
+
 def transfer(
     ms,
     name,
@@ -121,7 +151,13 @@ def transfer(
             )  # fmt: skip
         except ValueError as exc:
             raise TransferError(str(exc)) from None
-        return {"mode": "groups", "channels_out": int(channels_out), **s}
+        autos = zero_autocorrelations(ms, int(field), column, stage)
+        return {
+            "mode": "groups",
+            "channels_out": int(channels_out),
+            **s,
+            "autocorrelations_zeroed": autos,
+        }
 
     from astropy.io import fits
 
@@ -211,6 +247,7 @@ def transfer(
                     values = np.array(w.read(column, start, n), np.complex64)
                     written += fill(w, values, start, n)
                     w.write(column, start, values)
+    autos = zero_autocorrelations(ms, int(field), column, stage)
     if log:
         log(f"line transfer-model: {written} rows, {nchan} channels, "
             f"polynomial order {spectral_pol} about {ref / 1e6:.6f} MHz")  # fmt: skip
@@ -225,4 +262,5 @@ def transfer(
         "rows_selected": len(rows),
         "rows_written": int(written),
         "channels": nchan,
+        "autocorrelations_zeroed": autos,
     }
