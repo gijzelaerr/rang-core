@@ -246,6 +246,11 @@ the release notes are the section of this file for that version.
   a loop-by-loop reference of the rule and by `rang-core run` on a split A1 small; **not yet read against CASA
   mstransform** (the oracle row of #363, local). A1 small, 64 to 16 channels and 8 to 16 s: 1.8 s (cloud container,
   4 cores; cut timing).
+- Refused before writing (issue #388): a missing `image.gemclean` binary is now refused by `config check` and
+  before the first stage (exit 2), instead of failing the image stage after flag, calibrate and apply had written.
+  `tests/test_refused_before_writing_388.py` runs 13 refusal classes through `rang-core run` and checks exit 2,
+  the MS's files byte-identical, no flag versions and no new columns.
+
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its

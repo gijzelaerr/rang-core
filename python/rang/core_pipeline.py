@@ -1512,8 +1512,10 @@ def _missing_model_files(config, config_path, stages):
     """Input files a run of `stages` reads that are missing or unusable, as
     refusal messages: the `calibrate.model.lsm` sky model, `flag.strategy`
     and the A terms' strategies (which must also parse and encode,
-    `strategy_problems`), and the FITS masks (`_missing_masks`). Relative
-    paths are relative to the configuration file, as the run resolves them.
+    `strategy_problems`), the FITS masks (`_missing_masks`) and a gemclean
+    binary that is not there (issue #388). Relative paths are relative to
+    the configuration file, as the run resolves them (`image.gemclean`, as
+    `find_gemclean`, to the working directory).
     Needs no MS, so `config check` refuses them with or without `--ms`
     (issue #323)."""
     why = "paths are relative to the configuration file"
@@ -1535,6 +1537,12 @@ def _missing_model_files(config, config_path, stages):
         for text in strategy_problems(path.read_text(encoding="utf-8")):
             out.append(f"{key}: {path}: {text}")
     out += _missing_masks(config, config_path, stages)
+    gemclean = config["image"]["gemclean"]
+    if ({"image", "selfcal"} & set(stages)) and gemclean != "auto":
+        # find_gemclean's check, before anything is written (issue #388)
+        path = Path(gemclean).expanduser()
+        if not path.is_file():
+            out.append(f"image.gemclean: no file {path} (or auto, the extension's)")
     return out
 
 
