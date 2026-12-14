@@ -61,7 +61,10 @@ Quick check runs (PowerShell, inside `heavy_lock.py run --slots 6 --mem 16`):
   PASS in 1,679 s, cold worktree; Rust 23 root and 455 core tests, pytest
   2,740 passed / 174 skipped / 1 xfailed, gain-hash gate PASS, output-hash
   gate PASS (reference 079b840a), Linux leg 155 passed / 2 skipped.
-- at the branch tip: see `research/tool-timings.md`.
+- at 9e307dd2 (all 77 sites, on the #481 merge db4e9c36): PASS in 1,516 s;
+  Rust 23 root and 456 core tests, pytest 2,740 passed / 174 skipped /
+  1 xfailed, gain-hash gate PASS, output-hash gate PASS (reference 079b840a),
+  Linux leg 167 passed / 2 skipped.
 
 ## What a pin bump needs (not done here)
 
