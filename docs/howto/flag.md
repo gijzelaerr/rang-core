@@ -27,6 +27,32 @@ channels and is not a recommendation for real data.
 A strategy is also what calibrate's `A` term runs on the corrected
 calibrators (`strategy` on the term; {doc}`calibrate`).
 
+## Before the strategy: `flag.pre`
+
+CARACal's flag worker runs autocorrelation, shadow, band and manual flags
+before its Tricolour pass. `flag.pre` does the same in the flag stage (issue
+#201): a list of `rang-core flagdata` calls, with CASA's keywords, run in
+order before the known-RFI preset and the strategy, in the stage's one
+write-back session and flag version:
+
+```yaml
+flag:
+  strategy: mk_rfi_flagging_calibrator_fields_firstpass.yaml
+  pre:
+    - {mode: manual, autocorr: true}
+    - {mode: shadow}
+    - {mode: quack, quackinterval: 8}
+    - {mode: elevation, lowerlimit: 15}
+    - {mode: manual, spw: '0:1300~1420MHz'}
+```
+
+FLAG and FLAG_ROW come out byte-identical to running the same
+`rang-core flagdata` commands and then `rang-core flag`. Each call takes its
+own selection (`field`, `spw`, `antenna`, ...), not `flag.fields` or
+`data.scans`. Every call is checked before anything is written; `summary`,
+calibration tables and `flagbackup` are refused. The stage summary records
+each call's counts under `pre`. Measurement Sets only.
+
 ## Known RFI: MeerKAT L band
 
 ```yaml
