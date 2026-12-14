@@ -1,7 +1,7 @@
 # caracal-compare-430: harness for the rang vs CARACal continuum comparison
 
 Protocol: [research/caracal-compare-430.md](../../caracal-compare-430.md) (issue #430).
-**Status: written, not run.** The unit tests (`tests/test_caracal_compare_430.py`) cover
+**Status: step 3 smoke (row S0) ran end to end on 2026-12-14; see "Smoke result" below.** The unit tests (`tests/test_caracal_compare_430.py`) cover
 `flagcopy.py` on small MSs written with python-casacore, `kconfig.py` and `bounds.py`;
 the rang configurations pass `rang.core_config.validate`. Nothing here has touched
 nash, CARACal, CubiCal or a real MS. Step 3's smoke (the note's section 6) is the first run.
@@ -37,8 +37,9 @@ RANG_VENV=... $H/timed.sh R1 R $ROOT
 $H/post.sh R1 $ROOT r           # post/read-K.json, post/read-Q.json
 ```
 
-R0 runs the same, with `FIXMS` set to the shaping script of native-oracles.md section 8
-(on nash, from the CARACal smoke), and its `bounds.json` becomes `FLOOR` for R1-R3.
+R0 runs the same (k.sh shapes its copy with `fixms.sh`, native-oracles.md section 8), and
+its `bounds.json` becomes `FLOOR` for R1-R3. PyBDSF needs its own venv: export `BPY`
+(flux-gap-65/build.sh); `PY` needs rang, python-casacore, astropy, scipy and PyYAML.
 
 Cost is read from each arm's `out/*.time` for the arm's own steps; the staging copies,
 `snapshot`, `heldout`, `shape` and `flags-*` steps are harness steps and not counted.
@@ -52,3 +53,37 @@ Cost is read from each arm's `out/*.time` for the arm's own steps; the staging c
 - rang parses CARACal's UHF 1934-638 model; the L-band model difference (caracal-map.md).
 - rang's F takes G2 as its reference, as CARACal's appended copy of the primary G.
 - `flagcopy.py` on the real split (row counts, `verified: true`, flagged fraction equal to K's).
+
+## Smoke result (step 3, row S0, 2026-12-14, nash; scores not read)
+
+S0 = R0 on #65's 300 s smoke cut (`prep.py smoke` of #65's `base.ms`, which
+`verify_base.py` found equal to its manifest), 1,024 pixels at 6", solint 16, CubiCal chunk
+48. Run root `nash:~/rang-data/outputs/20261214-caracal-compare-S0/` (`chain.sh`,
+`chain.log`, `runs/{K,Q,R,post}`); rang build 7973a34c in `venv/`. Each arm by `timed.sh`
+in a shared 16-slot hold (tier 2, indicative): K 2,284 s, 45.1 GB; Q 369 s, 14.3 GB;
+R 177 s, 8.5 GB; post kq 248 s, post r 140 s. All exit 0 after three harness fixes:
+
+- 7973a34c: the shaping script (`fixms.py`, `fixms.sh`; nash's `fix_ms.txt` and all of
+  `20261209-cubical/` had been removed); solint read from the row (`row.py solint`) in
+  `q.sh` and `post.sh`, which had 120 fixed; `BPY` for PyBDSF; `rang-selfcal-S0.yaml`;
+  R0's `source_ms` moved to #65's `base.ms`.
+- c2a4c919: K's gain table is `<prefix>-g-delay-gains-2-<ms>.parmdb`.
+- 3b7a0517: gain stores passed at their root to `score.py gains` (Q failed on
+  `gains-2.qc/G`); R's store and final image found as #65's `score_all.sh`.
+
+The list to check, as it stands:
+
+- [x] `-sw`/`-ew` phases resume: `-sw flag__2 -ew flag__2`, then `-sw selfcal -ew selfcal`,
+  each running obsconf on the shaped MS (the summary JSON from CARACal's msutils 1.6.9 image).
+- [x] K's paths: the corr MS is `<id>-<target>-corr.ms`; final image
+  `output/continuum/image_3/<prefix>_<target>_3-MFS-image.fits`; gains as c2a4c919.
+- [x] `flagcopy.py` on real data: K's flagged split (field 0) into a raw copy of the cut
+  (target field 3): 74,214 rows, `verified: true`, 45.35 % flagged in both (25.66 % before K's
+  flag__2 with `flag_spw` off, D4), 7.7 s.
+- [ ] CARACal crosscal on UHF D without `CLEARCAL`, `-cal.ms` naming, the UHF 1934-638 model,
+  F's reference G2: not exercised (S0 is selfcal only). Needs a crosscal smoke on a cut of
+  D before R1.
+- [ ] To look at before R0 (engineering, not a reading): the model-flux measure (M1) of K
+  against both Q and R is about 0.80 while PyBDSF fluxes agree to 0.1 %, so the frozen
+  `flux_m1` bound came out near 0.20. Likely K's model images (CARACal's WSClean 3.6 in
+  stimela, its `image_3` model) are not what `flux.py pair` assumes; check before R0's freeze.
