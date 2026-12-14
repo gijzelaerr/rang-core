@@ -78,6 +78,38 @@ Order in both arms: uv fit on the topocentric input channels, then the regrid (C
 WEIGHT_SPECTRUM after a linear regrid is not gated (rang propagates the variance of the two-channel
 combination; CASA's rule is to be read at the oracle run and recorded).
 
+### L6 weights and fields, read after the first L-1 run (added 2026-12-14, post hoc)
+
+The first L-1 run on nash (#192, branch `l1-oracle-192`) failed L6 nearest on WEIGHT_SPECTRUM only and
+L6 linear on DATA (0.35 × rms). CASA 6.7.6.14 (the oracle's lock) was then run in a cloud container on
+synthetic MSs (6 antennas, 96 × 1.67 MHz TOPO channels at 1.35 GHz, random DATA, WEIGHT_SPECTRUM,
+SIGMA_SPECTRUM, FLAG and zero weights; `mstransform(datacolumn='corrected', regridms=True,
+mode='frequency', outframe='BARY')`, nearest and linear). What it writes, without channel averaging:
+
+- WEIGHT_SPECTRUM: the picked input weight (nearest), or (1 − t) w_a + t w_b with the data's t (linear,
+  zero weights included, not the propagated variance), times the output channel width over the input
+  channel width in the output frame, the frame factor taken once at the first row (not per row);
+- SIGMA_SPECTRUM: 1/√WEIGHT_SPECTRUM, and −1 where the weight is 0; WEIGHT and SIGMA: the means of the
+  new spectra over each row's unflagged channels;
+- one Doppler direction for every row: on a two-field MS the second field's rows are corrected close to
+  the first field's direction (not exactly; not read further), and with `field` selecting one field its
+  own direction is used. rang uses each row's own field. On the ESO137 cut (fields 0 and 1) the two
+  frame factors differ by 2.8e-5 (0.02 channel), which moves linear DATA on field 1 rows by up to
+  0.11 × rms on the synthetic set; the nash run's 0.35 is consistent with that. Single-field rows agree
+  to 1e-4 × rms, nearest picks agree everywhere.
+
+`line regrid` takes CASA's weight rule as its default (`--weights casa`; the old rule is `--weights
+propagated`); on the synthetic sets its WEIGHT_SPECTRUM is within 1.2e-7 relative of CASA's in nearest
+mode and within 7e-5 in linear mode, SIGMA_SPECTRUM, WEIGHT and SIGMA within 1e-5. Bit equality is not
+reachable: the width ratio carries the frame factor, which the L6 frame row allows to differ from
+casacore's by 100 m/s (3.3e-7 relative; 5 m/s measured, which leaves about half the float32 weights one
+ulp apart).
+
+Proposed for the re-run, **not adopted (needs the owner)**: (1) L6 nearest compares WEIGHT_SPECTRUM
+within 1e-6 relative instead of exactly (DATA and FLAG stay exact); (2) both L6 rows compare one field at
+a time, as CARACal regrids the split target MS: CASA with `field='1'`, rang's rows of field 1 (rang's rows
+do not depend on the other field); (3) L6 linear gates WEIGHT_SPECTRUM within 1e-4 relative.
+
 ## 5. Decision rule
 
 L-1 passes when every gated row holds on the first real-data MS and on the MIGHTEE COSMOS cut. A row

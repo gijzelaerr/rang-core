@@ -257,6 +257,13 @@ refuses. Refused, by CARACal key:
   SoFiA-2 2.7.1 only at gate L-1.
 - **imcontsub:** more than one order or segment length (one iteration).
 
+Regrid weights follow CASA 6.7 mstransform (`line regrid --weights casa`, the
+default): WEIGHT_SPECTRUM picked or interpolated as the data, times the output
+over the input channel width; `--weights propagated` gives the inverse of the
+propagated variance instead. On an MS with several fields CASA Doppler-corrects
+every row with one direction (not each row's field); rang uses each row's
+field, so compare one field at a time.
+
 Differences from CARACal's defaults: `line.qa` is on (CARACal's
 `predict_noise` is off), and the stage images the run's MS (one field,
 `line.field`), not a split target MS. The convergence rms is the rms of the

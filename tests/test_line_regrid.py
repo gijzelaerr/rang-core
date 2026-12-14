@@ -128,8 +128,9 @@ def test_nearest_moves_a_bary_line_into_one_output_channel(tmp_path):
     nout, start = 48, freq[8] * k.mean()
     out = tmp_path / "out.ms"
     summary = line_regrid.regrid(
-        ms, out, "BARY", nout, f"{start}Hz", f"{WIDTH}Hz", chunk_rows=50
-    )
+        ms, out, "BARY", nout, f"{start}Hz", f"{WIDTH}Hz", chunk_rows=50,
+        weights="propagated",
+    )  # fmt: skip
     assert summary["columns"] == {"DATA": "DATA"}  # no CORRECTED_DATA in the input
     centres = start + WIDTH * np.arange(nout)
     got = column(out, "DATA")
@@ -145,7 +146,8 @@ def test_nearest_moves_a_bary_line_into_one_output_channel(tmp_path):
     line_chan = np.abs(centres - f_line).argmin()
     assert (got[:, line_chan, 0].real >= 1000).all()
     assert (np.delete(got[:, :, 0].real, line_chan, axis=1) < 1000).all()
-    # FLAG and WEIGHT_SPECTRUM follow the same picks, exactly.
+    # FLAG and WEIGHT_SPECTRUM follow the same picks, exactly (weights
+    # "propagated"; "casa" is test_casa_weight_rule).
     rows = np.arange(nrow)[:, None]
     assert np.array_equal(column(out, "FLAG"), flag[rows, want_pick])
     ws = column(ms, "WEIGHT_SPECTRUM")
@@ -196,8 +198,9 @@ def test_linear_is_exact_on_a_signal_linear_in_frequency(tmp_path):
     nout, start = 50, freq[5] * k.max() + 0.37 * WIDTH
     out = tmp_path / "out.ms"
     line_regrid.regrid(
-        ms, out, "BARY", nout, f"{start}Hz", f"{WIDTH}Hz", interpolation="linear"
-    )
+        ms, out, "BARY", nout, f"{start}Hz", f"{WIDTH}Hz", interpolation="linear",
+        weights="propagated",
+    )  # fmt: skip
     centres = start + WIDTH * np.arange(nout)
     want = alpha + beta * (centres - F0)
     got = column(out, "DATA")[:, :, 0].astype(np.complex128)
@@ -214,6 +217,63 @@ def test_linear_is_exact_on_a_signal_linear_in_frequency(tmp_path):
     rows = np.arange(nrow)[:, None]
     var = (1 - t) ** 2 / ws[rows, a, 1] + t**2 / ws[rows, b, 1]
     assert np.allclose(column(out, "WEIGHT_SPECTRUM")[:, :, 1], 1 / var, rtol=1e-6)
+
+
+@pytest.mark.parametrize("interpolation", ["nearest", "linear"])
+def test_casa_weight_rule(tmp_path, interpolation):
+    """The default weights are CASA 6.7 mstransform's (read with CASA
+    6.7.6.14 on synthetic MSs, gate L-1 note section 4): WEIGHT_SPECTRUM
+    picked or interpolated as the data, times the output width over the
+    input width in the frame at the first row; SIGMA_SPECTRUM 1/sqrt(w),
+    -1 at weight 0; WEIGHT and SIGMA the means over unflagged channels."""
+    ms, freq, times = make_ms(tmp_path / "in.ms")
+    nrow = len(times)
+    rng = np.random.default_rng(11)
+    flag = rng.random((nrow, NCHAN, 4)) < 0.3
+    flag[:5] = True  # rows with every channel flagged
+    ws = column(ms, "WEIGHT_SPECTRUM")
+    ws[rng.random(ws.shape) < 0.05] = 0
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.putcol("FLAG", flag)
+    with wb.WriteBack(ms, stage="test") as w:
+        w.write("WEIGHT_SPECTRUM", 0, ws)
+        w.ensure_column("SIGMA_SPECTRUM", init=lambda s, n: np.ones((n, NCHAN, 4)))
+    k = line_regrid.row_factors(ms, "BARY")
+    width = 1.02 * WIDTH
+    nout, start = 50, freq[5] * k.max() + 0.37 * WIDTH
+    out = tmp_path / "out.ms"
+    s = line_regrid.regrid(
+        ms, out, "BARY", nout, f"{start}Hz", f"{width}Hz", interpolation=interpolation
+    )
+    assert s["weights"] == "casa"
+    centres = start + width * np.arange(nout)
+    rows = np.arange(nrow)[:, None]
+    ratio = width / (WIDTH * k[0])
+    if interpolation == "nearest":
+        picks, _ = line_fit.nearest_picks(freq, np.full(NCHAN, WIDTH), k, centres)
+        want = ws[rows, picks].astype(float) * ratio
+    else:
+        a, b, t, _ = line_fit.linear_picks(freq, k, centres)
+        t = t[:, :, None]
+        want = ((1 - t) * ws[rows, a] + t * ws[rows, b]) * ratio
+    got = column(out, "WEIGHT_SPECTRUM")
+    assert np.allclose(got, want, rtol=1e-6, atol=0)
+    sigma = column(out, "SIGMA_SPECTRUM")
+    assert np.allclose(sigma[got > 0], 1 / np.sqrt(got[got > 0]), rtol=1e-6)
+    assert (sigma[got <= 0] == -1).all()
+    oflag = column(out, "FLAG")
+    keep = ~oflag
+    n = keep.sum(axis=1)
+    mean_w = np.where(
+        n > 0, (got * keep).sum(axis=1) / np.maximum(n, 1), got.mean(axis=1)
+    )
+    assert np.allclose(column(out, "WEIGHT"), mean_w, rtol=1e-5)
+    mean_s = np.where(
+        n > 0, (sigma * keep).sum(axis=1) / np.maximum(n, 1), sigma.mean(axis=1)
+    )
+    assert np.allclose(column(out, "SIGMA"), mean_s, rtol=1e-5)
+    with pytest.raises(line_regrid.RegridError, match="casa or propagated"):
+        line_regrid.regrid(ms, tmp_path / "x.ms", "BARY", weights="other")
 
 
 def test_refusals_and_the_default_grid(tmp_path):
