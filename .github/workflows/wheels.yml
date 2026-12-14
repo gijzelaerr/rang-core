@@ -51,6 +51,8 @@ on:
       - "examples/a1_simtruth.py"
       - "python/rang/simtruth_ms.py"
       - "python/rang/simtruth.py"
+      - "python/rang/example.py"
+      - "python/rang/data/examples/**"
       - "pyproject.toml"
       - "core/**"
       - "src/**"
@@ -222,10 +224,11 @@ jobs:
           if-no-files-found: warn
 
   # Task E4 (research/e4-tutorial.md): the MS-to-image tutorial's chain on
-  # every wheel, Python 3.14. tools/e2e/run.py writes A1 small from the
-  # checkout (examples/a1_simtruth.py, data/meerkat.itrf.txt), runs
-  # `rang-core config check` and `rang-core run` (flag, calibrate, apply,
-  # image) from the installed wheel with examples/ms-to-image/config.yaml,
+  # every wheel, Python 3.14. tools/e2e/run.py writes A1 small and the
+  # tutorial's configuration from the installed wheel alone (`rang-core
+  # example ms-to-image`, issue #316), checks that configuration equals
+  # examples/ms-to-image/, runs `rang-core config check` and `rang-core run`
+  # (flag, calibrate, apply, image) from the installed wheel,
   # checks every output (flag versions, MODEL_DATA, CORRECTED_DATA, the CASA
   # tables, the FITS images, the receipt) and the bounds in its BOUNDS, and
   # that circular feeds are refused with exit 2 and the MS unchanged. About

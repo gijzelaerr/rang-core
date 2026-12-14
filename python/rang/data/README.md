@@ -36,3 +36,11 @@ package data since task V3b (V3's owner decision 4,
 `research/v3-intro-track.md`), so `rang.simtruth` and the A1 generator
 `python -m rang.simtruth_ms` run from a wheel. GeMClean's simulator compiles
 in the copy under `data/`; `tests/test_v3_intro.py` keeps the two identical.
+
+# Worked examples
+
+`examples/ms-to-image/config.yaml` and `strategy.yaml` are byte copies of the
+repository's `examples/ms-to-image/`, the MS-to-image tutorial's configuration
+(task E4, `research/e4-tutorial.md`). They are package data since issue #316,
+so `rang-core example ms-to-image DIR` writes A1 small and its configuration
+from a wheel; `tests/test_example_316.py` keeps the two copies identical.

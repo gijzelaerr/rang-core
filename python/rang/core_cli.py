@@ -1060,6 +1060,7 @@ USER_COMMANDS = {
 # Other top-level commands.
 TOP_LEVEL = {
     "config": "defaults | check CONFIG [MS]: the configuration schema",
+    "example": "ms-to-image DIR: write a worked example (data and configuration)",
     "listobs": "MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs",
     "flagdata": "MS [key=value ...]: CASA's flagdata modes, CASA's keywords",
     "mask": "IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)",
@@ -1887,6 +1888,10 @@ def dispatch(argv=None):
         return _pipeline(argv, options, pinned)
     if argv[0] == "config":
         return _config_command(argv[1:])
+    if argv[0] == "example":
+        from . import example
+
+        return example.main(argv[1:])
     if argv[0] == "listobs":
         return _listobs_command(argv[1:])
     if argv[0] == "flagdata":
