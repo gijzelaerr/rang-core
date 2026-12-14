@@ -270,6 +270,7 @@ python/rang/simtruth.py,1175,a,-,-,-,0,-,-
 python/rang/simtruth_ms.py,600,a,-,-,-,0,-,-
 python/rang/solver_flags.py,241,a,-,-,-,0,-,-
 python/rang/tasks/__init__.py,313,a,-,-,-,0,-,-
+python/rang/split.py,496,c,-,-,CASA split and mstransform documented behaviour (no code),0,-,-
 python/rang/tfcrop.py,225,c,-,-,CASA tfcrop documentation and probes,0,-,-
 python/rang/tvflag_adjoint.py,585,a,-,-,-,0,-,-
 python/rang/uncertainty.py,26,a,-,-,-,0,-,-
