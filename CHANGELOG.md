@@ -135,6 +135,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `calibrate.refant: auto-quality` (issue #96; opt-in): the reference antennas chosen from the calibrators' data,
+  by the share of baselines with unflagged data, the unflagged fraction and the steadiness of the amplitudes
+  within a scan, CARACal's choice breaking ties (`rang.cal_refant_quality`); the ranking is recorded in the
+  calibrate summary under `refant_auto`. Configurations without it are unchanged. Its effect on the X-Y phase
+  drift is not measured.
+
 - GeMClean's SPECSYS follows the imaged spectral window's MEAS_FREQ_REF (issue #525): BARYCENT, LSRK, LSRD,
   GEOCENTR, GALACTOC, LOCALGRP or CMBDIPOL in place of TOPOCENT, so a cube from a regridded MS (`rang-core line
   regrid`) is labelled in its own frame. A topocentric MS (every MeerKAT MS from mvftoms or ingest) gives the same

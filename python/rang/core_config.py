@@ -505,7 +505,8 @@ SCHEMA = {
         "refant": _k(
             None,
             "refant",
-            "reference antenna: a name, an id, a list or auto (CARACal's choice); "
+            "reference antenna: a name, an id, a list, auto (CARACal's choice) or "
+            "auto-quality (by the calibrators' flags and amplitudes, issue #96); "
             "null: auto, or antenna 0 when no antenna qualifies (task E2)",
         ),
         "refantmode": _k(

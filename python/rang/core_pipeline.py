@@ -818,7 +818,7 @@ def refant_problems(config, antennas, stages):
             slots.append(("calibrate.refant", config["calibrate"]["refant"]))
     out = []
     for where, refant in slots:
-        if refant is None or cal_refant.is_auto(refant):
+        if refant is None or cal_refant.is_chosen(refant):
             continue
         for r in refant:
             if isinstance(r, str):
@@ -4157,7 +4157,12 @@ def selfcal_refant(config, info):
     refant = config["selfcal"]["refant"] or config["calibrate"]["refant"]
     if refant is None:  # calibrate.refant unset: auto, else antenna 0 (task E2)
         refant = cal_refant.default_choice(config, info["ms"])[0][:1]
-    if cal_refant.is_auto(refant):
+    if cal_refant.is_quality(refant):  # issue #96: the calibrators' data
+        try:
+            refant = cal_refant.quality_choice(config, info["ms"])[0][:1]
+        except ValueError as exc:
+            raise StageFailed(f"selfcal.refant: {exc}") from exc
+    elif cal_refant.is_auto(refant):
         cal = config["calibrate"]
         try:
             choice = cal_refant.caracal_refant(
