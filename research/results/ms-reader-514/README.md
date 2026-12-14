@@ -68,7 +68,13 @@ columns.
    -scale 30asec -niter 100` gives an image FITS with the same SHA-256 as on the source MS (a23b6bdb...,
    0.2 s; a cut, not a timing) and adds MODEL_DATA through the table writer, after which casacore reads the
    22 columns with unchanged hashes and MODEL_DATA with 184,320 non-zero values.
-4. `python tools/check_all.py --quick`: RESULT_QUICK
+4. `python tools/check_all.py --quick` (glacier, Rust 1.93 on Windows and clippy in the Linux leg): PASS in
+   520 s at bf203121, gain-hash gate PASS, output-hash gate PASS against the unchanged reference
+   (079b840a). Two earlier runs failed, each on this branch's own additions (a fixture replaced during the
+   run; the licence register lacking the new fixture script's row); in both, the two hash gates passed.
+   The full check (CASA, QuartiCal and WSClean oracles) was not run and is left to the coordinator's merge
+   check. Clippy with warnings as errors for `core/` also passes on stable 1.99.1 (run by hand in a target
+   directory of its own); no `chunks_exact` is added.
 
 Not done: the 73 GB nash source and its cut were not rebuilt (out of scope), so the claim for that table
 rests on the same message from the same build order on A1 small. `removecols` is not offered by rang's own
@@ -79,7 +85,7 @@ was not tried.
 
 ## For the coordinator
 
-- Branch `ms-reader-514`, pushed; not merged. CI: RESULT_CI
+- Branch `ms-reader-514`, not merged; CI is reported in the hand-back.
 - The builder's workaround can stay: copying only the kept columns is also the cheaper build.
 - Scratch left on glacier, safe to delete: WSL `~/Build/tmp/20261214-ms514` (a venv with python-casacore,
   case sets, the rebuilt A1 small).
