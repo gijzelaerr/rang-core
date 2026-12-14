@@ -394,6 +394,17 @@ the release notes are the section of this file for that version.
   stage warns per field left with weight 0 on every unflagged cell and records them (`fields_all_weight_0`); the
   image stage refuses such a field instead of imaging zero weights. Weights are unchanged where minsamp is met.
 
+- Calibration apply kernel, per-term passes (issue #516): `cal::apply` corrected one channel at a time, matching
+  each term's kind and the direction per channel. It now works per row in tiles of 64 channels, one pass per term
+  with kind, step and direction matched once per tile; a channel-invariant term (one solution channel: G, T) forms
+  its four gain products, and to correct the branch, ratio and scale of Smith's division, once per tile. Values
+  stay float64 between terms and every cell gets the same operations in the same order, so outputs are unchanged:
+  dev-cal `0 differences`, tables, FLAG and all 24 MS columns equal in six runs, gain-hash and output-hash
+  references unchanged; unit tests against the per-channel loop bit for bit, in float64 too (only the sign and
+  payload of a NaN result under non-finite gains or data are left free, as Rust leaves them). #476's kernel bench:
+  whole band K B G T Df 1.484 -> 1.007 s, G T 0.724 -> 0.313 s, 64 x 64 window 0.378 -> 0.250 s and 0.177 ->
+  0.092 s (nash; glacier 33-62 % alike); dev-cal calibrate CPU 1,670 -> 1,617 s (-3.2 %), wall not resolved on a
+  loaded host (cut timings, shared; `research/results/apply-terms-516/`).
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
