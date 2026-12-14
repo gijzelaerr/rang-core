@@ -1,0 +1,68 @@
+===============================================================================
+Name: file:///data/1735872385/1735872385_sdp_l0.rdb | 1735872385-sdp-l0 (version 4.0)
+===============================================================================
+Observer: Kovi Rose  Experiment ID: 20241224-0023
+Description: 'ASKAP J1745 epoch 3 (part 1)'
+Observed from 2025-01-03 02:46:27.444 UTC to 2025-01-03 08:01:27.027 UTC
+Dump rate / period: 0.12498 Hz / 8.002 s
+Subarrays: 1
+  ID  Antennas                            Inputs  Corrprods
+   0  m000,m001,m002,m003,m004,m005,m006,m007,m008,m009,m010,m011,m012,m013,m014,m015,m016,m017,m018,m019,m020,m021,m022,m023,m024,m025,m026,m027,m029,m030,m031,m032,m033,m034,m036,m037,m038,m039,m040,m041,m042,m043,m044,m045,m046,m047,m048,m049,m050,m051,m052,m053,m054,m055,m056,m057,m058,m059,m060,m061,m062,m063  124      7812
+Spectral Windows: 1
+  ID Band Product  CentreFreq(MHz)  Bandwidth(MHz)  Channels  ChannelWidth(kHz)
+   0 L    bc856M1k   1284.000         856.000           1024       835.938
+-------------------------------------------------------------------------------
+Data selected according to the following criteria:
+  ants=['m047', 'm046', 'm045', 'm044', 'm043', 'm042', 'm041', 'm040', 'm003', 'm002', 'm001', 'm000', 'm061', 'm060', 'm049', 'm048', 'm008', 'm017', 'm009', 'm036', 'm037', 'm034', 'm032', 'm033', 'm030', 'm031', 'm006', 'm038', 'm039', 'm054', 'm055', 'm056', 'm057', 'm050', 'm051', 'm052', 'm053', 'm010', 'm011', 'm012', 'm013', 'm014', 'm059', 'm016', 'm015', 'm005', 'm007', 'm004', 'm018', 'm062', 'm063', 'm021', 'm020', 'm023', 'm022', 'm025', 'm024', 'm027', 'm026', 'm029', 'm019', 'm058']
+  spw=0
+  subarray=0
+-------------------------------------------------------------------------------
+Shape: (2362 dumps, 1024 channels, 7812 correlation products) => Size: 151.158 GB
+Antennas: m000,m001,m002,m003,m004,m005,m006,m007,m008,m009,m010,m011,m012,m013,m014,m015,m016,m017,m018,m019,m020,m021,m022,m023,m024,m025,m026,m027,m029,m030,m031,m032,m033,m034,m036,m037,m038,m039,m040,m041,m042,m043,m044,m045,m046,m047,m048,m049,m050,m051,m052,m053,m054,m055,m056,m057,m058,m059,m060,m061,m062,m063  Inputs: 124  Autocorr: yes  Crosscorr: yes
+Channels: 1024 (index 0 - 1023,  856.000 MHz - 1711.164 MHz), each 835.938 kHz wide
+Targets: 5 selected out of 5 in catalogue
+  ID  Name         Type      RA(J2000)     DEC(J2000)  Tags                    Dumps  ModelFlux(Jy)
+   0  J0408-6545   radec      4:08:20.38  -65:45:09.1  fluxcal bpcal delaycal     77  
+   1  J1331+3030   radec     13:31:08.29   30:30:33.0  polcal                     88  
+   2  J1744-5144   radec     17:44:25.45  -51:44:43.7  gaincal                   137  
+   3  ASKAP J1745  radec     17:45:08.90  -50:51:49.9  target                   1981  
+   4  J1939-6342   radec     19:39:25.03  -63:42:45.6  fluxcal bpcal delaycal     79  
+Scans: 37 selected out of 37 total       Compscans: 18 selected out of 18 total
+  Date        Timerange(UTC)       ScanState  CompScanLabel  Dumps  Target
+  03-Jan-2025/02:46:31 - 02:46:39    0:slew     0:track          2    0:J0408-6545
+              02:46:47 - 02:56:39    1:track    0:track         75    0:J0408-6545
+              02:56:47 - 02:58:23    2:slew     1:track         13    1:J1331+3030
+              02:58:31 - 03:08:23    3:track    1:track         75    1:J1331+3030
+              03:08:31 - 03:09:27    4:slew     2:track          8    2:J1744-5144
+              03:09:35 - 03:11:27    5:track    2:track         15    2:J1744-5144
+              03:11:35 - 03:11:35    6:slew     3:track          1    3:ASKAP J1745
+              03:11:43 - 03:49:12    7:track    3:track        282    3:ASKAP J1745
+              03:49:20 - 03:49:20    8:slew     4:track          1    2:J1744-5144
+              03:49:28 - 03:51:20    9:track    4:track         15    2:J1744-5144
+              03:51:28 - 03:51:36   10:slew     5:track          2    3:ASKAP J1745
+              03:51:44 - 04:29:04   11:track    5:track        281    3:ASKAP J1745
+              04:29:12 - 04:29:20   12:slew     6:track          2    2:J1744-5144
+              04:29:28 - 04:31:12   13:track    6:track         14    2:J1744-5144
+              04:31:20 - 04:31:28   14:slew     7:track          2    3:ASKAP J1745
+              04:31:36 - 05:08:57   15:track    7:track        281    3:ASKAP J1745
+              05:09:05 - 05:09:13   16:slew     8:track          2    2:J1744-5144
+              05:09:21 - 05:11:05   17:track    8:track         14    2:J1744-5144
+              05:11:13 - 05:11:21   18:slew     9:track          2    3:ASKAP J1745
+              05:11:29 - 05:48:49   19:track    9:track        281    3:ASKAP J1745
+              05:48:57 - 05:49:05   20:slew    10:track          2    2:J1744-5144
+              05:49:13 - 05:51:05   21:track   10:track         15    2:J1744-5144
+              05:51:13 - 05:51:13   22:slew    11:track          1    3:ASKAP J1745
+              05:51:21 - 06:28:49   23:track   11:track        282    3:ASKAP J1745
+              06:28:57 - 06:29:05   24:slew    12:track          2    2:J1744-5144
+              06:29:13 - 06:30:57   25:track   12:track         14    2:J1744-5144
+              06:31:05 - 06:31:14   26:slew    13:track          2    3:ASKAP J1745
+              06:31:22 - 07:08:42   27:track   13:track        281    3:ASKAP J1745
+              07:08:50 - 07:08:58   28:slew    14:track          2    2:J1744-5144
+              07:09:06 - 07:10:50   29:track   14:track         14    2:J1744-5144
+              07:10:58 - 07:11:06   30:slew    15:track          2    3:ASKAP J1745
+              07:11:14 - 07:48:34   31:track   15:track        281    3:ASKAP J1745
+              07:48:42 - 07:48:50   32:slew    16:track          2    2:J1744-5144
+              07:48:58 - 07:50:50   33:track   16:track         15    2:J1744-5144
+              07:50:58 - 07:51:22   34:slew    17:track          4    4:J1939-6342
+              07:51:30 - 08:01:15   35:track   17:track         74    4:J1939-6342
+              08:01:23 - 08:01:23   36:stop    17:track          1    4:J1939-6342

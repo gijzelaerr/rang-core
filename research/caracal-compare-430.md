@@ -251,3 +251,43 @@ Open, for step 3's smoke: the items listed in the harness README.
   with `config check` on R1's MS before R1.
 - **Bookings.** K's CubiCal solves need 132-155 GB at chunk 120 on R0 and R1: book 160 GB for
   K's phase D (the smoke's 64 GB is for the smoke only).
+
+## Amendment 3 (2026-12-14): R3 pre-registered, from archive metadata only (nothing fetched)
+
+Searched on archive.sarao.ac.za (owner signed in, 2026-12-14 14:06 SAST; read only): L band,
+1K, the target filter for a primary with 3C 286 (`J1331+3030`, `3C286`) or 3C 138
+(`J0521+1638`, `3C138`), then each block's katdal listing.
+
+**R3 = capture block 1735872385** (`1735872385_sdp_l0`; proposal SCI-20241101-KR-02, "ASKAP
+J1745 epoch 3 (part 1)", 2025-01-03 02:46-08:01 UTC, 5 h 15 min; public, QA good). 62
+antennas (m000-m063 without m028, m035), bc856M1k, 1,024 channels, 8 s dumps, 2,362 dumps,
+151.2 GB in the archive. Primaries J0408-6545 (start) and J1939-6342 (end), 3C 286, gain
+calibrator J1744-5144 before and after every target scan. Its katdal listing is
+[r3-1735872385-scans.txt](results/caracal-compare-430/r3-1735872385-scans.txt), SHA-256
+`5fa66f459cea82a01d75988b3ef598363706324149934277eebc08acc8b4ff32`.
+
+**Conversion selection** (katdal scan indices, `mvftoms --scans`, as E2-N's section 3):
+- calibrators: 1 (J0408-6545), 3 (3C 286), 5, 9, 13, 17, 21, 25, 29, 33 (J1744-5144),
+  35 (J1939-6342): 340 dumps;
+- the middle three target scans 15, 19, 23 (843 dumps, 1.87 h), bracketed by gain calibrator
+  scans and by unused target scans; 1,183 dumps in all;
+- reserve, fetched only for one second attempt after a fix: target scans 27 and 31;
+- untouched: target scans 7 and 11.
+
+R3's roles in rows.json: fcal/bpcal J1939-6342 (as R2), gcal J1744-5144, target
+ASKAPJ1745. R3's bounds are R2's, frozen before R3 is fetched (section 5).
+
+**Same field as R2.** R3 shares R2's proposal, set-up, calibrators and target field
+(E2-N is the same programme's 2024-12-08 block); it is a new block, 26 days later, never
+fetched or read, so it meets D1, but it tests a new night of data, not a new sky. Other
+candidates, and why not:
+- 1735614984 (ASKAP J1745 epoch 2, 5 h 15 min, 61 antennas): also meets D1; the same field,
+  one antenna fewer.
+- 1743335366 and 1743354212 (WD40 epoch 1, parts 1 and 2, about 5 h, J0408-6545, 3C 138,
+  gain calibrator J0735-1735 bracketing every target scan, QA good): a new field, but 59
+  antennas, below D1's 60. The owner may prefer one of these for a new sky (a post hoc
+  relaxation of D1, to be dated).
+- 1724423492, 1724856587 (magnetars, 3 h 52-53 min, ten targets), 1758933989, 1756357818
+  (3 h 43-46 min), 1694865689, 1694517085 (1 h 35 min): shorter than 4 h. 1745498246,
+  1729827600, 1729218718, 1728526090, 1699240676, 1697855052, 1697172887,
+  1724855490, 1724773737, 1555538350, 1555447352: under 1.5 h.
