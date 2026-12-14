@@ -497,6 +497,12 @@ def _configure_imcontsub(p):
     p.add_argument("--overwrite", action="store_true")
 
 
+def _configure_qa(p):
+    p.add_argument("cube", help="the line cube (FITS, FREQ axis)")
+    p.add_argument("--ms", help="the MS it was made from: predicted noise, flags")
+    p.add_argument("-o", "--out", help="the JSON record (default <cube>-qa.json)")
+
+
 VERBS = {
     "subtract": (
         (
@@ -534,6 +540,13 @@ VERBS = {
             "contsub's per-pixel B-spline (L12, CARACal imcontsub)"
         ),
         _configure_imcontsub,
+    ),
+    "qa": (
+        (
+            "CUBE [--ms MS]: per-channel rms against the predicted natural noise, "
+            "flag fraction and continuum residual, as JSON (L13)"
+        ),
+        _configure_qa,
     ),
 }
 
@@ -638,6 +651,20 @@ def main(argv):
                 raise LineError(str(exc)) from None
         if verb == "cube":
             return _cube_command(args, log)
+        if verb == "qa":
+            from . import line_qa
+
+            cube = Path(args.cube)
+            out = args.out or str(cube.with_name(cube.stem + "-qa.json"))
+            try:
+                record = line_qa.write(cube, out, args.ms)
+            except line_qa.QaError as exc:
+                raise LineError(str(exc)) from None
+            s = record["summary"]
+            log(f"line qa: {out}: {s['planes']} planes"
+                + (f", median rms/predicted {s['median_ratio']:.3f}"
+                   if "median_ratio" in s else ""))  # fmt: skip
+            return record
         if verb == "imcontsub":
             from . import line_imcontsub
 

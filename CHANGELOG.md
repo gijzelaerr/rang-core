@@ -110,6 +110,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core line qa CUBE --ms MS` (issue #216, spectral-line step L13): per cube plane the robust rms, the predicted
+  natural-weighting Stokes I noise from the MS (1/sqrt(sum w_I) over the plane's unflagged visibilities, CASA's WEIGHT
+  convention; equal to the noise of a naturally weighted sum of simulated visibilities, tested), their ratio, the flag
+  fraction and the plane mean (the continuum residual), as `<cube>-qa.json` (schema `rang.line-qa` 1). MS channels
+  are matched to planes by frequency, so `-channels-out` groups work. The receipt and watch-page entries come with
+  the line stage (#218). A new command; nothing else changes.
+
 - `rang-core line imcontsub CUBE` (issue #214, spectral-line step L12): image-plane continuum subtraction as CARACal
   1.2.2's `imcontsub` runs contsub 1.0.5: per pixel a cubic B-spline (`--order`) with knots every `--segments` km/s
   (1000), jittered as contsub does but from a seeded generator (`--seed`, 0; contsub's is unseeded), fitted by least

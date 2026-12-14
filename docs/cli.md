@@ -64,7 +64,9 @@ W` writes a new MS Doppler-regridded per row to BARY or LSRK (nearest or
 linear), as CASA `mstransform` regridms; `rang-core line cube NAME` stacks
 gemclean's per-channel files into one FITS cube with per-plane beams, and
 `rang-core line imcontsub CUBE --mask MASK` subtracts contsub's per-pixel
-B-spline continuum.
+B-spline continuum; `rang-core line qa CUBE --ms MS` writes the per-channel
+rms against the predicted natural noise, flag fraction and continuum
+residual.
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
@@ -756,6 +758,7 @@ spectral-line steps:
   regrid     MS OUT [--outframe BARY] [--nchan N --start F --width W]: Doppler-regrid to BARY or LSRK on one grid, into a new MS (L6, CASA mstransform regridms)
   cube       NAME [--kind image] [--ms MS] [--velocity] [--drop-stokes]: one FITS cube from gemclean's per-channel files, per-plane beams in a BEAMS table (L10)
   imcontsub  CUBE [--mask MASK] [--segments KMS]: image-plane continuum subtraction, contsub's per-pixel B-spline (L12, CARACal imcontsub)
+  qa         CUBE [--ms MS]: per-channel rms against the predicted natural noise, flag fraction and continuum residual, as JSON (L13)
 ```
 
 ```text
@@ -889,6 +892,22 @@ options:
   --fit-tol FIT_TOL    percent masked above which a spectrum is not fitted (0:
                        fit all)
   --overwrite
+```
+
+```text
+$ rang-core line qa -h
+usage: rang-core line qa [-h] [--ms MS] [-o OUT] cube
+
+per-channel rms against the predicted natural noise, flag fraction and
+continuum residual, as JSON (L13)
+
+positional arguments:
+  cube           the line cube (FITS, FREQ axis)
+
+options:
+  -h, --help     show this help message and exit
+  --ms MS        the MS it was made from: predicted noise, flags
+  -o, --out OUT  the JSON record (default <cube>-qa.json)
 ```
 
 ## `mcp`
