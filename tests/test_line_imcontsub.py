@@ -93,7 +93,7 @@ def test_cube_masked_line_kept_and_continuum_removed(tmp_path):
     write_cube(tmp_path / "m.fits", mask)
     out = line_imcontsub.subtract(tmp_path / "c.fits", mask=tmp_path / "m.fits")
     assert out["pixels"] == NX * NY and out["unfitted"] == 1
-    line = fits.getdata(out["line"])[0]
+    line = fits.getdata(out["line"], memmap=False)[0]
     assert np.isnan(line[:, 0, 0]).all()
     scale = np.abs(cont).max()
     good = np.ones((NY, NX), bool)
@@ -102,7 +102,7 @@ def test_cube_masked_line_kept_and_continuum_removed(tmp_path):
     assert (
         np.abs(line[190:210, good] - 0.3 * profile[190:210, None]).max() <= 1e-5 * scale
     )
-    c = fits.getdata(out["cont"])
+    c = fits.getdata(out["cont"], memmap=False)
     assert c.shape == (1, NCHAN, NY, NX)
     with pytest.raises(line_imcontsub.ImContSubError, match="exists"):
         line_imcontsub.subtract(tmp_path / "c.fits")
@@ -120,7 +120,7 @@ def test_command_line_and_velocity_axis_refused(tmp_path):
     core_cli.dispatch(
         ["line", "imcontsub", str(tmp_path / "c.fits"), "--segments", "300"]
     )
-    line = fits.getdata(tmp_path / "c-contsub-line.fits")
+    line = fits.getdata(tmp_path / "c-contsub-line.fits", memmap=False)
     assert line.shape == (NCHAN, NY, NX) and np.abs(line).max() < 1e-5
     with fits.open(tmp_path / "c.fits", mode="update") as h:
         h[0].header["CTYPE3"] = "VRAD"
