@@ -7,58 +7,60 @@ be checked against the truth. The same chain runs in CI on all five wheels
 ({gh}`tools/e2e/run.py`).
 
 ```{note}
-Use rang-core 0.2.0 or later, because 0.1.0 predates `rang-core run` and
-`gemclean`. The generator `examples/a1_simtruth.py` and the example
-configuration are in a source checkout ({doc}`installation`, "From source").
+Use rang-core 0.7.0 or later for `rang-core example`. Everything below runs
+from the wheel: no source checkout, no Rust.
 ```
 
-## 1. Install from source
+## 1. Install
 
 Linux or macOS:
 
 ```sh
-git clone https://github.com/gijzelaerr/rang-core && cd rang-core
 python3 -m venv .venv
-.venv/bin/python -m pip install --index-url https://pypi.org/simple -e '.[notebook]'
+.venv/bin/python -m pip install --index-url https://pypi.org/simple 'rang-core[notebook]'
 source .venv/bin/activate
 ```
 
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/gijzelaerr/rang-core; cd rang-core
 py -3.14 -m venv .venv
-.venv\Scripts\python -m pip install --index-url https://pypi.org/simple -e ".[notebook]"
+.venv\Scripts\python -m pip install --index-url https://pypi.org/simple "rang-core[notebook]"
 .venv\Scripts\Activate.ps1
 ```
 
-This needs Rust 1.93 and `cargo` on `PATH`; maturin builds the extension
-`rang._core` during the install. Check it:
+Wheels exist for five platforms ({doc}`installation`).
+Check the install:
 
 ```sh
 rang-core -h
 gemclean -h
 ```
 
+To work on rang itself, install from a clone instead ({doc}`installation`,
+"From source"); that needs Rust 1.93 and `cargo`, because maturin builds the
+extension `rang._core` during the install.
+
 ## 2. Write A1 small
 
 ```sh
-mkdir work && cd work
-python ../examples/a1_simtruth.py generate small . --workers 2
+rang-core example ms-to-image work
+cd work
 ```
 
 This writes `a1-small.ms`, the truth (`truth.json`, `truth.npz`), the RFI mask
-(`a1-small.rfi_mask.npz`) and the provenance with seeds and hashes, in about
-4 s.
+(`a1-small.rfi_mask.npz`), the provenance with seeds and hashes, and the
+tutorial's `config.yaml` and `strategy.yaml`, in about 5 s. The generator is
+also `python -m rang.simtruth_ms generate small DIR`; a checkout's
+`examples/a1_simtruth.py` does the same.
 
 ## 3. Configure and check
 
 ```sh
-cp ../examples/ms-to-image/config.yaml ../examples/ms-to-image/strategy.yaml .
 rang-core config check config.yaml a1-small.ms
 ```
 
-{gh}`examples/ms-to-image/config.yaml` is CARACal's continuum chain in
+`config.yaml` ({gh}`examples/ms-to-image/config.yaml` in the repository) is CARACal's continuum chain in
 Stokes I: the Tricolour port on DATA; K, G, B on the flux calibrator
 J1939-6342 (PKS 1934−638, Stevens-Reynolds 2016); G and the flux scale F on
 the gain calibrator; applied to the target; one 1024² GeMClean image at 3″,

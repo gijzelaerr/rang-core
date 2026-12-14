@@ -230,6 +230,13 @@ the release notes are the section of this file for that version.
   first saves the flags it replaces as `rang_restore_<UTC time>` (`--no-backup`: not); `save` and `restore` are
   refused while a stage of the MS's run is running. `rang.formats.flagversions.delete` (and `msv4_flags.delete`)
   removes the list line first, then the directory. The MCP write tool is not added yet.
+- `rang-core example ms-to-image DIR` (issue #316; docs audit L3, L4): writes A1 small and the MS-to-image
+  tutorial's `config.yaml` and `strategy.yaml` from the package alone, so the quickstart now starts from
+  `pip install rang-core` with no checkout and no Rust. The two files are package data
+  (`rang/data/examples/ms-to-image/`), byte copies of `examples/ms-to-image/` kept equal by
+  `tests/test_example_316.py`; the command refuses (exit 2, nothing written) when a file it would write exists.
+  The wheels workflow's e2e job now writes its MS and configuration this way from the installed wheel and checks
+  the configuration equals the checkout's. No result changes.
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its

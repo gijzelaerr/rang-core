@@ -5,11 +5,11 @@ every platform.
 
     python tools/e2e/run.py OUT_DIR [--rang-core CMD] [--workers N] [--installed]
 
-1. writes A1 small (research/a1-simtruth.md) into OUT_DIR with
-   examples/a1_simtruth.py (a source checkout is needed for it and for
-   data/meerkat.itrf.txt; rang-core itself may come from a wheel);
-2. `rang-core config check` and `rang-core run` with
-   examples/ms-to-image/config.yaml;
+1. writes A1 small (research/a1-simtruth.md) and the tutorial's
+   config.yaml and strategy.yaml into OUT_DIR with `rang-core example
+   ms-to-image` (issue #316: from the package alone, as the quickstart does;
+   the configuration must equal examples/ms-to-image/);
+2. `rang-core config check` and `rang-core run` with that config.yaml;
 3. checks that every output exists and that the numbers in BOUNDS hold;
 4. a copy of the MS relabelled to circular feeds (RR, RL, LR, LL): `rang-core
    flag` must refuse it with exit 2 and change nothing.
@@ -36,7 +36,6 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "examples" / "ms-to-image" / "config.yaml"
-GENERATOR = ROOT / "examples" / "a1_simtruth.py"
 TARGET = "SIM-TARGET"
 STAGES = ("flag", "calibrate", "apply", "image")
 IMAGES = ("image-image", "image-model", "image-residual", "image-dirty", "image-psf")
@@ -130,17 +129,9 @@ def main(argv=None):
             ROOT / "python" not in Path(rang.__file__).resolve().parents
         )
 
-    # 1. The MS.
+    # 1. The MS and the configuration, from the package (issue #316).
     code, _, seconds = run(
-        [
-            sys.executable,
-            GENERATOR,
-            "generate",
-            "small",
-            out,
-            "--workers",
-            args.workers,
-        ],
+        [*rang_core, "example", "ms-to-image", out, "--workers", args.workers],
         out / "generate.log",
     )
     record["seconds"]["generate"] = seconds
@@ -148,13 +139,15 @@ def main(argv=None):
     checks["generate exits 0"] = code == 0 and ms.is_dir()
     if not checks["generate exits 0"]:
         return finish(out, record)
+    for name in ("config.yaml", "strategy.yaml"):
+        checks[f"packaged {name} equals the checkout's"] = (
+            out / name
+        ).read_bytes() == (CONFIG.with_name(name).read_bytes())
     truth = json.loads((out / "truth.json").read_text(encoding="utf-8"))
     pristine = out / "pristine.ms"
     shutil.copytree(ms, pristine)
 
     # 2. The chain.
-    shutil.copy(CONFIG, out / "config.yaml")
-    shutil.copy(CONFIG.with_name("strategy.yaml"), out / "strategy.yaml")
     config = out / "config.yaml"
     code, text, seconds = run(
         [*rang_core, "config", "check", config, ms], out / "config-check.log"

@@ -118,6 +118,7 @@ commands for a Measurement Set (each takes a config.yaml and an MS):
 
 other commands:
   config          defaults | check CONFIG [MS]: the configuration schema
+  example         ms-to-image DIR: write a worked example (data and configuration)
   listobs         MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs
   flagdata        MS [key=value ...]: CASA's flagdata modes, CASA's keywords
   flagversions    MS list | save NAME | restore NAME | delete NAME: as CASA's flagmanager
