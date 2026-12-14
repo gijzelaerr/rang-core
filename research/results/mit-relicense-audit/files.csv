@@ -836,3 +836,4 @@ tests/test_batch_run.py,368,a,-,-,-,0,-,-
 tests/test_dev_img_cut.py,69,a,-,-,-,0,-,-
 tests/test_core_ms_removed_cols.py,171,a,-,-,-,0,-,-
 tools/oracles/msv2-removed-cols/fixture.py,224,a,-,-,-,0,-,-
+python/rang/line.py,294,a,-,-,-,0,-,-
