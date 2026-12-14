@@ -1,0 +1,49 @@
+M0: exit 0, 1297 s
+M0b: exit 0, 1278 s
+{
+ "mask": "/home/gijs/rang-data/outputs/20261212-dev-img-eso/hindcast/m1.fits",
+ "source": "/home/gijs/rang-data/outputs/20261212-dev-img-eso/hindcast/M0/image-MFS-image.fits",
+ "threshold": 4.0,
+ "boxsize": 50,
+ "median_noise": 2.610373130278009e-05,
+ "islands": null,
+ "pixels": 355698,
+ "fraction": 0.01543828125
+}
+{
+ "mask": "/home/gijs/rang-data/outputs/20261212-dev-img-eso/hindcast/wide.fits",
+ "source": "/home/gijs/rang-data/outputs/20261212-dev-img-eso/hindcast/smooth30.fits",
+ "threshold": 4.0,
+ "boxsize": 400,
+ "median_noise": 1.130811851104965e-05,
+ "islands": null,
+ "pixels": 405003,
+ "fraction": 0.017578255208333334
+}
+{
+ "mask": "/home/gijs/rang-data/outputs/20261212-dev-img-eso/hindcast/m2.fits",
+ "source": "/home/gijs/rang-data/outputs/20261212-dev-img-eso/hindcast/m1.fits",
+ "threshold": null,
+ "boxsize": null,
+ "median_noise": null,
+ "islands": null,
+ "pixels": 535695,
+ "fraction": 0.023250651041666667
+}
+M1: exit 0, 1390 s
+M2: exit 0, 1015 s
+M3: exit 0, 1243 s
+M4: exit 0, 4115 s
+M0b: no difference that matters (1278 s; 1: 1, 2: 1, 3: 0, 4: 0, 5: 1, 6: 1)
+M1: worse (1390 s; 1: 1.022, 2: 1.33, 3: 180, 4: 0.0218, 5: 0.4252, 6: 0.6692)
+M2: worse (1015 s; 1: 1.164, 2: 1.365, 3: 38, 4: 0.02219, 5: 0.1262, 6: 0.7639)
+M3: worse (1243 s; 1: 1.007, 2: 1.235, 3: 134, 4: 0.02009, 5: 0.44, 6: 0.7159)
+M4: worse (4115 s; 1: 1.34, 2: 3.884, 3: 251, 4: 0.1918, 5: 9.628e-07, 6: 0.2559)
+ok  M0 ran
+NOT M0 within 15 min
+ok  M0b equals M0
+ok  M1 worse
+ok  M2 worse
+ok  M3 worse
+ok  M4 worse
+not accepted

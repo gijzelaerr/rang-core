@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Worktrees/rang/dev-img-eso/.venv/bin/python -m rang.gemclean -name fullsize/M0/image -size 4800 4800 -scale 1.5asec -weight briggs -0.5 -niter 3000000 -mgain 0.8 -nmiter 25 -auto-threshold 1.0 -wgridder-accuracy 0.0001 -channels-out 6 -join-channels -fit-spectral-pol 3 -auto-mask 4.0 -multiscale -data-column CORRECTED_DATA -field 1 -scans 9,10,11 -unit-weights -no-update-model-required -memory-limit 31 /home/gijs/rang-data/outputs/20261212-dev-img-eso/eso137-lband-B.ms"
+	User time (seconds): 11325.66
+	System time (seconds): 733.53
+	Percent of CPU this job got: 632%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 31:46.18
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 22585716
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 255451347
+	Voluntary context switches: 2929528
+	Involuntary context switches: 25608
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 6300728
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

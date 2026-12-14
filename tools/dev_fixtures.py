@@ -240,13 +240,15 @@ def build(name, source, out, rows_per_chunk=ROWS_PER_CHUNK):
     breaks = np.flatnonzero(np.diff(rows) != 1) + 1
     runs = [(int(r[0]), len(r)) for r in np.split(rows, breaks)]
 
+    # Only the small columns are copied: removing the others afterwards leaves
+    # their slots in a StandardStMan that held them (an MS written by rang
+    # keeps WEIGHT and SIGMA there), which rang's reader refuses.
     sel = src.selectrows(rows)
-    sel.copy(str(ms_out), deep=True, valuecopy=True, copynorows=True)
+    small = sel.select(", ".join(c for c in sel.colnames() if c in SMALL))
+    small.copy(str(ms_out), deep=True, valuecopy=True, copynorows=True)
+    small.close()
     sel.close()
     dst = ct.table(str(ms_out), readonly=False, ack=False)
-    for c in list(dst.colnames()):
-        if c not in SMALL:
-            dst.removecols(c)
     dst.addrows(nrow)
     # copynorows empties the subtables too: copy them whole.
     for val in src.getkeywords().values():

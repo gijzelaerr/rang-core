@@ -1,0 +1,12 @@
+{
+ "arm": "M0",
+ "args": [
+  "-auto-mask",
+  "4.0"
+ ],
+ "threads": 8,
+ "exit": 0,
+ "seconds": 1906.18,
+ "max_rss_kb": 22585716,
+ "ms": "eso137-lband-B.ms (CORRECTED_DATA, field 1, scans 9,10,11)"
+}

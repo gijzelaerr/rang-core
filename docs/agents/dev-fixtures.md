@@ -15,7 +15,7 @@ only; never run a stage on them in place.
 
 | Fixture | Content | Use |
 | --- | --- | --- |
-| `dev-smoke` | 1934-638 240 s of scan 1, 3C 286 120 s of scan 2, J1609+2641 scans 3 and 5, target 600 s of scan 4; 256 channels; flags before D's flag stage | before every push: flag, calibrate (with the lsm predict; the whole chain, Df included), apply (the target without F: `research/run-speed.md` section 8), image 1,536² at 6″ with 2 channels out, one selfcal round (Sp; Sd as `dev-smoke-sd`, below); why: `CONFIGS` in `tools/dev_bench.py` |
+| `dev-smoke` | 1934-638 240 s of scan 1, 3C 286 120 s of scan 2, J1609+2641 scans 3 and 5, target 600 s of scan 4; 256 channels; flags before D's flag stage | before every push: flag, calibrate (with the lsm predict; the whole chain, Df included), apply (the target without F: `research/run-speed.md` section 8), image 1,536² at 6″ with 2 channels out, one selfcal round (Sp; Sd as `dev-smoke-sd` and `dev-smoke-sky-sd`, below); why: `CONFIGS` in `tools/dev_bench.py` |
 | `dev-cal` | every calibrator scan (1, 2, 3, 5, 6, 8, 9, 10); 1,024 channels; flags before D's calibrate; **frozen MODEL_DATA** (D's lsm predict of 1934-638, averaged) | every calibrate change: K, G, B, Gsec, F, Gpol, Kcross, Xf, Df against `model.source: column` |
 | `dev-img-3k` | target scan 4; 1,024 channels; flags before D's selfcal; CORRECTED_DATA is D's CORRECTED_1GC (round 1's input) | image changes end to end: 3,072² at 3″, D's multiscale settings |
 | `dev-img-replay` | round 1's 8 dirty images and n × n PSFs, copied with their SHA-256 | minor-loop changes: `gemclean -replay <dump>` (section 4); the 2n-PSF dump itself is made once with `-replay-dump` |
@@ -27,8 +27,9 @@ One frozen MS can serve several configurations (`CONFIGS` in `tools/dev_bench.py
 | --- | --- | --- |
 | `dev-smoke` | - | does the change keep the pipeline's bytes? Compare flags, tables and dirty images; its target images hold **no field source** (`research/dev-smoke-source.md`), so compare no deconvolved image except by hash |
 | `dev-smoke-2r` | D's two selfcal rounds (Sp, Sa) | the same for round 2's input and output |
-| `dev-smoke-sd` | the one selfcal round solves Sd (CARACal's Fslope, `solint` 120) instead of Sp, with `selfcal.average_time: false` (the config check refuses `true` with an Sd term) | does a change to the Sd path keep its bytes? The `delay_and_offset` solve and, at the `selfcal.solver_flags` default (`auto`: QuartiCal's mad_flags rule when every term is Sd), the flag pass and its FLAG write (issue #492). The stages before selfcal are `dev-smoke`'s; as there, no field source, so compare by hash only. First bench on nash, two runs with `differences: []`: whole bench 505-536 s, selfcal 108-113 s; the solve hits its 50 iterations unconverged, as the field holds no source (`research/results/dev-bench-sd-492/`) |
+| `dev-smoke-sd` | the one selfcal round solves Sd (CARACal's Fslope, `solint` 120) instead of Sp, with `selfcal.average_time: false` (the config check refuses `true` with an Sd term) | does a change to the Sd path keep its bytes? The `delay_and_offset` solve and, at the `selfcal.solver_flags` default (`auto`: QuartiCal's mad_flags rule when every term is Sd), the flag pass and its FLAG write (issue #492). The stages before selfcal are `dev-smoke`'s; as there, no field source, so compare by hash only. First bench on nash, two runs with `differences: []`: whole bench 505-536 s, selfcal 108-113 s; the solve hits its 50 iterations unconverged, as the field holds no source (`research/results/dev-bench-sd-492/`); for a solve that converges use `dev-smoke-sky-sd` |
 | `dev-smoke-sky` | static mask on every baseline (the strategy without `uvrange`), F in the target chain | does the chain still give the sky? 12 sources over 240 sigma and a selfcal solve that converges. Compare flags, tables and dirty images; **no tolerance for deconvolved images at the clean's own stop** (with `-nmiter 2`: below the table): a 7.6e-7 change moves the restored image by up to 1.75 sigma (`research/dev-smoke-source.md` section 10). For those use byte-identity, or `dev-img-3k` with `-nmiter 2` (to its own stop that cut moves too: selfcal-sensitivity 8.1) |
+| `dev-smoke-sky-sd` | `dev-smoke-sky` with `dev-smoke-sd`'s selfcal round: Sd (`solint` 120) instead of Sp, `selfcal.average_time: false`, `selfcal.solver_flags` at its default | does a change to the Sd solver keep its convergence and its bytes where the solve converges (issue #520)? Read `rounds[0].solve` of selfcal's `summary.json`: `iterations` and `converged_fraction`. First bench on nash, two runs with `differences: []`: 27 iterations, `converged_fraction` 0.99396 (the stop is 0.99), solve 31 s, 242,723 cells flagged by the mad_flags pass; whole bench 565-572 s, selfcal 136-142 s (`research/results/dev-bench-sdsky-520/`). The stages before selfcal are `dev-smoke-sky`'s, and so is the rule for its deconvolved images: byte-identity, no tolerance |
 
 Deconvolved images of `dev-smoke-sky` may be compared only with `--set 'image.extra_args=["-nmiter","2"]'` in both arms, for a rounding-level change (measured at 7.6e-7): net model flux to 0.1 % and restored max \|diff\| to 1 residual MAD sigma (8 of 8 seeds, both images; `research/dev-smoke-source.md` section 12). Measured on each image's own input: the Sp solve's response to the change is not in it.
 
@@ -135,15 +136,35 @@ dump against round 1's `image-NNNN-dirty.fits` (transposed, f32) before using
 it, and give it a `manifest.json` with the SHA-256 of every file; two replays
 of one major cycle (`-nmiter 1`) must give byte-identical models.
 
-## 5. The ESO 137-006 image cut (`dev-img-eso`; not built yet)
+## 5. The ESO 137-006 image cut (`dev-img-eso`; not accepted, not a fixture)
 
 For clean and mask ideas, which a simulated sky does not read
 (`research/eval-ladder.md` section 10). The cut is the first 1,200 s of scan 10 of the
 calibrated ESO 137-006 L band data of `research/wide-mask.md`, which has to
 be regenerated first (the note's amendment A1); its protocol and
 acceptance are in `research/dev-img-eso.md`. **It is a fixture only once that
-note records it as accepted:** the cut must give the full-size verdicts
-(M1 to M4 worse than the automatic mask) before anything is read on it.
+note records it as accepted, and it is not** (2026-12-13, the note's section 6):
+the cut gives the full-size verdicts (M1 to M4 worse than the automatic mask,
+M0 again equal bytes), but its M0 takes 1,297 s at 8 slots on nash against the
+limit of 900 s. It is not under `~/rang-data/dev-fixtures/`; the commands below
+are how it was built and read, and they need the source
+`~/rang-data/outputs/dev-img-eso-src/eso137-lband-B.ms` (kept on nash, the
+builder's default).
+Whether it becomes a 22 min tier is the owner's decision.
+
+**Use the full-size image stage on the kept source instead.** One arm is the
+command of `research/results/wide-mask/arms.sh` on
+`~/rang-data/outputs/dev-img-eso-src/eso137-lband-B.ms` (`-data-column
+CORRECTED_DATA -field 1 -scans 9,10,11`; never write to that MS, so keep
+`-no-update-model-required`), under the heavy lock with 8 slots and 48 GB;
+`research/results/dev-img-eso/fullsize.sh` is a worked example (its paths are
+those of the deleted run root). Read the arm against the base arm with
+`tools/image_terms.py BASE_PREFIX NAME=PREFIX[=MASK]`. Measured on nash
+(2026-12-12, shared hold, 8 slots): the base arm (`-auto-mask 4.0`) 1,906 s
+and 22.6 GB, a fits-mask arm 2,321 s; the scorer reproduced wide-mask's verdict
+on them. A reading is a cut reading (`AGENTS.md`, Claims).
+
+The cut's own commands, for the record:
 
 ```sh
 python3 ~/Github/rang/tools/heavy_lock.py run --slots 2 --mem 16 -- nice -n 19 \
@@ -154,7 +175,7 @@ python3 ~/Github/rang/tools/heavy_lock.py run --slots 8 --mem 48 -- nice -n 19 \
   --full-size research/results/wide-mask/score.json
 ```
 
-After acceptance, an idea is one arm beside the base arm, read on the terms
+After an acceptance, an idea would be one arm beside the base arm, read on the terms
 of `tools/image_terms.py` (ring rms, inner residual rms, compact peaks,
 negative model, deepest negative):
 
