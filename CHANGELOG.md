@@ -94,6 +94,10 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Clippy on newer Rust (issue #519): `chunks_exact(N)` with a constant `N` is written as `as_chunks::<N>()` at 77 sites
+  (root crate, `core/`, the extension, examples), the one lint stable 1.99.1 raised. Clippy with warnings as errors
+  passes on 1.93 and on 1.99.1; the pin stays 1.93. Gain-hash and output-hash references unchanged
+  (`research/results/clippy-519/README.md`, which lists what a pin bump needs).
 - Calibrate with `calibrate.average_freq` (issue #513, the rest of #478): `cal_gain.frequency_averaged` computes in
   blocks of rows (its double-precision temporaries stay in the cache), and a solve on two chunks or more keeps the
   frequency-averaged arrays for its second pass instead of the loaded ones (one averaging per chunk, scratch files
