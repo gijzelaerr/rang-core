@@ -1,0 +1,170 @@
+{
+ "off": "runs/off-1/run",
+ "on": "runs/on-2/run",
+ "only_in_one": [],
+ "identical": {
+  "image-0000-dirty.fits": false,
+  "image-0000-psf.fits": false,
+  "image-0001-dirty.fits": false,
+  "image-0001-psf.fits": false,
+  "image-0002-dirty.fits": false,
+  "image-0002-psf.fits": false,
+  "image-0003-dirty.fits": false,
+  "image-0003-psf.fits": false,
+  "image-0004-dirty.fits": false,
+  "image-0004-psf.fits": false,
+  "image-0005-dirty.fits": false,
+  "image-0005-psf.fits": false,
+  "image-0006-dirty.fits": false,
+  "image-0006-psf.fits": false,
+  "image-0007-dirty.fits": false,
+  "image-0007-psf.fits": false,
+  "image-MFS-dirty.fits": false,
+  "image-MFS-psf.fits": false
+ },
+ "images": {
+  "image-0000-image.fits": {
+   "sigma": 0.0006720915711362976,
+   "source_pixels": 75084,
+   "max_on_sigma": 0.29570451508064044,
+   "max_off_sigma": 0.38604833739524863,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-0001-image.fits": {
+   "sigma": 0.0003311185638921415,
+   "source_pixels": 109838,
+   "max_on_sigma": 0.5480642798380654,
+   "max_off_sigma": 0.5884965596476031,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-0002-image.fits": {
+   "sigma": 0.00024723022087885056,
+   "source_pixels": 97972,
+   "max_on_sigma": 0.7220907806349524,
+   "max_off_sigma": 0.6668251010100179,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-0003-image.fits": {
+   "sigma": 0.00018158990492956944,
+   "source_pixels": 91423,
+   "max_on_sigma": 0.7745908635690637,
+   "max_off_sigma": 0.8595063699377956,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-0004-image.fits": {
+   "sigma": 0.00013764716821024192,
+   "source_pixels": 81453,
+   "max_on_sigma": 1.184647741501026,
+   "max_off_sigma": 1.005411819694845,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-0005-image.fits": {
+   "sigma": 0.00010262192840959869,
+   "source_pixels": 60896,
+   "max_on_sigma": 1.8408839309316787,
+   "max_off_sigma": 1.5759192655021919,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-0006-image.fits": {
+   "sigma": 8.380013986497942e-05,
+   "source_pixels": 70397,
+   "max_on_sigma": 3.610235928080133,
+   "max_off_sigma": 2.39125805942012,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-0007-image.fits": {
+   "sigma": 0.00018744419757103968,
+   "source_pixels": 43651,
+   "max_on_sigma": 2.2454189244311507,
+   "max_off_sigma": 1.5264240713888768,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-MFS-image.fits": {
+   "sigma": 7.083771704310493e-05,
+   "source_pixels": 168304,
+   "max_on_sigma": 1.8063033912930877,
+   "max_off_sigma": 1.802297993392559,
+   "byte_identical": false,
+   "pass": false
+  }
+ },
+ "models": {
+  "image-0000-model.fits": {
+   "sum_off": 6.53624871445432,
+   "sum_on": 6.508124233249857,
+   "rel": 0.004302847463908197,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-0001-model.fits": {
+   "sum_off": 5.916602010500775,
+   "sum_on": 5.891477845292801,
+   "rel": 0.004246384185277821,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-0002-model.fits": {
+   "sum_off": 5.296955268805842,
+   "sum_on": 5.2748315693786125,
+   "rel": 0.004176682321166212,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-0003-model.fits": {
+   "sum_off": 4.677308313037552,
+   "sum_on": 4.658185165414666,
+   "rel": 0.004088494138729739,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-0004-model.fits": {
+   "sum_off": 4.057661644133368,
+   "sum_on": 4.041538720691953,
+   "rel": 0.003973451917738351,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-0005-model.fits": {
+   "sum_off": 3.4380146815860595,
+   "sum_on": 3.4248920764762225,
+   "rel": 0.0038169136333598,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-0006-model.fits": {
+   "sum_off": 2.818368025435592,
+   "sum_on": 2.808245776494341,
+   "rel": 0.0035915284483424583,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-0007-model.fits": {
+   "sum_off": 2.198721256989497,
+   "sum_on": 2.1915992868152263,
+   "rel": 0.003239141911068026,
+   "byte_identical": false,
+   "pass": false
+  },
+  "image-MFS-model.fits": {
+   "sum_off": 4.401211282868859,
+   "sum_on": 4.383424830861468,
+   "rel": 0.004041262930644151,
+   "byte_identical": false,
+   "pass": false
+  }
+ },
+ "worst": {
+  "max_on_sigma": 3.610235928080133,
+  "max_off_sigma": 2.39125805942012,
+  "model_rel": 0.004302847463908197
+ },
+ "pass": false
+}
