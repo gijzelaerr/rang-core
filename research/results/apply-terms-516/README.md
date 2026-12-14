@@ -61,6 +61,31 @@ is `C::div` split in two, with the zero divisor (`ar / |br|`) and NaN (the
 as the tests' reference (`run_full_band`, the pre-#476 row loop); there is
 no runtime switch.
 
+## Tests (`cargo test --release --lib cal::apply`, glacier: 24 passed)
+
+- `tile_passes_equal_per_cell_code_in_f64` (added after 6fd94464, before
+  any result was read): `flag_diag`/`apply_diag` and `flag_df`/`apply_df`
+  on one tile against the per-cell code of the old loop, in f64 (before
+  the f32 store), every bit: diagonal and Df, step 0 and 1, both
+  directions, receptor flags on one side, both and none, input flags,
+  tiles of 1, 2, 17 and 64 cells; 5,120 cells.
+- `per_term_passes_equal_per_channel_loop_bit_for_bit`: `apply` against
+  `run_full_band` (the per-channel loop on full-band tables), chunks of 1,
+  1, 63, 64, 65, 130, 200 and 70 channels at first channels 0 to 130 of a
+  200-channel band, five chains (K B G T Df; two G, Xf, KCROSS, Df on one
+  channel, T; G T unflagged; two with zero, infinite and NaN solutions),
+  NaN and infinite data in every other window, both directions, 1, 2 and 8
+  threads: 240 cases, 41.9 M values. NaN bits as in the tolerance above.
+- `divisor_equals_complex_div_bit_for_bit`: 331,776 quotients of 24
+  special and random parts each (zeros of both signs, subnormal, huge,
+  infinite, NaN): all bits equal, NaN included.
+- `compact_tables_equal_full_band_tables_bit_for_bit` (#476's) passes
+  unchanged, strict bits.
+- **Teeth.** With Smith's `Re` branch changed to `ar scl + ai rat scl` (a
+  rounding change) the Divisor test and the f64 tile test fail at their
+  first case; the two tests through `apply` pass: the f32 store hides
+  most f64 rounding differences, which is why the f64 test was added.
+
 ## Decision rule (written before any timing run of the branch)
 
 Identity (required; a piece that breaks it is dropped):

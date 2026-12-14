@@ -3202,4 +3202,129 @@ mod tests {
             assert_eq!(chain[0], 0);
         }
     }
+
+    /// The loop per channel's work on one cell for one term, as `run` did it
+    /// before issue #516 (and `run_full_band` still does): flags, then values.
+    fn cell_flags_old(f: &mut [bool; 4], kind: Kind, gp: Rec, gq: Rec) {
+        if kind == Kind::Df {
+            f[1] |= gp.f[0] || f[3] || gq.f[1] || f[0];
+            f[2] |= gp.f[1] || f[0] || gq.f[0] || f[3];
+        } else {
+            for (k, &(a, b)) in POLS.iter().enumerate() {
+                f[k] |= gp.f[a] || gq.f[b];
+            }
+        }
+    }
+
+    fn cell_values_old(v: &mut [C; 4], kind: Kind, gp: Rec, gq: Rec, direction: Direction) {
+        if kind == Kind::Df {
+            let leak = |r: &Rec| {
+                if r.f[0] || r.f[1] {
+                    [C::new(-1.0, 0.0); 2]
+                } else {
+                    r.v
+                }
+            };
+            let (dp, dq) = (leak(&gp), leak(&gq));
+            let (xx, yy) = (v[0], v[3]);
+            let dxy = dp[0].mul(yy).add(dq[1].conj().mul(xx));
+            let dyx = dp[1].mul(xx).add(dq[0].conj().mul(yy));
+            if direction == Direction::Correct {
+                v[1] = v[1].sub(dxy);
+                v[2] = v[2].sub(dyx);
+            } else {
+                v[1] = v[1].add(dxy);
+                v[2] = v[2].add(dyx);
+            }
+            return;
+        }
+        for (k, &(a, b)) in POLS.iter().enumerate() {
+            if gp.f[a] && gq.f[b] {
+                continue;
+            }
+            let ga = if gp.f[a] { C::ONE } else { gp.v[a] };
+            let gb = if gq.f[b] { C::ONE } else { gq.v[b] };
+            let g = ga.mul(gb.conj());
+            v[k] = match direction {
+                Direction::Correct => v[k].div(g),
+                Direction::Corrupt => v[k].mul(g),
+            };
+        }
+    }
+
+    /// Issue #516: the passes over a tile against the per-cell code, in f64
+    /// (before the f32 store, which hides most rounding differences), every
+    /// bit: diagonal and Df, step 0 and 1, both directions, receptor flags
+    /// on one side, both sides and none, accumulated input flags, tiles of
+    /// 1 to TILE cells, finite values only.
+    #[test]
+    fn tile_passes_equal_per_cell_code_in_f64() {
+        let mut rng = Rng(51614);
+        let rec = |rng: &mut Rng| Rec {
+            v: std::array::from_fn(|_| C::new(2.0 * rng.next(), 2.0 * rng.next())),
+            f: std::array::from_fn(|_| rng.next() > 0.6),
+        };
+        let mut n = 0;
+        for len in [1, 2, 17, TILE] {
+            for step in [0, 1] {
+                for kind in [Kind::G, Kind::Df] {
+                    for direction in [Direction::Correct, Direction::Corrupt] {
+                        for _ in 0..20 {
+                            let nrec = if step == 0 { 1 } else { len };
+                            let recs: Vec<Rec> = (0..2 * nrec).map(|_| rec(&mut rng)).collect();
+                            let (bp, bq) = (0, nrec);
+                            let v0: Vec<[C; 4]> = (0..len)
+                                .map(|_| {
+                                    std::array::from_fn(|_| {
+                                        C::new(9.0 * rng.next(), 9.0 * rng.next())
+                                    })
+                                })
+                                .collect();
+                            let f0: Vec<[bool; 4]> = (0..len)
+                                .map(|_| std::array::from_fn(|_| rng.next() > 0.7))
+                                .collect();
+                            let (mut v, mut f) = (v0.clone(), f0.clone());
+                            if kind == Kind::Df {
+                                flag_df(&mut f, &recs, bp, bq, step);
+                                match direction {
+                                    Direction::Correct => {
+                                        apply_df::<true>(&mut v, &recs, bp, bq, step)
+                                    }
+                                    Direction::Corrupt => {
+                                        apply_df::<false>(&mut v, &recs, bp, bq, step)
+                                    }
+                                }
+                            } else {
+                                flag_diag(&mut f, &recs, bp, bq, step);
+                                match direction {
+                                    Direction::Correct => {
+                                        apply_diag::<true>(&mut v, &recs, bp, bq, step)
+                                    }
+                                    Direction::Corrupt => {
+                                        apply_diag::<false>(&mut v, &recs, bp, bq, step)
+                                    }
+                                }
+                            }
+                            for j in 0..len {
+                                let (gp, gq) = (recs[bp + j * step], recs[bq + j * step]);
+                                let (mut vo, mut fo) = (v0[j], f0[j]);
+                                cell_flags_old(&mut fo, kind, gp, gq);
+                                cell_values_old(&mut vo, kind, gp, gq, direction);
+                                assert_eq!(f[j], fo);
+                                for k in 0..4 {
+                                    assert_eq!(
+                                        (v[j][k].re.to_bits(), v[j][k].im.to_bits()),
+                                        (vo[k].re.to_bits(), vo[k].im.to_bits()),
+                                        "{kind:?} step {step} {direction:?} len {len} cell {j} corr {k}"
+                                    );
+                                }
+                                n += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(n, 20 * 2 * 2 * 2 * (1 + 2 + 17 + TILE));
+    }
 }
