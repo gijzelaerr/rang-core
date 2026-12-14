@@ -359,3 +359,32 @@ def test_rang_profile_refuses_an_unknown_value(harness, monkeypatch):
     monkeypatch.setenv("RANG_PROFILE", "yes")
     with pytest.raises(pipe.Refused, match="RANG_PROFILE"):
         harness()
+
+
+def test_the_pipeline_imports_without_resource():
+    # X1 (python/rang/rusage.py): Windows has no `resource` module; nothing
+    # the commands import may need it at load (issue #443's first hand-back).
+    import subprocess
+    import sys
+
+    code = (
+        "import sys; sys.modules['resource'] = None; "
+        "import rang.core_pipeline, rang.core_stage_profile"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_rang_profile_on_windows_has_no_posix_fields(harness, monkeypatch):
+    from rang import core_stage_profile, rusage
+
+    monkeypatch.setenv("RANG_PROFILE", "1")
+    monkeypatch.setitem(__import__("sys").modules, "resource", None)
+    monkeypatch.setattr(core_stage_profile.sys, "platform", "win32")
+    monkeypatch.setattr(rusage, "peak_rss_bytes", lambda: 123)
+    harness(stages=("flag",))
+    record = json.loads(
+        (harness.tmp / "run" / "profile" / "flag.json").read_text(encoding="utf-8")
+    )
+    assert record["memory"]["peak_rss_bytes"] == 123
+    assert record["memory"]["major_faults"] is None
+    assert record["cpu"]["self"]["user_seconds"] >= 0
