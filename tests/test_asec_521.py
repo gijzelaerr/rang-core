@@ -226,7 +226,7 @@ def a_step(ms, tables, how, *, fields=(0,), scan=None, chunk_rows=None, max_rows
             max_rows=max_rows, **ahead_kw,
         )  # fmt: skip
         if ahead.enabled:  # as `cal_chain.run`
-            apply_kw.update(chunk_rows=ahead.chunk_rows, tap=ahead.tap)
+            apply_kw.update(pass_rows=ahead.chunk_rows, tap=ahead.tap)
             flag_kw["ahead"] = ahead
     try:
         applied = applycal.applycal(ms, tables, **apply_kw)
@@ -241,8 +241,9 @@ def a_step(ms, tables, how, *, fields=(0,), scan=None, chunk_rows=None, max_rows
 
 
 def same_ms(a, b):
-    """Every column of the two main tables and every file of the two MSs
-    equal (the lock file apart), and their flag versions."""
+    """Every column of the two main tables, every file of the two MSs
+    (subtables too) and of their flag versions (the flag backup the step's
+    first write-back saves) equal, the lock files and the journal apart."""
     with core_ms.open_table(a) as ta, core_ms.open_table(b) as tb:
         assert ta.colnames() == tb.colnames()
         for name in ta.colnames():
@@ -257,12 +258,20 @@ def same_ms(a, b):
                 assert x.tolist() == y.tolist(), name
             else:
                 assert x.dtype == y.dtype and x.tobytes() == y.tobytes(), name
-    for root_a, root_b in ((Path(a), Path(b)),):
-        names = sorted(p.name for p in root_a.iterdir() if p.is_file())
-        assert names == sorted(p.name for p in root_b.iterdir() if p.is_file())
+    fv_a = Path(a).with_name(Path(a).name + ".flagversions")
+    fv_b = Path(b).with_name(Path(b).name + ".flagversions")
+    assert fv_a.is_dir() and fv_b.is_dir()
+    for root_a, root_b in ((Path(a), Path(b)), (fv_a, fv_b)):
+        names = sorted(
+            str(p.relative_to(root_a)) for p in root_a.rglob("*") if p.is_file()
+        )
+        assert names == sorted(
+            str(p.relative_to(root_b)) for p in root_b.rglob("*") if p.is_file()
+        )
         for f in names:
-            if f != "table.lock":
-                assert (root_a / f).read_bytes() == (root_b / f).read_bytes(), f
+            if Path(f).name in ("table.lock", "rang-writeback.json"):
+                continue  # the journal holds times and the process id
+            assert (root_a / f).read_bytes() == (root_b / f).read_bytes(), f
 
 
 def stable(summary, root):

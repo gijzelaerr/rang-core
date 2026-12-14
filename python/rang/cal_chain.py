@@ -538,7 +538,7 @@ class FlagAhead:
 
     `flag_corrected` read back the column `applycal` had just written and
     flagged its groups one after the other, after the whole apply. With a
-    `FlagAhead` given to both (`applycal(..., chunk_rows=ahead.chunk_rows,
+    `FlagAhead` given to both (`applycal(..., pass_rows=ahead.chunk_rows,
     tap=ahead.tap)`, then `flag_corrected(..., ahead=ahead)`), the output
     column's and FLAG's values of each group's rows are copied from the
     chunks as `applycal` is about to write them (the bytes `flag_corrected`
@@ -1572,11 +1572,10 @@ def run(
                             field=list(term["fields"]),
                             applymode="calflag",
                             column="CORRECTED_DATA",
+                            chunk_rows=chunk_rows,
                             # with `ahead`, the chunk that fits beside a
                             # group in the flagger
-                            chunk_rows=chunk_rows
-                            if ahead is None
-                            else ahead.chunk_rows,
+                            pass_rows=None if ahead is None else ahead.chunk_rows,
                             flag_backup=flag_backup,
                             stage=stage,
                             scan=common.get("scan"),
