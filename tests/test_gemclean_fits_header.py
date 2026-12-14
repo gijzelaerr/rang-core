@@ -90,3 +90,30 @@ def test_polarisation_header_keys(tmp_path):
     assert out.returncode == 0, out.stdout + out.stderr
     for name in ("p-I-image", "p-Q-residual"):
         _check(fits.getheader(tmp_path / f"{name}.fits"))
+
+
+def test_specsys_follows_the_spectral_window_frame(tmp_path):
+    """Issue #525: SPECSYS is the frame of MEAS_FREQ_REF (BARY gives
+    BARYCENT, which astropy.wcs reads as the spectral frame); a topocentric
+    MS keeps TOPOCENT, in the same place, so its images keep their bytes."""
+    from astropy.io import fits
+    from astropy.wcs import WCS
+
+    for code, name in ((5, "TOPOCENT"), (3, "BARYCENT"), (1, "LSRK")):
+        ms = _observed_ms(tmp_path / f"{code}.ms")
+        with core_ms_write.open_table(ms / "SPECTRAL_WINDOW", readonly=False) as t:
+            t.putcol("MEAS_FREQ_REF", np.full(t.nrows(), code, np.int32))
+        argv = [*g8.SMALL, "-channels-out", "2", "-join-channels", "-j", "2", ms]
+        out = g8.run([g8.script(), "-name", tmp_path / f"s{code}", *argv])
+        assert out.returncode == 0, out.stdout + out.stderr
+        for kind in ("0000-image", "MFS-image", "MFS-model"):
+            path = tmp_path / f"s{code}-{kind}.fits"
+            header = fits.getheader(path)
+            assert header["SPECSYS"] == name
+            assert list(header.keys()).count("SPECSYS") == 1
+            # in the WCS block, after CUNIT4, as before
+            keys = list(header.keys())
+            assert keys.index("SPECSYS") == keys.index("CUNIT4") + 1
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                assert WCS(header).wcs.specsys == name

@@ -123,6 +123,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean's SPECSYS follows the imaged spectral window's MEAS_FREQ_REF (issue #525): BARYCENT, LSRK, LSRD,
+  GEOCENTR, GALACTOC, LOCALGRP or CMBDIPOL in place of TOPOCENT, so a cube from a regridded MS (`rang-core line
+  regrid`) is labelled in its own frame. A topocentric MS (every MeerKAT MS from mvftoms or ingest) gives the same
+  bytes as before; REST or a missing column keeps TOPOCENT. `fits::write` keeps one card per keyword (a later one
+  replaces the earlier in place).
 - `selfcal.cleanmask_method: breizorro` for image 1 (issue #127): when the `image` stage runs before selfcal in
   the same run, image 1's mask is made from that stage's image; without it the refusal stays (exit 2, now naming
   `run.stages`). Configurations that do not ask for it are unchanged.
