@@ -131,3 +131,5 @@ scope note lists the v0.8.0 candidates).
 ## Measured result
 
 2026-12-14, nash, on the ESO 137 showcase cut (not yet MIGHTEE COSMOS), main 3e1a7a43: **L-1 does not pass.** Pass: L5 (bit-identical), L6 frame (5.25 m/s), L7 (1.8e-5 × rms), L12 at 4,000 km/s (6.4e-6 × rms). Fail: L1 (rang flags the overlapping channel 42 too, CASA only 41), L4 (rel L2 3.7e-2), L6 nearest (WEIGHT_SPECTRUM), L6 linear (DATA 0.35 × rms). Not read: L8 (line image refuses an empty output channel), L12 at 1,000 km/s (contsub 1.0.5 fails on the grid). Not run: L2, L9, T, cost and the COSMOS cut. Table, receipts and leads in [results/l1-line-gate](results/l1-line-gate/README.md).
+
+Rerun, 2026-12-14, nash, main 42439a86 (after #200, #204, #208; rules of #192 comment 7709510890): **L-1 still does not pass.** Pass now: L4 (rel L2 3.8e-7), L1 (CASA on spw 0:41~42, FLAG exact). Fail: L6 nearest and linear on WEIGHT_SPECTRUM only (rang = CASA × 1.0000285, max rel 2.86e-5 and 1.37e-4 against 1e-6 and 1e-4; DATA and FLAG agree), L8 (read now; dirty 4.5e-6, PSF 1.5e-6 against 3e-7). Table in [results/l1-line-gate](results/l1-line-gate/README.md) section 4.

@@ -5,8 +5,9 @@ plan, frozen before the first measurement.
 
   casa_ops.py cut SRC OUT CHANS        mstransform: every field and row, spw '0:CHANS', datacolumn all
   casa_ops.py uvcontsub IN OUT FITSPEC uvcontsub (new task): datacolumn corrected, fitorder 1
-  casa_ops.py regrid IN OUT INTERP NCHAN START WIDTH
-                                       mstransform regridms, mode frequency, outframe BARY
+  casa_ops.py regrid IN OUT INTERP NCHAN START WIDTH [FIELD]
+                                       mstransform regridms, mode frequency, outframe BARY;
+                                       FIELD selects one field (L6 rerun rule 2, 2026-12-14, post hoc)
   casa_ops.py flaghi MS FIELD SPW      flagdata manual on FIELD, spw SPW (no backup)
 """
 
@@ -46,8 +47,10 @@ def main(argv):
         )
         say("uvcontsub", t0, vis=vis, out=out, fitspec=fitspec, fitorder=1)
     elif verb == "regrid":
-        vis, out, interp, nchan, start, width = args
+        vis, out, interp, nchan, start, width, *fld = args
+        sel = {"field": fld[0]} if fld else {}
         mstransform(
+            **sel,
             vis=vis,
             outputvis=out,
             datacolumn="corrected",
@@ -69,6 +72,7 @@ def main(argv):
             start=start,
             width=width,
             outframe="BARY",
+            **sel,
         )
     elif verb == "flaghi":
         vis, field, spw = args

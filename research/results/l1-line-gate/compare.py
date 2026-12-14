@@ -5,7 +5,14 @@ python-casacore, astropy). Each verb writes one JSON receipt.
 
   compare.py l5 CUT L5MS OUT                   CORRECTED_DATA against NumPy CORRECTED - MODEL
   compare.py l7 RANGMS CASAMS OUT              rang CORRECTED_DATA against uvcontsub's DATA
-  compare.py l6 INMS RANGMS CASAMS INTERP OUT  regridded DATA/FLAG/WEIGHT_SPECTRUM/CHAN_FREQ
+  compare.py l6 INMS RANGMS CASAMS INTERP OUT [FIELD]
+                                               regridded DATA/FLAG/WEIGHT_SPECTRUM/CHAN_FREQ; with
+                                               FIELD, the rerun rules of 2026-12-14 (post hoc, #192
+                                               comment 7709510890): rang's and the input's rows of
+                                               FIELD against all of CASA's (field-selected) rows,
+                                               matched on TIME, ANTENNA1, ANTENNA2, DATA_DESC_ID;
+                                               WEIGHT_SPECTRUM within 1e-6 (nearest) or 1e-4
+                                               (linear) relative
   compare.py frame MS OUT                      per-row TOPO->BARY factor, rang against casacore
   compare.py l4 MS FIELD OUT                   MODEL_DATA (rang) against MODEL_WSCLEAN
   compare.py l8 RANGPREFIX WSPREFIX NCHAN OUT  per-channel dirty and PSF
@@ -50,6 +57,43 @@ def matched(a, b):
         if not np.array_equal(ka[k][pa], kb[k][pb]):
             raise SystemExit(f"rows do not match on {k}")
     return pa, pb
+
+
+SEL_KEYS = ("TIME", "ANTENNA1", "ANTENNA2", "DATA_DESC_ID")
+
+
+def order_sel(ms, field):
+    """Row permutation of `ms` (only FIELD_ID == field when field is not None),
+    sorted by SEL_KEYS."""
+    with table(ms, ack=False) as t:
+        cols = {k: t.getcol(k) for k in SEL_KEYS}
+        rows = (
+            np.arange(t.nrows())
+            if field is None
+            else np.flatnonzero(t.getcol("FIELD_ID") == int(field))
+        )
+    p = rows[np.lexsort([cols[k][rows] for k in reversed(SEL_KEYS)])]
+    return p, cols
+
+
+def matched_sel(a, fa, b, fb):
+    pa, ka = order_sel(a, fa)
+    pb, kb = order_sel(b, fb)
+    if len(pa) != len(pb):
+        raise SystemExit(f"row counts differ: {a} {len(pa)}, {b} {len(pb)}")
+    for k in SEL_KEYS:
+        if not np.array_equal(ka[k][pa], kb[k][pb]):
+            raise SystemExit(f"rows do not match on {k}")
+    return pa, pb
+
+
+def relerr(a, b):
+    a = a.astype(np.float64)
+    b = b.astype(np.float64)
+    d = np.abs(a - b)
+    return np.where(
+        b == 0, np.where(d == 0, 0.0, np.inf), d / np.abs(np.where(b == 0, 1, b))
+    )
 
 
 def col(ms, name, perm=None):
@@ -175,8 +219,9 @@ def picks(out_data, in_data, chunk=4000):
     return res
 
 
-def l6(in_ms, rang_ms, casa_ms, interp, out):
+def l6(in_ms, rang_ms, casa_ms, interp, out, field=None):
     t0 = time.perf_counter()
+    wtol = None if field is None else (1e-6 if interp == "nearest" else 1e-4)
     fr_r, _, ref_r = spw(rang_ms)
     fr_c, _, ref_c = spw(casa_ms)
     rec = {
@@ -201,14 +246,21 @@ def l6(in_ms, rang_ms, casa_ms, interp, out):
             "last_hz": [fr_r[-1], fr_c[-1]],
         }
     )
-    pa, pb = matched(rang_ms, casa_ms)
+    if field is None:
+        pa, pb = matched(rang_ms, casa_ms)
+    else:
+        pa, pb = matched_sel(rang_ms, field, casa_ms, None)
+        rec.update({"field": int(field), "rows": len(pa), "weight_rel_tol": wtol})
     dr, dc = col(rang_ms, "DATA", pa), col(casa_ms, "DATA", pb)
     fr, fc = col(rang_ms, "FLAG", pa), col(casa_ms, "FLAG", pb)
     wr, wc = col(rang_ms, "WEIGHT_SPECTRUM", pa), col(casa_ms, "WEIGHT_SPECTRUM", pb)
     cells = fr.shape[0] * fr.shape[1]
     if interp == "nearest":
         # the input rows in the same (sorted) order as rang's rows
-        pin, prr = matched(in_ms, rang_ms)
+        if field is None:
+            pin, prr = matched(in_ms, rang_ms)
+        else:
+            pin, prr = matched_sel(in_ms, field, rang_ms, field)
         assert np.array_equal(prr, pa)
         din = col(in_ms, "CORRECTED_DATA", pin)
         kr, kc = picks(dr, din), picks(dc, din)
@@ -221,13 +273,19 @@ def l6(in_ms, rang_ms, casa_ms, interp, out):
         s3 = np.repeat(same[:, :, None], dr.shape[2], axis=2)
         data_bad = int((bits(dr) != bits(dc))[s3].sum())
         flag_bad = int((fr != fc)[s3].sum())
-        w_bad = int((bits(wr) != bits(wc))[s3].sum())
+        if wtol is None:
+            w_bad = int((bits(wr) != bits(wc))[s3].sum())
+        else:
+            wrel = relerr(wr[s3], wc[s3])
+            w_bad = int((wrel > wtol).sum())
+            rec["same_pick_weight_max_rel"] = float(wrel.max()) if wrel.size else 0.0
         frac = (int(differ.sum()) + int(one.sum())) / max(1, int(anyp.sum()))
         rec.update(
             {
-                "rule": "CHAN_FREQ within 1 Hz; DATA, FLAG, WEIGHT_SPECTRUM exact where both pick "
-                "the same input channel; differing picks (incl. one arm without a pick) "
-                "<= 5 % of cells where either picks",
+                "rule": "CHAN_FREQ within 1 Hz; DATA, FLAG exact, WEIGHT_SPECTRUM "
+                + ("exact" if wtol is None else f"within {wtol:g} relative")
+                + " where both pick the same input channel; differing picks (incl. one arm "
+                "without a pick) <= 5 % of cells where either picks",
                 "cells": cells,
                 "same_pick": int(same.sum()),
                 "differing_pick": int(differ.sum()),
@@ -280,10 +338,24 @@ def l6(in_ms, rang_ms, casa_ms, interp, out):
         flag_bad = int((fr != fc).sum())
         both = okc
         wratio = wr[both].astype(float) / np.where(wc[both] == 0, np.nan, wc[both])
+        if wtol is not None:
+            wrel = relerr(wr[both], wc[both])
+            w_bad = int((wrel > wtol).sum())
+            rec["weight_spectrum"] = {
+                "rule": f"within {wtol:g} relative, cells unflagged in both",
+                "bad_cells": w_bad,
+                "max_rel": float(wrel.max()) if wrel.size else 0.0,
+            }
+            passed &= w_bad == 0
         rec.update(
             {
                 "rule": "CHAN_FREQ within 1 Hz; DATA within 0.05 x channel rms (rms of CASA's "
-                "DATA, cells unflagged in both); FLAG exact",
+                "DATA, cells unflagged in both); FLAG exact"
+                + (
+                    ""
+                    if wtol is None
+                    else f"; WEIGHT_SPECTRUM within {wtol:g} relative"
+                ),
                 "cells": cells,
                 "worst_ratio": worst,
                 "flag_differences": int(flag_bad),

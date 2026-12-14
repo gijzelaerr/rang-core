@@ -99,3 +99,30 @@ weight difference is the same in nearest and linear (rang ≈ 1.06 × CASA), so 
 WEIGHT_SPECTRUM rule differs from mstransform's, and the linear DATA difference may follow from
 the interpolation weights; L8 needs `line image` to write an empty plane (as WSClean does) instead
 of refusing. Each goes to an issue for the code threads.
+
+## 4. Rerun after the fixes (2026-12-14, nash, main 42439a86)
+
+Rows L6, L8, L4 and L1 rerun after #204, #208 and #200 merged, under the rules of #192 comment
+7709510890 (post hoc, recorded in the gate note): L6 compares field 1 only (CASA `mstransform
+field='1'`, rang's field-1 rows, matched on TIME, ANTENNA1, ANTENNA2, DATA_DESC_ID), with
+WEIGHT_SPECTRUM within 1e-6 relative (nearest) or 1e-4 (linear); the L1 CASA arm flags
+`spw='0:41~42'`, rule FLAG exact. Driver [rerun.sh](rerun.sh) (fresh clone and build at 42439a86,
+work in `work2/`), scorer changes in [compare.py](compare.py) and [casa_ops.py](casa_ops.py)
+(the new `FIELD` argument; without it the first run's scoring is unchanged), receipts
+`results/*-r2.json`, timings in [runs.tsv](runs.tsv) (`-r2` rows) and [rerun-drive.log](rerun-drive.log).
+Run root `nash:~/rang-data/outputs/20261214-l1-oracle/` (kept).
+
+| Row | Rule | Measured | Verdict |
+| --- | --- | --- | --- |
+| L6 nearest (field 1) | CHAN_FREQ 1 Hz; same picks DATA, FLAG exact, WEIGHT_SPECTRUM 1e-6 rel | CHAN_FREQ equal; 74.1 M same picks, 0 differing; DATA and FLAG exact; WEIGHT_SPECTRUM max rel 2.86e-5 | **fail** on WEIGHT_SPECTRUM |
+| L6 linear (field 1) | DATA ≤ 0.05 × rms; FLAG exact; WEIGHT_SPECTRUM 1e-4 rel | DATA worst 1.75e-4 × rms (was 0.35); FLAG exact; WEIGHT_SPECTRUM max rel 1.37e-4, 9,304 cells over | **fail** on WEIGHT_SPECTRUM |
+| L8 dirty, PSF | per channel ≤ 3e-7 × max | read now (1 empty channel skipped); dirty worst 4.5e-6, PSF worst 1.5e-6 | **fail** |
+| L4 model at native channels | rel L2 ≤ 1e-5, max ≤ 1e-4 max\|V\| | rel L2 3.8e-7, max 8.4e-7; non-zero rows 823,500 in both | **pass** |
+| L1 Galactic HI flagdata | FLAG exact | both arms flag channels 41 and 42; 0 of 402 M cells differ | **pass** |
+
+Gate L-1 still does not pass. L4 and L1 now pass, and L6's DATA and FLAG agree. Leads, not
+diagnoses: rang's L6 weights are CASA's times a near-constant 1.0000285 (p1-p99
+1.0000283-1.0000288) in both interpolations, the size of the barycentric Doppler factor on this
+date (v/c 2.85e-5, 8.6 km/s), so one arm scales WEIGHT_SPECTRUM by the frame change and the other
+does not; L8's differences sit 5-15 × above 3e-7 in every channel, a float32 accumulation or
+gridder-setting difference rather than a missing plane.
