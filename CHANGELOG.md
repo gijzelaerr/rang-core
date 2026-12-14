@@ -110,6 +110,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `gemclean -help`, the WSClean options it refuses (issue #164): the help now ends with the WSClean options gemclean
+  does not implement and why (-link-polarizations, -fit-spectral-log-pol, the -local-rms family and the other masks,
+  two multiscale options, four channel-joining options), so users and agents (the MCP server reads the help) see them
+  before a run is refused. The refusals and the list come from one table, so they cannot drift; a test checks that no
+  option appears twice in the help and that each listed option is refused with its listed reason. The garbled
+  `-reorder`/`-temp-dir` block and the broken `-fit-spectral-log-pol` message the issue names were already fixed.
+  `docs/cli.md` regenerated. No output changes.
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
