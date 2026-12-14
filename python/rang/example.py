@@ -18,6 +18,7 @@ would write is already there.
 
 import argparse
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -59,10 +60,22 @@ def write(name, out, workers=2, log=print):
         shutil.copyfile(src, out / src.name)
         written.append(out / src.name)
     if name == "ms-to-image":
-        from . import simtruth_ms
-
         log(f"writing A1 small into {out} ({workers} workers)")
-        simtruth_ms.main(["generate", "small", str(out), "--workers", str(workers)])
+        # Its own process: the generator forks a pool, and a fork from a
+        # process that has imported the CLI's threaded libraries can hang.
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "rang.simtruth_ms",
+                "generate",
+                "small",
+                str(out),
+                "--workers",
+                str(workers),
+            ],
+            check=True,
+        )
         written.append(out / "a1-small.ms")
     return written
 
@@ -90,6 +103,12 @@ def main(argv=None):
     except Refused as exc:
         print(f"rang-core example: {exc}", file=sys.stderr)
         raise SystemExit(2) from None
+    except subprocess.CalledProcessError as exc:
+        print(
+            f"rang-core example: the generator failed (exit {exc.returncode})",
+            file=sys.stderr,
+        )
+        raise SystemExit(1) from None
     out = Path(args.dir)
     print(f"wrote {', '.join(p.name for p in written)} in {out}")
     if args.name == "ms-to-image":
