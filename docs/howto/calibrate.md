@@ -291,6 +291,31 @@ per scan (`interp: nearest`) or flag the antenna where the step starts. One
 case is on record, in one of eleven MeerKAT observations
 ({gh}`research/k-ambiguity.md`).
 
+## An Xf that jumps by 180°
+
+Xf's closed form (CASA's) picks the 180° branch of each channel separately.
+Where the calibrator's polarised flux is weak, or its angle departs from the
+model (3C 286 in UHF below about 750 MHz), a stretch of channels can land on
+the other branch. Applied to a target, that stretch flips the sign of U and
+V. rang-core warns (`rang.cal_pol.XfBranchJump`, naming the interval and the
+frequency range) and lists the stretch under `branch_jumps` in that Xf
+solution's record in the calibrate summary; the table is unchanged. Channels
+with an Xf SNR below 3 are not warned, since their branch is noise.
+
+```yaml
+calibrate:
+  polcal:
+    terms:
+      - {type: Xf, name: Xf, solint: inf, combine: scan, branch: continuous}
+```
+
+`branch: continuous` (default `casa`) moves each channel to the branch that
+continues its neighbours. The walk starts at the highest-SNR channel and
+goes out both ways over the channels with SNR of 3 or more; the others
+follow their nearest such channels. It assumes the instrument's X–Y phase is
+smooth, so a jump is put down to the calibrator and not to the instrument.
+Off by default and not yet read on real data (issue #527).
+
 ## Self-calibration
 
 `rang-core selfcal` runs CARACal's rounds: image, predict the model, solve one

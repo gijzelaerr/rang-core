@@ -140,6 +140,10 @@ the release notes are the section of this file for that version.
   aviation transponders, DME) on every baseline of MeerKAT UHF data, the `staticall` arm of
   `research/gsec-scan3.md` as a preset. Off by default; the flag stage hash changes only when it is
   chosen. The stage refuses non-MeerKAT and non-UHF data.
+- Xf 180° branch (issue #527): an Xf solve warns (`XfBranchJump`) and records `branch_jumps` where channels with
+  SNR of 3 or more sit on the other 180° branch from their neighbours, which flips U and V on a target (reported on
+  UHF 3C 286 between 680 and 750 MHz). The Xf term key `branch: continuous` (default `casa`, absent from the hash
+  when not given) moves them to the branch that continues their neighbours. The table is unchanged by default.
 
 - Output-hash gate (issue #508): references are keyed by platform and C runtime (`linux-x86_64-glibc2.39`,
   `win32-amd64-ucrt<major.minor.build>`), so a Linux host with another glibc (WSL's 2.43) skips, or records its

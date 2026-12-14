@@ -51,6 +51,7 @@ Not here: strategies 2 and 3 (`Dflls`, `Xfparang+QU`; C1 O3), several windows, a
 the least-squares answer is the same, see the note).
 """
 
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -1281,6 +1282,113 @@ def xf_solve(ld):
     )
 
 
+# Issue #527: Xf's 180-degree branch. The closed form picks the branch per
+# channel, so where the calibrator's polarised flux is weak or its angle
+# departs from the model (UHF 3C 286 below ~750 MHz) a stretch of channels
+# can land on the other branch: x and -x differ by a 90-degree turn of the
+# model's Q, U. Applied to a target, that stretch flips the sign of U and V.
+BRANCH_WINDOW = 4  # fixed neighbours that predict the next channel
+# A channel whose own Xf SNR (1/err) is below this has a phase noise of more
+# than ~20 degrees: its branch is not determined, and a flip there is noise,
+# not a jump. Such channels are moved by `branch: continuous` but not warned.
+BRANCH_MIN_SNR = 3.0
+
+
+class XfBranchJump(UserWarning):
+    """Xf channels on the other 180-degree branch from their neighbours."""
+
+
+def continuous_branch(x, ok, err, window=BRANCH_WINDOW, min_snr=BRANCH_MIN_SNR):
+    """Issue #527: `(x, flipped)` with each interval's channels moved to the
+    branch (x or -x) that continues their neighbours. Two passes per
+    interval:
+
+    1. the channels with SNR (`1/err`) at least `min_snr`: a walk from the
+       highest-SNR channel out both ways, a channel flipped when it points
+       away (negative real part) from the SNR^2-weighted sum of the last
+       `window` channels already fixed on its side;
+    2. every other unflagged channel against the SNR^2-weighted sum of the
+       `window` nearest pass-1 channels (all channels walk as in pass 1 when
+       there are fewer than two of those).
+
+    Low-SNR channels thus never carry the branch across a stretch. Assumes
+    the instrument's cross-hand phase moves by well under 90 degrees over
+    `window` channels. `x` `(interval, chan)` complex, `ok` and `err` alike;
+    `flipped` is a bool array of the channels moved. Flagged channels are
+    skipped and left as they are."""
+    x = np.array(x, np.complex128, copy=True)
+    ok = np.asarray(ok, bool)
+    err = np.asarray(err, float)
+    snr = np.where(err > 0, 1.0 / np.where(err > 0, err, 1.0), np.inf)
+    w = np.where(ok, np.where(np.isfinite(snr), snr * snr, 1.0), 0.0)
+    flipped = np.zeros(x.shape, bool)
+
+    def flip(t, c, ref):
+        if (x[t, c] * np.conj(ref)).real < 0:
+            x[t, c] = -x[t, c]
+            flipped[t, c] = True
+
+    for t in range(x.shape[0]):
+        good = np.flatnonzero(ok[t])
+        sure = good[snr[t, good] >= min_snr]
+        if sure.size < 2:
+            sure = good
+        if sure.size < 2:
+            continue
+        seed = sure[np.argmax(w[t, sure])]
+        for path in (sure[sure > seed], sure[sure < seed][::-1]):
+            fixed = [seed]
+            for c in path:
+                flip(t, c, np.sum(w[t, fixed[-window:]] * x[t, fixed[-window:]]))
+                fixed.append(c)
+        rest = np.setdiff1d(good, sure, assume_unique=True)
+        if rest.size:
+            pos = np.searchsorted(sure, rest)
+            for c, k in zip(rest, pos):
+                lo, hi = max(0, k - window), min(sure.size, k + window)
+                near = sure[lo:hi]
+                near = near[np.argsort(np.abs(near - c), kind="stable")[:window]]
+                flip(t, c, np.sum(w[t, near] * x[t, near]))
+    return x, flipped
+
+
+def branch_ranges(flipped, freq):
+    """`[{"interval", "channels", "from_mhz", "to_mhz"}]`: the runs of
+    channels in `flipped` `(interval, chan)`, for the record and warning."""
+    freq = np.asarray(freq, float)
+    out = []
+    for t in range(flipped.shape[0]):
+        idx = np.flatnonzero(flipped[t])
+        if idx.size == 0:
+            continue
+        cuts = np.flatnonzero(np.diff(idx) > 1) + 1
+        for run in np.split(idx, cuts):
+            out.append({
+                "interval": int(t),
+                "channels": [int(run[0]), int(run[-1])],
+                "from_mhz": round(float(freq[run[0]]) / 1e6, 4),
+                "to_mhz": round(float(freq[run[-1]]) / 1e6, 4),
+            })  # fmt: skip
+    return out
+
+
+def branch_message(ranges, field_id, fixed):
+    """The warning for `branch_ranges`' list."""
+    n = sum(r["channels"][1] - r["channels"][0] + 1 for r in ranges)
+    where = "; ".join(
+        f"interval {r['interval']} {r['from_mhz']:.2f}-{r['to_mhz']:.2f} MHz"
+        for r in ranges[:6]
+    ) + ("; ..." if len(ranges) > 6 else "")
+    what = (
+        "moved to the continuous branch (branch: continuous)"
+        if fixed
+        else "sit on the other 180-degree branch from their neighbours; applied to a "
+        "target they flip the sign of U and V there (set the Xf term's branch: "
+        "continuous if the instrument's cross-hand phase is smooth)"
+    )
+    return f"Xf field {field_id}: {n} channel(s) {what}: {where} (issue #527)"
+
+
 def _place(out, chunk, values):
     """Put a chunk's `(interval, chan, ...)` values into the whole array."""
     out[chunk.t0 : chunk.t1, chunk.chans] = values
@@ -1288,7 +1396,7 @@ def _place(out, chunk, values):
 
 def xf(
     ms, *, field_id, solint="inf", combine="scan", budget=None, average_time=False,
-    **load_options,
+    branch="casa", **load_options,
 ):  # fmt: skip
     """CARACal's Xf: `polcal(poltype='Xf')` (`parang=True` always). CASA
     ignores the refant for X (`XJones::setSolve`). Returns
@@ -1296,7 +1404,14 @@ def xf(
     (`CPARAM (nchan, 1)`, the array value on every antenna,
     `ANTENNA2 = -1`). `budget` (task W3b): chunks of whole intervals or of
     channels of one interval (Xf is per interval and channel).
-    `average_time` (task E2) as `kcross`."""
+    `average_time` (task E2) as `kcross`. `branch` (issue #527): `casa`
+    keeps each channel's closed-form branch and warns (`XfBranchJump`) where
+    channels sit on the other branch from their neighbours; `continuous`
+    moves them (`continuous_branch`; channels below `BRANCH_MIN_SNR` are moved
+    too, but not warned). The warned channels are in
+    `sol.settings["branch_jumps"]` when there are any."""
+    if branch not in ("casa", "continuous"):
+        raise ValueError(f"Xf branch {branch!r}: casa or continuous")
     ld, parts = _chunked(
         ms, budget, per_channel=True, what=f"Xf field {field_id}",
         field_id=field_id, solved="Xf", solint=solint, combine=combine,
@@ -1324,6 +1439,20 @@ def xf(
         ld = fld.loaded({"row_w": row_w})
     if not sol.ok.any():
         raise cal_gain.NoSolutions(f"Xf wrote no solutions for field {field_id}")
+    moved, flipped = continuous_branch(sol.x, sol.ok, sol.err)
+    snr = 1.0 / np.where(sol.err > 0, sol.err, 1.0)
+    sure = flipped & ((sol.err <= 0) | (snr >= BRANCH_MIN_SNR))
+    if branch == "continuous":
+        sol.x = moved
+        sol.settings["branch_moved"] = int(flipped.sum())
+    if sure.any():
+        ranges = branch_ranges(sure, ld.freq)
+        sol.settings["branch_jumps"] = ranges
+        warnings.warn(
+            branch_message(ranges, field_id, branch == "continuous"),
+            XfBranchJump,
+            stacklevel=2,
+        )
     ntime, nant = len(ld.keys), ld.nant
     nchan = len(ld.freq)
     values = np.broadcast_to(sol.x[:, None, :, None], (ntime, nant, nchan, 1))
