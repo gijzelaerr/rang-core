@@ -962,13 +962,15 @@ SCHEMA = {
         },
     },
     "run": {
-        # Owner decision E5-28 (research/e5-prereview.md): the whole chain, so
-        # that `rang-core run` never images uncalibrated DATA by default.
+        # Owner decision E5-28 (research/e5-prereview.md): the chain, so that
+        # `rang-core run` never images uncalibrated DATA by default; without
+        # selfcal since issue #362 (owner decision 2026-12-14): the first run
+        # gives the 1GC image in minutes, and selfcal is named when wanted.
         "stages": _k(
-            list(STAGES),
+            [s for s in STAGES if s != "selfcal"],
             "stages",
             "stages of rang-core run, executed in the order flag, calibrate, apply, "
-            "image, selfcal",
+            "image, selfcal (default without selfcal: add it to self-calibrate)",
         ),
     },
 }

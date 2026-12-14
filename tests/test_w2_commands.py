@@ -904,8 +904,10 @@ def test_config_check_and_defaults(tmp_path, capsys):
     ms = make_ms(tmp_path / "x.ms")
     config = write_config(tmp_path)
     cli("config", "check", config, ms)
-    # Owner decision E5-28: the default run.stages is the whole chain.
-    assert "valid for flag, calibrate, apply, image, selfcal" in capsys.readouterr().out
+    # Owner decision E5-28: the default run.stages is the chain; without
+    # selfcal since issue #362.
+    out = capsys.readouterr().out
+    assert out.rstrip().endswith("valid for flag, calibrate, apply, image")
     with pytest.raises(SystemExit):
         cli("config", "check", DATA / "e2a.yaml")
     err = capsys.readouterr().err
