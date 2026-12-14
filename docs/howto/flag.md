@@ -180,8 +180,10 @@ msv4_flags.restore_flags("my.ps.zarr", "rang_original")
   the same run directory restores its own version first, as for an MS;
 - only the flag stage: calibrate, apply, image and selfcal refuse a store
   until the weight each data group takes is settled
-  ({gh}`research/msv4-interop.md`, M5). `FLAG_ROW` is lost in conversion: OR
-  it into `FLAG` before converting.
+  ({gh}`research/msv4-interop.md`, M5). `FLAG_ROW`: rang's converter
+  (`rang.msv4_convert`) keeps it as `MSV2_FLAG_ROW`, which the stages read
+  as `FLAG_ROW` (issue #193); xradio's and xarray-ms's converters drop it,
+  so with them OR it into `FLAG` before converting.
 
 ## What is not there
 
