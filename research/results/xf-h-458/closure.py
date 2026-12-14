@@ -38,7 +38,8 @@ def stats(x):
 
 
 def main(signed_path):
-    s = json.load(open(signed_path))
+    with open(signed_path, encoding="utf-8") as fh:
+        s = json.load(fh)
     nu = np.asarray(s["nu_mhz"])
     kept = np.zeros(nu.size, bool)
     kept[s.pop("kept")] = True
