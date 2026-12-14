@@ -50,6 +50,8 @@ On synthetic MSs written by the tests (W1's writer) with known lines and continu
 | L6 frame | TOPO→BARY and TOPO→LSRK factor from astropy's `SpectralCoord` (an independent path in the same library) | within 10 m/s per row |
 | L6 nearest | a line at a known rest-frame frequency, each row shifted by its own factor | output channel equals the input channel whose frame frequency is nearest (exact copy of DATA, FLAG, WEIGHT_SPECTRUM); channels outside the input span flagged |
 | L6 linear | a signal linear in frequency | within 1e-5 relative (float32) of the analytic value; FLAG the OR of the two inputs |
+| L2 protect (added 2026-12-14, before the code) | the strategy's FLAG from the same kernel call (`core_flag.flag_rows`, as `tests/test_w2_commands.expected_flags`) with the protected channels set back to the FLAG before the strategy, then CASA's `extend` rule restricted to them: per row and correlation, more than `growfreq` % of the unprotected channels flagged flags every protected channel | FLAG exact; `flag.line_safe` at its default leaves FLAG and every stage hash unchanged |
+| L1 Galactic HI (added 2026-12-14, before the code) | every channel overlapping 1419.8-1421.3 MHz flagged on the calibrator rows before the strategy, none on the target | FLAG exact |
 
 ## 4. Gate L-1 (local, oracle): frozen rules
 
