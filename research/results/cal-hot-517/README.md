@@ -180,6 +180,10 @@ shown to be anything else.
   / 1 xfailed, gain-hash gate PASS (read from the archive), output-hash
   gate PASS (`win32-amd64`, reference 079b840a). No reference changed. CI
   `tests` and `docs` green on 264056c7.
+- Again with origin/main db4e9c36 merged in and the calwt tests (code of
+  aa8e4162): PASS in 1,704 s (Linux leg 68 s): Rust 456 core tests, pytest
+  2,774 passed / 174 skipped / 1 xfailed, gain-hash gate PASS, output-hash
+  gate PASS (main's references, the lightcurve case included).
 
 ### The functions (profiled run of each arm, `time/*-prof/prof.*.json`)
 
