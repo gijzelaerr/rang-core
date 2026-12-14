@@ -110,6 +110,9 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `selfcal.terms`: a term takes its own `minuvw_m` and `gain_clip`, used in its rounds in place of the stage's
+  (issue #126; CARACal's per-round cal_gain_cliplow/cliphigh and uv cuts). Not given, the term, its stage hash and
+  the solve are as before.
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its

@@ -4212,8 +4212,9 @@ def stage_selfcal(ctx):
                     model_column=sc["model_column"],
                     weight_column=weights,
                     refant=refant,
-                    minuvw_m=sc["minuvw_m"],
-                    gain_clip=sc["gain_clip"],
+                    # issue #126: a term's own keys, else the stage's
+                    minuvw_m=term.get("minuvw_m", sc["minuvw_m"]),
+                    gain_clip=term.get("gain_clip", sc["gain_clip"]),
                     budget=plan.selfcal(),
                     **(
                         {"average_time": True, "average_cache": cache}

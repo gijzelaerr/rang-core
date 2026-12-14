@@ -850,7 +850,8 @@ SCHEMA = {
             [{"type": "Sp"}, {"type": "Sa"}],
             "terms",
             "one term per round, the last repeating (CARACal's gain_matrix_type): "
-            "phase then amplitude (owner decision 1 of C1); Sd is CARACal's Fslope",
+            "phase then amplitude (owner decision 1 of C1); Sd is CARACal's Fslope; "
+            "a term's own minuvw_m and gain_clip replace the stage's for its rounds",
         ),
         "input_column": _k(
             "CORRECTED_1GC",
@@ -1072,6 +1073,17 @@ TERM_KEYS = {
         "out of the delay fit (issue #92; default off)",
     ),
     "strategy": _k(None, "path?", "A: a Tricolour strategy for the corrected data"),
+    "minuvw_m": _k(
+        None,
+        "float?",
+        "Sd, Sp, Sa: overrides selfcal.minuvw_m for this term (issue #126)",
+    ),
+    "gain_clip": _k(
+        None,
+        "floats?",
+        "Sd, Sp, Sa: overrides selfcal.gain_clip for this term, [low, high] or [] "
+        "(issue #126)",
+    ),
     "max_iterations": _k(50, "int", "complex, Sp, Sa: solver iterations"),
     "stop_criterion": _k(1e-7, "float", "complex, Sp, Sa: convergence criterion"),
     "stop_fraction": _k(0.99, "float", "complex, Sp, Sa: fraction converged to stop"),
@@ -1095,7 +1107,9 @@ _CASA = {
 }
 # Term keys left out of the resolved term when not given (issue #74), so a
 # configuration without them hashes as before (`stage_hash`).
-ABSENT_TERM_KEYS = frozenset({"scan", "timerange", "skip_filled_b"})
+ABSENT_TERM_KEYS = frozenset(
+    {"scan", "timerange", "skip_filled_b", "minuvw_m", "gain_clip"}
+)
 # Issue #75 (research/cal-select.md): Xf at solint inf combines scans unless
 # `combine` is given (CASA polcal, CARACal). KCROSS stays per scan (CASA
 # gaincal, CARACal; c6w-polwire decision 4).
@@ -1119,9 +1133,11 @@ ALLOWED_TERM_KEYS = {
         "max_iterations",
         "stop_criterion",
         "stop_fraction",
+        "minuvw_m",
+        "gain_clip",
     },
-    "Sp": {"type", "name", "solint"} | _SOLVER,
-    "Sa": {"type", "name", "solint"} | _SOLVER,
+    "Sp": {"type", "name", "solint", "minuvw_m", "gain_clip"} | _SOLVER,
+    "Sa": {"type", "name", "solint", "minuvw_m", "gain_clip"} | _SOLVER,
 }
 TARGET_KEYS = {
     "field": _k(None, "fields", "fields corrected", required=True),
@@ -1575,6 +1591,21 @@ def _selfcal_errors(sc):
         and (len(clip) != 2 or not 0 <= clip[0] < clip[1])
     ):
         errors.append(("selfcal.gain_clip", "[low, high] with 0 <= low < high, or []"))
+    for i, term in enumerate(sc.get("terms") or []):  # issue #126: per term
+        clip = term.get("gain_clip")
+        if (
+            isinstance(clip, list)
+            and clip
+            and (len(clip) != 2 or not 0 <= clip[0] < clip[1])
+        ):
+            errors.append(
+                (
+                    f"selfcal.terms[{i}].gain_clip",
+                    "[low, high] with 0 <= low < high, or []",
+                )
+            )
+        if (term.get("minuvw_m") or 0) < 0:
+            errors.append((f"selfcal.terms[{i}].minuvw_m", "not negative"))
     # Task C5b: the per-image lists (rounds + 1 images).
     for key in ("clean_cutoff", "cleanmask_method", "cleanmask_thr"):
         values = sc[key]
