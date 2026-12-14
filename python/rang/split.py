@@ -154,7 +154,10 @@ def plan(ms, field=None, scan=None, timebin=0.0):
     run = run.ravel()
     first = np.full(run.max() + 1, np.inf)
     np.minimum.at(first, run, t)
-    tbin = np.floor((t - first[run]) / timebin + 1e-9).astype(np.int64)
+    # a bin edge within a thousandth of an integration of a dump counts as
+    # reached: timestamps jitter by microseconds (MeerKAT's 7.997 s dumps)
+    slack = 1e-3 * cols["INTERVAL"][rows]
+    tbin = np.floor((t - first[run] + slack) / timebin).astype(np.int64)
     # Output order: by the bin's first time, then baseline and the other ids
     # (rows stay time-ordered as the input is).
     full = np.stack([cols[k][rows].astype(np.int64) for k in GROUP_KEYS] + [tbin], 1)
