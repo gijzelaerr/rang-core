@@ -235,3 +235,19 @@ Open, for step 3's smoke: the items listed in the harness README.
   exists. A 15 G five-scan cut (`20261205-cal-avg-flag/e2n-native.ms`) is not R2's input.
 - **R3:** the SARAO link on glacier and nash is scoped to 1735268787 alone (read scope,
   expires 2027-01-15); searching and fetching a new block needs the owner's archive login.
+
+## Amendment 2 (2026-12-14, post hoc: after the S0 smoke, whose scores decide nothing; before any row)
+
+- **Model flux (M1) against K is reported, not gated.** On the smoke K's final model held
+  2.74 Jy against Q's 2.40 Jy with the same WSClean argv (CARACal's image ships WSClean 3.6,
+  Q runs 3.7) while the restored images agreed, so M1 against K measures the imager version.
+  M1 stays gated against Q, and its bound is the floor alone (0.2 %), never the K-Q
+  difference (which would have been about 0.20). PyBDSF flux, Q1, Q2 and the image
+  difference stay gated against both. `bounds.py` (`NOT_GATED`, `FLOOR_ONLY`).
+- **R's 1GC memory.** `rang-core config check` refused `rang-r1.yaml` on R1's MS (default
+  8 GB; K1/G1 at `solint inf` over 4,096 channels need 218 GiB). Both 1GC files now set
+  `data.memory_limit_gb: 128` and `calibrate.average_time` / `average_freq: true`, CASA's own
+  pre-averaging and G-type estimator, as the UHF gate and E2-N configurations. To re-check
+  with `config check` on R1's MS before R1.
+- **Bookings.** K's CubiCal solves need 132-155 GB at chunk 120 on R0 and R1: book 160 GB for
+  K's phase D (the smoke's 64 GB is for the smoke only).

@@ -13,10 +13,13 @@ fields:
 data:
   weights: uniform          # prep.specweights: uniform (CASA initweights ones)
   write_weights: true
+  memory_limit_gb: 128      # nash; config check refused the default 8 on R1 (smoke, 2026-12-14)
 calibrate:
   model: {source: setjy, standard: Stevens-Reynolds 2016}   # CARACal's meerkat_skymodel (pks1934-638.lsm) is not readable by rang; difference checked on the smoke (caracal-map.md)
   refant: 0                 # obsconf.refant: '0'
   uvrange: ">150"           # crosscal.uvrange
+  average_time: true        # CASA gaincal/bandpass pre-average within the solution interval
+  average_freq: true        # CASA's G-type estimator (G, F); both as the UHF gate and E2-N
   primary:                  # order KGBAKGB; each term pre-applies the latest table of every other type (CARACal solve())
     field: [fcal]
     terms:

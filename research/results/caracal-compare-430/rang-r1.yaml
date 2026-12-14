@@ -13,10 +13,13 @@ fields:
 data:
   weights: uniform          # prep.specweights: uniform (CASA initweights ones)
   write_weights: true
+  memory_limit_gb: 128      # nash; config check refused the default 8 on R1 (smoke, 2026-12-14)
 calibrate:
   model: {source: lsm, lsm: models/1934-collapsed-uhf-cat.txt}   # CARACal 1.2.2's own UHF crystalball model, copied by r.sh from the installed package and checked by SHA-256 (rows: crosscal.set_model)
   refant: 0                 # obsconf.refant: '0'
   uvrange: ">150"           # crosscal.uvrange
+  average_time: true        # CASA gaincal/bandpass pre-average within the solution interval
+  average_freq: true        # CASA's G-type estimator (G, F); both as the UHF gate and E2-N
   primary:                  # order KGBAKGB; each term pre-applies the latest table of every other type (CARACal solve())
     field: [fcal]
     terms:

@@ -214,3 +214,12 @@ def test_bounds_take_the_k_q_difference_with_the_floor_as_minimum():
     r_bad = dict(r_good, imgdiff=0.3)
     v = bounds.read_against(r_bad, b)
     assert not v["comparable"] and v["missed"] == ["imgdiff"]
+
+
+def test_model_flux_is_floor_bound_and_not_gated_against_k():
+    kq = {"q1_f": 1.0, "q2": 1.0, "flux_m1": 0.80, "flux_bdsf": 1.0, "imgdiff": 0.05}
+    b = bounds.freeze_from(kq, bounds.FLOOR)
+    assert b["flux_m1"] == pytest.approx(bounds.FLOOR["flux_m1"])
+    r = {"q1_f": 1.0, "q2": 1.0, "flux_m1": 1.2, "flux_bdsf": 1.0, "imgdiff": 0.05}
+    assert bounds.read_against(r, b, "K")["comparable"]
+    assert bounds.read_against(r, b, "Q")["missed"] == ["flux_m1"]

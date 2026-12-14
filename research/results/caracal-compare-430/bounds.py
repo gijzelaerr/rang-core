@@ -31,6 +31,12 @@ FLOOR = {
     "imgdiff": 0.10,
 }
 LEVELS = ("imgdiff",)
+# Amendment 2 (2026-12-14, post hoc, after the S0 smoke): CARACal's WSClean 3.6 puts about
+# 1.15-1.25x the model flux of WSClean 3.7 into the same restored image, so model flux (M1)
+# against K measures the imager version, not the calibration. M1 is reported against K and
+# gated against Q only, and its bound is the floor, never the K-Q difference.
+NOT_GATED = {"K": ("flux_m1",)}
+FLOOR_ONLY = ("flux_m1",)
 
 
 def _dev(name, v):
@@ -38,13 +44,17 @@ def _dev(name, v):
 
 
 def freeze_from(kq, floor):
-    return {m: max(_dev(m, kq[m]), floor[m]) for m in floor}
+    return {
+        m: floor[m] if m in FLOOR_ONLY else max(_dev(m, kq[m]), floor[m]) for m in floor
+    }
 
 
-def read_against(r, bounds):
+def read_against(r, bounds, comp=None):
+    skip = NOT_GATED.get(comp, ())
     rows = {m: {"value": r[m], "deviation": _dev(m, r[m]), "bound": b,
-                "within": _dev(m, r[m]) <= b} for m, b in bounds.items()}  # fmt: skip
-    missed = [m for m, v in rows.items() if not v["within"]]
+                "within": _dev(m, r[m]) <= b, "gated": m not in skip}
+            for m, b in bounds.items()}  # fmt: skip
+    missed = [m for m, v in rows.items() if v["gated"] and not v["within"]]
     return {"measures": rows, "missed": missed, "comparable": not missed}
 
 
@@ -75,7 +85,7 @@ def freeze(post, out, *opts):
 
 def read(bounds, post, comp, out):
     b = json.loads(Path(bounds).read_text())["bounds"]
-    res = read_against(measures(post, "R", comp), b)
+    res = read_against(measures(post, "R", comp), b, comp)
     res["comparator"] = comp
     Path(out).write_text(json.dumps(res, indent=1))
     print(json.dumps(res))
