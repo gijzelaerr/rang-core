@@ -8,7 +8,7 @@ summation could hide a difference) and through the solves."""
 
 import numpy as np
 import pytest
-from rang import cal_apply, cal_delay, cal_gain, cal_pol, core_ms_write
+from rang import cal_apply, cal_bandpass, cal_delay, cal_gain, cal_pol, core_ms_write
 from test_e2_average_time import budget, cal_ms, pol_ms, unit  # noqa: F401
 
 WIDTHS = (1, 7, 8, 9, 17, 129, 257, 1023, 1024, 4096)
@@ -269,9 +269,30 @@ def _solves(cal_ms, pol_ms):  # noqa: F811
         ("Gp-casa", {"calmode": "p", "average_freq": True, "casa_phase_weights": True}),
     ):
         out[name] = cal_gain.gaincal(cal_ms, gaintable=[k0[0]], **g, **extra)[0]
+    # CASA's calwt factor (B's and G's amplitudes) on the weights: the same
+    # float32 product on the per-row values.
+    b0 = cal_bandpass.bandpass(cal_ms, field_id=0, refant=0, minblperant=2,
+                               gaintable=[k0[0]], model=unit(cal_ms, 0),
+                               combine="scan", weight_column="WEIGHT")[0]  # fmt: skip
+    for name, extra in (("G-calwt", {}), ("G-calwt-avg", {"average_time": True})):
+        out[name] = cal_gain.gaincal(cal_ms, gaintable=[k0[0], b0], solve_calwt=True,
+                                     **g, **extra)[0]  # fmt: skip
     k = cal_delay.gaincal(pol_ms, field_id=0, refant=0, model=unit(pol_ms, 0),
                           weight_column="WEIGHT")  # fmt: skip
     polarised = unit(pol_ms, 1, (1.0, 0.05, 0.08, 0.0))
+    bp = cal_bandpass.bandpass(pol_ms, field_id=0, refant=0, minblperant=2,
+                               gaintable=[k[0]], model=unit(pol_ms, 0),
+                               combine="scan", weight_column="WEIGHT")[0]  # fmt: skip
+    wt = {"field_id": 1, "gaintable": [k[0], bp], "model": polarised,
+          "weight_column": "WEIGHT", "average_time": True}  # fmt: skip
+    out["Gpol-calwt"] = cal_pol.gpol(pol_ms, refant=0, minblperant=2, solint="int",
+                                     minsnr=0.0, solve_calwt=True, **wt)[0]  # fmt: skip
+    out["Kcross-calwt"] = cal_pol.kcross(pol_ms, solint="int", solve_calwt=True, **wt)[
+        0
+    ]
+    out["Xf-calwt"] = cal_pol.xf(pol_ms, combine="scan", calwt=True, **wt)[0]
+    out["Df-calwt"] = cal_pol.df(pol_ms, minblperant=2, minsnr=0.0, combine="scan",
+                                 solve_calwt=True, **wt)[0]  # fmt: skip
     gk = {"field_id": 1, "gaintable": [k[0]], "weight_column": "WEIGHT", "refant": 0,
           "minblperant": 2, "solint": "int", "minsnr": 0.0, "model": polarised}  # fmt: skip
     out["Gpol"] = cal_pol.gpol(pol_ms, **gk)[0]
@@ -318,7 +339,9 @@ def test_the_solves_equal_mains_path(cal_ms, pol_ms, monkeypatch):  # noqa: F811
     """Every solve's table with the new passes equals the one with main's:
     the sums of the weights (not the counts), the broadcast copy, the
     division of whole arrays, the flag copies around the apply kernel."""
-    counted, summed, divided, seen = [], [], [], []
+    counted, summed, divided, seen, scaled = [], [], [], [], []
+    sums, factor = cal_gain.row_weights, cal_gain.calwt_factor
+    pol_factor = cal_pol._PolField.calwt_factor
     count = cal_gain._row_weights_counted
     blocked = cal_gain._row_weights_blocked
     divide = cal_gain.model_divided
@@ -327,6 +350,22 @@ def test_the_solves_equal_mains_path(cal_ms, pol_ms, monkeypatch):  # noqa: F811
         got = count(*args)
         counted.append(got is not None)
         return got
+
+    def checked(weights, flag, per_row=None, skip=None):
+        """Every call's result against main's sums of the weights it got:
+        `prepare`'s per-row values are those of its weights, calwt factors
+        included."""
+        got = sums(weights, flag, per_row=per_row, skip=skip)
+        same(got, _main_row_weights(weights, flag, skip=skip))
+        return got
+
+    def watch_factor(*args, **kw):
+        scaled.append("solve_calwt")
+        return factor(*args, **kw)
+
+    def watch_pol_factor(self, *args):
+        scaled.append("calwt")
+        return pol_factor(self, *args)
 
     def watch_blocked(*args):
         summed.append(np.shape(args[0]))
@@ -344,11 +383,15 @@ def test_the_solves_equal_mains_path(cal_ms, pol_ms, monkeypatch):  # noqa: F811
     ext = cal_apply.extension()
     with monkeypatch.context() as m:
         m.setattr(cal_apply, "extension", lambda: _MainApply(ext, seen))
+        m.setattr(cal_gain, "row_weights", checked)
+        m.setattr(cal_gain, "calwt_factor", watch_factor)
+        m.setattr(cal_pol._PolField, "calwt_factor", watch_pol_factor)
         new = _solves(cal_ms, pol_ms)
     # The new paths ran: weights known per row were counted (every
     # `prepare` of these solves), the division took blocks, and the kernel
     # read and wrote the bool arrays themselves.
     assert counted and all(counted)
+    assert {"solve_calwt", "calwt"} <= set(scaled)  # with calwt factors too
     assert divided and max(shape[0] for shape in divided) > 7
     assert seen and all(
         fin == np.uint8 and fout == np.uint8 and view for fin, fout, view in seen

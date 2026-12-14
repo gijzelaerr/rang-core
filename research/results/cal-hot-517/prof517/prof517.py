@@ -56,6 +56,9 @@ for owner, name in (
     (cal_gain, "_pre_apply"),
     (cal_gain, "row_weights"),
     (cal_gain, "sigma_weights"),
+    (cal_gain, "sigma_weights_rows"),  # the branch's (prof2)
+    (cal_gain, "over_channels"),
+    (cal_gain, "_weights_rows"),
     (cal_gain, "_weights"),
     (cal_gain._Field, "prepare"),
     (cal_apply, "apply"),
