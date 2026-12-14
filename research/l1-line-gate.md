@@ -105,7 +105,7 @@ reachable: the width ratio carries the frame factor, which the L6 frame row allo
 casacore's by 100 m/s (3.3e-7 relative; 5 m/s measured, which leaves about half the float32 weights one
 ulp apart).
 
-Proposed for the re-run, **not adopted (needs the owner)**: (1) L6 nearest compares WEIGHT_SPECTRUM
+For the re-run, **adopted by the owner 2026-12-14 ("do what you think is best")**, post hoc: (1) L6 nearest compares WEIGHT_SPECTRUM
 within 1e-6 relative instead of exactly (DATA and FLAG stay exact); (2) both L6 rows compare one field at
 a time, as CARACal regrids the split target MS: CASA with `field='1'`, rang's rows of field 1 (rang's rows
 do not depend on the other field); (3) L6 linear gates WEIGHT_SPECTRUM within 1e-4 relative.
