@@ -204,6 +204,18 @@ def test_flag_version_names_windows_refuses_are_refused_everywhere(tmp_path, nam
         )
 
 
+def test_flag_version_names_that_differ_only_in_case_are_refused(tmp_path):
+    # Issue #386 (audit row 21): flags.<name> and flags.<NAME> are one
+    # directory on Windows and macOS, so the second save would overwrite the
+    # first backup.
+    ms = tmp_path / "x.ms"
+    flag = np.zeros((2, 1, 1), bool)
+    flagversions.save(ms, "Before", flag=flag, flag_row=np.zeros(2, bool))
+    with pytest.raises(ValueError, match="only in case"):
+        flagversions.save(ms, "before", flag=flag, flag_row=np.zeros(2, bool))
+    assert [n for n, _ in flagversions.versions(ms)] == ["Before"]
+
+
 # -- flux standards -------------------------------------------------------------
 
 
