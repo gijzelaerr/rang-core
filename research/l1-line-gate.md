@@ -105,10 +105,21 @@ reachable: the width ratio carries the frame factor, which the L6 frame row allo
 casacore's by 100 m/s (3.3e-7 relative; 5 m/s measured, which leaves about half the float32 weights one
 ulp apart).
 
-Proposed for the re-run, **not adopted (needs the owner)**: (1) L6 nearest compares WEIGHT_SPECTRUM
+For the re-run, **adopted 2026-12-14 (owner "do what you think is best")**, post hoc: (1) L6 nearest compares WEIGHT_SPECTRUM
 within 1e-6 relative instead of exactly (DATA and FLAG stay exact); (2) both L6 rows compare one field at
 a time, as CARACal regrids the split target MS: CASA with `field='1'`, rang's rows of field 1 (rang's rows
 do not depend on the other field); (3) L6 linear gates WEIGHT_SPECTRUM within 1e-4 relative.
+
+### L1 and L2 after the first L-1 run (added 2026-12-14, post hoc, owner: "do what you think is best")
+
+- **L1 Galactic HI:** rang's frozen rule stays: every channel that *overlaps* 1419.8-1421.3 MHz is flagged. On the
+  cut that is channels 41 and 42; CASA `flagdata(spw='0:1419.8~1421.3MHz')` flags only 41, although channel 42
+  (1420.99-1422.66 MHz) holds part of the window. Flagging it is the safe choice for a calibrator's HI absorption.
+  The difference is recorded, not a failure. For the re-run, the CASA arm takes rang's channel list
+  (`spw='0:41~42'`), so the row checks that the same cells are flagged, rows and correlations included: FLAG exact.
+- **L2 protect:** no CASA call reproduces "extend restricted to the protected channels", so L2 has no oracle row
+  in L-1. Its check is the L-0 row above (the kernel's FLAG with the rule applied by a NumPy reference, exact, in
+  CI), plus on real data: `flag.line_safe` at its default leaves FLAG and every stage hash unchanged.
 
 ## 5. Decision rule
 
