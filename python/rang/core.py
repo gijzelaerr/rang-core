@@ -313,6 +313,15 @@ ENVIRONMENT = (
         "python/rang/notebook/science.py",
     ),
     _v(
+        "RANG_STRATEGY_CACHE",
+        "unset (~/.cache/rang/strategies)",
+        "input",
+        "where a `caracal:<name>` strategy is fetched to once, checked by SHA-256 "
+        "(issue #197)",
+        "core-d-tricolour",
+        "python/rang/strategies.py",
+    ),
+    _v(
         "RANG_NOTEBOOK_CACHE",
         "unset (~/.cache/rang-notebook)",
         "process",

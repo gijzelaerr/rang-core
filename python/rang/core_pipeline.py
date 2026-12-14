@@ -1321,6 +1321,20 @@ def _resolve_path(value, config_path):
     return path
 
 
+def strategy_file(value, config_path):
+    """A Tricolour strategy's file: a name (`tricolour:default`,
+    `caracal:<name>`, issue #197; `rang.strategies`, fetched once) or a path
+    relative to the configuration file."""
+    from . import strategies
+
+    if strategies.is_name(value):
+        try:
+            return strategies.path(value)
+        except ValueError as exc:
+            raise StageFailed(str(exc)) from exc
+    return _resolve_path(value, config_path)
+
+
 def _resolve_mask(value, config_path, log=None):
     """A FITS mask path (`image.fits_mask`, a selfcal `cleanmask_method`)
     relative to the configuration file, as `flag.strategy` and
@@ -1394,7 +1408,7 @@ def stage_inputs(config, config_path, stage):
     masks. The state records it per stage; `execute` refuses a finished
     stage whose files changed, as it refuses a changed configuration.
     Learned weights are in the stage hash already (`learned.hash_part`)."""
-    keys = [(k, v, _resolve_path) for k, v in _strategy_keys(config, [stage])]
+    keys = [(k, v, strategy_file) for k, v in _strategy_keys(config, [stage])]
     model = config["calibrate"]["model"]
     if stage == "calibrate" and model["source"] == "lsm" and model["lsm"]:
         keys.append(("calibrate.model.lsm", model["lsm"], _resolve_path))
@@ -1523,7 +1537,11 @@ def _missing_model_files(config, config_path, stages):
             out.append(f"calibrate.model.lsm: no file {path} ({why})")
     parsed = set()
     for key, value in _strategy_keys(config, stages):
-        path = _resolve_path(value, config_path)
+        try:
+            path = strategy_file(value, config_path)
+        except StageFailed as exc:
+            out.append(f"{key}: {exc}")
+            continue
         if not path.is_file():
             out.append(f"{key}: no file {path} ({why})")
             continue
@@ -1800,7 +1818,7 @@ def stage_flag_store(ctx):
         after_selected += part["selected_flagged_after"]
         groups.extend({"partition": part["name"], **g} for g in part["groups"])
     total_before = total_after - after_selected + before_selected
-    strategy_path = _resolve_path(cfg["strategy"], ctx["config_path"])
+    strategy_path = strategy_file(cfg["strategy"], ctx["config_path"])
     summary = {
         "strategy": str(strategy_path),
         "strategy_sha256": hashlib.sha256(plan["text"].encode("utf-8")).hexdigest(),
@@ -1832,7 +1850,7 @@ CALIBRATOR_ROLES = ("fcal", "bpcal", "gcal", "xcal")
 def stage_flag(ctx):
     config, info, ms = ctx["config"], ctx["info"], ctx["ms"]
     cfg = config["flag"]
-    strategy_path = _resolve_path(cfg["strategy"], ctx["config_path"])
+    strategy_path = strategy_file(cfg["strategy"], ctx["config_path"])
     if not strategy_path.is_file():
         raise StageFailed(f"flag.strategy: {strategy_path} not found")
     text = strategy_path.read_text(encoding="utf-8")
@@ -2512,7 +2530,7 @@ def chain_terms(config, info, config_path):
             kind, name = term["type"], term["name"]
             if kind == "A":
                 names = cal_chain.a_tables(history)
-                strategy = _resolve_path(
+                strategy = strategy_file(
                     term["strategy"] or config["flag"]["strategy"], config_path
                 )
                 if not strategy.is_file():
