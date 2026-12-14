@@ -183,7 +183,7 @@ pub fn cadence(len: usize, nx: usize, sample: usize) -> usize {
     if c <= 1 {
         return 1;
     }
-    if nx > 1 && c % nx == 0 {
+    if nx > 1 && c.is_multiple_of(nx) {
         c -= 1;
     }
     c
@@ -428,9 +428,9 @@ pub fn link(
             hi: p,
             flux: 0.0,
         });
-        for d in 0..3 {
-            e.lo[d] = e.lo[d].min(p[d]);
-            e.hi[d] = e.hi[d].max(p[d]);
+        for (d, &q) in p.iter().enumerate() {
+            e.lo[d] = e.lo[d].min(q);
+            e.hi[d] = e.hi[d].max(q);
         }
         if v.is_finite() {
             e.flux += f64::from(v);
@@ -485,7 +485,7 @@ mod tests {
         let src = line.clone();
         let mut work = Vec::new();
         boxcar_1d(&mut line, 2, &mut work);
-        for i in 0..20 {
+        for (i, got) in line.iter().enumerate() {
             let mut s = 0.0f64;
             for k in -2i64..=2 {
                 let j = i as i64 + k;
@@ -493,7 +493,7 @@ mod tests {
                     s += f64::from(src[j as usize]);
                 }
             }
-            assert!((f64::from(line[i]) - s / 5.0).abs() < 1e-5, "{i}");
+            assert!((f64::from(*got) - s / 5.0).abs() < 1e-5, "{i}");
         }
     }
 
