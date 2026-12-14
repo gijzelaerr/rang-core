@@ -259,6 +259,11 @@ the release notes are the section of this file for that version.
   (the stage attempts it ran) and `supersedes` (the receipt each one replaces), and `<run>/receipts/index.json` lists
   the receipts in order and names, per stage, the receipt that counts. `rang-core watch` and the MCP `run_status`
   show it (`current_receipts`). Two commands in one second no longer write the same receipt name. Outputs unchanged.
+- Strategy names (issue #197): `flag.strategy` and an `A` term's `strategy` take `tricolour:default` (Tricolour
+  0.2.1's BSD-3-Clause `conf/default.yaml`, now shipped in `rang/data/`) or `caracal:calibrator_firstpass`,
+  `caracal:calibrator_secondpass`, `caracal:target_firstpass` (CARACal's GPL-2.0 files, not shipped: fetched once
+  at commit 8f7bb363 into `RANG_STRATEGY_CACHE`, default `~/.cache/rang/strategies`, and refused unless their
+  SHA-256 matches). Flags are byte-identical to the same file given by path. A path works as before.
 
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a

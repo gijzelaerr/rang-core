@@ -12,6 +12,17 @@ of `chans`, as `tricolour/mask.py` reads them. `TRICOLOUR-LICENSE` is the
 licence file distributed with that wheel (BSD-3-Clause); see
 `research/core-d-tricolour.md` section 1 for the licence decision.
 
+# Tricolour's default strategy
+
+`tricolour-default.yaml` (SHA256
+`d02b6ca53a3121e013db67a2258c3a52225936505c5878f991d4147a75c426dd`) is a
+byte-for-byte copy of `tricolour/conf/default.yaml` in the same Tricolour
+0.2.1 wheel, under the same `TRICOLOUR-LICENSE` (BSD-3-Clause). It is the
+strategy `flag.strategy: tricolour:default` names (issue #197,
+`rang/strategies.py`). CARACal's strategies are GPL-2.0 and are not copied
+here: `caracal:<name>` fetches them at a pinned commit and checks their
+SHA-256.
+
 # Observatory positions from casacore-data
 
 `casacore_observatories.json` (SHA256

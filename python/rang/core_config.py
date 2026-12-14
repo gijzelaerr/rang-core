@@ -295,7 +295,10 @@ SCHEMA = {
             None,
             "path",
             "required: a Tricolour strategy YAML, such as CARACal's "
-            "mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file)",
+            "mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file), "
+            "or a name: tricolour:default (shipped), caracal:calibrator_firstpass, "
+            "caracal:calibrator_secondpass, caracal:target_firstpass (fetched once, "
+            "SHA-256 checked; issue #197)",
         ),
         "fields": _k(["all"], "fields", f"fields to flag: all, roles or {FIELD_DOC}"),
         "column": _k("DATA", "column", "the visibilities flagged"),

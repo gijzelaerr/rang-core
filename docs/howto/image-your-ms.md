@@ -32,7 +32,7 @@ fields:                       # FIELD names or ids by role
   xcal: [J1331+3030]          # polarisation-angle calibrator (full polarisation only)
   target: [MY-TARGET]
 flag:
-  strategy: mk_rfi_flagging_calibrator_fields_firstpass.yaml   # relative to config.yaml
+  strategy: caracal:calibrator_firstpass   # or a path relative to config.yaml
 image:
   size: [4096, 4096]          # required, even
   scale: 1.5asec              # required, with a unit (a third of the beam or finer)
