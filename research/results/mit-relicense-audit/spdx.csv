@@ -397,6 +397,7 @@ tests/test_core_influence.py,a,MIT
 tests/test_core_injection_model.py,a,MIT
 tests/test_core_ms.py,a,MIT
 tests/test_core_ms_edge.py,a,MIT
+tests/test_core_ms_removed_cols.py,a,MIT
 tests/test_core_ms_strarray.py,a,MIT
 tests/test_core_ms_write.py,a,MIT
 tests/test_core_patches.py,a,MIT
@@ -632,6 +633,7 @@ tools/oracles/g6/prep.py,a,MIT
 tools/oracles/g6/rang_hash.py,a,MIT
 tools/oracles/g6/summary.py,a,MIT
 tools/oracles/msv2-edge/fixture.py,a,MIT
+tools/oracles/msv2-removed-cols/fixture.py,a,MIT
 tools/oracles/multinode/nash_points.sh,a,MIT
 tools/oracles/multinode/run.py,a,MIT
 tools/oracles/nash/timed.py,a,MIT
