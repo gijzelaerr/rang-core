@@ -675,6 +675,7 @@ def applycal(
     receptor_angle=None,
     parang_flags="spread",
     executor=None,
+    tap=None,
 ):
     """Apply CASA calibration tables (paths or `CalTable`s) to `ms` as CASA
     `applycal` (module docstring). `session` lets a caller pass an open
@@ -690,7 +691,8 @@ def applycal(
     keeps the tables' flags (rang before task df-flag-rule). `executor` (a
     `rang.core_tasks.Executor`; default inline): with tables given as paths,
     the row chunks are `apply-casa` tasks run by it and written here in
-    plan order (research/chunk-task-api-1b.md 1.1). Returns a summary."""
+    plan order (research/chunk-task-api-1b.md 1.1). `tap` as
+    `applycal_groups`'s. Returns a summary."""
     group = {
         "gaintable": gaintable,
         "interp": interp,
@@ -714,6 +716,7 @@ def applycal(
         receptor_angle=receptor_angle,
         parang_flags=parang_flags,
         executor=executor,
+        tap=tap,
     )[0]
 
 
@@ -749,6 +752,7 @@ def applycal_groups(
     receptor_angle=None,
     parang_flags="spread",
     executor=None,
+    tap=None,
 ):
     """`applycal` of several target groups in one pass over the MS (issue
     #441): `groups` is a list of dicts with `gaintable` and, optionally,
@@ -757,7 +761,11 @@ def applycal_groups(
     FLAG are read and its output column and FLAG written once for all
     groups. The bytes written and the summaries returned (one per group, in
     order) are those of one `applycal` call per group in order, the column
-    being added (`column_added`) by the first."""
+    being added (`column_added`) by the first. `tap` (issue #521):
+    `tap(start, out, flag)` is called, on this thread and before the chunk
+    is written, with each chunk's output column and FLAG as they are about
+    to be written (`flag` None for a chunk of a fresh column without a
+    selected row); it must not change them and writes nothing."""
     from pathlib import Path
 
     from . import cal_pol
@@ -919,6 +927,8 @@ def applycal_groups(
                 summaries[k]["rows"] += g["rows"]
                 summaries[k]["cells_flagged_before"] += g["before"]
                 summaries[k]["cells_flagged_after"] += g["after"]
+            if tap is not None:
+                tap(start, part["out"], part["flag"])
             w.write(column, start, part["out"])
             if part["flag"] is None:  # a fresh column's unselected chunk
                 continue
