@@ -57,7 +57,7 @@ newer than the Linux ones; the frozen campaigns' guards still assume POSIX
 ({gh}`research/x1-crossplatform.md`).
 
 The sdist holds the three Rust crates, the Python package, `tests/` and
-`tools/wheel/`: it builds the wheel (Rust 1.93 and a C compiler needed) and
+`tools/wheel/`: it builds the wheel (Rust 1.89 or newer and a C compiler needed) and
 runs the wheel's test subset (`tools/wheel/pytest_wheel.py`). The full test
 suite, the examples, the notebooks, the recipes and `research/` are in the
 [repository](https://github.com/gijzelaerr/rang-core) only.
@@ -107,11 +107,12 @@ python-casacore 3.8.1; there is no extra for that stack since 0.1.0, and
 
 ## From source
 
-Building needs Rust 1.93 (edition 2024) on `PATH` and Python 3.10 or newer.
+Building needs Rust 1.89 or newer (edition 2024; 1.90 with the core crate's
+`gpu` feature) on `PATH` and Python 3.10 or newer; CI and the checks use 1.100.1.
 `pip install -e .` builds the PyO3 extension through
 [maturin](https://www.maturin.rs/), so `cargo` must be on `PATH` at install
-time; `RUSTUP_TOOLCHAIN=1.93` pins the toolchain when a newer default is
-installed.
+time; `RUSTUP_TOOLCHAIN=1.100.1` selects the checks' toolchain when another
+default is installed.
 
 ```sh
 git clone https://github.com/gijzelaerr/rang-core

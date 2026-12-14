@@ -64,7 +64,8 @@ they replay frozen campaigns and are not recipes for your own MS.
 summarises a Measurement Set as CASA's `listobs` does, read-only, as text or
 `--json` ({gh}`research/v8a-listobs.md`); `rang.tasks.listobs(vis=...)` is
 the same in Python under CASA's keyword names. {doc}`casa-users` maps CASA's
-tasks to rang's.
+tasks to rang's. `rang-core flagversions MS list | save | restore | delete`
+is CASA's `flagmanager` on an MS or an MSv4 store.
 
 **Time series** ({gh}`research/ts-p1.md`): `rang-core lightcurve MS
 --position NAME=RA,DEC --out DIR` gives light curves at given positions from
@@ -187,6 +188,9 @@ def page():
         )
     parts.append(_block("`listobs`", "rang-core listobs -h", _help("listobs")))
     parts.append(_block("`flagdata`", "rang-core flagdata -h", _help("flagdata")))
+    parts.append(
+        _block("`flagversions`", "rang-core flagversions -h", _help("flagversions"))
+    )
     parts.append(_block("`lightcurve`", "rang-core lightcurve -h", _help("lightcurve")))
     from rang.line import VERBS as LINE_VERBS
 

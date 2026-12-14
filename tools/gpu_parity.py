@@ -52,7 +52,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GPU_RUN = Path.home() / ".gpu" / "gpu_run.py"
 HEAVY_LOCK = Path.home() / "Github" / "rang" / "tools" / "heavy_lock.py"
-TOOLCHAIN = "1.93"
+TOOLCHAIN = "1.100.1"
 GPU_TARGET = str(Path("core") / "target" / "feature-gpu")
 F64_BOUND = 1e-10  # research/x2-wgpu.md criterion 4 (frozen)
 F32_REPORT = 8.8e-6  # task A's dirty-pixel tolerance, reported only

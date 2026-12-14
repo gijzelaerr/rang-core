@@ -34,7 +34,7 @@ limit, not solved (below).
   +2.28 % in 2250-2550 MHz against 2 %); S2-S4 are not covered and the
   CARACal S arm was not run (issue #18). A stage
   given channels outside 856-1712 MHz runs with one warning that names this
-  page and the band it detected. PKS 0408−65 has a flux model (setjy standard `caracal`,
+  page, the band it detected and that band's gate note. PKS 0408−65 has a flux model (setjy standard `caracal`,
   CARACal's 2016 cubic, valid from 843 MHz, so it refuses most of UHF; there
   `calibrate.model.source: manual` with `flux_jy`, `spix` and `reffreq_hz` from
   `rang.fluxstd.CARACAL_0408` is what CARACal gives CASA), and the UHF gate
@@ -174,7 +174,9 @@ learned stage that you can turn on:
   down-weights them: on the target it costs 5 % in rms at Briggs -0.5 and about
   5 % of source flux. Use it with natural weighting and check the quintile test
   first. A block with fewer than `minsamp` samples in a field with a single
-  short scan can get weight 0; the stage then warns.
+  short scan can get weight 0. `config check CONFIG MS` and `run` warn about a
+  field that cannot reach `minsamp`, apply warns about one left at weight 0,
+  and image refuses to image it (issue #475).
 - **Unit weights written into the MS (`data.write_weights`, off by default; issue #48,
   {gh}`research/calwt-48.md`).** With `data.weights: uniform` it writes CASA
   `initweights(wtmode='ones', dowtsp=True)` at apply, as CARACal's `prep.specweights:
@@ -359,12 +361,14 @@ whole restored cube.
 
 ## Data safety and platforms
 
-- **Table lock on Linux and Windows only.** Linux takes casacore's `fcntl`
-  lock, Windows a `LockFileEx` lock; on macOS nothing stops a second writer to
-  the same MS, and on Windows a casacore process inside WSL does not see rang's
-  lock ({gh}`research/ms-lock-windows.md`). `rang-core` refuses a second command
-  on the same run directory on every platform ({doc}`concepts/ingest`).
-- **Memory limit.** `data.memory_limit_gb` is 8 GiB by default; flag,
+- **Table lock.** Linux and macOS take casacore's `fcntl` lock, Windows a
+  `LockFileEx` lock; on Windows a casacore process inside WSL does not see
+  rang's lock ({gh}`research/ms-lock-windows.md`). The macOS lock has passed
+  the build and the Linux tests but has not yet run in a two-process test on
+  macOS (issue #370). `rang-core` refuses a second command on the same run
+  directory on every platform ({doc}`concepts/ingest`).
+- **Memory limit.** `data.memory_limit_gb` is 8 GiB by default (`auto`
+  reads the booking, cgroup, Slurm job or host; PBS resources are not read); flag,
   calibrate and apply read in chunks within it. GeMClean refuses an image
   whose peak estimate is above it, naming the figure, with one
   polarisation on the single-image path and for `multiscale` with several

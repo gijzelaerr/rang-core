@@ -271,6 +271,80 @@ def _columns(ms, column, model_column):
     return column, model_column, weight
 
 
+# Issue #213: the run stages that change the data a model was imaged from.
+DATA_STAGES = ("calibrate", "apply", "selfcal")
+
+
+def model_provenance(ms, field_id, model_column):
+    """Issue #213: what wrote `model_column` of `field_id`, read from the run
+    directory next to the MS (`<ms>.rang-run/state.json`, rang-core run's
+    default): a dict with `status` current (the image stage's model, written
+    after every stage that changes the data), stale (with `why`), or
+    unknown (no run directory, no imaging stage, or a column rang-core
+    run does not track). A column written outside the run (gemclean or
+    WSClean on their own) is not seen. Only MODEL_DATA is tracked: the image stage
+    writes it with `image.write_model`; the selfcal stage's final image
+    writes no model, so after selfcal the column holds an earlier model."""
+    run = Path(str(Path(ms).resolve()) + ".rang-run")
+    out = {"column": model_column, "run_state": None, "status": "unknown"}
+    path = run / "state.json"
+    if model_column is None or not path.is_file():
+        return out
+    out["run_state"] = path.as_posix()
+    if model_column != "MODEL_DATA":
+        out["why"] = f"rang-core run does not track {model_column}"
+        return out
+    stages = json.loads(path.read_text(encoding="utf-8")).get("stages", {})
+    done = {
+        k: v["finished"]
+        for k, v in stages.items()
+        if v.get("status") == "done" and v.get("finished")
+    }
+    imaging = [k for k in ("image", "selfcal") if k in done]
+    if not imaging:
+        out["why"] = "no image or selfcal stage has run"
+        return out
+    last = max(imaging, key=lambda k: (done[k], k == "selfcal"))
+    out["imaged_by"] = last
+    if last == "selfcal":
+        out["status"] = "stale"
+        out["why"] = (
+            "the selfcal stage's final image wrote no model, so MODEL_DATA "
+            "holds a model from before it (calibrate's, or a selfcal round's "
+            "with selfcal.write_model)"
+        )
+        return out
+    summary = run / "image" / "summary.json"
+    record = None
+    if summary.is_file():
+        images = json.loads(summary.read_text(encoding="utf-8")).get("images", [])
+        record = next((r for r in images if r.get("field_id") == field_id), None)
+    if record is None or record.get("model") is None:
+        out["status"] = "stale"
+        out["why"] = (
+            "the image stage wrote no model of this field (image.write_model: "
+            "false), so MODEL_DATA does not hold its image's model"
+        )
+        return out
+    later = [k for k in DATA_STAGES if k in done and done[k] > done["image"]]
+    if later:
+        out["status"] = "stale"
+        out["why"] = (
+            f"{', '.join(later)} changed the data after the image stage wrote its model"
+        )
+        return out
+    argv = record.get("argv", [])
+    out["status"] = "current"
+    out["written_by"] = "image"
+    out["finished"] = done["image"]
+    if "-name" in argv:
+        out["image_prefix"] = argv[argv.index("-name") + 1]
+    out["model_files"] = {
+        k: v for k, v in sorted(record.get("files", {}).items()) if "-model" in k
+    }
+    return out
+
+
 def intervals(times, steps):
     """The distinct TIME values, sorted, in groups of `steps`: a list of
     arrays of TIME values (the last group may be shorter)."""
@@ -578,11 +652,14 @@ def light_curves(
     channels_out=None,
     weights="unit",
     polarization="I",
+    allow_stale_model=False,
 ):
     """Light curves of `positions` ((name, ra_deg, dec_deg) tuples) in the
     residual of `field` (id or name). `model_column=None` uses the data
     column alone. `on_snapshot(k, image, header)` receives each snapshot
-    image (for FITS output). `channels_out` M adds the dynamic spectrum
+    image (for FITS output). A model the run directory shows to be stale
+    (`model_provenance`, issue #213) is refused unless `allow_stale_model`.
+    `channels_out` M adds the dynamic spectrum
     (`dynspec_*` arrays and `dynspec_groups`; research/ts-p2.md). Returns a
     dict: settings, intervals, positions
     and per-interval arrays."""
@@ -596,6 +673,21 @@ def light_curves(
     field_id, field_name = _field_id(ms, field)
     _one_data_description(ms, field_id, field_name)
     column, model_column, weight_column = _columns(ms, column, model_column)
+    provenance = model_provenance(ms, field_id, model_column)
+    if provenance["status"] == "stale":
+        text = (
+            f"{model_column} of field {field_name} does not hold the model of the "
+            f"last image ({provenance['run_state']}): {provenance['why']}"
+        )
+        if not allow_stale_model:
+            raise LightcurveError(
+                text + "; image with image.write_model: true after the last "
+                "stage, or pass --no-model; if MODEL_DATA was written outside the "
+                "run since (gemclean, WSClean -predict), pass --allow-stale-model"
+            )
+        provenance["allowed"] = True
+        if log:
+            log(f"warning: {text}; subtracted anyway (--allow-stale-model)")
     if weights not in WEIGHTS:
         raise LightcurveError(f"weights must be one of {', '.join(WEIGHTS)}")
     if weights == "unit":
@@ -661,6 +753,7 @@ def light_curves(
             for k, (n, ra, dec) in enumerate(positions)
         ],
         "nchan": len(freq),
+        "model_provenance": provenance,
     }
     if groups is not None:
         out["dynspec_groups"] = [

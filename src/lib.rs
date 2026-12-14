@@ -234,8 +234,7 @@ impl Operator {
         for (i, sample) in self.samples.iter().enumerate() {
             let fwhm = 1.02 * C / sample.freq / 13.5 * (1.0 + width_error);
             let k = 4.0 * 2.0_f64.ln() * ARCMIN / fwhm.powi(2);
-            for j in 0..self.sky.len() {
-                let [x, y, re, im] = self.cache[i][j];
+            for &[x, y, re, im] in self.cache[i].iter().take(self.sky.len()) {
                 let gain = voltage(
                     x,
                     y,

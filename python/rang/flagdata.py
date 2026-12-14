@@ -23,7 +23,7 @@ import fnmatch
 import hashlib
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -811,15 +811,43 @@ def run(
 ):
     """Run one writing mode on `ms`. `sel_kw` holds the selection keywords
     of `select`; `params` the mode's. Returns a `Result`."""
-    ms = Path(ms)
-    res = Result(mode=mode)
     # Everything that can refuse runs before the write-back session opens,
     # so a refused call leaves the MS (and its journal) as it was.
-    meta = read_meta(ms)
-    meta.nchan, meta.ncorr = core_writeback.layout(ms)["cell"]
+    plan = prepare(ms, mode, sel_kw, params)
+    with core_writeback.WriteBack(plan.ms, flag_backup=flag_backup,
+                                  stage=f"flagdata {mode}",
+                                  chunk_rows=chunk_rows) as w:  # fmt: skip
+        return apply(w, plan)
+
+
+@dataclass
+class Prepared:
+    """One writing mode, checked and selected (`prepare`), ready for
+    `apply` in a write-back session."""
+
+    ms: Path
+    mode: str
+    params: dict
+    meta: Meta
+    sel: Selection
+    columns: tuple
+    whole_rows: bool
+    rowflag: object  # bool (nrow,) or None
+
+
+def prepare(ms, mode, sel_kw, params, meta=None):
+    """Everything of `run` that can refuse, before any write: the selection,
+    the data columns, the rows quack (without `quackincrement`), elevation
+    and shadow flag. `meta` is a `read_meta` of `ms` to share between calls
+    (each gets its own copy of `extra`). Raises SelectionError."""
+    ms = Path(ms)
+    if meta is None:
+        meta = read_meta(ms)
+        meta.nchan, meta.ncorr = core_writeback.layout(ms)["cell"]
+    else:
+        meta = replace(meta, extra={})
     sel = select(meta, mode, **sel_kw)
-    res.rows = int(sel.rows.sum())
-    if not res.rows:
+    if not int(sel.rows.sum()):
         # CASA: "MSSelectionNullSelection : The selected table has zero rows."
         raise SelectionError("the selection has zero rows")
     columns = DATACOLUMNS[str(params.get("datacolumn", "DATA")).upper()]
@@ -831,53 +859,68 @@ def run(
     whole_rows = not sel_kw.get("spw") and not sel_kw.get("correlation")
     rowflag = None
     if mode == "quack":
-        flags_all = None
-        if params.get("quackincrement"):
-            with core_ms.open_table(ms) as t:
-                flags_all = np.concatenate([
-                    np.asarray(t.getcol("FLAG", s0, n), bool).all(axis=(1, 2))
-                    for s0, n in core_writeback.flagversions.spans(meta.nrows, 1 << 14)
-                ])  # fmt: skip
-        rowflag = quack_rows(meta, sel.rows, float(params.get("quackinterval", 1.0)),
-                             params.get("quackmode", "beg"),
-                             bool(params.get("quackincrement")), flags_all=flags_all)  # fmt: skip
+        if params.get("quackmode", "beg") not in ("beg", "endb", "tail", "end"):
+            raise SelectionError(f"quackmode {params.get('quackmode')!r}")
+        if not params.get("quackincrement"):
+            rowflag = _quack(meta, sel, params, None)
     elif mode == "elevation":
         rowflag = elevation_rows(meta, sel.rows, float(params.get("lowerlimit", 0.0)),
                                  float(params.get("upperlimit", 90.0)))  # fmt: skip
     elif mode == "shadow":
         rowflag = shadow_rows(meta, sel.rows, float(params.get("tolerance", 0.0)))
-    with core_writeback.WriteBack(ms, flag_backup=flag_backup, stage=f"flagdata {mode}",
-                                  chunk_rows=chunk_rows) as w:  # fmt: skip
-        spans = list(w.chunks(chunk_rows))
-        if mode in ("tfcrop", "extend"):
-            _run_chunked(w, meta, sel, mode, params, spans, res)
-        else:
-            digest = hashlib.sha256()
-            for s0, n in spans:
-                flag = w.read("FLAG", s0, n).astype(bool)
-                old_row = w.read("FLAG_ROW", s0, n).astype(bool)
-                cells = sel.cells(meta, s0, n)
-                res.cells_selected += int(cells.sum())
-                res.flagged_before += int(flag.sum())
-                if mode == "manual":
-                    flag |= cells
-                elif mode == "unflag":
-                    flag &= ~cells
-                elif mode in ("quack", "elevation", "shadow"):
-                    flag |= cells & rowflag[s0 : s0 + n, None, None]
-                elif mode == "clip":
-                    values = _value(_data(w, columns, s0, n), sel.operator)
-                    flag |= clip_cells(values, cells, params.get("clipminmax"),
-                                       params.get("clipoutside", True),
-                                       params.get("clipzeros", False))  # fmt: skip
-                hit = sel.rows[s0 : s0 + n]
-                if rowflag is not None:
-                    hit = hit & rowflag[s0 : s0 + n]
-                new_row = _finish_rows(flag, old_row, mode, whole_rows, hit)
-                res.flagged_after += int(flag.sum())
-                w.write_flags(s0, flag, new_row)
-                digest.update(np.ascontiguousarray(flag).tobytes())
-            res.flag_sha256 = digest.hexdigest()
+    return Prepared(ms, mode, params, meta, sel, columns, whole_rows, rowflag)
+
+
+def _quack(meta, sel, params, flags_all):
+    return quack_rows(meta, sel.rows, float(params.get("quackinterval", 1.0)),
+                      params.get("quackmode", "beg"),
+                      bool(params.get("quackincrement")), flags_all=flags_all)  # fmt: skip
+
+
+def apply(w, plan):
+    """Write a `prepare`d mode through the open write-back session `w` (on
+    the flags `w` holds now, so earlier writes of the session count: the
+    flag stage's `flag.pre`, issue #201). Returns a `Result`."""
+    meta, sel, mode, params = plan.meta, plan.sel, plan.mode, plan.params
+    res = Result(mode=mode)
+    res.rows = int(sel.rows.sum())
+    spans = list(w.chunks())
+    rowflag = plan.rowflag
+    if mode == "quack" and rowflag is None:  # quackincrement: the flags now
+        flags_all = np.concatenate([
+            np.asarray(w.read("FLAG", s0, n), bool).all(axis=(1, 2))
+            for s0, n in spans
+        ])  # fmt: skip
+        rowflag = _quack(meta, sel, params, flags_all)
+    if mode in ("tfcrop", "extend"):
+        _run_chunked(w, meta, sel, mode, params, spans, res)
+    else:
+        digest = hashlib.sha256()
+        for s0, n in spans:
+            flag = w.read("FLAG", s0, n).astype(bool)
+            old_row = w.read("FLAG_ROW", s0, n).astype(bool)
+            cells = sel.cells(meta, s0, n)
+            res.cells_selected += int(cells.sum())
+            res.flagged_before += int(flag.sum())
+            if mode == "manual":
+                flag |= cells
+            elif mode == "unflag":
+                flag &= ~cells
+            elif mode in ("quack", "elevation", "shadow"):
+                flag |= cells & rowflag[s0 : s0 + n, None, None]
+            elif mode == "clip":
+                values = _value(_data(w, plan.columns, s0, n), sel.operator)
+                flag |= clip_cells(values, cells, params.get("clipminmax"),
+                                   params.get("clipoutside", True),
+                                   params.get("clipzeros", False))  # fmt: skip
+            hit = sel.rows[s0 : s0 + n]
+            if rowflag is not None:
+                hit = hit & rowflag[s0 : s0 + n]
+            new_row = _finish_rows(flag, old_row, mode, plan.whole_rows, hit)
+            res.flagged_after += int(flag.sum())
+            w.write_flags(s0, flag, new_row)
+            digest.update(np.ascontiguousarray(flag).tobytes())
+        res.flag_sha256 = digest.hexdigest()
     res.extra.update({k: v for k, v in meta.extra.items() if not isinstance(v, dict)})
     return res
 

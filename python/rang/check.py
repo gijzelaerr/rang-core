@@ -13,7 +13,7 @@ line before each step, the step's own output (for the Rust tests only the
 first `test result` line, and the whole log on failure; for pytest the
 last two lines), `FAILED: <command>` after a failing step, no stopping at
 the first failure, and `## overall: PASS|FAIL` with exit status 0 or 1.
-Every step is an argument list (no shell): cargo with `+1.93`, the Python
+Every step is an argument list (no shell): cargo with `+1.100.1`, the Python
 tools as `<this interpreter> -m ruff|maturin|pytest`, so it runs unchanged
 on Windows (`.venv\\Scripts\\python -m rang.check`).
 
@@ -77,7 +77,7 @@ import tempfile
 import time
 from pathlib import Path
 
-TOOLCHAIN = "1.93"
+TOOLCHAIN = "1.100.1"
 CARGO = ["cargo", f"+{TOOLCHAIN}"]
 GPU_TARGET = "feature-gpu"
 PYTEST_WORKERS = max(1, min(8, os.cpu_count() or 1))

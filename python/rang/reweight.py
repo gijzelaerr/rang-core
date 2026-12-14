@@ -353,6 +353,7 @@ def stage(w, rows, settings, chunk_rows, chans_per_read=None, budget_bytes=None)
     pos = np.full(w.nrows, -1, np.int64)
     pos[rows] = np.arange(len(rows))
     written = zero_unflagged = 0
+    per_field = {}  # FIELD id: [unflagged cells, those with weight > 0]
     for start, n in w.chunks(chunk_rows):
         here = pos[start : start + n]
         mine = here >= 0
@@ -365,6 +366,12 @@ def stage(w, rows, settings, chunk_rows, chans_per_read=None, budget_bytes=None)
         flag = np.asarray(w.read("FLAG", start, n)[mine], bool)
         wt[mine] = row_weight(new, flag)
         zero_unflagged += int(np.count_nonzero((new == 0) & ~flag))
+        fid = np.asarray(w.read("FIELD_ID", start, n))[mine]
+        for f in np.unique(fid):
+            k = fid == f
+            tally = per_field.setdefault(int(f), [0, 0])
+            tally[0] += int(np.count_nonzero(~flag[k]))
+            tally[1] += int(np.count_nonzero((new[k] > 0) & ~flag[k]))
         w.write("WEIGHT_SPECTRUM", start, ws)
         w.write("WEIGHT", start, wt)
         written += int(mine.sum())
@@ -379,11 +386,47 @@ def stage(w, rows, settings, chunk_rows, chans_per_read=None, budget_bytes=None)
         "fill": bool(settings.fill),
         "filled_blocks": filled,
         "unflagged_cells_at_weight_0": zero_unflagged,
+        # issue #475: the fields whose every unflagged cell got weight 0
+        "fields_all_weight_0": sorted(
+            f
+            for f, (unflagged, weighted) in per_field.items()
+            if unflagged and not weighted
+        ),
         "rows": written,
         "groups": int(var.shape[0]),
         "blocks_with_weight": float(finite.mean()) if finite.size else 0.0,
         "wall_seconds": time.perf_counter() - started,
     }
+
+
+def unreachable(rows, fields, settings, nchan):
+    """{FIELD id: most samples a block of it can have} for the `fields` whose
+    every block stays below `minsamp` even unflagged (issue #475), so that
+    nothing can fill them and the stage gives their rows weight 0. `rows`:
+    the MAIN columns FIELD_ID, SCAN_NUMBER, TIME, ANTENNA1, ANTENNA2 (as
+    `core_pipeline.inspect_ms` keeps them). A block's samples are its rows
+    (one per integration) times `chanbin` channels; with `fill`, a
+    baseline's blocks pooled over every scan of the field count together."""
+    chans = min(int(settings.chanbin), int(nchan))
+    out = {}
+    for field in fields:
+        m = np.asarray(rows["FIELD_ID"]) == int(field)
+        if not m.any():
+            continue
+        group, ngroup, keys = _groups(
+            None, np.asarray(rows["ANTENNA1"])[m], np.asarray(rows["ANTENNA2"])[m],
+            np.asarray(rows["TIME"])[m], np.asarray(rows["SCAN_NUMBER"])[m],
+            settings.timebin_s(),
+        )  # fmt: skip
+        per_group = np.bincount(group, minlength=ngroup)
+        best = int(per_group.max()) * chans
+        if settings.fill:
+            _, bl = np.unique(keys[:, [3, 4]], axis=0, return_inverse=True)
+            pooled = np.bincount(bl.reshape(-1), weights=per_group)
+            best = max(best, int(pooled.max()) * chans)
+        if best < int(settings.minsamp):
+            out[int(field)] = best
+    return out
 
 
 def session_rows(w, fields, scans=None):

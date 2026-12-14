@@ -498,7 +498,8 @@ pub fn cal_bandpass_fill_gaps(
     let mut f: Vec<bool> = flag.iter().map(|&x| x != 0).collect();
     detach(py, || {
         bandpass::fill_gaps(&mut s, &mut f, nrow, nchan, npar, maxgap)
-    });
+    })
+    .map_err(PyValueError::new_err)?;
     for (o, v) in sol.as_chunks_mut::<2>().0.iter_mut().zip(&s) {
         o[0] = v.re;
         o[1] = v.im;

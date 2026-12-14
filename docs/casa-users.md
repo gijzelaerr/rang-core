@@ -23,14 +23,14 @@ There are two ways in:
 | `flagdata` `manual`, `clip`, `quack`, `shadow`, `elevation`, `extend`, `unflag`, `summary` | `rang-core flagdata MS key=value ...`; `rang.tasks.flagdata` | ported: FLAG and counts equal CASA on 84 + 54 cases, FLAG_ROW after one post-hoc fix ({gh}`research/v8b-flagdata.md`) |
 | `flagdata` `tfcrop` | – | not at parity yet, so `rang.tasks.flagdata` refuses it ({gh}`research/v8b-flagdata.md` section 9.3); `rang-core flag` (the Tricolour port) is the flagger |
 | `flagdata` `extend` inside calibration | `calibrate.polcal.extendflags` in the configuration | exists |
-| `flagmanager` (save, restore) | `rang.formats.flagversions`; every write saves a flag version first | exists |
+| `flagmanager` (list, save, restore, delete) | `rang-core flagversions MS list` (and `save`, `restore`, `delete`); `rang.formats.flagversions`; every write saves a flag version first | exists |
 | `setjy` | `calibrate.model.source: setjy` (also `manual`, `lsm`) | exists |
 | `gaincal` (G, K, KCROSS), `bandpass`, `fluxscale`, `polcal` (Xf, Df) | `rang-core calibrate`, terms `G, K, B, F, Gpol, KCROSS, Xf, Df` | exists |
 | `applycal` | `rang-core apply` | exists |
 | `tclean` | `rang-core image`, `gemclean` (WSClean-style options, checked against WSClean) | exists |
 | `ft` | `image.write_model` | exists |
 | `exportfits` | not needed: images are written as FITS | exists |
-| `split`, `mstransform` | – | planned |
+| `split`, `mstransform` (field and scan selection, `chanaverage`, `timeaverage`, `datacolumn`) | `rang-core split MS OUT [--field F] [--scan S] [--chanbin N] [--timebin S] [--datacolumn data]` | exists; the CASA oracle row (issue #363) is not read yet. Not yet: apply on the fly, `concat`, `phaseshift`, `reindex` |
 
 Out of scope for now (owner decision, 2026-11-12): spectral line
 (`uvcontsub`, Doppler regridding, cubes) and CASA image tables.

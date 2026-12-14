@@ -273,6 +273,88 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             what this run adds. One polarisation; channels joined or one
   -major-iteration-mode dual  radler's default (the only mode implemented)";
 
+/// WSClean options gemclean refuses, each group with what follows "<flag>
+/// is not implemented" in its error (issue #164): the parser's refusals and
+/// the list at the end of `-help` come from this one table.
+const NOT_IMPLEMENTED: &[(&[&str], &str)] = &[
+    (&["-link-polarizations"], " (research/g9-stokes.md)"),
+    (
+        &["-fit-spectral-log-pol"],
+        " (WSClean's non-linear power-law fitter is not ported; research/g3-spectral.md): \
+         use -fit-spectral-pol",
+    ),
+    (
+        &[
+            "-local-rms",
+            "-local-rms-strength",
+            "-local-rms-window",
+            "-local-rms-image",
+            "-local-rms-method",
+            "-casa-mask",
+            "-horizon-mask",
+            "-clean-border",
+        ],
+        " (research/g4-masks.md; CARACal's selfcal leaves -local-rms off by default)",
+    ),
+    (
+        &[
+            "-multiscale-convolution-padding",
+            "-no-multiscale-fast-subminor",
+        ],
+        ": gemclean's shape convolutions are linear and its multiscale loop is the \
+         sub-minor one (research/g5-multiscale.md)",
+    ),
+    (
+        &[
+            "-deconvolution-channels",
+            "-squared-channel-joining",
+            "-channel-division-frequencies",
+            "-divide-channels-by-gaps",
+        ],
+        " (research/g3-spectral.md, owner decision 4)",
+    ),
+];
+
+/// The refusal of a WSClean option in `NOT_IMPLEMENTED`, if `flag` is one.
+fn not_implemented(flag: &str) -> Option<String> {
+    NOT_IMPLEMENTED
+        .iter()
+        .find(|(flags, _)| flags.contains(&flag))
+        .map(|(_, why)| format!("{flag} is not implemented{why}"))
+}
+
+/// `text` in lines of at most 96 columns, each starting with `indent`.
+fn wrapped(text: &str, indent: &str) -> String {
+    let mut lines = vec![indent.to_string()];
+    for word in text.split(' ') {
+        let line = lines.last_mut().expect("one line at least");
+        if line.len() > indent.len() && line.len() + 1 + word.len() > 96 {
+            lines.push(format!("{indent}{word}"));
+        } else {
+            if line.len() > indent.len() {
+                line.push(' ');
+            }
+            line.push_str(word);
+        }
+    }
+    lines.join("\n")
+}
+
+/// `-help`: the options, then the WSClean options that are refused.
+fn usage() -> String {
+    let mut out = format!(
+        "{USAGE}\n\nWSClean options not implemented (refused, with this reason;\n\
+         -major-iteration-mode takes only dual):"
+    );
+    for (flags, why) in NOT_IMPLEMENTED {
+        out.push('\n');
+        out.push_str(&wrapped(&flags.join(", "), "  "));
+        out.push('\n');
+        out.push_str(&wrapped(&format!("not implemented{why}"), &" ".repeat(28)));
+    }
+    out
+}
+
 struct Args {
     ms: PathBuf,
     replay: bool,
@@ -525,7 +607,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     while i < raw.len() {
         let flag = raw[i].as_str();
         match flag {
-            "-h" | "-help" | "--help" => return Err(USAGE.into()),
+            "-h" | "-help" | "--help" => return Err(usage()),
             "-name" => a.name = value(&mut i)?,
             "-size" => {
                 let w: usize = number(flag, value(&mut i)?)?;
@@ -647,11 +729,6 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-no-mf-weighting" => a.mf_weighting = Some(false),
             "-pol" => a.pols = stokes::parse_list(&value(&mut i)?)?,
             "-join-polarizations" => a.join_pols = true,
-            "-link-polarizations" => {
-                return Err(
-                    "-link-polarizations is not implemented (research/g9-stokes.md)".into(),
-                );
-            }
             "-scans" => {
                 let v = value(&mut i)?;
                 a.scans = v
@@ -671,10 +748,6 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-model-column" => a.model_column = value(&mut i)?,
             "-start-model" => a.start_model = Some(value(&mut i)?),
             "-save-masks" => a.save_masks = true,
-            "-fit-spectral-log-pol" => {
-                return Err("-fit-spectral-log-pol is not implemented (WSClean's non-linear power-law fitter is not ported; research/g3-spectral.md): use -fit-spectral-pol"
-                    .into());
-            }
             "-padding" => {
                 let p: f64 = number(flag, value(&mut i)?)?;
                 if !(p.is_finite() && p >= 1.0) {
@@ -720,19 +793,6 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                          dual (research/g4-masks.md)"
                     ));
                 }
-            }
-            "-local-rms"
-            | "-local-rms-strength"
-            | "-local-rms-window"
-            | "-local-rms-image"
-            | "-local-rms-method"
-            | "-casa-mask"
-            | "-horizon-mask"
-            | "-clean-border" => {
-                return Err(format!(
-                    "{flag} is not implemented (research/g4-masks.md; CARACal's selfcal leaves \
-                     -local-rms off by default)"
-                ));
             }
             "-multiscale" => ms_on = true,
             "-multiscale-scales" => {
@@ -799,22 +859,11 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                 ms.allow_negative = false;
                 ms_option = Some(flag);
             }
-            "-multiscale-convolution-padding" | "-no-multiscale-fast-subminor" => {
-                return Err(format!(
-                    "{flag} is not implemented: gemclean's shape convolutions are linear and \
-                     its multiscale loop is the sub-minor one (research/g5-multiscale.md)"
-                ));
-            }
-            "-deconvolution-channels"
-            | "-squared-channel-joining"
-            | "-channel-division-frequencies"
-            | "-divide-channels-by-gaps" => {
-                return Err(format!(
-                    "{flag} is not implemented (research/g3-spectral.md, owner decision 4)"
-                ));
+            s if not_implemented(s).is_some() => {
+                return Err(not_implemented(s).unwrap_or_default());
             }
             s if s.starts_with('-') && s.len() > 1 => {
-                return Err(format!("unknown option {s}\n\n{USAGE}"));
+                return Err(format!("unknown option {s}\n\n{}", usage()));
             }
             _ => positional.push(raw[i].clone()),
         }
@@ -844,7 +893,12 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     };
     match positional.as_slice() {
         [ms] => a.ms = PathBuf::from(ms),
-        _ => return Err(format!("exactly one Measurement Set is needed\n\n{USAGE}")),
+        _ => {
+            return Err(format!(
+                "exactly one Measurement Set is needed\n\n{}",
+                usage()
+            ));
+        }
     }
     // -predict takes the size and scale from the model images (and checks
     // them against -size and -scale when given).
@@ -5741,6 +5795,46 @@ mod tests {
             args.grid_options,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn help_names_every_option_once_and_lists_the_refused_ones() {
+        // Issue #164: no option appears twice in the help, and every
+        // refused WSClean option is listed there and refused by the parser
+        // with the same reason.
+        let help = usage();
+        let mut seen = std::collections::BTreeSet::new();
+        for line in USAGE.lines() {
+            let Some(first) = line.split_whitespace().next() else {
+                continue;
+            };
+            // An option line starts with two spaces and the option.
+            if line.starts_with("  -") && first.starts_with('-') {
+                assert!(seen.insert(first.to_string()), "{first} twice in the help");
+            }
+        }
+        assert!(seen.contains("-temp-dir") && seen.contains("-reorder"));
+        let words: Vec<&str> = help.split_whitespace().collect();
+        let has = |text: &str| {
+            let want: Vec<&str> = text.split_whitespace().collect();
+            words.windows(want.len()).any(|w| w == want.as_slice())
+        };
+        assert!(
+            help[USAGE.len()..].lines().all(|l| l.len() <= 100),
+            "a line of the refused options is too long"
+        );
+        for (flags, why) in NOT_IMPLEMENTED {
+            assert!(has(&flags.join(", ")), "{flags:?}");
+            assert!(has(&format!("not implemented{why}")), "{flags:?}");
+            for flag in *flags {
+                assert!(!seen.contains(*flag), "{flag} is both offered and refused");
+                let raw: Vec<String> = [*flag, "x.ms"].iter().map(|s| s.to_string()).collect();
+                let e = parse_args(&raw).err().unwrap();
+                assert_eq!(e, format!("{flag} is not implemented{why}"));
+            }
+        }
+        let raw: Vec<String> = ["-help".to_string()].to_vec();
+        assert_eq!(parse_args(&raw).err().unwrap(), help);
     }
 
     fn args_of(line: &str) -> Args {

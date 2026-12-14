@@ -48,7 +48,7 @@ WGS84 definition (NGA TR8350.2) and checked against the same refant tests.
 | Ported or bundled | Upstream licence, as the reports record it |
 | --- | --- |
 | QuartiCal 0.2.7 `complex` solver | MIT; the ported file keeps its notice ({gh}`research/core-phase2.md`) |
-| Tricolour 0.2.1 strategies and static masks (`core/src/sumthreshold.rs`, `python/rang/core_flag.py`) | BSD-3-Clause, on the strength of its `LICENSE` file; the masks ship with `TRICOLOUR-LICENSE` ({gh}`research/core-d-tricolour.md`) |
+| Tricolour 0.2.1 strategies and static masks (`core/src/sumthreshold.rs`, `python/rang/core_flag.py`; `python/rang/data/tricolour-default.yaml`, its `conf/default.yaml`) | BSD-3-Clause, on the strength of its `LICENSE` file; the masks ship with `TRICOLOUR-LICENSE` ({gh}`research/core-d-tricolour.md`) |
 | WSClean 3.6 weights and w-stacking gridder (`core/src/weights.rs`, `core/src/grid.rs` and its WGSL form `core/src/gpu/shader.rs`) | GPL version 3: `gridding/wstackinggridder.h` says "published under the GPL 3 license" and the README "GPL license version 3", neither "or any later version"; Debian's `debian/copyright` records GPL-3.0+ ({gh}`research/core-c-gridder.md`) |
 | ducc0 0.42.0 wgridder | GPL-2.0-or-later ({gh}`research/df1-wgridder.md`) |
 | SARAO/SKA pointing-offset fit (ska-sdp-wflow-pointing-offset) | BSD-3-Clause ({gh}`research/b1-beam-pointing.md`) |
@@ -74,7 +74,8 @@ Crystalball is GPL-2.0-only and is not ported.
 Copies of CARACal's flagging strategy (`mk_rfi_flagging_calibrator_fields_firstpass.yaml`,
 GPL-2.0) are kept under `research/results/` as run receipts; they ship in neither
 the sdist nor the wheels, and {gh}`research/results/CARACAL-NOTICE.md` names them
-with CARACal's licence.
+with CARACal's licence. A `caracal:<name>` strategy (issue #197) is downloaded
+by the user's own run from CARACal's repository, not distributed by rang.
 
 Two upstreams state "version 3" without "or any later version": radler
 (LGPL-3.0-only, per file) and WSClean's own README ("GPL license version 3",

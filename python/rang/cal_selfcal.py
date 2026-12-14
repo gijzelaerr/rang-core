@@ -127,14 +127,23 @@ def time_bins(time, scan, field_id, solint):
 def freq_bins(chan_freq, freqint):
     """`(freq_bin per channel, gain_freq per bin)` for `freqint` `inf` or N
     channels (the mean frequency of each chunk)."""
-    chan_freq = np.asarray(chan_freq, np.float64)
+    chan_freq = np.asarray(chan_freq, np.float64).ravel()
     nchan = len(chan_freq)
+    if nchan == 0:
+        # Issue #105: was numpy's "zero-size array to reduction operation".
+        raise ValueError("freq_bins: no channels selected (an empty spectral window?)")
     if freqint in ("inf", None, 0):
         step = nchan
     elif freqint == "int":
         step = 1
     else:
-        step = int(freqint)
+        try:
+            step = int(freqint)
+        except (TypeError, ValueError):
+            raise ValueError(
+                f"freqint must be 'inf', 'int' or a whole number of channels, "
+                f"not {freqint!r}"
+            ) from None
         if step < 1:
             raise ValueError("freqint must be at least one channel")
     fb = np.arange(nchan) // step
@@ -338,7 +347,10 @@ def solve(
         extra["average_cache"] = average_cache
         reads_before = dict(average_cache.reads)
     if kind in ("Sp", "Sa"):
-        fb, gain_freq = freq_bins(freq, term.get("freqint", "inf"))
+        try:
+            fb, gain_freq = freq_bins(freq, term.get("freqint", "inf"))
+        except ValueError as exc:
+            raise ValueError(f"{what}: {exc}") from None
         sol, _ = cal_gain._solve_gain_field(
             fld, tb, nchan=len(freq), per_channel=False, budget=budget, what=what,
             freq_bin=fb if fb.max() > 0 else None, nant=nant,

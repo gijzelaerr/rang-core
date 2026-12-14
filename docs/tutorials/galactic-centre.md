@@ -26,7 +26,7 @@ of it maps onto `rang-core`:
 
 | Step | Paper | Here | Status in rang |
 | --- | --- | --- | --- |
-| 1. Archive to MS | katdal | katdal's `mvftoms.py` | not rang; E2-N used this route ({gh}`research/e2n-native.md`) |
+| 1. Archive to MS | katdal | katdal's `mvftoms.py`, or `rang-core ingest` | E2-N used `mvftoms.py` ({gh}`research/e2n-native.md`); `rang-core ingest` writes the same MS without python-casacore (issue #262; equal on a synthetic archive, not yet run on this block) |
 | 2. Flag | CASA, Tricolour | `rang-core flag` (Tricolour port, `known_rfi: meerkat_l`) | implemented; measured on E2-N |
 | 3. 1GC | CASA: K, G, B on PKS B1934−638, gains on PKS B1827−360 | `rang-core calibrate`, `apply` | implemented; measured on E2-N (17 of 25 rows met) |
 | 4. Image | WSClean, multiscale, Briggs −1.5 | `gemclean` through `rang-core image` | implemented; 6,144² untested on this field |
@@ -139,6 +139,18 @@ These are E2-N's options (measured, {gh}`research/e2n-native.md` section 4)
 plus `--chanbin`. `mvftoms` also writes SIGMA_SPECTRUM, which rang does not
 read. On E2-N it took a quarter of the MS, so remove it with python-casacore's
 `removecols` if disk is short.
+
+Or with rang, on any platform and without python-casacore (the `meerkat`
+extra; issue #262):
+
+```sh
+rang-core ingest "$RDB" gc-1525645867.ms --no-auto --chanbin 4 \
+    --flags static,cam,data_lost,ingest_rfi,predicted_rfi --no-sigma-spectrum
+```
+
+Unaveraged, `rang-core ingest` writes what `mvftoms.py` writes, column for
+column (rows in baseline order, no FLAG_CATEGORY); its averaging is
+`rang-core split`'s rule, which keeps the weights of unflagged samples only.
 
 Then look at what you have:
 

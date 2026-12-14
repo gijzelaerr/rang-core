@@ -45,7 +45,8 @@ they replay frozen campaigns and are not recipes for your own MS.
 summarises a Measurement Set as CASA's `listobs` does, read-only, as text or
 `--json` ({gh}`research/v8a-listobs.md`); `rang.tasks.listobs(vis=...)` is
 the same in Python under CASA's keyword names. {doc}`casa-users` maps CASA's
-tasks to rang's.
+tasks to rang's. `rang-core flagversions MS list | save | restore | delete`
+is CASA's `flagmanager` on an MS or an MSv4 store.
 
 **Time series** ({gh}`research/ts-p1.md`): `rang-core lightcurve MS
 --position NAME=RA,DEC --out DIR` gives light curves at given positions from
@@ -116,9 +117,13 @@ commands for a Measurement Set (each takes a config.yaml and an MS):
   run             CONFIG MS: the stages of run.stages in order, resuming
 
 other commands:
-  config          defaults | check CONFIG [MS]: the configuration schema
+  config          defaults | check CONFIG [MS] | from-caracal CARACAL.yml: the configuration schema
+  example         ms-to-image DIR: write a worked example (data and configuration)
+  ingest          SOURCE OUT.ms: a MeerKAT MVF archive into an MS, as mvftoms.py (needs [meerkat])
   listobs         MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs
+  split           MS OUT [--field F] [--chanbin N] [--timebin S]: select and average into a new MS
   flagdata        MS [key=value ...]: CASA's flagdata modes, CASA's keywords
+  flagversions    MS list | save NAME | restore NAME | delete NAME: as CASA's flagmanager
   mask            IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)
   line            VERB MS ...: spectral-line steps (rang-core line -h)
   lightcurve      MS --position RA,DEC --out DIR: residual snapshot light curves
@@ -321,15 +326,17 @@ options:
 
 ```text
 $ rang-core config -h
-usage: rang-core config [-h] {defaults,check} ...
+usage: rang-core config [-h] {defaults,from-caracal,check} ...
 
 positional arguments:
-  {defaults,check}
-    defaults        print every key with its default and comment
-    check           validate a configuration
+  {defaults,from-caracal,check}
+    defaults            print every key with its default and comment
+    from-caracal        a configuration from a CARACal one (rang-core config
+                        from-caracal -h)
+    check               validate a configuration
 
 options:
-  -h, --help        show this help message and exit
+  -h, --help            show this help message and exit
 ```
 
 The configuration, every key at its default:
@@ -350,7 +357,7 @@ data:
   weights: as_is  # as_is: WEIGHT_SPECTRUM, else WEIGHT per channel; uniform: 1 (CARACal's prep.specweights), used in memory by calibrate
   write_weights: false  # true (needs weights: uniform): the apply stage first writes WEIGHT, SIGMA and WEIGHT_SPECTRUM = 1 (and SIGMA_SPECTRUM if present) on every row, as CASA initweights(wtmode='ones', dowtsp=True) and CARACal's prep.specweights: uniform, so tools reading the MS later see the weights rang used; the original weights are not kept (issue #48, research/calwt-48.md)
   scans: []  # SCAN_NUMBERs to use (empty: every scan)
-  memory_limit_gb: 8.0  # peak resident memory a stage may use, GiB; flag, calibrate and apply chunk by time and row to stay within it (research/w3-chunking.md); gemclean (image, selfcal) refuses when its estimate is above it (research/gemclean-memlimit.md)
+  memory_limit_gb: 8.0  # peak resident memory a stage may use, GiB; flag, calibrate and apply chunk by time and row to stay within it (research/w3-chunking.md); gemclean (image, selfcal) refuses when its estimate is above it (research/gemclean-memlimit.md); auto: the smallest of the heavy-lock booking, the cgroup limit, the Slurm job's memory and 80 % of the memory available (issue #251)
   chunk_rows: null  # a cap on the rows of every chunk (null: what memory_limit_gb allows); a solve chunk still holds one solution interval
   executor: local  # where chunk tasks run: local, this machine (research/chunk-task-api.md); spool, workers on any nodes serving data.spool (research/multinode-executor.md); dask, Dask workers through distributed, an optional dependency (research/multinode-4.md)
   spool: null  # executor spool: an absolute directory on a filesystem every worker mounts; start workers with python -m rang.core_spool worker DIR
@@ -366,12 +373,13 @@ data:
   dask_prologue: []  # dask_cluster slurm or pbs: shell lines run before the worker starts (module load, source of a venv)
   dask_interface: null  # dask_cluster slurm or pbs: the network interface workers and the scheduler use (such as ib0)
   dask_wait_s: 600.0  # executor dask: seconds to wait for a first worker before failing
-  processes: 1  # processes for the chunk tasks of flag, the complex solve and complex apply (1: in this process; executor spool: the workers planned for; executor dask: the workers planned for, and started by a local, slurm or pbs cluster); each plans its chunks under memory_limit_gb / processes; results do not depend on it
+  processes: 1  # processes for the chunk tasks of flag, the complex solve and complex apply (1: in this process; executor spool: the workers planned for; executor dask: the workers planned for, and started by a local, slurm or pbs cluster); each plans its chunks under memory_limit_gb / processes; results do not depend on it; auto (executor local): the booked or job cores / 4, at most one per 2 GiB of memory_limit_gb (issue #289)
   threads: null  # the rayon threads the processes share when processes > 1 (null: RAYON_NUM_THREADS, which tools/heavy_lock.py run sets to the hold's slots, else the CPU count)
 flag:
   flagger: tricolour  # the Tricolour 0.2.1 port (research/core-d-tricolour.md)
-  strategy: null  # required: a Tricolour strategy YAML, such as CARACal's mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file)
+  strategy: null  # required: a Tricolour strategy YAML, such as CARACal's mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file), or a name: tricolour:default (shipped), caracal:calibrator_firstpass, caracal:calibrator_secondpass, caracal:target_firstpass (fetched once, SHA-256 checked; issue #197), or a map from roles, calibrators or FIELD names to one of those each, such as {calibrators: cal.yaml, target: tricolour:default} (issue #199)
   fields: ["all"]  # fields to flag: all, roles or FIELD names or ids
+  pre: []  # flagdata calls run in order before the strategy, in the stage's write-back session and flag version (issue #201), such as [{mode: shadow}, {mode: quack, quackinterval: 8}]: CASA's keywords, as rang-core flagdata takes them, on their own selection (not flag.fields)
   column: DATA  # the visibilities flagged
   static_masks: tricolour  # tricolour: the two masks shipped with Tricolour 0.2.1; none
   write: replace  # replace: FLAG becomes the strategy's flags, as Tricolour writes them; or: OR with the flags already there
@@ -482,7 +490,7 @@ image:
   column: auto  # auto: CORRECTED_DATA once this run's apply has finished, else DATA
   name: image  # the file prefix in <run>/image/<field>/
   size: null  # required: width and height in pixels, even
-  scale: null  # required: pixel size, such as 2asec
+  scale: null  # required: pixel size with a unit (mas, asec, amin, deg), such as 2asec
   weight: briggs  # natural, uniform or briggs
   robust: 0.0  # Briggs robustness
   niter: 1000000  # maximum number of components
@@ -527,7 +535,7 @@ image:
     force: false  # run a mode whose gates the weights file has not passed, or outside its envelope (experiments only; recorded in the receipt)
 selfcal:
   rounds: 2  # calibration rounds (CARACal's cal_niter): each images, predicts the model, solves and applies; a final image follows
-  terms: [{type: Sp}, {type: Sa}]  # one term per round, the last repeating (CARACal's gain_matrix_type): phase then amplitude (owner decision 1 of C1); Sd is CARACal's Fslope
+  terms: [{type: Sp}, {type: Sa}]  # one term per round, the last repeating (CARACal's gain_matrix_type): phase then amplitude (owner decision 1 of C1); Sd is CARACal's Fslope; a term's own minuvw_m and gain_clip replace the stage's for its rounds
   input_column: CORRECTED_1GC  # the 1GC-corrected data solved; CORRECTED_1GC is copied from apply.column after this run's apply
   model_column: MODEL_DATA  # the model of each round's image, solved against when write_model is true
   write_model: false  # predict each round's model into model_column and solve against the column; false: predicted in memory inside the solve, the same solutions, model_column not written (P9, research/p9-selfcal-io.md)
@@ -538,7 +546,7 @@ selfcal:
   gain_clip: [0.5, 2.0]  # gain amplitudes kept, [low, high] (CARACal's cal_gain_cliplow and cliphigh); [] for none
   minuvw_m: 0.0  # baselines shorter than this (metres) are not solved
   clean_cutoff: []  # per image, the auto_threshold (sigma) of image 1, 2, ..., the final image, the last repeating (CARACal's clean_cutoff); []: image.auto_threshold
-  cleanmask_method: []  # per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), breizorro (from image 2: rang.mask on the image before, above cleanmask_thr times its noise map), none, or a FITS mask path (relative to this file; {field} is the field name); the last repeating (CARACal's cleanmask_method); []: image's mask settings
+  cleanmask_method: []  # per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), breizorro (rang.mask on the image before, above cleanmask_thr times its noise map; for image 1 the image stage's image of the same run), none, or a FITS mask path (relative to this file; {field} is the field name); the last repeating (CARACal's cleanmask_method); []: image's mask settings
   cleanmask_thr: []  # per image, the automatic mask's sigma where cleanmask_method is wsclean and the mask threshold where it is breizorro (there 6.5 when not given), the last repeating (CARACal's cleanmask_thr)
   cleanmask_boxsize: 50  # breizorro masks: the side of the noise map's box in pixels
   cleanmask_dilate: 0  # breizorro masks: grow the mask by a disc of this radius in pixels
@@ -611,7 +619,7 @@ line:
     fit_tol: 0.0  # per cent of masked channels allowed
   qa: true  # per-channel noise and flags as JSON (L13)
 run:
-  stages: ["flag", "calibrate", "apply", "image", "selfcal"]  # stages of rang-core run, executed in the order flag, calibrate, apply, image, selfcal, line (line only when listed)
+  stages: ["flag", "calibrate", "apply", "image"]  # stages of rang-core run, executed in the order flag, calibrate, apply, image, selfcal, line (default without selfcal: add it to self-calibrate; line only when listed)
 # A calibration term (calibrate.*.terms, selfcal.terms):
 #   type: null  # the term
 #   name: null  # the table name (default: the type)
@@ -640,6 +648,8 @@ run:
 #   min_data_fraction: null  # Df: flag channels whose unflagged cross-hand fraction is below this (rang's rule, CASA has none; default off)
 #   skip_filled_b: null  # Xf, Df: flag the solutions in channels where a pre-applied B is interpolated, not solved (gap-filled); KCROSS: leave those channels out of the delay fit (issue #92; default off)
 #   strategy: null  # A: a Tricolour strategy for the corrected data
+#   minuvw_m: null  # Sd, Sp, Sa: overrides selfcal.minuvw_m for this term (issue #126)
+#   gain_clip: null  # Sd, Sp, Sa: overrides selfcal.gain_clip for this term, [low, high] or [] (issue #126)
 #   max_iterations: 50  # complex, Sp, Sa: solver iterations
 #   stop_criterion: 1.0e-07  # complex, Sp, Sa: convergence criterion
 #   stop_fraction: 0.99  # complex, Sp, Sa: fraction converged to stop
@@ -749,6 +759,31 @@ options:
   -h, --help  show this help message and exit
 ```
 
+## `flagversions`
+
+```text
+$ rang-core flagversions -h
+usage: rang-core flagversions [-h] [--comment COMMENT] [--json] [--no-backup]
+                              ms {list,save,restore,delete} [name]
+
+List, save, restore or delete the flag versions of a Measurement Set
+(<ms>.flagversions, as CASA's flagmanager writes them) or of an MSv4 store
+(<store>.flagversions, a copy of each partition's flag variable). restore
+saves the flags it replaces first, as rang_restore_<UTC time>, unless --no-
+backup.
+
+positional arguments:
+  ms                    the Measurement Set or MSv4 store
+  {list,save,restore,delete}
+  name                  the version (save, restore, delete)
+
+options:
+  -h, --help            show this help message and exit
+  --comment COMMENT     save: the version's comment
+  --json                list: as JSON
+  --no-backup           restore: do not save the current flags first
+```
+
 ## `lightcurve`
 
 ```text
@@ -756,6 +791,7 @@ $ rang-core lightcurve -h
 usage: rang-core lightcurve [-h] [--position [NAME=]RA,DEC] [--positions CSV]
                             --out OUT [--field FIELD] [--column COLUMN]
                             [--model-column MODEL_COLUMN] [--no-model]
+                            [--allow-stale-model]
                             [--interval-steps INTERVAL_STEPS] [--size SIZE]
                             [--scale SCALE] [--no-images] [--fits]
                             [--candidates SIGMA] [--gridder {wgrid,wstack}]
@@ -789,6 +825,9 @@ options:
   --model-column MODEL_COLUMN
                         subtracted (default MODEL_DATA)
   --no-model            use the data column as it is
+  --allow-stale-model   subtract MODEL_DATA although the run directory shows
+                        it was not written by the last image (recorded in
+                        lightcurve.json)
   --interval-steps INTERVAL_STEPS
                         integrations per interval (default 1)
   --size SIZE           snapshot width and height (1024)
@@ -1940,6 +1979,24 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             refused): the masked phase cleans inside the earlier masks and
                             what this run adds. One polarisation; channels joined or one
   -major-iteration-mode dual  radler's default (the only mode implemented)
+
+WSClean options not implemented (refused, with this reason;
+-major-iteration-mode takes only dual):
+  -link-polarizations
+                            not implemented (research/g9-stokes.md)
+  -fit-spectral-log-pol
+                            not implemented (WSClean's non-linear power-law fitter is not
+                            ported; research/g3-spectral.md): use -fit-spectral-pol
+  -local-rms, -local-rms-strength, -local-rms-window, -local-rms-image, -local-rms-method,
+  -casa-mask, -horizon-mask, -clean-border
+                            not implemented (research/g4-masks.md; CARACal's selfcal leaves
+                            -local-rms off by default)
+  -multiscale-convolution-padding, -no-multiscale-fast-subminor
+                            not implemented: gemclean's shape convolutions are linear and its
+                            multiscale loop is the sub-minor one (research/g5-multiscale.md)
+  -deconvolution-channels, -squared-channel-joining, -channel-division-frequencies,
+  -divide-channels-by-gaps
+                            not implemented (research/g3-spectral.md, owner decision 4)
 ```
 
 ## Environment variables
@@ -1986,6 +2043,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_LUNO_SLICE` | unset (task G's fetch) | input | the notebook's LUNO slice directory | `research/d2-notebook.md` | `python/rang/notebook/data.py` |
 | `RANG_LUNO_EXTRA` | unset (the solve inputs) | input | the notebook's LUNO extra-columns directory | `research/d2-notebook.md` | `python/rang/notebook/data.py` |
 | `RANG_HOLOGRAPHY_PRODUCT` | unset (outputs/b1-20261030-05-holography) | input | the notebook's holography product | `research/d3-science-notebooks.md` | `python/rang/notebook/science.py` |
+| `RANG_STRATEGY_CACHE` | unset (~/.cache/rang/strategies) | input | where a `caracal:<name>` strategy is fetched to once, checked by SHA-256 (issue #197) | `research/core-d-tricolour.md` | `python/rang/strategies.py` |
 | `RANG_NOTEBOOK_CACHE` | unset (~/.cache/rang-notebook) | process | the notebook's download cache | `research/d2-notebook.md` | `python/rang/notebook/data.py` |
 | `RANG_NOTEBOOK_LUNO` | unset (off) | process | `1` runs the notebook's LUNO section | `research/d2-notebook.md` | `python/rang/notebook/science.py` |
 | `RANG_NOTEBOOK_SLOW` | unset (off) | process | `1` runs the notebook's slow JAX audits | `research/d3-science-notebooks.md` | `python/rang/notebook/science.py` |

@@ -62,6 +62,22 @@ def fill_gaps(gains, flags, maxgap):
     """CASA's `fillgaps` on `(ntime, nchan, nant, 2)` solutions and flags:
     returns new complex64 gains and flags. Rows (time, antenna) without an
     unflagged solution are left alone."""
+    # Issue #105: named shape errors instead of numpy's transpose error or
+    # the kernel's.
+    shape, fshape = np.shape(gains), np.shape(flags)
+    if len(shape) != 4:
+        raise ValueError(
+            f"bandpass fillgaps: gains must be (time, channel, antenna, hand), "
+            f"not shape {shape}"
+        )
+    if fshape != shape:
+        raise ValueError(
+            f"bandpass fillgaps: flags have shape {fshape}, the gains {shape}"
+        )
+    if isinstance(maxgap, bool) or int(maxgap) != maxgap or maxgap < 0:
+        raise ValueError(
+            f"fillgaps must be a whole number of channels >= 0, not {maxgap!r}"
+        )
     g = np.ascontiguousarray(np.asarray(gains, np.complex64).transpose(0, 2, 1, 3))
     f = np.ascontiguousarray(np.asarray(flags, bool).transpose(0, 2, 1, 3)).astype(
         np.uint8

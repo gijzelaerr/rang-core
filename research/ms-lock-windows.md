@@ -39,7 +39,7 @@ and the module handles each:
    failure (for example a share without byte-range locks) is reported as
    "lock of <path>: <error>", not as "locked by another process".
 
-Other platforms (macOS) keep the stub.
+Other platforms (macOS) keep the stub. (2026-12-14, issue #402: macOS now takes the `fcntl` lock with its own `struct flock` layout and constants; other systems keep the stub.)
 
 ### Scope
 
@@ -99,7 +99,7 @@ Other platforms (macOS) keep the stub.
 ## For the coordinator
 
 - Cause: there was no inter-process lock off Linux. It is fixed for
-  Windows; macOS still has none.
+  Windows; macOS still has none (fixed 2026-12-14, issue #402).
 - Behaviour change on Windows: a second writable open of a table in the
   same process now fails with "locked" after `lock_attempts`. Linux allows
   it.

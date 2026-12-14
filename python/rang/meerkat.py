@@ -345,13 +345,17 @@ class MvfLoader:
         flags="all",
         states=TRACK_STATES,
         min_scan_dumps=2,
+        dumps=None,
     ):
         """Select from the whole dataset (each call starts afresh).
 
         `scans` are katdal scan indices, `targets` names, `antennas` names,
         `channels` a slice or boolean mask; `flags` the flag names that make
         FLAG (FLAG_BITS keeps every bit). Only scans in `states` with at least
-        `min_scan_dumps` dumps are read, as mvftoms writes them.
+        `min_scan_dumps` dumps are read, as mvftoms writes them. `dumps` (a
+        slice of the dataset's dumps) is katdal's, as mvftoms' `--quack`
+        passes it, in the same call (a later time selection would replace
+        `scans` and `targets`).
         """
         kwargs = {} if autos else {"corrprods": "cross"}
         if scans is not None:
@@ -362,6 +366,8 @@ class MvfLoader:
             kwargs["ants"] = antennas
         if channels is not None:
             kwargs["channels"] = channels
+        if dumps is not None:
+            kwargs["dumps"] = dumps
         self.dataset.select(reset="TFB", **kwargs)
         self.autos = autos
         self.states = tuple(states)
@@ -376,6 +382,7 @@ class MvfLoader:
             "flags": flags if isinstance(flags, str) else list(flags),
             "states": list(self.states),
             "min_scan_dumps": self.min_scan_dumps,
+            "dumps": None if dumps is None else _jsonable(dumps),
         }
         return self
 

@@ -9,7 +9,7 @@ it differs from Tricolour on 530 cells, accepted ({doc}`../limits`).
 
 ```yaml
 flag:
-  strategy: mk_rfi_flagging_calibrator_fields_firstpass.yaml   # required, relative to config.yaml
+  strategy: caracal:calibrator_firstpass   # required: a name, or a path relative to config.yaml
   fields: [all]          # or roles (fcal, gcal, ...) or FIELD names or ids
   column: DATA
   static_masks: tricolour  # the two masks shipped with Tricolour 0.2.1; or none
@@ -19,13 +19,74 @@ flag:
 The strategy is a Tricolour YAML: a list of tasks (`flag_nans_zeros`,
 `apply_static_mask`, `sum_threshold`, `flag_autos`, `combine_with_input_flags`,
 and the rest of Tricolour's set) with their `kwargs`. For MeerKAT calibrators
-use CARACal's shipped first pass,
-`mk_rfi_flagging_calibrator_fields_firstpass.yaml`.
+use CARACal's first pass, `mk_rfi_flagging_calibrator_fields_firstpass.yaml`.
+
+Instead of a path, `flag.strategy` (and an `A` term's `strategy`) takes a name
+(issue #197):
+
+| Name | File |
+| --- | --- |
+| `tricolour:default` | Tricolour 0.2.1's `conf/default.yaml`, shipped with rang (BSD-3-Clause) |
+| `caracal:calibrator_firstpass` | CARACal's `mk_rfi_flagging_calibrator_fields_firstpass.yaml` |
+| `caracal:calibrator_secondpass` | CARACal's `mk_rfi_flagging_calibrator_fields_secondpass.yaml` |
+| `caracal:target_firstpass` | CARACal's `mk_rfi_flagging_target_fields_firstpass.yaml` |
+
+CARACal's files are GPL-2.0, so rang does not ship them: the first run (or
+`config check`) downloads the file from CARACal at commit `8f7bb363` into
+`~/.cache/rang/strategies` (`RANG_STRATEGY_CACHE`) and refuses it unless its
+SHA-256 is the recorded one. Without network, download the file yourself and
+give its path; the flags are byte-identical either way. Neither name is
+tuned for UHF or S band.
 {gh}`examples/ms-to-image/strategy.yaml` is written for A1 small's 64 wide
 channels and is not a recommendation for real data.
 
+To flag calibrators and target with different strategies in one run, as
+CARACal does, give `flag.strategy` a map (issue #199):
+
+```yaml
+flag:
+  strategy:
+    calibrators: mk_rfi_flagging_calibrator_fields_firstpass.yaml
+    target: mk_rfi_flagging_target_fields_firstpass.yaml
+```
+
+A key is a role (`fcal`, `bpcal`, `gcal`, `xcal`, `target`), `calibrators`
+(every calibrator role), `all`, or a FIELD name or id. A FIELD key wins over a
+role, a role over `calibrators`, and that over `all`; a flagged field no key
+covers, or one that two keys of the same rank give different strategies, is
+refused before anything is written. Each field is flagged exactly as a run
+with its strategy alone would flag it, and the stage summary records the
+strategy of every group. Measurement Sets only: an MSv4 store takes one
+strategy. An `A` term then needs its own `strategy`.
+
 A strategy is also what calibrate's `A` term runs on the corrected
 calibrators (`strategy` on the term; {doc}`calibrate`).
+
+## Before the strategy: `flag.pre`
+
+CARACal's flag worker runs autocorrelation, shadow, band and manual flags
+before its Tricolour pass. `flag.pre` does the same in the flag stage (issue
+#201): a list of `rang-core flagdata` calls, with CASA's keywords, run in
+order before the known-RFI preset and the strategy, in the stage's one
+write-back session and flag version:
+
+```yaml
+flag:
+  strategy: mk_rfi_flagging_calibrator_fields_firstpass.yaml
+  pre:
+    - {mode: manual, autocorr: true}
+    - {mode: shadow}
+    - {mode: quack, quackinterval: 8}
+    - {mode: elevation, lowerlimit: 15}
+    - {mode: manual, spw: '0:1300~1420MHz'}
+```
+
+FLAG and FLAG_ROW come out byte-identical to running the same
+`rang-core flagdata` commands and then `rang-core flag`. Each call takes its
+own selection (`field`, `spw`, `antenna`, ...), not `flag.fields` or
+`data.scans`. Every call is checked before anything is written; `summary`,
+calibration tables and `flagbackup` are refused. The stage summary records
+each call's counts under `pre`. Measurement Sets only.
 
 ## Known RFI: MeerKAT L band
 
@@ -113,17 +174,21 @@ Before the first write ever made to an MS, rang-core saves FLAG as the CASA
 flag version `rang_original`, then `rang_<stage>_<UTC time>` before each
 writing stage, in `<ms>.flagversions/`, as CASA's `flagmanager` writes them.
 `rang-core run --force flag` restores the flags saved before the earlier
-attempt first. To restore by hand:
+attempt first. To list, save, restore or delete versions by hand:
 
-```python
-from rang.formats import flagversions
-
-print(flagversions.versions("my.ms"))           # [(name, comment), ...]
-flagversions.restore("my.ms", "rang_original")
+```sh
+rang-core flagversions my.ms list
+rang-core flagversions my.ms save before-manual --comment "before my edits"
+rang-core flagversions my.ms restore rang_original
+rang-core flagversions my.ms delete before-manual
 ```
 
-or in CASA, `flagmanager(vis="my.ms", mode="restore", versionname="rang_original")`.
-There is no `rang-core` command for it yet.
+`restore` first saves the flags it replaces as `rang_restore_<UTC time>`, so it
+can be undone (`--no-backup`: not). It does not change the run directory:
+rerun a stage with `--force` to redo it from the restored flags. The same in
+Python is `rang.formats.flagversions` (`versions`, `save`, `restore`,
+`delete`), and in CASA
+`flagmanager(vis="my.ms", mode="restore", versionname="rang_original")`.
 
 ## An MSv4 store
 
@@ -144,7 +209,9 @@ xarray-ms 0.5.14. Its differences from an MS:
 - the run directory is `<store>.rang-run`, as for an MS;
 - flag versions go to `<store>.flagversions/`, named as for an MS
   (`rang_original`, `rang_flag_<UTC time>`), each a byte copy of every
-  partition's flag variable. CASA's `flagmanager` cannot read them:
+  partition's flag variable. CASA's `flagmanager` cannot read them;
+  `rang-core flagversions my.ps.zarr list | save | restore | delete` can,
+  as can Python:
 
 ```python
 from rang import msv4_flags
@@ -158,8 +225,10 @@ msv4_flags.restore_flags("my.ps.zarr", "rang_original")
   the same run directory restores its own version first, as for an MS;
 - only the flag stage: calibrate, apply, image and selfcal refuse a store
   until the weight each data group takes is settled
-  ({gh}`research/msv4-interop.md`, M5). `FLAG_ROW` is lost in conversion: OR
-  it into `FLAG` before converting.
+  ({gh}`research/msv4-interop.md`, M5). `FLAG_ROW`: rang's converter
+  (`rang.msv4_convert`) keeps it as `MSV2_FLAG_ROW`, which the stages read
+  as `FLAG_ROW` (issue #193); xradio's and xarray-ms's converters drop it,
+  so with them OR it into `FLAG` before converting.
 
 ## What is not there
 
