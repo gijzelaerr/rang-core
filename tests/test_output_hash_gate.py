@@ -7,6 +7,8 @@ step of the full and quick checks; these tests are fast and need no MS."""
 
 import importlib.util
 import json
+import platform
+import re
 import sys
 from pathlib import Path
 
@@ -74,6 +76,9 @@ def test_the_reference_records_provenance_for_each_platform():
     ref = json.loads(gate.REFERENCE.read_text(encoding="utf-8"))
     assert ref["schema"] == "rang-output-hashes" and ref["platforms"]
     for key, entry in ref["platforms"].items():
+        # issue #508: keyed by platform and C runtime
+        assert key == gate.reference_key(entry["platform"], entry["runtime"]), key
+        assert entry["runtime"], key
         prov = entry["provenance"]
         assert prov["commit"] and prov["host"] and prov["recorded_utc"], key
         assert prov["threads"] == gate.THREADS and prov["simd"] == gate.SIMD, key
@@ -86,6 +91,54 @@ def test_the_reference_records_provenance_for_each_platform():
         lightcurve = entry["hashes"][gate.LC_CASE]
         absent = gate.text_digest("absent")
         assert len(lightcurve) == 11 and absent not in lightcurve.values(), key
+
+
+def test_runtime_key_names_the_c_runtime():
+    """Issue #508: glibc's version on Linux, ucrtbase's build on Windows."""
+    key = gate.runtime_key()
+    if sys.platform.startswith("linux") and platform.libc_ver()[0] == "glibc":
+        assert re.fullmatch(r"glibc\d+\.\d+", key), key
+    elif sys.platform == "win32":
+        assert re.fullmatch(r"ucrt\d+\.\d+\.\d+", key), key
+    assert gate.reference_key("linux-x86_64", "glibc2.39") == "linux-x86_64-glibc2.39"
+    assert gate.reference_key("linux-x86_64", "") == "linux-x86_64"
+
+
+def _reference():
+    hashes = {"calibrate": {"a": "1"}}
+    entry = {"platform": "linux-x86_64", "runtime": "glibc2.39", "hashes": hashes}
+    return {"platforms": {"linux-x86_64-glibc2.39": entry}}
+
+
+def test_find_entry_matches_platform_and_runtime_or_also():
+    ref = _reference()
+    name, entry = gate.find_entry(ref, "linux-x86_64", "glibc2.39")
+    assert name == "linux-x86_64-glibc2.39" and entry is not None
+    assert gate.find_entry(ref, "linux-x86_64", "glibc2.43") == (None, None)
+    assert gate.find_entry(ref, "linux-aarch64", "glibc2.39") == (None, None)
+    entry["also"] = ["glibc2.41"]
+    assert gate.find_entry(ref, "linux-x86_64", "glibc2.41")[0] == name
+    assert gate.find_entry(ref, "linux-x86_64", "")[0] is None
+    assert gate.runtimes_of(ref, "linux-x86_64") == ["glibc2.39", "glibc2.41"]
+
+
+def test_update_adds_an_agreeing_runtime_to_also(tmp_path, monkeypatch):
+    monkeypatch.setattr(gate, "REFERENCE", tmp_path / "ref.json")
+    monkeypatch.setattr(gate, "provenance", lambda seconds: {"seconds": seconds})
+    ref = _reference()
+    same = {"calibrate": {"a": "1"}}
+    msg = gate.update(ref, "linux-x86_64", "glibc2.41", same, {}, 1.0)
+    assert "also" in msg
+    assert list(ref["platforms"]) == ["linux-x86_64-glibc2.39"]
+    assert ref["platforms"]["linux-x86_64-glibc2.39"]["also"] == ["glibc2.41"]
+    other = {"calibrate": {"a": "2"}}
+    gate.update(ref, "linux-x86_64", "glibc2.43", other, {}, 1.0)
+    new = ref["platforms"]["linux-x86_64-glibc2.43"]
+    assert new["runtime"] == "glibc2.43" and new["hashes"] == other
+    # re-recording an entry drops the runtimes it was not checked on
+    gate.update(ref, "linux-x86_64", "glibc2.39", {"calibrate": {"a": "3"}}, {}, 1.0)
+    assert "also" not in ref["platforms"]["linux-x86_64-glibc2.39"]
+    assert json.loads(gate.REFERENCE.read_text(encoding="utf-8")) == ref
 
 
 def test_lightcurve_items_leave_out_wall_times_and_the_scratch_path(tmp_path):

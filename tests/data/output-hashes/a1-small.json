@@ -2,7 +2,9 @@
  "schema": "rang-output-hashes",
  "version": 1,
  "platforms": {
-  "linux-x86_64": {
+  "linux-x86_64-glibc2.39": {
+   "platform": "linux-x86_64",
+   "runtime": "glibc2.39",
    "provenance": {
     "commit": "6052f6aba5b81261e5730367cd3c2ae3df2760f8",
     "dirty": false,
@@ -454,7 +456,9 @@
     }
    }
   },
-  "win32-amd64": {
+  "win32-amd64-ucrt10.0.26100": {
+   "platform": "win32-amd64",
+   "runtime": "ucrt10.0.26100",
    "provenance": {
     "commit": "079b840a84599b66b265950281c239253d6a6f62",
     "dirty": false,

@@ -40,7 +40,7 @@ items = {
     for n, v in g.stage_items(g.SD_CASE, ms, ms.with_name(ms.name + ".rang-run"))
 }
 ref = json.loads(g.REFERENCE.read_text())
-want = ref["platforms"][g.platform_key()]["hashes"][g.SD_CASE]
+want = g.find_entry(ref, g.platform_key(), g.runtime_key())[1]["hashes"][g.SD_CASE]
 print(
     json.dumps(
         {

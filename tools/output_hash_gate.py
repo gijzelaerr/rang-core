@@ -44,16 +44,20 @@ configuration's `data.threads` and `image.threads`), whatever the heavy-lock
 hold, and so are gemclean's and the gridder's SIMD levels (`SIMD`, AVX2);
 research/determinism-matrix.md says which outputs depend on them.
 
-References are per platform (`<sys.platform>-<machine>`, e.g. `linux-x86_64`,
-`win32-amd64`) in tests/data/output-hashes/a1-small.json, with provenance
+References are per platform and C runtime (`<sys.platform>-<machine>-<runtime>`,
+e.g. `linux-x86_64-glibc2.39`, `win32-amd64-ucrt10.0.26100`; issue #508,
+`runtime_key`) in tests/data/output-hashes/a1-small.json, with provenance
 (commit, date, host, CPU, versions): images and solutions are not
-byte-identical across platforms (docs/limits.md). A Linux reference holds
-for one glibc (Ubuntu 24.04's 2.39 on nash and CI's ubuntu-24.04 runners;
-2.43 differs from calibrate on). CI's `tests` job runs this gate on
-ubuntu-24.04 and windows-2025 (issue #433), whose runners reproduce the
-references; .github/workflows/output-hashes.yml records them there. A platform without a
-reference is reported as SKIPPED with exit 0, for contributors on other
-systems. An intended change of outputs records the new reference with
+byte-identical across platforms (docs/limits.md), nor across glibc versions
+(2.39 on nash and CI's ubuntu-24.04 runners, 2.43 on glacier's WSL, differ
+from calibrate on; research/determinism-matrix.md section 9). CI's `tests` job
+runs this gate on ubuntu-24.04 and windows-2025 (issue #433) with
+`--require`, so a runner image that moves to another runtime fails rather
+than skips; .github/workflows/output-hashes.yml records the references there.
+A platform and runtime without a reference is reported as SKIPPED with exit
+0, for contributors on other systems; `--update` records one, or, where its
+hashes equal another runtime's entry of the platform, adds the runtime to that
+entry's `also`. An intended change of outputs records the new reference with
 `--update` in the same commit, so the change shows in the diff. `--add`
 records only the cases a platform's reference lacks, after every case it has
 matched, and leaves the rest of the entry as it was.
@@ -170,6 +174,98 @@ LIGHTCURVE_JSON_VOLATILE = ("seconds", "ms", "model_provenance")
 
 def platform_key() -> str:
     return f"{sys.platform}-{platform.machine().lower()}"
+
+
+def runtime_key() -> str:
+    """The C runtime whose libm the outputs depend on (issue #508): `glibc`
+    and its version on Linux (2.39 and 2.43 differ from calibrate on,
+    research/determinism-matrix.md section 9), `ucrt` and ucrtbase.dll's
+    major.minor.build on Windows, `macos` and the major version on macOS;
+    empty where unknown."""
+    if sys.platform.startswith("linux"):
+        lib, version = platform.libc_ver()
+        return f"{lib}{version}" if lib and version else ""
+    if sys.platform == "win32":
+        version = _ucrt_version()
+        return f"ucrt{version}" if version else ""
+    if sys.platform == "darwin":
+        version = platform.mac_ver()[0]
+        return f"macos{version.split('.')[0]}" if version else ""
+    return ""
+
+
+def _ucrt_version() -> str:
+    """ucrtbase.dll's file version as major.minor.build (Windows only)."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        path = os.path.join(
+            os.environ.get("SystemRoot", r"C:\Windows"), "System32", "ucrtbase.dll"
+        )
+        ver = ctypes.WinDLL("version")
+        ver.GetFileVersionInfoSizeW.argtypes = [wintypes.LPCWSTR, wintypes.LPDWORD]
+        ver.GetFileVersionInfoSizeW.restype = wintypes.DWORD
+        ver.GetFileVersionInfoW.argtypes = [
+            wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+        ]  # fmt: skip
+        ver.GetFileVersionInfoW.restype = wintypes.BOOL
+        ver.VerQueryValueW.argtypes = [
+            ctypes.c_void_p, wintypes.LPCWSTR, ctypes.POINTER(ctypes.c_void_p),
+            ctypes.POINTER(wintypes.UINT),
+        ]  # fmt: skip
+        ver.VerQueryValueW.restype = wintypes.BOOL
+        size = ver.GetFileVersionInfoSizeW(path, None)
+        if not size:
+            return ""
+        buf = ctypes.create_string_buffer(size)
+        if not ver.GetFileVersionInfoW(path, 0, size, buf):
+            return ""
+        info, n = ctypes.c_void_p(), wintypes.UINT()
+        if not ver.VerQueryValueW(buf, "\\", ctypes.byref(info), ctypes.byref(n)):
+            return ""
+        # VS_FIXEDFILEINFO: signature, struct version, file version MS, LS
+        fixed = ctypes.cast(info, ctypes.POINTER(ctypes.c_uint32 * 4)).contents
+        ms, ls = fixed[2], fixed[3]
+        return f"{ms >> 16}.{ms & 0xFFFF}.{ls >> 16}"
+    except (OSError, AttributeError, ValueError):
+        return ""
+
+
+def reference_key(key: str | None = None, runtime: str | None = None) -> str:
+    """The reference's key: `<platform>-<runtime>`, e.g.
+    `linux-x86_64-glibc2.39` (the platform alone where the runtime is
+    unknown)."""
+    key = platform_key() if key is None else key
+    runtime = runtime_key() if runtime is None else runtime
+    return f"{key}-{runtime}" if runtime else key
+
+
+def find_entry(reference: dict, key: str, runtime: str):
+    """`(name, entry)` of the reference that holds for this platform and
+    runtime: the entry recorded on it, or one whose `also` lists the runtime
+    (recorded by `--update` on a host that reproduced it); `(None, None)`."""
+    platforms = reference["platforms"]
+    name = reference_key(key, runtime)
+    if name in platforms:
+        return name, platforms[name]
+    for other, entry in platforms.items():
+        if (
+            entry.get("platform") == key
+            and runtime
+            and runtime in entry.get("also", ())
+        ):
+            return other, entry
+    return None, None
+
+
+def runtimes_of(reference: dict, key: str) -> list[str]:
+    """Every runtime with a reference for platform `key`."""
+    out = []
+    for entry in reference["platforms"].values():
+        if entry.get("platform") == key:
+            out += [entry.get("runtime", "")] + list(entry.get("also", ()))
+    return out
 
 
 # --- canonical content -------------------------------------------------------
@@ -510,6 +606,7 @@ def provenance(seconds: dict) -> dict:
         "lightcurve": list(LIGHTCURVE_ARGS),
         "seconds": seconds,
         "command": "python tools/output_hash_gate.py --update",
+        "runtime": runtime_key(),
     }
 
 
@@ -553,12 +650,16 @@ def compare(got: dict, want: dict) -> list[str]:
 
 
 def add_cases(reference: dict, key: str, got: dict, seconds: dict, total) -> int:
-    """`--add`: record the cases `key`'s reference lacks, with their own
-    provenance under `provenance["added"]`, when every case it has matches
-    (the recorded hashes and provenance are left as they were)."""
-    entry = reference["platforms"].get(key)
+    """`--add`: record the cases this platform and runtime's reference
+    (`find_entry`) lacks, with their own provenance under
+    `provenance["added"]`, when every case it has matches (the recorded
+    hashes and provenance are left as they were)."""
+    name, entry = find_entry(reference, key, runtime_key())
     if entry is None:
-        raise SystemExit(f"output-hash gate: no reference for {key}; use --update")
+        raise SystemExit(
+            f"output-hash gate: no reference for {reference_key(key)}; use --update"
+        )
+    key = name
     have = entry["hashes"]
     diffs = compare({s: got.get(s, {}) for s in have}, have)
     if diffs:
@@ -576,19 +677,57 @@ def add_cases(reference: dict, key: str, got: dict, seconds: dict, total) -> int
     for case, name in ((SD_CASE, "selfcal_sd"), (LC_CASE, "lightcurve")):
         if case not in new:  # each added case keeps its own settings only
             added.pop(name)
+    added.pop("runtime", None)
     added["command"] = "python tools/output_hash_gate.py --add"
     added["total_seconds"] = total
     for stage in new:
         entry["hashes"][stage] = got[stage]
         entry["provenance"].setdefault("added", {})[stage] = added
+    _write(reference)
+    n = sum(len(got[s]) for s in new)
+    print(f"output-hash gate: added {n} hashes of {', '.join(new)} for {key}")
+    return 0
+
+
+def update(reference: dict, key: str, runtime: str, got, seconds, total) -> str:
+    """`--update`: record this platform and runtime's reference under
+    `reference_key`. Where another runtime's reference of the platform has
+    the same hashes, this runtime is added to its `also` instead (one entry
+    for the runtimes that agree, e.g. two Windows builds). Re-recording an
+    entry drops its `also`: the other runtimes have not been checked against
+    the new hashes."""
+    platforms = reference["platforms"]
+    name = reference_key(key, runtime)
+    for other, entry in platforms.items():
+        if (
+            other != name
+            and entry.get("platform") == key
+            and runtime
+            and entry["hashes"] == got
+        ):
+            if runtime not in entry.setdefault("also", []):
+                entry["also"].append(runtime)
+            platforms.pop(name, None)
+            _write(reference)
+            return f"output-hash gate: {other} holds for {runtime} too; recorded in its also"
+    platforms[name] = {
+        "platform": key,
+        "runtime": runtime,
+        "provenance": provenance(seconds),
+        "hashes": got,
+    }
+    _write(reference)
+    n = sum(len(v) for v in got.values())
+    return f"output-hash gate: recorded {n} hashes for {name} ({total} s)"
+
+
+def _write(reference: dict) -> None:
+    REFERENCE.parent.mkdir(parents=True, exist_ok=True)
     REFERENCE.write_text(
         json.dumps(reference, indent=1, sort_keys=False) + "\n",
         encoding="utf-8",
         newline="\n",
     )
-    n = sum(len(got[s]) for s in new)
-    print(f"output-hash gate: added {n} hashes of {', '.join(new)} for {key}")
-    return 0
 
 
 def main(argv=None) -> int:
@@ -602,8 +741,14 @@ def main(argv=None) -> int:
     )
     p.add_argument("--json", action="store_true", help="print the report as JSON")
     p.add_argument("--keep", help="run in this directory and keep it")
+    p.add_argument(
+        "--require",
+        action="store_true",
+        help="fail (exit 1) when this platform and runtime has no reference "
+        "(CI: a runner image that moved to another glibc fails, not skips)",
+    )
     a = p.parse_args(argv)
-    key = platform_key()
+    key, runtime = platform_key(), runtime_key()
     started = time.perf_counter()
     if a.keep:
         work = Path(a.keep).resolve()
@@ -618,30 +763,26 @@ def main(argv=None) -> int:
     if a.add:
         return add_cases(reference, key, got, seconds, total)
     if a.update:
-        reference["platforms"][key] = {
-            "provenance": provenance(seconds),
-            "hashes": got,
-        }
-        REFERENCE.parent.mkdir(parents=True, exist_ok=True)
-        REFERENCE.write_text(
-            json.dumps(reference, indent=1, sort_keys=False) + "\n",
-            encoding="utf-8",
-            newline="\n",
-        )
-        n = sum(len(v) for v in got.values())
-        print(f"output-hash gate: recorded {n} hashes for {key} ({total} s)")
+        print(update(reference, key, runtime, got, seconds, total))
         return 0
-    entry = reference["platforms"].get(key)
+    name, entry = find_entry(reference, key, runtime)
     if entry is None:
+        held = runtimes_of(reference, key)
+        why = (
+            f"the {key} references hold for {', '.join(r or '?' for r in held)}, "
+            f"this host has {runtime or 'an unknown runtime'}"
+            if held
+            else f"no reference for {key}"
+        )
         print(
-            f"output-hash gate: SKIPPED, no reference for {key} in "
+            f"output-hash gate: {'FAIL' if a.require else 'SKIPPED'}, {why} in "
             f"{REFERENCE.relative_to(ROOT).as_posix()} ({total} s); "
             "record one with --update"
         )
-        return 0
+        return 1 if a.require else 0
     diffs = compare(got, entry["hashes"])
     report = {
-        "platform": key,
+        "platform": name,
         "reference": entry["provenance"],
         "seconds": seconds,
         "total_seconds": total,
@@ -663,7 +804,7 @@ def main(argv=None) -> int:
         ref = entry["provenance"]
         print(
             f"output-hash gate: {'PASS' if not diffs else 'FAIL'} ({total} s, "
-            f"{key}, reference {ref.get('commit', '')[:8]} on {ref.get('host')})"
+            f"{name}, reference {ref.get('commit', '')[:8]} on {ref.get('host')})"
         )
         if diffs:
             print(

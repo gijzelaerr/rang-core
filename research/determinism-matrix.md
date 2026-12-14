@@ -293,7 +293,10 @@ times and whether its recorded hashes equal the reference, plus the WSL recordin
   solutions or the images at all). 4256b0e4 was reverted by a new commit (ccb8e33d); no force-push.
 - **Known limitation**: a Linux host with another glibc (WSL on glacier, a newer distribution) fails
   the gate in the quick check although nothing changed; the gate does not key Linux references by
-  glibc.
+  glibc. Addressed by issue #508 (2026-12-14): references are keyed by platform and C runtime
+  (`linux-x86_64-glibc2.39`, `win32-amd64-ucrt<build>`), a host with another runtime skips (or
+  records its own entry with `--update`), and CI passes `--require`. The libm call behind the
+  2.39/2.43 difference is still not isolated (it needs a 2.43 host).
 
 ## 10. The lightcurve case (issue #515, 2026-12-14)
 

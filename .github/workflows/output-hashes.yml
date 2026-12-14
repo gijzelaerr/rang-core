@@ -69,6 +69,7 @@ jobs:
           mkdir -p out
           {
             if [ "$RUNNER_OS" = Linux ]; then lscpu; ldd --version | sed -n 1p; else powershell -NoProfile -Command "Get-CimInstance Win32_Processor | Format-List Name,NumberOfCores,NumberOfLogicalProcessors"; fi
+            "$PY" -c "import sys; sys.path.insert(0, 'tools'); import output_hash_gate as g; print('reference key', g.reference_key())"
             "$PY" -c "import numpy; numpy.show_runtime()"
             "$PY" -m pip freeze
           } 2>&1 | tee out/runner.txt

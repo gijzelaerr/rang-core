@@ -135,6 +135,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Output-hash gate (issue #508): references are keyed by platform and C runtime (`linux-x86_64-glibc2.39`,
+  `win32-amd64-ucrt<major.minor.build>`), so a Linux host with another glibc (WSL's 2.43) skips, or records its
+  own reference with `--update`, instead of failing with no change; `--update` on a runtime whose hashes equal
+  another runtime's entry adds it to that entry's `also`. CI runs the gate with the new `--require`, so a runner
+  image that moves to another runtime fails rather than skips. Outputs unchanged.
+
 - GeMClean's SPECSYS follows the imaged spectral window's MEAS_FREQ_REF (issue #525): BARYCENT, LSRK, LSRD,
   GEOCENTR, GALACTOC, LOCALGRP or CMBDIPOL in place of TOPOCENT, so a cube from a regridded MS (`rang-core line
   regrid`) is labelled in its own frame. A topocentric MS (every MeerKAT MS from mvftoms or ingest) gives the same
