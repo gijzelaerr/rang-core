@@ -202,7 +202,7 @@ def subtract(
         cont[over] = np.nan
         skipped = int(over.sum())
     cont3 = cont.reshape(nx, ny, nchan).transpose(2, 1, 0)
-    dtype = np.asarray(fits.getdata(cube)).dtype.newbyteorder("=")
+    dtype = np.asarray(fits.getdata(cube, memmap=False)).dtype.newbyteorder("=")
     cont_out = cont3.astype(dtype)
     line_out = (d3 - cont3).astype(dtype)
     if stokes:
