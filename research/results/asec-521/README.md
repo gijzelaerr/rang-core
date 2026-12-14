@@ -53,7 +53,10 @@ Python only; no Rust.
 
 - `applycal.applycal(..., tap=)`: `tap(start, out, flag)` is called on the
   writing thread with each chunk's output column and FLAG just before they
-  are written. It changes nothing in the apply.
+  are written. It changes nothing in the apply. `pass_rows=`: the rows of
+  the pass's chunks when they are not the session's `chunk_rows` (added
+  after the timing runs, 2026-12-14, post hoc: see section 3, "After the
+  timing runs").
 - `cal_chain.FlagAhead`: the A step makes one, gives its `tap` to
   `applycal` and the object to `flag_corrected`. It copies the rows of each
   flag group (field, data description, scan; `flag_corrected`'s own
@@ -155,7 +158,8 @@ Arms: main a2abba07 (`venv-main`, release wheel built on nash in 384.0 s)
 and the branch at 9a3198ce (`venv-branch`: main's wheel with the branch's
 `python/rang/*.py` copied over it; the branch changes no Rust;
 `overlay.sha`; the commit reached nash as a git bundle, before the push).
-All runs on nash, 2026-12-14 06:54 to 09:09 (nash's clock), shared 10
+All runs on nash, 2026-12-14 06:54 to 09:09 (nash's clock; the two malloc
+runs of section 4 to 09:31), shared 10
 slots / 24 GB, nice 19, ionice -c3, `RAYON_NUM_THREADS=8`. Other sessions'
 jobs held the lock beside several runs (`time/*/lock-after.txt`: cargo
 tests and builds booked at 4 to 10 slots, using 1 to 5 cores); the
@@ -181,7 +185,8 @@ exit code is 0.
 - Tests (`tests/test_asec_521.py`, 18), with main's `flag_corrected` copied
   into the test as the reference, on an MS of eight scans with RFI:
   - the A step by main's functions, by the branch's without a `FlagAhead`
-    and with one: summaries, every column and every file of the MS equal,
+    and with one: summaries, every column, every file of the MS (subtables
+    too) and of its flag versions (the journal apart) equal,
     for apply chunks of 7, 11, 50, 64 rows and the default, 1 and 3 worker
     threads, one and two fields, a scan selection, a selection without
     rows, and memory allowances that hold one group (with waits), cut the
@@ -208,6 +213,22 @@ exit code is 0.
   gates PASS). No reference changed. CI `tests` and `docs` green on
   d05b5db1.
 
+### After the timing runs (post hoc, 2026-12-14)
+
+The timed code (9a3198ce) gave `applycal` the cut chunk size as its
+`chunk_rows`, which is also the size its write-back session saves the
+stage's flag backup in when the A step is the stage's first writer. A
+test added after the runs (`same_ms` now compares the flag versions and
+the subtables) showed that backup's storage file (`table.f1`) with another
+header byte when the chunks were cut (35 rows of the flag stage, chunks 7
+-> 2): the flags in it equal, the file not. On dev-cal the backup is saved
+before Asec, so the runs above could not show it. Fixed in c062d412: the
+session keeps the `chunk_rows` it was given and only the pass's chunks are
+cut (`pass_rows`). On dev-cal the two forms do the same work (the same
+chunks, the same writes); the 3 + 3 timings are 9a3198ce's and were not
+repeated. One more `dev_bench dev-cal` run of c062d412's `python/rang`
+against main-1: `0 differences`, 361.7 s (`bench/branch-2`, `overlay.sha`).
+
 ### Timing (`time/`, `times-collected.tsv`; cut timings, nash)
 
 | run | wall s | user s | sys s | peak RSS GB | K | G | B | Gsec | Asec | F | Gpol | Kcross | Xf | Df |
@@ -224,7 +245,9 @@ exit code is 0.
 | main-prof (timers) | 385.7 | 1326.1 | 301.4 | 4.48 | 50.6 | 16.8 | 17.8 | 25.0 | 168.3 | 17.4 | 67.4 | 14.0 | 13.8 | 31.9 |
 | branch-prof (timers) | 360.3 | 1321.2 | 299.4 | 3.53 | 48.3 | 16.6 | 17.6 | 24.8 | 149.7 | 16.9 | 66.4 | 14.6 | 14.0 | 31.3 |
 
-Wall is `/usr/bin/time`'s elapsed. `dev_bench` (one run per arm after the
+Wall is `/usr/bin/time`'s elapsed; peak RSS is its "maximum resident set size",
+the largest single process (the parent or the child of issue #82), not
+their sum. `dev_bench` (one run per arm after the
 timing runs): 375.0 and 373.9 s (main twice) -> 361.8 s; CPU 1,613.7 /
 1,608.3 -> 1,623.7 s.
 
@@ -307,7 +330,8 @@ Tables, FLAG, all columns and the file list equal to every other run.
   and the branch's to 144.5 s. This branch's gain is measured with glibc's
   defaults only; whether it survives the malloc settings is not shown.
 - The cost is memory: peak RSS 4.48 -> 6.29 GB on main (3.49 -> 4.67 GB
-  on the branch), against the 8 GB limit that plans the chunks.
+  on the branch), against the 8 GB limit that plans the chunks; that is
+  the larger of the two processes, so the stage's total is not shown.
 - Not shipped here: a default would be a `mallopt` call at the start of
   every stage on glibc (the variables only act at process start), with a
   resident set the memory limit's constants (`core_chunks`) were not
@@ -319,18 +343,17 @@ Tables, FLAG, all columns and the file list equal to every other run.
 `cal_apply.apply` is 2.5 to 2.7 s of Asec (4.3 s with `_correct`), and
 43.7 s over the nine solve steps (cal-hot-517). The set-up named there
 (`Table::new` per call, a `Vec` of offsets per row) is in
-`core/src/cal/apply.rs`, which holds the parallactic-angle code issue #483
-is changing on another branch, and needs a Rust profile and a wheel per
-arm. Left for after #483.
+`core/src/cal/apply.rs`: Rust, so a profile of the kernel and a wheel per
+arm, for at most 2.7 s of Asec. Not cheap, not tried.
 
-### K's `np.ones`: not tried, no gain without a kernel change
+### K's `np.ones`: not tried
 
 The unit weights of K (`cal_gain._weights_rows`, 3.0 s) are an array of
-ones per block. A broadcast view of one 1.0 costs nothing to make, but
-`cal_chunks.accumulate` hands the weights to the core as
-`np.ascontiguousarray(weights)`, which would write the same array of ones
-there. The gain needs a kernel that takes the weights per row (or a
-scalar), which is Rust in the solve path.
+ones per block. Read from the code, not measured: a broadcast view of one
+1.0 costs nothing to make, but `cal_chunks.accumulate` hands the weights
+to the core as `np.ascontiguousarray(weights)`, which would write the same
+array of ones there, so a gain would need a kernel that takes the weights
+per row (or a scalar): Rust in the solve path.
 
 ### Asec after this branch
 
@@ -365,8 +388,10 @@ a first start on field 1 and the 1-thread run were stopped), `drive.log`,
 
 - Ready to merge on ordinary checks (no result changes, references
   unchanged; Python only). The full local check was not run by this
-  session. Timed code: 9a3198ce's `python/rang`; later commits change
-  tests, scripts and notes only. origin/main 0be3a328 is merged in: of
+  session. Timed code: 9a3198ce's `python/rang`; c062d412 changes how the
+  cut chunk size reaches `applycal` (section 3, post hoc; identity run
+  again, not timed again); the other later commits change tests, scripts
+  and notes only. origin/main 0be3a328 is merged in: of
   `python/rang`, `core/` and `src/` it changes `core/src/cal/parang.rs`
   only (parang-483, the angle tables of the polarisation solves), which is
   not in either timed arm (both are main a2abba07's wheel).
@@ -380,7 +405,7 @@ a first start on field 1 and the 1-thread run were stopped), `drive.log`,
 - Other issues this leaves (kind: speed, area: calibration): the order of
   the A step's apply chunks (up to about 15 s); whether the A step must
   add CORRECTED_DATA at all (31 s; an output change, owner's decision);
-  the apply kernel's set-up after #483; unit weights without an array of
+  the apply kernel's set-up; unit weights without an array of
   ones (needs a kernel change).
 - `FLAG_AHEAD_WORKERS` is 1 because a flag call uses all the core's
   threads; more workers are supported and tested, and are bounded by the
