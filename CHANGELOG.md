@@ -173,6 +173,12 @@ the release notes are the section of this file for that version.
   runs, MS in the page cache): `-predict` 2.12 -> 2.01 s (medians, 3 of 3 pairs); the imaging run with the model
   update 9.93 -> 9.97 s, a null (the write is 2.5 of 10 s and the gain is below the scatter); peak working set
   unchanged (`research/results/gemclean-model-481/`).
+- Parallactic-angle rotation (issue #483, the Rust half, after Antigravity's audit): `cal/parang.rs` forms the 16
+  products of `P_p` and `P_q` once per row instead of once per channel. Outputs are bit-identical (a Rust test
+  against the per-channel kernel; nash dev-cal `dev_bench` `differences: []`; gain-hash and output-hash references
+  unchanged). **No gain** (cut timings, host nash, 8 threads, shared, 3 + 3 interleaved runs): dev-cal calibrate
+  429.3 -> 428.8 s median, the kernel alone 0.15 s per 20 M cells in both builds; the optimiser already did it
+  (`research/results/parang-483/`).
 - Calibrate (issue #454): the solves' chunk loads read the field cache's columns as read-only views of its
   scratch file instead of copies, when the rows are one ascending run of cached slots, every channel is read and the
   column is neither deferred nor written in the block; a write after a view moves the column to a new file, so a view
