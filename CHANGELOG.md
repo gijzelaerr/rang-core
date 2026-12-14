@@ -110,6 +110,18 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core line regrid MS OUT` (issue #204, spectral-line step L6): a new MS Doppler-regridded to BARY or LSRK on an
+  explicit grid (`--nchan`, `--start`, `--width` in frequency or radio velocity, `--restfreq` for other lines; no grid:
+  the input grid moved to the frame at the first row, CASA's default), per row by astropy's correction at the row's
+  TIME for its field (the convention of `calmodels.lsrk_over_topo`), `--interpolation nearest` (CARACal's default) or
+  `linear`. DATA (from CORRECTED_DATA by default, as CARACal's `datacolumn: corrected`; `--datacolumn all` keeps
+  every data column), FLAG, WEIGHT_SPECTRUM and SIGMA_SPECTRUM are regridded; channels outside a row's band are
+  flagged with zero data and weight; the other main columns and the subtables are copied and the spectral window
+  rewritten (MEAS_FREQ_REF, CHAN_FREQ, widths). Output channels wider than 1.5 input channels are refused (no
+  averaging). Pre-gate L-0: the frame factor within 10 m/s of astropy's `SpectralCoord`, nearest picks exact, linear
+  exact on a signal linear in frequency, and the chain L5, L7, L6 leaves a BARY line in one channel. CASA 6.7.6
+  `mstransform` parity (gate L-1) is for the local oracle check. A new command; nothing else changes.
+
 - `rang-core line uvcontsub MS` (issue #206, spectral-line step L7): a polynomial continuum (`--fitorder`, default 1)
   fitted per row (integration and baseline) and correlation by weighted least squares to the real and imaginary parts
   over the unflagged line-free channels (`--fitspw`, `--exclude`: CASA-style channel or frequency ranges; default every

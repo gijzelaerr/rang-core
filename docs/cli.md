@@ -59,7 +59,9 @@ MODEL_DATA from CORRECTED_DATA once (a column keyword refuses a second
 subtraction; `--add` puts the model back); `rang-core line uvcontsub MS
 --exclude SEL` subtracts a polynomial continuum fitted per row and
 correlation over the line-free channels, before the regrid as CARACal runs
-it.
+it; `rang-core line regrid MS OUT --outframe BARY --nchan N --start F --width
+W` writes a new MS Doppler-regridded per row to BARY or LSRK (nearest or
+linear), as CASA `mstransform` regridms.
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
@@ -748,6 +750,7 @@ usage: rang-core line VERB ...
 spectral-line steps:
   subtract   MS [--add]: CORRECTED_DATA -= MODEL_DATA, guarded against a second subtraction (L5, CARACal subtractmodelcol)
   uvcontsub  MS [--fitspw SEL] [--exclude SEL] [--fitorder N]: subtract a polynomial continuum per row and correlation fitted over line-free channels (L7, CASA uvcontsub)
+  regrid     MS OUT [--outframe BARY] [--nchan N --start F --width W]: Doppler-regrid to BARY or LSRK on one grid, into a new MS (L6, CASA mstransform regridms)
 ```
 
 ```text
@@ -789,6 +792,38 @@ options:
                        syntax
   --fitorder FITORDER  polynomial order (1)
   --column COLUMN      the data column (CORRECTED_DATA)
+```
+
+```text
+$ rang-core line regrid -h
+usage: rang-core line regrid [-h] [--outframe {BARY,LSRK,TOPO}]
+                             [--nchan NCHAN] [--start START] [--width WIDTH]
+                             [--restfreq RESTFREQ]
+                             [--interpolation {nearest,linear}]
+                             [--datacolumn {corrected,data,all}] [--overwrite]
+                             ms out
+
+Doppler-regrid to BARY or LSRK on one grid, into a new MS (L6, CASA
+mstransform regridms)
+
+positional arguments:
+  ms                    the Measurement Set (read only)
+  out                   the new Measurement Set to write
+
+options:
+  -h, --help            show this help message and exit
+  --outframe {BARY,LSRK,TOPO}
+                        (BARY)
+  --nchan NCHAN         output channels
+  --start START         first output channel: 1.41GHz or -50km/s
+  --width WIDTH         channel width: 26.123kHz or 5.5km/s
+  --restfreq RESTFREQ   rest frequency for velocities (HI: 1.420405752GHz)
+  --interpolation {nearest,linear}
+                        (nearest)
+  --datacolumn {corrected,data,all}
+                        corrected: CORRECTED_DATA into DATA (CARACal); all:
+                        every data column
+  --overwrite           replace OUT if it exists
 ```
 
 ## `mcp`

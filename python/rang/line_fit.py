@@ -109,3 +109,98 @@ def subtract_continuum(data, weight, flag, fit_channels, freq_hz, order=1):
     residual = np.where(fitted[:, None, :], residual, data)
     flag = np.asarray(flag, bool) | ~fitted[:, None, :]
     return residual, flag
+
+
+# -- the Doppler regrid (L6, #204) -------------------------------------------------
+
+
+def _ascending(freq_hz):
+    """(sorted frequencies, the input channel of each sorted position)."""
+    freq = np.asarray(freq_hz, float)
+    order = np.argsort(freq, kind="stable")
+    return freq[order], order
+
+
+def nearest_picks(freq_in_hz, width_in_hz, factor, freq_out_hz):
+    """For each row (`factor`: f_out_frame / f_topo per row) and output
+    channel centre `freq_out_hz`, the input channel whose frame frequency is
+    nearest, and whether the centre falls inside the input band (each input
+    channel's own half width beyond its centre at either end). Returns
+    (picks, inside), both (rows, nout)."""
+    fs, order = _ascending(freq_in_hz)
+    half = np.abs(np.asarray(width_in_hz, float))[order] / 2
+    k = np.asarray(factor, float)[:, None]
+    # |f_i k - F| is least where |f_i - F/k| is: search in the input frame.
+    p = np.asarray(freq_out_hz, float)[None, :] / k
+    hi = np.clip(np.searchsorted(fs, p), 1, fs.size - 1) if fs.size > 1 else None
+    if hi is None:
+        idx = np.zeros(p.shape, int)
+    else:
+        lo = hi - 1
+        idx = np.where(np.abs(fs[hi] - p) < np.abs(p - fs[lo]), hi, lo)
+    inside = (p >= fs[0] - half[0]) & (p <= fs[-1] + half[-1])
+    return order[idx], inside
+
+
+def linear_picks(freq_in_hz, factor, freq_out_hz):
+    """For each row and output channel: the two input channels around the
+    centre in the row's frame, the weight t of the second (value = (1 - t)
+    x_a + t x_b) and whether the centre lies between the first and last
+    input channel centres. Returns (a, b, t, inside), each (rows, nout)."""
+    fs, order = _ascending(freq_in_hz)
+    k = np.asarray(factor, float)[:, None]
+    p = np.asarray(freq_out_hz, float)[None, :] / k
+    if fs.size < 2:
+        raise ValueError("linear interpolation needs two input channels or more")
+    hi = np.clip(np.searchsorted(fs, p, side="right"), 1, fs.size - 1)
+    lo = hi - 1
+    t = (p - fs[lo]) / (fs[hi] - fs[lo])
+    inside = (p >= fs[0]) & (p <= fs[-1])
+    t = np.where(inside, t, 0.0)
+    return order[lo], order[hi], t, inside
+
+
+def take_channels(values, picks):
+    """values (rows, nchan, ncorr) at picks (rows, nout): (rows, nout, ncorr)."""
+    return np.take_along_axis(np.asarray(values), picks[:, :, None], axis=1)
+
+
+def regrid_nearest(values, picks, inside, fill):
+    """Nearest regrid of one column: the picked input channel, `fill`
+    outside the input band."""
+    out = take_channels(values, picks)
+    return np.where(inside[:, :, None], out, np.asarray(fill, out.dtype))
+
+
+def regrid_linear(values, a, b, t, inside):
+    """Linear regrid of a data column (complex or float): (1 - t) x_a + t
+    x_b, in float64 and cast back; 0 outside the input centres."""
+    values = np.asarray(values)
+    ta = t[:, :, None]
+    out = (1 - ta) * take_channels(values, a) + ta * take_channels(values, b)
+    return np.where(inside[:, :, None], out, 0).astype(values.dtype)
+
+
+def regrid_linear_flag(flag, a, b, t, inside):
+    """FLAG after a linear regrid: the OR of the inputs that contribute
+    (weight above 0), and every channel outside the input centres."""
+    ta = t[:, :, None]
+    fa = take_channels(flag, a) & (ta < 1)
+    fb = take_channels(flag, b) & (ta > 0)
+    return fa | fb | ~inside[:, :, None]
+
+
+def regrid_linear_weight(weight, a, b, t, inside):
+    """WEIGHT_SPECTRUM after a linear regrid: the inverse of the propagated
+    variance (1 - t)^2 / w_a + t^2 / w_b; 0 where a contributing weight is 0
+    and outside the input centres. Not CASA's rule (to be read at gate
+    L-1; research/l1-line-gate.md section 4)."""
+    ta = t[:, :, None]
+    wa = take_channels(weight, a).astype(float)
+    wb = take_channels(weight, b).astype(float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        var = np.where(ta < 1, (1 - ta) ** 2 / wa, 0) + np.where(ta > 0, ta**2 / wb, 0)
+        out = np.where(np.isfinite(var) & (var > 0), 1 / var, 0.0)
+    bad = ((ta < 1) & (wa <= 0)) | ((ta > 0) & (wb <= 0))
+    out = np.where(bad | ~inside[:, :, None], 0.0, out)
+    return out.astype(np.asarray(weight).dtype)
