@@ -343,3 +343,32 @@ def test_the_chain_l5_l7_l6_recovers_a_bary_line(tmp_path):
     assert np.allclose(got[:, chan], 0.5, atol=1e-5)
     others = np.delete(got, chan, axis=1)
     assert np.abs(others).max() <= 1e-5
+
+
+def test_casa_weight_ratio_takes_each_fields_first_row(tmp_path):
+    """Gate L-1 re-run (#204): with one field selected, CASA's width ratio
+    carries that field's first-row factor; rang takes each row's field's
+    first row, so a field's weights do not depend on the other field."""
+    ms, freq, times = make_ms(tmp_path / "in.ms")
+    nrow = len(times)
+    field = (np.arange(nrow) >= nrow // 2).astype(np.int32)
+    with core_ms_write.open_table(ms / "FIELD", readonly=False) as t:
+        t.addrows(1)
+        t.putcol("NAME", ["COSMOS", "CAL"])
+        t.putcol("PHASE_DIR", np.array([[[RA, DEC]], [[5.15, -1.11]]]))
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.putcol("FIELD_ID", field)
+    k = line_regrid.row_factors(ms, "BARY")
+    assert abs(k[field == 0][0] - k[field == 1][0]) > 1e-6
+    out = tmp_path / "out.ms"
+    width = 1.02 * WIDTH
+    start = freq[5] * k.max() + 0.37 * WIDTH
+    line_regrid.regrid(ms, out, "BARY", 50, f"{start}Hz", f"{width}Hz")
+    centres = start + width * np.arange(50)
+    picks, _ = line_fit.nearest_picks(freq, np.full(NCHAN, WIDTH), k, centres)
+    ws = column(ms, "WEIGHT_SPECTRUM")
+    first = np.where(field == 0, k[0], k[nrow // 2])
+    want = (
+        ws[np.arange(nrow)[:, None], picks] * (width / (WIDTH * first))[:, None, None]
+    )
+    assert np.allclose(column(out, "WEIGHT_SPECTRUM"), want, rtol=1e-7, atol=0)
