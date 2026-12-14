@@ -60,6 +60,43 @@
       },
       "command": "python tools/output_hash_gate.py --add",
       "total_seconds": 54.8
+     },
+     "lightcurve": {
+      "commit": "d8ea125f9ff4dbea013cfeb438f72809f6f6eaa9",
+      "dirty": false,
+      "recorded_utc": "2026-12-14T00:08:08Z",
+      "host": "nash",
+      "cpu": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+      "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)",
+      "python": "3.14.10",
+      "numpy": "2.5.5",
+      "astropy": "8.0.3",
+      "lightcurve": [
+       "--field",
+       "SIM-TARGET",
+       "--position",
+       "centre=300.0,-36.0",
+       "--position",
+       "east=300.05,-36.0",
+       "--position",
+       "south=300.0,-36.04",
+       "--position",
+       "far=300.0,-35.6",
+       "--interval-steps",
+       "14",
+       "--size",
+       "256",
+       "--scale",
+       "3asec",
+       "--channels-out",
+       "4",
+       "--fits"
+      ],
+      "seconds": {
+       "lightcurve": 0.85
+      },
+      "command": "python tools/output_hash_gate.py --add",
+      "total_seconds": 42.0
      }
     }
    },
@@ -401,6 +438,19 @@
      "fits:selfcal/SIM-TARGET/round-1/image-residual.fits": "8f3e204eb7780b759a9693b3eb558176edbdd07cde60390dc3e62471359aaf89",
      "fits:selfcal/SIM-TARGET/round-1/image-residual.fits#header": "f3c1686d6bdbb35e451964cbd93966571ba7fbe1a0e790fa091a18e83f6a1918",
      "summary:solver_flags": "39b4c34633b5ae153268c67581c0fe718da757a21ea3906e72429999352befcc"
+    },
+    "lightcurve": {
+     "csv:lightcurve/lightcurve.csv": "e785d6fa8e6aadaf2ac076663979b0219be3d0dbe9a349e677c7ac97e11136d7",
+     "csv:lightcurve/dynspec.csv": "ffd211439f19595b9b9a53479605dcaab784f839e5cd76b13aaa81926c34f2b4",
+     "json:lightcurve/lightcurve.json": "ebc07d3c626e11d7d036fa9c2687ed22387a6126673f2672aed3c6603672572d",
+     "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits": "8cb5cdaa1906a9cf42a965badb87b6103137ca105de20201ba125e56149a8d96",
+     "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits#header": "5df3c1e02c5475227836e55886f27b89e4e7ad4a5d692b6f48bbf906a4c162da",
+     "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits": "b4ba419a8abaf0e04cf57800234dbdcd2164d652cdf173f3623cad1d4943ad1b",
+     "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits#header": "020cafd52cf3a6e9df1552f614c9049080a02aa3da7143b37c83a02fe33645d7",
+     "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits": "dd36ef6ae09535d5c36d89dfce15bf128f552ee12e21a27a9c075c4a3443f224",
+     "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits#header": "9a81b5a476f83d56d2f51df8bb63dea7a2d4e6d0bcca5f573e7867b36232383f",
+     "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits": "9c1d24bf318c66b69c4d9d1882a72ca40e89ea0d7fade850ade89b2baa08523c",
+     "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits#header": "87590c75fbb4353e2a6c3892608a3ecd7059b2fcf17874c36176d8426f4364ee"
     }
    }
   },
@@ -462,6 +512,43 @@
       },
       "command": "python tools/output_hash_gate.py --add",
       "total_seconds": 42.5
+     },
+     "lightcurve": {
+      "commit": "d8ea125f9ff4dbea013cfeb438f72809f6f6eaa9",
+      "dirty": false,
+      "recorded_utc": "2026-12-14T00:03:26Z",
+      "host": "glacier",
+      "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+      "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)",
+      "python": "3.13.16",
+      "numpy": "2.5.5",
+      "astropy": "8.0.3",
+      "lightcurve": [
+       "--field",
+       "SIM-TARGET",
+       "--position",
+       "centre=300.0,-36.0",
+       "--position",
+       "east=300.05,-36.0",
+       "--position",
+       "south=300.0,-36.04",
+       "--position",
+       "far=300.0,-35.6",
+       "--interval-steps",
+       "14",
+       "--size",
+       "256",
+       "--scale",
+       "3asec",
+       "--channels-out",
+       "4",
+       "--fits"
+      ],
+      "seconds": {
+       "lightcurve": 1.04
+      },
+      "command": "python tools/output_hash_gate.py --add",
+      "total_seconds": 26.4
      }
     }
    },
@@ -803,6 +890,19 @@
      "fits:selfcal/SIM-TARGET/round-1/image-residual.fits": "8ce8b13a42cbb270ce857ab02a846f51effcf569388ab942a805fb38bd97cf1b",
      "fits:selfcal/SIM-TARGET/round-1/image-residual.fits#header": "768fc4a4a089d7ae1c6c3efa829c10ff14e811494c2a458599340297865f9694",
      "summary:solver_flags": "39b4c34633b5ae153268c67581c0fe718da757a21ea3906e72429999352befcc"
+    },
+    "lightcurve": {
+     "csv:lightcurve/lightcurve.csv": "f8a0c0cfcd7ac9f527a83e3f8574a1921c80c1d8c0bb364cd29ff49afb8f4190",
+     "csv:lightcurve/dynspec.csv": "3893aa265ab384d55e44350be9b7f9c839c08af328c1af87eaca9befdd68b731",
+     "json:lightcurve/lightcurve.json": "f759dbef0c3a3dee68ad1bb787c45a0b940d1452bd053a1dd9685b4db11e6386",
+     "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits": "6123b0d71fdedc4123e1652557986ab126b144ae451783a025fc43e74bbfcc98",
+     "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits#header": "5df3c1e02c5475227836e55886f27b89e4e7ad4a5d692b6f48bbf906a4c162da",
+     "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits": "04715b728078b95c16f448cc55ac0ec7ebda48b3b0d4ddf4c8460a76bb8b1816",
+     "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits#header": "020cafd52cf3a6e9df1552f614c9049080a02aa3da7143b37c83a02fe33645d7",
+     "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits": "4e7145876b00d00ddb651222cd2b1d1bb8b84a70fe0903b9513430bfe8ed9d37",
+     "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits#header": "9a81b5a476f83d56d2f51df8bb63dea7a2d4e6d0bcca5f573e7867b36232383f",
+     "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits": "3aba0858777301886254afa9b2d20371edec1f1c9d4f53569eaacd43c0d35540",
+     "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits#header": "87590c75fbb4353e2a6c3892608a3ecd7059b2fcf17874c36176d8426f4364ee"
     }
    }
   }

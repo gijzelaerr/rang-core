@@ -42,8 +42,8 @@ itself with the worktree's own venv. In order (research/speedup-tools.md):
 `--quick` (for a session before it pushes): every step except the two gpu
 steps, pytest on the whole suite as CI's `tests` job runs it (issue #429:
 the selection by the diff it used before missed tests CI ran), the
-gain-hash gate and the output-hash gate (about 40-50 s with the Sd case of #459,
-research/determinism-matrix.md). On Windows a Linux leg follows: the
+gain-hash gate and the output-hash gate (about 40-50 s with the Sd case of #459
+and the lightcurve case of #515, research/determinism-matrix.md). On Windows a Linux leg follows: the
 Linux-only test files (`linux_only_tests`) the diff can affect
 (`affected_tests`, by import closure) run in WSL on a mirror of the
 worktree (`linux_script`), after CI's clippy on Linux when the diff
