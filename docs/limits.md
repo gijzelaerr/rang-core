@@ -335,7 +335,8 @@ learned stage that you can turn on:
   the same MS, and on Windows a casacore process inside WSL does not see rang's
   lock ({gh}`research/ms-lock-windows.md`). `rang-core` refuses a second command
   on the same run directory on every platform ({doc}`concepts/ingest`).
-- **Memory limit.** `data.memory_limit_gb` is 8 GiB by default; flag,
+- **Memory limit.** `data.memory_limit_gb` is 8 GiB by default (`auto`
+  reads the booking, cgroup, Slurm job or host; PBS resources are not read); flag,
   calibrate and apply read in chunks within it. GeMClean refuses an image
   whose peak estimate is above it, naming the figure, with one
   polarisation on the single-image path and for `multiscale` with several

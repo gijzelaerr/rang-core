@@ -208,7 +208,9 @@ def job_script(config, scheduler="tcp://SCHEDULER:8786", python=None):
 
     opts = options(config)
     _, processes, _ = core_tasks.settings(config)
-    limit = float(config.get("data", {}).get("memory_limit_gb") or 8.0)
+    from . import core_chunks
+
+    limit = core_chunks.limit_gb(config.get("data"))
     kw = jobqueue_kwargs(opts, processes, limit, python)
     cls = SLURMJob if opts["cluster"] == "slurm" else PBSJob
     return cls(scheduler=scheduler, name="rang-worker", **kw).job_script()

@@ -1027,7 +1027,9 @@ def executor(config):
         from . import core_dask
 
         dask = core_dask.options(config)
-    limit = (config.get("data", {}) if config else {}).get("memory_limit_gb") or 8.0
+    from . import core_chunks
+
+    limit = core_chunks.limit_gb((config or {}).get("data"))
     ex = Executor(processes, threads, kind, spool, wait_s, dask, float(limit))
     try:
         yield ex

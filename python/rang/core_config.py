@@ -173,11 +173,13 @@ SCHEMA = {
         "scans": _k([], "ints", "SCAN_NUMBERs to use (empty: every scan)"),
         "memory_limit_gb": _k(
             8.0,
-            "float",
+            "memory",
             "peak resident memory a stage may use, GiB; flag, calibrate and apply "
             "chunk by time and row to stay within it (research/w3-chunking.md); "
             "gemclean (image, selfcal) refuses when its estimate is above it "
-            "(research/gemclean-memlimit.md)",
+            "(research/gemclean-memlimit.md); auto: the smallest of the heavy-lock "
+            "booking, the cgroup limit, the Slurm job's memory and 80 % of the "
+            "memory available (issue #251)",
         ),
         "chunk_rows": _k(
             None,
@@ -1325,6 +1327,10 @@ def _check_value(path, key, value, errors):
                 "floats": "a list of numbers",
             }[base]
         )
+    if base == "memory":
+        if value == "auto":
+            return value
+        return float(value) if _is_num(value) else bad("a number of GiB, or auto")
     if base == "fields":
         if isinstance(value, (str, int)) and not isinstance(value, bool):
             value = [value]

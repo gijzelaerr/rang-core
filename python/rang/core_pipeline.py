@@ -1240,8 +1240,19 @@ def booking_warnings(config, environ=None):
     """Explicit thread settings above the heavy-lock hold this process runs
     in (`RANG_HEAVY_LOCK_HELD`, issue #67). They run as asked; the lock's
     `status` shows such a hold CPU OVER. Left null, the thread settings follow
-    `RAYON_NUM_THREADS`, which the lock sets to the hold's slots."""
+    `RAYON_NUM_THREADS`, which the lock sets to the hold's slots. Also names
+    what `data.memory_limit_gb: auto` came to, and from where (issue #251)."""
     environ = os.environ if environ is None else environ
+    if config.get("data", {}).get("memory_limit_gb") == "auto":
+        gb = core_chunks.limit_gb(config["data"])
+        why = core_chunks._auto_limit_once()[1]
+        auto = [f"data.memory_limit_gb auto: {gb:g} GiB, from {why}"]
+    else:
+        auto = []
+    return auto + _thread_warnings(config, environ)
+
+
+def _thread_warnings(config, environ):
     try:
         slots = int(environ.get("RANG_HEAVY_LOCK_HELD", "").split(":")[0])
     except ValueError:
@@ -3372,7 +3383,7 @@ def stage_apply(ctx):
                 reweight.Settings.of(rw),
                 plan.rows("apply"),
                 # Half the limit for the estimate's slices (the rest: the session).
-                budget_bytes=float(config["data"]["memory_limit_gb"]) * 2**30 / 2,
+                budget_bytes=core_chunks.limit_gb(config["data"]) * 2**30 / 2,
             )
             reweighted["fields"] = fields
             if reweighted["unflagged_cells_at_weight_0"]:
@@ -3541,8 +3552,7 @@ def gemclean_arguments(
 def _memory_limit(config):
     """The GiB gemclean may use: `data.memory_limit_gb` whole (gemclean runs
     alone; the chunk tasks of `data.processes` do not run beside it)."""
-    limit = config["data"].get("memory_limit_gb")
-    return core_chunks.DEFAULT_LIMIT_GB if limit is None else float(limit)
+    return core_chunks.limit_gb(config["data"])
 
 
 def _extra_flag(extra, flag, count=0):
