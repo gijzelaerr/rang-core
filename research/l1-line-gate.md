@@ -52,6 +52,7 @@ On synthetic MSs written by the tests (W1's writer) with known lines and continu
 | L6 linear | a signal linear in frequency | within 1e-5 relative (float32) of the analytic value; FLAG the OR of the two inputs |
 | L2 protect (added 2026-12-14, before the code) | the strategy's FLAG from the same kernel call (`core_flag.flag_rows`, as `tests/test_w2_commands.expected_flags`) with the protected channels set back to the FLAG before the strategy, then CASA's `extend` rule restricted to them: per row and correlation, more than `growfreq` % of the unprotected channels flagged flags every protected channel | FLAG exact; `flag.line_safe` at its default leaves FLAG and every stage hash unchanged |
 | L1 Galactic HI (added 2026-12-14, before the code) | every channel overlapping 1419.8-1421.3 MHz flagged on the calibrator rows before the strategy, none on the target | FLAG exact |
+| L9 masks (added 2026-12-14, before the measurement) | a NumPy reference of the same smooth+clip (SoFiA-2's boxcar Gaussian, replacement, noise about 0) on a synthetic cube with noise and Gaussian sources | masks identical except voxels whose smoothed value is within 1e-4 relative of the threshold; every voxel of a 10σ source above 3σ of its own peak detected |
 
 ## 4. Gate L-1 (local, oracle): frozen rules
 
@@ -67,6 +68,7 @@ Copied from scope section 6 without change.
 | L8 dirty, PSF | per-channel dirty cube and PSF against WSClean 3.7 | within 3e-7 (G3 class B) |
 | L8 clean | per-channel residual and restored cube | G3 class D |
 | L12 | line cube against contsub (seed fixed) | max \|Δ\| ≤ 1e-3 × rms |
+| L9 (added 2026-12-14, before any run) | `rang-core line mask` against SoFiA-2 2.7.1 `scfind` + `linker` with the same kernels, threshold, replacement and statistic, reliability off, on the L-1 cube | voxel Jaccard index ≥ 0.95; sources matched one to one for ≥ 95 % of SoFiA-2's |
 | T | integrated flux of 20 injected sources, R and O against truth | median R/O 1 ± 0.05; centroid within 0.25 channel |
 | cost | wall time and peak memory, R and O, same host, heavy lock | recorded; no claim |
 

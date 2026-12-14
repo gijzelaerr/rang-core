@@ -82,6 +82,7 @@ mod learned;
 mod lightcurve;
 mod multiscale_image;
 mod reweight;
+mod smooth_clip;
 
 type Ro<'py, T> = PyReadonlyArrayDyn<'py, T>;
 type Rw<'py, T> = PyReadwriteArrayDyn<'py, T>;
@@ -3041,6 +3042,8 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(cal_delay_offset::all_finite_f32, m)?)?;
     // Task E0: CASA's flagdata mode=extend (research/e0-refant-extend.md).
     m.add_function(wrap_pyfunction!(flag_extend::flag_extend, m)?)?;
+    m.add_function(wrap_pyfunction!(smooth_clip::smooth_clip, m)?)?;
+    m.add_function(wrap_pyfunction!(smooth_clip::smooth_clip_link, m)?)?;
     m.add_function(wrap_pyfunction!(flag_model::subtract_smooth_model, m)?)?;
     m.add_function(wrap_pyfunction!(flag_residual::flag_residual_rang, m)?)?;
     m.add_function(wrap_pyfunction!(flag_residual::flag_residual_quartical, m)?)?;

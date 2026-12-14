@@ -503,6 +503,59 @@ def _configure_qa(p):
     p.add_argument("-o", "--out", help="the JSON record (default <cube>-qa.json)")
 
 
+def _floats(text):
+    return [float(v) for v in text.split(",") if v.strip()]
+
+
+def _ints(text):
+    return [int(v) for v in text.split(",") if v.strip()]
+
+
+def _configure_mask(p):
+    p.add_argument("cube", help="the line cube (FITS, 3-D or one Stokes plane)")
+    p.add_argument("-o", "--out", help="the mask cube (default <cube>-mask.fits)")
+    p.add_argument(
+        "--kernels-xy", type=_floats, default=[0.0, 3.0, 6.0],
+        help="Gaussian FWHM in pixels, comma-separated, 0 = none (0,3,6)",
+    )  # fmt: skip
+    p.add_argument(
+        "--kernels-z", type=_ints, default=[0, 3, 7, 15],
+        help="boxcar widths in channels, odd, comma-separated, 0 = none (0,3,7,15)",
+    )  # fmt: skip
+    p.add_argument("--threshold", type=float, default=4.0, help="in sigma (4)")
+    p.add_argument(
+        "--replacement", type=float, default=2.0,
+        help="masked voxels become ±this × rms before smoothing; negative: off (2)",
+    )  # fmt: skip
+    p.add_argument("--statistic", choices=("mad", "std"), default="mad")
+    p.add_argument(
+        "--flux-range", choices=("negative", "positive", "full"), default="negative"
+    )
+    p.add_argument("--no-link", action="store_true", help="keep every detected voxel")
+    p.add_argument("--min-xy", type=int, default=5, help="linker: pixels (5)")
+    p.add_argument("--min-z", type=int, default=5, help="linker: channels (5)")
+    p.add_argument(
+        "--radius", type=_ints, default=[1, 1, 1],
+        help="linker: merge radius z,y,x (1,1,1)",
+    )  # fmt: skip
+    p.add_argument("--keep-negative", action="store_true")
+    p.add_argument("--overwrite", action="store_true")
+
+
+def _configure_sofia(p):
+    p.add_argument("cube", help="the line cube (FITS)")
+    p.add_argument("--outdir", required=True, help="SoFiA-2's output directory")
+    p.add_argument("--name", help="output file name stem (default the cube's)")
+    p.add_argument("--kernels-xy", type=_floats, default=[0.0, 3.0, 6.0])
+    p.add_argument("--kernels-z", type=_ints, default=[0, 3, 7, 15])
+    p.add_argument("--threshold", type=float, default=4.0)
+    p.add_argument(
+        "--set", action="append", default=[], metavar="KEY=VALUE",
+        help="any other SoFiA-2 parameter, repeated",
+    )  # fmt: skip
+    p.add_argument("--sofia", help="the SoFiA-2 executable (default sofia on PATH)")
+
+
 def _configure_image(p):
     p.add_argument("ms", help="the Measurement Set (line MS, one spectral window)")
     p.add_argument("--name", required=True, help="writes NAME-NNNN-<kind>.fits")
@@ -560,6 +613,20 @@ VERBS = {
             "flag fraction and continuum residual, as JSON (L13)"
         ),
         _configure_qa,
+    ),
+    "mask": (
+        (
+            "CUBE [-o MASK]: a 3-D clean mask by smooth+clip and a linker (L9, "
+            "SoFiA-2's algorithm, CARACal's kernels)"
+        ),
+        _configure_mask,
+    ),
+    "sofia": (
+        (
+            "CUBE --outdir DIR [--set KEY=VALUE]: run an installed SoFiA-2 for the "
+            "source catalogue (L14; GPL-3.0+, a separate program)"
+        ),
+        _configure_sofia,
     ),
     "image": (
         (
@@ -709,6 +776,41 @@ def main(argv):
                 + (f", median rms/predicted {s['median_ratio']:.3f}"
                    if "median_ratio" in s else ""))  # fmt: skip
             return record
+        if verb == "mask":
+            from . import line_mask
+
+            cube = Path(args.cube)
+            out = args.out or str(cube.with_name(cube.stem + "-mask.fits"))
+            if len(args.radius) != 3:
+                raise LineError("--radius: three values, z,y,x")
+            try:
+                record = line_mask.make(
+                    cube, out,
+                    kernels_xy=args.kernels_xy, kernels_z=args.kernels_z,
+                    threshold=args.threshold, replacement=args.replacement,
+                    statistic=args.statistic, flux_range=args.flux_range,
+                    link=not args.no_link, radius=args.radius,
+                    min_xy=args.min_xy, min_z=args.min_z,
+                    keep_negative=args.keep_negative, overwrite=args.overwrite,
+                )  # fmt: skip
+            except line_mask.MaskError as exc:
+                raise LineError(str(exc)) from None
+            sources = record.get("linker", {}).get("sources")
+            log(f"line mask: {out}: {record['voxels']} voxels"
+                + (f", {sources} sources" if sources is not None else ""))  # fmt: skip
+            return record
+        if verb == "sofia":
+            from . import line_mask
+
+            try:
+                return line_mask.sofia(
+                    args.cube, args.outdir, name=args.name,
+                    kernels_xy=args.kernels_xy, kernels_z=args.kernels_z,
+                    threshold=args.threshold, extra=args.set, binary=args.sofia,
+                    log=log,
+                )  # fmt: skip
+            except line_mask.MaskError as exc:
+                raise LineError(str(exc)) from None
         if verb == "imcontsub":
             from . import line_imcontsub
 

@@ -68,7 +68,9 @@ B-spline continuum; `rang-core line qa CUBE --ms MS` writes the per-channel
 rms against the predicted natural noise, flag fraction and continuum
 residual; `rang-core line image MS --name NAME --batch K -- OPTIONS` makes
 the cube with gemclean in channel batches (each channel as a one-channel
-run, `--mask` a mask cube).
+run, `--mask` a mask cube); `rang-core line mask CUBE` makes that mask by
+smooth+clip (SoFiA-2's algorithm in Rust, CARACal's kernels) and `rang-core
+line sofia CUBE --outdir DIR` runs an installed SoFiA-2 for the catalogue.
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
@@ -765,6 +767,8 @@ spectral-line steps:
   cube       NAME [--kind image] [--ms MS] [--velocity] [--drop-stokes]: one FITS cube from gemclean's per-channel files, per-plane beams in a BEAMS table (L10)
   imcontsub  CUBE [--mask MASK] [--segments KMS]: image-plane continuum subtraction, contsub's per-pixel B-spline (L12, CARACal imcontsub)
   qa         CUBE [--ms MS]: per-channel rms against the predicted natural noise, flag fraction and continuum residual, as JSON (L13)
+  mask       CUBE [-o MASK]: a 3-D clean mask by smooth+clip and a linker (L9, SoFiA-2's algorithm, CARACal's kernels)
+  sofia      CUBE --outdir DIR [--set KEY=VALUE]: run an installed SoFiA-2 for the source catalogue (L14; GPL-3.0+, a separate program)
   image      MS --name NAME [--batch K] [--mask CUBE] -- OPTIONS: a cube by gemclean in channel batches, each channel as a one-channel run (L8)
 ```
 
@@ -915,6 +919,71 @@ options:
   -h, --help     show this help message and exit
   --ms MS        the MS it was made from: predicted noise, flags
   -o, --out OUT  the JSON record (default <cube>-qa.json)
+```
+
+```text
+$ rang-core line mask -h
+usage: rang-core line mask [-h] [-o OUT] [--kernels-xy KERNELS_XY]
+                           [--kernels-z KERNELS_Z] [--threshold THRESHOLD]
+                           [--replacement REPLACEMENT] [--statistic {mad,std}]
+                           [--flux-range {negative,positive,full}] [--no-link]
+                           [--min-xy MIN_XY] [--min-z MIN_Z] [--radius RADIUS]
+                           [--keep-negative] [--overwrite]
+                           cube
+
+a 3-D clean mask by smooth+clip and a linker (L9, SoFiA-2's algorithm,
+CARACal's kernels)
+
+positional arguments:
+  cube                  the line cube (FITS, 3-D or one Stokes plane)
+
+options:
+  -h, --help            show this help message and exit
+  -o, --out OUT         the mask cube (default <cube>-mask.fits)
+  --kernels-xy KERNELS_XY
+                        Gaussian FWHM in pixels, comma-separated, 0 = none
+                        (0,3,6)
+  --kernels-z KERNELS_Z
+                        boxcar widths in channels, odd, comma-separated, 0 =
+                        none (0,3,7,15)
+  --threshold THRESHOLD
+                        in sigma (4)
+  --replacement REPLACEMENT
+                        masked voxels become ±this × rms before smoothing;
+                        negative: off (2)
+  --statistic {mad,std}
+  --flux-range {negative,positive,full}
+  --no-link             keep every detected voxel
+  --min-xy MIN_XY       linker: pixels (5)
+  --min-z MIN_Z         linker: channels (5)
+  --radius RADIUS       linker: merge radius z,y,x (1,1,1)
+  --keep-negative
+  --overwrite
+```
+
+```text
+$ rang-core line sofia -h
+usage: rang-core line sofia [-h] --outdir OUTDIR [--name NAME]
+                            [--kernels-xy KERNELS_XY] [--kernels-z KERNELS_Z]
+                            [--threshold THRESHOLD] [--set KEY=VALUE]
+                            [--sofia SOFIA]
+                            cube
+
+run an installed SoFiA-2 for the source catalogue (L14; GPL-3.0+, a separate
+program)
+
+positional arguments:
+  cube                  the line cube (FITS)
+
+options:
+  -h, --help            show this help message and exit
+  --outdir OUTDIR       SoFiA-2's output directory
+  --name NAME           output file name stem (default the cube's)
+  --kernels-xy KERNELS_XY
+  --kernels-z KERNELS_Z
+  --threshold THRESHOLD
+  --set KEY=VALUE       any other SoFiA-2 parameter, repeated
+  --sofia SOFIA         the SoFiA-2 executable (default sofia on PATH)
 ```
 
 ```text
