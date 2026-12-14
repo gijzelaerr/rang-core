@@ -78,7 +78,9 @@ MODEL_DATA from CORRECTED_DATA once (a column keyword refuses a second
 subtraction; `--add` puts the model back); `rang-core line uvcontsub MS
 --exclude SEL` subtracts a polynomial continuum fitted per row and
 correlation over the line-free channels, before the regrid as CARACal runs
-it.
+it; `rang-core line regrid MS OUT --outframe BARY --nchan N --start F --width
+W` writes a new MS Doppler-regridded per row to BARY or LSRK (nearest or
+linear), as CASA `mstransform` regridms.
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context

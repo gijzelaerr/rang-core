@@ -1,0 +1,285 @@
+# SPDX-License-Identifier: MIT
+"""Step L6 (#204): `rang-core line regrid`, pre-gate L-0 of gate L-1
+(research/l1-line-gate.md section 3): the frame factor against astropy's
+SpectralCoord, nearest picks the input channel nearest in the row's frame
+(a line fixed in BARY lands in one output channel on every row), linear
+interpolation exact on a signal linear in frequency, the new spectral
+window and the copied columns."""
+
+import importlib.util
+from pathlib import Path
+
+import numpy as np
+import pytest
+from rang import core_cli, core_ms, core_ms_write, line_fit, line_regrid
+from rang import core_writeback as wb
+
+ROOT = Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location(
+    "w1_writeback", ROOT / "examples/w1_writeback.py"
+)
+w1 = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(w1)
+
+pytestmark = pytest.mark.skipif(
+    not core_ms_write.has_creator(), reason="extension built without the table writer"
+)
+NANT, NCHAN = 4, 64
+NTIME = 40  # 40 integrations over 8 hours
+WIDTH = 26123.046875  # MeerKAT 32k L-band channel (Hz)
+F0 = 1.4190e9
+# MeerKAT's array centre (ITRF, m) and a COSMOS-like field.
+CENTRE = np.array([5109224.29, 2006790.35, -3239100.86])
+RA, DEC = 2.6227, 0.0386
+
+
+def make_ms(path, spectrum=True):
+    pairs = NANT * (NANT - 1) // 2
+    nrow = pairs * NTIME
+    ms = w1.make_ms(path, nrow, NCHAN, flag="tiled", nant=NANT)
+    freq = F0 + WIDTH * np.arange(NCHAN)
+    with core_ms_write.open_table(ms / "SPECTRAL_WINDOW", readonly=False) as s:
+        s.putcell("CHAN_FREQ", 0, freq)
+        for col in ("CHAN_WIDTH", "EFFECTIVE_BW", "RESOLUTION"):
+            s.putcell(col, 0, np.full(NCHAN, WIDTH))
+    with core_ms_write.open_table(ms / "ANTENNA", readonly=False) as t:
+        t.addrows(NANT)
+        t.putcol("POSITION", CENTRE + 100.0 * np.arange(NANT)[:, None] * [1, 0.5, 0.2])
+        t.putcol("NAME", [f"m{a:03d}" for a in range(NANT)])
+    with core_ms_write.open_table(ms / "FIELD", readonly=False) as t:
+        t.addrows(1)
+        t.putcol("NAME", ["COSMOS"])
+        t.putcol("PHASE_DIR", np.array([[[RA, DEC]]]))
+    times = 5.06e9 + 720.0 * (np.arange(nrow) // pairs)
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.putcol("TIME", times)
+        t.putcol("TIME_CENTROID", times)
+        t.putcol("FLAG", np.zeros((nrow, NCHAN, 4), bool))
+        t.putcol("FLAG_ROW", np.zeros(nrow, bool))
+    if spectrum:
+        rng = np.random.default_rng(3)
+        ws = rng.uniform(0.5, 2, (nrow, NCHAN, 4)).astype(np.float32)
+        with wb.WriteBack(ms, stage="test") as w:
+            w.ensure_column("WEIGHT_SPECTRUM", init=lambda s, n: ws[s : s + n])
+    return ms, freq, times
+
+
+def column(ms, name):
+    with core_ms.open_table(ms) as t:
+        return t.getcol(name)
+
+
+def test_frame_factor_agrees_with_spectral_coord():
+    from astropy import units as u
+    from astropy.coordinates import SkyCoord, SpectralCoord
+    from astropy.time import Time
+    from rang import measures
+
+    times = 5.06e9 + 3600.0 * np.arange(8)
+    for frame, target in (("BARY", "icrs"), ("LSRK", "lsrk")):
+        got = line_regrid.frame_factors(times, RA, DEC, CENTRE, frame)
+        loc = measures.location(CENTRE)
+        for t, k in zip(times, got):
+            when = Time(t / 86400.0, format="mjd", scale="utc")
+            obs = loc.get_itrs(obstime=when)
+            target_c = SkyCoord(RA * u.rad, DEC * u.rad, frame="icrs")
+            sc = SpectralCoord(1.0 * u.GHz, observer=obs, target=target_c)
+            if target == "icrs":
+                moved = sc.with_observer_stationary_relative_to("icrs")
+            else:
+                from astropy.coordinates import LSRK
+
+                moved = sc.with_observer_stationary_relative_to(LSRK())
+            want = moved.to_value(u.GHz)
+            # L-0: within 10 m/s, i.e. 10 / c of the factor.
+            assert abs(k - want) * line_regrid.C_LIGHT <= 10.0, (frame, t)
+    assert np.all(line_regrid.frame_factors(times, RA, DEC, CENTRE, "TOPO") == 1)
+
+
+def test_output_grid_in_frequency_and_radio_velocity():
+    c, w = line_regrid.output_grid(3, "1.42GHz", "26kHz")
+    assert np.allclose(c, [1.42e9, 1.420026e9, 1.420052e9]) and np.all(w == 26e3)
+    c, w = line_regrid.output_grid(2, "0km/s", "10km/s", 1.420405752e9)
+    assert c[0] == pytest.approx(1.420405752e9)
+    assert w[0] == pytest.approx(-1.420405752e9 * 1e4 / line_regrid.C_LIGHT)
+    with pytest.raises(line_regrid.RegridError, match="both"):
+        line_regrid.output_grid(2, "1GHz", "5km/s")
+
+
+def test_nearest_moves_a_bary_line_into_one_output_channel(tmp_path):
+    ms, freq, times = make_ms(tmp_path / "in.ms")
+    k = line_regrid.row_factors(ms, "BARY")
+    assert np.ptp(k) * line_regrid.C_LIGHT > 100  # the track moves > 100 m/s
+    # DATA codes the input channel (real) and the row (imaginary); a line,
+    # fixed in BARY at f_line, sits in each row's nearest TOPO channel.
+    nrow = len(times)
+    f_line = freq[30] * k.mean()
+    chan = np.arange(NCHAN)
+    data = (chan[None, :, None] + 1j * np.arange(nrow)[:, None, None]) * np.ones(
+        (1, 1, 4)
+    )
+    topo_line = np.abs(freq[None, :] * k[:, None] - f_line).argmin(axis=1)
+    data[np.arange(nrow), topo_line, :] += 1000
+    flag = np.zeros((nrow, NCHAN, 4), bool)
+    flag[::7, 11, 1] = True
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.putcol("DATA", data.astype(np.complex64))
+        t.putcol("FLAG", flag)
+    nout, start = 48, freq[8] * k.mean()
+    out = tmp_path / "out.ms"
+    summary = line_regrid.regrid(
+        ms, out, "BARY", nout, f"{start}Hz", f"{WIDTH}Hz", chunk_rows=50
+    )
+    assert summary["columns"] == {"DATA": "DATA"}  # no CORRECTED_DATA in the input
+    centres = start + WIDTH * np.arange(nout)
+    got = column(out, "DATA")
+    # Each output channel holds the input channel nearest in the row's frame.
+    want_pick = np.abs(
+        freq[None, None, :] * k[:, None, None] - centres[None, :, None]
+    ).argmin(axis=2)
+    assert np.array_equal(got[:, :, 0].real % 1000, want_pick)
+    assert np.array_equal(
+        got[:, :, 0].imag, np.repeat(np.arange(nrow)[:, None], nout, 1)
+    )
+    # The BARY line is in one output channel on every row.
+    line_chan = np.abs(centres - f_line).argmin()
+    assert (got[:, line_chan, 0].real >= 1000).all()
+    assert (np.delete(got[:, :, 0].real, line_chan, axis=1) < 1000).all()
+    # FLAG and WEIGHT_SPECTRUM follow the same picks, exactly.
+    rows = np.arange(nrow)[:, None]
+    assert np.array_equal(column(out, "FLAG"), flag[rows, want_pick])
+    ws = column(ms, "WEIGHT_SPECTRUM")
+    assert np.array_equal(column(out, "WEIGHT_SPECTRUM"), ws[rows, want_pick])
+    # The spectral window is the new grid in BARY; the rest is copied.
+    with core_ms.open_table(out / "SPECTRAL_WINDOW") as s:
+        assert np.array_equal(s.getcol("CHAN_FREQ")[0], centres)
+        assert int(s.getcol("MEAS_FREQ_REF")[0]) == 3
+        assert int(s.getcol("NUM_CHAN")[0]) == nout
+        assert np.all(s.getcol("CHAN_WIDTH")[0] == WIDTH)
+    for name in ("TIME", "UVW", "ANTENNA1", "ANTENNA2", "WEIGHT", "SIGMA"):
+        assert np.array_equal(column(out, name), column(ms, name)), name
+    with core_ms.open_table(out / "FIELD") as f:
+        assert list(f.getcol("NAME")) == ["COSMOS"]
+    with core_ms.open_table(out / "ANTENNA") as a:
+        assert a.nrows == NANT
+
+
+def test_channels_outside_the_band_are_flagged_and_zero(tmp_path):
+    ms, freq, _ = make_ms(tmp_path / "in.ms", spectrum=False)
+    out = tmp_path / "out.ms"
+    k = line_regrid.row_factors(ms, "LSRK")
+    start = freq[0] * k.max() - 3 * WIDTH  # three channels below the band
+    line_regrid.regrid(ms, out, "LSRK", 70, f"{start}Hz", f"{WIDTH}Hz")
+    flag, data = column(out, "FLAG"), column(out, "DATA")
+    assert flag[:, :2].all() and (data[:, :2] == 0).all()
+    assert flag[:, -2:].all()
+    assert "WEIGHT_SPECTRUM" not in core_ms.open_table(out).colnames()
+    with core_ms.open_table(out / "SPECTRAL_WINDOW") as s:
+        assert int(s.getcol("MEAS_FREQ_REF")[0]) == 1
+
+
+def test_linear_is_exact_on_a_signal_linear_in_frequency(tmp_path):
+    ms, freq, times = make_ms(tmp_path / "in.ms")
+    k = line_regrid.row_factors(ms, "BARY")
+    nrow = len(times)
+    # A signal linear in the BARY frequency: interpolation reproduces it.
+    alpha, beta = 2.0 - 1.0j, (0.5 + 0.25j) / WIDTH
+    g = freq[None, :] * k[:, None]
+    data = (alpha + beta * (g - F0))[:, :, None] * np.ones((1, 1, 4))
+    flag = np.zeros((nrow, NCHAN, 4), bool)
+    flag[:, 20, 0] = True
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.putcol("DATA", data.astype(np.complex64))
+        t.putcol("FLAG", flag)
+    with wb.WriteBack(ms, stage="test") as w:
+        w.ensure_column("CORRECTED_DATA")  # a copy of DATA
+    nout, start = 50, freq[5] * k.max() + 0.37 * WIDTH
+    out = tmp_path / "out.ms"
+    line_regrid.regrid(
+        ms, out, "BARY", nout, f"{start}Hz", f"{WIDTH}Hz", interpolation="linear"
+    )
+    centres = start + WIDTH * np.arange(nout)
+    want = alpha + beta * (centres - F0)
+    got = column(out, "DATA")[:, :, 0].astype(np.complex128)
+    assert np.abs(got - want[None, :]).max() <= 1e-5 * np.abs(want).max()
+    # FLAG: the OR of the two inputs around each centre.
+    fs = freq[None, None, :] * k[:, None, None]
+    below = (fs <= centres[None, :, None]).sum(axis=2) - 1
+    touched = (below == 20) | (below + 1 == 20)
+    assert np.array_equal(column(out, "FLAG")[:, :, 0], touched)
+    assert not column(out, "FLAG")[:, :, 1].any()
+    # Weight: the propagated variance of the two-channel combination.
+    a, b, t, _ = line_fit.linear_picks(freq, k, centres)
+    ws = column(ms, "WEIGHT_SPECTRUM")
+    rows = np.arange(nrow)[:, None]
+    var = (1 - t) ** 2 / ws[rows, a, 1] + t**2 / ws[rows, b, 1]
+    assert np.allclose(column(out, "WEIGHT_SPECTRUM")[:, :, 1], 1 / var, rtol=1e-6)
+
+
+def test_refusals_and_the_default_grid(tmp_path):
+    ms, freq, _ = make_ms(tmp_path / "in.ms", spectrum=False)
+    out = tmp_path / "out.ms"
+    with pytest.raises(line_regrid.RegridError, match="together"):
+        line_regrid.regrid(ms, out, "BARY", nchan=10)
+    with pytest.raises(line_regrid.RegridError, match="averaged first"):
+        line_regrid.regrid(ms, out, "BARY", 10, "1.42GHz", f"{3 * WIDTH}Hz")
+    s = line_regrid.regrid(ms, out, "BARY")
+    k0 = line_regrid.row_factors(ms, "BARY")[0]
+    with core_ms.open_table(out / "SPECTRAL_WINDOW") as sw:
+        assert np.allclose(sw.getcol("CHAN_FREQ")[0], freq * k0, rtol=0, atol=1e-3)
+    assert s["nchan_out"] == NCHAN
+    with pytest.raises(line_regrid.RegridError, match="exists"):
+        line_regrid.regrid(ms, out, "BARY")
+    # A BARY MS is not regridded to LSRK.
+    with pytest.raises(line_regrid.RegridError, match="frame code 3"):
+        line_regrid.regrid(out, tmp_path / "again.ms", "LSRK")
+
+
+def test_command_line(tmp_path):
+    ms, _, _ = make_ms(tmp_path / "in.ms", spectrum=False)
+    out = tmp_path / "out.ms"
+    core_cli.dispatch(
+        ["line", "regrid", str(ms), str(out), "--nchan", "10",
+         "--start=-5km/s", "--width", "5.5km/s"]
+    )  # fmt: skip
+    with core_ms.open_table(out / "SPECTRAL_WINDOW") as sw:
+        got = sw.getcol("CHAN_FREQ")[0]
+    rest = 1.420405752e9
+    assert got[0] == pytest.approx(rest * (1 + 5e3 / line_regrid.C_LIGHT))
+    assert np.all(np.diff(got) < 0)  # velocity up, frequency down
+
+
+def test_the_chain_l5_l7_l6_recovers_a_bary_line(tmp_path):
+    """Pre-gate L-0 end to end: DATA = continuum model + a polynomial
+    residual continuum + a line fixed in BARY; subtract the model, fit the
+    residual continuum on the TOPO channels away from the line, regrid to
+    BARY: the line is left, in one output channel, on every row."""
+    from rang import line
+
+    ms, freq, times = make_ms(tmp_path / "in.ms", spectrum=False)
+    nrow = len(times)
+    k = line_regrid.row_factors(ms, "BARY")
+    f_line = freq[32] * k.mean()
+    topo_line = np.abs(freq[None, :] * k[:, None] - f_line).argmin(axis=1)
+    rng = np.random.default_rng(5)
+    model = (rng.standard_normal((nrow, 1, 4)) + 3) * np.ones((1, NCHAN, 1))
+    x = (freq - freq.mean()) / WIDTH / NCHAN
+    resid = (0.2 + 0.1j) + (0.05 - 0.02j) * x[None, :, None] * np.ones((nrow, 1, 4))
+    data = model + resid
+    data[np.arange(nrow), topo_line, :] += 0.5
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.putcol("DATA", data.astype(np.complex64))
+    with wb.WriteBack(ms, stage="test") as w:
+        w.ensure_column("MODEL_DATA", init=lambda s, n: model[s : s + n])
+    line.subtract_model(ms)
+    lo, hi = int(topo_line.min()) - 2, int(topo_line.max()) + 2
+    line.uv_contsub(ms, exclude=f"{lo}~{hi}")
+    out = tmp_path / "line.ms"
+    start = freq[4] * k.max()
+    line_regrid.regrid(ms, out, "BARY", 50, f"{start}Hz", f"{WIDTH}Hz")
+    got = column(out, "DATA")
+    centres = start + WIDTH * np.arange(50)
+    chan = np.abs(centres - f_line).argmin()
+    assert np.allclose(got[:, chan], 0.5, atol=1e-5)
+    others = np.delete(got, chan, axis=1)
+    assert np.abs(others).max() <= 1e-5

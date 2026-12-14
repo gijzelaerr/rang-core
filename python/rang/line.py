@@ -417,6 +417,35 @@ def _configure_uvcontsub(p):
     )
 
 
+def _configure_regrid(p):
+    p.add_argument("ms", help="the Measurement Set (read only)")
+    p.add_argument("out", help="the new Measurement Set to write")
+    p.add_argument(
+        "--outframe", default="BARY", choices=["BARY", "LSRK", "TOPO"], help="(BARY)"
+    )
+    p.add_argument("--nchan", type=int, help="output channels")
+    p.add_argument("--start", help="first output channel: 1.41GHz or -50km/s")
+    p.add_argument("--width", help="channel width: 26.123kHz or 5.5km/s")
+    p.add_argument(
+        "--restfreq",
+        default="1.420405752GHz",
+        help="rest frequency for velocities (HI: 1.420405752GHz)",
+    )
+    p.add_argument(
+        "--interpolation",
+        default="nearest",
+        choices=["nearest", "linear"],
+        help="(nearest)",
+    )
+    p.add_argument(
+        "--datacolumn",
+        default="corrected",
+        choices=["corrected", "data", "all"],
+        help="corrected: CORRECTED_DATA into DATA (CARACal); all: every data column",
+    )
+    p.add_argument("--overwrite", action="store_true", help="replace OUT if it exists")
+
+
 VERBS = {
     "subtract": (
         (
@@ -432,6 +461,13 @@ VERBS = {
             "CASA uvcontsub)"
         ),
         _configure_uvcontsub,
+    ),
+    "regrid": (
+        (
+            "MS OUT [--outframe BARY] [--nchan N --start F --width W]: Doppler-regrid "
+            "to BARY or LSRK on one grid, into a new MS (L6, CASA mstransform regridms)"
+        ),
+        _configure_regrid,
     ),
 }
 
@@ -474,6 +510,26 @@ def main(argv):
                 column=args.column,
                 log=log,
             )
+        if verb == "regrid":
+            from . import line_regrid
+
+            try:
+                rest, _ = line_regrid._quantity(args.restfreq)
+                return line_regrid.regrid(
+                    args.ms,
+                    args.out,
+                    frame=args.outframe,
+                    nchan=args.nchan,
+                    start=args.start,
+                    width=args.width,
+                    restfreq_hz=rest,
+                    interpolation=args.interpolation,
+                    datacolumn=args.datacolumn,
+                    overwrite=args.overwrite,
+                    log=log,
+                )
+            except line_regrid.RegridError as exc:
+                raise LineError(str(exc)) from None
     except LineError as exc:
         print(f"rang-core line {verb}: refused\n{exc}", file=sys.stderr)
         raise SystemExit(2) from None
