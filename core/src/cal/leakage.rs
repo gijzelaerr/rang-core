@@ -56,11 +56,45 @@
 //! ascending order, with no fused multiply-add. Issue #509 changed the
 //! loops around those operations, not the operations
 //! (`research/results/df-chol-509/README.md`); the tests keep the earlier
-//! solve as `reference` and compare bit for bit.
+//! solve as `reference` and compare bit for bit. Issue #518 added vector
+//! bodies of the factorisation and of the diagonal of the inverse for
+//! x86-64 (`leakage_simd.rs`: AVX2 or AVX-512F, chosen at run time), which
+//! keep those operations too; other CPUs, aarch64 among them, run the
+//! scalar bodies below (`research/results/df-simd-518/README.md`).
 
 use rayon::prelude::*;
 
 use crate::wgridder::prefetch;
+
+#[cfg(target_arch = "x86_64")]
+#[path = "leakage_simd.rs"]
+mod simd;
+
+/// The instruction set of the factorisation and of the diagonal of the
+/// inverse. Every level gives the same bits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Level {
+    Scalar,
+    Avx2,
+    Avx512,
+}
+
+/// The best level this CPU has (always `Scalar` off x86-64).
+fn detected() -> Level {
+    static LEVEL: std::sync::OnceLock<Level> = std::sync::OnceLock::new();
+    *LEVEL.get_or_init(|| {
+        #[cfg(target_arch = "x86_64")]
+        {
+            if std::is_x86_feature_detected!("avx512f") {
+                return Level::Avx512;
+            }
+            if std::is_x86_feature_detected!("avx2") {
+                return Level::Avx2;
+            }
+        }
+        Level::Scalar
+    })
+}
 
 /// How many rows ahead the passes over an interval's rows prefetch the
 /// cells of a channel: they stride by a whole row of channels, which the
@@ -319,6 +353,35 @@ fn inverse_diagonal(l: &[f64], n: usize, acc: &mut Vec<f64>, diag: &mut Vec<f64>
     }
 }
 
+/// `cholesky` at `level` (lowered to what the CPU has). The upper triangle
+/// and the diagonal are the same bits at every level; the strict lower
+/// triangle is `L` only at `Scalar` and scratch otherwise.
+fn cholesky_at(level: Level, a: &mut [f64], n: usize) -> bool {
+    match level.min(detected()) {
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY: `detected` found AVX-512F on this CPU.
+        Level::Avx512 => unsafe { simd::avx512::cholesky(a, n) },
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY: `detected` found AVX2 on this CPU.
+        Level::Avx2 => unsafe { simd::avx2::cholesky(a, n) },
+        _ => cholesky(a, n),
+    }
+}
+
+/// `inverse_diagonal` at `level` (lowered to what the CPU has): the same
+/// bits at every level.
+fn inverse_diagonal_at(level: Level, l: &[f64], n: usize, acc: &mut Vec<f64>, diag: &mut Vec<f64>) {
+    match level.min(detected()) {
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY: `detected` found AVX-512F on this CPU.
+        Level::Avx512 => unsafe { simd::avx512::inverse_diagonal(l, n, acc, diag) },
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY: `detected` found AVX2 on this CPU.
+        Level::Avx2 => unsafe { simd::avx2::inverse_diagonal(l, n, acc, diag) },
+        _ => inverse_diagonal(l, n, acc, diag),
+    }
+}
+
 /// One worker thread's buffers, kept between channels (the normal matrix
 /// of 64 antennas is 516 KB, above the size at which an allocator maps
 /// and unmaps fresh pages per allocation).
@@ -349,6 +412,7 @@ fn solve_channel(
     rows: &[usize],
     chan: usize,
     sc: &mut Scratch,
+    level: Level,
 ) -> ChanOut {
     let na = p.nant;
     let nchan = p.nchan;
@@ -486,7 +550,7 @@ fn solve_channel(
             }
         }
     }
-    if !cholesky(nm, n) {
+    if !cholesky_at(level, nm, n) {
         return out;
     }
     sc.x.clear();
@@ -497,7 +561,7 @@ fn solve_channel(
     let xb: f64 = x.iter().zip(rhs.iter()).map(|(a, b)| a * b).sum();
     out.chi2 = (yy - xb).max(0.0);
     // Diagonal of N^-1.
-    inverse_diagonal(nm, n, &mut sc.acc, &mut sc.diag);
+    inverse_diagonal_at(level, nm, n, &mut sc.acc, &mut sc.diag);
     let diag = &sc.diag;
     for a in 0..na {
         if !used[a] {
@@ -517,6 +581,12 @@ fn solve_channel(
 
 /// Solve Df per interval and channel.
 pub fn solve(p: &Problem, s: &Settings) -> Result<Solution, String> {
+    solve_at(p, s, detected())
+}
+
+/// `solve` with the factorisation and the diagonal of the inverse at
+/// `level`.
+fn solve_at(p: &Problem, s: &Settings, level: Level) -> Result<Solution, String> {
     check(p)?;
     let (nt, nc, na) = (p.ntime, p.nchan, p.nant);
     let mut rows = vec![Vec::new(); nt];
@@ -529,7 +599,7 @@ pub fn solve(p: &Problem, s: &Settings) -> Result<Solution, String> {
     let outs: Vec<ChanOut> = jobs
         .par_iter()
         .map_init(Scratch::default, |sc, &(t, c)| {
-            solve_channel(p, s, &rows[t], c, sc)
+            solve_channel(p, s, &rows[t], c, sc, level)
         })
         .collect();
     let mut sol = Solution {
@@ -925,6 +995,89 @@ mod tests {
         }
     }
 
+    /// The levels this CPU can run.
+    fn levels() -> Vec<Level> {
+        [Level::Scalar, Level::Avx2, Level::Avx512]
+            .into_iter()
+            .filter(|&l| l <= detected())
+            .collect()
+    }
+
+    /// Issue #518: every level this CPU has against the dot-product
+    /// forms, bit for bit: `L^T` in the upper triangle (the input's upper
+    /// triangle poisoned), the solve from it and the diagonal of the
+    /// inverse, at every size up to 41 (all remainders of the blocks of
+    /// 12, 8, 4, 2 and 1 columns and of the vectors of 4 and 8 rows) and
+    /// at the sizes in use; and the same verdict on matrices that are not
+    /// positive definite, with the bad pivot in a first, a middle and a
+    /// last block.
+    #[test]
+    fn vector_levels_keep_every_bit() {
+        eprintln!("levels on this CPU: {:?}", levels());
+        let mut rng = Lcg(518);
+        for n in (1usize..=41).chain([61, 64, 127, 254]) {
+            let a = spd(n, &mut rng);
+            let mut old = a.clone();
+            assert!(reference::cholesky(&mut old, n));
+            let diag_old = reference::inverse_diagonal(&old, n);
+            let b: Vec<f64> = (0..n).map(|_| rng.next()).collect();
+            let mut x_old = b.clone();
+            reference::cholesky_solve(&old, n, &mut x_old);
+            for level in levels() {
+                let mut new = a.clone();
+                for i in 0..n {
+                    for j in i + 1..n {
+                        new[i * n + j] = f64::NAN;
+                    }
+                }
+                assert!(cholesky_at(level, &mut new, n));
+                for i in 0..n {
+                    for j in 0..=i {
+                        assert_eq!(
+                            new[j * n + i].to_bits(),
+                            old[i * n + j].to_bits(),
+                            "{level:?}, n = {n}, entry {i} {j}"
+                        );
+                    }
+                }
+                let mut x = b.clone();
+                cholesky_solve(&new, n, &mut x);
+                assert_eq!(bits(&x), bits(&x_old), "solve, {level:?}, n = {n}");
+                let (mut acc, mut diag) = (vec![7.0; 3], vec![7.0; 300]);
+                inverse_diagonal_at(level, &new, n, &mut acc, &mut diag);
+                assert_eq!(bits(&diag), bits(&diag_old), "diagonal, {level:?}, n = {n}");
+            }
+        }
+        for n in [64usize, 254] {
+            let a = spd(n, &mut rng);
+            for (i, j, v) in [
+                (0, 0, -1.0),
+                (17, 17, -1.0),
+                (n - 1, n - 1, 0.0),
+                (30, 30, f64::NAN),
+                (31, 31, f64::INFINITY),
+                (40, 3, 1e3),
+                (40, 3, f64::NAN),
+                (n - 2, 5, f64::INFINITY),
+                (n - 1, n - 3, 1e3),
+                (n / 2, n / 2 - 1, -1e3),
+            ] {
+                let mut bad = a.clone();
+                bad[i * n + j] = v;
+                bad[j * n + i] = v;
+                let mut old = bad.clone();
+                assert!(!reference::cholesky(&mut old, n), "{n} {i} {j} {v}");
+                for level in levels() {
+                    let mut new = bad.clone();
+                    assert!(
+                        !cholesky_at(level, &mut new, n),
+                        "{level:?} {n} {i} {j} {v}"
+                    );
+                }
+            }
+        }
+    }
+
     fn assert_same(new: &Solution, old: &Solution, what: &str) {
         assert_eq!(bits(&new.d), bits(&old.d), "d: {what}");
         assert_eq!(new.flag, old.flag, "flag: {what}");
@@ -1000,6 +1153,10 @@ mod tests {
             let new = solve(&p, &st).unwrap();
             let old = reference::solve_with(&p, &st, reference::inverse_diagonal).unwrap();
             assert_same(&new, &old, &format!("case {case}"));
+            for level in levels() {
+                let at = solve_at(&p, &st, level).unwrap();
+                assert_same(&at, &old, &format!("case {case}, {level:?}"));
+            }
             flagged_some |= new.flag.iter().any(|&f| f) && new.flag.iter().any(|&f| !f);
             failed_some |= new
                 .npar
@@ -1055,6 +1212,22 @@ mod tests {
         let (mut acc, mut diag) = (Vec::new(), Vec::new());
         let t_new = time(&mut || inverse_diagonal(&l_new, n, &mut acc, &mut diag));
         eprintln!("inverse diagonal: {t_old:.0} -> {t_new:.0} us");
+        for level in levels() {
+            let mut best = (f64::MAX, f64::MAX);
+            for _ in 0..5 {
+                let t_chol = time(&mut || {
+                    w.copy_from_slice(&a);
+                    assert!(cholesky_at(level, &mut w, n));
+                });
+                let t_diag =
+                    time(&mut || inverse_diagonal_at(level, &l_new, n, &mut acc, &mut diag));
+                best = (best.0.min(t_chol), best.1.min(t_diag));
+            }
+            eprintln!(
+                "{level:?}: cholesky {:.0} us (with the copy), inverse diagonal {:.0} us",
+                best.0, best.1
+            );
+        }
         let b: Vec<f64> = (0..n).map(|_| rng.next()).collect();
         let mut x = b.clone();
         let t_old = time(&mut || {
@@ -1092,6 +1265,11 @@ mod tests {
                 best(&|| reference::solve_with(&p, &st, reference::inverse_diagonal).unwrap());
             let (new, t_new) = best(&|| solve(&p, &st).unwrap());
             assert_same(&new, &old, "timing");
+            for level in levels() {
+                let (at, t_at) = best(&|| solve_at(&p, &st, level).unwrap());
+                assert_same(&at, &old, "timing");
+                eprintln!("  {level:?}: {t_at:.3} ms per channel");
+            }
             eprintln!(
                 "solve, {nt} dumps x {nc} channels, 1 thread: {t_old:.3} -> {t_new:.3} ms per channel"
             );
