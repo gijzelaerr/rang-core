@@ -191,10 +191,10 @@ def regrid_linear_flag(flag, a, b, t, inside):
 
 
 def regrid_linear_weight(weight, a, b, t, inside):
-    """WEIGHT_SPECTRUM after a linear regrid: the inverse of the propagated
-    variance (1 - t)^2 / w_a + t^2 / w_b; 0 where a contributing weight is 0
-    and outside the input centres. Not CASA's rule (to be read at gate
-    L-1; research/l1-line-gate.md section 4)."""
+    """WEIGHT_SPECTRUM after a linear regrid, `line regrid --weights
+    propagated`: the inverse of the propagated variance (1 - t)^2 / w_a +
+    t^2 / w_b; 0 where a contributing weight is 0 and outside the input
+    centres. Not CASA's rule (`regrid_linear_weight_casa`)."""
     ta = t[:, :, None]
     wa = take_channels(weight, a).astype(float)
     wb = take_channels(weight, b).astype(float)
@@ -204,3 +204,29 @@ def regrid_linear_weight(weight, a, b, t, inside):
     bad = ((ta < 1) & (wa <= 0)) | ((ta > 0) & (wb <= 0))
     out = np.where(bad | ~inside[:, :, None], 0.0, out)
     return out.astype(np.asarray(weight).dtype)
+
+
+def regrid_linear_weight_casa(weight, a, b, t, inside):
+    """WEIGHT_SPECTRUM after a linear regrid as CASA 6.7 mstransform writes
+    it (read at gate L-1, research/l1-line-gate.md section 4): the weights
+    interpolated as the data are, (1 - t) w_a + t w_b, zero weights included;
+    0 outside the input centres. The caller scales by the width ratio
+    (`width_ratio`)."""
+    ta = t[:, :, None]
+    weight = np.asarray(weight)
+    wa = take_channels(weight, a).astype(float)
+    wb = take_channels(weight, b).astype(float)
+    out = (1 - ta) * wa + ta * wb
+    return np.where(inside[:, :, None], out, 0.0)
+
+
+def width_ratio(width_out_hz, width_in_hz, factor, a, b=None, t=None):
+    """The factor CASA 6.7 mstransform puts on WEIGHT_SPECTRUM when it
+    regrids without averaging: output channel width over the input channel
+    width in the output frame (|CHAN_WIDTH| x the row's factor), per row
+    and output channel, (rows, nout). For a linear regrid the input width is
+    interpolated between channels a and b as the data are."""
+    wout = np.abs(np.asarray(width_out_hz, float))[None, :]
+    win = np.abs(np.asarray(width_in_hz, float))
+    w = win[a] if b is None else (1 - t) * win[a] + t * win[b]
+    return wout / (w * np.asarray(factor, float)[:, None])

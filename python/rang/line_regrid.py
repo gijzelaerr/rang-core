@@ -17,7 +17,8 @@ flagged with zero data and weight.
 The output MS is new: the main table holds every row of the input with
 DATA (from the chosen input column, CORRECTED_DATA by default, as
 CARACal's `datacolumn: corrected`), FLAG and, where the input has them,
-WEIGHT_SPECTRUM and SIGMA_SPECTRUM on the new grid; the other main columns
+WEIGHT_SPECTRUM and SIGMA_SPECTRUM on the new grid (by CASA 6.7
+mstransform's rule by default, `weights`); the other main columns
 are copied and the subtables copied whole, with the spectral window
 rewritten (CHAN_FREQ, CHAN_WIDTH, EFFECTIVE_BW, RESOLUTION, NUM_CHAN,
 REF_FREQUENCY, TOTAL_BANDWIDTH, MEAS_FREQ_REF). Run the uv continuum fit
@@ -89,6 +90,34 @@ def frame_factors(times_s, ra_rad, dec_rad, itrf_xyz_m, frame):
         )  # fmt: skip
         v = v + float(np.asarray(sun) @ n)
     return 1.0 - v / C_LIGHT
+
+
+# -- weights ---------------------------------------------------------------------
+
+
+def casa_sigma(weight):
+    """SIGMA_SPECTRUM from a regridded WEIGHT_SPECTRUM as CASA 6.7
+    mstransform writes it: 1 / sqrt(w), and -1 where w is 0 or less."""
+    w = np.asarray(weight)
+    good = w > 0
+    out = np.where(good, 1 / np.sqrt(np.where(good, w, 1).astype(float)), -1.0)
+    return out.astype(w.dtype)
+
+
+def casa_row_weights(weight, sigma, flag):
+    """WEIGHT and SIGMA per row and correlation from the regridded spectra
+    as CASA 6.7 mstransform writes them: the means over the unflagged
+    channels (over every channel where a correlation has none unflagged;
+    that case is not read from CASA)."""
+    keep = ~np.asarray(flag, bool)
+    n = keep.sum(axis=1)
+    all_flagged = n == 0
+    out = []
+    for values in (weight, sigma):
+        v = np.asarray(values, float)
+        mean_kept = (v * keep).sum(axis=1) / np.where(all_flagged, 1, n)
+        out.append(np.where(all_flagged, v.mean(axis=1), mean_kept))
+    return out[0], out[1]
 
 
 # -- the output grid ------------------------------------------------------------
@@ -292,6 +321,7 @@ def regrid(
     restfreq_hz=HI_REST_HZ,
     interpolation="nearest",
     datacolumn="corrected",
+    weights="casa",
     chunk_rows=None,
     overwrite=False,
     log=None,
@@ -303,7 +333,14 @@ def regrid(
     width and count), CASA's default; explicit grids are what gate L-1
     compares. `datacolumn`: "corrected" (CORRECTED_DATA, else DATA, into
     DATA), "data" (DATA into DATA) or "all" (DATA, CORRECTED_DATA and
-    MODEL_DATA, each where present). Returns a summary dict."""
+    MODEL_DATA, each where present). `weights`: "casa" (CASA 6.7
+    mstransform's rule, read at gate L-1: WEIGHT_SPECTRUM picked (nearest)
+    or interpolated as the data (linear), times the output channel width
+    over the input width in the frame; SIGMA_SPECTRUM 1 / sqrt(weight), -1
+    where the weight is 0; WEIGHT and SIGMA the means over unflagged
+    channels) or "propagated" (the picked weight, or the inverse of the
+    propagated variance of the two-channel combination; WEIGHT and SIGMA
+    copied). Returns a summary dict."""
 
     def say(text):
         if log is not None:
@@ -315,6 +352,8 @@ def regrid(
         raise RegridError(f"frame {frame!r}: give BARY, LSRK or TOPO")
     if interpolation not in ("nearest", "linear"):
         raise RegridError(f"interpolation {interpolation!r}: nearest or linear")
+    if weights not in ("casa", "propagated"):
+        raise RegridError(f"weights {weights!r}: casa or propagated")
     if out.exists():
         if not overwrite:
             raise RegridError(f"{out} exists; remove it or pass overwrite")
@@ -376,6 +415,7 @@ def regrid(
         with core_ms.open_table(ms) as src:
             for lo, n in flagversions.spans(nrows, rows_per):
                 k = factors[lo : lo + n]
+                k_ref = np.full(n, factors[0])
                 if interpolation == "nearest":
                     picks, inside = line_fit.nearest_picks(
                         freq_in, width_in, k, centres
@@ -390,31 +430,52 @@ def regrid(
                     else:
                         new = line_fit.regrid_linear(values, a, b, tw, inside)
                     t.putcol(name, new, lo)
-                for name in spectra:
-                    values = src.getcol(name, lo, n)
-                    if interpolation == "nearest":
-                        new = line_fit.regrid_nearest(values, picks, inside, 0)
-                    elif name == "WEIGHT_SPECTRUM":
-                        new = line_fit.regrid_linear_weight(values, a, b, tw, inside)
-                    else:  # SIGMA_SPECTRUM from the propagated weight
-                        w = line_fit.regrid_linear_weight(
-                            1 / np.where(values > 0, values, np.inf) ** 2,
-                            a, b, tw, inside,
-                        )  # fmt: skip
-                        new = np.where(w > 0, 1 / np.sqrt(np.where(w > 0, w, 1)), 0)
-                        new = new.astype(values.dtype)
-                    t.putcol(name, new, lo)
                 if interpolation == "nearest":
                     new_flag = line_fit.regrid_nearest(flag, picks, inside, True)
                 else:
                     new_flag = line_fit.regrid_linear_flag(flag, a, b, tw, inside)
                 t.putcol("FLAG", new_flag, lo)
+                if weights == "casa" and "WEIGHT_SPECTRUM" in spectra:
+                    w = src.getcol("WEIGHT_SPECTRUM", lo, n)
+                    if interpolation == "nearest":
+                        new = line_fit.regrid_nearest(w, picks, inside, 0).astype(float)
+                        r = line_fit.width_ratio(widths, width_in, k_ref, picks)
+                    else:
+                        new = line_fit.regrid_linear_weight_casa(w, a, b, tw, inside)
+                        r = line_fit.width_ratio(widths, width_in, k_ref, a, b, tw)
+                    new_w = (new * r[:, :, None]).astype(w.dtype)
+                    t.putcol("WEIGHT_SPECTRUM", new_w, lo)
+                    new_s = casa_sigma(new_w)
+                    if "SIGMA_SPECTRUM" in spectra:
+                        t.putcol("SIGMA_SPECTRUM", new_s, lo)
+                    rows_w, rows_s = casa_row_weights(new_w, new_s, new_flag)
+                    row_cols = {"WEIGHT": rows_w, "SIGMA": rows_s}
+                else:
+                    row_cols = {}
+                    for name in spectra:
+                        values = src.getcol(name, lo, n)
+                        if interpolation == "nearest":
+                            new = line_fit.regrid_nearest(values, picks, inside, 0)
+                        elif name == "WEIGHT_SPECTRUM":
+                            new = line_fit.regrid_linear_weight(
+                                values, a, b, tw, inside
+                            )
+                        else:  # SIGMA_SPECTRUM from the propagated weight
+                            w = line_fit.regrid_linear_weight(
+                                1 / np.where(values > 0, values, np.inf) ** 2,
+                                a, b, tw, inside,
+                            )  # fmt: skip
+                            new = np.where(w > 0, 1 / np.sqrt(np.where(w > 0, w, 1)), 0)
+                            new = new.astype(values.dtype)
+                        t.putcol(name, new, lo)
                 for name in copied:
                     values = src.getcol(name, lo, n)
                     if name == "FLAG_ROW":
                         values = np.asarray(values, bool) | new_flag.reshape(n, -1).all(
                             axis=1
                         )
+                    elif name in row_cols:
+                        values = row_cols[name].astype(np.asarray(values).dtype)
                     t.putcol(name, values, lo)
                 t.flush()
         t.putkeyword(
@@ -425,6 +486,7 @@ def regrid(
                 "interpolation": interpolation,
                 "restfreq_hz": float(restfreq_hz),
                 "datacolumn": datacolumn,
+                "weights": weights,
             },
         )
         t.flush()
@@ -441,5 +503,6 @@ def regrid(
         "factor_min": float(factors.min()),
         "factor_max": float(factors.max()),
         "columns": {k: v for k, v in data_map.items()},
+        "weights": weights,
         "dropped": dropped,
     }
