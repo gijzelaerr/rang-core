@@ -89,3 +89,49 @@ def test_refusals_and_command_line(tmp_path):
     )  # fmt: skip
     assert out["planes"] == 2
     assert (tmp_path / "k-0001-image.fits").is_file()
+
+
+def test_a_channel_without_weighted_visibilities_gets_empty_planes(tmp_path):
+    """Gate L-1 row L8 (#208): gemclean refuses a batch with an output
+    channel that has no weighted visibilities; `line image` writes that
+    channel's planes empty, as WSClean does, and the others are the
+    one-channel runs byte for byte."""
+    from rang import core_ms_write as cmw
+    from rang import line_cube
+
+    ms = g8.tiny_ms(tmp_path / "x.ms")
+    with cmw.open_table(ms, readonly=False) as t:
+        flag = t.getcol("FLAG")
+        flag[:, 3] = True  # channel 3: every row flagged
+        flag[:, 5] = True
+        t.putcol("FLAG", flag)
+    out = line_image.run(ms, tmp_path / "c", OPTS, channels=(1, 7), batch=4)
+    assert out["empty"] == [2, 4] and out["planes"] == 6
+    for k, c in enumerate(range(1, 7)):
+        for kind in line_image.KINDS:
+            got = tmp_path / f"c-{k:04d}-{kind}.fits"
+            if c in (3, 5):
+                assert not np.any(fits.getdata(got)), (c, kind)
+                h = fits.getheader(got)
+                assert "BMAJ" not in h
+                assert h.get("WSCNVIS", 0) == 0
+                continue
+            one_channel(ms, tmp_path / f"s{c}", c)
+            want = tmp_path / f"s{c}-{kind}.fits"
+            assert fits.getdata(got).tobytes() == fits.getdata(want).tobytes()
+    # The empty planes sit at their own frequencies: the cube stacks them.
+    files = line_cube.channel_files(tmp_path / "c", "image")
+    done = line_cube.assemble(files, tmp_path / "cube.fits")
+    assert done["blanked"] == [2, 4]
+    # A batch with no weight in any channel goes channel by channel.
+    with cmw.open_table(ms, readonly=False) as t:
+        flag[:, 0:3] = True
+        t.putcol("FLAG", flag)
+    out = line_image.run(ms, tmp_path / "e", OPTS, channels=(0, 5), batch=3)
+    assert out["empty"] == [0, 1, 2, 3]
+    assert np.any(fits.getdata(tmp_path / "e-0004-dirty.fits"))
+    # Every channel empty: refused.
+    with cmw.open_table(ms, readonly=False) as t:
+        t.putcol("FLAG", np.ones_like(flag))
+    with pytest.raises(line_image.LineImageError, match="no channel has weighted"):
+        line_image.run(ms, tmp_path / "d", OPTS, channels=(0, 2), batch=2)

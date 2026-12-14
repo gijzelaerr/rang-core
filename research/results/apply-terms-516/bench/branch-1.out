@@ -1,0 +1,4 @@
+dev-cal calibrate: rc 0, 455.7 s, CPU 1623.8 s, I/O wait 74.9 s
+note: calibrate waited 74.9 s of its 455.7 s on I/O (CPU 1623.8 s, host I/O pressure 39.3 s, dirty at start 0.78 GB): not a CPU-bound timing
+0 differences from /home/gijs/rang-data/outputs/20261214-apply-terms-516/bench/main-1/bench.json
+calibrate: wall 430.3 -> 455.7 s, CPU 1665.5 -> 1623.8 s, I/O wait 53.6 -> 74.9 s

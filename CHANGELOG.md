@@ -11,6 +11,18 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- `rang-core line transfer-model` (issue #200, gate L-1 row L4): the field's autocorrelation rows of the model
+  column are now set to zero, as WSClean 3.7 `-predict` leaves them. Before, an existing MODEL_DATA kept whatever it
+  held there (on the ESO137 cut, 1.0 on 27,450 rows, the whole L4 failure; the cross-correlation rows matched
+  WSClean to 3.8e-7). Cross-correlation rows and other fields' rows are unchanged; the summary gives
+  `autocorrelations_zeroed`.
+- `rang-core line regrid` weights (issue #204, gate L-1 row L6): WEIGHT_SPECTRUM now follows CASA 6.7
+  mstransform's rule, read with CASA 6.7.6.14 on synthetic MSs: the picked (nearest) or linearly interpolated
+  (linear) weight times the output channel width over the input width in the frame at the first row;
+  SIGMA_SPECTRUM 1/sqrt(weight) (-1 at weight 0); WEIGHT and SIGMA the means over unflagged channels. Nearest weights
+  were copied and linear weights were the inverse of the propagated variance (about 1.06x CASA on the ESO137 cut);
+  `--weights propagated` keeps that rule. DATA and FLAG unchanged. Only `line regrid` and the opt-in `line` stage
+  are affected.
 - MSv4 stores, FLAG_ROW (issue #193): the stages' readers of a store (`Partition.rows`, `RowSource`, `StoreSource`
   and GeMClean's `ImageSource`) gave FLAG_ROW false always, so on a store written by rang's converter, which keeps the
   MSv2 FLAG_ROW as `MSV2_FLAG_ROW`, a row flagged only by FLAG_ROW was calibrated and imaged as unflagged. They now
@@ -145,6 +157,12 @@ the release notes are the section of this file for that version.
   `rang.mosaic` (the same functions and pixels; the example keeps its rendering and runs these). `mosaic`
   defaults to `--frame icrs`. Not yet: noise weighting, a common restoring beam (#140), cubes, and the comparison
   with MosaicQueen and linmos.
+- `rang-core line image`, channels without weighted visibilities (issue #208, gate L-1 row L8): gemclean refuses a
+  batch whose output channel has no weighted visibilities, so a line cube with one fully flagged channel failed.
+  `line image` now images the batch again around that channel and writes its planes empty (zero pixels, the
+  header of the nearest imaged channel at its own frequency, no restoring beam, visibility counts 0), as WSClean
+  writes them; the result lists them under `empty`. `line cube` takes an empty plane without a beam beside
+  planes with one (zeros in the BEAMS table). Every other channel's planes are unchanged.
 - `selfcal.cleanmask_method: breizorro` for image 1 (issue #127): when the `image` stage runs before selfcal in
   the same run, image 1's mask is made from that stage's image; without it the refusal stays (exit 2, now naming
   `run.stages`). Configurations that do not ask for it are unchanged.
@@ -394,6 +412,17 @@ the release notes are the section of this file for that version.
   stage warns per field left with weight 0 on every unflagged cell and records them (`fields_all_weight_0`); the
   image stage refuses such a field instead of imaging zero weights. Weights are unchanged where minsamp is met.
 
+- Calibration apply kernel, per-term passes (issue #516): `cal::apply` corrected one channel at a time, matching
+  each term's kind and the direction per channel. It now works per row in tiles of 64 channels, one pass per term
+  with kind, step and direction matched once per tile; a channel-invariant term (one solution channel: G, T) forms
+  its four gain products, and to correct the branch, ratio and scale of Smith's division, once per tile. Values
+  stay float64 between terms and every cell gets the same operations in the same order, so outputs are unchanged:
+  dev-cal `0 differences`, tables, FLAG and all 24 MS columns equal in six runs, gain-hash and output-hash
+  references unchanged; unit tests against the per-channel loop bit for bit, in float64 too (only the sign and
+  payload of a NaN result under non-finite gains or data are left free, as Rust leaves them). #476's kernel bench:
+  whole band K B G T Df 1.484 -> 1.007 s, G T 0.724 -> 0.313 s, 64 x 64 window 0.378 -> 0.250 s and 0.177 ->
+  0.092 s (nash; glacier 33-62 % alike); dev-cal calibrate CPU 1,670 -> 1,617 s (-3.2 %), wall not resolved on a
+  loaded host (cut timings, shared; `research/results/apply-terms-516/`).
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its

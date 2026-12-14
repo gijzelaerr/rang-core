@@ -147,3 +147,36 @@ def test_refusals_and_command_line(tmp_path):
          "--field", "TGT", "--channels-out", "3", "--spectral-pol", "2"]
     )  # fmt: skip
     assert s["mode"] == "polynomial" and s["rows_written"] == 40
+
+
+@pytest.mark.parametrize("spectral_pol", [None, 1])
+def test_autocorrelation_rows_are_zero(tmp_path, spectral_pol):
+    """Gate L-1 row L4 (#200): WSClean -predict leaves the field's
+    autocorrelation rows at zero; an existing model column that held values
+    there (a calibrator model, clearcal's unity) is zeroed there too, and
+    only on that field's rows."""
+    ms = g6.make_ms(tmp_path / "x.ms")
+    three_images(tmp_path, ms)
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        a1 = t.getcol("ANTENNA1")
+        every_fifth = np.arange(len(a1)) % 5 == 0  # autocorrelations
+        t.putcol("ANTENNA2", np.where(every_fifth, a1, t.getcol("ANTENNA2")))
+        field = t.getcol("FIELD_ID")
+        a1, a2 = t.getcol("ANTENNA1"), t.getcol("ANTENNA2")
+        shape = t.getcol("DATA").shape
+    from rang import core_writeback
+
+    with core_writeback.WriteBack(ms, stage="t") as w:
+        w.ensure_column(
+            "MODEL_DATA", init=lambda s, n: np.ones((n, *shape[1:]), np.complex64)
+        )
+    s = line_transfer.transfer(
+        ms, tmp_path / "m", 0, channels_out=3, spectral_pol=spectral_pol
+    )
+    model = g6.model_column(ms)
+    autos = (a1 == a2) & (field == 0)
+    assert s["autocorrelations_zeroed"] == int(autos.sum()) > 0
+    assert not np.any(model[autos])
+    other = field != 0
+    assert np.all(model[other] == 1)  # the other field keeps its values
+    assert np.any(model[(a1 != a2) & (field == 0)])

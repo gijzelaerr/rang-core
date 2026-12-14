@@ -1,0 +1,9 @@
+exclusive: free
+shared: 33/44 slots, 228/320 GB
+  1 slots 4 GB pid 1228366 (using ~0.7 cores, 1.1/4 GB resident, sustained ~0.9 cores (5-min ~0.7), lends 0): nice -n 19 ionice -c3 /usr/bin/time -v -o logs/fetch.time python3 /home/gijs/Github/rang/research/results/e2-acceptance-scripts/e2_diskguard
+  16 slots 128 GB pid 1171247 (using ~1.1 cores, 37.1/128 GB resident, sustained ~1.0 cores (5-min ~1.0), lends 12): /home/gijs/Worktrees/rang/caracal-compare-430/research/results/caracal-compare-430/timed.sh X0 K /home/gijs/rang-data/outputs/20261214-carac
+  16 slots 96 GB pid 1293611 (using ~2.1 cores, 87.3/96 GB resident, sustained ~14.4 cores (5-min ~5.3), lends 8): /home/gijs/Worktrees/rang/caracal-compare-430/research/results/caracal-compare-430/timed.sh R0 Q /home/gijs/rang-data/outputs/20261214-carac
+queue 1: 01797260381897577971-linux-1304407 (10 slots 24 GB, waited 7 min; later tickets may backfill until 15 min; may start: head of the queue)
+queue 2: 01797260724572637813-linux-1308046 (8 slots 24 GB, waited 1 min; waits for head 01797260381897577971-linux-1304407.json, which fits)
+lending: 20 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX); a borrower fits up to 7 slots (cores 31, host 7, cap 22)
+booked 33 slots, using ~3.9 cores, 125.5 GB resident

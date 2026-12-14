@@ -444,6 +444,14 @@ def _configure_regrid(p):
         choices=["corrected", "data", "all"],
         help="corrected: CORRECTED_DATA into DATA (CARACal); all: every data column",
     )
+    p.add_argument(
+        "--weights",
+        default="casa",
+        choices=["casa", "propagated"],
+        help="casa: CASA mstransform's WEIGHT_SPECTRUM rule (picked or interpolated, "
+        "times output over input channel width); propagated: the inverse of the "
+        "propagated variance (casa)",
+    )
     p.add_argument("--overwrite", action="store_true", help="replace OUT if it exists")
 
 
@@ -787,6 +795,7 @@ def main(argv):
                     restfreq_hz=rest,
                     interpolation=args.interpolation,
                     datacolumn=args.datacolumn,
+                    weights=args.weights,
                     overwrite=args.overwrite,
                     log=log,
                 )

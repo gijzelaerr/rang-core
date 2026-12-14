@@ -1,0 +1,8 @@
+exclusive: free
+shared: 29/44 slots, 156/320 GB
+  1 slots 4 GB pid 1228366 (using ~1.2 cores, 1.1/4 GB resident, sustained ~0.9 cores (5-min ~0.6), lends 0): nice -n 19 ionice -c3 /usr/bin/time -v -o logs/fetch.time python3 /home/gijs/Github/rang/research/results/e2-acceptance-scripts/e2_diskguard
+  2 slots 64 GB pid 1346902 (using ~1.1 cores, 8.9/64 GB resident): nice -n 19 ionice -c3 /usr/bin/time -v -o /home/gijs/rang-data/outputs/20261214-l1-oracle/logs/l6l-score.time /home/gijs/rang-data/outputs/2
+  16 slots 64 GB pid 1326710 (using ~3.2 cores, 0.5/64 GB resident, sustained ~3.5 cores (5-min ~1.6), lends 12): nice -n 19 ionice -c3 /usr/bin/time -v -o /home/gijs/rang-data/outputs/20261214-caracal-compare-R0/runs/post-kq.time /home/gijs/Worktrees/ra
+  10 slots 24 GB pid 1339906 (using ~3.9 cores, 1.9/24 GB resident, sustained ~0.7 cores (5-min ~0.4), lends 7): nice -n 19 ionice -c3 env TREERSS_DIR=/home/gijs/rang-data/outputs/20261214-malloc-523/bench/dev-cal/env-1.rss MALLOC_MMAP_MAX_=0 MALLOC_TRI
+lending: 19 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX); a borrower fits up to 18 slots (cores 34, host 18, cap 26)
+booked 29 slots, using ~9.3 cores, 12.3 GB resident

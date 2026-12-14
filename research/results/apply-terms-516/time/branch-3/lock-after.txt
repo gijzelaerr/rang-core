@@ -1,0 +1,6 @@
+exclusive: free
+shared: 11/44 slots, 28/320 GB
+  1 slots 4 GB pid 1228366 (using ~0.1 cores, 1.1/4 GB resident, sustained ~0.6 cores (5-min ~0.5), lends 0): nice -n 19 ionice -c3 /usr/bin/time -v -o logs/fetch.time python3 /home/gijs/Github/rang/research/results/e2-acceptance-scripts/e2_diskguard
+  10 slots 24 GB pid 1364936 (using ~10.8 cores, 7.6/24 GB resident, sustained ~3.5 cores over 7 of 10 min): nice -n 19 ionice -c3 env TREERSS_DIR=/home/gijs/rang-data/outputs/20261214-malloc-523/bench/dev-cal/branch-2.rss /home/gijs/rang-data/outpu
+lending: 0 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX)
+booked 11 slots, using ~10.9 cores, 8.8 GB resident

@@ -927,7 +927,8 @@ usage: rang-core line regrid [-h] [--outframe {BARY,LSRK,TOPO}]
                              [--nchan NCHAN] [--start START] [--width WIDTH]
                              [--restfreq RESTFREQ]
                              [--interpolation {nearest,linear}]
-                             [--datacolumn {corrected,data,all}] [--overwrite]
+                             [--datacolumn {corrected,data,all}]
+                             [--weights {casa,propagated}] [--overwrite]
                              ms out
 
 Doppler-regrid to BARY or LSRK on one grid, into a new MS (L6, CASA
@@ -950,6 +951,11 @@ options:
   --datacolumn {corrected,data,all}
                         corrected: CORRECTED_DATA into DATA (CARACal); all:
                         every data column
+  --weights {casa,propagated}
+                        casa: CASA mstransform's WEIGHT_SPECTRUM rule (picked
+                        or interpolated, times output over input channel
+                        width); propagated: the inverse of the propagated
+                        variance (casa)
   --overwrite           replace OUT if it exists
 ```
 

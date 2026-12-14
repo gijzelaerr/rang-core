@@ -160,20 +160,25 @@ def assemble(
         header["NAXIS"] = 3
     else:
         data = cube[None]
+    # An empty plane (no weighted visibilities; `line image` writes it
+    # without a beam) takes no part in the beam check.
+    empty_plane = [not np.any(np.nan_to_num(p) != 0) for p in planes]
     known = [b for b in beams if b is not None]
     hdus = []
     kind = None
     for key in ("BMAJ", "BMIN", "BPA", "CASAMBM"):
         header.remove(key, ignore_missing=True)
-    if known and len(known) != len(beams):
+    beamless = [b is None and not e for b, e in zip(beams, empty_plane)]
+    if known and any(beamless):
         raise CubeError("some channel files have a restoring beam and some do not")
+    beams = [(0.0, 0.0, 0.0) if b is None else b for b in beams]
     if known and len(set(known)) == 1:
         kind = "common"
         header["BMAJ"], header["BMIN"], header["BPA"] = known[0]
     elif known:
         kind = "per-plane"
         header["CASAMBM"] = (True, "per-plane beams in the BEAMS table")
-        b = np.asarray(known)
+        b = np.asarray(beams)
         table = fits.BinTableHDU.from_columns(
             [
                 fits.Column("BMAJ", "1E", unit="arcsec", array=b[:, 0] * 3600),
