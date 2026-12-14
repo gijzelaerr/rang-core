@@ -838,3 +838,4 @@ tests/test_core_ms_removed_cols.py,171,a,-,-,-,0,-,-
 tools/oracles/msv2-removed-cols/fixture.py,224,a,-,-,-,0,-,-
 python/rang/line.py,294,a,-,-,-,0,-,-
 python/rang/line_fit.py,111,c,-,-,casadocs uvcontsub and mstransform (regridms) behaviour,0,-,-
+python/rang/line_regrid.py,413,c,-,-,casadocs mstransform (regridms) and CARACal 1.2.2 line keys,0,-,-
