@@ -1595,8 +1595,12 @@ impl SsmW {
         let (header_raw, h, indices) = read_ssm(&path, !big)?;
         let bucket_size = h.bucket_size as usize;
         let blob = SsmBlob::parse(blob)?;
-        if blob.col_offset.len() != cols.len() {
-            return err("StandardStMan column count mismatches the table");
+        // After casacore's `removecols` the blocks keep their old length
+        // (issue #514): the first `cols.len()` entries are the columns', the
+        // tail is stale. It stays in the blob, as casacore leaves it, until a
+        // column is added.
+        if blob.col_offset.len() < cols.len() || blob.col_index.len() < cols.len() {
+            return err("StandardStMan lists fewer columns than the table binds to it");
         }
         let file = OpenOptions::new()
             .read(true)
@@ -2545,6 +2549,10 @@ impl SsmW {
             }
         }
         let rows_bytes = bits.div_ceil(8);
+        // `SSMBase::addColumn` resizes both blocks to the new column count,
+        // which drops what a `removeColumn` left behind (issue #514).
+        self.blob.col_offset.truncate(self.cols.len());
+        self.blob.col_index.truncate(self.cols.len());
         match best {
             Some((i, offset, _)) => {
                 let need = ((self.indices[i].rows_per_bucket as usize * bits).div_ceil(8)) as i32;

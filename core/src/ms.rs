@@ -695,9 +695,18 @@ impl Ssm {
                 external_bits,
             });
         }
-        if col_offset.len() != cols.len() || col_index.len() != cols.len() {
-            return err("StandardStMan column count mismatches the table");
+        // casacore's `SSMBase::removeColumn` moves the later columns' entries
+        // forward and leaves both blocks at their old length, so after a
+        // `removecols` they are longer than the manager's column list; entry
+        // `i` is the `i`-th remaining column's (issue #514). The tail is
+        // stale and is not read.
+        if col_offset.len() < cols.len() || col_index.len() < cols.len() {
+            return err("StandardStMan lists fewer columns than the table binds to it");
         }
+        let mut col_offset = col_offset;
+        let mut col_index = col_index;
+        col_offset.truncate(cols.len());
+        col_index.truncate(cols.len());
         Ok(Ssm {
             data_file,
             big,
