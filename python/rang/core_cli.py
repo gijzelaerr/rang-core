@@ -1068,6 +1068,8 @@ TOP_LEVEL = {
     "flagdata": "MS [key=value ...]: CASA's flagdata modes, CASA's keywords",
     "flagversions": "MS list | save NAME | restore NAME | delete NAME: as CASA's flagmanager",
     "mask": "IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)",
+    "pbcor": "IMAGE OUT [--beam katbeam|mauch]: divide a restored image by the primary beam",
+    "mosaic": "OUT IMAGE... [--beam katbeam|mauch]: a beam-squared-weighted linear mosaic",
     "line": "VERB MS ...: spectral-line steps (rang-core line -h)",
     "lightcurve": "MS --position RA,DEC --out DIR: residual snapshot light curves",
     "research": "STAGE VERB ARGS...: the research chains (rang-core research -h)",
@@ -2104,6 +2106,12 @@ def dispatch(argv=None):
         return _flagversions_command(argv[1:])
     if argv[0] == "mask":
         return _mask_command(argv[1:])
+    if argv[0] in ("pbcor", "mosaic"):  # issue #168
+        from . import mosaic
+
+        return (mosaic.pbcor_main if argv[0] == "pbcor" else mosaic.mosaic_main)(
+            argv[1:]
+        )
     if argv[0] == "line":
         from . import line
 
