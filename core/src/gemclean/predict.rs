@@ -366,7 +366,9 @@ fn complex_bytes(v: &[Complex<f32>]) -> Vec<u8> {
 
 fn complex_of(bytes: &[u8]) -> Vec<Complex<f32>> {
     bytes
-        .chunks_exact(8)
+        .as_chunks::<8>()
+        .0
+        .iter()
         .map(|b| {
             Complex::new(
                 f32::from_ne_bytes(b[..4].try_into().unwrap()),
