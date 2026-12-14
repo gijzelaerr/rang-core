@@ -93,12 +93,16 @@ jobs:
             ~/.cargo/git
             target
             core/target
+            core/py/target
           key: tests-rust-fast-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', 'core/Cargo.lock') }}
           restore-keys: tests-rust-fast-${{ env.RUST_VERSION }}-
       - name: clippy (warnings are errors)
         run: |
           cargo clippy --locked --all-targets -q -- -D warnings
           cargo clippy --locked --all-targets -q --manifest-path core/Cargo.toml -- -D warnings
+          # The extension crate too, as rang.check's ext-clippy: its lints at
+          # RUST_VERSION reached the batch check before CI (k-delay-error-101).
+          PYO3_PYTHON=python3 cargo clippy --locked --all-targets -q --manifest-path core/py/Cargo.toml -- -D warnings
       - name: cargo test
         run: |
           cargo test --locked --release -q

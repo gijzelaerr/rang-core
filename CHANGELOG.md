@@ -156,6 +156,8 @@ the release notes are the section of this file for that version.
   within a scan, CARACal's choice breaking ties (`rang.cal_refant_quality`); the ranking is recorded in the
   calibrate summary under `refant_auto`. Configurations without it are unchanged. Its effect on the X-Y phase
   drift is not measured.
+- CI's `rust` job also runs clippy on the extension crate (`core/py`) with warnings as errors, as the local check's
+  `ext-clippy` does, at the pinned Rust 1.100.1.
 
 - GeMClean's SPECSYS follows the imaged spectral window's MEAS_FREQ_REF (issue #525): BARYCENT, LSRK, LSRD,
   GEOCENTR, GALACTOC, LOCALGRP or CMBDIPOL in place of TOPOCENT, so a cube from a regridded MS (`rang-core line
