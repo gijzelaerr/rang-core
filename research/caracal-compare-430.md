@@ -291,3 +291,34 @@ candidates, and why not:
   (3 h 43-46 min), 1694865689, 1694517085 (1 h 35 min): shorter than 4 h. 1745498246,
   1729827600, 1729218718, 1728526090, 1699240676, 1697855052, 1697172887,
   1724855490, 1724773737, 1555538350, 1555447352: under 1.5 h.
+
+## Amendment 4 (2026-12-14): R3 is 1743335366 (WD40, new field); D1 relaxed to 59 antennas for this block
+
+Replaces amendment 3's choice, before any restage request or fetch. The owner, 2026-12-14
+14:15 SAST: "but the restaging didn't work untl now right? if it does then do the
+recommnded one"; the coordinator read "the recommended one" as the new-field WD40 block.
+**D1's antenna rule is relaxed from at least 60 to 59 for this block only** (owner,
+2026-12-14); every other D1 rule holds.
+
+**R3 = capture block 1743335366** (`1743335366_sdp_l0`; proposal SCI-20241101-KR-02, "WD40
+epoch 1 (part 1)", 2025-03-30 11:50-16:52 UTC, 5 h 01 min; public, QA good). 59 antennas
+(m006, m029, m038, m039, m055 absent), bc856M1k, 1,024 channels, 8 s dumps, 2,260 dumps,
+131.1 GB in the archive. Primary J0408-6545 (start and scan 32), 3C 138 (J0521+1638), gain
+calibrator J0735-1735 before and after every target scan, target WD40 (07:15:31.2
+-19:39:54), a field rang has never read. Its katdal listing is
+[r3-1743335366-scans.txt](results/caracal-compare-430/r3-1743335366-scans.txt), SHA-256
+`aa311bb713ed85d415768caff80e5edc4d8cbf4412b54e84b5922e1ab4032406`.
+
+**Conversion selection** (katdal scan indices, `mvftoms --scans`):
+- calibrators: 2 and 32 (J0408-6545), 4 (3C 138), 6, 10, 14, 18, 22, 26, 30, 34, 38, 42
+  (J0735-1735): 365 dumps;
+- the middle three target scans 16, 20, 24 (672 dumps, 1.49 h), each bracketed by gain
+  calibrator scans and by unused target scans (12 and 28); 1,037 dumps in all;
+- reserve, fetched only for one second attempt after a fix: target scans 28 and 36;
+- untouched: target scans 8, 12 and 40.
+
+R3's roles in rows.json: fcal/bpcal J0408-6545, gcal J0735-1735, target WD40. Its bounds
+are R2's, frozen before R3 is fetched (section 5).
+
+**Rejected:** 1735872385 (amendment 3), which meets D1 but shares R2's field, set-up and
+calibrators. Its scan table stays in the results as the record of that choice.
