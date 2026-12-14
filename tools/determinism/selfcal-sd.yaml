@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# Determinism matrix overlay (issue #434): one Sd round (CARACal's Fslope,
+# QuartiCal's delay_and_offset), solver_flags at its default (auto), as the
+# gate's selfcal-sd case.
+selfcal:
+  rounds: 1
+  terms: [{type: Sd}]

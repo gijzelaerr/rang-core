@@ -363,3 +363,30 @@ Engineering (gate coverage); no scientific claim. Branch `lightcurve-gate-515`.
 - **Cost**: 0.8-1.3 s on glacier and nash, 0.4-1.3 s on the runners; the gate stays at 28-41 s.
 - Not covered: `--weights ms`, `--stokes V`, `--candidates`, `--gridder wstack`, `--no-model`, the
   receipt, and the DFT without `--channels-out` (the two-kernel path; pytest compares the two).
+
+## 11. More configurations and the lightcurve stage (issue #434, 2026-12-14)
+
+- **Question**: are the configurations the A1 small chain leaves out bit-identical across threads,
+  processes with chunking, and run to run: the polarisation chain (Gpol, KCROSS, Xf, Df, P applied
+  with parang), two selfcal rounds (Sp then Sa), an Sd round, and multiscale clean of two joined
+  channels; and `rang-core lightcurve` as a stage of the matrix?
+- **Tool**: `tools/determinism_matrix.py base OUT --config OVERLAY.yaml` merges an overlay into the
+  gate's configuration (mappings key by key, lists replaced); the base records it and every `run` of
+  that root applies it. The overlays are `tools/determinism/{pol,selfcal-sp-sa,selfcal-sd,
+  multiscale-joined}.yaml`. The chain now ends with `lightcurve` (the gate's case, from the snapshot
+  image left, as the gate runs it); a root made before this has no lightcurve column. A1 small has no
+  polarised calibrator, so the polarisation overlay writes CARACal's NRAO 3C286 model on SIM-GCAL:
+  the solutions are not physical, only repeatable. An IQUV image is refused with `write_model`
+  (which selfcal needs), so the images stay Stokes I.
+- **Run**: a 4-core cloud container (Intel Xeon @ 2.30 GHz, Linux, glibc 2.39), main 79332e5c with
+  the extension built from it plus #101 (its key off), one generator (2 workers), one base per
+  configuration at t1-p1, then `t1-p1-r2 t4-p1 t8-p1 t16-p1 t1-p1-c480 t4-p2-c480 t16-p2-c480`
+  (threads above 4 oversubscribed). Items per base: pol 278, Sp+Sa 320, Sd 226, multiscale 286.
+  Tables: `research/results/determinism-434/<overlay>.md`.
+- **Result**: every cell identical, 4 configurations x 7 runs x 6 stages (flag, calibrate, apply,
+  image, selfcal, lightcurve). No issue filed.
+- **Not done here**: the dev-smoke run at 1/8/16 threads on nash (issue #434's last item; local
+  host), and Windows. Base seconds at one thread: the polarisation calibrate stage 2.0 s (1.0 s
+  without), selfcal 17.6-26.5 s; a polarisation case in the output-hash gate (calibrate and apply,
+  about 3.5 s) fits the quick check's 60 s, but needs a Windows reference recorded with it
+  (glacier or output-hashes.yml), so it is proposed, not added.

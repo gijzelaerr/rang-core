@@ -149,3 +149,40 @@ def test_matrix_labels():
     m = matrix.LABEL.match("t4-p1-m0.72-avg-r2")
     assert m and m.groups() == ("4", "1", None, "0.72", "-avg")
     assert not matrix.LABEL.match("t4")
+
+
+def test_matrix_overlay_merges_mappings_and_replaces_lists(tmp_path):
+    """Issue #434: `--config` overlays the gate's configuration."""
+    import yaml
+
+    base = {"image": {"niter": 5, "pol": "I"}, "selfcal": {"terms": [{"type": "Sp"}]}}
+    over = {"image": {"multiscale": True}, "selfcal": {"terms": [{"type": "Sd"}]}}
+    got = matrix.merge(base, over)
+    assert got["image"] == {"niter": 5, "pol": "I", "multiscale": True}
+    assert got["selfcal"]["terms"] == [{"type": "Sd"}]
+    assert base["image"] == {"niter": 5, "pol": "I"}  # not modified
+    path = matrix.write_config(tmp_path, 4, 1, None, overlay=over)
+    config = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert config["image"]["multiscale"] is True
+    assert config["image"]["threads"] == 4
+    assert config["selfcal"]["terms"] == [{"type": "Sd"}]
+
+
+def test_matrix_overlays_are_valid_configurations(tmp_path):
+    """Every overlay in tools/determinism/ gives a configuration that the
+    schema accepts, and the chain ends with the lightcurve case."""
+    from rang import core_config
+
+    overlays = sorted((gate.ROOT / "tools" / "determinism").glob("*.yaml"))
+    assert {p.stem for p in overlays} >= {
+        "pol",
+        "selfcal-sp-sa",
+        "selfcal-sd",
+        "multiscale-joined",
+    }
+    for p in overlays:
+        path = matrix.write_config(tmp_path, 1, 1, None, overlay=matrix.read_overlay(p))
+        core_config.validate_file(path, list(gate.STAGES[1:]))  # raises
+    assert matrix.CHAIN[-1] == gate.LC_CASE
+    assert matrix.chain_of({}) == matrix.OLD_CHAIN
+    assert matrix.START[gate.LC_CASE] == "selfcal"

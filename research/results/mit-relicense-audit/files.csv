@@ -857,3 +857,7 @@ python/rang/line_transfer.py,228,a,-,-,-,0,-,-
 python/rang/line_stage.py,520,c,-,-,CARACal 1.2.2 line_schema.yml key names and defaults; line_worker.py behaviour (changrid auto and the wscl_sofia rms loop),0,-,-
 python/rang/strategies.py,109,a,-,-,-,0,-,-
 python/rang/mosaic.py,357,a,-,-,-,0,-,-
+tools/determinism/multiscale-joined.yaml,7,a,-,-,-,0,-,-
+tools/determinism/pol.yaml,34,a,-,-,-,0,-,-
+tools/determinism/selfcal-sd.yaml,7,a,-,-,-,0,-,-
+tools/determinism/selfcal-sp-sa.yaml,6,a,-,-,-,0,-,-

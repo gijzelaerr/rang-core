@@ -4,6 +4,7 @@
 
     python tools/determinism_matrix.py generate OUT [--workers 1,2,4,16]
     python tools/determinism_matrix.py base OUT [--chunk-rows R] [--average]
+                                                [--config OVERLAY.yaml]
     python tools/determinism_matrix.py run OUT LABEL [LABEL ...]
     python tools/determinism_matrix.py report OUT
 
@@ -17,6 +18,14 @@ canonical items in OUT/base/. `--average` (issue #468): the averaged
 arm, `calibrate.average_time`, `calibrate.average_freq` and
 `selfcal.average_time` on; its labels end in `-avg` and need a run root of
 their own (every snapshot after flag differs from the plain base's).
+`--config` (issue #434): a YAML overlay merged into the gate's configuration
+(mappings merged key by key, anything else replaced), such as the
+polarisation chain, two selfcal rounds or Sd, or multiscale with joined
+channels (tools/determinism/*.yaml); the base records it and every `run`
+of that root applies it, so one root holds one configuration. The chain
+ends with `lightcurve` (issue #434; the gate's lightcurve case, run on the
+snapshot image left, as the gate does); a root made before it has no
+lightcurve column.
 
 `run` runs every stage alone from its snapshot (restored at OUT/work, the
 base's own path: a run directory refuses an MS at another path), so that a difference in one
@@ -56,22 +65,46 @@ LABEL = re.compile(
     r"^t(\d+)-p(\d+)(?:-c(\d+))?(?:-m(\d+(?:\.\d+)?))?(-avg)?(?:-r\d+)?$"
 )
 GATE_MS = f"gen-w{gate.GENERATE_WORKERS}"
-CHAIN = gate.STAGES[1:]
+CHAIN = (*gate.STAGES[1:], gate.LC_CASE)
+# The stages before issue #434 (a run root's base without "stages").
+OLD_CHAIN = gate.STAGES[1:]
+# The snapshot a stage starts from where it is not its own: the light curves
+# are of image's outputs (the gate's lightcurve case), i.e. selfcal's input.
+START = {gate.LC_CASE: "selfcal"}
 # One working path for the base and every run: a run directory records the
 # path of its MS and refuses another one.
 WORK = "work"
 
 
+def merge(base: dict, overlay: dict) -> dict:
+    """`overlay` over `base`: mappings merged key by key, anything else
+    (lists included) replaced."""
+    out = dict(base)
+    for key, value in overlay.items():
+        if isinstance(value, dict) and isinstance(out.get(key), dict):
+            out[key] = merge(out[key], value)
+        else:
+            out[key] = value
+    return out
+
+
 def write_config(
-    work: Path, threads, processes, chunk_rows, *, average=False, memory_gb=None
+    work: Path,
+    threads,
+    processes,
+    chunk_rows,
+    *,
+    average=False,
+    memory_gb=None,
+    overlay=None,
 ):
     """The gate's configuration (`output_hash_gate.write_config`), with the
-    averaged arm's keys (`average`, issue #468) and `data.memory_limit_gb`
-    (`memory_gb`) when given."""
+    averaged arm's keys (`average`, issue #468), `data.memory_limit_gb`
+    (`memory_gb`) when given, and `overlay` (issue #434, `merge`) last."""
     import yaml
 
     path = gate.write_config(work, threads, processes, chunk_rows)
-    if not average and memory_gb is None:
+    if not average and memory_gb is None and not overlay:
         return path
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
     if average:
@@ -80,8 +113,32 @@ def write_config(
         config["selfcal"]["average_time"] = True
     if memory_gb is not None:
         config["data"]["memory_limit_gb"] = memory_gb
+    if overlay:
+        config = merge(config, overlay)
     path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
     return path
+
+
+def run_one(stage: str, config: Path, ms: Path, threads: int) -> None:
+    """One stage of the chain (`lightcurve`: the gate's lightcurve case)."""
+    if stage == gate.LC_CASE:
+        out = ms.with_name(gate.LC_CASE)
+        if out.exists():
+            shutil.rmtree(out)
+        gate.run_lightcurve(ms, threads, log=ms.parent / f"{stage}.log")
+    else:
+        gate.run_stage(stage, config, ms, threads)
+
+
+def read_overlay(path) -> dict:
+    import yaml
+
+    if path is None:
+        return {}
+    overlay = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    if not isinstance(overlay, dict):
+        raise SystemExit(f"--config {path}: want a mapping")
+    return overlay
 
 
 def save(out: Path, records: list, extra: dict) -> None:
@@ -137,9 +194,9 @@ def _copy_work(src: Path, dst: Path) -> None:
     shutil.copytree(src, dst)
 
 
-def cmd_base(out: Path, chunk_rows, average=False) -> None:
+def cmd_base(out: Path, chunk_rows, average=False, overlay=None) -> None:
     """The chain at t1-p1 with a snapshot before each stage (`average`:
-    the averaged arm's configuration)."""
+    the averaged arm's configuration; `overlay`: `--config`)."""
     work = out / WORK
     if work.exists():
         shutil.rmtree(work)
@@ -148,21 +205,35 @@ def cmd_base(out: Path, chunk_rows, average=False) -> None:
     ms = work / gate.MS_NAME
     run_dir = ms.with_name(ms.name + ".rang-run")
     records = _collect("generate", ms, run_dir)
-    config = write_config(work, 1, 1, chunk_rows, average=average)
+    config = write_config(work, 1, 1, chunk_rows, average=average, overlay=overlay)
     seconds = {}
     for stage in CHAIN:
-        _copy_work(work, out / "snap" / stage)
+        if stage in START:
+            _copy_work(out / "snap" / START[stage], work)
+        else:
+            _copy_work(work, out / "snap" / stage)
         started = time.perf_counter()
-        gate.run_stage(stage, config, ms, 1)
+        run_one(stage, config, ms, 1)
         seconds[stage] = round(time.perf_counter() - started, 2)
         records += _collect(stage, ms, run_dir)
         print(f"base {stage}: {seconds[stage]} s", flush=True)
     save(
         out / "base",
         records,
-        {"seconds": seconds, "chunk_rows": chunk_rows, "average": average},
+        {
+            "seconds": seconds,
+            "chunk_rows": chunk_rows,
+            "average": average,
+            "overlay": overlay or {},
+            "stages": list(CHAIN),
+        },
     )
     shutil.rmtree(work)
+
+
+def chain_of(meta: dict) -> tuple:
+    """The stages of a run root, from its base's record."""
+    return tuple(meta.get("stages", OLD_CHAIN))
 
 
 def cmd_run(out: Path, label: str) -> None:
@@ -180,20 +251,22 @@ def cmd_run(out: Path, label: str) -> None:
             + ("with" if base_meta.get("average") else "without")
             + " --average"
         )
+    overlay = base_meta.get("overlay") or {}
     records, seconds, refused = [], {}, {}
     if (out / label).exists():
         shutil.rmtree(out / label)
     (out / label).mkdir(parents=True)
-    for stage in CHAIN:
+    for stage in chain_of(base_meta):
         work = out / WORK
-        _copy_work(out / "snap" / stage, work)
+        _copy_work(out / "snap" / START.get(stage, stage), work)
         ms = work / gate.MS_NAME
         config = write_config(
-            work, threads, processes, chunk_rows, average=average, memory_gb=memory_gb
-        )
+            work, threads, processes, chunk_rows, average=average,
+            memory_gb=memory_gb, overlay=overlay,
+        )  # fmt: skip
         started = time.perf_counter()
         try:
-            gate.run_stage(stage, config, ms, threads)
+            run_one(stage, config, ms, threads)
         except RuntimeError as exc:
             refused[stage] = str(exc)[-1500:]
             print(f"{label} {stage}: refused", flush=True)
@@ -223,6 +296,7 @@ def cmd_run(out: Path, label: str) -> None:
             "chunk_rows": chunk_rows,
             "memory_limit_gb": memory_gb,
             "average": average,
+            "overlay": overlay,
         },
     )
 
@@ -285,7 +359,10 @@ def cmd_report(out: Path) -> None:
                 "seconds": meta["seconds"]["generate"],
                 "items": compare(items, g0, "generate"),
             }
-    base, _ = load(out / "base")
+    base, base_meta = load(out / "base")
+    chain = chain_of(base_meta)
+    report["stages"] = list(chain)
+    report["overlay"] = base_meta.get("overlay") or {}
     runs = sorted(
         (
             p
@@ -299,7 +376,7 @@ def cmd_report(out: Path) -> None:
     for r in runs:
         items, meta = load(r)
         stages = {}
-        for stage in CHAIN:
+        for stage in chain:
             if stage in meta["refused"]:
                 stages[stage] = {"refused": meta["refused"][stage]}
                 continue
@@ -336,11 +413,12 @@ def markdown(report: dict) -> str:
         for name, g in report["generate"].items():
             lines.append(f"| {name} | {g['seconds']} | {_worst(g['items'])} |")
         lines.append("")
-    lines.append("| Run | " + " | ".join(CHAIN) + " |")
-    lines.append("| --- |" + " --- |" * len(CHAIN))
+    chain = report.get("stages", OLD_CHAIN)
+    lines.append("| Run | " + " | ".join(chain) + " |")
+    lines.append("| --- |" + " --- |" * len(chain))
     for name, run in report["runs"].items():
         cells = []
-        for s in CHAIN:
+        for s in chain:
             st = run[s]
             if "refused" in st:
                 cells.append("refused")
@@ -365,6 +443,12 @@ def main(argv=None) -> int:
         help="the averaged arm (issue #468): calibrate.average_time, "
         "calibrate.average_freq and selfcal.average_time on",
     )
+    b.add_argument(
+        "--config",
+        default=None,
+        help="a YAML overlay merged into the gate's configuration (issue #434); "
+        "every run of this root applies it",
+    )
     r = sub.add_parser("run")
     r.add_argument("out")
     r.add_argument("labels", nargs="+")
@@ -376,7 +460,7 @@ def main(argv=None) -> int:
     if a.command == "generate":
         cmd_generate(out, [int(w) for w in a.workers.split(",")])
     elif a.command == "base":
-        cmd_base(out, a.chunk_rows, a.average)
+        cmd_base(out, a.chunk_rows, a.average, read_overlay(a.config))
     elif a.command == "run":
         for label in a.labels:
             cmd_run(out, label)
