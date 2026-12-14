@@ -1,0 +1,24 @@
+block (4883, 1024, 4), NumPy 2.5.5
+over_channels: main (broadcast copy) 0.083 s
+  16-byte void view: 0.050 s, bytes equal True
+  complex128 view: 0.047 s, bytes equal True
+  2 x uint64 view: 0.084 s, bytes equal True
+row_weights: main (with the OR of the rows' flags) 0.155 s
+  counted (per-row weights): 0.010 s, bytes equal True
+row_weights, weights per cell: main 0.156 s
+  blocks of 2^12 cells: 0.087 s, bytes equal True
+  blocks of 2^14 cells: 0.066 s, bytes equal True
+  blocks of 2^16 cells: 0.057 s, bytes equal True
+  blocks of 2^18 cells: 0.055 s, bytes equal True
+  blocks of 2^20 cells: 0.055 s, bytes equal True
+count of one hand: count_nonzero on the strided view 0.005 s
+  uint32 view & 1, count_nonzero: 0.008 s, equal True
+  add.reduce to intp: 0.005 s, equal True
+  contiguous copy, count_nonzero: 0.006 s, equal True
+model_divided: main (whole arrays) 1.543 s
+  blocks of 2^12 cells: 0.970 s, bytes equal True
+  blocks of 2^14 cells: 0.845 s, bytes equal True
+  blocks of 2^16 cells: 0.789 s, bytes equal True
+  blocks of 2^18 cells: 0.788 s, bytes equal True
+  blocks of 2^20 cells: 1.030 s, bytes equal True
+apply's flag passes: bool to uint8 copy 0.004 s, uint8 to bool copy 0.004 s, flag | f 0.005 s (a fresh 1-byte array filled: 0.001 s)

@@ -94,6 +94,18 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Calibrate, the solves' per-block passes (issue #517): a row's weight sum for the solution times is its weight
+  times its unflagged channels when the weights are the same in every channel (unit weights, a per-row WEIGHT or
+  SIGMA: exact in float64, the sum's own bits; NaN, infinite and negative-zero weights and per-cell weights keep
+  the sum, now in row blocks); `model_divided` (`casa_phase_weights`) runs in row blocks; per-row weights are copied
+  over the channels 16 bytes at a time; the apply kernel reads and writes the bool flags without three copies a
+  call. Python only. Outputs identical (dev-cal `differences: []`; 210 table files and FLAG equal in nine runs;
+  34 new tests against main's path at 1 to 4,096 channels with non-finite values; gain-hash and output-hash
+  references unchanged). dev-cal calibrate 423.3 -> 374.7 s mean of 3 + 3 runs (-11.5 %, ranges 46 s apart; user +
+  sys 1,753 -> 1,627 s; nash, 8 threads, shared, cut timings): `row_weights` 47.2 -> 3.9 s, `_pre_apply` 60.6 ->
+  43.7 s, `model_divided` 38.6 -> 19.2 s, `sigma_weights` 28.1 -> 17.5 s, all `prepare` 207.4 -> 112.7 s. Not changed: the apply kernel's
+  arithmetic (a faster form changes the rounding) and Asec, 163 s (flagger core 100 s in four scans, CORRECTED_DATA
+  write 26 s), which now sets the stage's wall time by 79 s (`research/results/cal-hot-517/`).
 - Clippy on newer Rust (issue #519): `chunks_exact(N)` with a constant `N` is written as `as_chunks::<N>()` at 77 sites
   (root crate, `core/`, the extension, examples), the one lint stable 1.99.1 raised. Clippy with warnings as errors
   passes on 1.93 and on 1.99.1; the pin stays 1.93. Gain-hash and output-hash references unchanged

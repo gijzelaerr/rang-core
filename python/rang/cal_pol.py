@@ -613,31 +613,44 @@ class _PolField:
                 solved=self.solved,
                 channels=chans,
             )
-            weights = cal_gain.sigma_weights(c[self.sigma_column], data.shape)
+            weights, per_row = cal_gain.sigma_weights_rows(
+                c[self.sigma_column], data.shape
+            )
         elif self.weight_column is None:
             weights = np.ones(data.shape, np.float32)
+            per_row = np.ones((data.shape[0], data.shape[2]), np.float32)
         else:
             weights = np.asarray(c[self.weight_column], np.float32)
+            per_row = None
             if weights.ndim == 2:  # WEIGHT, repeated over channels (C2e's rule)
+                per_row = weights
                 weights = np.broadcast_to(weights[:, None, :], data.shape)
+        # Issue #517: `per_row`, the weights of a row when every channel
+        # has the same (`cal_gain.row_weights`); the factors below are the
+        # same float32 products per row.
         if self.calwt and self.tables:
             f = self.calwt_factor(m["TIME"][pos], a1, a2)
             weights = weights * f[:, None, :].astype(np.float32)
+            if per_row is not None:
+                per_row = per_row * f.astype(np.float32)
         elif self.solve_calwt and self.tables:
             f = cal_gain.calwt_factor(
                 self.tables, self.interp, self.solved, m["TIME"][pos], a1, a2,
                 len(self.names), self.field_id,
             )  # fmt: skip
             weights = weights * f[:, None, :].astype(np.float32)
+            if per_row is not None:
+                per_row = per_row * f.astype(np.float32)
         weights = np.ascontiguousarray(np.broadcast_to(weights, data.shape), np.float32)
         flag = np.ascontiguousarray(flag, bool)
-        used = flag | self.flag_row[pos][:, None, None]
         return {
             "data": np.ascontiguousarray(data, np.complex64),
             "model": np.ascontiguousarray(mdl, np.complex64),
             "weights": weights,
             "flag": flag,
-            "row_w": cal_gain.row_weights(weights, used),
+            "row_w": cal_gain.row_weights(
+                weights, flag, per_row=per_row, skip=self.flag_row[pos]
+            ),
             "angles": angles,
         }
 
