@@ -3214,6 +3214,7 @@ def _chain_solve(
         casa_phase_weights=bool(cal.get("casa_phase_weights")),  # task A3
         bandpass_model_divided=bool(cal.get("bandpass_model_divided")),  # e2a-3b-diag
         k_zero_start=bool(cal.get("k_zero_start")),  # calchain-floor
+        k_error=cal.get("k_error", "diagonal"),  # issue #101
         xf_calwt=bool(cal.get("xf_calwt")),  # xf-gap
         solve_calwt=[
             kind for key, kind in CALWT_KEYS.items() if cal.get(key)

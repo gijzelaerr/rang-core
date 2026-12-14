@@ -155,6 +155,80 @@ pub fn cal_delay_offset_solve(
     Ok((solution.iterations, solution.converged_fraction))
 }
 
+/// Issue #101: the delay errors of a `delay_and_offset` solution from the
+/// whole interval's Hessian and the residuals' sandwich
+/// (`rang_core::cal::delay_offset::delay_errors_sandwich`). The problem
+/// arguments as `cal_delay_offset_solve`; `delays`, `offsets` and `flags`
+/// as it wrote them; `refant` (int32, one per interval, time-major; -1: the
+/// antenna at zero delay and offset) the antenna the errors are referenced
+/// to. Writes `err` (float64 seconds, `nparam * 2`).
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+pub fn cal_delay_offset_errors_sandwich(
+    py: Python<'_>,
+    nrow: usize,
+    nchan: usize,
+    ntime: usize,
+    nfreq: usize,
+    nant: usize,
+    data: Ro<'_, f32>,
+    weights: Ro<'_, f32>,
+    model: Ro<'_, f32>,
+    flag: Ro<'_, u8>,
+    flag_row: Ro<'_, u8>,
+    antenna1: Ro<'_, u32>,
+    antenna2: Ro<'_, u32>,
+    time_bin: Ro<'_, u32>,
+    freq_bin: Ro<'_, u32>,
+    chan_freq: Ro<'_, f64>,
+    delays: Ro<'_, f64>,
+    offsets: Ro<'_, f64>,
+    flags: Ro<'_, i8>,
+    refant: Ro<'_, i32>,
+    mut err: Rw<'_, f64>,
+) -> PyResult<()> {
+    let cells = nrow
+        .checked_mul(nchan)
+        .ok_or_else(|| PyValueError::new_err("nrow * nchan overflows"))?;
+    let nint = ntime
+        .checked_mul(nfreq)
+        .ok_or_else(|| PyValueError::new_err("ntime * nfreq overflows"))?;
+    let nparam = nint
+        .checked_mul(nant)
+        .ok_or_else(|| PyValueError::new_err("ntime * nfreq * nant overflows"))?;
+    let p = Problem {
+        nrow,
+        nchan,
+        ntime_bins: ntime,
+        nfreq_bins: nfreq,
+        nant,
+        data: exact(&data, "data", 8 * cells)?,
+        weights: exact(&weights, "weights", 4 * cells)?,
+        model: Model::Stored(exact(&model, "model", 8 * cells)?),
+        flag: exact(&flag, "flag", 4 * cells)?,
+        flag_row: exact(&flag_row, "flag_row", nrow)?,
+        antenna1: exact(&antenna1, "antenna1", nrow)?,
+        antenna2: exact(&antenna2, "antenna2", nrow)?,
+        time_bin: exact(&time_bin, "time_bin", nrow)?,
+        freq_bin: exact(&freq_bin, "freq_bin", nchan)?,
+    };
+    let freq = exact(&chan_freq, "chan_freq", nchan)?;
+    let pairs = |a: &[f64]| -> Vec<[f64; 2]> { a.chunks_exact(2).map(|x| [x[0], x[1]]).collect() };
+    let delays = pairs(exact(&delays, "delays", 2 * nparam)?);
+    let offsets = pairs(exact(&offsets, "offsets", 2 * nparam)?);
+    let flags = exact(&flags, "flags", nparam)?;
+    let refant = exact(&refant, "refant", nint)?;
+    let err = exact_mut(&mut err, "err", 2 * nparam)?;
+    let e = detach(py, || {
+        delay_offset::delay_errors_sandwich(&p, freq, &delays, &offsets, flags, refant)
+    })
+    .map_err(|e| PyValueError::new_err(format!("{e}")))?;
+    for (i, d) in e.iter().enumerate() {
+        err[2 * i..2 * i + 2].copy_from_slice(d);
+    }
+    Ok(())
+}
+
 /// The counts of `cal_delay_offset_solve`'s global stop test (task W3b,
 /// `research/w3b-chainchunks.md`): arguments as `cal_delay_offset_solve`
 /// without the outputs; writes per iteration the converged and flagged

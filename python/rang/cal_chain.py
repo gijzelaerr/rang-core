@@ -213,6 +213,8 @@ def _solve_one(ms, term, field_id, tables, common):
         kwargs.pop("model_divided", None)  # task e2a-3b-diag: B solves only
     if kind != "K":
         kwargs.pop("zero_start", None)  # calchain-floor: K solves only
+    if kind != "K" or term.get("kind", "delay_and_offset") != "delay_and_offset":
+        kwargs.pop("k_error", None)  # issue #101: delay_and_offset K solves only
     if not kwargs["gaintable"]:
         kwargs["gaintable"] = ()
         kwargs["interp"] = "linear"
@@ -1321,6 +1323,7 @@ def run(
     casa_phase_weights=False,
     bandpass_model_divided=False,
     k_zero_start=False,
+    k_error="diagonal",
     xf_calwt=False,
     solve_calwt=(),
     executor=None,
@@ -1377,7 +1380,10 @@ def run(
     `model_divided`). `k_zero_start` (`calibrate.k_zero_start`,
     research/calchain-floor.md section 12): every K solve also runs from a
     zero start and keeps, per interval, the run with the lower residual
-    (`rang.cal_delay.solve` `zero_start`). `xf_calwt` (`calibrate.xf_calwt`,
+    (`rang.cal_delay.solve` `zero_start`). `k_error` (`calibrate.k_error`,
+    issue #101): `"sandwich"` gives every `delay_and_offset` K solve the
+    delay errors of the whole interval's Hessian and the residuals'
+    sandwich (`rang.cal_delay.solve` `k_error`). `xf_calwt` (`calibrate.xf_calwt`,
     research/xf-gap.md section 7): every Xf solve weights its cells as
     CASA's `calwt` scales them by the pre-applied tables
     (`rang.cal_pol.load`'s `calwt`). `solve_calwt` (task calwt-terms,
@@ -1431,6 +1437,7 @@ def run(
         "casa_phase_weights": casa_phase_weights,
         "bandpass_model_divided": bandpass_model_divided,
         "k_zero_start": k_zero_start,
+        **({"k_error": k_error} if k_error != "diagonal" else {}),
         "xf_calwt": xf_calwt,
         "solve_calwt": tuple(sorted(solve_calwt)),
     }
@@ -1451,6 +1458,8 @@ def run(
         common["model_divided"] = True
     if k_zero_start:
         common["zero_start"] = True
+    if k_error != "diagonal":
+        common["k_error"] = k_error  # issue #101
     if xf_calwt:
         common["xf_calwt"] = True
     solve_calwt = frozenset(solve_calwt)
@@ -1526,6 +1535,7 @@ def run(
                     kwargs.pop("model_column")
                     kwargs.pop("model_divided", None)  # task e2a-3b-diag: B solves only
                     kwargs.pop("zero_start", None)  # calchain-floor: K solves only
+                    kwargs.pop("k_error", None)  # issue #101: K solves only
                     kwargs.pop("xf_calwt", None)  # task xf-gap: Xf solves only
                     kwargs.pop("solve_calwt", None)  # task calwt-terms: not F
                     table, record, merged = cal_fluxscale.bootstrap(

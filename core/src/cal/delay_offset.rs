@@ -1441,6 +1441,245 @@ pub fn delay_errors(
     Ok(err)
 }
 
+/// `delay_errors_sandwich`' terms of one cell per hand: `None` where
+/// `error_terms` gives none, else `(x, w |v|^2, (w Im(conj(v) r))^2)`, `r`
+/// the phase-only residual `error_terms` uses.
+fn sandwich_terms(
+    problem: &Problem,
+    freq: &[f64],
+    mid: f64,
+    d: &[[f64; 2]],
+    o: &[[f64; 2]],
+    f: &[i8],
+    c: &CellRef,
+) -> [Option<(f64, f64, f64)>; 2] {
+    let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
+    let mut out = [None; 2];
+    if f[p] != 0 || f[q] != 0 {
+        return out;
+    }
+    let chan = cell % problem.nchan;
+    let x = 2. * std::f64::consts::PI * (freq[chan] - mid);
+    let data = jones::from_f32(&problem.data[8 * cell..8 * cell + 8]);
+    let m = model_at(problem, cell, chan);
+    for (h, k) in [(0usize, 0usize), (1, 3)] {
+        let w = f64::from(problem.weights[4 * cell + k]);
+        if w.is_nan() || w <= 0. {
+            continue;
+        }
+        let phase = x * (d[p][h] - d[q][h]) + (o[p][h] - o[q][h]);
+        let v = m[k] * C64::new(phase.cos(), phase.sin());
+        let a = data[k].norm2();
+        let scaled = if a > 0. {
+            real_scale(data[k], (v.norm2() / a).sqrt())
+        } else {
+            data[k]
+        };
+        let r = scaled - v;
+        // Im(conj(v) r): the residual along the phase direction, times |v|.
+        let t = v.re * r.im - v.im * r.re;
+        out[h] = Some((x, w * v.norm2(), (w * t) * (w * t)));
+    }
+    out
+}
+
+/// The inverse of the symmetric positive-definite `n x n` matrix `a` (row
+/// major) by Gauss-Jordan elimination with partial pivoting, or None when a
+/// pivot is not positive-definite-sized (singular).
+fn invert(a: &[f64], n: usize) -> Option<Vec<f64>> {
+    let mut m = a.to_vec();
+    let mut inv = vec![0f64; n * n];
+    for i in 0..n {
+        inv[i * n + i] = 1.;
+    }
+    let scale = (0..n).map(|i| a[i * n + i].abs()).fold(0f64, f64::max);
+    for col in 0..n {
+        let piv =
+            (col..n).max_by(|&i, &j| m[i * n + col].abs().total_cmp(&m[j * n + col].abs()))?;
+        if m[piv * n + col].abs().partial_cmp(&(1e-13 * scale)) != Some(std::cmp::Ordering::Greater)
+        {
+            return None;
+        }
+        if piv != col {
+            for k in 0..n {
+                m.swap(piv * n + k, col * n + k);
+                inv.swap(piv * n + k, col * n + k);
+            }
+        }
+        let p = m[col * n + col];
+        for k in 0..n {
+            m[col * n + k] /= p;
+            inv[col * n + k] /= p;
+        }
+        for i in 0..n {
+            if i == col {
+                continue;
+            }
+            let factor = m[i * n + col];
+            if factor == 0. {
+                continue;
+            }
+            for k in 0..n {
+                m[i * n + k] -= factor * m[col * n + k];
+                inv[i * n + k] -= factor * inv[col * n + k];
+            }
+        }
+    }
+    Some(inv)
+}
+
+/// Issue #101: the delay error from the whole interval's Gauss-Newton
+/// Hessian `H` of the delays and offsets of every unflagged antenna (the
+/// covariance between antennas kept, not the diagonal) and the sandwich
+/// `H^-1 S H^-1`, `S` the sum over cells of the outer products of each
+/// cell's score `w Im(conj(v) r) (x, 1)` (`+` for p, `-` for q), scaled by
+/// `nWt / (nWt - nPar)`: the residuals measure the noise where it is, so
+/// a band whose noise is not what the weights say (a pre-applied B with
+/// the weights left as they were, `research/c2b-delay.md` section 7) gets
+/// the scatter the delays have. Gauge: per interval (`refant`, one per
+/// interval, time-major) the reference antenna is held fixed and gets
+/// error 0, so the errors are those of the delays referenced to it; a
+/// negative entry takes the first unflagged antenna whose delay and offset
+/// are both 0 (the refant after `reference_params`). Where the reference
+/// has no data, or `H` is singular, `delay_errors`' value stays.
+/// In seconds, the same shape as `delay_errors`; the sums run in the
+/// cells' order, so the bits do not depend on the thread count.
+pub fn delay_errors_sandwich(
+    problem: &Problem,
+    freq: &[f64],
+    delays: &[[f64; 2]],
+    offsets: &[[f64; 2]],
+    flags: &[i8],
+    refant: &[i32],
+) -> Result<Vec<[f64; 2]>, Error> {
+    let mut err = delay_errors(problem, freq, delays, offsets, flags)?;
+    let na = problem.nant;
+    if refant.len() != problem.ntime_bins * problem.nfreq_bins {
+        return Err(Error::Shape("refant length"));
+    }
+    let flags_cell = crate::solve::data_flags(problem);
+    let ivs = intervals(problem, &flags_cell);
+    let mid = mid_frequency(freq);
+    // The delays in units of 1 / xs (xs the largest |2 pi (nu - nu_mid)|),
+    // so that delay and offset entries of H are of one size.
+    let xs = freq
+        .iter()
+        .map(|f| (2. * std::f64::consts::PI * (f - mid)).abs())
+        .fold(0f64, f64::max)
+        .max(f64::MIN_POSITIVE);
+    err.par_chunks_mut(na.max(1))
+        .zip(ivs.par_iter())
+        .enumerate()
+        .for_each(|(i, (err, iv))| {
+            let d = &delays[i * na..(i + 1) * na];
+            let o = &offsets[i * na..(i + 1) * na];
+            let f = &flags[i * na..(i + 1) * na];
+            // Per hand: H and S over (tau_a, phi_a) of every antenna, row
+            // major 2na x 2na, and the cell count.
+            let n2 = 2 * na;
+            let mut hs = [
+                [vec![0f64; n2 * n2], vec![0f64; n2 * n2]],
+                [vec![0f64; n2 * n2], vec![0f64; n2 * n2]],
+            ];
+            let mut nwt = [0usize; 2];
+            let mut terms = Vec::new();
+            for group in iv.cells.chunks(ERROR_GROUP) {
+                group
+                    .par_chunks(ERROR_CHUNK)
+                    .map(|chunk| {
+                        chunk
+                            .iter()
+                            .map(|c| sandwich_terms(problem, freq, mid, d, o, f, c))
+                            .collect::<Vec<_>>()
+                    })
+                    .collect_into_vec(&mut terms);
+                for (c, t) in group.iter().zip(terms.iter().flatten()) {
+                    let (p, q) = (c.p as usize, c.q as usize);
+                    for (h, t) in t.iter().enumerate() {
+                        let Some((x, hw, sw)) = *t else {
+                            continue;
+                        };
+                        nwt[h] += 1;
+                        let x = x / xs;
+                        let block = [x * x, x, x, 1.];
+                        for (which, value) in [(0usize, hw), (1, sw)] {
+                            let m = &mut hs[h][which];
+                            for (a, b, sign) in [(p, p, 1.), (q, q, 1.), (p, q, -1.), (q, p, -1.)] {
+                                for (k, &blk) in block.iter().enumerate() {
+                                    let (r, cc) = (2 * a + k / 2, 2 * b + k % 2);
+                                    m[r * n2 + cc] += sign * value * blk;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            for h in 0..2 {
+                let live: Vec<usize> = (0..na)
+                    .filter(|&a| f[a] == 0 && hs[h][0][(2 * a) * n2 + 2 * a] > 0.)
+                    .collect();
+                // The gauge: the interval's reference antenna (the errors are
+                // those of delays referenced to it), else the first live
+                // antenna at zero delay and offset.
+                let gauge = match usize::try_from(refant[i]) {
+                    Ok(r) => live.iter().copied().find(|&a| a == r),
+                    Err(_) => live
+                        .iter()
+                        .copied()
+                        .find(|&a| d[a][h] == 0. && o[a][h] == 0.),
+                };
+                let Some(gauge) = gauge else {
+                    continue;
+                };
+                let free: Vec<usize> = live.iter().copied().filter(|&a| a != gauge).collect();
+                let n = 2 * free.len();
+                if n == 0 {
+                    continue;
+                }
+                let npar = n;
+                if nwt[h] <= npar {
+                    continue;
+                }
+                let idx: Vec<usize> = free.iter().flat_map(|&a| [2 * a, 2 * a + 1]).collect();
+                let take = |m: &Vec<f64>| -> Vec<f64> {
+                    let mut out = vec![0f64; n * n];
+                    for (r, &ri) in idx.iter().enumerate() {
+                        for (c, &ci) in idx.iter().enumerate() {
+                            out[r * n + c] = m[ri * n2 + ci];
+                        }
+                    }
+                    out
+                };
+                let (hr, sr) = (take(&hs[h][0]), take(&hs[h][1]));
+                let Some(hi) = invert(&hr, n) else {
+                    continue;
+                };
+                let dof = nwt[h] as f64 / (nwt[h] - npar) as f64;
+                for (j, &a) in free.iter().enumerate() {
+                    // (H^-1 S H^-1)[r][r] for r the delay of antenna a
+                    let r = 2 * j;
+                    let mut var = 0.;
+                    for k in 0..n {
+                        let hk = hi[r * n + k];
+                        if hk == 0. {
+                            continue;
+                        }
+                        let mut row = 0.;
+                        for l in 0..n {
+                            row += sr[k * n + l] * hi[l * n + r];
+                        }
+                        var += hk * row;
+                    }
+                    if var > 0. {
+                        err[a][h] = (dof * var).sqrt() / xs;
+                    }
+                }
+                err[gauge][h] = 0.;
+            }
+        });
+    Ok(err)
+}
+
 #[cfg(test)]
 #[allow(clippy::needless_range_loop)]
 mod tests {
@@ -1621,7 +1860,24 @@ mod tests {
         scale: f64,
         auto: bool,
     ) -> Sim {
-        let mut s = 20261106u64;
+        sim_seeded(nant, ntime, nchan, noise, scale, auto, 20261106, &|_| 1.)
+    }
+
+    /// `sim_with` from `seed`, the noise of channel `c` times `profile(c)`
+    /// (issue #101: a bandpass-corrected band, noisier at the edges, its
+    /// weights left at one).
+    #[allow(clippy::too_many_arguments)]
+    fn sim_seeded(
+        nant: usize,
+        ntime: usize,
+        nchan: usize,
+        noise: f64,
+        scale: f64,
+        auto: bool,
+        seed: u64,
+        profile: &dyn Fn(usize) -> f64,
+    ) -> Sim {
+        let mut s = seed;
         let freq: Vec<f64> = (0..nchan)
             .map(|c| 856e6 + 856e6 / nchan as f64 * (c as f64 + 0.5))
             .collect();
@@ -1668,8 +1924,9 @@ mod tests {
                 for k in 0..4 {
                     model[8 * cell + 2 * k] = m[k].re as f32;
                     model[8 * cell + 2 * k + 1] = m[k].im as f32;
-                    data[8 * cell + 2 * k] = (v[k].re + noise * (lcg(&mut s) - 0.5)) as f32;
-                    data[8 * cell + 2 * k + 1] = (v[k].im + noise * (lcg(&mut s) - 0.5)) as f32;
+                    let n = noise * profile(ch);
+                    data[8 * cell + 2 * k] = (v[k].re + n * (lcg(&mut s) - 0.5)) as f32;
+                    data[8 * cell + 2 * k + 1] = (v[k].im + n * (lcg(&mut s) - 0.5)) as f32;
                 }
             }
         }
@@ -2415,5 +2672,91 @@ mod tests {
         }
         let ratio = out[1] / out[0];
         assert!(ratio > 7. && ratio < 13., "{ratio}");
+    }
+
+    /// Issue #101: `delay_errors` and `delay_errors_sandwich` against the
+    /// scatter of the referenced delays over `nseed` seeds, flat noise and
+    /// noise rising to 16x at the band edges (a bandpass falling to 0.25,
+    /// its correction applied, the weights left at one): the RMS error over
+    /// the scatter, per antenna other than the refant.
+    fn error_over_scatter(nseed: u64, profile: &dyn Fn(usize) -> f64) -> [Vec<f64>; 2] {
+        let (nant, nchan) = (8usize, 64usize);
+        let mut dev = vec![vec![]; nant];
+        let mut errs = [vec![vec![]; nant], vec![vec![]; nant]];
+        for seed in 0..nseed {
+            let s = sim_seeded(nant, 1, nchan, 0.5, 2e-9, false, 1000 + seed, profile);
+            let p = problem(&s);
+            let settings = Settings {
+                reference_antenna: Some(0),
+                ..Settings::new()
+            };
+            let sol = solve(&p, &s.freq, &settings).unwrap();
+            let refs = [if seed % 2 == 0 { 0 } else { -1 }];
+            let e0 = delay_errors(&p, &s.freq, &sol.delays, &sol.offsets, &sol.flags).unwrap();
+            let e1 =
+                delay_errors_sandwich(&p, &s.freq, &sol.delays, &sol.offsets, &sol.flags, &refs)
+                    .unwrap();
+            assert_eq!(e1[0], [0., 0.]);
+            for a in 1..nant {
+                dev[a].push(sol.delays[a][0] - (s.tau[a][0] - s.tau[0][0]));
+                errs[0][a].push(e0[a][0]);
+                errs[1][a].push(e1[a][0]);
+            }
+        }
+        let sd = |v: &[f64]| {
+            let m = v.iter().sum::<f64>() / v.len() as f64;
+            (v.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (v.len() - 1) as f64).sqrt()
+        };
+        let rms = |v: &[f64]| (v.iter().map(|x| x * x).sum::<f64>() / v.len() as f64).sqrt();
+        std::array::from_fn(|k| (1..nant).map(|a| rms(&errs[k][a]) / sd(&dev[a])).collect())
+    }
+
+    fn edge_profile(c: usize) -> f64 {
+        let u = (c as f64 + 0.5) / 64. * 2. - 1.;
+        let b = 1. - 0.75 * u.powi(8);
+        1. / (b * b)
+    }
+
+    #[test]
+    fn sandwich_errors_match_the_scatter_over_seeds() {
+        // Issue #101's validation, at the kernel: 50 seeds, error over
+        // scatter within 0.9-1.1 on average over the antennas (each
+        // antenna's own ratio within 0.8-1.25: 50 seeds give the scatter
+        // to about 10 %).
+        for (name, profile) in [
+            ("flat", &(|_: usize| 1.) as &dyn Fn(usize) -> f64),
+            ("edge", &edge_profile),
+        ] {
+            let [old, new] = error_over_scatter(50, profile);
+            let mean = new.iter().sum::<f64>() / new.len() as f64;
+            assert!((0.9..=1.1).contains(&mean), "{name}: {new:?} (old {old:?})");
+            assert!(
+                new.iter().all(|r| (0.8..=1.25).contains(r)),
+                "{name}: {new:?}"
+            );
+            println!("{name}: old {old:.2?} new {new:.2?}");
+        }
+    }
+
+    #[test]
+    fn sandwich_errors_are_the_same_bits_at_any_thread_count() {
+        let s = rich();
+        let p = problem(&s);
+        let sol = solve_with(&p, &s.freq, &Settings::new(), true).unwrap();
+        let refs = vec![-1; p.ntime_bins * p.nfreq_bins];
+        let bits = |threads| -> Vec<u64> {
+            pool(threads)
+                .install(|| {
+                    delay_errors_sandwich(&p, &s.freq, &sol.delays, &sol.offsets, &sol.flags, &refs)
+                })
+                .unwrap()
+                .iter()
+                .flat_map(|x| [x[0].to_bits(), x[1].to_bits()])
+                .collect()
+        };
+        let one = bits(1);
+        for threads in [2, 4, 8] {
+            assert_eq!(bits(threads), one, "{threads} threads");
+        }
     }
 }

@@ -163,6 +163,12 @@ the release notes are the section of this file for that version.
   header of the nearest imaged channel at its own frequency, no restoring beam, visibility counts 0), as WSClean
   writes them; the result lists them under `empty`. `line cube` takes an empty plane without a beam beside
   planes with one (zeros in the BEAMS table). Every other channel's planes are unchanged.
+- K delay errors (issue #101): `calibrate.k_error: sandwich` (default `diagonal`, unchanged) gives
+  `delay_and_offset` K solves a PARAMERR from the whole interval's Hessian, every antenna's covariance
+  kept, and the residuals' sandwich, referenced to the interval's refant (error 0). On simulated arrays
+  the error over the delays' scatter is 0.99-1.01 on average where the default gives 0.77 (flat noise)
+  and 0.52 (noise rising 16x at the band edges, as a pre-applied bandpass leaves it); Rust
+  `delay_errors_sandwich`, `rang._core.cal_delay_offset_errors_sandwich`.
 - `selfcal.cleanmask_method: breizorro` for image 1 (issue #127): when the `image` stage runs before selfcal in
   the same run, image 1's mask is made from that stage's image; without it the refusal stays (exit 2, now naming
   `run.stages`). Configurations that do not ask for it are unchanged.

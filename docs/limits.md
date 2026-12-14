@@ -149,8 +149,13 @@ learned stage that you can turn on:
   limit: on A1's truth every reference antenna but m000 makes the X-Y phase
   drift 13-22° rms ({gh}`research/e2-acceptance.md`).
 - **K offsets are not written to the K table**; G absorbs them, so a K table
-  applied alone lacks them ({gh}`research/c2c-bandpass.md`). The delay error
-  estimate is low by a factor 1.5-2 ({gh}`research/c2b-delay.md`).
+  applied alone lacks them ({gh}`research/c2c-bandpass.md`). The default
+  delay error (`calibrate.k_error: diagonal`) is low by a factor 1.2-2, more
+  where a pre-applied bandpass left the weights as they were
+  ({gh}`research/c2b-delay.md`); `calibrate.k_error: sandwich` (issue #101)
+  matches the delays' scatter over noise draws to about 10 % on simulated
+  arrays (`tests/test_k_error_101.py`) and is off by default until a batch
+  run on main reads it on real data.
 - **K reference antenna (issue #53, {gh}`research/k-refant-53.md`).** CASA's
   K uses the first refant only and never re-references, so it flags an antenna
   without an unflagged baseline to it, and a whole interval where the refant
