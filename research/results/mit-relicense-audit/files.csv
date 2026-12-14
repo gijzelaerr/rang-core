@@ -234,6 +234,7 @@ python/rang/formats/quartical_store.py,387,c,-,-,QuartiCal and dask-ms layout,0,
 python/rang/formats/sky.py,1160,b-copyleft,Tigger,GPL-2.0-or-later,"Tigger ModelClasses.renderAttrMarkup, ModelHTML.save (writer); readers c-src from Tigger, Crystalball 0.4.3, DDFacet 1.0, killMS 3.3.0 (GPL-2.0); two regexes from codex-africanus 0.4.4 (BSD-3-Clause)",170,"Tigger HTML writer (renderAttrMarkup, ModelHTML.save, b); Tigger, Crystalball, DDFacet, killMS readers (c-src); two africanus regexes",-
 python/rang/gauge.py,98,a,-,-,-,0,-,-
 python/rang/gemclean.py,33,a,-,-,-,0,-,-
+python/rang/ingest.py,535,c,-,-,"katdal 0.24 mvftoms.py and ms_extra.py MS values (BSD-3-Clause; read as a specification, no code)",0,-,-
 python/rang/learned.py,537,a,-,-,-,0,-,-
 python/rang/learned_torch.py,130,a,-,-,-,0,-,-
 python/rang/lightcurve.py,701,a,-,-,-,0,-,-
