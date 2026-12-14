@@ -5805,7 +5805,7 @@ mod tests {
         let help = usage();
         let mut seen = std::collections::BTreeSet::new();
         for line in USAGE.lines() {
-            let Some(first) = line.trim_start().split_whitespace().next() else {
+            let Some(first) = line.split_whitespace().next() else {
                 continue;
             };
             // An option line starts with two spaces and the option.
