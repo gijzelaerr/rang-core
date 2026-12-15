@@ -260,7 +260,7 @@ def _solve_pol(ms, term, field_id, tables, common):
     if kind == "Gpol" and common.get("average_freq"):
         kwargs["average_freq"] = True  # task E2: G-type solves only
     if kind == "Gpol" and common.get("casa_phase_weights"):
-        kwargs["casa_phase_weights"] = True  # task A3: calmode p only
+        kwargs["casa_phase_weights"] = common["casa_phase_weights"]  # A3, #428
     if kind == "Xf" and common.get("xf_calwt"):
         kwargs["calwt"] = True  # task xf-gap: CASA's calwt solve weights
     if kind in common.get("solve_calwt", ()):
@@ -1357,6 +1357,7 @@ def run(
     average_time=False,
     average_freq=False,
     casa_phase_weights=False,
+    phase_least_squares=False,
     bandpass_model_divided=False,
     k_zero_start=False,
     k_error="diagonal",
@@ -1471,6 +1472,7 @@ def run(
         "average_time": average_time,
         "average_freq": average_freq,
         "casa_phase_weights": casa_phase_weights,
+        "phase_least_squares": phase_least_squares,
         "bandpass_model_divided": bandpass_model_divided,
         "k_zero_start": k_zero_start,
         **({"k_error": k_error} if k_error != "diagonal" else {}),
@@ -1486,10 +1488,21 @@ def run(
         common["average_time"] = True
     if average_freq:
         common["average_freq"] = True
-    if casa_phase_weights:
+    if casa_phase_weights and phase_least_squares:
+        raise ValueError(
+            "casa_phase_weights and phase_least_squares exclude each other"
+        )
+    if casa_phase_weights or phase_least_squares:
         if not average_freq:
-            raise ValueError("casa_phase_weights needs average_freq")
-        common["casa_phase_weights"] = True
+            raise ValueError(
+                ("phase_least_squares" if phase_least_squares else "casa_phase_weights")
+                + " needs average_freq"
+            )
+        # Issue #428: the least-squares datum is the CASA datum with weight
+        # |X| (`cal_gain.phase_only` power 1).
+        common["casa_phase_weights"] = (
+            cal_gain.LEAST_SQUARES if phase_least_squares else True
+        )
     if bandpass_model_divided:
         common["model_divided"] = True
     if k_zero_start:
