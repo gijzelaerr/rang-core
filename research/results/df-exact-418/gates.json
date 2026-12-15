@@ -1,0 +1,27 @@
+{
+ "noise-free linear": {
+  "d_err_max": 6.585638029298649e-05,
+  "cross_resid_full_apply_max": 7.048424514931515e-05
+ },
+ "noise-free exact": {
+  "d_err_max": 9.453015124597317e-10,
+  "cross_resid_full_apply_max": 2.210761165315915e-08
+ },
+ "E1": true,
+ "E2": true,
+ "noisy seed 418": {
+  "linear_median": 0.0001241321866772174,
+  "exact_median": 0.0001110036012357543
+ },
+ "noisy seed 419": {
+  "linear_median": 6.783021344993884e-05,
+  "exact_median": 6.468415168507206e-05
+ },
+ "noisy seed 420": {
+  "linear_median": 0.00011937736761205559,
+  "exact_median": 0.00010987819478259472
+ },
+ "E3": true,
+ "unpolarised max |exact - linear|": 0.0,
+ "E4": true
+}

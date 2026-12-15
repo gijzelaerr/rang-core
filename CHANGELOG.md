@@ -143,6 +143,12 @@ the release notes are the section of this file for that version.
   archive. One known difference: katdal flags the channels where the bandpass is invalid, while the table bridges
   them, as CASA does; `OUT.json` lists those channels. `meerkat.write_synthetic_mvf(cal_products=...)` writes a
   `cal` stream for tests. Real archives are not compared yet (a host run).
+- Df `exact: true` (issue #418, `poltype: Dflls` only; absent by default, so configurations hash and run as
+  before): solves the leakages against the full Jones product `D_p M D_q^H`, using three fixed-point steps from
+  the linear solve. On a noise-free simulation with |d| = 0.08 and a 9 %-polarised calibrator without a reference,
+  the leakage error drops from 6.6e-5 to 9.5e-10 and the cross-hand residual after the full-inverse apply from
+  7.0e-5 to 2.2e-8. An unpolarised calibrator is unchanged, since the extra term is zero there
+  (`research/df-exact-418.md`). Experimental and unmeasured on real data.
 - gemclean takes several Measurement Sets (issue #135): `gemclean [options] a.ms b.ms ...` images their rows
   concatenated in the order given, byte-identical to the same rows in one MS, with no `concat` step. They must share
   the band (CHAN_FREQ, CHAN_WIDTH, CORR_TYPE) and the imaged field's PHASE_DIR; the model column is written to each MS.

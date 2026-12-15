@@ -90,3 +90,42 @@ Decision:
 The real-data read, a UHF polarised calibrator, belongs to the batch run. The issue's estimate of a 3-10x on-axis
 gain is not expected for strategy 1 (section 2, item 1); that gain was mostly delivered by #97's full-inverse
 apply for strategy 2.
+
+## 5. Implementation (2026-12-15, after the freeze)
+
+- `cal_pol._df_exact`: `EXACT_ITERATIONS = 3` fixed-point steps. Each step subtracts the bilinear terms from the
+  data's cross hands and repeats the linear kernel (`leakage.rs`), with no new kernel.
+  - Flagged leakages count as 0.
+  - The flags, errors and chi2 come from the last step.
+  - In the chunked path (`budget`) each chunk is a whole solve (whole intervals, or channels of one interval), so
+    it iterates on its own.
+- Df key `exact` (absent by default, in `ABSENT_TERM_KEYS`). It is refused unless `poltype: Dflls`. It reaches the
+  solve through `polcal_terms` and `cal_chain`, and the receipt records `exact` and `exact_iterations`.
+
+## 6. Measured (cloud container, 2026-12-15)
+
+Script: [results/df-exact-418/gates.py](results/df-exact-418/gates.py), output
+[gates.json](results/df-exact-418/gates.json).
+
+| Row | Linear | Exact | Rule | Met |
+| --- | ---: | ---: | --- | --- |
+| E1 noise-free max abs(d - truth) | 6.6e-5 | 9.5e-10 | <= 1e-8 | yes |
+| E2 noise-free max cross residual, full-inverse apply | 7.0e-5 | 2.2e-8 | <= 1e-7 | yes |
+| E3 noisy median abs(d - truth), seed 418 / 419 / 420 | 1.24e-4 / 6.78e-5 / 1.19e-4 | 1.11e-4 / 6.47e-5 / 1.10e-4 | exact <= linear per seed | yes |
+| E4 unpolarised, refant: max abs(exact - linear) | | 0 | <= 1e-12 | yes |
+| E5 key absent | | | hash and outputs unchanged | yes (`tests/test_df_exact_418.py`; the key is not in the resolved term) |
+
+Every gate passes, so by section 4 the key merges, off by default. Under noise of 1e-3, the exact solve lowers the
+median leakage error by 5-11 %: the removed bias is 2.6e-5 against a noise error of about 1e-4.
+
+## For the coordinator
+
+- The option is ready to merge on ordinary checks. It changes nothing unless `exact: true` is set on a Dflls Df
+  term.
+- No `batch-list.yaml` row was added. `tools/batch_run.py` sets dotted dict keys and cannot address a term in
+  `calibrate.polcal.terms`. Also, none of the proposed batch-set entries runs a Dflls term (CARACal's strategy 2).
+  The real-data read needs a strategy-2 configuration on a polarised UHF calibrator. That needs either a batch-set
+  entry plus list addressing in the runner, or a one-off host run.
+- The issue's 3-10x on-axis estimate does not hold for strategy 1: there the floor is the reference's gauge
+  (section 2, item 1). For strategy 2, #97's full-inverse apply already delivered most of it, about 40x on the
+  exploration.

@@ -3112,7 +3112,7 @@ def polcal_terms(config, info, types, primary_model):
             "receptor_angle": receptor,
         }
         _add_selection(spec, term)
-        for key in ("poltype", "reference", "branch"):
+        for key in ("poltype", "reference", "branch", "exact"):
             if term.get(key) is not None:
                 spec[key] = term[key]  # issues #97, #527: only when given
         dflls = kind == "Df" and term.get("poltype") == "Dflls"

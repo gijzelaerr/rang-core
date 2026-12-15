@@ -1320,6 +1320,14 @@ TERM_KEYS = {
         "refant (issue #97)",
         ("refant", "none"),
     ),
+    "exact": _k(
+        None,
+        "bool?",
+        "Df with poltype Dflls: true solves against the full Jones product "
+        "D_p M D_q^H instead of CASA's linear model (3 fixed-point steps; "
+        "matters only on a polarised calibrator; experimental, unmeasured on "
+        "real data; issue #418)",
+    ),
     "qu_from": _k(
         None,
         "str?",
@@ -1378,7 +1386,7 @@ _CASA = {
 ABSENT_TERM_KEYS = frozenset(
     {
         "scan", "timerange", "skip_filled_b", "minuvw_m", "gain_clip", "branch",
-        "poltype", "reference", "qu_from",
+        "poltype", "reference", "qu_from", "exact",
     }
 )  # fmt: skip
 # Issue #75 (research/cal-select.md): Xf at solint inf combines scans unless
@@ -1406,6 +1414,7 @@ ALLOWED_TERM_KEYS = {
         "poltype",
         "reference",
         "qu_from",
+        "exact",
     },
     "Sd": {
         "type",
@@ -3106,6 +3115,12 @@ def _pol_term_errors(where, term, bad):
             f"{where}.reference",
             "only Df with poltype Dflls solves with no reference antenna; an "
             "unpolarised calibrator's leakages need one",
+        )
+    if term.get("exact") and poltype != "Dflls":
+        bad(
+            f"{where}.exact",
+            "only Df with poltype Dflls solves exactly: a Df table is applied by "
+            "CASA's linear approximation",
         )
     if poltype == "Xfparang+QU" and term.get("branch") is not None:
         bad(f"{where}.branch", "Xfparang+QU fits its phase per channel; no branch")
