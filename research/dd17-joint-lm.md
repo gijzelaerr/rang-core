@@ -455,3 +455,22 @@ whole chain:
   that made it") and take the readings at head; or
 - (b) accept current-code inputs, a new DEEP and O. The frozen gate numbers
   and DD13's 0.116 reference then no longer apply.
+
+**Ruling (2026-12-15, Gijs's coordinator; inside the 05:41 UTC approval, since
+it is section 3's own wording): option (a).** Each input is built by the code
+that made it. The gemclean drift is filed as #531. For each stage the commit
+is the parent of the commit that archived its results, on main:
+- DD7 and DD8: cd901174 and ea683d50, with the same Rust code. DD7's deep model
+  uses gemclean at 859fd7b6, whose control matched G2. 859fd7b6 differs from
+  cd901174 in Rust only in f5flag, a memory test and a `-plan-reuse` branch.
+- DD9: fb32a6f9.
+- DD10: e9ea1200.
+- DD11: 76ce0d67.
+- DD12: b407c198.
+- DD13: 4521ab8c.
+- DD14: e2b57a3a.
+- DD16: 3e396aeb.
+
+Each stage is checked against its recorded hashes and gates. The builds run on
+glacier, the archive's host, to avoid platform ulps. The DD17 readings (K1-K3,
+S, A, W, section 6) are taken at the branch head.
