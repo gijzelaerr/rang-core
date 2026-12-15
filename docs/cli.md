@@ -812,8 +812,10 @@ usage: rang-core lightcurve [-h] [--position [NAME=]RA,DEC] [--positions CSV]
                             [--interval-steps INTERVAL_STEPS] [--size SIZE]
                             [--scale SCALE] [--no-images] [--fits]
                             [--candidates SIGMA] [--gridder {wgrid,wstack}]
-                            [--device {cpu,gpu}] [--channels-out M]
-                            [--weights {ms,unit}] [--stokes {I,V}]
+                            [--wstack-layers N] [--wstack-kernel K]
+                            [--wstack-padding P] [--device {cpu,gpu}]
+                            [--channels-out M] [--weights {ms,unit}]
+                            [--stokes {I,V}]
                             ms
 
 Light curves at given positions from the residual (data column minus
@@ -856,7 +858,16 @@ options:
                         image, in DIR/candidates.csv
   --gridder {wgrid,wstack}
                         snapshot gridder: the exact wgridder (default) or
-                        w-stacking
+                        w-stacking, which at its defaults is off by about 2 %
+                        of the peak at the image edges and 0.1 % in the inner
+                        half against wgrid, as WSClean's w-stacking is (issue
+                        #217; --wstack-kernel 15 --wstack-padding 2 brings the
+                        edges to about 0.2 %)
+  --wstack-layers N     w layers of the wstack gridder (default 64)
+  --wstack-kernel K     gridding kernel size of the wstack gridder, odd
+                        (default 7)
+  --wstack-padding P    grid padding of the wstack gridder (default 1.2;
+                        raised to the next size the GPU FFT takes)
   --device {cpu,gpu}    device of the wstack gridder (gpu needs the gpu build)
   --channels-out M      also a dynamic spectrum: the DFT flux per interval in
                         M equal groups of contiguous channels (M must divide

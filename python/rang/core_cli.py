@@ -1921,7 +1921,30 @@ def _lightcurve_command(argv, options, pinned):
         "--gridder",
         choices=("wgrid", "wstack"),
         default="wgrid",
-        help="snapshot gridder: the exact wgridder (default) or w-stacking",
+        help="snapshot gridder: the exact wgridder (default) or w-stacking, which "
+        "at its defaults is off by about 2 %% of the peak at the image edges and "
+        "0.1 %% in the inner half against wgrid, as WSClean's w-stacking is "
+        "(issue #217; --wstack-kernel 15 --wstack-padding 2 brings the edges to "
+        "about 0.2 %%)",
+    )
+    parser.add_argument(
+        "--wstack-layers",
+        type=int,
+        metavar="N",
+        help="w layers of the wstack gridder (default 64)",
+    )
+    parser.add_argument(
+        "--wstack-kernel",
+        type=int,
+        metavar="K",
+        help="gridding kernel size of the wstack gridder, odd (default 7)",
+    )
+    parser.add_argument(
+        "--wstack-padding",
+        type=float,
+        metavar="P",
+        help="grid padding of the wstack gridder (default 1.2; raised to the "
+        "next size the GPU FFT takes)",
     )
     parser.add_argument(
         "--device",
@@ -2012,6 +2035,13 @@ def _lightcurve_command(argv, options, pinned):
             )
         if args.device == "gpu" and args.gridder != "wstack":
             raise lc.LightcurveError("--device gpu needs --gridder wstack")
+        given = {
+            "layers": args.wstack_layers,
+            "kernel": args.wstack_kernel,
+            "padding": args.wstack_padding,
+        }
+        if args.gridder != "wstack" and any(v is not None for v in given.values()):
+            raise lc.LightcurveError("--wstack-* options need --gridder wstack")
         size, scale = args.size, _scale_arcsec(args.scale)
         if size < 2 or size % 2:
             raise lc.LightcurveError("--size must be an even number of pixels")
@@ -2038,6 +2068,7 @@ def _lightcurve_command(argv, options, pinned):
             log=lambda text: print(f"rang-core lightcurve: {text}", file=sys.stderr),
             gridder=args.gridder,
             device=args.device,
+            wstack=given if args.gridder == "wstack" else None,
             candidate_sigma=args.candidates,
             channels_out=args.channels_out,
             weights=args.weights,
