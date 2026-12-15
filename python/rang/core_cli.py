@@ -709,6 +709,75 @@ def _source():
     }
 
 
+# Distributions whose version can change a result (issue 315): always
+# recorded (None when not installed) ...
+RECEIPT_DISTRIBUTIONS = ("numpy", "astropy", "astropy-iers-data", "pyyaml")
+# ... and, by import name, those recorded only when the command imported them.
+RECEIPT_OPTIONAL_DISTRIBUTIONS = {
+    "scipy": "scipy",
+    "xarray": "xarray",
+    "zarr": "zarr",
+    "katdal": "katdal",
+    "dask": "dask",
+    "distributed": "distributed",
+    "casacore": "python-casacore",
+    "jax": "jax",
+    "onnxruntime": "onnxruntime",
+    "katbeam": "katbeam",
+    "eidos": "eidos",
+}
+
+
+def _distribution(name):
+    try:
+        return importlib.metadata.version(name)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+def _dependency_versions():
+    """Versions of the libraries that can change a result: the core ones
+    always, the optional ones when this process imported them (issue 315).
+    `astropy-iers-data` is the bundled IERS table the parallactic angle and
+    apparent coordinates use (auto download is off in `cal_pol`)."""
+    versions = {name: _distribution(name) for name in RECEIPT_DISTRIBUTIONS}
+    for module, name in RECEIPT_OPTIONAL_DISTRIBUTIONS.items():
+        if module in sys.modules:
+            versions[name] = _distribution(name)
+    return versions
+
+
+def _cpu_model():
+    """The CPU's model name, or None when the platform does not say."""
+    try:
+        for line in (
+            Path("/proc/cpuinfo")
+            .read_text(encoding="utf-8", errors="replace")
+            .splitlines()
+        ):
+            if line.startswith(("model name", "Model\t", "Hardware")):
+                return line.split(":", 1)[1].strip() or None
+    except OSError:
+        pass
+    return platform.processor() or None
+
+
+def _cpu_record():
+    """CPU model, the x86-64 features the kernels dispatch on and the level
+    each dispatched kernel family chose (issue 315; every level gives the
+    same bits, so this says which code ran)."""
+    record = {"model": _cpu_model(), "features": None, "simd": None}
+    try:
+        from . import _core
+
+        dispatch = _core.simd_dispatch()
+    except (ImportError, AttributeError):
+        return record
+    record["features"] = list(dispatch["features"])
+    record["simd"] = dict(dispatch["levels"])
+    return record
+
+
 def _environment_record(pinned, rang_environment=None):
     """The receipt's `environment`; `rang_environment` is the registry
     snapshot taken when the command started (read now when None)."""
@@ -724,6 +793,8 @@ def _environment_record(pinned, rang_environment=None):
         "cpu_count": os.cpu_count(),
         "rang_core": version,
         "extension": _extension(),
+        "dependencies": _dependency_versions(),
+        "cpu": _cpu_record(),
         "threads": {name: os.environ.get(name) for name in THREAD_VARIABLES},
         "threads_pinned_by_cli": pinned,
         "rang_environment": rang_environment,

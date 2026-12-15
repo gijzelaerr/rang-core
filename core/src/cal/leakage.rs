@@ -99,6 +99,15 @@ fn detected() -> Level {
     })
 }
 
+/// The name of [`detected`] for receipts (issue 315).
+pub fn level_name() -> &'static str {
+    match detected() {
+        Level::Scalar => "scalar",
+        Level::Avx2 => "avx2",
+        Level::Avx512 => "avx512",
+    }
+}
+
 /// How many rows ahead the passes over an interval's rows prefetch the
 /// cells of a channel: they stride by a whole row of channels, which the
 /// hardware prefetchers do not follow.
