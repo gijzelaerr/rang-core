@@ -762,9 +762,11 @@ SCHEMA = {
                 "learned_mode",
                 "empirical weights after apply (issue #55, research/apply-reweight.md): "
                 "off; stokes_v, from V = (XY - YX)/2i of the corrected data (linear "
-                "feeds, empty V sky); residual, from CORRECTED_DATA - MODEL_DATA, as "
+                "feeds, empty V sky); stokes_v_diff, from adjacent dumps' V "
+                "differences, which cancel slowly varying V (issue #417, unmeasured "
+                "on real data); residual, from CORRECTED_DATA - MODEL_DATA, as "
                 "CASA statwt(datacolumn='residual')",
-                ("off", "residual", "stokes_v"),
+                ("off", "residual", "stokes_v", "stokes_v_diff"),
             ),
             "chanbin": _k(16, "int", "reweight: channels per block"),
             "timebin": _k(

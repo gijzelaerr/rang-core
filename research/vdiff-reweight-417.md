@@ -65,3 +65,25 @@ Briggs -0.5 flux on the E2-N target. That needs nash's E2-N MS and is left to th
 batch run. On the batch set, `stokes_v_diff` is **better** than `off` if the target's Briggs -0.5
 V-image noise falls by at least 2 % and the median compact-source flux changes by at most 1 %.
 Otherwise there is no default change.
+
+## 5. Measured on the cut (2026-12-15, after the rule)
+
+`python research/results/vdiff-417/w417_sim.py OUT`, cloud container, main d388432d plus this
+branch, 16 s. Scores: `research/results/vdiff-417/score.json`. `clipped`, the stage defaults:
+
+| Case | `stokes_v` median w sigma^2 | `stokes_v_diff` median | `stokes_v` e - floor | `stokes_v_diff` e - floor | `stokes_v_diff` |
+| --- | --- | --- | --- | --- | --- |
+| clean | 1.0026 | 0.9993 | 0.0016 | 0.0025 | pass |
+| rfi | 1.0030 | 0.9992 | 0.0017 | 0.0026 | pass |
+| short | 1.0019 | 0.9986 | 0.0021 | 0.0033 (0 cells at weight 0) | pass |
+| baseline-excess | 1.0018 | 0.9989 | 0.0017 | 0.0025 | pass |
+| vsky, the 10 sky baselines | **0.503** | **1.0012** | 0.0108 (all baselines) | 0.0025 | pass |
+
+**Pass** by the rule. On vsky, `stokes_v` down-weights the sky baselines by half. The section 3
+estimate of 1/(1 + 4.5) assumed a whole period per scan, but a 160 s scan sees about a quarter of
+the 600 s period. `stokes_v_diff` stays within 0.12 % there. The price is efficiency: e rises by
+about 0.001 above `stokes_v` on every case, because differencing correlates adjacent samples.
+That is within every frozen bound.
+
+What this does not show: that real short-baseline V on E2-N behaves like a slow sinusoid (weights-48
+section 8 suggests so, but RFI residue may vary faster). Section 4's batch-run reading decides.
