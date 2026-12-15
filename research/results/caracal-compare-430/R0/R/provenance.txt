@@ -1,0 +1,6 @@
+row=R0 arm=R pin=none cmd=/home/gijs/Worktrees/rang/caracal-compare-430/research/results/caracal-compare-430/r.sh R0 /home/gijs/rang-data/outputs/20261214-caracal-compare-R0/runs
+2026-12-15T14:44:57+02:00
+harness ba6cc1256f937b9a7f87ae27eab1b1a416e89226
+7973a34ce750bf457f92c784e7226bac2fe01b11
+ 14:44:57 up 37 days, 18:40, 11 users,  load average: 9.79, 8.92, 9.39
+rc=0

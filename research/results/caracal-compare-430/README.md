@@ -186,3 +186,30 @@ Run root `nash:~/rang-data/outputs/20261214-caracal-compare-R3/` (`fetch.sh`,
   `fetch.done`, then `SCANS=... bash scripts/uhfs_convert.sh 1752217944`, about 230 GB), or
   choose another block. There is no R3 chain to run yet in any case: R3's bounds are R2's,
   and R2 has not run.
+
+## R0 stage 2 (arm R, post r; 2026-12-15, nash): read against the frozen bounds
+
+Arm R ran on harness ba6cc125, the commit that froze the bounds, and rang build 7973a34c.
+It ran by `timed.sh` in a shared 16-slot hold (tier 2, indicative): 1,628 s at 29.9 GB (heldout 114 s,
+`rang-core selfcal` 1,514 s). post r took 922 s at 4.6 GB. All steps returned rc 0. Read with `bounds.py read`
+([R0/post/read-K.json](R0/post/read-K.json), [read-Q.json](R0/post/read-Q.json)):
+
+| Measure | Bound | R/K | Within | R/Q | Within |
+| --- | ---: | ---: | --- | ---: | --- |
+| Q1 (F) ratio | 0.0348 | 1.0346 | yes | 0.9997 | yes |
+| Q2 ratio | 0.0405 | 1.0402 | yes | 0.9997 | yes |
+| Flux M1 | 0.002 | 0.7253 | not gated | 0.9999 | yes |
+| Flux PyBDSF, median ratio | 0.0291 | 1.0303 (334 sources) | **no** | 1.0001 (321) | yes |
+| Image difference (σ) | 0.269 | 0.268 | yes | 0.032 | yes |
+
+**Against Q, R is comparable on every measure.** It is closer to Q than K is: 0.03σ image
+difference, and PyBDSF flux within 0.01 %. **Against K, R misses one gated measure.** The
+PyBDSF flux ratio is 1.0303, which is 0.0012 beyond the bound of 0.0291 (the K-Q
+difference). So `comparable` is false against K on R0. On every measure, R's distance from K
+is about Q's distance from K. R tracks Q, and the K-Q gap is what decides the reading. By
+section 1, K decides a K-Q disagreement, so R0 does not pass at tier 2.
+
+Q1 robust rms (µJy, F / N): R 64.1 / 66.3, against K 61.9 / 64.1 and Q 64.1 / 66.3.
+Cost at tier 2: R 1,628 s against K 14,481 s (8.9 times less wall time) and Q 2,783 s.
+R's peak was 29.9 GB, against K's 143.3 GB. The tier-1 timing (three runs per arm,
+exclusive) has not been run.

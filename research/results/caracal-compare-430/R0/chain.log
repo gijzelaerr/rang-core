@@ -13,3 +13,10 @@ heavy_lock: waiting for shared jobs to fit
 2026-12-14T18:25:04+02:00 post kq done
 2026-12-14T18:25:04+02:00 end post kq rc=0
 2026-12-14T18:25:04+02:00 R0-KQ-DONE
+2026-12-15T14:44:57+02:00 start R (hold 16 slots 48 GB)
+2026-12-15T15:12:06+02:00 end R rc=0
+2026-12-15T15:12:06+02:00 start post r
+2026-12-15T15:12:06+02:00 post r harness 8ac77c911b6a5192354ab130584540becd2c845e
+2026-12-15T15:27:28+02:00 post r done
+2026-12-15T15:27:28+02:00 end post r rc=0
+2026-12-15T15:27:28+02:00 R0-R-DONE
