@@ -285,6 +285,81 @@ impl StokesI {
     }
 }
 
+/// Issue #383 (research/clean-stability-383.md): a research-only
+/// perturbation of the visibilities as they are read, every value times
+/// `1 + a u` with u uniform in the complex unit square, from a hash of the
+/// seed, the row number and the cell, so it does not depend on chunking or
+/// threads. Set by `RANG_GEMCLEAN_PERTURB=SEED,A`; unset, nothing changes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Perturbation {
+    pub seed: u64,
+    pub amplitude: f64,
+}
+
+/// splitmix64's finaliser.
+fn mix(mut z: u64) -> u64 {
+    z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+/// A uniform value in [-1, 1) from a 64-bit hash.
+fn unit(h: u64) -> f64 {
+    (h >> 11) as f64 / (1u64 << 52) as f64 - 1.0
+}
+
+impl Perturbation {
+    /// `SEED,A` with A finite and at least 0.
+    pub fn parse(text: &str) -> Result<Perturbation, String> {
+        let bad = || format!("RANG_GEMCLEAN_PERTURB={text:?}: expected SEED,AMPLITUDE");
+        let (seed, amplitude) = text.split_once(',').ok_or_else(bad)?;
+        let seed = seed.trim().parse::<u64>().map_err(|_| bad())?;
+        let amplitude = amplitude.trim().parse::<f64>().map_err(|_| bad())?;
+        if !(amplitude.is_finite() && amplitude >= 0.0) {
+            return Err(bad());
+        }
+        Ok(Perturbation { seed, amplitude })
+    }
+
+    /// The factor for one complex cell: (1 + a ur, a ui).
+    pub fn factor(&self, row: u64, cell: u64) -> (f64, f64) {
+        let h = mix(mix(self.seed ^ mix(row)) ^ cell);
+        (
+            1.0 + self.amplitude * unit(h),
+            self.amplitude * unit(mix(h)),
+        )
+    }
+
+    /// Multiply the interleaved complex `data` of rows `start..` (`cells`
+    /// complex values per row) by their factors, in f64, rounded to f32.
+    pub fn apply(&self, data: &mut [f32], start: u64, cells: usize) {
+        for (r, row) in data.chunks_mut(2 * cells).enumerate() {
+            for (c, v) in row.as_chunks_mut::<2>().0.iter_mut().enumerate() {
+                let (fr, fi) = self.factor(start + r as u64, c as u64);
+                let (re, im) = (v[0] as f64, v[1] as f64);
+                v[0] = (re * fr - im * fi) as f32;
+                v[1] = (re * fi + im * fr) as f32;
+            }
+        }
+    }
+}
+
+/// The perturbation from `RANG_GEMCLEAN_PERTURB`, read once; a malformed
+/// value panics with the reason (a research switch, not a user input).
+pub fn perturbation() -> Option<Perturbation> {
+    static P: std::sync::OnceLock<Option<Perturbation>> = std::sync::OnceLock::new();
+    *P.get_or_init(|| {
+        let text = std::env::var("RANG_GEMCLEAN_PERTURB").ok()?;
+        let p = Perturbation::parse(&text).unwrap_or_else(|e| panic!("{e}"));
+        eprintln!(
+            "gemclean: visibilities perturbed by 1 + {} u, seed {} (RANG_GEMCLEAN_PERTURB, issue #383)",
+            p.amplitude, p.seed
+        );
+        Some(p)
+    })
+}
+
 fn err<T>(e: impl std::fmt::Display) -> Result<T, String> {
     Err(e.to_string())
 }
@@ -1693,6 +1768,9 @@ impl Former<'_> {
         let flag_row = bools(main.read("FLAG_ROW", start, count)?, "FLAG_ROW")?;
         let uvw = doubles(&main.read("UVW", start, count)?, "UVW")?;
         let mut data = complex_f32(main.read(&sel.data_column, start, count)?, &sel.data_column)?;
+        if let Some(p) = perturbation() {
+            p.apply(&mut data, start, nchan * ncorr);
+        }
         if let Some(g) = &sel.gains {
             if data.len() != count as usize * nchan * ncorr * 2 {
                 return err(format!(
@@ -2251,6 +2329,50 @@ pub fn write_ms(path: &Path, a: &MsArrays) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn perturbation_is_bounded_seeded_and_chunk_independent() {
+        // Issue #383.
+        assert!(Perturbation::parse("x").is_err());
+        assert!(Perturbation::parse("1,-1e-7").is_err());
+        assert!(Perturbation::parse("1,nan").is_err());
+        let p = Perturbation::parse("3, 1e-3").unwrap();
+        assert_eq!(
+            p,
+            Perturbation {
+                seed: 3,
+                amplitude: 1e-3
+            }
+        );
+        let (rows, cells) = (5usize, 6usize);
+        let base: Vec<f32> = (0..rows * cells * 2).map(|i| 1.0 + i as f32).collect();
+        let mut whole = base.clone();
+        p.apply(&mut whole, 100, cells);
+        let mut pieces = base.clone();
+        for (r, row) in pieces.chunks_mut(2 * cells).enumerate() {
+            p.apply(row, 100 + r as u64, cells);
+        }
+        assert_eq!(whole, pieces);
+        assert_ne!(whole, base);
+        for (a, b) in whole.as_chunks::<2>().0.iter().zip(base.as_chunks::<2>().0) {
+            let d = ((a[0] - b[0]) as f64).hypot((a[1] - b[1]) as f64);
+            assert!(d <= 1.5e-3 * (b[0] as f64).hypot(b[1] as f64) + 1e-6);
+        }
+        let mut other = base.clone();
+        Perturbation {
+            seed: 4,
+            amplitude: 1e-3,
+        }
+        .apply(&mut other, 100, cells);
+        assert_ne!(other, whole);
+        let mut zero = base.clone();
+        Perturbation {
+            seed: 3,
+            amplitude: 0.0,
+        }
+        .apply(&mut zero, 100, cells);
+        assert_eq!(zero, base);
+    }
 
     #[test]
     fn specsys_names_the_casacore_frequency_frames() {

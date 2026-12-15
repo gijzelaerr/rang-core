@@ -141,6 +141,7 @@ other commands:
   report          RUN [--out DIR] [--no-ms]: report.json and a static report.html of a run
   replay          RECEIPT --into DIR [--input RECORDED=PATH] [--check]: rerun a receipt's command and compare its outputs
   qa              IMAGE [--racs F] [--nvss F] [--sumss F]: astrometry and flux scale against survey catalogues
+  stability       K --out DIR [--amplitude A] -- GEMCLEAN ARGS: how far a clean moves under input changes far below the noise
   polfromgain     MS TABLE [--caltable OUT]: a calibrator's Q, U from a G table (CASA's polfromgain)
   spool           submit | status | stop SPOOL: spool workers, local or by Slurm or PBS
   dask            script CONFIG: the Dask executor's Slurm or PBS worker job script
@@ -2107,6 +2108,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_GEMCLEAN_SIMD` | unset (the best the CPU has) | speed | `scalar`, `avx2` or `avx512` caps gemclean's kernels; the gather sum agrees to rounding only | `research/gemclean.md` | `core/src/gemclean/kernels.rs` |
 | `RANG_WGRIDDER_SIMD` | unset (AVX-512 where available) | speed | `avx2` or `baseline` caps the w-gridder's instruction set | `research/df2-wgridder-speed.md` | `core/src/wgridder.rs` |
 | `RANG_WGRIDDER_PLANE_GROUP` | 1; 4 within 2 GiB of grids in gemclean | speed | w-planes gridded together; 1 takes the least memory | `research/gemclean.md` | `core/src/wgridder.rs` |
+| `RANG_GEMCLEAN_PERTURB` | unset | result | SEED,A: every visibility gemclean reads times 1 + A u (u uniform in the complex unit square), for `rang-core stability`; unset, nothing changes | `research/clean-stability-383.md` | `core/src/gemclean/input.rs` |
 | `RANG_GEMCLEAN_TRACE` | unset | output | one line on stderr as each gemclean and w-gridder stage starts (seconds, stage, threads, resident set), to locate a crash | `research/gemclean-57.md` | `core/src/gemclean/memory.rs` |
 | `RANG_PROFILE` | unset (off) | output | `1` writes `profile/<stage>.json` in the run directory for every stage a run executes (wall, CPU of the process, its threads and its children, peak memory, bytes read and written, page faults; issue #443); `spy` also records the stage with py-spy when it is installed; results are equal either way | `research/profile-flag-image.md` | `python/rang/core_stage_profile.py` |
 | `RANG_WGRIDDER_TIMING` | unset | output | phase timings of the w-gridder on stderr | `research/df2-wgridder-speed.md` | `core/src/wgridder.rs` |
