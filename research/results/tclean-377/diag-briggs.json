@@ -1,0 +1,82 @@
+{
+ "t-briggs-standard vs gemclean -no-wgridding default (padding 1.2, rank filter 3)": {
+  "dirty": {
+   "whole": 0.23664903073329174,
+   "inner": 0.2227680872127375
+  },
+  "psf": {
+   "whole": 0.010098293423652649,
+   "inner": 0.010098293423652649
+  }
+ },
+ "t-briggs-standard vs gemclean -no-wgridding -padding 1.0": {
+  "dirty": {
+   "whole": 0.011481481163750362,
+   "inner": 0.010825580033460699
+  },
+  "psf": {
+   "whole": 0.0003982884809374809,
+   "inner": 0.0003056887071579695
+  }
+ },
+ "t-briggs-standard vs gemclean -no-wgridding -weighting-rank-filter 0": {
+  "dirty": {
+   "whole": 0.23484219000970483,
+   "inner": 0.22513901397043332
+  },
+  "psf": {
+   "whole": 0.0102529376745224,
+   "inner": 0.0102529376745224
+  }
+ },
+ "t-briggs-standard vs gemclean -no-wgridding -padding 1.0 -weighting-rank-filter 0": {
+  "dirty": {
+   "whole": 0.01131534144244022,
+   "inner": 0.010089366091599092
+  },
+  "psf": {
+   "whole": 0.00034995703026652336,
+   "inner": 0.00022133978200145066
+  }
+ },
+ "t-briggs-standard-nopc vs gemclean -no-wgridding default (padding 1.2, rank filter 3)": {
+  "dirty": {
+   "whole": 0.23664903073329174,
+   "inner": 0.2227680872127375
+  },
+  "psf": {
+   "whole": 0.010098293423652649,
+   "inner": 0.010098293423652649
+  }
+ },
+ "t-briggs-standard-nopc vs gemclean -no-wgridding -padding 1.0": {
+  "dirty": {
+   "whole": 0.011481481163750362,
+   "inner": 0.010825580033460699
+  },
+  "psf": {
+   "whole": 0.0003982884809374809,
+   "inner": 0.0003056887071579695
+  }
+ },
+ "t-briggs-standard-nopc vs gemclean -no-wgridding -weighting-rank-filter 0": {
+  "dirty": {
+   "whole": 0.23484219000970483,
+   "inner": 0.22513901397043332
+  },
+  "psf": {
+   "whole": 0.0102529376745224,
+   "inner": 0.0102529376745224
+  }
+ },
+ "t-briggs-standard-nopc vs gemclean -no-wgridding -padding 1.0 -weighting-rank-filter 0": {
+  "dirty": {
+   "whole": 0.01131534144244022,
+   "inner": 0.010089366091599092
+  },
+  "psf": {
+   "whole": 0.00034995703026652336,
+   "inner": 0.00022133978200145066
+  }
+ }
+}
