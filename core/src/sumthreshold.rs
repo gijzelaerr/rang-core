@@ -82,6 +82,11 @@ pub struct SumThresholdParams {
     pub flag_all_freq_frac: f64,
     pub rho: f64,
     pub num_major_iterations: usize,
+    /// `input_flags: missing` (issue #181): samples flagged at the time of a
+    /// SumThreshold pass are left out of each window's sum and count, as
+    /// AOFlagger's masked kernel; false is Tricolour's rule (the flagged
+    /// sample's value enters the window).
+    pub input_flags_missing: bool,
 }
 
 /// One strategy step of `strat_executor.py`.
@@ -816,6 +821,7 @@ fn sum_threshold_axis0(
     outlier_nsigma: f64,
     rho: f64,
     chunks: &[usize],
+    missing: bool,
 ) {
     let max_window = windows.iter().copied().max().unwrap_or(1).max(1) as usize;
     for ci in 0..chunks.len() - 1 {
@@ -839,6 +845,19 @@ fn sum_threshold_axis0(
         let p1 = (c1 + max_window - 1).min(n);
         let plen = p1 - p0;
         let padded = &data[p0 * cols..p1 * cols];
+        let padded_flags = &flags[p0 * cols..p1 * cols];
+        // `missing` (issue #181): the count of unflagged samples up to each
+        // row, per column, for the windows' means.
+        let mut count = Vec::new();
+        if missing {
+            count.resize((plen + 1) * cols, 0u32);
+            for i in 0..plen {
+                for j in 0..cols {
+                    let idx = i * cols + j;
+                    count[idx + cols] = count[idx] + (!padded_flags[idx]) as u32;
+                }
+            }
+        }
         let mut pos = vec![false; plen * cols];
         let mut neg = vec![false; plen * cols];
         let mut cum = vec![0f64; (plen + 1) * cols];
@@ -852,7 +871,9 @@ fn sum_threshold_axis0(
                 for (j, &limit) in this_threshold.iter().enumerate() {
                     let idx = i * cols + j;
                     let mut clamped = padded[idx] as f64;
-                    if pos[idx] && clamped > limit {
+                    if missing && padded_flags[idx] {
+                        clamped = 0.0;
+                    } else if pos[idx] && clamped > limit {
                         clamped = limit;
                     } else if neg[idx] && clamped < -limit {
                         clamped = -limit;
@@ -865,7 +886,22 @@ fn sum_threshold_axis0(
             avg.resize(n_avg * cols, 0.0);
             for i in 0..n_avg {
                 for j in 0..cols {
-                    avg[i * cols + j] = cum[(i + w) * cols + j] - cum[i * cols + j];
+                    let sum = cum[(i + w) * cols + j] - cum[i * cols + j];
+                    avg[i * cols + j] = if missing {
+                        // The window's mean over its unflagged samples, times
+                        // the window (the scale below divides by it); a full
+                        // window keeps the sum as it is.
+                        let n = (count[(i + w) * cols + j] - count[i * cols + j]) as usize;
+                        if n == w {
+                            sum
+                        } else if n == 0 {
+                            0.0
+                        } else {
+                            sum * w as f64 / n as f64
+                        }
+                    } else {
+                        sum
+                    };
                 }
             }
             let rolling_scale = (1.0 / window as f64) as f32;
@@ -911,6 +947,7 @@ fn sum_threshold(
     outlier_nsigma: f64,
     rho: f64,
     chunks: Option<&[usize]>,
+    missing: bool,
 ) -> Vec<bool> {
     let mut out = vec![false; n0 * n1];
     match axis {
@@ -940,6 +977,7 @@ fn sum_threshold(
                     outlier_nsigma,
                     rho,
                     chunks,
+                    missing,
                 );
                 transpose(&lane_out[..len], n1, group, &mut out[rows]);
             }
@@ -957,6 +995,7 @@ fn sum_threshold(
                 outlier_nsigma,
                 rho,
                 chunks,
+                missing,
             );
         }
         _ => panic!("axis must be 0 or 1"),
@@ -1113,6 +1152,7 @@ fn baseline_flags(
         p.outlier_nsigma,
         p.rho,
         Some(chunk_ends),
+        p.input_flags_missing,
     );
     for t in 0..ntime {
         for f in 0..a_freq {
@@ -1143,6 +1183,7 @@ fn baseline_flags(
         p.outlier_nsigma,
         p.rho,
         None,
+        p.input_flags_missing,
     );
     for (f, t) in flags.iter_mut().zip(&time_flags) {
         *f |= *t;
@@ -1157,6 +1198,7 @@ fn baseline_flags(
         p.outlier_nsigma,
         p.rho,
         Some(chunk_ends),
+        p.input_flags_missing,
     );
     combine_flags(
         &spec_flags,
@@ -1771,15 +1813,64 @@ mod tests {
                     4.5,
                     1.3,
                     &chunks,
+                    false,
                 );
             }
-            let got = sum_threshold(&data, &flags, n0, n1, 1, &windows, 4.5, 1.3, Some(&chunks));
+            let got = sum_threshold(
+                &data,
+                &flags,
+                n0,
+                n1,
+                1,
+                &windows,
+                4.5,
+                1.3,
+                Some(&chunks),
+                false,
+            );
             assert!(
                 expected.iter().any(|&f| f),
                 "the test data must flag something"
             );
             assert_eq!(got, expected, "{n0}x{n1}");
         }
+    }
+
+    /// Issue #181: with `missing`, a flagged run whose stored values sit far
+    /// below the background is not detected again (its new flags are what
+    /// `time_extend`, `freq_extend` and later iterations grow); with
+    /// Tricolour's rule it is. An unflagged excursion is found by both.
+    #[test]
+    fn missing_leaves_flagged_samples_out_of_the_windows() {
+        let (n0, n1) = (64, 3);
+        let mut data = vec![0f32; n0 * n1];
+        let mut flags = vec![false; n0 * n1];
+        for i in 0..n0 {
+            for j in 0..n1 {
+                data[i * n1 + j] = (((i * 7 + j * 3) % 11) as f32 - 5.0) * 0.1;
+            }
+        }
+        for i in 20..24 {
+            data[i * n1] = -100.0;
+            flags[i * n1] = true;
+        }
+        data[40 * n1 + 1] = 50.0;
+        let windows = [1, 2, 4, 8];
+        let values = sum_threshold(&data, &flags, n0, n1, 0, &windows, 4.5, 1.3, None, false);
+        let missing = sum_threshold(&data, &flags, n0, n1, 0, &windows, 4.5, 1.3, None, true);
+        assert!(
+            (20..24).all(|i| values[i * n1]),
+            "Tricolour's rule detects the run again"
+        );
+        for i in 0..n0 {
+            assert!(!missing[i * n1], "row {i}: missing must not flag column 0");
+        }
+        assert!(values[40 * n1 + 1] && missing[40 * n1 + 1]);
+        // With no flags the two rules agree exactly.
+        let none = vec![false; n0 * n1];
+        let a = sum_threshold(&data, &none, n0, n1, 0, &windows, 4.5, 1.3, None, false);
+        let b = sum_threshold(&data, &none, n0, n1, 0, &windows, 4.5, 1.3, None, true);
+        assert_eq!(a, b);
     }
 
     fn default_params() -> SumThresholdParams {
@@ -1799,6 +1890,7 @@ mod tests {
             flag_all_freq_frac: 0.8,
             rho: 1.3,
             num_major_iterations: 5,
+            input_flags_missing: false,
         }
     }
 
