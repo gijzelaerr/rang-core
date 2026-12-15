@@ -1,0 +1,27 @@
+Experimental patch to core/src/cal/diag.rs at 982af912 (post hoc, section 6); not committed as code.
+RANG_EXP_PHASE_RAW: the phase residual without QuartiCal's |v|/|d| rescaling (r = d - v).
+RANG_EXP_PHASE_ML: that, and absdivsq() returning 1 (no 1/|rop|^2 normalisation in elem_phase and
+par_elem_phase), which gives the least-squares step dphi = sum w Im(v* r) / sum w |v|^2.
+
+-                C64::new((v_pq[k].norm2() / data[k].norm2()).sqrt(), 0.)
++                exp_norm(v_pq[k], data[k])          (three sites in diag.rs)
+
+ fn absdivsq(v: C64) -> C64 {
++    if exp_ml() {
++        return C64::new(1., 0.);
++    }
+     if v.re == 0. && v.im == 0. {
+
++fn exp_norm(v: C64, d: C64) -> C64 {
++    static RAW: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    if exp_ml() || *RAW.get_or_init(|| std::env::var_os("RANG_EXP_PHASE_RAW").is_some()) {
++        C64::new(1., 0.)
++    } else {
++        C64::new((v.norm2() / d.norm2()).sqrt(), 0.)
++    }
++}
++
++fn exp_ml() -> bool {
++    static ML: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    *ML.get_or_init(|| std::env::var_os("RANG_EXP_PHASE_ML").is_some())
++}

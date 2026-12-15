@@ -1379,6 +1379,14 @@ TERM_KEYS = {
         "Sd, Sp, Sa: overrides selfcal.gain_clip for this term, [low, high] or [] "
         "(issue #126)",
     ),
+    "solver_step": _k(
+        None,
+        "choice?",
+        "Sp: least_squares takes the least-squares Gauss-Newton phase step; "
+        "QuartiCal's (quartical, the default) shrinks with the visibilities' "
+        "signal-to-noise and stops unconverged on noisy data (issue #533)",
+        ("quartical", "least_squares"),
+    ),
     "max_iterations": _k(50, "int", "complex, Sp, Sa: solver iterations"),
     "stop_criterion": _k(1e-7, "float", "complex, Sp, Sa: convergence criterion"),
     "stop_fraction": _k(0.99, "float", "complex, Sp, Sa: fraction converged to stop"),
@@ -1405,7 +1413,7 @@ _CASA = {
 ABSENT_TERM_KEYS = frozenset(
     {
         "scan", "timerange", "skip_filled_b", "minuvw_m", "gain_clip", "branch",
-        "poltype", "reference", "qu_from", "exact",
+        "poltype", "reference", "qu_from", "exact", "solver_step",
     }
 )  # fmt: skip
 # Issue #75 (research/cal-select.md): Xf at solint inf combines scans unless
@@ -1445,7 +1453,7 @@ ALLOWED_TERM_KEYS = {
         "minuvw_m",
         "gain_clip",
     },
-    "Sp": {"type", "name", "solint", "minuvw_m", "gain_clip"} | _SOLVER,
+    "Sp": {"type", "name", "solint", "minuvw_m", "gain_clip", "solver_step"} | _SOLVER,
     "Sa": {"type", "name", "solint", "minuvw_m", "gain_clip"} | _SOLVER,
 }
 TARGET_KEYS = {

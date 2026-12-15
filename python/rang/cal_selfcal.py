@@ -309,6 +309,18 @@ def solve(
     kind = term["type"]
     if kind not in TYPES:
         raise ValueError(f"self-calibration term type must be one of {TYPES}")
+    solver_step = term.get("solver_step")
+    if solver_step not in (None, "quartical", "least_squares") or (
+        solver_step is not None and kind != "Sp"
+    ):
+        raise ValueError(
+            "solver_step (quartical or least_squares) applies to Sp terms only"
+        )
+    # Issue #533 (research/sp-phase-from-ap-533.md section 7).
+    calmode = {
+        "Sa": "ap",
+        "Sp": "p_ls" if solver_step == "least_squares" else "p",
+    }.get(kind)
     ms = Path(ms)
     rows = np.asarray(rows, np.int64)
     if not len(rows):
@@ -354,7 +366,7 @@ def solve(
         sol, _ = cal_gain._solve_gain_field(
             fld, tb, nchan=len(freq), per_channel=False, budget=budget, what=what,
             freq_bin=fb if fb.max() > 0 else None, nant=nant,
-            calmode="p" if kind == "Sp" else "ap", refant=[refant], refantmode="flex",
+            calmode=calmode, refant=[refant], refantmode="flex",
             minsnr=0.0, minblperant=0, positions=None, casa_rules=False, **solver,
             **extra,
         )  # fmt: skip
@@ -420,6 +432,7 @@ def solve(
             "gain_clip": list(gain_clip) if gain_clip else None,
             "casa_rules": False,
             **solver,
+            **({"solver_step": solver_step} if solver_step else {}),
             **({"streamed": streamed} if streamed else {}),
             **({"reads": reads} if reads is not None else {}),
         },
