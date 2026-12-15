@@ -3021,6 +3021,37 @@ fn fluxstd_eval(
     }
 }
 
+/// The instruction set each runtime-dispatched kernel family chose in this
+/// process and the x86-64 features the CPU reports (empty elsewhere), for
+/// the receipt's `environment` (issue 315). Every level gives the same
+/// bits; the record says which code ran, not what the result is.
+#[pyfunction]
+fn simd_dispatch(py: Python<'_>) -> PyResult<Bound<'_, pyo3::types::PyDict>> {
+    let d = pyo3::types::PyDict::new(py);
+    let levels = pyo3::types::PyDict::new(py);
+    levels.set_item("wgridder", rang_core::wgridder::simd_level_name())?;
+    levels.set_item("gemclean", rang_core::gemclean::kernels::level().name())?;
+    levels.set_item("leakage", rang_core::cal::leakage::level_name())?;
+    d.set_item("levels", levels)?;
+    #[allow(unused_mut)]
+    let mut features: Vec<&str> = Vec::new();
+    #[cfg(target_arch = "x86_64")]
+    {
+        macro_rules! probe {
+            ($($f:tt),*) => {$(
+                if std::is_x86_feature_detected!($f) {
+                    features.push($f);
+                }
+            )*};
+        }
+        probe!(
+            "sse4.2", "avx", "avx2", "fma", "avx512f", "avx512vl", "avx512bw", "avx512dq"
+        );
+    }
+    d.set_item("features", features)?;
+    Ok(d)
+}
+
 /// The extension module `rang._core`.
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -3029,6 +3060,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
         "PyO3 extension over the Rang core (research/core-j-packaging.md, research/p7-architecture.md)",
     )?;
     m.add_function(wrap_pyfunction!(data_address, m)?)?;
+    m.add_function(wrap_pyfunction!(simd_dispatch, m)?)?;
     m.add_function(wrap_pyfunction!(fused, m)?)?;
     m.add_function(wrap_pyfunction!(solve_complex, m)?)?;
     m.add_function(wrap_pyfunction!(solve_options_parse, m)?)?;

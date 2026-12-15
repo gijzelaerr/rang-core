@@ -136,6 +136,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Receipts (issue #315), schema `rang.receipt` version 6: `cwd` records the directory relative paths
+  resolve against; `environment.dependencies` records the versions of NumPy, astropy,
+  `astropy-iers-data` (the IERS tables behind the parallactic angle) and PyYAML always, and of SciPy,
+  xarray, zarr, katdal, Dask, python-casacore, JAX, ONNX Runtime, katbeam and eidos when the command
+  imported them; `environment.cpu` records the CPU model, the x86-64 features the kernels dispatch on
+  and the SIMD level the gridder, gemclean and leakage kernels chose (new `rang._core.simd_dispatch()`).
+  No result changes.
 - MS reader off Unix (issue #529): `RANG_READ_SCATTER=auto` (or `auto:<share>`, default 0.5) reads a tile's pieces
   directly only where they cover at most that share of the tile's span, keeping the span read and copy for whole
   cells (glacier's #462 timing: direct reads 30 % faster on channel slices, 2.35x slower on whole cells). Off by

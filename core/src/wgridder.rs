@@ -1634,6 +1634,15 @@ fn simd_level() -> u8 {
     })
 }
 
+/// The name of [`simd_level`] for receipts (issue 315).
+pub fn simd_level_name() -> &'static str {
+    match simd_level() {
+        2 => "avx512",
+        1 => "avx2",
+        _ => "baseline",
+    }
+}
+
 /// Call `$body` (a method of `$obj` with const generic `S`) through the
 /// instruction-set variant of `simd_level`.
 macro_rules! simd_dispatch {

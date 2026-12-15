@@ -129,7 +129,7 @@ PSF
 
 receipt
   The JSON record every `rang-core` call writes (schema `rang.receipt`,
-  version 5): command, inputs, environment, commit, and the hashes of what
+  version 6): command, inputs, environment, commit, and the hashes of what
   it wrote.
 
 reference antenna
