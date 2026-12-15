@@ -318,6 +318,17 @@ def write(tables, summary, out):
     return summary
 
 
+def open_source(source):
+    """`katdal.open(SOURCE)` with a local path made safe for katdal: on
+    Windows katdal reads `C:\\x\\y.rdb` as a URL with the scheme `c`
+    (`meerkat.katdal_source`). Raises ImportError without the extra."""
+    import katdal
+
+    from .meerkat import katdal_source
+
+    return katdal.open(katdal_source(source))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(
         prog="rang-core sdp-cal",
@@ -337,11 +348,7 @@ def main(argv=None):
     p.add_argument("--products", default="K,B,G", help="default K,B,G")
     args = p.parse_args(argv)
     try:
-        import katdal
-
-        from .meerkat import katdal_source
-
-        dataset = katdal.open(katdal_source(args.source))
+        dataset = open_source(args.source)
         tables, summary = solutions(
             dataset, args.ms, stream=args.stream,
             products=[x.strip() for x in args.products.split(",") if x.strip()],
