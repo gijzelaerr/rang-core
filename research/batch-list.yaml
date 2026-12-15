@@ -33,7 +33,7 @@ options:
     stage: selfcal
     set: {selfcal.terms: [{type: Sp, phase_solver: least_squares}, {type: Sa}]}
     note: research/sp-phase-from-ap-533.md
-    cut: "synthetic (#533, amendment 1, seeds 539-541, 18 noisy + 2 noiseless cases): Sp phase p95 lower in every case (L/D 0.08-0.90), 170 -> 15 deg at +-180 deg and s1 2; iterations 50 -> 14.5; noiseless equal to 1.4e-6 deg; unmeasured on real data"
+    cut: "synthetic (#533, amendment 2, seeds 542-544, 18 noisy + 2 noiseless cases): Sp phase p95 lower in every case (L/D 0.085-0.90), 151-171 -> 13-15 deg at +-180 deg and s1 2; iterations 50 -> 18; noiseless equal to 6e-6 deg; unmeasured on real data"
     merged: pending
   - id: antenna-outliers
     stage: flag

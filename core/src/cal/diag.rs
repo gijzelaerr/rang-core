@@ -919,6 +919,13 @@ fn step_gain(
         }
         Kind::Phase | Kind::PhaseLs => {
             conjugate_gradient(&state.jhj_r, &state.jhr_r, &mut state.update_r)?;
+            if kind == Kind::PhaseLs && loop_idx.is_multiple_of(2) {
+                // As DiagComplex: the simultaneous per-antenna step overshoots
+                // (research/sp-phase-from-ap-533.md section 11).
+                for u in state.update_r.iter_mut() {
+                    *u /= 2.;
+                }
+            }
             if state.flag == 1 {
                 state.params = [0., 0.];
                 state.gain = [ONE, ONE];

@@ -264,3 +264,14 @@ as `diag_complex` does** (`loop_idx` even, the same rule). That changes the opti
 run again under amendment 1's rule on **new seeds 542, 543 and 544**, with the same noiseless
 cases (seed 542). Added: the 6-antenna fixture at noise 5 must converge (converged fraction ≥ 0.99)
 within the 50-iteration cap. The outcome replaces section 10's.
+
+## 13. Result under amendment 2 (2026-12-15, cloud): pass
+
+`sim533ls.py OUT 542|543|544` then `OUT score-amended2`; `ls-542.json` to `ls-544.json`,
+`score-ls-amended2.json`. The worst L/D p95 ratio is 0.900 and the best 0.085 (±180°, s₁ 2: D
+151-171° against L 13.1-14.7°). The median iterations are 18 against D's 50. Halving costs a few
+iterations on 32 antennas, which section 10's run (14.5) did not have. Noiseless with constant
+gains, the arms' products differ by at most 5.8e-6°. On the 6-antenna fixture at noise 5, L now
+converges in 47 iterations with every gain converged, where QuartiCal's step stops at 50 with half
+converged. By the amended rule this is a **pass**, and it replaces section 10's outcome. Section 8's
+open case is closed by section 11.

@@ -24,6 +24,8 @@ ROOT = Path(__file__).resolve().parents[3]
 SEEDS = (536, 537, 538)
 # Amendment 1 (note section 9): new seeds; noiseless gains constant over the interval.
 AMENDED = (539, 540, 541)
+# Amendment 2 (note section 12): the option halves every other update; new seeds.
+AMENDED2 = (542, 543, 544)
 FIELD = 3
 SPREADS = (30, 90, 180)
 S1 = (2.0, 10.0)
@@ -143,11 +145,11 @@ def run(out, seed):
     p1 = unit_power(model, flag, a1, a2, tindex, nant)
     cases = []
     plan = [(sp, s1) for sp in SPREADS for s1 in S1]
-    if seed in (SEEDS[0], AMENDED[0]):
+    if seed in (SEEDS[0], AMENDED[0], AMENDED2[0]):
         plan += [(sp, np.inf) for sp in NOISELESS]
     for spread, s1 in plan:
         rng = np.random.default_rng([seed, spread, 0 if np.isinf(s1) else int(s1 * 10)])
-        walk = 0.0 if (seed in AMENDED and np.isinf(s1)) else DELTA_DEG
+        walk = 0.0 if (seed in AMENDED + AMENDED2 and np.isinf(s1)) else DELTA_DEG
         g = spread_start(truth_gains(rng, len(times), nant, walk), spread)
         sigma = np.sqrt(p1) / s1  # 0 when noiseless
         data = corrupt(model, g, a1, a2, tindex, sigma, rng)
@@ -208,7 +210,7 @@ def run(out, seed):
 
 
 def rule(out, seeds=SEEDS):
-    amended = seeds == AMENDED
+    amended = seeds != SEEDS
     cases = []
     for seed in seeds:
         cases += json.loads((out / f"ls-{seed}.json").read_text(encoding="utf-8"))[
@@ -241,7 +243,10 @@ def rule(out, seeds=SEEDS):
         for c in cases
     ]  # fmt: skip
     with open(
-        out / ("score-ls-amended.json" if amended else "score-ls.json"),
+        out
+        / {SEEDS: "score-ls.json", AMENDED: "score-ls-amended.json"}.get(
+            seeds, "score-ls-amended2.json"
+        ),
         "w",
         encoding="utf-8",
         newline="\n",
@@ -266,6 +271,8 @@ def main(out, what):
         rule(out)
     elif what == "score-amended":
         rule(out, AMENDED)
+    elif what == "score-amended2":
+        rule(out, AMENDED2)
     else:
         run(out, int(what))
 

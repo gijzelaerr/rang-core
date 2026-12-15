@@ -62,13 +62,16 @@ def test_noiseless_both_steps_reach_the_true_phases(tmp_path):
 
 def test_the_least_squares_step_reaches_the_least_squares_optimum(tmp_path):
     """At the solution, sum w Im(v* (d - v)) is zero per antenna and hand:
-    the gradient of the least-squares cost (section 6). Low SNR on six
-    antennas converges slowly (section 8), so the cap is raised."""
+    the gradient of the least-squares cost (section 6). With every other
+    update halved (section 12) it converges within the default cap, where
+    QuartiCal's step does not (sections 11 and 13)."""
     ms, _, row_block = make_ms(tmp_path / "x.ms", "pa", noise=5.0)
     kw = _kw(ms, np.arange(len(row_block)))
     term = {"name": "S", "type": "Sp", "solint": 3, "phase_solver": "least_squares"}
-    sol = cal_selfcal.solve(ms, {**term, "max_iterations": 1000}, **kw)
-    assert sol.converged_fraction >= 0.99
+    sol = cal_selfcal.solve(ms, term, **kw)
+    assert sol.converged_fraction >= 0.99 and sol.iterations <= 50
+    qc = cal_selfcal.solve(ms, {**term, "phase_solver": "quartical"}, **kw)
+    assert qc.converged_fraction < 0.99
     with core_ms.open_table(ms) as t:
         d = np.asarray(t.getcol("DATA"))[..., [0, 3]]
         m = np.asarray(t.getcol("MODEL_TRUE"))[..., [0, 3]]
