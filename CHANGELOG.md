@@ -136,7 +136,8 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
-- Receipts (issue #315): `environment.dependencies` records the versions of NumPy, astropy,
+- Receipts (issue #315), schema `rang.receipt` version 6: `cwd` records the directory relative paths
+  resolve against; `environment.dependencies` records the versions of NumPy, astropy,
   `astropy-iers-data` (the IERS tables behind the parallactic angle) and PyYAML always, and of SciPy,
   xarray, zarr, katdal, Dask, python-casacore, JAX, ONNX Runtime, katbeam and eidos when the command
   imported them; `environment.cpu` records the CPU model, the x86-64 features the kernels dispatch on

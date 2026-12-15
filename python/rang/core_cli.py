@@ -86,7 +86,10 @@ RECEIPT_SCHEMA = "rang.receipt"
 # (sizes and mtimes), not a `tree_sha256` that re-read tens of GB after every
 # command; the stage summaries hash the flags, gains and images written and
 # name the tables and settings behind a written column.
-RECEIPT_VERSION = 5
+# Version 6 (issue #315): environment.dependencies (library and IERS table
+# versions), environment.cpu (model, features, SIMD level per kernel family)
+# and `cwd`, the directory the command's relative paths resolve against.
+RECEIPT_VERSION = 6
 ARCHIVE_SCHEMA = "rang.archive"
 ARCHIVE_VERSION = 1
 # The cab `compare` (legacy form): stage -> comparator script in examples/.
@@ -820,6 +823,7 @@ class Receipt:
             p: _path_record(p, content=False) for p in self.paths if Path(p).exists()
         }
         self.started = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        self.cwd = Path.cwd().as_posix()
         self.rang_environment = _rang_environment()
         self.clock = time.perf_counter()
 
@@ -844,6 +848,7 @@ class Receipt:
             "stage": self.stage,
             "verb": self.verb,
             "started_utc": self.started,
+            "cwd": self.cwd,
             "commit": _commit(),
             "source": _source(),
             "environment": _environment_record(self.pinned, self.rang_environment),

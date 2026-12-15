@@ -102,11 +102,11 @@ Protocol (stdio, extra `rang-core[mcp]`); `--allow-write` adds `run` and
 `gemclean`, each confirmed by a token and preceded by a flag-version backup.
 
 `rang-core check` runs the full local checks on any platform. Every call
-writes a receipt (schema `rang.receipt` version 5: the command, its inputs,
+writes a receipt (schema `rang.receipt` version 6: the command, its inputs,
 the environment with every recorded `RANG_*` variable, the versions of
 NumPy, astropy, its IERS tables and the optional libraries the command
-imported, the CPU model and the SIMD level each kernel family chose, and
-the commit, null outside a source checkout; a Measurement Set it modified is recorded by a
+imported, the CPU model and the SIMD level each kernel family chose, the
+working directory, and the commit, null outside a source checkout; a Measurement Set it modified is recorded by a
 hash of its file sizes and mtimes; the stage summaries hash the flags, gain
 solutions and images written, and name the tables and settings behind a
 written column), unless `--no-receipt` is given: a research
