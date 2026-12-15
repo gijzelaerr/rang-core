@@ -1394,10 +1394,11 @@ TERM_KEYS = {
         None,
         "choice?",
         "Sd: offset starts each offset from its refant baselines at zero delay; "
-        "zero (the default) starts offsets and delays at zero, from which an "
-        "offset beyond +-90 degrees can send the delay to the first sidelobe, "
+        "phase from a phase-only least-squares solve over all baselines; zero "
+        "(the default) starts offsets and delays at zero, from which an offset "
+        "beyond +-90 degrees can send the delay to the first sidelobe, "
         "1.43/bandwidth (issue #535, experimental)",
-        ("zero", "offset"),
+        ("zero", "offset", "phase"),
     ),
     "max_iterations": _k(50, "int", "complex, Sp, Sa: solver iterations"),
     "stop_criterion": _k(1e-7, "float", "complex, Sp, Sa: convergence criterion"),

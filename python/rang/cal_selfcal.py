@@ -317,8 +317,10 @@ def solve(
             "solver_step (quartical or least_squares) applies to Sp terms only"
         )
     start = term.get("start")
-    if start not in (None, "zero", "offset") or (start is not None and kind != "Sd"):
-        raise ValueError("start (zero or offset) applies to Sd terms only")
+    if start not in (None, "zero", "offset", "phase") or (
+        start is not None and kind != "Sd"
+    ):
+        raise ValueError("start (zero, offset or phase) applies to Sd terms only")
     # Issue #533 (research/sp-phase-from-ap-533.md section 7).
     calmode = {
         "Sa": "ap",
@@ -383,6 +385,20 @@ def solve(
             extra = {"on_solved": fold}
         else:
             extra = {}
+        if start == "phase":
+            # Issue #535 amendment 1 (research/sd-start-535.md section 6): the
+            # start offsets from a phase-only least-squares solve over all
+            # baselines, zero where it flags a solution.
+            ps, _ = cal_gain._solve_gain_field(
+                fld, tb, nchan=len(freq), per_channel=False, budget=budget,
+                what=f"{what} (start phases)", freq_bin=None, nant=nant,
+                calmode="p_ls", refant=[refant], refantmode="flex", minsnr=0.0,
+                minblperant=0, positions=None, casa_rules=False, **solver,
+                stream=stream,
+            )  # fmt: skip
+            pg = np.asarray(ps.gains)[:, 0]  # (t, ant, 2)
+            pf = np.broadcast_to(np.asarray(ps.flags), np.asarray(ps.gains).shape)[:, 0]
+            extra["start_phases"] = np.where(pf, 0.0, np.angle(pg))
         sol, _ = cal_delay._solve_field(
             fld, tb, budget=budget, what=what, nant=nant, chan_freq=freq,
             refant=[refant], casa_rules=False, initial_estimate=False,

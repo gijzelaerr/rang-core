@@ -192,6 +192,7 @@ def solve(
     trace=False,
     zero_start=False,
     offset_at_zero=False,
+    start_phases=None,
     refantmode="flex",
     keep=None,
     k_error="diagonal",
@@ -240,6 +241,13 @@ def solve(
     start's delay steps point away from the truth and can end on the delay
     response's first sidelobe. False: the zero start, as before.
 
+    `start_phases` (`delay_and_offset` without the initial estimate; issue
+    #535 amendment 1, research/sd-start-535.md section 6): `(ntime, nant, 2)`
+    radians, the start offsets per interval, antenna and hand. The solve
+    runs against the model corrupted by them from zero, and the returned
+    offsets and gains include them (sum and product); the delays are the
+    solve's.
+
     `keep` (`delay_and_offset` without `zero_start`; a chunk of
     `rang.cal_chunks.replayed_kept`, research/selfcal-fastest.md):
     `"record"` with `trace` also keeps every iteration's state and returns
@@ -286,6 +294,20 @@ def solve(
     if freq.shape != (nchan,):
         raise ValueError("chan_freq must hold one frequency per channel")
     model = np.ascontiguousarray(np.broadcast_to(model, data.shape), np.complex64)
+    start = None
+    if start_phases is not None:
+        if kind != "delay_and_offset" or initial_estimate or offset_at_zero:
+            raise ValueError(
+                "start_phases applies to delay_and_offset without the initial "
+                "estimate or offset_at_zero (issue #535)"
+            )
+        start = np.exp(1j * np.asarray(start_phases, np.float64))  # (t, ant, 2)
+        tbin = np.asarray(time_bin, np.int64)
+        sp = start[tbin, np.asarray(antenna1, np.int64)]  # (row, 2)
+        sq = np.conj(start[tbin, np.asarray(antenna2, np.int64)])
+        model = model.copy()  # the caller's (a chunk's `on_solved`) stays as read
+        for c, (i, j) in enumerate(((0, 0), (0, 1), (1, 0), (1, 1))):
+            model[..., c] *= (sp[:, i] * sq[:, j]).astype(np.complex64)[:, None]
     weights = np.ascontiguousarray(np.broadcast_to(weights, data.shape), np.float32)
     flag = np.broadcast_to(flag, data.shape)
     if flag.dtype == np.bool_ and flag.flags.c_contiguous:
@@ -495,6 +517,11 @@ def solve(
     out_gains = None
     if return_gains:
         out_gains = gains.view(np.complex128).reshape(ntime, nchan, nant, 2)
+    if start is not None:
+        # issue #535: the start phases back into the solution
+        phi = np.where(flags, phi, phi + np.angle(start)[:, None])
+        if out_gains is not None:
+            out_gains = out_gains * start[:, None]
     extra = {} if zero_kept is None else {"zero_start_intervals": zero_kept}
     return DelaySolution(
         delays=tau,
@@ -511,6 +538,7 @@ def solve(
             "kind": kind,
             "offset_start": bool(offset_start) and kind == "delay_and_offset",
             **({"offset_at_zero": True} if offset_at_zero else {}),
+            **({"start_phases": True} if start is not None else {}),
             "refant": refants,
             "casa_rules": bool(casa_rules),
             "initial_estimate": bool(initial_estimate),
@@ -763,6 +791,8 @@ def _solve_field(fld, tb, *, budget, what, average=False, on_solved=None, **opts
                 if not trace:
                     row_w[arr["src"]] = arr["row_w"]
             kw = dict(opts, max_iterations=max_iterations, stop_fraction=stop_fraction)
+            if opts.get("start_phases") is not None:  # issue #535, per chunk
+                kw["start_phases"] = opts["start_phases"][chunk.t0 : chunk.t1]
             if keep is not None:
                 kw["keep"] = keep
             got = solve(

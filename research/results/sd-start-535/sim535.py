@@ -7,6 +7,7 @@ two noiseless cases (seed 548, +-30 and +-180 deg) with constant gains.
 
     python sim535.py OUT SEED    # one seed (6 or 8 cases): OUT/sd-SEED.json
     python sim535.py OUT score   # the frozen rule: OUT/score.json
+    ... --amendment 1            # section 6: seeds 551-553, arm Z is `start: phase`
 
 Rang venv, repository root's `python` on PYTHONPATH; c5pa.ms is built by
 examples/c5_selfcal_sim.py when OUT has none.
@@ -31,6 +32,11 @@ S1 = (2.0, 10.0)
 DELTA_DEG = 0.5
 TAU_NS = (0.05, 0.4)
 ARMS = {"D": {}, "Z": {"start": "offset"}}
+# Amendment 1 (research/sd-start-535.md section 6): `--amendment 1` as a third argument.
+# The arm keeps the name Z in the outputs, so section 4's rule reads it unchanged.
+if "--amendment" in sys.argv and sys.argv[sys.argv.index("--amendment") + 1] == "1":
+    SEEDS = (551, 552, 553)
+    ARMS = {"D": {}, "Z": {"start": "phase"}}
 CAPTURED_NS = 1.0
 NOISELESS = (30, 180)  # seed 548 only
 

@@ -696,7 +696,7 @@ run:
 #   minuvw_m: null  # Sd, Sp, Sa: overrides selfcal.minuvw_m for this term (issue #126)
 #   gain_clip: null  # Sd, Sp, Sa: overrides selfcal.gain_clip for this term, [low, high] or [] (issue #126)
 #   solver_step: null  # Sp: least_squares takes the least-squares Gauss-Newton phase step; QuartiCal's (quartical, the default) shrinks with the visibilities' signal-to-noise and stops unconverged on noisy data (issue #533)
-#   start: null  # Sd: offset starts each offset from its refant baselines at zero delay; zero (the default) starts offsets and delays at zero, from which an offset beyond +-90 degrees can send the delay to the first sidelobe, 1.43/bandwidth (issue #535, experimental)
+#   start: null  # Sd: offset starts each offset from its refant baselines at zero delay; phase from a phase-only least-squares solve over all baselines; zero (the default) starts offsets and delays at zero, from which an offset beyond +-90 degrees can send the delay to the first sidelobe, 1.43/bandwidth (issue #535, experimental)
 #   max_iterations: 50  # complex, Sp, Sa: solver iterations
 #   stop_criterion: 1.0e-07  # complex, Sp, Sa: convergence criterion
 #   stop_fraction: 0.99  # complex, Sp, Sa: fraction converged to stop

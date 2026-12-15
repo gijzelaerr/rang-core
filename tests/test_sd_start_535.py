@@ -91,3 +91,27 @@ def test_the_sd_term_key():
             "x.ms", {"type": "Sp", "start": "offset"}, rows=[0], field_id=0
         )
     assert cal_delay.solve.__doc__.count("offset_at_zero") >= 1
+
+
+def test_start_phases_are_folded_back_into_the_solution(case):
+    """Amendment 1 (section 6): starting from given phases, the solution's
+    offsets and gains include them; from the true phases the sidelobe start
+    is gone."""
+    want = case["tau"][0] - case["tau"][0, 0:1]
+    phi = np.zeros((1, 6, 2))
+    phi[0, 3, 0] = np.radians(170.0)
+    phi[0, 4, 1] = np.radians(-40.0)
+    sol = run(case, start_phases=phi, return_gains=True, **OPTS)
+    assert np.abs(sol.delays[0, 0] - want).max() < 1e-4
+    plain = run(case, offset_at_zero=True, return_gains=True, **OPTS)
+    assert np.abs(np.angle(sol.gains / plain.gains)).max() < 1e-4
+    assert sol.settings["start_phases"] is True
+    with pytest.raises(ValueError, match="start_phases"):
+        run(case, start_phases=phi, offset_at_zero=True, **OPTS)
+
+
+def test_the_sd_start_phase_key():
+    raw = {"version": 1, "fields": {"target": ["T"]},
+           "selfcal": {"terms": [{"type": "Sd", "start": "phase"}]}}  # fmt: skip
+    config, errors = core_config.resolve(raw)
+    assert not errors and config["selfcal"]["terms"][0]["start"] == "phase"

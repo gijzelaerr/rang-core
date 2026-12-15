@@ -875,4 +875,4 @@ tests/test_weights_keep_536.py,159,a,-,-,-,0,-,-
 tests/test_large_tables_270.py,310,a,-,-,-,0,-,-
 tests/test_known_rfi_s_183.py,90,a,-,-,-,0,-,-
 tests/test_strategy_width_203.py,155,a,-,-,-,0,-,-
-tests/test_sd_start_535.py,93,a,-,-,-,0,-,-
+tests/test_sd_start_535.py,117,a,-,-,-,0,-,-
