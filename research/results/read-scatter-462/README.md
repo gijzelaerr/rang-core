@@ -178,3 +178,7 @@ Turn `auto` on by default only if `range` and `rows` stay within noise of
 `off` and `rows_slice` keeps its gain at the chosen share. The `rows`
 pattern was also slower with `1` (1.62 to 2.25 s); how much of its span
 its pieces cover decides which side of the share it falls on.
+
+Timed on glacier 2026-12-15 in `research/results/read-scatter-529/`: plain
+`auto` makes `rows` x1.24 slower and stays off; `auto:0.25` keeps `range`
+and `rows` within noise with `rows_slice` x0.88.
