@@ -8,7 +8,6 @@ branch): `python pfcheck.py [seed]`. Prints the lengths with differing values.
 import sys
 
 import numpy as np
-
 from rang import core
 
 LENGTHS = [

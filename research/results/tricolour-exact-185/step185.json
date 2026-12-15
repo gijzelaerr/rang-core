@@ -1,0 +1,152 @@
+{
+ "cases": {
+  "s560_n1000_o0": {
+   "cells": 192000,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 39078
+  },
+  "s560_n1000_o1": {
+   "cells": 192000,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 37207
+  },
+  "s560_n1024_o0": {
+   "cells": 196608,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 36652
+  },
+  "s560_n1024_o1": {
+   "cells": 196608,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 34837
+  },
+  "s560_n256_o0": {
+   "cells": 49152,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 13063
+  },
+  "s560_n256_o1": {
+   "cells": 49152,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 12733
+  },
+  "s560_n4096_o0": {
+   "cells": 786432,
+   "complex64": 0,
+   "float64": 1,
+   "tricolour_flagged": 139757
+  },
+  "s560_n4096_o1": {
+   "cells": 786432,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 132940
+  },
+  "s561_n1000_o0": {
+   "cells": 192000,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 33281
+  },
+  "s561_n1000_o1": {
+   "cells": 192000,
+   "complex64": 0,
+   "float64": 1,
+   "tricolour_flagged": 31887
+  },
+  "s561_n1024_o0": {
+   "cells": 196608,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 38060
+  },
+  "s561_n1024_o1": {
+   "cells": 196608,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 35969
+  },
+  "s561_n256_o0": {
+   "cells": 49152,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 17251
+  },
+  "s561_n256_o1": {
+   "cells": 49152,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 16919
+  },
+  "s561_n4096_o0": {
+   "cells": 786432,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 160322
+  },
+  "s561_n4096_o1": {
+   "cells": 786432,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 153609
+  },
+  "s562_n1000_o0": {
+   "cells": 192000,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 49639
+  },
+  "s562_n1000_o1": {
+   "cells": 192000,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 48021
+  },
+  "s562_n1024_o0": {
+   "cells": 196608,
+   "complex64": 0,
+   "float64": 1,
+   "tricolour_flagged": 46034
+  },
+  "s562_n1024_o1": {
+   "cells": 196608,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 44215
+  },
+  "s562_n256_o0": {
+   "cells": 49152,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 14871
+  },
+  "s562_n256_o1": {
+   "cells": 49152,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 14560
+  },
+  "s562_n4096_o0": {
+   "cells": 786432,
+   "complex64": 0,
+   "float64": 0,
+   "tricolour_flagged": 107869
+  },
+  "s562_n4096_o1": {
+   "cells": 786432,
+   "complex64": 0,
+   "float64": 1,
+   "tricolour_flagged": 101041
+  }
+ },
+ "complex64_worst": 0,
+ "numpy": "2.0.2",
+ "pass": true,
+ "tricolour": "0.2.1"
+}

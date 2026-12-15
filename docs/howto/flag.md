@@ -27,6 +27,14 @@ masked kernel), so flagged cells, which enter as zero, are not detected again
 and grown. The default `values` is Tricolour's rule. Experimental: it is
 measured on simulation only (`research/input-flags-missing-181.md`, issue #181).
 
+`uvcontsub_flagger` takes `transform_precision`. The default `float64` fits
+the smooth spectrum with an exact DFT. `complex64` repeats Tricolour's NumPy
+`fft`/`ifft` round trip bit for bit (a double forward transform rounded to
+complex64, a float32 backward one), for runs that must give Tricolour's
+cells exactly. It needs a channel count whose prime factors are 2, 3 and 5.
+Checked on synthetic windows only (`research/tricolour-exact-185.md`, issue
+#185).
+
 Instead of a path, `flag.strategy` (and an `A` term's `strategy`) takes a name
 (issue #197):
 

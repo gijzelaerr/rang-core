@@ -69,6 +69,25 @@ attribution needs the S-band data. Whether the A1 cells reach 0 with the
 option is a host read (A1 run with `transform_precision: complex64`).
 Windows builds (MSVC NumPy uses double twiddles) are not checked here.
 
-## 5. Results
+## 5. Results (2026-12-15, cloud container, x86_64 Linux)
 
-(after the run)
+**Pass on T1-T3.**
+
+- **T1:** `pfcheck.py` seeds 0 and 1: no differing value on any listed
+  length, under NumPy 2.0.2 (Tricolour's venv) and 2.5.5.
+- **T2** (`step185.json`, Tricolour 0.2.1 under NumPy 2.0.2): `complex64` 0
+  differing cells on all 24 cases (49,152 to 786,432 cells each, Tricolour
+  flagging 13-35 %). `float64` differs by 1 cell on 4 cases (s560 4096 o0,
+  s561 1000 o1, s562 1024 o0, s562 4096 o1) and 0 on 20. A single cell, not
+  A1's 18 channels, because here no later step (A1's step 9) re-thresholds on
+  the step's flags.
+- **T3:** the full suite passes with the option off; nothing in the default
+  path changed (the `float64` branch is the old code).
+- `tests/test_tricolour_exact_185.py` keeps T1 on 8 lengths and T2 on two
+  cases against a NumPy copy of Tricolour's published loop.
+
+Batch-list row: none. The claim is "Tricolour's cells exactly", read against
+Tricolour itself on A1 and S band (gate 3a's rule), not by the batch run's
+quality table. That host read is: A1 with `transform_precision: complex64` in
+the strategy, expected 413 of the 530 cells to go (the other 117 are not
+attributed).
