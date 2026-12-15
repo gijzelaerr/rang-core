@@ -1,5 +1,5 @@
 """Issue #533 (research/sp-phase-from-ap-533.md sections 6 and 7): Sp
-`phase_solver: least_squares` takes the least-squares phase step; off by
+`solver_step: least_squares` takes the least-squares phase step; off by
 default, the term and its stage hash as before."""
 
 import numpy as np
@@ -14,13 +14,13 @@ def _resolve(terms):
 
 def test_the_key_is_sp_only_and_absent_when_not_given():
     config, errors = _resolve(
-        [{"type": "Sp", "phase_solver": "least_squares"}, {"type": "Sa"}]
+        [{"type": "Sp", "solver_step": "least_squares"}, {"type": "Sa"}]
     )
     assert errors == []
     first, second = config["selfcal"]["terms"]
-    assert first["phase_solver"] == "least_squares" and "phase_solver" not in second
+    assert first["solver_step"] == "least_squares" and "solver_step" not in second
     plain, _ = _resolve([{"type": "Sp"}, {"type": "Sa"}])
-    assert "phase_solver" not in plain["selfcal"]["terms"][0]
+    assert "solver_step" not in plain["selfcal"]["terms"][0]
     default, _ = core_config.resolve({"version": 1})
     assert core_config.stage_hash(plain, "selfcal") == core_config.stage_hash(
         default, "selfcal"
@@ -28,10 +28,10 @@ def test_the_key_is_sp_only_and_absent_when_not_given():
     assert core_config.stage_hash(config, "selfcal") != core_config.stage_hash(
         default, "selfcal"
     )
-    _, errors = _resolve([{"type": "Sa", "phase_solver": "least_squares"}])
-    assert ("selfcal.terms[0].phase_solver", "not a key of a Sa term") in errors
-    _, errors = _resolve([{"type": "Sp", "phase_solver": "ap"}])
-    assert any(w == "selfcal.terms[0].phase_solver" for w, _ in errors)
+    _, errors = _resolve([{"type": "Sa", "solver_step": "least_squares"}])
+    assert ("selfcal.terms[0].solver_step", "not a key of a Sa term") in errors
+    _, errors = _resolve([{"type": "Sp", "solver_step": "ap"}])
+    assert any(w == "selfcal.terms[0].solver_step" for w, _ in errors)
 
 
 def _kw(ms, rows):
@@ -49,14 +49,14 @@ def test_noiseless_both_steps_reach_the_true_phases(tmp_path):
     for solver in (None, "least_squares"):
         term = {"name": "S", "type": "Sp", "solint": 3}
         if solver:
-            term["phase_solver"] = solver
+            term["solver_step"] = solver
         sol = cal_selfcal.solve(ms, term, **kw)
         assert np.allclose(np.abs(sol.gains), 1.0)
         p, _ = products(sol.gains)
         # the fixture's amplitudes are not 1, so the phase-only fit is not
         # exact; both steps reach the same fixed point
         got[solver] = np.angle(p[:, 0] / pt[:, 0])
-        assert ("phase_solver" in sol.settings) == bool(solver)
+        assert ("solver_step" in sol.settings) == bool(solver)
     assert np.degrees(np.abs(got[None] - got["least_squares"])).max() < 1e-3
 
 
@@ -67,10 +67,10 @@ def test_the_least_squares_step_reaches_the_least_squares_optimum(tmp_path):
     QuartiCal's step does not (sections 11 and 13)."""
     ms, _, row_block = make_ms(tmp_path / "x.ms", "pa", noise=5.0)
     kw = _kw(ms, np.arange(len(row_block)))
-    term = {"name": "S", "type": "Sp", "solint": 3, "phase_solver": "least_squares"}
+    term = {"name": "S", "type": "Sp", "solint": 3, "solver_step": "least_squares"}
     sol = cal_selfcal.solve(ms, term, **kw)
     assert sol.converged_fraction >= 0.99 and sol.iterations <= 50
-    qc = cal_selfcal.solve(ms, {**term, "phase_solver": "quartical"}, **kw)
+    qc = cal_selfcal.solve(ms, {**term, "solver_step": "quartical"}, **kw)
     assert qc.converged_fraction < 0.99
     with core_ms.open_table(ms) as t:
         d = np.asarray(t.getcol("DATA"))[..., [0, 3]]
@@ -91,6 +91,6 @@ def test_sp_only_and_the_kernel_code():
     assert cal_gain.KINDS["p_ls"] == 2
     with pytest.raises(ValueError, match="Sp terms only"):
         cal_selfcal.solve(
-            "x.ms", {"name": "S", "type": "Sa", "solint": 3, "phase_solver": "least_squares"},
+            "x.ms", {"name": "S", "type": "Sa", "solint": 3, "solver_step": "least_squares"},
             rows=[0], field_id=0,
         )  # fmt: skip

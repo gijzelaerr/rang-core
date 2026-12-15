@@ -1379,7 +1379,7 @@ TERM_KEYS = {
         "Sd, Sp, Sa: overrides selfcal.gain_clip for this term, [low, high] or [] "
         "(issue #126)",
     ),
-    "phase_solver": _k(
+    "solver_step": _k(
         None,
         "choice?",
         "Sp: least_squares takes the least-squares Gauss-Newton phase step; "
@@ -1413,7 +1413,7 @@ _CASA = {
 ABSENT_TERM_KEYS = frozenset(
     {
         "scan", "timerange", "skip_filled_b", "minuvw_m", "gain_clip", "branch",
-        "poltype", "reference", "qu_from", "exact", "phase_solver",
+        "poltype", "reference", "qu_from", "exact", "solver_step",
     }
 )  # fmt: skip
 # Issue #75 (research/cal-select.md): Xf at solint inf combines scans unless
@@ -1453,7 +1453,7 @@ ALLOWED_TERM_KEYS = {
         "minuvw_m",
         "gain_clip",
     },
-    "Sp": {"type", "name", "solint", "minuvw_m", "gain_clip", "phase_solver"} | _SOLVER,
+    "Sp": {"type", "name", "solint", "minuvw_m", "gain_clip", "solver_step"} | _SOLVER,
     "Sa": {"type", "name", "solint", "minuvw_m", "gain_clip"} | _SOLVER,
 }
 TARGET_KEYS = {

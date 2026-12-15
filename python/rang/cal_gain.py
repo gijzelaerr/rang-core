@@ -42,7 +42,7 @@ from .formats import caltable
 
 # Kernel codes. `p_ls` is calmode p by the least-squares phase step (issue
 # #533, research/sp-phase-from-ap-533.md section 7; selfcal Sp
-# `phase_solver: least_squares` only): QuartiCal's `phase` step shrinks with
+# `solver_step: least_squares` only): QuartiCal's `phase` step shrinks with
 # the visibilities' signal-to-noise.
 KINDS = {"ap": 0, "p": 1, "p_ls": 2}
 PARALLEL_HANDS = (0, 3)

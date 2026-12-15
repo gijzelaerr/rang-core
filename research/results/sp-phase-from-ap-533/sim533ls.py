@@ -1,5 +1,5 @@
 """#533 cut of the least-squares phase step (research/sp-phase-from-ap-533.md section 7): as
-section 3's cut, on fresh seeds 536-538, arms D (Sp as now) and L (Sp `phase_solver:
+section 3's cut, on fresh seeds 536-538, arms D (Sp as now) and L (Sp `solver_step:
 least_squares`); two noiseless cases (seed 536, +-30 and +-180 deg) where the arms must agree.
 
     python sim533ls.py OUT SEED    # one seed (6 cases, 12 solves): OUT/ls-SEED.json
@@ -30,7 +30,7 @@ FIELD = 3
 SPREADS = (30, 90, 180)
 S1 = (2.0, 10.0)
 DELTA_DEG = 0.5
-ARMS = {"D": {}, "L": {"phase_solver": "least_squares"}}
+ARMS = {"D": {}, "L": {"solver_step": "least_squares"}}
 NOISELESS = (30, 180)  # seed 536 only
 
 

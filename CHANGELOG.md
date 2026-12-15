@@ -142,7 +142,7 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
-- Selfcal Sp terms take `phase_solver: least_squares` (issue #533, off by default, byte-identical off;
+- Selfcal Sp terms take `solver_step: least_squares` (issue #533, off by default, byte-identical off;
   research/sp-phase-from-ap-533.md sections 6-8). QuartiCal's phase-only step, which rang reproduces, divides each
   visibility by its amplitude, so the step shrinks with the visibilities' signal-to-noise. Sp then stops
   unconverged at 50 iterations on noisy data, with an error that grows with the starting phase offset. The option

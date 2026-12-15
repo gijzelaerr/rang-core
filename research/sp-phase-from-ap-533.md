@@ -275,3 +275,8 @@ gains, the arms' products differ by at most 5.8e-6°. On the 6-antenna fixture a
 converges in 47 iterations with every gain converged, where QuartiCal's step stops at 50 with half
 converged. By the amended rule this is a **pass**, and it replaces section 10's outcome. Section 8's
 open case is closed by section 11.
+
+**Rename (2026-12-15, after section 13, no change in behaviour).** The key `phase_solver` is renamed
+`solver_step` (values `quartical`, `least_squares`), so that #534's Sd term can take the same key.
+Sections 7-13 and the `ls-*.json` archives were produced under the old name; `sim533ls.py` now
+passes the new one.

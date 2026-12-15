@@ -309,17 +309,17 @@ def solve(
     kind = term["type"]
     if kind not in TYPES:
         raise ValueError(f"self-calibration term type must be one of {TYPES}")
-    phase_solver = term.get("phase_solver")
-    if phase_solver not in (None, "quartical", "least_squares") or (
-        phase_solver is not None and kind != "Sp"
+    solver_step = term.get("solver_step")
+    if solver_step not in (None, "quartical", "least_squares") or (
+        solver_step is not None and kind != "Sp"
     ):
         raise ValueError(
-            "phase_solver (quartical or least_squares) applies to Sp terms only"
+            "solver_step (quartical or least_squares) applies to Sp terms only"
         )
     # Issue #533 (research/sp-phase-from-ap-533.md section 7).
     calmode = {
         "Sa": "ap",
-        "Sp": "p_ls" if phase_solver == "least_squares" else "p",
+        "Sp": "p_ls" if solver_step == "least_squares" else "p",
     }.get(kind)
     ms = Path(ms)
     rows = np.asarray(rows, np.int64)
@@ -432,7 +432,7 @@ def solve(
             "gain_clip": list(gain_clip) if gain_clip else None,
             "casa_rules": False,
             **solver,
-            **({"phase_solver": phase_solver} if phase_solver else {}),
+            **({"solver_step": solver_step} if solver_step else {}),
             **({"streamed": streamed} if streamed else {}),
             **({"reads": reads} if reads is not None else {}),
         },
