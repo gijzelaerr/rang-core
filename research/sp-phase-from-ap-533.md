@@ -194,3 +194,18 @@ Gauss-Newton step (the N×N system per interval and hand) or a damped one would 
 not built.
 
 No batch-list row is added and nothing is merged for #533 until this is settled.
+
+## 9. Amendment 1 to section 7's rule (2026-12-15, approved by the owner before the re-run)
+
+Section 8's noiseless criterion was mis-specified: with gains drifting inside the interval, the two
+kernels have no common fixed point. The owner approved correcting it and re-running on fresh data
+(Gijs, 12:36 UTC, "its ok"). The amended rule, frozen before the re-run:
+
+- Noisy cases: as section 7 (18 cases), on **new seeds 539, 540 and 541**.
+- Noiseless criterion: two noiseless cases (seed 539, ±30° and ±180°) **with the gains held
+  constant over each interval** (no random walk, `DELTA_DEG` 0). The true gains then fit the data
+  exactly, so both kernels must reach them. L's and D's phase products must differ by at most 1e-3°,
+  and each arm's products must match the truth to 1e-3°.
+- pass / fail / no difference that matters: as section 7, with this noiseless criterion.
+
+Section 8's result stays as recorded: a fail under the original rule.
