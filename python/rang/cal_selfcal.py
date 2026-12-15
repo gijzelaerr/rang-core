@@ -316,6 +316,9 @@ def solve(
         raise ValueError(
             "solver_step (quartical or least_squares) applies to Sp terms only"
         )
+    start = term.get("start")
+    if start not in (None, "zero", "offset") or (start is not None and kind != "Sd"):
+        raise ValueError("start (zero or offset) applies to Sd terms only")
     # Issue #533 (research/sp-phase-from-ap-533.md section 7).
     calmode = {
         "Sa": "ap",
@@ -385,6 +388,8 @@ def solve(
             refant=[refant], casa_rules=False, initial_estimate=False,
             return_gains=True, kind="delay_and_offset", offset_start=True, **solver,
             **extra,
+            # Issue #535 (research/sd-start-535.md section 3).
+            **({"offset_at_zero": True} if start == "offset" else {}),
         )  # fmt: skip
         gains = sol.gains
         flags = sol.gain_flags[..., None] | sol.flags  # (t, chan, ant, 2)

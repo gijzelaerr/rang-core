@@ -47,7 +47,9 @@ fn exact_mut<'a, T: numpy::Element>(
 }
 
 /// Solve `delay_and_offset`. Arguments as `cal_delay_solve`, plus
-/// `start_offsets` (rang's offset start; false is QuartiCal's zero start)
+/// `start_offsets` (rang's offset start; false is QuartiCal's zero start),
+/// `offset_at_zero` (#535: without the initial estimate, the offsets at
+/// zero delay)
 /// and `offsets` (float64 radians, `nparam * 2`). `err` is the delay error
 /// with the offset marginalised. Returns (iterations, converged fraction).
 #[pyfunction]
@@ -75,6 +77,7 @@ pub fn cal_delay_offset_solve(
     refant: i64,
     estimate_antenna: i64,
     start_offsets: bool,
+    offset_at_zero: bool,
     mut delays: Rw<'_, f64>,
     mut offsets: Rw<'_, f64>,
     mut flags: Rw<'_, i8>,
@@ -129,6 +132,7 @@ pub fn cal_delay_offset_solve(
         stop_fraction,
         reference_antenna: usize::try_from(refant).ok(),
         estimate_antenna: usize::try_from(estimate_antenna).ok(),
+        offset_start_at_zero: offset_at_zero,
     };
     let result = detach(py, || {
         let s = delay_offset::solve_with(&p, freq, &settings, start_offsets)?;
@@ -260,6 +264,7 @@ pub fn cal_delay_offset_trace(
     refant: i64,
     estimate_antenna: i64,
     start_offsets: bool,
+    offset_at_zero: bool,
     mut counts: Rw<'_, u64>,
 ) -> PyResult<(usize, Option<(usize, String)>)> {
     let cells = nrow
@@ -289,6 +294,7 @@ pub fn cal_delay_offset_trace(
         stop_fraction,
         reference_antenna: usize::try_from(refant).ok(),
         estimate_antenna: usize::try_from(estimate_antenna).ok(),
+        offset_start_at_zero: offset_at_zero,
     };
     let (result, trace) = detach(py, || {
         delay_offset::solve_counted(&p, freq, &settings, start_offsets)
@@ -376,6 +382,7 @@ pub fn cal_delay_offset_trace_kept(
     refant: i64,
     estimate_antenna: i64,
     start_offsets: bool,
+    offset_at_zero: bool,
     mut counts: Rw<'_, u64>,
     mut s_params: Rw<'_, f64>,
     mut s_param_flags: Rw<'_, i8>,
@@ -394,6 +401,7 @@ pub fn cal_delay_offset_trace_kept(
         stop_fraction,
         reference_antenna: usize::try_from(refant).ok(),
         estimate_antenna: usize::try_from(estimate_antenna).ok(),
+        offset_start_at_zero: offset_at_zero,
     };
     let mut snapshots = delay_offset::Snapshots {
         params: c_slice_mut(&mut s_params, "s_params")?,
@@ -443,6 +451,7 @@ pub fn cal_delay_offset_solve_kept(
     refant: i64,
     estimate_antenna: i64,
     start_offsets: bool,
+    offset_at_zero: bool,
     mut delays: Rw<'_, f64>,
     mut offsets: Rw<'_, f64>,
     mut flags: Rw<'_, i8>,
@@ -494,6 +503,7 @@ pub fn cal_delay_offset_solve_kept(
         stop_fraction,
         reference_antenna: usize::try_from(refant).ok(),
         estimate_antenna: usize::try_from(estimate_antenna).ok(),
+        offset_start_at_zero: offset_at_zero,
     };
     let snapshots = delay_offset::Snapshots {
         params: c_slice_mut(&mut s_params, "s_params")?,

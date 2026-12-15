@@ -191,6 +191,7 @@ def solve(
     offset_start=True,
     trace=False,
     zero_start=False,
+    offset_at_zero=False,
     refantmode="flex",
     keep=None,
     k_error="diagonal",
@@ -232,6 +233,13 @@ def solve(
     first refant has data and every antenna with data has an unflagged
     baseline to it, both give CASA's result bit for bit.
 
+    `offset_at_zero` (`delay_and_offset` without the initial estimate;
+    issue #535, research/sd-start-535.md): start each offset from its refant
+    baselines' `V conj(M)` summed over channels at zero delay, the delays
+    from zero. With an offset beyond +-90 degrees still to remove, the zero
+    start's delay steps point away from the truth and can end on the delay
+    response's first sidelobe. False: the zero start, as before.
+
     `keep` (`delay_and_offset` without `zero_start`; a chunk of
     `rang.cal_chunks.replayed_kept`, research/selfcal-fastest.md):
     `"record"` with `trace` also keeps every iteration's state and returns
@@ -261,6 +269,13 @@ def solve(
         raise ValueError("keep: 'record' with trace, 'prior' or 'resume' without")
     if refantmode not in ("flex", "strict"):
         raise ValueError("refantmode must be flex or strict")
+    if offset_at_zero and (
+        kind != "delay_and_offset" or initial_estimate or casa_rules
+    ):
+        raise ValueError(
+            "offset_at_zero applies to delay_and_offset without the initial "
+            "estimate and without casa_rules (issue #535)"
+        )
     refants = [int(r) for r in np.atleast_1d(refant)]
     if not refants or any(r < 0 or r >= nant for r in refants):
         raise ValueError("refant out of range")
@@ -326,6 +341,7 @@ def solve(
     ext = core.extension()
 
     def kernel(estimate, max_iterations):
+        at_zero = bool(offset_at_zero) and not estimate  # issue #535
         common = (
             nrow, nchan, ntime, nfreq, int(nant), cal_gain._floats(data), weights,
             cal_gain._floats(model), flag, flag_row.astype(np.uint8), a1, a2,
@@ -339,12 +355,12 @@ def solve(
             elif keep == "record":
                 states = _state_buffers(max_iterations, nparam, ngain)
                 n, error = ext.cal_delay_offset_trace_kept(
-                    *common, bool(offset_start), counts, *states.values()
+                    *common, bool(offset_start), at_zero, counts, *states.values()
                 )
                 return counts[: 2 * n].reshape(-1, 2), error, ngain, states
             else:
                 n, error = ext.cal_delay_offset_trace(
-                    *common, bool(offset_start), counts
+                    *common, bool(offset_start), at_zero, counts
                 )
             return counts[: 2 * n].reshape(-1, 2), error, ngain
         r = {
@@ -370,13 +386,13 @@ def solve(
             else:
                 raise ValueError(f"unknown keep {keep[0]!r}")
             it, fr = ext.cal_delay_offset_solve_kept(
-                *common, bool(offset_start), r["delays"], r["offsets"], r["pflags"],
+                *common, bool(offset_start), at_zero, r["delays"], r["offsets"], r["pflags"],
                 r["err"], r["gflags"], r["gains"], prior, prior_ngains, start_at,
                 *states.values(),
             )  # fmt: skip
         else:
             it, fr = ext.cal_delay_offset_solve(
-                *common, bool(offset_start), r["delays"], r["offsets"], r["pflags"],
+                *common, bool(offset_start), at_zero, r["delays"], r["offsets"], r["pflags"],
                 r["err"], r["gflags"], r["gains"],
             )  # fmt: skip
         r["iterations"], r["fraction"] = it, fr
@@ -494,6 +510,7 @@ def solve(
         settings={
             "kind": kind,
             "offset_start": bool(offset_start) and kind == "delay_and_offset",
+            **({"offset_at_zero": True} if offset_at_zero else {}),
             "refant": refants,
             "casa_rules": bool(casa_rules),
             "initial_estimate": bool(initial_estimate),

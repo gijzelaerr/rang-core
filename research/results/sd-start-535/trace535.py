@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: MIT
-"""#535 diagnostic: delay and offset error by iteration count, seed 545, noiseless, +-180."""
+"""#535 diagnostic (research/sd-start-535.md section 2): delay error by iteration count,
+seed 545, noiseless, +-180 deg, #534's gains (sim535.truth with seed 545).
+
+    python trace535.py OUT   # OUT holds c5pa.ms (sim535.py builds it)
+"""
 
 import shutil
 import sys
@@ -7,14 +11,14 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sd-step-534"))
-import sim534 as S
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sim535 as S
 from rang import cal_selfcal, core_ms
 from rang import core_ms_write as tables
 
-out = Path("/home/user/r534")
+out = Path(sys.argv[1])
 seed = 545
-work = Path("/home/user/r535/t.ms")
+work = out / "trace.ms"
 if work.exists():
     shutil.rmtree(work)
 shutil.copytree(out / "c5pa.ms", work)

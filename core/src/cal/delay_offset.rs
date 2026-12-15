@@ -1130,6 +1130,18 @@ fn solve_traced(
                 s.params = [o[0], e[0], o[1], e[1]];
             }
         }
+    } else if let (true, Some(r)) = (settings.offset_start_at_zero, settings.reference_antenna) {
+        // #535 (research/sd-start-535.md): the offsets of the refant
+        // baselines at zero delay, so that no offset beyond +-90 degrees
+        // turns the first delay steps away from the truth.
+        let zero = vec![[0f64; 2]; problem.ntime_bins * problem.nfreq_bins * na];
+        let off = offset_estimate(problem, freq, &flags_cell, r, &zero);
+        for (i, iv) in ivs.iter_mut().enumerate() {
+            for (a, s) in iv.params.iter_mut().enumerate() {
+                let o = off[i * na + a];
+                s.params = [o[0], 0., o[1], 0.];
+            }
+        }
     }
     // init_term: gains from the parameters by the unscaled formula
     // (`coeff = 2 pi (nu - mid)`), then the flags applied.
@@ -1370,6 +1382,7 @@ pub fn delay_errors(
         &Settings {
             reference_antenna: None,
             estimate_antenna: None,
+            offset_start_at_zero: false,
             ..Settings::new()
         },
     )?;
@@ -1746,6 +1759,7 @@ mod tests {
             &Settings {
                 reference_antenna: None,
                 estimate_antenna: None,
+                offset_start_at_zero: false,
                 ..Settings::new()
             },
         )?;
@@ -2433,6 +2447,7 @@ mod tests {
         for (start, estimate) in [(false, Some(0)), (true, Some(0)), (true, None)] {
             let settings = Settings {
                 estimate_antenna: estimate,
+                offset_start_at_zero: false,
                 ..Settings::new()
             };
             let runs: Vec<Vec<u64>> = [1, 2, 4, 8]
@@ -2501,6 +2516,7 @@ mod tests {
                 stop_fraction: STOP_OFF,
                 reference_antenna: refant,
                 estimate_antenna: estimate,
+                offset_start_at_zero: false,
                 ..Settings::new()
             };
             for threads in [1, 4] {
