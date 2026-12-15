@@ -397,3 +397,21 @@ Engineering (gate coverage); no scientific claim. Branch `lightcurve-gate-515`.
   without), selfcal 17.6-26.5 s; a polarisation case in the output-hash gate (calibrate and apply,
   about 3.5 s) fits the quick check's 60 s, but needs a Windows reference recorded with it
   (glacier or output-hashes.yml), so it is proposed, not added.
+
+## 12. A part of the matrix in CI (issues #162 and #125, 2026-12-15)
+
+Engineering, no claim. Until now the identities of sections 4 and 11 were read by hand on the hosts;
+`tests/test_thread_identity_162.py` runs a part of them in pytest on every push (Linux and Windows):
+
+- `base --until STAGE` ends the chain at a stage (its snapshots and its record end there), and
+  `run --stages S,...` reruns only those stages from the base's snapshots; `report` marks the
+  others `-`.
+- Cases, each a base at t1-p1 up to the stage, then only that stage under the other labels:
+  Högbom image at t3-p1 and t8-p1 and multiscale with two joined channels at the same (#162:
+  gemclean's FITS pixels and headers, MODEL_DATA); selfcal Sp then Sa, and Sd, at t4-p1 and t4-p2-c480
+  (#125: the gain store's arrays and the columns selfcal writes, at 4 threads and in chunks shared by
+  2 processes). Every item must have the same bytes as the base.
+- Cost: 99 s wall for the four cases on the 4-core cloud container (pytest -n 4, 4 min CPU), main
+  d388432d. All four pass there.
+- The gain-hash part of #125 is already covered: the output-hash gate hashes selfcal's `gains.qc`
+  arrays for Sp and, in its `selfcal-sd` case, Sd (sections 1 and 7), in CI since section 9.
