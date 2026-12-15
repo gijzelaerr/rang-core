@@ -372,3 +372,135 @@ def test_casa_weight_ratio_takes_each_fields_first_row(tmp_path):
         ws[np.arange(nrow)[:, None], picks] * (width / (WIDTH * first))[:, None, None]
     )
     assert np.allclose(column(out, "WEIGHT_SPECTRUM"), want, rtol=1e-7, atol=0)
+
+
+def _chain_ms(path, spectrum):
+    """An MS for the chain: DATA = model + continuum + noise, some flags,
+    and rows with too few unflagged channels for the fit."""
+    ms, freq, times = make_ms(path, spectrum=spectrum)
+    nrow = len(times)
+    rng = np.random.default_rng(11)
+    model = (rng.standard_normal((nrow, 1, 4)) + 3) * np.ones((1, NCHAN, 1))
+    noise = rng.standard_normal((nrow, NCHAN, 4)) + 1j * rng.standard_normal(
+        (nrow, NCHAN, 4)
+    )
+    data = model + 0.1 * noise
+    flag = rng.random((nrow, NCHAN, 4)) < 0.1
+    flag[3, :62] = True  # two channels left: a first-order fit needs two
+    flag[5, :63] = True  # one left: flagged on every channel by the fit
+    flag_row = np.zeros(nrow, bool)
+    flag_row[7] = True
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.putcol("DATA", data.astype(np.complex64))
+        t.putcol("FLAG", flag)
+        t.putcol("FLAG_ROW", flag_row)
+    with wb.WriteBack(ms, stage="test") as w:
+        w.ensure_column("MODEL_DATA", init=lambda s, n: model[s : s + n])
+    return ms, freq
+
+
+def _main_columns(ms):
+    """Every column with values (FLAG_CATEGORY has no arrays here)."""
+    out = {}
+    with core_ms.open_table(ms) as t:
+        for c in t.colnames():
+            try:
+                out[c] = np.asarray(t.getcol(c))
+            except OSError:
+                out[c] = None
+    return out
+
+
+def _same_ms(a, b):
+    ca, cb = _main_columns(a), _main_columns(b)
+    assert sorted(ca) == sorted(cb)
+    for name in ca:
+        if ca[name] is None or cb[name] is None:
+            assert ca[name] is cb[name], name
+            continue
+        assert ca[name].dtype == cb[name].dtype, name
+        assert ca[name].tobytes() == cb[name].tobytes(), name
+    for sub in ("SPECTRAL_WINDOW",):
+        sa, sb = _main_columns(a / sub), _main_columns(b / sub)
+        for name in sa:
+            assert np.array_equal(sa[name], sb[name]), (sub, name)
+
+
+@pytest.mark.parametrize(
+    ("spectrum", "interpolation"),
+    [(True, "nearest"), (True, "linear"), (False, "nearest")],
+)
+def test_one_pass_writes_the_steps_output_ms(tmp_path, spectrum, interpolation):
+    """Issue #221: L5 and L7 done as the regrid reads each chunk give the
+    output MS the steps one by one write, bit for bit, every main-table
+    column (flags the fit adds and FLAG_ROW included), and leave the input
+    MS as it was."""
+    import shutil
+
+    from rang import line
+
+    src, freq = _chain_ms(tmp_path / "src.ms", spectrum)
+    steps, fused = tmp_path / "steps.ms", tmp_path / "fused.ms"
+    shutil.copytree(src, steps)
+    shutil.copytree(src, fused)
+    grid = {"nchan": 50, "start": f"{freq[4] * 1.0001}Hz", "width": f"{WIDTH}Hz"}
+    fit = {"fitspw": "0~20;40~63", "order": 1}
+    line.subtract_model(steps, chunk_rows=50)
+    line.uv_contsub(steps, fitspw=fit["fitspw"], order=1, chunk_rows=37)
+    line_regrid.regrid(
+        steps, tmp_path / "a.mst", "BARY", interpolation=interpolation, **grid
+    )
+    before = _main_columns(fused)
+    prepare, done = line.one_pass(fused, subtract=True, uvlin=fit)
+    assert done["subtract_model"]["one_pass"] and done["uvlin"]["one_pass"]
+    line_regrid.regrid(
+        fused,
+        tmp_path / "b.mst",
+        "BARY",
+        interpolation=interpolation,
+        chunk_rows=29,
+        prepare=prepare,
+        **grid,
+    )
+    _same_ms(tmp_path / "a.mst", tmp_path / "b.mst")
+    after = _main_columns(fused)
+    assert sorted(after) == sorted(before)
+    for c in before:
+        same = before[c] is None or after[c].tobytes() == before[c].tobytes()
+        assert same and (after[c] is None) == (before[c] is None), c
+    assert "CORRECTED_DATA" not in after
+
+
+def test_one_pass_skips_recorded_steps_and_refuses(tmp_path):
+    from rang import line
+
+    src, freq = _chain_ms(tmp_path / "src.ms", True)
+    grid = {"nchan": 50, "start": f"{freq[4] * 1.0001}Hz", "width": f"{WIDTH}Hz"}
+    line.subtract_model(src)
+    import shutil
+
+    steps = tmp_path / "steps.ms"
+    shutil.copytree(src, steps)
+    line.uv_contsub(steps, order=0)
+    line_regrid.regrid(steps, tmp_path / "a.mst", "BARY", **grid)
+    prepare, done = line.one_pass(src, subtract=True, uvlin={"order": 0})
+    assert done["subtract_model"] == {"skipped": "already subtracted"}
+    assert done["uvlin"]["one_pass"]
+    line_regrid.regrid(src, tmp_path / "b.mst", "BARY", prepare=prepare, **grid)
+    _same_ms(tmp_path / "a.mst", tmp_path / "b.mst")
+    # Both recorded: the regrid reads CORRECTED_DATA as it is.
+    prepare, done = line.one_pass(steps, subtract=True, uvlin={"order": 0})
+    assert done["uvlin"] == {"skipped": "already subtracted"}
+    line_regrid.regrid(steps, tmp_path / "c.mst", "BARY", prepare=prepare, **grid)
+    _same_ms(tmp_path / "a.mst", tmp_path / "c.mst")
+    # No model column; a fit with too few channels; datacolumn all.
+    bare, _, _ = make_ms(tmp_path / "bare.ms")
+    with pytest.raises(line.LineError, match="no MODEL_DATA"):
+        line.one_pass(bare)
+    with pytest.raises(line.LineError, match="at least 3"):
+        line.one_pass(bare, subtract=False, uvlin={"fitspw": "0~1", "order": 2})
+    prepare, _ = line.one_pass(bare, subtract=False, uvlin=None)
+    with pytest.raises(line_regrid.RegridError, match="one data column"):
+        line_regrid.regrid(
+            bare, tmp_path / "d.mst", "BARY", datacolumn="all", prepare=prepare
+        )

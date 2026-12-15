@@ -1121,6 +1121,13 @@ SCHEMA = {
                 "nearest (CARACal's) or linear in frequency",
                 ("nearest", "linear"),
             ),
+            "one_pass": _k(
+                False,
+                "bool",
+                "subtract the model and the uv continuum as the regrid reads each "
+                "chunk, writing only the regridded MS and leaving the input MS as "
+                "it is (issue #221; the same output MS as the steps one by one)",
+            ),
         },
         "cube": {
             "enable": _k(True, "bool", "image a cube channel by channel (L8, L10)"),
@@ -3222,6 +3229,8 @@ HASH_DEFAULTS = {
         # (stage_hash resolves `auto`, issue #436).
         "solver_flags": {"mode": "off", "sigma": 10.0, "global_sigma": 10.0},
     },
+    # Issue #221: the one-pass line chain at its default (off) leaves line's hash.
+    "line": {"doppler": {"one_pass": False}},
     # Issue #55: the re-weighting stage at its default (off) leaves apply's hash.
     "apply": {
         # Issue #184: no target flag pass leaves apply's hash.

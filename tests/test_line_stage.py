@@ -188,3 +188,62 @@ def test_the_stage_runs_l5_to_l13(tmp_path):
     summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
     assert summary["subtract_model"] == {"skipped": "already subtracted"}
     assert summary["uvlin"] == {"skipped": "already subtracted"}
+
+
+@pytest.mark.skipif(
+    not core_ms_write.has_creator(), reason="extension built without the table writer"
+)
+def test_one_pass_stage_writes_the_same_regridded_ms(tmp_path, capsys):
+    """Issue #221: `line.doppler.one_pass` gives the stage's regridded MS of
+    the steps one by one, writes nothing to the input MS, and is refused
+    without the regrid."""
+    import shutil
+
+    src, _ = lr._chain_ms(tmp_path / "src.ms", True)
+    out = {}
+    for arm, one in (("steps", "false"), ("fused", "true")):
+        ms = tmp_path / arm / "in.ms"
+        shutil.copytree(src, ms)
+        config = tmp_path / arm / "config.yaml"
+        config.write_text(
+            "version: 1\n"
+            "fields: {target: [COSMOS]}\n"
+            "run: {stages: [line]}\n"
+            "line:\n"
+            "  uvlin: {fitspw: '0~20;40~63'}\n"
+            f"  doppler: {{one_pass: {one}}}\n"
+            "  cube: {enable: false}\n"
+            "  qa: false\n",
+            encoding="utf-8",
+        )
+        state = core_cli.dispatch(["--no-receipt", "run", str(config), str(ms)])
+        assert state["stages"]["line"]["status"] == "done"
+        run_dir = Path(str(ms) + ".rang-run") / "line"
+        summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+        assert summary["steps"] == ["subtract_model", "uvlin", "doppler"]
+        out[arm] = (ms, run_dir / "in.ms.mst", summary)
+    lr._same_ms(out["steps"][1], out["fused"][1])
+    assert out["fused"][2]["subtract_model"]["one_pass"]
+    assert out["fused"][2]["uvlin"]["one_pass"]
+    before, after = lr._main_columns(src), lr._main_columns(out["fused"][0])
+    assert sorted(before) == sorted(after)
+    for c in before:
+        if before[c] is not None:
+            assert before[c].tobytes() == after[c].tobytes(), c
+    config = tmp_path / "fused" / "config.yaml"
+    text = config.read_text(encoding="utf-8").replace(
+        "{one_pass: true}", "{one_pass: true, enable: false}"
+    )
+    config.write_text(text, encoding="utf-8")
+    with pytest.raises(SystemExit):
+        core_cli.dispatch(
+            [
+                "--no-receipt",
+                "run",
+                str(config),
+                str(src),
+                "--run-dir",
+                str(tmp_path / "r"),
+            ]
+        )
+    assert "one_pass needs line.doppler.enable" in capsys.readouterr().err

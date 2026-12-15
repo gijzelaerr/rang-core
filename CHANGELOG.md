@@ -136,6 +136,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Line stage (issue #221): `line.doppler.one_pass: true` subtracts the model (L5) and the uv continuum (L7) as the
+  Doppler regrid (L6) reads each chunk, so only the regridded MS is written. The input MS's CORRECTED_DATA and FLAG
+  are not rewritten twice, and the input MS is left as it is. The regridded MS is bit-identical to the step-by-step
+  path's in tests (nearest and linear, WEIGHT_SPECTRUM or WEIGHT, flags the fit adds). Steps already recorded in the
+  MS are skipped and interrupted ones refused. Off by default, not yet timed on the gate cut.
 - `rang-core sdp-cal SOURCE MS OUT` (issue #395) writes SARAO SDP's archived K, B and G solutions (`sdp.cal`) as
   CASA tables for an MS made from the same MVF archive. `OUT.KB` holds the delay times the bandpass, `OUT.G` the
   flux-scaled gains, and `OUT.json` the delays in ns. The solutions are read through katdal 0.24's own applycal
