@@ -41,6 +41,13 @@ on CORRECTED_DATA) and every row is initialised as clearcal leaves it
 (CORRECTED_DATA = DATA; MODEL_DATA 1 on the parallel hands, 0 on the cross
 hands), but with a fixed cell shape, so an MS whose DATA cells differ in
 shape is refused.
+
+Issue #536 (research/weights-keep-536.md): before the first write of WEIGHT,
+SIGMA, WEIGHT_SPECTRUM or SIGMA_SPECTRUM, the weight columns the MS had when
+the session opened are saved once as weight version `<weight_backup>`
+(default `rang_original`, `rang.formats.weightversions`), unless it exists;
+a save that fails raises before any weight is written. A session that writes
+no weight saves nothing.
 """
 
 import datetime as _dt
@@ -52,7 +59,7 @@ from pathlib import Path
 import numpy as np
 
 from . import core_fieldcache, core_ms, core_ms_write, core_profile
-from .formats import _aipsio, flagversions
+from .formats import _aipsio, flagversions, weightversions
 
 JOURNAL = "rang-writeback.json"
 DEFAULT_BACKUP = "rang_original"
@@ -248,7 +255,8 @@ class WriteBack:
     """A write-back session on an existing MS; use as a context manager.
 
     `flag_backup` names the flag version saved before the first write (kept
-    if it exists); `stage` and `comment` are recorded in the journal and the
+    if it exists); `weight_backup` the weight version saved before the
+    first weight write (kept if it exists; issue #536); `stage` and `comment` are recorded in the journal and the
     version list. `on_interrupted` is "refuse", "restore" or "continue" (see
     the module docstring). `chunk_rows` is the default of `chunks()`.
     `on_chunk(event, column, start, n)` is called with event "backup" after
@@ -261,6 +269,7 @@ class WriteBack:
         flag_backup=DEFAULT_BACKUP,
         stage="",
         comment=None,
+        weight_backup=DEFAULT_BACKUP,
         on_interrupted="refuse",
         chunk_rows=None,
         lock_attempts=10,
@@ -271,6 +280,9 @@ class WriteBack:
             raise ValueError("on_interrupted is 'refuse', 'restore' or 'continue'")
         self.ms = Path(ms)
         self.flag_backup = flag_backup
+        self.weight_backup = weight_backup
+        self._weight_names = []
+        self._weights_kept = False
         self.stage = stage
         self.comment = comment
         self.on_interrupted = on_interrupted
@@ -311,6 +323,12 @@ class WriteBack:
                 # The earlier session's backup is the last clean state.
                 self.flag_backup = prior["flag_backup"]
         self.layout = layout(self.ms)
+        # Issue #536: the weight columns as found, saved before the first
+        # weight write (`_keep_weights`); a column this session adds is not.
+        self._weight_names = [
+            c for c in weightversions.COLUMNS if c in self.layout["columns"]
+        ]
+        self._weights_kept = weightversions.exists(self.ms, self.weight_backup)
         if not flagversions.exists(self.ms, self.flag_backup):
             hook = None
             if self._on_chunk is not None:
@@ -457,6 +475,10 @@ class WriteBack:
             # Only FLAG is backed up, so the observed visibilities are never
             # written (E5, research/e5-prereview.md).
             raise ValueError("DATA is never written")
+        if name in self._weight_names and not self._weights_kept:
+            # A weight column the session added (ensure_column) holds no
+            # archive values; its writes do not need the save.
+            self._keep_weights()
         n = values.shape[0]
         # Recorded before the put, so that a kill during it is on record
         # (E5-22: only a session that wrote FLAG is refused afterwards).
@@ -481,6 +503,22 @@ class WriteBack:
         self.table.flush()
         if self._on_chunk is not None:
             self._on_chunk("flushed", name, int(start), n)
+
+    def _keep_weights(self):
+        """Save the weight columns as found as weight version
+        `weight_backup`, before the first weight write (issue #536)."""
+        if self._weight_names:
+            weightversions.save(
+                self.ms,
+                self.weight_backup,
+                self.read,
+                self._weight_names,
+                self.layout["nrows"],
+                chunk_rows=self.chunk_rows(),
+            )
+            self._journal["weight_backup"] = self.weight_backup
+            _write_journal(self.ms, self._journal)
+        self._weights_kept = True
 
     def write(self, name, start, values):
         """Write rows `start` onwards of column `name` (any existing column;
@@ -680,6 +718,13 @@ def add_flag_writes(n):
     _flag_puts += int(n)
 
 
+def restore_weights(ms, name=DEFAULT_BACKUP, chunk_rows=None):
+    """Write weight version `name` back into the MS's weight columns
+    (issue #536, `rang.formats.weightversions.restore`)."""
+    rows = chunk_rows or chunk_rows_for(layout(ms)["cell"])
+    return weightversions.restore(ms, name, chunk_rows=rows)
+
+
 def restore_flags(ms, name=DEFAULT_BACKUP, chunk_rows=None):
     """Write flag version `name` back into FLAG and FLAG_ROW, in chunks,
     and mark an interrupted session's journal as restored. Returns the
@@ -708,5 +753,6 @@ __all__ = [
     "layout",
     "read_journal",
     "restore_flags",
+    "restore_weights",
     "tile_rows",
 ]

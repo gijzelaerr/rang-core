@@ -170,7 +170,8 @@ SCHEMA = {
             "and WEIGHT_SPECTRUM = 1 (and SIGMA_SPECTRUM if present) on every row, as "
             "CASA initweights(wtmode='ones', dowtsp=True) and CARACal's "
             "prep.specweights: uniform, so tools reading the MS later see the weights "
-            "rang used; the original weights are not kept (issue #48, "
+            "rang used; the original weights are kept as weight version "
+            "rang_original (rang-core weightversions; issue #536) (issue #48, "
             "research/calwt-48.md)",
         ),
         "scans": _k([], "ints", "SCAN_NUMBERs to use (empty: every scan)"),

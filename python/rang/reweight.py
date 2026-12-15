@@ -31,7 +31,9 @@ mean of their estimates, when the pooled count reaches `minsamp`), then the
 median over the scan's baselines of that channel block. What stays empty gets
 weight 0. Weights `1 / variance` go to WEIGHT_SPECTRUM, and WEIGHT gets each
 correlation's median over the row's weighted channels; flags are not changed
-(statwt flags empty blocks).
+(statwt flags empty blocks). The weights replaced are kept: the write-back
+session saves them as weight version `rang_original` before its first weight
+write (issue #536, `rang-core weightversions`).
 """
 
 import time
