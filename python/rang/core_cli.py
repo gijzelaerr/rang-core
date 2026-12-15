@@ -1144,6 +1144,7 @@ TOP_LEVEL = {
     "split": "MS OUT [--field F] [--chanbin N] [--timebin S]: select and average into a new MS",
     "flagdata": "MS [key=value ...]: CASA's flagdata modes, CASA's keywords",
     "flagversions": "MS list | save NAME | restore NAME | delete NAME: as CASA's flagmanager",
+    "weightversions": "MS list | restore [NAME]: the weights saved before rang changed them",
     "mask": "IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)",
     "pbcor": "IMAGE OUT [--beam katbeam|mauch]: divide a restored image by the primary beam",
     "mosaic": "OUT IMAGE... [--beam katbeam|mauch]: a beam-squared-weighted linear mosaic",
@@ -1911,6 +1912,108 @@ def _flagversions_command(argv):
     return None
 
 
+def _weightversions_command(argv):
+    """`rang-core weightversions MS list | restore [NAME]` (issue #536,
+    research/weights-keep-536.md): the weight versions rang saved before it
+    first changed WEIGHT, SIGMA, WEIGHT_SPECTRUM or SIGMA_SPECTRUM
+    (`rang_original`). `restore` first saves the weights it replaces as
+    `rang_restore_<UTC time>` (`--no-backup`: not). Refused (exit 2) while a
+    stage of the MS's run is running."""
+    import datetime
+
+    from . import core_ms, core_pipeline, core_writeback
+    from .formats import weightversions
+
+    parser = argparse.ArgumentParser(
+        prog="rang-core weightversions",
+        description="List or restore the weight versions of a Measurement Set "
+        "(<ms>.flagversions/weights.<name>): the WEIGHT, SIGMA, WEIGHT_SPECTRUM and "
+        "SIGMA_SPECTRUM columns saved before rang first changed them "
+        "(rang_original; apply with calwt, apply.reweight, data.write_weights). "
+        "restore saves the weights it replaces first, as rang_restore_<UTC time>, "
+        "unless --no-backup.",
+    )
+    parser.add_argument("ms", help="the Measurement Set")
+    parser.add_argument("mode", choices=("list", "restore"))
+    parser.add_argument(
+        "name",
+        nargs="?",
+        default=core_writeback.DEFAULT_BACKUP,
+        help=f"restore: the version (default {core_writeback.DEFAULT_BACKUP})",
+    )
+    parser.add_argument("--json", action="store_true", help="list: as JSON")
+    parser.add_argument(
+        "--no-backup",
+        action="store_true",
+        help="restore: do not save the current weights first",
+    )
+    args = parser.parse_args(argv)
+    ms = Path(args.ms)
+
+    def refuse(text, code=2):
+        print(f"rang-core weightversions: {text}", file=sys.stderr)
+        raise SystemExit(code)
+
+    if not ms.exists():
+        refuse(f"{ms} does not exist")
+    if core_pipeline.is_store(ms):
+        refuse(f"{ms} is an MSv4 store; rang does not write a store's weights")
+    if args.mode == "list":
+        rows = [
+            {"name": n, "columns": weightversions.columns(ms, n)}
+            for n in weightversions.versions(ms)
+        ]
+        if args.json:
+            sys.stdout.write(json.dumps(rows, indent=1) + "\n")
+        elif not rows:
+            print(f"{ms}: no weight versions")
+        else:
+            width = max(len(r["name"]) for r in rows)
+            for r in rows:
+                print(f"{r['name']:{width}s}  {' '.join(r['columns'])}")
+        return rows
+    state = core_pipeline.default_run_dir(ms) / "state.json"
+    if state.exists():
+        try:
+            entries = json.loads(state.read_text(encoding="utf-8"))["stages"]
+        except (OSError, ValueError, KeyError):
+            entries = {}
+        for stage, entry in entries.items():
+            if entry.get("status") == "running" and core_pipeline._alive(entry):
+                refuse(f"{stage} is running on {ms} in process {entry['pid']}")
+    try:
+        if not weightversions.exists(ms, args.name):
+            refuse(f"weight version {args.name!r} of {ms} does not exist")
+        if not args.no_backup:
+            when = datetime.datetime.now(datetime.timezone.utc)
+            backup = f"rang_restore_{when:%Y%m%dT%H%M%SZ}"
+            with core_ms.open_table(ms) as t:
+                names = [c for c in weightversions.COLUMNS if c in dict(t.columns)]
+                weightversions.save(ms, backup, t.getcol, names, t.nrows)
+            print(f"saved the current weights as {backup}")
+        done = core_writeback.restore_weights(ms, args.name)
+        print(f"restored {args.name} ({', '.join(done['columns'])})")
+        if done["spread"]:
+            print(
+                f"rang-core weightversions: note: {', '.join(done['spread'])} "
+                "was added by rang after the save; it now holds the restored row "
+                "weights repeated over channels",
+                file=sys.stderr,
+            )
+        if state.exists():
+            print(
+                "rang-core weightversions: note: the run directory "
+                f"{state.parent} still records its stages as they were; rerun a "
+                "stage with --force to redo it from these weights",
+                file=sys.stderr,
+            )
+    except ValueError as exc:
+        refuse(str(exc))
+    except OSError as exc:
+        refuse(str(exc), code=1)
+    return None
+
+
 def _scale_arcsec(text):
     """`4`, `4asec`, `0.1amin` or `0.001deg` as arcseconds."""
     from . import lightcurve as lc
@@ -2229,6 +2332,8 @@ def dispatch(argv=None):
         return _flagdata_command(argv[1:])
     if argv[0] == "flagversions":
         return _flagversions_command(argv[1:])
+    if argv[0] == "weightversions":
+        return _weightversions_command(argv[1:])
     if argv[0] == "mask":
         return _mask_command(argv[1:])
     if argv[0] in ("pbcor", "mosaic"):  # issue #168

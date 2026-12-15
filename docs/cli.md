@@ -127,6 +127,7 @@ other commands:
   split           MS OUT [--field F] [--chanbin N] [--timebin S]: select and average into a new MS
   flagdata        MS [key=value ...]: CASA's flagdata modes, CASA's keywords
   flagversions    MS list | save NAME | restore NAME | delete NAME: as CASA's flagmanager
+  weightversions  MS list | restore [NAME]: the weights saved before rang changed them
   mask            IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)
   pbcor           IMAGE OUT [--beam katbeam|mauch]: divide a restored image by the primary beam
   mosaic          OUT IMAGE... [--beam katbeam|mauch]: a beam-squared-weighted linear mosaic
@@ -385,7 +386,7 @@ fields:
   target: []  # targets: FIELD names or ids
 data:
   weights: as_is  # as_is: WEIGHT_SPECTRUM, else WEIGHT per channel; uniform: 1 (CARACal's prep.specweights), used in memory by calibrate
-  write_weights: false  # true (needs weights: uniform): the apply stage first writes WEIGHT, SIGMA and WEIGHT_SPECTRUM = 1 (and SIGMA_SPECTRUM if present) on every row, as CASA initweights(wtmode='ones', dowtsp=True) and CARACal's prep.specweights: uniform, so tools reading the MS later see the weights rang used; the original weights are not kept (issue #48, research/calwt-48.md)
+  write_weights: false  # true (needs weights: uniform): the apply stage first writes WEIGHT, SIGMA and WEIGHT_SPECTRUM = 1 (and SIGMA_SPECTRUM if present) on every row, as CASA initweights(wtmode='ones', dowtsp=True) and CARACal's prep.specweights: uniform, so tools reading the MS later see the weights rang used; the original weights are kept as weight version rang_original (rang-core weightversions; issue #536) (issue #48, research/calwt-48.md)
   scans: []  # SCAN_NUMBERs to use (empty: every scan)
   memory_limit_gb: 8.0  # peak resident memory a stage may use, GiB; flag, calibrate and apply chunk by time and row to stay within it (research/w3-chunking.md); gemclean (image, selfcal) refuses when its estimate is above it (research/gemclean-memlimit.md); auto: the smallest of the heavy-lock booking, the cgroup limit, the Slurm job's memory and 80 % of the memory available (issue #251)
   chunk_rows: null  # a cap on the rows of every chunk (null: what memory_limit_gb allows); a solve chunk still holds one solution interval

@@ -142,6 +142,15 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- The archive weights are kept (issue #536, research/weights-keep-536.md). Before the first write of WEIGHT, SIGMA,
+  WEIGHT_SPECTRUM or SIGMA_SPECTRUM (by `apply` with `calwt`, `apply.reweight` or `data.write_weights`), the write-back
+  session saves those columns, as the MS had them, once as weight version `rang_original`
+  (`<ms>.flagversions/weights.rang_original`, beside the flag versions); a later run never replaces it, and a save
+  that fails stops the stage before any weight is written. `rang-core weightversions MS list | restore [NAME]` lists
+  and restores them (restore first saves the weights it replaces). Before, the three stages overwrote the input
+  weights in place with no copy, as CASA's applycal, statwt and initweights do; on MeerKAT this lost katdal's
+  per-channel L0 weights for good. Values written into the MS are unchanged; the version costs one more float per
+  visibility on disk, only for an MS whose weights rang changes.
 - Selfcal Sp terms take `solver_step: least_squares` (issue #533, off by default, byte-identical off;
   research/sp-phase-from-ap-533.md sections 6-8). QuartiCal's phase-only step, which rang reproduces, divides each
   visibility by its amplitude, so the step shrinks with the visibilities' signal-to-noise. Sp then stops

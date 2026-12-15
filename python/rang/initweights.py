@@ -12,7 +12,9 @@ when absent). CASA removes SIGMA_SPECTRUM; rang's table writer cannot remove
 a column, so where it exists it is set to 1, which every later reader takes
 the same way (a calwt reset gives 1/1² = 1; imagers do not read it;
 research/calwt-48.md amendment A1). FLAG, FLAG_ROW, DATA and the other
-columns are not touched. The original weights are not kept."""
+columns are not touched. The original weights are kept: `WriteBack` saves
+them as weight version `rang_original` before the first write (issue #536,
+`rang-core weightversions`)."""
 
 import numpy as np
 

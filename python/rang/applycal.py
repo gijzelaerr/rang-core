@@ -17,7 +17,8 @@ CORRECTED_DATA (added and initialised to DATA when absent, as CASA's
 `calibrater.open(addcorr=True)`) for the selected rows, FLAG as the input OR
 the tables' flags (`applymode='calflag'`), and, when a G, T or B table has
 `calwt` true, WEIGHT and WEIGHT_SPECTRUM reset from SIGMA (SIGMA_SPECTRUM)
-and scaled as CASA's `VisJones::updateWt2`. K, Df and general Jones terms do
+and scaled as CASA's `VisJones::updateWt2` (the weights replaced are kept
+as weight version `rang_original`, issue #536). K, Df and general Jones terms do
 not scale weights, as in CASA. Rows of fields not selected are left as they
 are. CASA's argument rules are kept: a one-element `interp`, `gainfield` or
 `calwt` list is broadcast; a missing `interp` is `linear`, a missing
