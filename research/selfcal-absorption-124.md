@@ -73,3 +73,42 @@ is a = (p95(U) − p95(X)) / m.
 
 This is a diagnostic on synthetic data. It makes no novelty or performance claim, and no default
 changes.
+
+## 6. Result (2026-12-15, cloud): absorption dominates; C and D null
+
+Run: `python research/results/selfcal-absorption-124/arms124.py OUT CASE` for each case, then
+`score`, on the cloud container at main `c0bf056a` plus this note (outputs `arms-c5pa*.json`,
+`score.json` in that directory). Sa phase p95 (deg) of the gain products against truth:
+
+| case | T | U | X | C | D | miss m | absorption share a | C / U | D / U |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| c5pa | 0.057 | 16.51 | 0.082 | 16.27 | 17.65 | 16.46 | 0.998 | 0.985 | 1.069 |
+| c5pa-held | 0.053 | 14.88 | 0.088 | 14.76 | 16.57 | 14.83 | 0.998 | 0.992 | 1.113 |
+| c5pa-held2 | 0.059 | 14.87 | 0.125 | 15.04 | 15.92 | 14.81 | 0.996 | 1.012 | 1.071 |
+
+Model error (relative rms of MODEL_DATA − MODEL_TRUE, XX) per baseline bin: U 14-34 %, rising with
+baseline length (0.15-0.17 below 500 m, 0.31-0.34 beyond 6 km); D the same within 2 points; X 0.2-4 %
+(1.6 % below 500 m, 0.2-0.3 % at 0.5-4 km, 3.5-4 % beyond 6 km).
+
+By section 4's rule: **absorption dominates** (a ≥ 0.996 in every case). **C null** (ratios
+0.985-1.012). **D null** (1.07-1.11, worse but under the 1.2 bound).
+
+What it shows:
+
+- The same imaging (depth, weighting, no mask) on data free of the gain error gives a model within
+  0.2-4 % of the sky, and Sa against it lands within 0.03-0.07° of the true-model floor. So the
+  CLEAN's depth and incompleteness are not what misses T2 at round 1. The gain error that CLEAN
+  turns into sky structure is.
+- Cutting short baselines (C) does not help, because the absorbed error is on every baseline bin,
+  not only the short ones. CLEANing deeper (D) makes it slightly worse: more of the corrupted flux
+  goes into the model.
+- This is round 1 only. Whether later rounds remove the absorbed structure is outside this protocol.
+  C5's loop results say they do not, within its rounds.
+
+Per section 4, the work this picks is keeping the corruption out of the model: per-round CLEAN
+cut-offs (CARACal), joint gain-and-image solving, and longer first intervals. Deeper or more complete
+models are not worked first.
+
+Root cause, stated plainly: the round-1 model is made from data that carry the whole gain error, and
+about 15-34 % of the model (relative rms) is that error. It is not known here which of the remedies
+above removes it at what cost. Each needs its own frozen cut.
