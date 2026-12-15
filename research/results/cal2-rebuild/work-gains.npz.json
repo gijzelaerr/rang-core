@@ -1,0 +1,12 @@
+{
+ "amp_median": 0.7496486316862198,
+ "amp_p01_p99": [
+  0.6092693519043686,
+  0.8897626812060456
+ ],
+ "gain_flag_fraction": 0.018783014571949,
+ "gain_freq_vs_chan_freq_max_hz": 0.0,
+ "gain_nonfinite": 0,
+ "gain_time_first_minus_row_time_first_s": 0.0,
+ "gain_times": 450
+}

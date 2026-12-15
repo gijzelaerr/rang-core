@@ -1,0 +1,12 @@
+src 4eea9dff5846a6ebb42067705c28890e8b44d7ec Tue Nov 3 20:20:15 2026 +0200
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /home/gijs/rang-data/outputs/20261215-cal2-rebuild/src/.venv/bin/python
+🔗 Found pyo3 bindings with abi3-py3.10 support
+Checked 28 packages in 0.74ms
+📦 Built wheel for abi3 Python ≥ 3.10 to /tmp/.tmpTOuyhh/rang_core-0.1.0-cp310-abi3-linux_x86_64.whl
+✏️ Setting installed package as editable
+🛠 Installed rang-core-0.1.0
+maturin 244.98 s 1257648 kB
+3.14.10 numpy 2.5.4 scipy 1.18.1 /home/gijs/rang-data/outputs/20261215-cal2-rebuild/src/python/rang/_core.abi3.so
+rustc 1.93.1 (01f6ddf75 2026-02-11)
+SETUP-DONE
