@@ -32,32 +32,27 @@ pub struct Fixed {
 }
 
 /// Double precision (`-wgridder-accuracy` finer than 1e-5, or `-double`):
-/// the larger of F1 (4096²) and F2 (2048²), rounded up. Refitted on
-/// glacier 2026-12-15 (the #528 gate's F1-bin and F2-bin, section 4's one
-/// refit; research/gemclean-memlimit.md section 12); fitted 2026-11-28 as
-/// 10.6 / 74.2 / 186.0.
+/// the larger of F1 (4096²) and F2 (2048²), glacier 2026-11-28, rounded up.
 pub const FIXED_F64: Fixed = Fixed {
-    k_psf: 10.5,
+    k_psf: 10.6,
     k_beam: 74.2,
-    k_clean: 177.8,
+    k_clean: 186.0,
 };
 /// Single precision (rang's default accuracy 1e-4, or `-single`): the larger
-/// of F3 and F4, rounded up. Refitted with `FIXED_F64` (was 10.7 / 73.9 /
-/// 186.7).
+/// of F3 and F4, rounded up.
 pub const FIXED_F32: Fixed = Fixed {
-    k_psf: 9.4,
-    k_beam: 57.9,
-    k_clean: 103.5,
+    k_psf: 10.7,
+    k_beam: 73.9,
+    k_clean: 186.7,
 };
 /// The margin on the largest phase: allocator slack that grows with the
 /// run's allocations and is not in the resident memory at the check.
 pub const MARGIN: f64 = 1.03;
-/// The fixed parts were fitted at 8 threads. Above 8, this much is added per
-/// thread: at 8 to 16 threads the peak grew by 3.0 MiB per thread (F1 against
-/// F1j16, glacier 2026-12-15), at 2-8 threads by at most 8 MiB (post hoc P1);
-/// 8 MiB covers both (research/gemclean-memlimit.md section 12; was 16 MiB).
+/// The fixed parts were fitted at 8 threads; at 2-8 threads the peak grew by
+/// at most 7 MiB per thread (research/gemclean-memlimit.md, post hoc P1).
+/// Above 8, this much is added per thread (twice the measured slope).
 pub const FIT_THREADS: usize = 8;
-pub const THREAD_BYTES: f64 = (8u64 << 20) as f64;
+pub const THREAD_BYTES: f64 = (16u64 << 20) as f64;
 
 /// What the run knows at the check (after the read, the weights and the
 /// row compaction).

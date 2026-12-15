@@ -28,7 +28,9 @@ use crate::gemclean::joined::{
 use crate::gemclean::json::{arr, num, obj, opt, text};
 use crate::gemclean::kernels::{self, Level};
 use crate::gemclean::mask::{self, AutoMask, Masking};
-use crate::gemclean::measure::{GridMeasurement, PSF_GRIDS_HELD, REORDER_PSF_GRIDS_HELD, Started};
+use crate::gemclean::measure::{
+    GridMeasurement, MAJOR_GRIDS_HELD, PSF_GRIDS_HELD, REORDER_PSF_GRIDS_HELD, Started,
+};
 use crate::gemclean::memlimit;
 use crate::gemclean::memory::{self, bytes_of};
 use crate::gemclean::multiscale::{self, MultiscaleSettings};
@@ -2318,7 +2320,9 @@ fn check_memory(
             crate::wgridder::gridding_footprint_held::<f64>(o, uvw, freq, wgt, 1, held)
         }
     };
-    let (_, grid_n) = footprint(&at(n, args.wgridding), 0)?;
+    // Issue #532: the residual passes hold MAJOR_GRIDS_HELD planes' grids at
+    // a time since #500 (`GridMeasurement::prepare`), not the plane group's.
+    let (_, grid_n) = footprint(&at(n, args.wgridding), MAJOR_GRIDS_HELD)?;
     let (_, grid_2n) = footprint(
         &at(2 * n, args.wgridding && !args.beam_no_w),
         PSF_GRIDS_HELD,
@@ -2398,7 +2402,8 @@ fn check_memory_multiscale(
                 cells: c.vis.len(),
                 uvw_bytes: bytes_of(&c.uvw),
                 weighted: c.count as usize,
-                grid_n: footprint(&at(n, args.wgridding), 0)?.1,
+                // Issue #532: the planes the residual passes hold.
+                grid_n: footprint(&at(n, args.wgridding), MAJOR_GRIDS_HELD)?.1,
                 // Issue #528: the planes the 2n PSF pass holds.
                 grid_2n: footprint(
                     &at(2 * n, args.wgridding && !args.beam_no_w),
