@@ -1,0 +1,19 @@
+== 1674958555 J1331+3030 nchan 1024 flagged 186 interval 591s
+  warned 14 moved 14 (low SNR 0 )
+   jump {'interval': 0, 'channels': [293, 306], 'from_mhz': 699.8555, 'to_mhz': 706.7617}
+  steps>90: 1
+    {'mhz': 707.293, 'chan': 307, 'step_deg': 108.3, 'snr_before': 8.91, 'snr_after': 8.77}
+== 1696384274 J0521+1638 nchan 1024 flagged 187 interval 14107s
+  warned 0 moved 0 (low SNR 0 )
+  steps>90: 0
+== 1697172839 J0521+1638 nchan 1024 flagged 292 interval 596s
+  warned 472 moved 472 (low SNR 0 )
+   jump {'interval': 0, 'channels': [68, 402], 'from_mhz': 580.125, 'to_mhz': 757.5625}
+   jump {'interval': 0, 'channels': [460, 596], 'from_mhz': 788.375, 'to_mhz': 860.625}
+  steps>90: 0
+== 1698562253 J1331+3030 nchan 1024 flagged 289 interval 18507s
+  warned 0 moved 0 (low SNR 0 )
+  steps>90: 0
+== 1700804152 J1331+3030 nchan 1024 flagged 186 interval 17980s
+  warned 0 moved 0 (low SNR 0 )
+  steps>90: 0
