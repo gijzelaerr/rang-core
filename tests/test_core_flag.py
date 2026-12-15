@@ -107,9 +107,40 @@ def test_encode_steps_applies_tricolour_defaults():
     assert sum_threshold[21] == 1  # background_iterations default
     assert sum_threshold[22] == 2  # spike_width_time from the file
     assert sum_threshold[31] == 5  # num_major_iterations default
+    assert sum_threshold[32] == 0  # input_flags default: values (issue #181)
     assert list(table[3, 1:5]) == [7, 1, 20, 15.0]
     with pytest.raises(ValueError):
         core_flag.encode_steps([{"task": "sum_threshold", "kwargs": {"bogus": 1}}])
+
+
+def test_input_flags_missing_is_encoded_and_checked():
+    # Issue #181 (research/input-flags-missing-181.md).
+    row = core_flag.encode_steps(
+        [{"task": "sum_threshold", "kwargs": {"input_flags": "missing"}}]
+    )[0]
+    assert row[32] == 1
+    with pytest.raises(ValueError, match="values or missing"):
+        core_flag.encode_steps(
+            [{"task": "sum_threshold", "kwargs": {"input_flags": "drop"}}]
+        )
+
+
+def test_input_flags_missing_keeps_a_flagged_block_from_growing():
+    # A bright constant baseline with a block of input flags: Tricolour's rule
+    # sees the zeroed block as an excursion and flags around it; `missing`
+    # leaves it out of the windows.
+    data, flags, meta = _synthetic(nchan=64, ntime=16)
+    flags[:] = False
+    rows = np.flatnonzero(meta["antenna1"] != meta["antenna2"])
+    flags[rows[4:8], 20:28, :] = True
+    out = {}
+    for mode in ("values", "missing"):
+        strategy = [{"task": "sum_threshold", "kwargs": {"input_flags": mode}},
+                    {"task": "combine_with_input_flags", "kwargs": {}}]  # fmt: skip
+        out[mode] = np.asarray(_run(data, flags, meta, strategy, None)["flags"])
+    new = {k: int((v & ~flags).sum()) for k, v in out.items()}
+    assert new["values"] > 0 and new["missing"] < new["values"], new
+    assert np.array_equal(out["missing"] | flags, out["missing"])
 
 
 def test_static_masks_load_with_the_archived_coverage():

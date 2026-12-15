@@ -1,0 +1,42 @@
+{
+ "ms": "/home/user/x377/h181/a1-small.ms",
+ "cells": 798720,
+ "input_flagged": 0.13688401442307693,
+ "arms": {
+  "values-control": {
+   "seconds": 4.14,
+   "flagged": 0.3054387019230769,
+   "new_beyond_input": 209102,
+   "recall": 0.7101955717390027,
+   "fpr": 0.24272592080117883
+  },
+  "values-input": {
+   "seconds": 4.1,
+   "flagged": 0.3987342247596154,
+   "new_beyond_input": 209145,
+   "recall": 0.7091384272038527,
+   "fpr": 0.24290905514548158
+  },
+  "missing-control": {
+   "seconds": 4.19,
+   "flagged": 0.28343975360576923,
+   "new_beyond_input": 193942,
+   "recall": 0.7038527045281024,
+   "fpr": 0.21786543356208168
+  },
+  "missing-input": {
+   "seconds": 3.94,
+   "flagged": 0.3793957832532051,
+   "new_beyond_input": 193699,
+   "recall": 0.7025753215481294,
+   "fpr": 0.2175822536037617
+  }
+ },
+ "gates": {
+  "M0_control_identical": false,
+  "excess_values": 0.00018313434430275444,
+  "excess_missing": -0.00028317995831997345,
+  "M1_growth": true,
+  "M2_recall": true
+ }
+}

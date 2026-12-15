@@ -11,7 +11,7 @@ use crate::sumthreshold::{
 };
 
 /// Width of one encoded strategy step in doubles.
-pub const STEP_WIDTH: usize = 32;
+pub const STEP_WIDTH: usize = 33;
 
 /// Borrowed inputs for `rang_core_flag_rows`.
 #[repr(C)]
@@ -83,7 +83,8 @@ unsafe fn slice_mut<'a, T>(ptr: *mut T, len: usize) -> Option<&'a mut [T]> {
 /// [outlier_nsigma, n_time, 8 time windows, n_freq, 8 freq windows,
 /// background_reject, background_iterations, spike_width_time,
 /// spike_width_freq, time_extend, freq_extend, freq_chunks, average_freq,
-/// flag_all_time_frac, flag_all_freq_frac, rho, num_major_iterations];
+/// flag_all_time_frac, flag_all_freq_frac, rho, num_major_iterations,
+/// input_flags_missing (issue #181)];
 /// 3 `uvcontsub_flagger` [major_cycles, or_original_from_cycle,
 /// taylor_degrees, sigma]; 4 `flag_autos`; 5 `combine_with_input_flags`;
 /// 6 `unflag`.
@@ -119,6 +120,7 @@ pub fn decode_steps(table: &[f64]) -> Option<Vec<Step>> {
                     flag_all_freq_frac: row[29],
                     rho: row[30],
                     num_major_iterations: row[31] as usize,
+                    input_flags_missing: row[32] != 0.0,
                 })
             }
             3 => Step::UvContSub {

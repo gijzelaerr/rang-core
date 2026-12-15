@@ -21,6 +21,12 @@ The strategy is a Tricolour YAML: a list of tasks (`flag_nans_zeros`,
 and the rest of Tricolour's set) with their `kwargs`. For MeerKAT calibrators
 use CARACal's first pass, `mk_rfi_flagging_calibrator_fields_firstpass.yaml`.
 
+`sum_threshold` takes one kwarg Tricolour does not have: `input_flags: missing`
+leaves already-flagged samples out of the SumThreshold windows (AOFlagger's
+masked kernel), so flagged cells, which enter as zero, are not detected again
+and grown. The default `values` is Tricolour's rule. Experimental: it is
+measured on simulation only (`research/input-flags-missing-181.md`, issue #181).
+
 Instead of a path, `flag.strategy` (and an `A` term's `strategy`) takes a name
 (issue #197):
 

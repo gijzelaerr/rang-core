@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: MIT -->
 # SumThreshold with input flags as missing values (issue #181)
 
-Status: **proposal, frozen 2026-12-15** before any code or measurement of
-this task. Results go under "Measured result"; nothing above it changes
+Status: **measured 2026-12-15, outcome 2 by the frozen rule** (M0 was
+mis-specified: it contradicts section 2; see the result). Proposal frozen
+2026-12-15 (a24748ac) before any code or measurement of this task. Results go under "Measured result"; nothing above it changes
 except by a dated, labelled amendment.
 
 ## 1. Question
@@ -64,4 +65,45 @@ fall by more than a point.
 
 ## Measured result
 
-(not yet run)
+2026-12-15, cloud container, branch `input-flags-missing-181` (main
+c6894673 plus the option), extension built from the branch. Held-out A1
+small, seeds 20261531-4 (`run1.json`; 798,720 cross-correlation cells,
+13.7 % input-flagged by the injection). Each arm about 4 s.
+
+| Arm | flagged | new beyond input | recall (≥5σ) | FPR (clean) |
+| --- | ---: | ---: | ---: | ---: |
+| values, control | 30.5 % | 209,102 | 0.7102 | 0.2427 |
+| values, input | 39.9 % | 209,145 | 0.7091 | 0.2429 |
+| missing, control | 28.3 % | 193,942 | 0.7039 | 0.2179 |
+| missing, input | 37.9 % | 193,699 | 0.7026 | 0.2176 |
+
+Gates as frozen: **M0 fails** (missing ≠ values in the control); M1 passes
+(excess FPR from the input flags: values +1.8e-4, missing −2.8e-4); M2
+passes (recall 0.7026 against 0.7091, −0.65 points).
+
+**Reading (frozen rule): outcome 2**, M0 failed. Why (post hoc analysis,
+labelled): M0 assumed the control has no flags in the windows, but the
+shipped strategy's `apply_static_mask` steps flag 58 % and then 27 % of the
+cells before its SumThreshold steps (stage fractions of one group), and the
+passes and major iterations add flags of their own. Section 2 specifies
+`missing` for every sample flagged at that point, as AOFlagger's masked
+kernel does, so the control cannot be identical: M0 contradicts section 2.
+The code does what section 2 says; the gate was mis-specified. The kernel
+check that M0 meant, no flagged sample in any window giving identical flags,
+holds (`sumthreshold::tests::missing_leaves_flagged_samples_out_of_the_windows`).
+
+**What the simulation shows (data, no claim).**
+- The growth the issue is about does not occur on A1 small: Tricolour's rule
+  adds 43 new flags for 109,000 injected input-flagged cells. A-FLAG's
+  93,341 → 224 is on a real calibrator at high SNR, so M1 cannot be read here.
+- With `missing`, the static-masked and earlier-flagged samples leave the
+  windows too: 7 % fewer new flags (209,102 → 193,942) and an FPR of 0.218
+  against 0.243 on clean cells, for 0.6 points of strong-RFI recall.
+
+**Next.** No default change and no claim from this run. The option is
+correct as specified and off by default (`values` is byte-identical: the
+golden backend tests pass). Its claim needs the issue's real-data read (E2-N
+and D calibrators: flagged fraction, calibrator noise, flux transfer), which
+is a host run. The batch runner cannot set a strategy-file kwarg, so there
+is no batch-list row; a host run would use a copy of the strategy with
+`input_flags: missing` on each `sum_threshold` step.

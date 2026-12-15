@@ -136,6 +136,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Flag strategies: `sum_threshold` takes `input_flags: missing` (issue #181; default `values`, Tricolour's rule,
+  byte-identical). With `missing`, samples flagged at the time of a SumThreshold pass are left out of its windows, as
+  AOFlagger's masked kernel, so input flags (which enter as zero) are no longer detected and grown. On a held-out A1
+  small with the shipped default strategy, new flags fall 7 % and the false-positive rate on clean cells 0.243 to
+  0.218, for 0.6 points of strong-RFI recall; the growth the issue reports did not occur in the simulation, so the
+  claim waits for a real-calibrator read (`research/input-flags-missing-181.md`).
 - `rang-core sdp-cal SOURCE MS OUT` (issue #395) writes SARAO SDP's archived K, B and G solutions (`sdp.cal`) as
   CASA tables for an MS made from the same MVF archive. `OUT.KB` holds the delay times the bandpass, `OUT.G` the
   flux-scaled gains, and `OUT.json` the delays in ns. The solutions are read through katdal 0.24's own applycal

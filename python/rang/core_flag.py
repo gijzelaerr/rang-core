@@ -21,7 +21,7 @@ import numpy as np
 
 from . import core, core_profile
 
-STEP_WIDTH = 32
+STEP_WIDTH = 33
 TASK_CODES = {
     "flag_nans_zeros": 0,
     "apply_static_mask": 1,
@@ -47,6 +47,10 @@ SUM_THRESHOLD_DEFAULTS = {
     "flag_all_freq_frac": 0.8,
     "rho": 1.3,
     "num_major_iterations": 5,
+    # Issue #181 (research/input-flags-missing-181.md): `missing` leaves the
+    # samples flagged at each SumThreshold pass out of its windows (AOFlagger's
+    # masked kernel); `values` is Tricolour's rule.
+    "input_flags": "values",
 }
 UVCONTSUB_DEFAULTS = {
     "major_cycles": 5,
@@ -192,6 +196,10 @@ def encode_steps(strategies):
                 params["rho"],
                 params["num_major_iterations"],
             ]
+            mode = str(params["input_flags"]).strip()
+            if mode not in ("values", "missing"):
+                raise ValueError(f"input_flags {mode!r}: values or missing")
+            row[32] = mode == "missing"
         elif task == "uvcontsub_flagger":
             params = dict(UVCONTSUB_DEFAULTS)
             params.update(kwargs)
