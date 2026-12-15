@@ -1,0 +1,87 @@
+# Beam-corrected spectral index for joined channels (issue #167)
+
+Status: **frozen 2026-12-15, before any code or run.** Sections 1-4 are not
+edited after this commit; results go in section 5.
+
+## 1. Question
+
+MeerKAT's power beam narrows across L band (half-power radius about 0.45 deg
+at 1658 MHz against 0.82 deg at 910 MHz). A spectral index fitted to the
+apparent channel images is therefore biased off axis: at the 1284 MHz
+half-power radius (0.55 deg) the beam alone steepens the apparent α by
+about 1.2 over the band (B 0.73 at 910 MHz, 0.35 at 1658 MHz)
+on top of the source's own. ra-ng writes no spectral-index map, and #166's
+`image.primary_beam` gives beam-corrected channel images only. The question
+is whether a per-pixel fit over #166's corrected channel images recovers the
+true α across the beam.
+
+## 2. Change
+
+`image.alpha_pb: true` (default `false`, which writes nothing new), only with
+`image.primary_beam` set and two or more output channels. After #166's files
+the image stage writes `<prefix>-alpha-pb.fits` and
+`<prefix>-alpha-pb-error.fits`:
+
+- for each pixel, a weighted least-squares fit of ln I_pb against ln(ν/ν0)
+  over the channel images `<prefix>-NNNN-image-pb.fits`, with ν0 the MFS
+  image's frequency and the weight of a channel (S/σ)^2, where S is the
+  apparent (uncorrected) value and σ that channel's residual rms (median
+  absolute deviation of `<prefix>-NNNN-residual.fits` × 1.4826), so the
+  weight is the inverse variance of ln S;
+- a channel counts where its beam is at or above `primary_beam_limit` and its
+  apparent value is above 3σ; a pixel gets a value where the MFS apparent
+  image is at least `image.alpha_snr` (default 10) times the MFS residual rms
+  and three or more channels count; NaN elsewhere;
+- the error map is the fit's formal standard error.
+
+The function is `rang.mosaic.alpha_pb(prefix, ...)`; the stage summary
+records the files like #166's.
+
+## 3. Check (rule frozen here)
+
+`research/results/pb-alpha-167/sim167.py`, cloud container, synthetic only.
+
+- **Sky:** 14 point sources at radii 0.0, 0.1, ..., 1.3 deg, position angles
+  k × 360/14 deg, each moved to the nearest pixel centre (l, m on the image
+  grid). 0.5 Jy at 1284 MHz, α drawn uniform on [-1.2, 0.2] per source. The
+  apparent flux in each channel is S (ν/ν0)^α B(r, ν) with B the azimuthally
+  averaged katbeam L-band beam (`rang.mosaic.beam_function("katbeam")`), the
+  same beam the correction uses: this checks the correction and the fit, not
+  the beam model.
+- **Data:** the 64 antennas of `data/meerkat.itrf.txt`, Dec -30 deg, 24 dumps
+  over hour angle -3 to +3 h, 8 channels at the centres of eight 107 MHz
+  sub-bands of 856-1712 MHz (point frequencies, no smearing), direct DFT,
+  Gaussian noise 0.031 Jy per real and imaginary part of XX and YY (about 0.1
+  mJy per channel image), written with rang's own table writer.
+- **Imaging:** gemclean `-size 1200 1200 -scale 8asec -taper-gaussian 30asec
+  -weight briggs 0 -channels-out 8 -join-channels -niter 20000 -mgain 0.9
+  -auto-threshold 3`, in two arms: A without `-fit-spectral-pol`, B with
+  `-fit-spectral-pol 4`. Then #166's `pb_images` (katbeam, limit 0.005) and
+  `alpha_pb` (alpha_snr 10).
+- **Seeds:** 167, 168, 169 (α draws and noise).
+- **Read:** α at each source's pixel, corrected (`-alpha-pb.fits`) and
+  uncorrected (the same fit on the apparent channel images, done in the
+  script).
+- **Pass**, in each arm over the three seeds, for the sources where the beam at
+  the highest channel is at least 0.1 (the gated set):
+  - P1: every gated source has |α_pb - α_true| ≤ 0.1, and the median over
+    the gated set is ≤ 0.05;
+  - P2: the median |α - α_true| corrected is at most a third of the
+    uncorrected median over the gated set.
+  Sources further out are reported, not gated.
+
+Pass in both arms ships the option, off by default, with a batch-list row
+only if a batch run could read it (it changes no other output). A fail is
+written up here with its cause, and nothing ships.
+
+## 4. Not claimed
+
+The beam model itself (azimuthal average of katbeam against the real,
+parallactic-angle-rotated beam), extended sources and resolution changes
+across the band, and the comparison with WSClean 3.8 `-apply-primary-beam`
+(no working WSClean in the cloud container; a host read). CASA
+`widebandpbcor` is not compared.
+
+## 5. Results
+
+(after the run)
