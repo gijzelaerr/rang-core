@@ -1,0 +1,27 @@
+{
+ "nrow": {
+  "rebuild": 823500,
+  "workstation": 823500,
+  "rel": 0.0
+ },
+ "active": {
+  "rebuild": 19133875,
+  "workstation": 19133875,
+  "rel": 0.0
+ },
+ "noise_c": {
+  "rebuild": 1.025014042854309,
+  "workstation": 1.025014042854309,
+  "rel": 0.0
+ },
+ "sigma_part_at_median_weight": {
+  "rebuild": 0.17160679164083037,
+  "workstation": 0.17160679164083037,
+  "rel": 0.0
+ },
+ "gridding_weight_sum": {
+  "rebuild": 354721854.8586093,
+  "workstation": 354721854.8586093,
+  "rel": 0.0
+ }
+}

@@ -1,0 +1,18 @@
+quota 2026-12-15T07:13:54 before gainload: /dev/mapper/vg--home-lv--home 9052G 
+gainload 	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:09.83
+gainload 	Maximum resident set size (kbytes): 1368220
+{'gain_freq_vs_chan_freq_max_hz': 0.0, 'gain_times': 450, 'gain_flag_fraction': 0.018783014571949, 'gain_nonfinite': 0, 'amp_median': 0.7496486316862198, 'amp_p01_p99': [0.6092693519043686, 0.8897626812060456], 'gain_time_first_minus_row_time_first_s': 0.0}
+quota 2026-12-15T07:14:04 before calibrate: /dev/mapper/vg--home-lv--home 9052G 
+calibrate 	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:53.11
+calibrate 	Maximum resident set size (kbytes): 4298332
+{'flag_cells': 237307414, 'cells': 843264000, 'gain_new_flag_cells': 101308, 'flag_fraction': 0.28141532663554947, 'rows': 823500, 'seconds': 290.94595853285864}
+quota 2026-12-15T07:18:57 before average: /dev/mapper/vg--home-lv--home 9062G 
+average 	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:11.68
+average 	Maximum resident set size (kbytes): 2891200
+{'flag_cells': 117315672, 'cells': 421632000, 'factor': 2, 'flag_fraction': 0.2782418602003643, 'channel_width_hz': 417968.75, 'nchan': 256}
+quota 2026-12-15T07:22:09 before average-det: /dev/mapper/vg--home-lv--home 9067G 
+average-det 	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:10.39
+average-det 	Maximum resident set size (kbytes): 2891188
+quota 2026-12-15T07:25:20 after averages: /dev/mapper/vg--home-lv--home 9072G 
+{'reference_entries': 67, 'rebuild_files': 65, 'equal': 62, 'differ': ['cal2.ms/table.dat', 'cal2.ms/table.f0_TSM0', 'cal2.ms/table.lock'], 'missing_in_rebuild': ['cal2.ms/table.f4', 'cal2.ms/table.f4_TSM1'], 'extra_in_rebuild': [], 'not_deterministic': [], 'workstation_vs_nash_copy_differ': ['cal2.ms/table.f4_TSM1']}
+RUN-DONE

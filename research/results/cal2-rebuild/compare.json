@@ -1,0 +1,624 @@
+{
+ "reference_entries": 67,
+ "rebuild_files": 65,
+ "equal": 62,
+ "differ": [
+  "cal2.ms/table.dat",
+  "cal2.ms/table.f0_TSM0",
+  "cal2.ms/table.lock"
+ ],
+ "missing_in_rebuild": [
+  "cal2.ms/table.f4",
+  "cal2.ms/table.f4_TSM1"
+ ],
+ "extra_in_rebuild": [],
+ "not_deterministic": [],
+ "workstation_vs_nash_copy_differ": [
+  "cal2.ms/table.f4_TSM1"
+ ],
+ "rows": [
+  {
+   "file": "cal2.ms/ANTENNA/table.dat",
+   "workstation": "31f37d400e6fa443086959a22873f41bcb3f1f719c845ea99407d32973841e12",
+   "nash_copy": "31f37d400e6fa443086959a22873f41bcb3f1f719c845ea99407d32973841e12",
+   "rebuild": "31f37d400e6fa443086959a22873f41bcb3f1f719c845ea99407d32973841e12",
+   "rebuild_det": "31f37d400e6fa443086959a22873f41bcb3f1f719c845ea99407d32973841e12",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/ANTENNA/table.f0",
+   "workstation": "769f888df8171d6c28ee920f6e74b618093ba3bc28f1a317b8e509c112aa7c86",
+   "nash_copy": "769f888df8171d6c28ee920f6e74b618093ba3bc28f1a317b8e509c112aa7c86",
+   "rebuild": "769f888df8171d6c28ee920f6e74b618093ba3bc28f1a317b8e509c112aa7c86",
+   "rebuild_det": "769f888df8171d6c28ee920f6e74b618093ba3bc28f1a317b8e509c112aa7c86",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/ANTENNA/table.info",
+   "workstation": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "nash_copy": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild_det": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/ANTENNA/table.lock",
+   "workstation": "79202e7f9f1d115cfc07de67e3b3799351275daabcd67d5fc545e94e77aa2856",
+   "nash_copy": "79202e7f9f1d115cfc07de67e3b3799351275daabcd67d5fc545e94e77aa2856",
+   "rebuild": "79202e7f9f1d115cfc07de67e3b3799351275daabcd67d5fc545e94e77aa2856",
+   "rebuild_det": "79202e7f9f1d115cfc07de67e3b3799351275daabcd67d5fc545e94e77aa2856",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/DATA_DESCRIPTION/table.dat",
+   "workstation": "6f0ae3c8296e4379a2b53d13814207d1a88a901ac242124f30aa9ce18de55891",
+   "nash_copy": "6f0ae3c8296e4379a2b53d13814207d1a88a901ac242124f30aa9ce18de55891",
+   "rebuild": "6f0ae3c8296e4379a2b53d13814207d1a88a901ac242124f30aa9ce18de55891",
+   "rebuild_det": "6f0ae3c8296e4379a2b53d13814207d1a88a901ac242124f30aa9ce18de55891",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/DATA_DESCRIPTION/table.f0",
+   "workstation": "0ca3b05656e0357a38cf1fefaadad6aa92b86feca4113296f885e39ee9a14ce1",
+   "nash_copy": "0ca3b05656e0357a38cf1fefaadad6aa92b86feca4113296f885e39ee9a14ce1",
+   "rebuild": "0ca3b05656e0357a38cf1fefaadad6aa92b86feca4113296f885e39ee9a14ce1",
+   "rebuild_det": "0ca3b05656e0357a38cf1fefaadad6aa92b86feca4113296f885e39ee9a14ce1",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/DATA_DESCRIPTION/table.info",
+   "workstation": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "nash_copy": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild_det": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/DATA_DESCRIPTION/table.lock",
+   "workstation": "8d2cc0e98f74ab06464482e90a9174141f033185630c866cf1d9eab24e98e076",
+   "nash_copy": "8d2cc0e98f74ab06464482e90a9174141f033185630c866cf1d9eab24e98e076",
+   "rebuild": "8d2cc0e98f74ab06464482e90a9174141f033185630c866cf1d9eab24e98e076",
+   "rebuild_det": "8d2cc0e98f74ab06464482e90a9174141f033185630c866cf1d9eab24e98e076",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/FEED/table.dat",
+   "workstation": "5d859ba1e4e94ee6b42dbc032a8613476467bcd78fbb350b612eab91e697c7ad",
+   "nash_copy": "5d859ba1e4e94ee6b42dbc032a8613476467bcd78fbb350b612eab91e697c7ad",
+   "rebuild": "5d859ba1e4e94ee6b42dbc032a8613476467bcd78fbb350b612eab91e697c7ad",
+   "rebuild_det": "5d859ba1e4e94ee6b42dbc032a8613476467bcd78fbb350b612eab91e697c7ad",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/FEED/table.f0",
+   "workstation": "f650f60cb32874b1390749c7f1565af3775da9a8ce070103ef0c176a30905ef3",
+   "nash_copy": "f650f60cb32874b1390749c7f1565af3775da9a8ce070103ef0c176a30905ef3",
+   "rebuild": "f650f60cb32874b1390749c7f1565af3775da9a8ce070103ef0c176a30905ef3",
+   "rebuild_det": "f650f60cb32874b1390749c7f1565af3775da9a8ce070103ef0c176a30905ef3",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/FEED/table.f0i",
+   "workstation": "2c97283f4f774e766d7cb0aa69a28fd46d3a9fee47c0cac7b1c461e5da71ae09",
+   "nash_copy": "2c97283f4f774e766d7cb0aa69a28fd46d3a9fee47c0cac7b1c461e5da71ae09",
+   "rebuild": "2c97283f4f774e766d7cb0aa69a28fd46d3a9fee47c0cac7b1c461e5da71ae09",
+   "rebuild_det": "2c97283f4f774e766d7cb0aa69a28fd46d3a9fee47c0cac7b1c461e5da71ae09",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/FEED/table.info",
+   "workstation": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "nash_copy": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild_det": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/FEED/table.lock",
+   "workstation": "10b29e3e84cdb2fe4319459589e8ddabdb108fe6bf1ad0db4210864dd5a03797",
+   "nash_copy": "10b29e3e84cdb2fe4319459589e8ddabdb108fe6bf1ad0db4210864dd5a03797",
+   "rebuild": "10b29e3e84cdb2fe4319459589e8ddabdb108fe6bf1ad0db4210864dd5a03797",
+   "rebuild_det": "10b29e3e84cdb2fe4319459589e8ddabdb108fe6bf1ad0db4210864dd5a03797",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/FIELD/table.dat",
+   "workstation": "243a151981b68b778d0d9d44334171243e8568e9820b90597ffb406b2e31d295",
+   "nash_copy": "243a151981b68b778d0d9d44334171243e8568e9820b90597ffb406b2e31d295",
+   "rebuild": "243a151981b68b778d0d9d44334171243e8568e9820b90597ffb406b2e31d295",
+   "rebuild_det": "243a151981b68b778d0d9d44334171243e8568e9820b90597ffb406b2e31d295",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/FIELD/table.f0",
+   "workstation": "94fda3262db2c9dd092256867aea69328f634ad5a8247816a34007ce20237eda",
+   "nash_copy": "94fda3262db2c9dd092256867aea69328f634ad5a8247816a34007ce20237eda",
+   "rebuild": "94fda3262db2c9dd092256867aea69328f634ad5a8247816a34007ce20237eda",
+   "rebuild_det": "94fda3262db2c9dd092256867aea69328f634ad5a8247816a34007ce20237eda",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/FIELD/table.f0i",
+   "workstation": "e322c66d62061a77cde985277b85c3ad5407a7c93d056e7e4f6b17cb285ece60",
+   "nash_copy": "e322c66d62061a77cde985277b85c3ad5407a7c93d056e7e4f6b17cb285ece60",
+   "rebuild": "e322c66d62061a77cde985277b85c3ad5407a7c93d056e7e4f6b17cb285ece60",
+   "rebuild_det": "e322c66d62061a77cde985277b85c3ad5407a7c93d056e7e4f6b17cb285ece60",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/FIELD/table.info",
+   "workstation": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "nash_copy": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild_det": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/FIELD/table.lock",
+   "workstation": "4f5c96bd764d192afeea31ab7a88b26eef2a80c40c1561f9c5f223187788d733",
+   "nash_copy": "4f5c96bd764d192afeea31ab7a88b26eef2a80c40c1561f9c5f223187788d733",
+   "rebuild": "4f5c96bd764d192afeea31ab7a88b26eef2a80c40c1561f9c5f223187788d733",
+   "rebuild_det": "4f5c96bd764d192afeea31ab7a88b26eef2a80c40c1561f9c5f223187788d733",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/FLAG_CMD/table.dat",
+   "workstation": "6bda6890204651f8705a8b385edf22870382622446d094d7aac88e931f26dda4",
+   "nash_copy": "6bda6890204651f8705a8b385edf22870382622446d094d7aac88e931f26dda4",
+   "rebuild": "6bda6890204651f8705a8b385edf22870382622446d094d7aac88e931f26dda4",
+   "rebuild_det": "6bda6890204651f8705a8b385edf22870382622446d094d7aac88e931f26dda4",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/FLAG_CMD/table.f0",
+   "workstation": "4032ba2427f09a414258cc382ab23277ed72be91679882ea7a9217efd1f0c990",
+   "nash_copy": "4032ba2427f09a414258cc382ab23277ed72be91679882ea7a9217efd1f0c990",
+   "rebuild": "4032ba2427f09a414258cc382ab23277ed72be91679882ea7a9217efd1f0c990",
+   "rebuild_det": "4032ba2427f09a414258cc382ab23277ed72be91679882ea7a9217efd1f0c990",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/FLAG_CMD/table.info",
+   "workstation": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "nash_copy": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild_det": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/FLAG_CMD/table.lock",
+   "workstation": "c3e12a988982337bb24f3294df38531380ab98d3fac3568d6768cade43f70fe3",
+   "nash_copy": "c3e12a988982337bb24f3294df38531380ab98d3fac3568d6768cade43f70fe3",
+   "rebuild": "c3e12a988982337bb24f3294df38531380ab98d3fac3568d6768cade43f70fe3",
+   "rebuild_det": "c3e12a988982337bb24f3294df38531380ab98d3fac3568d6768cade43f70fe3",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/HISTORY/table.dat",
+   "workstation": "e034bf7099dd2fc3d123a558d93533f1dd5e90a42a30825b0b53ab785e3643ff",
+   "nash_copy": "e034bf7099dd2fc3d123a558d93533f1dd5e90a42a30825b0b53ab785e3643ff",
+   "rebuild": "e034bf7099dd2fc3d123a558d93533f1dd5e90a42a30825b0b53ab785e3643ff",
+   "rebuild_det": "e034bf7099dd2fc3d123a558d93533f1dd5e90a42a30825b0b53ab785e3643ff",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/HISTORY/table.f0",
+   "workstation": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+   "nash_copy": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+   "rebuild": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+   "rebuild_det": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/HISTORY/table.info",
+   "workstation": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "nash_copy": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild_det": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/HISTORY/table.lock",
+   "workstation": "77e684e6205bbe7056d80347417d71df498503bc1e7770f33aa1e63469e17cf4",
+   "nash_copy": "77e684e6205bbe7056d80347417d71df498503bc1e7770f33aa1e63469e17cf4",
+   "rebuild": "77e684e6205bbe7056d80347417d71df498503bc1e7770f33aa1e63469e17cf4",
+   "rebuild_det": "77e684e6205bbe7056d80347417d71df498503bc1e7770f33aa1e63469e17cf4",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/OBSERVATION/table.dat",
+   "workstation": "25432b718e0f094a39a9ffcdbc4811c221380e7fb544d5a6765ec677f3486693",
+   "nash_copy": "25432b718e0f094a39a9ffcdbc4811c221380e7fb544d5a6765ec677f3486693",
+   "rebuild": "25432b718e0f094a39a9ffcdbc4811c221380e7fb544d5a6765ec677f3486693",
+   "rebuild_det": "25432b718e0f094a39a9ffcdbc4811c221380e7fb544d5a6765ec677f3486693",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/OBSERVATION/table.f0",
+   "workstation": "f1b7acde8a261e5eca26939e6e8f3e197ba2ffdbd92d6ae573826373dd0daff1",
+   "nash_copy": "f1b7acde8a261e5eca26939e6e8f3e197ba2ffdbd92d6ae573826373dd0daff1",
+   "rebuild": "f1b7acde8a261e5eca26939e6e8f3e197ba2ffdbd92d6ae573826373dd0daff1",
+   "rebuild_det": "f1b7acde8a261e5eca26939e6e8f3e197ba2ffdbd92d6ae573826373dd0daff1",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/OBSERVATION/table.info",
+   "workstation": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "nash_copy": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild_det": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/OBSERVATION/table.lock",
+   "workstation": "4f5c96bd764d192afeea31ab7a88b26eef2a80c40c1561f9c5f223187788d733",
+   "nash_copy": "4f5c96bd764d192afeea31ab7a88b26eef2a80c40c1561f9c5f223187788d733",
+   "rebuild": "4f5c96bd764d192afeea31ab7a88b26eef2a80c40c1561f9c5f223187788d733",
+   "rebuild_det": "4f5c96bd764d192afeea31ab7a88b26eef2a80c40c1561f9c5f223187788d733",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/POINTING/table.dat",
+   "workstation": "14a8b3ad87d3b5e4553814c360b0abe895797565fe5aa03391187bfcf32b71ff",
+   "nash_copy": "14a8b3ad87d3b5e4553814c360b0abe895797565fe5aa03391187bfcf32b71ff",
+   "rebuild": "14a8b3ad87d3b5e4553814c360b0abe895797565fe5aa03391187bfcf32b71ff",
+   "rebuild_det": "14a8b3ad87d3b5e4553814c360b0abe895797565fe5aa03391187bfcf32b71ff",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/POINTING/table.f0",
+   "workstation": "422c1c02f114acfc58df3dc8e7c36f49eb4f6d4e2dd381c85f2f827fbd44b1dc",
+   "nash_copy": "422c1c02f114acfc58df3dc8e7c36f49eb4f6d4e2dd381c85f2f827fbd44b1dc",
+   "rebuild": "422c1c02f114acfc58df3dc8e7c36f49eb4f6d4e2dd381c85f2f827fbd44b1dc",
+   "rebuild_det": "422c1c02f114acfc58df3dc8e7c36f49eb4f6d4e2dd381c85f2f827fbd44b1dc",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/POINTING/table.f0i",
+   "workstation": "9e73a19e2dba94935096ffb602105e47bdeae4bd43323bd1cfb2cb9ed22fe100",
+   "nash_copy": "9e73a19e2dba94935096ffb602105e47bdeae4bd43323bd1cfb2cb9ed22fe100",
+   "rebuild": "9e73a19e2dba94935096ffb602105e47bdeae4bd43323bd1cfb2cb9ed22fe100",
+   "rebuild_det": "9e73a19e2dba94935096ffb602105e47bdeae4bd43323bd1cfb2cb9ed22fe100",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/POINTING/table.f1",
+   "workstation": "441943dffb6ca16bbfff42aeefe10710363ea99a296fb60cfbcef1be6d457758",
+   "nash_copy": "441943dffb6ca16bbfff42aeefe10710363ea99a296fb60cfbcef1be6d457758",
+   "rebuild": "441943dffb6ca16bbfff42aeefe10710363ea99a296fb60cfbcef1be6d457758",
+   "rebuild_det": "441943dffb6ca16bbfff42aeefe10710363ea99a296fb60cfbcef1be6d457758",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/POINTING/table.info",
+   "workstation": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "nash_copy": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild_det": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/POINTING/table.lock",
+   "workstation": "c7866415966b91a5ce7170d91011b3b97dc987dfa0c18cc195a97e8b8e9565c0",
+   "nash_copy": "c7866415966b91a5ce7170d91011b3b97dc987dfa0c18cc195a97e8b8e9565c0",
+   "rebuild": "c7866415966b91a5ce7170d91011b3b97dc987dfa0c18cc195a97e8b8e9565c0",
+   "rebuild_det": "c7866415966b91a5ce7170d91011b3b97dc987dfa0c18cc195a97e8b8e9565c0",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/POLARIZATION/table.dat",
+   "workstation": "0874c240e307481f9392deff027de88664e39ca258c1ef6a257f9a522e52c372",
+   "nash_copy": "0874c240e307481f9392deff027de88664e39ca258c1ef6a257f9a522e52c372",
+   "rebuild": "0874c240e307481f9392deff027de88664e39ca258c1ef6a257f9a522e52c372",
+   "rebuild_det": "0874c240e307481f9392deff027de88664e39ca258c1ef6a257f9a522e52c372",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/POLARIZATION/table.f0",
+   "workstation": "b6a5194d47ec0d7451e20d6eb474f30178cf4d0874b55b29c4518c2bc41603e0",
+   "nash_copy": "b6a5194d47ec0d7451e20d6eb474f30178cf4d0874b55b29c4518c2bc41603e0",
+   "rebuild": "b6a5194d47ec0d7451e20d6eb474f30178cf4d0874b55b29c4518c2bc41603e0",
+   "rebuild_det": "b6a5194d47ec0d7451e20d6eb474f30178cf4d0874b55b29c4518c2bc41603e0",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/POLARIZATION/table.f0i",
+   "workstation": "38c30b3dd7e275b8db7c52ac482d3c465a54a8b97b715c64c4808041e92c2a49",
+   "nash_copy": "38c30b3dd7e275b8db7c52ac482d3c465a54a8b97b715c64c4808041e92c2a49",
+   "rebuild": "38c30b3dd7e275b8db7c52ac482d3c465a54a8b97b715c64c4808041e92c2a49",
+   "rebuild_det": "38c30b3dd7e275b8db7c52ac482d3c465a54a8b97b715c64c4808041e92c2a49",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/POLARIZATION/table.info",
+   "workstation": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "nash_copy": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild_det": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/POLARIZATION/table.lock",
+   "workstation": "e9b385850c963d2419a6655cf3c5efac971fe255205b88002d397a24cda76fe9",
+   "nash_copy": "e9b385850c963d2419a6655cf3c5efac971fe255205b88002d397a24cda76fe9",
+   "rebuild": "e9b385850c963d2419a6655cf3c5efac971fe255205b88002d397a24cda76fe9",
+   "rebuild_det": "e9b385850c963d2419a6655cf3c5efac971fe255205b88002d397a24cda76fe9",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/PROCESSOR/table.dat",
+   "workstation": "3edede27c6f4db48c0833467010a6414146f8e2cbd48bd6a3a494ab42bc2038b",
+   "nash_copy": "3edede27c6f4db48c0833467010a6414146f8e2cbd48bd6a3a494ab42bc2038b",
+   "rebuild": "3edede27c6f4db48c0833467010a6414146f8e2cbd48bd6a3a494ab42bc2038b",
+   "rebuild_det": "3edede27c6f4db48c0833467010a6414146f8e2cbd48bd6a3a494ab42bc2038b",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/PROCESSOR/table.f0",
+   "workstation": "1c555948f7252c699f544e381915290fc6c5829012c2c54c490a7bf70f87d07e",
+   "nash_copy": "1c555948f7252c699f544e381915290fc6c5829012c2c54c490a7bf70f87d07e",
+   "rebuild": "1c555948f7252c699f544e381915290fc6c5829012c2c54c490a7bf70f87d07e",
+   "rebuild_det": "1c555948f7252c699f544e381915290fc6c5829012c2c54c490a7bf70f87d07e",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/PROCESSOR/table.info",
+   "workstation": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "nash_copy": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild_det": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/PROCESSOR/table.lock",
+   "workstation": "095d4aed38e915f4df1501c01463633e58d0fe890dc8d1431ec74c89c4a652c4",
+   "nash_copy": "095d4aed38e915f4df1501c01463633e58d0fe890dc8d1431ec74c89c4a652c4",
+   "rebuild": "095d4aed38e915f4df1501c01463633e58d0fe890dc8d1431ec74c89c4a652c4",
+   "rebuild_det": "095d4aed38e915f4df1501c01463633e58d0fe890dc8d1431ec74c89c4a652c4",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/SPECTRAL_WINDOW/table.dat",
+   "workstation": "a50a0172208e2e3c71c4aaf9b473050566644f33596bf7bc3caf9ba442fc1aa3",
+   "nash_copy": "a50a0172208e2e3c71c4aaf9b473050566644f33596bf7bc3caf9ba442fc1aa3",
+   "rebuild": "a50a0172208e2e3c71c4aaf9b473050566644f33596bf7bc3caf9ba442fc1aa3",
+   "rebuild_det": "a50a0172208e2e3c71c4aaf9b473050566644f33596bf7bc3caf9ba442fc1aa3",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/SPECTRAL_WINDOW/table.f0",
+   "workstation": "92bd03eb4ff6f8a1780ba0bf7a884011bb79bbeb15afa3292d1ea102660ff742",
+   "nash_copy": "92bd03eb4ff6f8a1780ba0bf7a884011bb79bbeb15afa3292d1ea102660ff742",
+   "rebuild": "92bd03eb4ff6f8a1780ba0bf7a884011bb79bbeb15afa3292d1ea102660ff742",
+   "rebuild_det": "92bd03eb4ff6f8a1780ba0bf7a884011bb79bbeb15afa3292d1ea102660ff742",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/SPECTRAL_WINDOW/table.f0i",
+   "workstation": "14ffb6b425e9c97b5996c8e73d15e4ed82d7f932a23e232448838726f5c431d7",
+   "nash_copy": "14ffb6b425e9c97b5996c8e73d15e4ed82d7f932a23e232448838726f5c431d7",
+   "rebuild": "14ffb6b425e9c97b5996c8e73d15e4ed82d7f932a23e232448838726f5c431d7",
+   "rebuild_det": "14ffb6b425e9c97b5996c8e73d15e4ed82d7f932a23e232448838726f5c431d7",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/SPECTRAL_WINDOW/table.info",
+   "workstation": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "nash_copy": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild_det": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/SPECTRAL_WINDOW/table.lock",
+   "workstation": "362770185d8a78f3de7c328cbb5da9cba2bc98f520eed583f90b3f4716e1f29c",
+   "nash_copy": "362770185d8a78f3de7c328cbb5da9cba2bc98f520eed583f90b3f4716e1f29c",
+   "rebuild": "362770185d8a78f3de7c328cbb5da9cba2bc98f520eed583f90b3f4716e1f29c",
+   "rebuild_det": "362770185d8a78f3de7c328cbb5da9cba2bc98f520eed583f90b3f4716e1f29c",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/STATE/table.dat",
+   "workstation": "8733f2570f5bb1bfc308eb44b40c6647cc02711c628e66de663207cc0f8886a6",
+   "nash_copy": "8733f2570f5bb1bfc308eb44b40c6647cc02711c628e66de663207cc0f8886a6",
+   "rebuild": "8733f2570f5bb1bfc308eb44b40c6647cc02711c628e66de663207cc0f8886a6",
+   "rebuild_det": "8733f2570f5bb1bfc308eb44b40c6647cc02711c628e66de663207cc0f8886a6",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/STATE/table.f0",
+   "workstation": "ad737ef6c117ebb2a2fbad24fe817404647f5231e48c6ae31511753cabfaf8eb",
+   "nash_copy": "ad737ef6c117ebb2a2fbad24fe817404647f5231e48c6ae31511753cabfaf8eb",
+   "rebuild": "ad737ef6c117ebb2a2fbad24fe817404647f5231e48c6ae31511753cabfaf8eb",
+   "rebuild_det": "ad737ef6c117ebb2a2fbad24fe817404647f5231e48c6ae31511753cabfaf8eb",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/STATE/table.info",
+   "workstation": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "nash_copy": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "rebuild_det": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/STATE/table.lock",
+   "workstation": "7d44d15bca2e23c0739e04c4828f85729da65663a8c73e0110802c09c91a94e3",
+   "nash_copy": "7d44d15bca2e23c0739e04c4828f85729da65663a8c73e0110802c09c91a94e3",
+   "rebuild": "7d44d15bca2e23c0739e04c4828f85729da65663a8c73e0110802c09c91a94e3",
+   "rebuild_det": "7d44d15bca2e23c0739e04c4828f85729da65663a8c73e0110802c09c91a94e3",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/table.dat",
+   "workstation": "e24489f8735a78d1f81cf74f168aee62cf1c906e55546a029b125b37a86feb05",
+   "nash_copy": "e24489f8735a78d1f81cf74f168aee62cf1c906e55546a029b125b37a86feb05",
+   "rebuild": "8d989699a8c270d32ca67a4b694ec81735e1ce7e4f624d3b5d083321a1abab4a",
+   "rebuild_det": "8d989699a8c270d32ca67a4b694ec81735e1ce7e4f624d3b5d083321a1abab4a",
+   "equal_workstation": false,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/table.f0",
+   "workstation": "3ad7a9fd999cc72dd9c90cba44038d5f74ca97802290336480db724b937ba1c1",
+   "nash_copy": "3ad7a9fd999cc72dd9c90cba44038d5f74ca97802290336480db724b937ba1c1",
+   "rebuild": "3ad7a9fd999cc72dd9c90cba44038d5f74ca97802290336480db724b937ba1c1",
+   "rebuild_det": "3ad7a9fd999cc72dd9c90cba44038d5f74ca97802290336480db724b937ba1c1",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/table.f0_TSM0",
+   "workstation": "83af966d08d1d18e72081858f77b6ed70924a9223f132b6fad9cc73230097d9f",
+   "nash_copy": "83af966d08d1d18e72081858f77b6ed70924a9223f132b6fad9cc73230097d9f",
+   "rebuild": "db1d9deb3ed653368b20ecc171ab9d739056cb2e4aad40e880103ce44e22e9e7",
+   "rebuild_det": "db1d9deb3ed653368b20ecc171ab9d739056cb2e4aad40e880103ce44e22e9e7",
+   "equal_workstation": false,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/table.f1",
+   "workstation": "616d546a1bffda70759e1594b294aca6da614635a24490ce0b7ae25aca9da292",
+   "nash_copy": "616d546a1bffda70759e1594b294aca6da614635a24490ce0b7ae25aca9da292",
+   "rebuild": "616d546a1bffda70759e1594b294aca6da614635a24490ce0b7ae25aca9da292",
+   "rebuild_det": "616d546a1bffda70759e1594b294aca6da614635a24490ce0b7ae25aca9da292",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/table.f1_TSM0",
+   "workstation": "e5eac3f4d988334f8cef7021b700a764eeb0bf71274226297bf7f5780db267c5",
+   "nash_copy": "e5eac3f4d988334f8cef7021b700a764eeb0bf71274226297bf7f5780db267c5",
+   "rebuild": "e5eac3f4d988334f8cef7021b700a764eeb0bf71274226297bf7f5780db267c5",
+   "rebuild_det": "e5eac3f4d988334f8cef7021b700a764eeb0bf71274226297bf7f5780db267c5",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/table.f2",
+   "workstation": "a9d9cc7256eb315ea398f1c0fa9bce53f0626dab462a661bc96439c1e6acbe86",
+   "nash_copy": "a9d9cc7256eb315ea398f1c0fa9bce53f0626dab462a661bc96439c1e6acbe86",
+   "rebuild": "a9d9cc7256eb315ea398f1c0fa9bce53f0626dab462a661bc96439c1e6acbe86",
+   "rebuild_det": "a9d9cc7256eb315ea398f1c0fa9bce53f0626dab462a661bc96439c1e6acbe86",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/table.f2_TSM0",
+   "workstation": "963a1464343cfcb242fd260e3ea4a1e51b66a0aeafed3e0e4456cb0a8fba80a9",
+   "nash_copy": "963a1464343cfcb242fd260e3ea4a1e51b66a0aeafed3e0e4456cb0a8fba80a9",
+   "rebuild": "963a1464343cfcb242fd260e3ea4a1e51b66a0aeafed3e0e4456cb0a8fba80a9",
+   "rebuild_det": "963a1464343cfcb242fd260e3ea4a1e51b66a0aeafed3e0e4456cb0a8fba80a9",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/table.f3",
+   "workstation": "d0a6396dbc5e8b7ece9ec3929b8147d7941e908a2a6bde840364bda7fbdb278a",
+   "nash_copy": "d0a6396dbc5e8b7ece9ec3929b8147d7941e908a2a6bde840364bda7fbdb278a",
+   "rebuild": "d0a6396dbc5e8b7ece9ec3929b8147d7941e908a2a6bde840364bda7fbdb278a",
+   "rebuild_det": "d0a6396dbc5e8b7ece9ec3929b8147d7941e908a2a6bde840364bda7fbdb278a",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/table.f3i",
+   "workstation": "276cbe628be18a37cd7e6cf99a55b422d6c6fd98527c2c31579e3eb7006bd383",
+   "nash_copy": "276cbe628be18a37cd7e6cf99a55b422d6c6fd98527c2c31579e3eb7006bd383",
+   "rebuild": "276cbe628be18a37cd7e6cf99a55b422d6c6fd98527c2c31579e3eb7006bd383",
+   "rebuild_det": "276cbe628be18a37cd7e6cf99a55b422d6c6fd98527c2c31579e3eb7006bd383",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/table.f4",
+   "workstation": "cc26870d958f8a71ab936022a2267ee8d480d64ca10fb98c96a0e1da27d55856",
+   "nash_copy": "cc26870d958f8a71ab936022a2267ee8d480d64ca10fb98c96a0e1da27d55856",
+   "rebuild": null,
+   "rebuild_det": null,
+   "equal_workstation": false,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/table.f4_TSM1",
+   "workstation": "eb312b52f267de4f11e5aca3649ebcf3e29fb65e301c4e2191e546688845cfd9",
+   "nash_copy": "706b47147c22f07eec07e3224eb03a06b51b5e4b4af3946c33404a8aa82719a0",
+   "rebuild": null,
+   "rebuild_det": null,
+   "equal_workstation": false,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/table.info",
+   "workstation": "e8c27a5fbb307d21dc44e1e6de91d8e2beeee2009a46e69cf468057206405e81",
+   "nash_copy": "e8c27a5fbb307d21dc44e1e6de91d8e2beeee2009a46e69cf468057206405e81",
+   "rebuild": "e8c27a5fbb307d21dc44e1e6de91d8e2beeee2009a46e69cf468057206405e81",
+   "rebuild_det": "e8c27a5fbb307d21dc44e1e6de91d8e2beeee2009a46e69cf468057206405e81",
+   "equal_workstation": true,
+   "deterministic": true
+  },
+  {
+   "file": "cal2.ms/table.lock",
+   "workstation": "aeb2393c830024e8d51d6b817e4ac8dd6c263f0b6ddd69e95898d872cdd636c4",
+   "nash_copy": "aeb2393c830024e8d51d6b817e4ac8dd6c263f0b6ddd69e95898d872cdd636c4",
+   "rebuild": "6143d52bdfbddd5cb2e0ff8186c2cdf477acf3992956be96c28e947c5725ad52",
+   "rebuild_det": "6143d52bdfbddd5cb2e0ff8186c2cdf477acf3992956be96c28e947c5725ad52",
+   "equal_workstation": false,
+   "deterministic": true
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "finite": 421632000,
+ "cells": 421632000,
+ "unflagged": 304316328,
+ "max_abs": 85.58241580641597,
+ "sum_abs_unflagged": 1588132414.0169096,
+ "zero_cells": 117315672,
+ "nrow": 823500,
+ "f0_TSM0_bytes": 3373268992,
+ "tiles": 12868,
+ "rows_in_last_tile": 12,
+ "padding_bytes": 212992,
+ "padding_nonzero_bytes_if_row_major_tail": 0
+}
