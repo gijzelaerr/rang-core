@@ -101,6 +101,7 @@ core/src/ms_desc.rs,c-src,GPL-3.0-or-later
 core/src/ms_schema.rs,d,GPL-3.0-or-later
 core/src/ms_write.rs,b-copyleft,GPL-3.0-or-later
 core/src/multifile.rs,b-copyleft,GPL-3.0-or-later
+core/src/pocketfft_c.rs,b-permissive,MIT AND BSD-3-Clause
 core/src/predict.rs,b-permissive,MIT AND BSD-3-Clause
 core/src/prox_solver.rs,a,MIT
 core/src/reweight.rs,c-src,GPL-3.0-or-later
