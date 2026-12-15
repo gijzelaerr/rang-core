@@ -5082,6 +5082,43 @@ def _malloc_limit(config, info):
     return int(gb * core_chunks.GIB)
 
 
+# Issue #276: files of the MS root left out of its fingerprint (casacore
+# rewrites the lock on every open, read-only included).
+FINGERPRINT_SKIP = frozenset({"table.lock"})
+
+
+def ms_fingerprint(ms):
+    """Issue #276: size and mtime (ns) of every file in the MS's root
+    directory (table.dat and the storage managers' data files, where the
+    main table's columns live), without reading them. A later stage compares
+    it with the one the last finished stage recorded."""
+    out = {}
+    for path in sorted(Path(ms).iterdir()):
+        if path.is_file() and path.name not in FINGERPRINT_SKIP:
+            st = path.stat()
+            out[path.name] = [st.st_size, st.st_mtime_ns]
+    return out
+
+
+def fingerprint_changes(before, now):
+    """The file names whose size or mtime differ, or that appeared or went."""
+    names = sorted(set(before) | set(now))
+    return [n for n in names if before.get(n) != now.get(n)]
+
+
+def _last_fingerprint(state):
+    """`(stage, finished, files)` of the stage that recorded the latest
+    fingerprint (by its `at_ns`, finer than `finished`), or None."""
+    best, at = None, -1
+    for stage, entry in state["stages"].items():
+        fp = entry.get("ms_fingerprint")
+        if entry.get("status") not in ("done", "stale") or not fp:
+            continue
+        if fp["at_ns"] > at:
+            best, at = (stage, entry.get("finished", ""), fp["files"]), fp["at_ns"]
+    return best
+
+
 def execute(
     config,
     config_path,
@@ -5091,6 +5128,7 @@ def execute(
     force=(),
     log=print,
     keep_stale_code=False,
+    strict_inputs=False,
 ):
     """Run `stages` (in the order of `core_config.STAGES`) on `ms`, resuming
     from the run directory. Returns the state. Raises Refused before
@@ -5101,7 +5139,12 @@ def execute(
     files (`stage_inputs`, issue #274) changed. A stage made
     by other code (`code_identity`) is a warning, and is marked stale (it
     runs again) when a release in `core_config.BEHAVIOUR_CHANGES` changed
-    it, unless `keep_stale_code` (issue #272)."""
+    it, unless `keep_stale_code` (issue #272).
+
+    Issue #276: each stage records the MS's fingerprint (`ms_fingerprint`)
+    when it finishes; before the first stage that runs, a fingerprint that
+    differs from the last finished stage's is a warning (an edit outside
+    rang-core, such as CASA flagging), or a refusal with `strict_inputs`."""
     ms = Path(ms).resolve()
     stages = [s for s in core_config.STAGES if s in stages]
     try:
@@ -5195,6 +5238,23 @@ def execute(
                     f"{stage} finished with other contents of {key} "
                     f"({inputs[stage][key]['path']}); {how}"
                 )
+        if not store and any(
+            state["stages"].get(s, {}).get("status") != "done" or s in force
+            for s in stages
+        ):
+            last = _last_fingerprint(state)
+            changed = fingerprint_changes(last[2], ms_fingerprint(ms)) if last else []
+            if changed:
+                text = (
+                    f"{ms.name} changed after {last[0]} finished ({last[1]}): "
+                    f"{', '.join(changed)} differ in size or time, so something "
+                    "outside rang-core wrote to it (flags, a model, a data column); "
+                    "the stages that run now start from what it holds"
+                )
+                if strict_inputs:
+                    conflicts.append(text + " (refused: --strict-inputs)")
+                else:
+                    log(f"rang-core: warning: {text}")
         if conflicts:
             raise Refused("\n".join(conflicts))
         _write_json(run.path / "config.resolved.json", config)
@@ -5307,6 +5367,12 @@ def execute(
                 seconds=time.perf_counter() - started,
                 summary=_brief(summary),
             )
+            if not store:
+                # issue #276
+                attempt["ms_fingerprint"] = {
+                    "at_ns": time.time_ns(),
+                    "files": ms_fingerprint(ms),
+                }
             # The flags later stages start from changed when this stage put
             # earlier flags back or wrote FLAG (E5, research/e5-prereview.md).
             flags_changed = bool(summary.get("restored_before")) or (

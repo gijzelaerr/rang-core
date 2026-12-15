@@ -153,6 +153,7 @@ prints every configuration key with its default.
 ```text
 $ rang-core flag -h
 usage: rang-core flag [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                      [--strict-inputs]
                       config ms
 
 flag with the Tricolour port, writing FLAG (an MSv4 store too). Validates the
@@ -176,6 +177,9 @@ options:
   --keep-stale-code  keep a finished stage made by a rang-core version before
                      a release that changed its outputs, instead of running it
                      again (issue #272)
+  --strict-inputs    refuse, instead of warning, when the MS changed after the
+                     last finished stage (a write outside rang-core; issue
+                     #276)
 ```
 
 ## `calibrate`
@@ -183,7 +187,7 @@ options:
 ```text
 $ rang-core calibrate -h
 usage: rang-core calibrate [-h] [--run-dir RUN_DIR] [--force]
-                           [--keep-stale-code]
+                           [--keep-stale-code] [--strict-inputs]
                            config ms
 
 solve the calibration terms, writing tables (an MSv4 store too: complex
@@ -207,6 +211,9 @@ options:
   --keep-stale-code  keep a finished stage made by a rang-core version before
                      a release that changed its outputs, instead of running it
                      again (issue #272)
+  --strict-inputs    refuse, instead of warning, when the MS changed after the
+                     last finished stage (a write outside rang-core; issue
+                     #276)
 ```
 
 ## `apply`
@@ -214,6 +221,7 @@ options:
 ```text
 $ rang-core apply -h
 usage: rang-core apply [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                       [--strict-inputs]
                        config ms
 
 apply the complex solutions, writing CORRECTED_DATA (an MSv4 store too).
@@ -237,6 +245,9 @@ options:
   --keep-stale-code  keep a finished stage made by a rang-core version before
                      a release that changed its outputs, instead of running it
                      again (issue #272)
+  --strict-inputs    refuse, instead of warning, when the MS changed after the
+                     last finished stage (a write outside rang-core; issue
+                     #276)
 ```
 
 ## `image`
@@ -244,6 +255,7 @@ options:
 ```text
 $ rang-core image -h
 usage: rang-core image [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                       [--strict-inputs]
                        config ms
 
 image with gemclean (an MSv4 store too, read only). Validates the
@@ -267,6 +279,9 @@ options:
   --keep-stale-code  keep a finished stage made by a rang-core version before
                      a release that changed its outputs, instead of running it
                      again (issue #272)
+  --strict-inputs    refuse, instead of warning, when the MS changed after the
+                     last finished stage (a write outside rang-core; issue
+                     #276)
 ```
 
 ## `selfcal`
@@ -274,7 +289,7 @@ options:
 ```text
 $ rang-core selfcal -h
 usage: rang-core selfcal [-h] [--run-dir RUN_DIR] [--force]
-                         [--keep-stale-code]
+                         [--keep-stale-code] [--strict-inputs]
                          config ms
 
 self-calibrate in rounds (image, model, solve, apply). Validates the
@@ -298,6 +313,9 @@ options:
   --keep-stale-code  keep a finished stage made by a rang-core version before
                      a release that changed its outputs, instead of running it
                      again (issue #272)
+  --strict-inputs    refuse, instead of warning, when the MS changed after the
+                     last finished stage (a write outside rang-core; issue
+                     #276)
 ```
 
 ## `run`
@@ -305,7 +323,7 @@ options:
 ```text
 $ rang-core run -h
 usage: rang-core run [-h] [--run-dir RUN_DIR] [--force STAGE]
-                     [--keep-stale-code]
+                     [--keep-stale-code] [--strict-inputs]
                      config ms
 
 the stages of run.stages in order, resuming. Validates the configuration for
@@ -329,6 +347,9 @@ options:
   --keep-stale-code  keep a finished stage made by a rang-core version before
                      a release that changed its outputs, instead of running it
                      again (issue #272)
+  --strict-inputs    refuse, instead of warning, when the MS changed after the
+                     last finished stage (a write outside rang-core; issue
+                     #276)
 ```
 
 ## `config`

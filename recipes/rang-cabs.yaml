@@ -32,6 +32,10 @@ cabs:
         dtype: bool
         default: false
         info: Keep a finished stage made by a version before a release that changed its outputs (issue 272).
+      strict-inputs:
+        dtype: bool
+        default: false
+        info: Refuse to run when the MS changed outside rang-core since the last stage finished (issue 276).
   rang-calibrate:
     info: "rang-core calibrate CONFIG MS: solve the calibration terms, writing tables."
     command: rang-core calibrate

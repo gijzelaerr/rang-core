@@ -1433,6 +1433,12 @@ def _configure_pipeline(name):
             help="keep a finished stage made by a rang-core version before a release "
             "that changed its outputs, instead of running it again (issue #272)",
         )
+        p.add_argument(
+            "--strict-inputs",
+            action="store_true",
+            help="refuse, instead of warning, when the MS changed after the last "
+            "finished stage (a write outside rang-core; issue #276)",
+        )
 
     return configure
 
@@ -1510,6 +1516,7 @@ def _pipeline(argv, options, pinned):
             force=force,
             log=log,
             keep_stale_code=args.keep_stale_code,
+            strict_inputs=args.strict_inputs,
         )
     except (core_config.ConfigError, core_pipeline.Refused) as exc:
         finish(2)
