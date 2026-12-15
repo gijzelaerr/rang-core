@@ -102,6 +102,8 @@ because the data there are poor, not because of a smooth feed feature.
 
 Next (the rule's outcome 3): look at H's calibrator cells at 873-877 MHz
 before any default change: flags, per-baseline amplitude and the solver's
-SNR per channel. A window this rough is a candidate for flagging (it may be
+SNR per channel (`results/xf-calwt-458/cells458.py MS FIELD`: flagged
+fraction, median |V| and robust spread per correlation at 866-884 MHz on
+the calibrator's rows). A window this rough is a candidate for flagging (it may be
 interference; not established here), after which the weighting question
 may not arise. That read needs H's data on nash.
