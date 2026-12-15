@@ -147,6 +147,10 @@ the release notes are the section of this file for that version.
   imported them; `environment.cpu` records the CPU model, the x86-64 features the kernels dispatch on
   and the SIMD level the gridder, gemclean and leakage kernels chose (new `rang._core.simd_dispatch()`).
   No result changes.
+- Tests (issues #162, #125): `tests/test_thread_identity_162.py` checks in CI that gemclean's images
+  (Högbom; multiscale with joined channels) are byte-identical at 1, 3 and 8 threads and that selfcal's
+  gain stores (Sp, Sa, Sd) are byte-identical at 1 and 4 threads and in chunks over 2 processes, on A1
+  small. `tools/determinism_matrix.py` gains `base --until STAGE` and `run --stages S,...`.
 - MS reader off Unix (issue #529): `RANG_READ_SCATTER=auto` (or `auto:<share>`, default 0.5) reads a tile's pieces
   directly only where they cover at most that share of the tile's span, keeping the span read and copy for whole
   cells (glacier's #462 timing: direct reads 30 % faster on channel slices, 2.35x slower on whole cells). Off by

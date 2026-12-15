@@ -194,9 +194,11 @@ def _copy_work(src: Path, dst: Path) -> None:
     shutil.copytree(src, dst)
 
 
-def cmd_base(out: Path, chunk_rows, average=False, overlay=None) -> None:
+def cmd_base(out: Path, chunk_rows, average=False, overlay=None, until=None) -> None:
     """The chain at t1-p1 with a snapshot before each stage (`average`:
-    the averaged arm's configuration; `overlay`: `--config`)."""
+    the averaged arm's configuration; `overlay`: `--config`; `until`: the
+    last stage of the chain, issue #162, for a root that checks one stage)."""
+    chain = CHAIN if until is None else CHAIN[: CHAIN.index(until) + 1]
     work = out / WORK
     if work.exists():
         shutil.rmtree(work)
@@ -207,7 +209,7 @@ def cmd_base(out: Path, chunk_rows, average=False, overlay=None) -> None:
     records = _collect("generate", ms, run_dir)
     config = write_config(work, 1, 1, chunk_rows, average=average, overlay=overlay)
     seconds = {}
-    for stage in CHAIN:
+    for stage in chain:
         if stage in START:
             _copy_work(out / "snap" / START[stage], work)
         else:
@@ -225,7 +227,7 @@ def cmd_base(out: Path, chunk_rows, average=False, overlay=None) -> None:
             "chunk_rows": chunk_rows,
             "average": average,
             "overlay": overlay or {},
-            "stages": list(CHAIN),
+            "stages": list(chain),
         },
     )
     shutil.rmtree(work)
@@ -236,7 +238,7 @@ def chain_of(meta: dict) -> tuple:
     return tuple(meta.get("stages", OLD_CHAIN))
 
 
-def cmd_run(out: Path, label: str) -> None:
+def cmd_run(out: Path, label: str, only=None) -> None:
     m = LABEL.match(label)
     if not m:
         raise SystemExit(f"label {label!r}: want tN-pM[-cR][-mG][-avg][-rK]")
@@ -256,7 +258,11 @@ def cmd_run(out: Path, label: str) -> None:
     if (out / label).exists():
         shutil.rmtree(out / label)
     (out / label).mkdir(parents=True)
-    for stage in chain_of(base_meta):
+    chain = chain_of(base_meta)
+    if only is not None and not set(only) <= set(chain):
+        raise SystemExit(f"--stages {','.join(only)}: not all in {', '.join(chain)}")
+    ran = [s for s in chain if only is None or s in only]
+    for stage in ran:
         work = out / WORK
         _copy_work(out / "snap" / START.get(stage, stage), work)
         ms = work / gate.MS_NAME
@@ -291,6 +297,7 @@ def cmd_run(out: Path, label: str) -> None:
         {
             "seconds": seconds,
             "refused": refused,
+            "stages": ran,
             "threads": threads,
             "processes": processes,
             "chunk_rows": chunk_rows,
@@ -377,6 +384,9 @@ def cmd_report(out: Path) -> None:
         items, meta = load(r)
         stages = {}
         for stage in chain:
+            if stage not in meta.get("stages", chain):
+                stages[stage] = {"skipped": True}
+                continue
             if stage in meta["refused"]:
                 stages[stage] = {"refused": meta["refused"][stage]}
                 continue
@@ -422,6 +432,8 @@ def markdown(report: dict) -> str:
             st = run[s]
             if "refused" in st:
                 cells.append("refused")
+            elif st.get("skipped"):
+                cells.append("-")
             else:
                 cells.append(_worst(st["items"]))
         lines.append(f"| {name} | " + " | ".join(cells) + " |")
@@ -449,9 +461,21 @@ def main(argv=None) -> int:
         help="a YAML overlay merged into the gate's configuration (issue #434); "
         "every run of this root applies it",
     )
+    b.add_argument(
+        "--until",
+        choices=CHAIN,
+        default=None,
+        help="stop the chain after this stage (issue #162): snapshots and "
+        "runs end there",
+    )
     r = sub.add_parser("run")
     r.add_argument("out")
     r.add_argument("labels", nargs="+")
+    r.add_argument(
+        "--stages",
+        default=None,
+        help="comma-separated stages of the base's chain to run (default: all)",
+    )
     rep = sub.add_parser("report")
     rep.add_argument("out")
     a = p.parse_args(argv)
@@ -460,10 +484,11 @@ def main(argv=None) -> int:
     if a.command == "generate":
         cmd_generate(out, [int(w) for w in a.workers.split(",")])
     elif a.command == "base":
-        cmd_base(out, a.chunk_rows, a.average, read_overlay(a.config))
+        cmd_base(out, a.chunk_rows, a.average, read_overlay(a.config), a.until)
     elif a.command == "run":
+        only = a.stages.split(",") if a.stages else None
         for label in a.labels:
-            cmd_run(out, label)
+            cmd_run(out, label, only)
     else:
         cmd_report(out)
     return 0
