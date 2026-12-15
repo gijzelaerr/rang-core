@@ -145,3 +145,34 @@ fails its frozen weight rule in 13 cells, at most 1.09e-4 against 1e-4. Lead, no
 the linear weight interpolates between two input channels at a position t that astropy (rang)
 and casacore (CASA) compute differently in the last digits (the cloud's synthetic check saw up to
 4.1e-5), so a cell where t sits near a channel edge moves most. L12 at 1,000 km/s stays unread.
+
+## 6. L12 at 1,000 km/s: the crash and another way to read the row (2026-12-15, cloud)
+
+**Why contsub crashes.** On this cube's grid (94 channels of about 353-375 km/s), 1,000 km/s
+segments give `segments // dv` = 2 channels per segment, imax = 94 // 2 + 1 = 48, and a knot jitter
+half-width of (94 // 48) // 8 = 0. contsub 1.0.5 draws each knot's jitter as `rng.integers(-h, h)`.
+With h = 0 that is `integers(0, 0)`, an empty range, which NumPy refuses ("high <= low"). So
+contsub exits 1 before any fit (section 3), as section 2 foresaw. This is contsub's behaviour on any
+grid where a segment spans fewer than 8 channels (then (nchan // imax) // 8 = 0): **CARACal 1.2.2's
+`imcontsub` at 1,000 km/s would fail on this cube too.** rang takes h = 0 as "no jitter"
+(`rang.line_imcontsub.fit_spectra`), which is the only value the rule allows.
+
+**Two arms that read the row** (frozen before the host run; same rule as section 2: max |R − O| ≤
+1e-3 × rms of the arm's line cube, voxels finite in both):
+
+- **O′, contsub with zero-width draws answered.** `contsub_seeded.py ... 3 1000 0 zero-width`: the
+  seeded generator returns 0 for a draw over [0, 0) and passes every other draw through, so
+  contsub's own knot placement, spline fit (`FitBSpline`, splrep/splev) and pixel loop run
+  unchanged. The JSON records how many zero-width draws there were. A run with h > 0 is unaffected.
+- **F, FITPACK directly** (`fitpack_l12.py`): SciPy's `splrep(x, y, w, t, k=3, task=-1)` and
+  `splev` per pixel, with contsub's knot rule and no jitter. It shares no code with rang or contsub,
+  only the knot rule, which section 2 already took from contsub's source.
+
+The row passes if both arms meet the rule. Run: `bash run.sh l12z` on nash, after `l12`
+(`rang-1000-line.fits` is kept there). Scores: `l12-1000-contsubz.json` and `l12-1000-fitpack.json`.
+
+**Cloud check of arm F (not the gate).** `synth_l12.py` writes a 48² × 94 cube (descending
+frequency, 375 km/s channels, power-law continua, a ripple, noise, a line and one NaN). rang
+`line imcontsub --order 3 --segments 1000 --seed 0` against F: max |R − F| = 2.4e-7, 6.7e-6 × rms,
+no NaN mismatch. That is float32 rounding, as at 4,000 km/s on the real cube (6.4e-6). Arm O′ needs
+the Stimela image, which the cloud cannot reach.

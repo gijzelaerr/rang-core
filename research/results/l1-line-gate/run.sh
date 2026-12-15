@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Gate L-1 local oracle rows on nash: the run plan of README.md section 2.
-# Usage: bash run.sh PHASE   (cut l5 l7 frame l6 l4 l8 l12 l1), in order.
+# Usage: bash run.sh PHASE   (cut l5 l7 frame l6 l4 l8 l12 l12z l1), in order.
 # Each job goes through nash.sh job (heavy lock, nice 19, ionice -c3, time -v).
 # Phases refuse to overwrite; nothing is deleted here.
 set -euo pipefail
@@ -84,6 +84,19 @@ l12)
         "$W/l12/contsub-$seg-line.fits" "$O/l12-$seg.json"
     fi
   done ;;
+l12z)
+  # README section 6: L12 at 1,000 km/s, arms O' (contsub, zero-width draws answered by 0)
+  # and F (SciPy FITPACK, contsub's knots, no jitter), against rang's line cube of l12.
+  [ -e "$W/l12/rang-1000-line.fits" ] || { echo "run l12 first"; exit 1; }
+  rm -f "$W/l12"/contsubz-1000-* "$W/l12"/fitpack-1000-*
+  "${J[@]}" l12-contsubz-1000 1 32 -- apptainer exec --bind "$W/l12" --bind "$S" "$CONTSUB" \
+    /venv/bin/python "$S/contsub_seeded.py" "$W/l12/cube.fits" "$W/l12/contsubz-1000" 3 1000 0 zero-width
+  "${J[@]}" l12-fitpack-1000 1 32 -- apptainer exec --bind "$W/l12" --bind "$S" "$CONTSUB" \
+    /venv/bin/python "$S/fitpack_l12.py" "$W/l12/cube.fits" "$W/l12/fitpack-1000" 3 1000
+  "${J[@]}" l12-score-1000z 1 24 -- "${CMP[@]}" l12 "$W/l12/rang-1000-line.fits" \
+    "$W/l12/contsubz-1000-line.fits" "$O/l12-1000-contsubz.json"
+  "${J[@]}" l12-score-1000f 1 24 -- "${CMP[@]}" l12 "$W/l12/rang-1000-line.fits" \
+    "$W/l12/fitpack-1000-line.fits" "$O/l12-1000-fitpack.json" ;;
 l1)
   copy "$R/in/cut.ms" "$W/l1-rang.ms"
   copy "$R/in/cut.ms" "$W/l1-casa.ms"
