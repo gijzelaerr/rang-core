@@ -88,6 +88,11 @@ pub struct Settings {
     /// reference antenna); `None` starts from zero delays
     /// (`initial_estimate=false`).
     pub estimate_antenna: Option<usize>,
+    /// `delay_and_offset` only, with `estimate_antenna` `None` (#535): start
+    /// each offset from `delay_offset::offset_estimate` at zero delay on the
+    /// `reference_antenna`'s baselines, the delays from zero
+    /// (`research/sd-start-535.md`). `false` is the zero start.
+    pub offset_start_at_zero: bool,
 }
 
 impl Settings {
@@ -99,6 +104,7 @@ impl Settings {
             stop_fraction: 0.99,
             reference_antenna: Some(0),
             estimate_antenna: Some(0),
+            offset_start_at_zero: false,
         }
     }
 }
@@ -1168,6 +1174,7 @@ pub fn delay_errors(
         &Settings {
             reference_antenna: None,
             estimate_antenna: None,
+            offset_start_at_zero: false,
             ..Settings::new()
         },
     )?;
@@ -1293,6 +1300,7 @@ mod tests {
             &Settings {
                 reference_antenna: None,
                 estimate_antenna: None,
+                offset_start_at_zero: false,
                 ..Settings::new()
             },
         )?;
@@ -1678,6 +1686,7 @@ mod tests {
         for (estimate, reference) in [(Some(0), Some(0)), (None, Some(0)), (Some(3), None)] {
             let settings = Settings {
                 estimate_antenna: estimate,
+                offset_start_at_zero: false,
                 reference_antenna: reference,
                 ..Settings::new()
             };

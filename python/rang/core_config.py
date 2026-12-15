@@ -1390,6 +1390,16 @@ TERM_KEYS = {
         "signal-to-noise and stops unconverged on noisy data (issue #533)",
         ("quartical", "least_squares"),
     ),
+    "start": _k(
+        None,
+        "choice?",
+        "Sd: offset starts each offset from its refant baselines at zero delay; "
+        "phase from a phase-only least-squares solve over all baselines; zero "
+        "(the default) starts offsets and delays at zero, from which an offset "
+        "beyond +-90 degrees can send the delay to the first sidelobe, "
+        "1.43/bandwidth (issue #535, experimental)",
+        ("zero", "offset", "phase"),
+    ),
     "max_iterations": _k(50, "int", "complex, Sp, Sa: solver iterations"),
     "stop_criterion": _k(1e-7, "float", "complex, Sp, Sa: convergence criterion"),
     "stop_fraction": _k(0.99, "float", "complex, Sp, Sa: fraction converged to stop"),
@@ -1416,7 +1426,7 @@ _CASA = {
 ABSENT_TERM_KEYS = frozenset(
     {
         "scan", "timerange", "skip_filled_b", "minuvw_m", "gain_clip", "branch",
-        "poltype", "reference", "qu_from", "exact", "solver_step",
+        "poltype", "reference", "qu_from", "exact", "solver_step", "start",
     }
 )  # fmt: skip
 # Issue #75 (research/cal-select.md): Xf at solint inf combines scans unless
@@ -1455,6 +1465,7 @@ ALLOWED_TERM_KEYS = {
         "stop_fraction",
         "minuvw_m",
         "gain_clip",
+        "start",
     },
     "Sp": {"type", "name", "solint", "minuvw_m", "gain_clip", "solver_step"} | _SOLVER,
     "Sa": {"type", "name", "solint", "minuvw_m", "gain_clip"} | _SOLVER,

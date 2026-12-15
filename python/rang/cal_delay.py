@@ -191,6 +191,8 @@ def solve(
     offset_start=True,
     trace=False,
     zero_start=False,
+    offset_at_zero=False,
+    start_phases=None,
     refantmode="flex",
     keep=None,
     k_error="diagonal",
@@ -232,6 +234,20 @@ def solve(
     first refant has data and every antenna with data has an unflagged
     baseline to it, both give CASA's result bit for bit.
 
+    `offset_at_zero` (`delay_and_offset` without the initial estimate;
+    issue #535, research/sd-start-535.md): start each offset from its refant
+    baselines' `V conj(M)` summed over channels at zero delay, the delays
+    from zero. With an offset beyond +-90 degrees still to remove, the zero
+    start's delay steps point away from the truth and can end on the delay
+    response's first sidelobe. False: the zero start, as before.
+
+    `start_phases` (`delay_and_offset` without the initial estimate; issue
+    #535 amendment 1, research/sd-start-535.md section 6): `(ntime, nant, 2)`
+    radians, the start offsets per interval, antenna and hand. The solve
+    runs against the model corrupted by them from zero, and the returned
+    offsets and gains include them (sum and product); the delays are the
+    solve's.
+
     `keep` (`delay_and_offset` without `zero_start`; a chunk of
     `rang.cal_chunks.replayed_kept`, research/selfcal-fastest.md):
     `"record"` with `trace` also keeps every iteration's state and returns
@@ -261,6 +277,13 @@ def solve(
         raise ValueError("keep: 'record' with trace, 'prior' or 'resume' without")
     if refantmode not in ("flex", "strict"):
         raise ValueError("refantmode must be flex or strict")
+    if offset_at_zero and (
+        kind != "delay_and_offset" or initial_estimate or casa_rules
+    ):
+        raise ValueError(
+            "offset_at_zero applies to delay_and_offset without the initial "
+            "estimate and without casa_rules (issue #535)"
+        )
     refants = [int(r) for r in np.atleast_1d(refant)]
     if not refants or any(r < 0 or r >= nant for r in refants):
         raise ValueError("refant out of range")
@@ -271,6 +294,20 @@ def solve(
     if freq.shape != (nchan,):
         raise ValueError("chan_freq must hold one frequency per channel")
     model = np.ascontiguousarray(np.broadcast_to(model, data.shape), np.complex64)
+    start = None
+    if start_phases is not None:
+        if kind != "delay_and_offset" or initial_estimate or offset_at_zero:
+            raise ValueError(
+                "start_phases applies to delay_and_offset without the initial "
+                "estimate or offset_at_zero (issue #535)"
+            )
+        start = np.exp(1j * np.asarray(start_phases, np.float64))  # (t, ant, 2)
+        tbin = np.asarray(time_bin, np.int64)
+        sp = start[tbin, np.asarray(antenna1, np.int64)]  # (row, 2)
+        sq = np.conj(start[tbin, np.asarray(antenna2, np.int64)])
+        model = model.copy()  # the caller's (a chunk's `on_solved`) stays as read
+        for c, (i, j) in enumerate(((0, 0), (0, 1), (1, 0), (1, 1))):
+            model[..., c] *= (sp[:, i] * sq[:, j]).astype(np.complex64)[:, None]
     weights = np.ascontiguousarray(np.broadcast_to(weights, data.shape), np.float32)
     flag = np.broadcast_to(flag, data.shape)
     if flag.dtype == np.bool_ and flag.flags.c_contiguous:
@@ -326,6 +363,7 @@ def solve(
     ext = core.extension()
 
     def kernel(estimate, max_iterations):
+        at_zero = bool(offset_at_zero) and not estimate  # issue #535
         common = (
             nrow, nchan, ntime, nfreq, int(nant), cal_gain._floats(data), weights,
             cal_gain._floats(model), flag, flag_row.astype(np.uint8), a1, a2,
@@ -339,12 +377,12 @@ def solve(
             elif keep == "record":
                 states = _state_buffers(max_iterations, nparam, ngain)
                 n, error = ext.cal_delay_offset_trace_kept(
-                    *common, bool(offset_start), counts, *states.values()
+                    *common, bool(offset_start), at_zero, counts, *states.values()
                 )
                 return counts[: 2 * n].reshape(-1, 2), error, ngain, states
             else:
                 n, error = ext.cal_delay_offset_trace(
-                    *common, bool(offset_start), counts
+                    *common, bool(offset_start), at_zero, counts
                 )
             return counts[: 2 * n].reshape(-1, 2), error, ngain
         r = {
@@ -370,13 +408,13 @@ def solve(
             else:
                 raise ValueError(f"unknown keep {keep[0]!r}")
             it, fr = ext.cal_delay_offset_solve_kept(
-                *common, bool(offset_start), r["delays"], r["offsets"], r["pflags"],
+                *common, bool(offset_start), at_zero, r["delays"], r["offsets"], r["pflags"],
                 r["err"], r["gflags"], r["gains"], prior, prior_ngains, start_at,
                 *states.values(),
             )  # fmt: skip
         else:
             it, fr = ext.cal_delay_offset_solve(
-                *common, bool(offset_start), r["delays"], r["offsets"], r["pflags"],
+                *common, bool(offset_start), at_zero, r["delays"], r["offsets"], r["pflags"],
                 r["err"], r["gflags"], r["gains"],
             )  # fmt: skip
         r["iterations"], r["fraction"] = it, fr
@@ -479,6 +517,11 @@ def solve(
     out_gains = None
     if return_gains:
         out_gains = gains.view(np.complex128).reshape(ntime, nchan, nant, 2)
+    if start is not None:
+        # issue #535: the start phases back into the solution
+        phi = np.where(flags, phi, phi + np.angle(start)[:, None])
+        if out_gains is not None:
+            out_gains = out_gains * start[:, None]
     extra = {} if zero_kept is None else {"zero_start_intervals": zero_kept}
     return DelaySolution(
         delays=tau,
@@ -494,6 +537,8 @@ def solve(
         settings={
             "kind": kind,
             "offset_start": bool(offset_start) and kind == "delay_and_offset",
+            **({"offset_at_zero": True} if offset_at_zero else {}),
+            **({"start_phases": True} if start is not None else {}),
             "refant": refants,
             "casa_rules": bool(casa_rules),
             "initial_estimate": bool(initial_estimate),
@@ -746,6 +791,8 @@ def _solve_field(fld, tb, *, budget, what, average=False, on_solved=None, **opts
                 if not trace:
                     row_w[arr["src"]] = arr["row_w"]
             kw = dict(opts, max_iterations=max_iterations, stop_fraction=stop_fraction)
+            if opts.get("start_phases") is not None:  # issue #535, per chunk
+                kw["start_phases"] = opts["start_phases"][chunk.t0 : chunk.t1]
             if keep is not None:
                 kw["keep"] = keep
             got = solve(
