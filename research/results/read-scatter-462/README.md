@@ -5,8 +5,9 @@ follow-up to #439 (`research/results/reader-reuse/README.md`). An
 engineering change that must not alter results: byte-identity, timing on
 glacier, no claim.
 
-Status: **code and tests done; not timed. Off by default until glacier's
-timing says otherwise.**
+Status: **timed on glacier 2026-12-15; stays off by default.** With the
+variable set, `range` reads 2.35x slower, so the rule is not met. See
+"Timing (glacier, 2026-12-15)" below.
 
 ## Change
 
@@ -47,7 +48,7 @@ reruns the tiled sliced-read tests in a child with the variable set, so
 Windows CI reads through the real `seek_read` path. Default path unchanged, so outputs are byte-identical with the
 variable unset.
 
-## Timing (glacier, to do)
+## Timing method
 
 `read_bench.py` here: `python read_bench.py <ms> <out.json> [pairs] [repeats]`
 runs the #439 read patterns (`range`, `rows`, `rows_slice`) in a child
@@ -58,3 +59,102 @@ same disk the stages use, 3 pairs, 3 warm repeats, then one dev-smoke stage
 pair (`RANG_READ_SCATTER` unset and `1`) with `tools/dev_bench.py` for the
 flag, apply and image read seconds. Turn it on by default only if `range`
 and `rows_slice` both read faster and the stage hashes are equal.
+
+## Timing (glacier, 2026-12-15)
+
+A timing on a cut (dev-smoke), not a full-size timing. Host glacier
+(Windows 11, Ryzen 7 7700X, 16 threads). Both holds were exclusive
+(`tools/heavy_lock.py run` without `--slots`; it waited for an otherwise
+idle host), at night:
+- hold A, `read_bench.py`: 02:20:55-02:23:56;
+- hold B, the stage pair: 02:24:08-02:28:37.
+
+**Inputs.**
+- The dev-smoke MS was copied to `D:\rang\outputs\20261215-scatter-462\fixtures`.
+  Its source was the copy on glacier that had come from nash on
+  2026-12-10. That copy's total size is the manifest's 3,761,984,045
+  bytes, and none of its files is newer than the copy.
+- The stage pair also needs three small inputs from nash, copied read-only:
+  - the fixture's `manifest.json`;
+  - run D's `cfg/`, whose `firstpass_UHF.yaml` hashes to SHA-256 4c336933;
+  - the 1934-638 lsm catalogue.
+- The manifest's `ms` path and the config's `lsm` path were pointed at
+  these copies. Nothing else changed.
+
+**Build and scripts.**
+- Build: worktree `scatter-time-462` at main 7117cca1 (`v0.6.0-905-g7117cca1`),
+  `maturin develop --release`, toolchain 1.100.1.
+- Scripts: `read_pair.ps1` runs `read_bench.py <ms> read_bench_glacier.json 3 3`.
+  `stage_pair.ps1 p1` runs `tools/dev_bench.py dev-smoke --threads 16`, `off`
+  then `on`, with `--expect` on `off`'s `bench.json`.
+- Read seconds per stage come from `phase_timer.py` (copied from
+  `reader-reuse/`, through a `rang-core-timed.cmd` wrapper in the venv):
+  - flag: `core_chunks.read_rows`;
+  - apply: `applycal._read_chunk`;
+  - image: GeMClean's own `seconds.read`.
+- `compare_stages.py` and `summarize.py` produce the tables below.
+
+**Receipts.** `read_bench_glacier.json`, `stage_pair_glacier.json` and
+`runs/` (`bench.json` and `phases.jsonl` per arm, and the hold notes).
+
+### Read patterns (`read_bench.py`, 3 pairs x 3 warm repeats, 9 warm runs per arm, s)
+
+| pattern (bytes) | arm | wall median (min-max) | user median | sys median | hashes equal |
+| --- | --- | ---: | ---: | ---: | --- |
+| range (3.98 GB) | off | 1.256 (1.234-1.332) | 0.734 | 0.562 | yes |
+| range | on | 2.951 (2.923-2.968) | 1.156 | 1.797 | yes |
+| rows (2.75 GB) | off | 1.616 (1.581-1.687) | 0.438 | 1.188 | yes |
+| rows | on | 2.245 (2.202-2.315) | 0.328 | 1.922 | yes |
+| rows_slice (0.61 GB) | off | 0.328 (0.315-0.331) | 0.172 | 0.156 | yes |
+| rows_slice | on | 0.228 (0.224-0.242) | 0.109 | 0.125 | yes |
+
+- **Wall time with the variable set:**
+  - `range`: x2.35 (+135 %);
+  - `rows`: x1.39;
+  - `rows_slice`: x0.70 (-30 %).
+- **Ranges.** For every pattern, the two arms' ranges do not overlap.
+- **Hashes.** Every run, cold and warm, of both arms gives the same SHA-256
+  per pattern (`identical: true`).
+- **Clock resolution.** On Windows, `os.times` counts user and system time
+  in 15.6 ms ticks.
+
+### Stage pair (dev-smoke, `--threads 16`, one run per arm, s)
+
+| stage | wall off -> on | read off -> on |
+| --- | --- | --- |
+| flag | 20.2 -> 20.7 | 1.32 -> 3.10 (`read_rows`) |
+| calibrate | 33.7 -> 35.6 | 5.00 -> 5.40 (`read_rows`) |
+| apply | 7.4 -> 8.0 | 1.37 -> 2.82 (`_read_chunk`) |
+| image | 25.1 -> 24.9 | 0.353 -> 0.339 (GeMClean `seconds.read`) |
+| selfcal | 20.2 -> 20.0 | 0.32 -> 0.27 (`read_rows`) |
+
+- **Hashes.** `differences: []`: every output hash of every stage is equal
+  across the arms. That covers the run-directory files, the MS files and the
+  flag versions.
+- **Environment.** `bench.json` records `RANG_READ_SCATTER=1` in the `on`
+  arm only.
+- **Reads in the stages.** The flag and apply reads, which read whole
+  ranges of rows, take about twice as long with the variable set. The image
+  read is too small (0.35 s) to tell the arms apart.
+
+### Verdict
+
+**The default stays off.** The rule needs `range` and `rows_slice` both to
+read faster, with equal hashes.
+- Hashes are equal everywhere, and `rows_slice` is 30 % faster.
+- `range` is 2.35x slower, and the flag and apply reads in the stages are
+  about 2x slower.
+
+No code changes.
+
+Likely cause (a hypothesis, not measured: call counts were not recorded):
+- The direct path makes one positioned `ReadFile` per run of pieces.
+- In a full-row range, a tile's pieces are mostly not adjacent in the
+  output, so the runs are short and the calls many. System time triples on
+  `range` (0.56 -> 1.80 s).
+- The default path makes one large read per tile span and then a memcpy,
+  which costs less.
+
+A follow-up could choose per tile: the direct path only when the pieces
+cover a small fraction of the span (the `rows_slice` case). It would need
+its own timing.

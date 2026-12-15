@@ -1,0 +1,5 @@
+{"argv": ["flag", "D:\\rang\\outputs\\20261215-scatter-462\\runs\\p1-on\\dev-smoke.yaml"], "wall": 20.26, "seconds": {"kernel": 16.88, "read": 3.1, "version_save": 0.95, "write": 0.26}, "calls": {"kernel": 5, "read": 10, "version_save": 2, "write": 5}}
+{"argv": ["calibrate", "D:\\rang\\outputs\\20261215-scatter-462\\runs\\p1-on\\dev-smoke.yaml"], "wall": 35.1, "seconds": {"read": 5.4, "version_save": 0.53}, "calls": {"read": 136, "version_save": 1}}
+{"argv": ["apply", "D:\\rang\\outputs\\20261215-scatter-462\\runs\\p1-on\\dev-smoke.yaml"], "wall": 7.53, "seconds": {"apply_read": 2.82, "version_save": 0.43}, "calls": {"apply_read": 3, "version_save": 1}}
+{"argv": ["image", "D:\\rang\\outputs\\20261215-scatter-462\\runs\\p1-on\\dev-smoke.yaml"], "wall": 24.46, "seconds": {}, "calls": {}}
+{"argv": ["selfcal", "D:\\rang\\outputs\\20261215-scatter-462\\runs\\p1-on\\dev-smoke.yaml"], "wall": 19.56, "seconds": {"read": 0.27, "version_save": 0.49}, "calls": {"read": 16, "version_save": 1}}

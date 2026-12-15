@@ -1,0 +1,103 @@
+{
+ "tag": "p1",
+ "off": {
+  "env": {
+   "RANG_HEAVY_LOCK_HELD": "16:48",
+   "RANG_HEAVY_LOCK_PID": "23044",
+   "RANG_HEAVY_THREADS_SET": "RAYON_NUM_THREADS=16,OMP_NUM_THREADS=16,MKL_NUM_THREADS=16,OPENBLAS_NUM_THREADS=16"
+  },
+  "rang_commit": "v0.6.0-905-g7117cca1",
+  "date": "2026-12-15T02:24:09+0200",
+  "stage_seconds": {
+   "flag": 20.2,
+   "calibrate": 33.7,
+   "apply": 7.4,
+   "image": 25.1,
+   "selfcal": 20.2
+  },
+  "stage_rc": {
+   "flag": 0,
+   "calibrate": 0,
+   "apply": 0,
+   "image": 0,
+   "selfcal": 0
+  },
+  "phase_seconds": {
+   "flag": {
+    "kernel": 16.61,
+    "read": 1.32,
+    "version_save": 0.98,
+    "write": 0.25
+   },
+   "calibrate": {
+    "read": 5.0,
+    "version_save": 0.46
+   },
+   "apply": {
+    "apply_read": 1.37,
+    "version_save": 0.48
+   },
+   "image": {},
+   "selfcal": {
+    "read": 0.32,
+    "version_save": 0.44
+   }
+  },
+  "gemclean_read_seconds": {
+   "image/ILTJ153010/image-report.json": 0.3525302,
+   "selfcal/ILTJ153010/final/image-report.json": 0.3720478,
+   "selfcal/ILTJ153010/round-1/image-report.json": 0.3525302
+  }
+ },
+ "on": {
+  "env": {
+   "RANG_HEAVY_LOCK_HELD": "16:48",
+   "RANG_HEAVY_LOCK_PID": "23044",
+   "RANG_HEAVY_THREADS_SET": "RAYON_NUM_THREADS=16,OMP_NUM_THREADS=16,MKL_NUM_THREADS=16,OPENBLAS_NUM_THREADS=16",
+   "RANG_READ_SCATTER": "1"
+  },
+  "rang_commit": "v0.6.0-905-g7117cca1",
+  "date": "2026-12-15T02:26:23+0200",
+  "stage_seconds": {
+   "flag": 20.7,
+   "calibrate": 35.6,
+   "apply": 8.0,
+   "image": 24.9,
+   "selfcal": 20.0
+  },
+  "stage_rc": {
+   "flag": 0,
+   "calibrate": 0,
+   "apply": 0,
+   "image": 0,
+   "selfcal": 0
+  },
+  "phase_seconds": {
+   "flag": {
+    "kernel": 16.88,
+    "read": 3.1,
+    "version_save": 0.95,
+    "write": 0.26
+   },
+   "calibrate": {
+    "read": 5.4,
+    "version_save": 0.53
+   },
+   "apply": {
+    "apply_read": 2.82,
+    "version_save": 0.43
+   },
+   "image": {},
+   "selfcal": {
+    "read": 0.27,
+    "version_save": 0.49
+   }
+  },
+  "gemclean_read_seconds": {
+   "image/ILTJ153010/image-report.json": 0.3394407,
+   "selfcal/ILTJ153010/final/image-report.json": 0.3684657,
+   "selfcal/ILTJ153010/round-1/image-report.json": 0.3394407
+  }
+ },
+ "differences": []
+}
