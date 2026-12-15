@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Read benchmark of `RANG_READ_SCATTER` (issue #462), for glacier.
 
-`python read_bench.py <ms> <out.json> [pairs] [repeats]` reads columns of a
+`python read_bench.py <ms> <out.json> [pairs] [repeats] [arms]` reads columns of a
 Measurement Set through `rang._core.MsTable` in the patterns of
 `research/results/reader-reuse/read_micro.py` (#439): `range` (DATA, FLAG,
 WEIGHT_SPECTRUM in 8,000-row ranges), `rows` (DATA and FLAG by `read_rows`
@@ -17,6 +17,10 @@ seconds (`os.times`, so it runs on Windows) over `repeats` warm runs after
 one cold run, and the SHA-256 of the bytes read: both arms must give the
 same hashes, which the summary checks. On Unix the variable changes
 nothing (the vectored read is used either way); the arms then measure noise.
+
+`arms` (issue #529) is a comma-separated list of values of the variable,
+`off` for unset; the default `off,1` is the #462 pair (`on` in its JSON).
+For the per-tile choice: `off,1,auto:0.25,auto,auto:0.75`.
 """
 
 import hashlib
@@ -101,13 +105,14 @@ def main(argv):
     ms, out = argv[1], argv[2]
     pairs = int(argv[3]) if len(argv) > 3 else 3
     repeats = int(argv[4]) if len(argv) > 4 else 3
-    result = {"ms": ms, "platform": sys.platform, "runs": []}
+    arms = argv[5].split(",") if len(argv) > 5 else ["off", "1"]
+    result = {"ms": ms, "platform": sys.platform, "arms": arms, "runs": []}
     for pair in range(pairs):
-        for arm in ("off", "on"):
+        for arm in arms:
             env = dict(os.environ)
             env.pop("RANG_READ_SCATTER", None)
-            if arm == "on":
-                env["RANG_READ_SCATTER"] = "1"
+            if arm != "off":
+                env["RANG_READ_SCATTER"] = arm
             got = subprocess.run(
                 [
                     sys.executable,

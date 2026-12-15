@@ -453,12 +453,15 @@ def test_a_short_tile_read_is_an_error(tmp_path):
         assert failed >= 1
 
 
-def test_read_scatter_gives_the_same_reads(tmp_path):
-    """`RANG_READ_SCATTER=1` (issue #462; the core reads it once per process,
-    so in a child): the tiled reads above, both byte orders and every
-    manager, ranges and row lists, whole and sliced, equal the values
-    written. Off Unix this is the direct-read path; Unix ignores it."""
-    env = dict(os.environ, RANG_READ_SCATTER="1")
+@pytest.mark.parametrize("value", ["1", "auto", "auto:0.25"])
+def test_read_scatter_gives_the_same_reads(tmp_path, value):
+    """`RANG_READ_SCATTER=1` (issue #462) and `auto[:share]` (issue #529; the
+    core reads it once per process, so in a child): the tiled reads above,
+    both byte orders and every manager, ranges and row lists, whole and
+    sliced, equal the values written. Off Unix this is the direct-read path
+    (for `auto`, on the tiles whose pieces cover at most the share of the
+    span); Unix ignores it."""
+    env = dict(os.environ, RANG_READ_SCATTER=value)
     got = subprocess.run(
         [
             sys.executable,

@@ -158,3 +158,23 @@ Likely cause (a hypothesis, not measured: call counts were not recorded):
 A follow-up could choose per tile: the direct path only when the pieces
 cover a small fraction of the span (the `rows_slice` case). It would need
 its own timing.
+
+## Per-tile choice (issue #529, 2026-12-15, code only)
+
+Branch `scatter-auto-529` from main c6894673. `RANG_READ_SCATTER=auto` (or
+`auto:<share>`, 0 to 1, default 0.5) reads a tile's pieces directly only
+where their bytes are at most that share of the tile's span, and keeps the
+span read and copy elsewhere. Whole-cell reads (`range`, where the pieces
+fill the span) then stay on the span path that was 2.35x faster, while
+channel slices (`rows_slice`, a quarter of the span) take the direct path
+that was 30 % faster. `1` still means every tile, and unset is still off.
+Unknown values are off. The Rust test `scatter_share_and_the_per_tile_choice`
+checks the parsing and the rule. `test_read_scatter_gives_the_same_reads`
+runs the sliced-read tests in a child under `1`, `auto` and `auto:0.25`.
+
+To measure on glacier:
+`python read_bench.py <ms> <out.json> 3 3 off,1,auto:0.25,auto,auto:0.75`.
+Turn `auto` on by default only if `range` and `rows` stay within noise of
+`off` and `rows_slice` keeps its gain at the chosen share. The `rows`
+pattern was also slower with `1` (1.62 to 2.25 s); how much of its span
+its pieces cover decides which side of the share it falls on.
