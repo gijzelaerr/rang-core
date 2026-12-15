@@ -2437,12 +2437,15 @@ def known_rfi_masks(ms, preset):
     presets = {
         "meerkat_l": meerkat.known_rfi_l,
         "meerkat_uhf": meerkat.known_rfi_uhf,  # issue #182
+        "meerkat_s": meerkat.known_rfi_s,  # issue #183
     }
     try:
         everywhere, short = presets[preset](names.pop(), freq, width)
     except ValueError as exc:
         raise StageFailed(str(exc)) from exc
-    metres = 0.0 if preset == "meerkat_uhf" else meerkat.KNOWN_RFI_L_SHORT_M
+    metres = (
+        0.0 if preset in ("meerkat_uhf", "meerkat_s") else meerkat.KNOWN_RFI_L_SHORT_M
+    )
     return everywhere, short, metres
 
 

@@ -870,3 +870,4 @@ python/rang/qa.py,625,a,-,-,-,0,-,-
 python/rang/sdp_cal.py,363,a,-,-,-,0,-,-
 python/rang/replay.py,585,a,-,-,-,0,-,-
 core/src/antenna_outliers.rs,288,a,-,-,-,0,-,-
+tests/test_known_rfi_s_183.py,90,a,-,-,-,0,-,-
