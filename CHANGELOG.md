@@ -1457,6 +1457,15 @@ the release notes are the section of this file for that version.
   peak and 7.9-8.0e-6 of the PSF's, as the defaults do (3.4e-6, 7.9e-6), with `WSCNVIS` equal and `WSCIMGWG`
   within 2.4e-12 (`research/results/imaging-quick/weights-oracle.json`).
 
+### Known limitations
+
+- GeMClean `-multiscale` runs its minor loop in f32 by default (since 0.6.0, 172c1ce3). On a real field this moves
+  a deep model by about 0.2 %: DD7's deep run on the rebuilt DD16 subset gives 65.9103 Jy against 65.7713 Jy with
+  f64 (issue #531). The difference is the intended precision change, not a regression (bisected on #531).
+  `-multiscale-double` (in a run: `image.extra_args: ["-multiscale-double"]`) reproduces the f64 result to the
+  last digit (65.77130901579646 Jy, 84,377 components). Use it where a result must match an earlier f64 record or
+  above a dynamic range of about 1e4.
+
 ## 0.6.0 (2026-12-09)
 
 0.6.0 reads S band, makes GeMClean's multiscale imaging 0.52-0.62 × v0.5.0's time on the dev
