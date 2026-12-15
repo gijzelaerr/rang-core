@@ -142,6 +142,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `gemclean -multiscale -no-negative-from-scale S` (issue #419, off by default, byte-identical off;
+  research/no-negative-scale-419.md): scales of at least S pixels (or `Sbeams`) pick no negative
+  component, as under `-no-negative`, while scale 0 and smaller scales stay signed. On the frozen
+  synthetic cut it made no difference that matters: the cut's negative model is on scale 0, where
+  `-no-negative` doubles the residual. The ESO 137-006 case it targets is not measured.
 - `rang-core replay RECEIPT --into DIR [--input RECORDED=PATH] [--check]` (issue #391): reruns a receipt's
   command on copies of its inputs and compares the outputs, reporting `reproduced`, `differs` (with the files),
   `not compared` or `inputs changed` and the environment differences; run times, time stamps in names and memory

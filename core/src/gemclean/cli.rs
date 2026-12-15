@@ -246,6 +246,9 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
                             flux, and every scale's exact peak after it (the same
                             image; the run is slower, so not for timings)
   -no-negative              no negative components (radler's; with -multiscale only)
+  -no-negative-from-scale <S>  no negative components on scales of at least S pixels, or
+                            S beams with the suffix beams (4beams); scale 0 and smaller
+                            scales stay signed (issue #419; off by default)
 
 Selection and masks (research/g4-masks.md; WSClean's options):
   -padding <factor>         weight grid size over image size (WSClean's -padding, default
@@ -865,6 +868,10 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             }
             "-no-negative" => {
                 ms.allow_negative = false;
+                ms_option = Some(flag);
+            }
+            "-no-negative-from-scale" => {
+                ms.positive_from = Some(multiscale::ScaleBound::parse(&value(&mut i)?)?);
                 ms_option = Some(flag);
             }
             s if not_implemented(s).is_some() => {
@@ -6297,6 +6304,15 @@ mod tests {
         }
         let a = parse("-size 64 64 -scale 2asec -multiscale -no-negative x.ms").unwrap();
         assert!(!a.multiscale.unwrap().allow_negative);
+        let a = parse("-size 64 64 -scale 2asec -multiscale -no-negative-from-scale 4beams x.ms");
+        let ms = a.unwrap().multiscale.unwrap();
+        assert!(ms.allow_negative);
+        assert_eq!(ms.positive_from, Some(multiscale::ScaleBound::Beams(4.0)));
+        for bad in ["0", "-2", "xbeams"] {
+            let line =
+                format!("-size 64 64 -scale 2asec -multiscale -no-negative-from-scale {bad} x.ms");
+            assert!(parse(&line).is_err(), "{bad}");
+        }
         let a = parse(
             "-size 64 64 -scale 2asec -multiscale -multiscale-scales 0,5,12.5 \
              -multiscale-scale-bias 0.7 -multiscale-shape gaussian -multiscale-gain 0.1 \
@@ -6319,6 +6335,7 @@ mod tests {
             "-size 64 64 -scale 2asec -multiscale -mgain-misfit 0.5 x.ms",
             "-size 64 64 -scale 2asec -multiscale -multiscale-gain 0 x.ms",
             "-size 64 64 -scale 2asec -no-negative x.ms",
+            "-size 64 64 -scale 2asec -no-negative-from-scale 8 x.ms",
             "-size 64 64 -scale 2asec -no-multiscale-fourier-resync x.ms",
         ] {
             assert!(parse(line).is_err(), "{line}");

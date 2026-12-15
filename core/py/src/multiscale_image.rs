@@ -80,7 +80,15 @@ fn end_name(end: MultiscaleEnd) -> &'static str {
 /// automatic list for `beam_pixels`, at most `max_scales` (0: all that fit).
 /// Writes the model and the exact residual of the measurement; returns a
 /// dict of the run's record.
+///
+/// `allow_negative` false is `-no-negative`; `no_negative_from_scale` is
+/// `-no-negative-from-scale` (`"S"` pixels or `"Sbeams"`, issue #419).
 #[pyfunction]
+#[pyo3(signature = (
+    n, dirty, psf2n, mask, threshold, gain, max_components, max_major, scales, max_scales,
+    scale_bias, sub_minor_gain, beam_pixels, patch, model, residual, allow_negative = true,
+    no_negative_from_scale = None
+))]
 #[allow(clippy::too_many_arguments)]
 pub fn multiscale_image<'py>(
     py: Python<'py>,
@@ -100,7 +108,13 @@ pub fn multiscale_image<'py>(
     patch: usize,
     mut model: Rw<'py, f64>,
     mut residual: Rw<'py, f64>,
+    allow_negative: bool,
+    no_negative_from_scale: Option<String>,
 ) -> PyResult<Bound<'py, PyDict>> {
+    let positive_from = no_negative_from_scale
+        .map(|t| multiscale::ScaleBound::parse(&t))
+        .transpose()
+        .map_err(PyValueError::new_err)?;
     let dirty = c_slice(&dirty, "dirty")?;
     let psf2n = c_slice(&psf2n, "psf2n")?;
     let mask = c_slice(&mask, "mask")?;
@@ -134,7 +148,8 @@ pub fn multiscale_image<'py>(
         shape: Shape::TaperedQuadratic,
         sub_minor_gain,
         divergence_limit: 4.0,
-        allow_negative: true,
+        allow_negative,
+        positive_from,
         cache: None,
         // The per-loop resync, which the DD loops were measured with.
         fourier_resync: FourierResync::Off,

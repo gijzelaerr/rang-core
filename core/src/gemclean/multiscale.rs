@@ -97,6 +97,61 @@ pub enum FourierResync {
 }
 
 /// WSClean's multiscale options, with its defaults.
+/// The smallest scale `-no-negative-from-scale` makes positive (issue #419).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ScaleBound {
+    /// In pixels, as `-multiscale-scales`.
+    Pixels(f64),
+    /// In beams: multiples of the theoretic beam size in pixels that the
+    /// automatic scales are built from (`4beams`).
+    Beams(f64),
+}
+
+impl ScaleBound {
+    /// Parses `S` (pixels) or `Sbeams`.
+    pub fn parse(text: &str) -> Result<ScaleBound, String> {
+        let (number, beams) = match text.strip_suffix("beams") {
+            Some(t) => (t, true),
+            None => (text, false),
+        };
+        let v: f64 = number
+            .parse()
+            .map_err(|_| format!("-no-negative-from-scale: not a scale: {text}"))?;
+        let b = if beams {
+            ScaleBound::Beams(v)
+        } else {
+            ScaleBound::Pixels(v)
+        };
+        if !b.valid() {
+            return Err("-no-negative-from-scale must be positive".into());
+        }
+        Ok(b)
+    }
+
+    fn valid(self) -> bool {
+        let v = match self {
+            ScaleBound::Pixels(v) | ScaleBound::Beams(v) => v,
+        };
+        v > 0.0 && v.is_finite()
+    }
+
+    /// The bound in pixels, for a beam of `beam` pixels.
+    pub fn pixels(self, beam: f64) -> f64 {
+        match self {
+            ScaleBound::Pixels(v) => v,
+            ScaleBound::Beams(v) => v * beam,
+        }
+    }
+
+    /// As given on the command line.
+    pub fn text(self) -> String {
+        match self {
+            ScaleBound::Pixels(v) => format!("{v}"),
+            ScaleBound::Beams(v) => format!("{v}beams"),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct MultiscaleSettings {
     /// `-multiscale-scales` in pixels; empty: the automatic scales.
@@ -116,6 +171,11 @@ pub struct MultiscaleSettings {
     /// false` (signed peaks, positions at or above the threshold, the signed
     /// sub-minor maximum).
     pub allow_negative: bool,
+    /// `-no-negative-from-scale` (issue #419, research/no-negative-scale-419.md):
+    /// scales at least this large work as under `-no-negative`, the smaller
+    /// ones and scale 0 stay signed. None: every scale as `allow_negative`
+    /// says (the default).
+    pub positive_from: Option<ScaleBound>,
     /// Bytes the shape convolvers and the twice-convolved PSFs may hold
     /// together, half each (`-multiscale-cache-gb`, or set from the memory
     /// left by `gemclean`, research/run-speed.md); None: [`CACHE_BYTES`]
@@ -161,6 +221,7 @@ impl Default for MultiscaleSettings {
             sub_minor_gain: 0.2,
             divergence_limit: 4.0,
             allow_negative: true,
+            positive_from: None,
             cache: None,
             fourier_resync: FourierResync::Auto,
             trace: None,
@@ -426,6 +487,10 @@ struct Scale {
     psf_peak: f64,
     gain: f64,
     active: bool,
+    /// Signed peaks and components on this scale (radler's
+    /// `allow_negative_components`): false under `-no-negative`, or at or
+    /// above `-no-negative-from-scale`.
+    negative: bool,
     /// Signed peak of the convolved integrated residual, and its pixel.
     value: f64,
     pixel: usize,
@@ -959,8 +1024,6 @@ struct Run<'a> {
     masks: Vec<Vec<bool>>,
     track: bool,
     use_masks: bool,
-    /// radler's `allow_negative_components` (`-no-negative`: false).
-    negative: bool,
     split: Split,
     /// Per scale ([`ScaleWork`]).
     work: Vec<ScaleWork>,
@@ -1160,8 +1223,8 @@ impl Run<'_> {
         let border = scale_border(self.scales[s].scale);
         let mask = self.mask_of(s);
         match mask {
-            None => peak(conv, self.n, border, self.negative),
-            Some(m) => peak_masked(conv, self.n, border, m, self.negative),
+            None => peak(conv, self.n, border, self.scales[s].negative),
+            Some(m) => peak_masked(conv, self.n, border, m, self.scales[s].negative),
         }
     }
 
@@ -1633,6 +1696,9 @@ pub fn run_multiscale_masked<M: Measurement>(
     if ms.scales.iter().any(|&v| !(v >= 0.0 && v.is_finite())) {
         return Err("-multiscale-scales must be non-negative".into());
     }
+    if ms.positive_from.is_some_and(|b| !b.valid()) {
+        return Err("-no-negative-from-scale must be positive".into());
+    }
     match s.cycle_stop {
         CycleStop::PeakFraction(_) | CycleStop::MeasuredStale { .. } | CycleStop::Threshold => {}
         _ => {
@@ -1654,6 +1720,7 @@ pub fn run_multiscale_masked<M: Measurement>(
     let wsum: f64 = weights.iter().sum();
     let a: Vec<f64> = weights.iter().map(|w| w / wsum).collect();
     let level = s.level.unwrap_or_else(kernels::level);
+    let positive_from = ms.positive_from.map(|b| b.pixels(beam));
     // The scales, their shapes and radler's numbers on the integrated PSF.
     let values = scale_list(beam, n, ms);
     let psf_int = integrate(
@@ -1682,6 +1749,7 @@ pub fn run_multiscale_masked<M: Measurement>(
             psf_peak: 0.0,
             gain: 0.0,
             active: true,
+            negative: ms.allow_negative && !positive_from.is_some_and(|b| v >= b),
             value: 0.0,
             pixel: 0,
             components: 0,
@@ -1766,7 +1834,6 @@ pub fn run_multiscale_masked<M: Measurement>(
         masks: Vec::new(),
         track: false,
         use_masks: false,
-        negative: ms.allow_negative,
         split: Split::default(),
         work: vec![ScaleWork::default(); count],
         shape2n: Cache::new(count, capacities.2),
@@ -1990,7 +2057,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                 let hi = n.saturating_sub(border).max(lo);
                 // Rows in parallel, joined in raster order (research/run-speed.md).
                 let mask = run.mask_of(sel);
-                let negative = run.negative;
+                let negative = run.scales[sel].negative;
                 let aw = &a[..];
                 let positions: Vec<usize> = (lo..hi)
                     .into_par_iter()
@@ -2027,7 +2094,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                 }
                 let mut sub_model: Vec<Vec<f64>> = vec![vec![0.0; np]; kc];
                 let mut scratch = vec![0.0; np];
-                let (mut mc, mut maxv) = sub_max(&vals, &a, &mut scratch, run.negative);
+                let (mut mc, mut maxv) = sub_max(&vals, &a, &mut scratch, negative);
                 let start_value = maxv.abs();
                 // Scale 0's twice-convolved PSFs are the PSFs: read in place,
                 // no copy and no place in the cache.
@@ -2078,7 +2145,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                             &values_ch,
                             &a,
                             &mut scratch,
-                            run.negative,
+                            negative,
                         ),
                         Some(TwiceSet::Single(t)) => subtract_and_max(
                             &mut vals,
@@ -2089,7 +2156,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                             &values_ch,
                             &a,
                             &mut scratch,
-                            run.negative,
+                            negative,
                         ),
                         None => subtract_and_max(
                             &mut vals,
@@ -2100,7 +2167,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                             &values_ch,
                             &a,
                             &mut scratch,
-                            run.negative,
+                            negative,
                         ),
                     };
                     if ms.divergence_limit != 0.0 {
@@ -2610,7 +2677,7 @@ impl Tracer {
                 }
             };
             let border = (sc.scale * 0.5).ceil() as usize;
-            let open = peak(x, n, border, run.negative).map_or(0.0, |f| f.0);
+            let open = peak(x, n, border, sc.negative).map_or(0.0, |f| f.0);
             free.push(open);
             exact.push(if run.mask_of(s).is_none() {
                 open
@@ -2675,6 +2742,9 @@ impl Multiscale {
         let mut extra: Vec<(&str, String)> = Vec::new();
         if !settings.allow_negative {
             extra.push(("allow_negative", "false".to_string()));
+        }
+        if let Some(b) = settings.positive_from {
+            extra.push(("no_negative_from_scale", format!("\"{}\"", b.text())));
         }
         // Issue #54, only when a scale was dropped (the default report is unchanged).
         if !self.dropped.is_empty() {
@@ -3068,6 +3138,105 @@ mod tests {
         assert!(out.joined.integrated.steps.iter().all(|s| s.peak > 0.0));
         let sum: f64 = model.iter().sum();
         assert!((sum - 1.5).abs() < 0.05, "{sum}");
+    }
+
+    /// `-no-negative-from-scale` (issue #419): the scales at or above the
+    /// bound pick no negative component and the smaller ones stay signed; a
+    /// bound above every scale is the default to the bit, and a bound at the
+    /// smallest non-zero scale with `-no-negative` is `-no-negative`.
+    #[test]
+    fn no_negative_from_scale() {
+        let n = 64;
+        let mut sky = vec![0.0; n * n];
+        for (cx, cy, sigma, flux) in [(40.0, 24.0, 4.0, 1.0), (20.0, 44.0, 2.5, -0.3)] {
+            let mut blob = vec![0.0; n * n];
+            for y in 0..n {
+                for x in 0..n {
+                    let d2: f64 = (x as f64 - cx).powi(2) + (y as f64 - cy).powi(2);
+                    blob[y * n + x] = (-d2 / (2.0 * sigma * sigma)).exp();
+                }
+            }
+            let total: f64 = blob.iter().sum();
+            for (v, b) in sky.iter_mut().zip(&blob) {
+                *v += b * flux / total;
+            }
+        }
+        sky[18 * n + 14] += 0.5;
+        sky[50 * n + 50] -= 0.1;
+        let m = measurement(n, &sky);
+        let psf2n = m.psf_image(2 * n).unwrap();
+        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
+        let mut psf = vec![0.0; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
+            }
+        }
+        let settings = Settings {
+            threshold: 2e-4,
+            max_components: 20_000,
+            cycle_stop: CycleStop::PeakFraction(0.8),
+            ..Settings::default()
+        };
+        let run = |ms: &MultiscaleSettings| {
+            run_multiscale(&[(&m, &beam, &psf[..])], &[1.0], None, &settings, ms, 2.0).unwrap()
+        };
+        let base = MultiscaleSettings {
+            scales: vec![0.0, 4.0, 8.0],
+            ..MultiscaleSettings::default()
+        };
+        let signed = run(&base);
+        // Above every scale: the default, bit for bit.
+        let above = run(&MultiscaleSettings {
+            positive_from: Some(ScaleBound::Pixels(9.0)),
+            ..base.clone()
+        });
+        assert_eq!(signed.joined.model, above.joined.model);
+        assert_eq!(
+            signed.joined.integrated.residual,
+            above.joined.integrated.residual
+        );
+        // 2 beams of 2 pixels: scales 4 and 8 positive, scale 0 signed.
+        let ms = MultiscaleSettings {
+            positive_from: Some(ScaleBound::Beams(2.0)),
+            ..base.clone()
+        };
+        let out = run(&ms);
+        let steps = &out.joined.integrated.steps;
+        let mut negative_compact = 0;
+        for (step, &sc) in steps.iter().zip(&out.step_scales) {
+            if sc == 0 {
+                negative_compact += usize::from(step.peak < 0.0);
+            } else {
+                assert!(step.peak > 0.0, "scale {sc}: {}", step.peak);
+            }
+        }
+        assert!(negative_compact > 0, "scale 0 must stay signed");
+        let sum: f64 = out.joined.model[0].iter().sum();
+        assert!((sum - 1.1).abs() < 0.05, "{sum}");
+        // With -no-negative as well: every scale positive, as -no-negative alone.
+        let all = MultiscaleSettings {
+            allow_negative: false,
+            ..base.clone()
+        };
+        let both = run(&MultiscaleSettings {
+            allow_negative: false,
+            ..ms.clone()
+        });
+        assert_eq!(run(&all).joined.model, both.joined.model);
+        // Refused: zero, negative, not a number.
+        for text in ["0", "-1", "0beams", "x", "beams"] {
+            assert!(ScaleBound::parse(text).is_err(), "{text}");
+        }
+        assert_eq!(ScaleBound::parse("4beams"), Ok(ScaleBound::Beams(4.0)));
+        assert_eq!(ScaleBound::parse("12.5"), Ok(ScaleBound::Pixels(12.5)));
+        let bad = MultiscaleSettings {
+            positive_from: Some(ScaleBound::Pixels(0.0)),
+            ..base
+        };
+        assert!(
+            run_multiscale(&[(&m, &beam, &psf[..])], &[1.0], None, &settings, &bad, 2.0).is_err()
+        );
     }
 
     #[test]
