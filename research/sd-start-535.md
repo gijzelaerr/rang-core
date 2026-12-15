@@ -193,3 +193,42 @@ baselines?".
   `--amendment 1` switch. Section 4's rule is applied to P as written for Z, including the post hoc
   scorer fix of section 5.
 - If it passes, the batch-list row is `sd-start-phase` (`start: phase`).
+
+## 7. Amendment 1 result (2026-12-15, cloud): pass
+
+Run: `python research/results/sd-start-535/sim535.py OUT SEED --amendment 1` for 551, 552 and
+553, then `score --amendment 1`, at branch `sd-start-535` 5195ebcf (extension built from
+30d30b13's Rust; the amendment changes Python only). Outputs: `research/results/sd-start-535/`
+`sd-551.json` … `sd-553.json` and `score-amendment1.json`. In the outputs, arm Z is `start: phase`.
+
+| spread | s1 | phase p95 D / P | delay p95 D / P | captured D / P |
+| --- | --- | --- | --- | --- |
+| ±30 | 2 | 37.0-39.8 / 33.3-36.3 | 0.30-0.32 / 0.29-0.31 | 0 / 0 |
+| ±30 | 10 | 5.06-5.49 / 5.06-5.50 | 0.036-0.038 / 0.036-0.038 | 0 / 0 |
+| ±90 | 2 | 69.3-74.2 / 33.1-36.8 | 0.37-0.43 / 0.29-0.32 | 0 / 0 |
+| ±90 | 10 | 5.86-5.95 / 5.15-5.37 | 0.039-0.040 / 0.036-0.038 | 0 / 0 |
+| ±180 | 2 | 168.9-171.9 / 34.2-35.8 | 0.62-0.72 / 0.30-0.31 | 0 / 0 |
+| ±180 | 10 | 23.5-133.9 / 5.29-5.48 | 0.13-1.41 / 0.037-0.039 | 0 / 0 |
+| noiseless ±30 | | 0 / 0 | 0 / 0 | 0 / 0 |
+| noiseless ±180 | | 103.8 / 0 | 1.671 / 0 | 49 / 0 |
+
+- Noiseless ±180°: P matches the truth to 9.1e-6°, with nothing captured. D captures 49
+  antenna-hand-bins at 1.671 ns. At ±30°, D and P agree to 5.5e-6°.
+- Noisy cases: the worst P/D ratios are 1.002 (phase) and 1.001 (delay), both at ±30° s1 10, where
+  both starts are already in the truth's basin. The best ratio at ±180° is 0.028 (delay). P's
+  captured count is never above D's.
+- Iterations: both arms stop at 50 with noise, because QuartiCal's Sd step does not meet its stop
+  test (#534). That is unchanged by the start.
+
+By section 4's rule: **pass**. The cause found in section 5 (a start from one baseline per antenna
+is too noisy at low SNR) is gone: at ±30° s1 2, P's phase p95 is 0.84-0.91 × D's, where Z's was
+1.48-1.83 ×.
+
+**Batch list.** The option sets `selfcal.terms`, as `sp-phase-least-squares` (#533) does, so the
+two cannot wait together (batch-list.md). The row waits for that option's reading, and will read:
+`id: sd-start-phase`, `stage: selfcal`, `set: {selfcal.terms: [{type: Sd, start: phase}, ...]}`
+with the configuration's other terms unchanged.
+
+Unmeasured on real data. How often selfcal meets offsets beyond ±90° after crosscal is not known
+(section 3), so no default change is proposed. #534's least-squares Sd step can now be re-cut on
+this start. The ±180° cases of #534's cut measured the start, and this amendment removes that.

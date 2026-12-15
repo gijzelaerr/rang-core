@@ -142,6 +142,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Selfcal Sd terms take `start` (issue #535, off by default, byte-identical off; research/sd-start-535.md). From
+  Sd's zero start, while an offset is beyond ±90° the delay step has the wrong sign, and the delay can end on the
+  delay response's first sidelobe (1.43/bandwidth, 1.67 ns at L band), a local minimum, even without noise.
+  `start: phase` starts the offsets from a phase-only least-squares solve over all baselines. On the synthetic cut
+  (amendment 1, seeds 551-553), noiseless ±180° goes from 49 antenna-hand solutions on the sidelobe to none, and
+  noisy ±180° phase p95 goes from 169-172° to 34-36° (s1 2). No case gets worse by more than 0.2 %. `start: offset`
+  (the refant baselines only) failed its cut at low SNR and is kept as experimental. Unmeasured on real data.
 - The archive weights are kept (issue #536, research/weights-keep-536.md). Before the first write of WEIGHT, SIGMA,
   WEIGHT_SPECTRUM or SIGMA_SPECTRUM (by `apply` with `calwt`, `apply.reweight` or `data.write_weights`), the write-back
   session saves those columns, as the MS had them, once as weight version `rang_original`
