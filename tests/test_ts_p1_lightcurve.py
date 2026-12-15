@@ -426,6 +426,38 @@ def test_wstack_snapshot_matches_the_wgridder(small):
     assert b["settings"]["gridder"] == "wstack"
 
 
+def test_wstack_settings_default_and_options(small, tmp_path):
+    """Issue #217: the w-stacking defaults are WSClean's (64 layers, kernel 7,
+    padding 1.2) and give the snapshots and summary they gave before; the
+    options change the snapshot, are recorded only when not the defaults,
+    need --gridder wstack and refuse values the gridder cannot take."""
+    ms, _, truth = small
+    kw = {"field": 3, "size": 256, "interval_steps": 15, "gridder": "wstack"}
+    pos = positions(truth)[:1]
+    a = lc.light_curves(ms, pos, **kw)
+    b = lc.light_curves(ms, pos, wstack=dict(lc.WSTACK_DEFAULTS), **kw)
+    c = lc.light_curves(ms, pos, wstack={"kernel": 15, "padding": 2.0}, **kw)
+    assert a["flux_snapshot_jy"] == b["flux_snapshot_jy"]
+    assert "wstack" not in a["settings"] and "wstack" not in b["settings"]
+    assert c["settings"]["wstack"] == {"layers": 64, "kernel": 15, "padding": 2.0}
+    assert c["flux_snapshot_jy"] != a["flux_snapshot_jy"]
+    w = lc.light_curves(ms, pos, field=3, size=256, interval_steps=15)
+    fw = np.array(w["flux_snapshot_jy"], float)
+    for r in (a, c):
+        f = np.array(r["flux_snapshot_jy"], float)
+        assert np.max(np.abs(f - fw)) < 1e-3 * np.max(np.abs(fw)) + 1e-9
+    assert lc.wstack_settings() == lc.WSTACK_DEFAULTS
+    for bad in ({"layers": 0}, {"kernel": 8}, {"kernel": 0}, {"padding": 0.9}):
+        with pytest.raises(lc.LightcurveError, match="w-stacking"):
+            lc.wstack_settings(**bad)
+    with pytest.raises(SystemExit) as exc:
+        core_cli.dispatch(
+            ["--no-receipt", "lightcurve", str(ms), "--out", str(tmp_path / "y"),
+             "--field", "3", "--position", "1,2", "--wstack-kernel", "15"]
+        )  # fmt: skip
+    assert exc.value.code == 2
+
+
 def test_t4_expectation_pieces():
     t45 = _load("ts_p1_t4t5")
     size = 64

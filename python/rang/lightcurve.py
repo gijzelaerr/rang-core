@@ -471,6 +471,37 @@ def dft_with_groups(uvw, freq, vis, weight, lm, groups):
     )
 
 
+# The w-stacking snapshot's settings (`core_grid.invert`): WSClean's
+# defaults. Issue #217 (research/results/wstack-217/, nash): against the
+# wgridder on a MeerKAT snapshot (max |w| 12.4 klambda, 2000 x 2 arcsec)
+# they leave 1.9 % of the peak at the image edges and 0.11 % in the inner
+# half, as WSClean 3.6 and 3.7's w-stacking do (rang matches them to
+# 6e-7 of the peak). Kernel 15 with padding 2.0 lowers the edge floor to
+# 0.16 %; 256 layers on top to 0.021 %, which is still 20 times 1e-5: the
+# exact wgridder (the default) is the accurate path.
+WSTACK_DEFAULTS = {"layers": 64, "kernel": 7, "padding": 1.2}
+
+
+def wstack_settings(layers=None, kernel=None, padding=None):
+    """The w-stacking settings with the given ones in place of
+    `WSTACK_DEFAULTS`; `LightcurveError` for values the gridder cannot take."""
+    out = dict(WSTACK_DEFAULTS)
+    for key, value in (("layers", layers), ("kernel", kernel), ("padding", padding)):
+        if value is not None:
+            out[key] = value
+    if int(out["layers"]) < 1:
+        raise LightcurveError(f"w-stacking layers {out['layers']}: give 1 or more")
+    if int(out["kernel"]) < 1 or int(out["kernel"]) % 2 == 0:
+        raise LightcurveError(f"w-stacking kernel {out['kernel']}: an odd size")
+    if not float(out["padding"]) >= 1.0:
+        raise LightcurveError(f"w-stacking padding {out['padding']}: 1 or more")
+    return {
+        "layers": int(out["layers"]),
+        "kernel": int(out["kernel"]),
+        "padding": float(out["padding"]),
+    }
+
+
 def snapshot(
     uvw,
     freq,
@@ -481,20 +512,24 @@ def snapshot(
     epsilon=1e-6,
     gridder="wgrid",
     device="cpu",
+    wstack=None,
 ):
     """The interval's dirty image, `(size, size)` in WSClean's FITS pixel
     order, divided by the weight sum (natural weighting), float64.
     `gridder` "wgrid" is the exact wgridder (CPU); "wstack" is rang's
-    w-stacking gridder (`core_grid.invert`: 64 w layers, padding 1.2) on
-    `device` cpu or gpu (f64; research/ts-p1.md 13.3), normalised by its PSF
-    centre. Its padded grid is the next size the GPU FFT takes at or above
-    WSClean's 1.2 (`core_grid.gpu_padding`; issue #400), on both devices so
+    w-stacking gridder (`core_grid.invert`, `wstack` from `wstack_settings`:
+    64 w layers, kernel 7, padding 1.2 by default; see `WSTACK_DEFAULTS` for
+    its accuracy at the edges, issue #217) on `device` cpu or gpu (f64;
+    research/ts-p1.md 13.3), normalised by its PSF centre. Its padded grid is
+    the next size the GPU FFT takes at or above the padding
+    (`core_grid.gpu_padding`; issue #400), on both devices so
     they stay comparable: 2048 pads to 2464, not 2460, which the GPU path
     refused; sizes already supported, such as 2000 (2400), are unchanged."""
     wsum = float(np.sum(weight, dtype=np.float64))
     if wsum <= 0.0:
         return np.full((size, size), np.nan)
     if gridder == "wstack":
+        ws = wstack or WSTACK_DEFAULTS
         out = core_grid.invert(
             uvw,
             freq,
@@ -504,7 +539,9 @@ def snapshot(
             width=size,
             height=size,
             scale_arcsec=scale_arcsec,
-            padding=core_grid.gpu_padding(size),
+            w_layers=ws["layers"],
+            kernel_size=ws["kernel"],
+            padding=core_grid.gpu_padding(size, ws["padding"]),
             gridder="wstack",
             device=device,
             precision="f64",
@@ -648,6 +685,7 @@ def light_curves(
     log=None,
     gridder="wgrid",
     device="cpu",
+    wstack=None,
     candidate_sigma=None,
     channels_out=None,
     weights="unit",
@@ -662,9 +700,13 @@ def light_curves(
     `channels_out` M adds the dynamic spectrum
     (`dynspec_*` arrays and `dynspec_groups`; research/ts-p2.md). Returns a
     dict: settings, intervals, positions
-    and per-interval arrays."""
+    and per-interval arrays. `wstack` (issue #217): the w-stacking
+    snapshot's `layers`, `kernel` and `padding` (`wstack_settings`), for
+    `gridder` "wstack" only."""
     ms = Path(ms)
     started = time.perf_counter()
+    if gridder == "wstack":  # issue #217: `wstack_settings` keys, or None
+        wstack = wstack_settings(**(wstack or {}))
     if not positions:
         raise LightcurveError("at least one position is required")
     names = [p[0] for p in positions]
@@ -734,6 +776,13 @@ def light_curves(
             "polarization": polarization,
             "gridder": gridder,
             "device": device,
+            # Issue #217: only where they differ from the defaults, so a
+            # default run's summary is as before.
+            **(
+                {"wstack": wstack}
+                if gridder == "wstack" and wstack and wstack != WSTACK_DEFAULTS
+                else {}
+            ),
             "candidate_sigma": candidate_sigma,
             "channels_out": None if groups is None else len(groups),
             "weights": weights,
@@ -810,7 +859,16 @@ def light_curves(
             sigma = None
             if images:
                 image = snapshot(
-                    uvw, freq, vis, weight, size, scale_arcsec, epsilon, gridder, device
+                    uvw,
+                    freq,
+                    vis,
+                    weight,
+                    size,
+                    scale_arcsec,
+                    epsilon,
+                    gridder,
+                    device,
+                    wstack,
                 )
                 sigma = robust_sigma(image)
                 if candidate_sigma is not None:
