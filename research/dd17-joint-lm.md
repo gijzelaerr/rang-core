@@ -499,3 +499,23 @@ DD4's DI0 arm, rerun with the November code (859fd7b6) on the same rebuilt
 `sub.ms`, gives model.npy bitwise equal to head's at cycles 0-4 (M₀ᶜ
 dad1fbb3 both). So DD4 at head is DD4 by the code that made it. DD5's noise
 scale and sim a's sky equal their record.
+
+**DD7-DD9 rebuilt under the ruling (2026-12-15, glacier).** The DD7 root was
+emptied and rebuilt. DD7 ran at cd901174, DD8 at ea683d50 (with cd901174's
+venv; same Rust and `python/rang`) and DD9 at fb32a6f9, each in its own
+checkout `~/Worktrees/rang/dd17-b-<sha>`.
+- DD7 setup: `real/setup.json` d3a73cd4 is equal; `realms.json` has
+  `data_written_equal` true.
+- DD7 deep and compose: **G2 passes**. RM, RM_d0 and deep print equal to the
+  recorded values in every digit (63.999251123985815, 60.5182070217989,
+  65.7713090157963). The arrays differ in their low bits: DEEP is b10b0672
+  (17c5dd11 recorded) and RM is 3f2b5669 (d4b84533 recorded).
+- DD8: G1 passes. GO passes, with Δ flux equal to O-build.json at 4e-15 relative
+  and the two residual maxima and the sky O flux equal exactly. GH passes,
+  and its 169 held-out pairs (seed 8803) equal `GH-heldout.json`.
+- DD9: O's build record equals `dd9-solver/build/O-build.json` at ≤4e-15
+  relative. O's `sky.npy` is 25091736 (it holds M₀ᶜ). The sums O-skyO, O-M0c and
+  B-M0c match their records' shapes and cell counts.
+
+These are the inputs of K1-K3, S, W and N_conv (O-X, O-F, B-X). Their reading
+follows at head (536766f4 code).
