@@ -147,6 +147,12 @@ the release notes are the section of this file for that version.
   component, as under `-no-negative`, while scale 0 and smaller scales stay signed. On the frozen
   synthetic cut it made no difference that matters: the cut's negative model is on scale 0, where
   `-no-negative` doubles the residual. The ESO 137-006 case it targets is not measured.
+- Flag strategies take a task `antenna_outliers` (issue #186; research/antenna-outliers-186.md; it runs
+  only where a strategy lists it, unmeasured on real data). Per channel it compares each antenna's
+  baselines, over the whole scan, with the array's, and flags all the antenna's baselines where their
+  median stands out by more than `nsigma` (default 5). This finds scan-long antenna-local RFI that
+  one baseline's time and frequency medians cannot see. Kwargs: `nsigma`, `min_baselines` (3),
+  `freq_extend` (0).
 - `rang-core replay RECEIPT --into DIR [--input RECORDED=PATH] [--check]` (issue #391): reruns a receipt's
   command on copies of its inputs and compares the outputs, reporting `reproduced`, `differs` (with the files),
   `not compared` or `inputs changed` and the environment differences; run times, time stamps in names and memory

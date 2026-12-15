@@ -110,6 +110,8 @@ pub enum Step {
     FlagAutos,
     CombineWithInputFlags,
     Unflag,
+    /// Issue #186: `antenna_outliers` (crate::antenna_outliers).
+    AntennaOutliers(crate::antenna_outliers::AntennaOutlierParams),
 }
 
 /// Geometry and masks shared by every step of one dataset.
@@ -1601,6 +1603,13 @@ pub fn apply_strategies(
                 }
             }
             Step::Unflag => flags.fill(false),
+            Step::AntennaOutliers(p) => {
+                let new =
+                    crate::antenna_outliers::antenna_outliers(window, &flags, ctx.baselines, p);
+                for (f, n) in flags.iter_mut().zip(&new) {
+                    *f |= *n;
+                }
+            }
         }
         stage(index, &flags);
     }

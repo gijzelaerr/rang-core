@@ -29,3 +29,9 @@ options:
     note: research/vdiff-reweight-417.md
     cut: "weights-48 simulations + vsky (#417): every frozen bound passes; sky baselines' median w sigma^2 1.0012 against stokes_v's 0.503; e about 0.001 above stokes_v; unmeasured on real data"
     merged: pending
+  - id: antenna-outliers
+    stage: flag
+    set: {flag.strategy: research/results/antenna-outliers-186/strategy.yaml}
+    note: research/antenna-outliers-186.md
+    cut: "synthetic injection (#186, seeds 186-188): antenna-local recall 0.731 -> 0.990 at 10 sigma_b and 0.044 -> 0.961 at 2 sigma_b, no added flags on clean cells; read on target scans by section 4; unmeasured on real data"
+    merged: pending
