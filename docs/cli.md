@@ -508,7 +508,7 @@ apply:
     fields: ["target"]  # target_flag: fields to flag: roles or FIELD names or ids
     subtract_model: false  # target_flag: flag apply.column - MODEL_DATA (the residual) rather than apply.column
   reweight:
-    mode: "off"  # empirical weights after apply (issue #55, research/apply-reweight.md): off; stokes_v, from V = (XY - YX)/2i of the corrected data (linear feeds, empty V sky); residual, from CORRECTED_DATA - MODEL_DATA, as CASA statwt(datacolumn='residual')
+    mode: "off"  # empirical weights after apply (issue #55, research/apply-reweight.md): off; stokes_v, from V = (XY - YX)/2i of the corrected data (linear feeds, empty V sky); stokes_v_diff, from adjacent dumps' V differences, which cancel slowly varying V (issue #417, unmeasured on real data); residual, from CORRECTED_DATA - MODEL_DATA, as CASA statwt(datacolumn='residual')
     chanbin: 16  # reweight: channels per block
     timebin: scan  # reweight: scan (one block per scan) or seconds, such as 120s
     statistic: clipped  # reweight: mad, (1.4826 MAD)^2, robust; classic, CASA statwt's variance; clipped, a 3-sigma clipped variance, robust and as efficient as classic (issue #48, research/weights-48.md)

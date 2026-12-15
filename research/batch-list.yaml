@@ -23,3 +23,9 @@ options:
     note: research/phase-lsq-428.md
     cut: "synthetic (#428 tests, seed 428): calmode p phases equal a weighted least-squares reference to 3.4e-7 deg at noise 0, 0.3 and 1; the default 6e-7, 0.44, 1.1 deg away; read against an average_freq-only arm (section 4); unmeasured at full size"
     merged: pending
+  - id: vdiff-reweight
+    stage: apply
+    set: {apply.reweight.mode: stokes_v_diff}
+    note: research/vdiff-reweight-417.md
+    cut: "weights-48 simulations + vsky (#417): every frozen bound passes; sky baselines' median w sigma^2 1.0012 against stokes_v's 0.503; e about 0.001 above stokes_v; unmeasured on real data"
+    merged: pending

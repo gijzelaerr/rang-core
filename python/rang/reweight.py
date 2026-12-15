@@ -10,6 +10,11 @@ Per baseline, time block (a scan, or `timebin` seconds within one) and block of
 
 - `stokes_v`: V = (XY - YX) / (2i), pure noise on linear feeds with an empty V
   sky; the per-correlation variance is `2 var(V)`, one weight for all four;
+- `stokes_v_diff` (issue #417, research/vdiff-reweight-417.md): as
+  `stokes_v`, from adjacent dumps' differences (V(t+1) - V(t))/sqrt(2) of each
+  baseline and channel within a group, which cancel slowly varying V (sky,
+  leakage) and keep the noise's variance; a group of one dump uses adjacent
+  channels' differences;
 - `residual`: CORRECTED_DATA - MODEL_DATA per correlation, as CASA's
   `statwt(datacolumn='residual')`.
 
@@ -35,7 +40,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-MODES = ("off", "residual", "stokes_v")
+MODES = ("off", "residual", "stokes_v", "stokes_v_diff")
 STATISTICS = ("classic", "mad", "clipped")
 XY, YX = 1, 2
 
@@ -154,6 +159,34 @@ def _groups(ms_rows, a1, a2, times, scans, timebin, fields=None):
     return inverse.astype(np.uint32), ngroup, keys
 
 
+def differenced(v, ok, group, times):
+    """`(d, ok)` of `stokes_v_diff` (issue #417, research/vdiff-reweight-417.md):
+    per group (`group` per row of `v`, `(row, chan)`), its rows ordered by
+    `times`, each row after the first holds (V(row) - V(previous))/sqrt(2),
+    valid where both samples are; the first row of a group holds none. A
+    group of one row holds (V(c+1) - V(c))/sqrt(2) of its channels instead
+    (the last channel none)."""
+    v = np.asarray(v)
+    ok = np.asarray(ok, bool)
+    n = v.shape[0]
+    d = np.zeros_like(v)
+    good = np.zeros(ok.shape, bool)
+    if n == 0:
+        return d, good
+    group = np.asarray(group, np.int64)
+    order = np.lexsort((np.asarray(times), group))
+    same = group[order[1:]] == group[order[:-1]]
+    cur, prev = order[1:][same], order[:-1][same]
+    d[cur] = (v[cur] - v[prev]) / np.sqrt(2.0)
+    good[cur] = ok[cur] & ok[prev]
+    single = np.bincount(group)[group] == 1
+    if single.any() and v.shape[1] > 1:
+        r = np.flatnonzero(single)
+        d[r, :-1] = (v[r, 1:] - v[r, :-1]) / np.sqrt(2.0)
+        good[r, :-1] = ok[r, 1:] & ok[r, :-1]
+    return d, good
+
+
 def estimate(read, rows, settings, nchan, fit=None, chans_per_read=None, details=False):
     """Variances per (group, block[, correlation]) for the MS `rows` (one
     scan or several; groups never cross scans).
@@ -162,7 +195,8 @@ def estimate(read, rows, settings, nchan, fit=None, chans_per_read=None, details
     the data are read `chans_per_read` channels at a time (a multiple of
     `chanbin`; default all). `fit` (research: held-out tests) is a boolean per
     row of the rows the statistics may use (default all). Returns
-    `(group per row, var)`: var `(ngroup, nblock)` for `stokes_v` (the
+    `(group per row, var)`: var `(ngroup, nblock)` for `stokes_v` and
+    `stokes_v_diff` (the
     per-correlation variance `2 var(V)`) or `(ngroup, nblock, 4)` for
     `residual`, after `regularise`. With `details`, a third item: a dict with
     the groups' `keys` (`_groups`), the `raw` estimate of every block with a
@@ -183,9 +217,11 @@ def estimate(read, rows, settings, nchan, fit=None, chans_per_read=None, details
         chans = slice(c0, min(nchan, c0 + step))
         corrected = read("CORRECTED_DATA", rows, chans)
         flag = read("FLAG", rows, chans).astype(bool) | flag_row[:, None, None]
-        if settings.mode == "stokes_v":
+        if settings.mode in ("stokes_v", "stokes_v_diff"):
             v = (corrected[..., XY] - corrected[..., YX]) / 2j
             ok = ~(flag[..., XY] | flag[..., YX])
+            if settings.mode == "stokes_v_diff":
+                v, ok = differenced(v, ok, group, times)
             var, count = block_variances(v, ok, group, ngroup, cb, stat, 1)
             parts.append(2.0 * var)
             counts.append(count)
