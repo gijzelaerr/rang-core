@@ -80,8 +80,10 @@ The list to check, as it stands:
 - [x] `flagcopy.py` on real data: K's flagged split (field 0) into a raw copy of the cut
   (target field 3): 74,214 rows, `verified: true`, 45.35 % flagged in both (25.66 % before K's
   flag__2 with `flag_spw` off, D4), 7.7 s.
-- [ ] CARACal crosscal on UHF D without `CLEARCAL`, `-cal.ms` naming, F's reference G2: not
-  exercised; the `kind=full` branches of `k.sh` and `r.sh` have never run. A crosscal smoke on a
+- [x] (X0, 2026-12-14; see "X0 crosscal smoke" below) CARACal crosscal on UHF D without
+  `CLEARCAL` still fails (CLEARCAL=1 needed on R1); `-cal.ms` naming as expected; CARACal's F
+  references the primary's appended G1 (rang's G2); rang's F reference not shown by its log.
+  Before X0: not exercised; the `kind=full` branches of `k.sh` and `r.sh` have never run. A crosscal smoke on a
   cut of D is needed before R1 (not before R0).
 - [x] (partly) The UHF 1934-638 model: `1934-collapsed-uhf-cat.txt` is in nash's CARACal venv
   (`caracal/data/meerkat_files/`), and `rang-core config check` of `rang-r1.yaml` on R1's MS
@@ -125,3 +127,37 @@ the floor measured from D's flags (image difference 0.27σ against 0.10σ; Q2 4.
 1.5 %), so R0's bounds are the K-Q differences. These bounds become `FLOOR` for R1-R3.
 Archive: [R0/](R0/) (post JSONs, K's `run.yml`, `run.yml.diff`, provenance, per-arm
 `measure-summary.json`, `chain.sh`, `chain.log`); images, gains and MSs stay in the run root.
+
+## X0 crosscal smoke (engineering only, scores not read; 2026-12-14, nash)
+
+X0 = `cut.py` of UHF D 1752418159.ms (scans 1 first 20 dumps, 2 first 10, 3, 4 first 40, 5;
+195,300 rows, 193 s), R1's deviations and 1GC file, a small selfcal (1,024 px at 6",
+chunk 40, `gsols_timeslots` 8). Run root `nash:~/rang-data/outputs/20261214-caracal-compare-X0/`
+(`chain.sh`, `chain.log`, `runs/{K,R}`); rang build 7973a34c; harness be43b3ea. It runs
+the `kind=full` branches of `k.sh` and `r.sh` for the first time. Q and post are not part of X0.
+
+- **CARACal 1.2.2 crosscal on UHF D without `CLEARCAL`: fails as under 8f7bb363.** The first
+  K attempt stopped after 3,661 s in phase B at `delay_cal-1gc1-0-0-secondary` (CASA gaincal:
+  "TSM: no array in row 39060 of column MODEL_DATA" in `d-cut-cal.ms`;
+  `runs/K/out/phase-B-noclearcal.log`). With `CLEARCAL=1` (`clearcal(addmodel=True)` over
+  every field before phase B, 60 s), phase B ran (7,951 s) and K finished rc 0. `CLEARCAL=1`
+  is therefore needed on R1; it is a `k.sh` step, not a `run.yml` key, so it is recorded in
+  the row's `chain.sh` and here, not in `run.yml.diff`.
+- **K's paths:** `msdir/<id>-cal.ms` and `msdir/<id>-ILTJ153010-corr.ms` as `k.sh` and
+  `r.sh` expect; tables `output/caltables/<prefix>-<id>-1gc1_{primary,secondary}.*`.
+- **CARACal's F:** `fluxscale(caltable=<prefix>-<id>-1gc1_primary_append-0.G1,
+  reference=['J1939-6342'])`, the appended copy of the primary's second G (rang's G2), as
+  caracal-map.md assumes. rang's F (`rang-X0.yaml`) solved in 59 s; whether its reference is
+  G2 is not shown by its log, so that item stays open for a reading on R1.
+- **flagcopy on the full path:** K's `d-cut-cal.ms` into R's raw copy (fields J1939-6342 and
+  J1609+2641, 4,096 channels): 97,650 rows, `verified: true`, 75.6 % flagged, 20.6 s. K's
+  flagged target into R's split (1,024 channels): 78,120 rows, `verified: true`, 90.4 %
+  flagged, 5.3 s. The target fraction is high on this 40-dump cut (flag__2 on a short scan);
+  to be compared on R1, not read here.
+- **Cost (tier 2, shared 16 slots, indicative):** K 12,355 s, 89.0 GB on the second try
+  (the first: staging 68 s, phase A 362 s, failed B 3,661 s; then clearcal 60 s, B 7,951 s at 88.2 GB, C 300 s, D 4,012 s at 44.5 GB);
+  R 1,558 s, 64.6 GB (`rang-core run` 1,078 s at 64.3 GB, split 68 s, weights 12 s,
+  selfcal 120 s). rang-core warned that UHF is outside the validated L band (docs/limits.md).
+
+Archive: [X0/](X0/) (`chain.sh`, `chain.log`, `cut.json`, K's `run.yml.diff`, provenance,
+per-arm `measure-summary.json` and `steps.tsv`, R's flag-copy receipts).
