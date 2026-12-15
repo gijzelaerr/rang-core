@@ -142,6 +142,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core stability K --out DIR -- <gemclean arguments>` and gemclean's `RANG_GEMCLEAN_PERTURB=SEED,A` (issue #383,
+  research/clean-stability-383.md): research tools for how far a clean moves when its input moves far below the
+  noise. The variable multiplies every visibility gemclean reads by 1 + A u (u uniform in the complex unit square,
+  hashed from seed, row and cell, so the same at any chunking or `-j`); unset, gemclean is byte-identical. The
+  command runs the clean once as given and K times perturbed, without writing the MS, and reports the model-flux
+  spread and a per-pixel std map of the restored image in units of the residual rms. On simulated L-band fields
+  the spread at A = 7.6e-7 is about 1e-5 of the model flux (plain) and 3e-8 (multiscale with a mask), far from
+  #68's 13 % on dev-smoke; the real-field spreads are host runs.
 - Selfcal Sd terms take `start` (issue #535, off by default, byte-identical off; research/sd-start-535.md). From
   Sd's zero start, while an offset is beyond ±90° the delay step has the wrong sign, and the delay can end on the
   delay response's first sidelobe (1.43/bandwidth, 1.67 ns at L band), a local minimum, even without noise.

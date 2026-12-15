@@ -64,6 +64,38 @@ numbers, not into any gate on this branch. Real-field spreads (dev-smoke,
 ESO 137-006) are host runs. Perturbations of the gains or the weights are not
 covered.
 
-## 5. Results
+## 5. Results (2026-12-15, cloud container, 4 cores)
 
-(after the run)
+**C0 and C1 pass. C2 ran in all four cases: on these simulated fields the
+clean is not chaotic.** Details are in `results/clean-stability-383/result.json`.
+
+- **C0:** with A = 0 and K = 3, the four MFS restored and model images are
+  byte-identical (SHA-256), and the std map is all zero. Perturbed runs log
+  the variable; the unperturbed one does not.
+- **C1:** seed 1 at A = 7.6e-7 run twice, and at `-j 1` and `-j 4`, gives
+  byte-identical restored and model images.
+- **C2** (K = 8, A = 7.6e-7):
+
+| case | components (base) | model flux (Jy) | flux std / base | max change | std max (σ) | std p99 (σ) |
+| --- | --- | --- | --- | --- | --- | --- |
+| sky, plain | 2,397 | 3.444 | 5.8e-6 | 1.3e-5 | 0.010 | 0.0016 |
+| noise, plain | 1,543 | 0.0013 | 6.8e-6 | 1.7e-5 | 7e-6 | 1.5e-6 |
+| sky, multiscale + mask | 837 | 3.429 | 8.6e-9 | 2.8e-8 | 0.0002 | 1.7e-5 |
+| noise, multiscale + mask | 0 | 0 | n/a | n/a | 7e-6 | 1.3e-6 |
+
+The model flux moves by about 1e-5 at most, against #68's 13 % on dev-smoke
+and 31 % on an image with no source. The noise-only case is not more sensitive
+than the sky case, so #68's expectation does not show here. With the 5σ mask,
+the noise-only clean finds no component at all.
+
+**What this says, and what it does not.** The tool works, and its controls
+hold. These simulated fields, with Gaussian noise, point sources and a 3σ stop,
+do not reach the regime #68 measured. That note's H4 put the chaos in cleaning
+into structure that is not noise (artefacts, RFI) under a MAD threshold, and
+none of that is in the simulation. So the size of the spread on real fields is
+still to be measured, on dev-smoke's selfcal command and on ESO 137-006 (host
+runs). The gate proposal in section 4 waits for those numbers.
+
+**Ships:** `RANG_GEMCLEAN_PERTURB` (unset: byte-identical) and
+`rang-core stability`, as research tools. No default changes and no batch-list
+row.
