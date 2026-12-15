@@ -3052,6 +3052,50 @@ fn simd_dispatch(py: Python<'_>) -> PyResult<Bound<'_, pyo3::types::PyDict>> {
     Ok(d)
 }
 
+/// pocketfft's complex transform in place on interleaved (re, im) values
+/// (issue #185, `rang_core::pocketfft_c`): single precision. `fct` scales as
+/// pocketfft scales. Raises for a length with a prime factor other than 2,
+/// 3 and 5.
+#[pyfunction]
+fn pocketfft_c32(mut buf: Rw<'_, f32>, fct: f32, forward: bool) -> PyResult<()> {
+    pocketfft_c_run(buf.as_slice_mut()?, fct, forward)
+}
+
+/// `pocketfft_c32` in double precision.
+#[pyfunction]
+fn pocketfft_c64(mut buf: Rw<'_, f64>, fct: f64, forward: bool) -> PyResult<()> {
+    pocketfft_c_run(buf.as_slice_mut()?, fct, forward)
+}
+
+fn pocketfft_c_run<T: rang_core::pocketfft_c::Real + PartialEq>(
+    s: &mut [T],
+    fct: T,
+    forward: bool,
+) -> PyResult<()> {
+    use rang_core::pocketfft_c::{C, Plan};
+    if !s.len().is_multiple_of(2) {
+        return Err(PyValueError::new_err("interleaved complex values expected"));
+    }
+    let n = s.len() / 2;
+    let plan = Plan::<T>::new(n).ok_or_else(|| {
+        PyValueError::new_err(format!(
+            "length {n}: only lengths whose prime factors are 2, 3 and 5"
+        ))
+    })?;
+    let mut c: Vec<C<T>> = s
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|p| C::new(p[0], p[1]))
+        .collect();
+    plan.exec(&mut c, fct, forward);
+    for (p, v) in s.as_chunks_mut::<2>().0.iter_mut().zip(&c) {
+        p[0] = v.r;
+        p[1] = v.i;
+    }
+    Ok(())
+}
+
 /// The extension module `rang._core`.
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -3061,6 +3105,8 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     )?;
     m.add_function(wrap_pyfunction!(data_address, m)?)?;
     m.add_function(wrap_pyfunction!(simd_dispatch, m)?)?;
+    m.add_function(wrap_pyfunction!(pocketfft_c32, m)?)?;
+    m.add_function(wrap_pyfunction!(pocketfft_c64, m)?)?;
     m.add_function(wrap_pyfunction!(fused, m)?)?;
     m.add_function(wrap_pyfunction!(solve_complex, m)?)?;
     m.add_function(wrap_pyfunction!(solve_options_parse, m)?)?;

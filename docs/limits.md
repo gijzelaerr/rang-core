@@ -140,8 +140,11 @@ learned stage that you can turn on:
 
 - The Tricolour port differs from Tricolour on 530 cells of A1 (413 of them
   from the port's float64 transform against Tricolour's complex64 pocketfft,
-  about 2 ulp at a threshold); accepted, not ported exactly
-  ({gh}`research/e2-acceptance.md`).
+  about 2 ulp at a threshold); accepted ({gh}`research/e2-acceptance.md`).
+  `uvcontsub_flagger`'s `transform_precision: complex64` reproduces
+  Tricolour's transform bit for bit (issue #185, synthetic check only; the A1
+  read with it is not done). The S-band cells (S0 460, S1 46) are not
+  attributed yet.
 
 ## Calibration
 

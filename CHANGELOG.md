@@ -149,6 +149,12 @@ the release notes are the section of this file for that version.
   (amendment 1, seeds 551-553), noiseless ±180° goes from 49 antenna-hand solutions on the sidelobe to none, and
   noisy ±180° phase p95 goes from 169-172° to 34-36° (s1 2). No case gets worse by more than 0.2 %. `start: offset`
   (the refant baselines only) failed its cut at low SNR and is kept as experimental. Unmeasured on real data.
+- `uvcontsub_flagger` `transform_precision: complex64` (issue #185, research/tricolour-exact-185.md): the step's
+  smooth fit repeats Tricolour 0.2.1's NumPy 2 `fft`/`ifft` round trip bit for bit (a port of pocketfft's complex
+  transform, `core/src/pocketfft_c.rs`), where the default `float64` uses an exact DFT that differs by about 2 ulp and
+  so flips threshold cells (413 of A1's 530). On 24 synthetic windows the option gives Tricolour's cells exactly (0
+  differing; `float64` 1 cell on 4). Off by default; channel counts with a prime factor above 5 are refused. The A1
+  and S-band reads are left to a host.
 - The archive weights are kept (issue #536, research/weights-keep-536.md). Before the first write of WEIGHT, SIGMA,
   WEIGHT_SPECTRUM or SIGMA_SPECTRUM (by `apply` with `calwt`, `apply.reweight` or `data.write_weights`), the write-back
   session saves those columns, as the MS had them, once as weight version `rang_original`

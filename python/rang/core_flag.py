@@ -65,7 +65,11 @@ UVCONTSUB_DEFAULTS = {
     "or_original_from_cycle": 1,
     "taylor_degrees": 20,
     "sigma": 5,
+    # issue #185: "complex64" reproduces Tricolour's NumPy fft/ifft round trip
+    # bit for bit (research/tricolour-exact-185.md); "float64" is the exact DFT.
+    "transform_precision": "float64",
 }
+TRANSFORM_PRECISIONS = ("float64", "complex64")
 STATIC_MASK_FILES = ("4k_lband_meerkat.staticmask", "4k_uhfband_meerkat.staticmask")
 
 
@@ -162,6 +166,17 @@ def casa_style_range(value):
     return (float(low), float(high))
 
 
+def _factors_2_3_5(n):
+    """Whether `n` has no prime factor above 5 (the lengths the pocketfft
+    port of issue #185 handles)."""
+    if n < 1:
+        return False
+    for p in (2, 3, 5):
+        while n % p == 0:
+            n //= p
+    return n == 1
+
+
 def encode_steps(strategies):
     """Flatten strategy steps into the `(nsteps, STEP_WIDTH)` table."""
     table = np.zeros((len(strategies), STEP_WIDTH), dtype=np.float64)
@@ -218,6 +233,13 @@ def encode_steps(strategies):
                 params["taylor_degrees"],
                 params["sigma"],
             ]
+            precision = str(params["transform_precision"]).strip()
+            if precision not in TRANSFORM_PRECISIONS:
+                raise ValueError(
+                    f"uvcontsub_flagger: transform_precision {precision!r}: "
+                    "float64 or complex64"
+                )
+            row[5] = precision == "complex64"
         elif task == "antenna_outliers":
             params = dict(ANTENNA_OUTLIERS_DEFAULTS)
             params.update(kwargs)
@@ -376,6 +398,13 @@ def flag_rows(
     mask_offsets = np.zeros(len(masks) + 1, dtype=np.uintp)
     mask_offsets[1:] = np.cumsum([m.size for m in masks], dtype=np.uintp)
     steps = encode_steps(strategies)
+    exact = steps[:, 0] == TASK_CODES["uvcontsub_flagger"]
+    if np.any(steps[exact, 5] != 0) and not _factors_2_3_5(nchan):
+        raise ValueError(
+            f"uvcontsub_flagger transform_precision complex64 needs a channel "
+            f"count whose prime factors are 2, 3 and 5; this window has {nchan} "
+            "(research/tricolour-exact-185.md)"
+        )
     baselines = np.ascontiguousarray(ubl, dtype=np.uint32)
     out_flags = np.zeros((nrow, nchan, ncorr), dtype=np.uint8)
     intensity = (
