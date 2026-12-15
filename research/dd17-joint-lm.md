@@ -383,3 +383,75 @@ amendment approved by Gijs before any arm runs):
 
 The K2 synthetic cases of `tests/test_dd9.py` pass in CI (c1e10785). They
 are unit tests, not the section 5 reading on O-X.
+
+## 13. Amendment 2 and a second Setup outcome (2026-12-15, post hoc; no gate or reading taken)
+
+**Approval.** Gijs approved section 3's rebuild in writing on 2026-12-15 at
+05:41 UTC ("yes i allow it"): the arms may run on rebuilt inputs, and every
+hash that differs from its record is written here. The rebuild uses one
+commit, the branch head 536766f4 (code equal to 0f486f38, main 404cae3f
+merged). Two harness changes, both off by default: `dd5 noise` records a
+rebuilt M₀ᶜ's hash beside the recorded one when `DD17_REBUILT_INPUTS=1`
+(0f486f38), and the DD11-DD16 loops' scored solver is the joint LM update when
+`DD17_SCORED_UPDATE=joint_lm` (536766f4). CI `tests` for 536766f4 is green
+(run 49487664788).
+
+**Inputs rebuilt so far, and where they are.** The glacier roots are at the
+original paths, which are junctions into
+`D:/rang/outputs/20261215-dd17-420/<root>`:
+- `cal2.ms`: rebuilt on nash at 4eea9dff, 62 of 67 files equal to the
+  archive. `DATA` differs at ulp level (`research/results/cal2-rebuild/`). It
+  was copied to glacier, and all 65 checked files are equal to the nash copy.
+- The 145 bad baselines: `badbaselines.json` was regenerated on nash at
+  4eea9dff with the archived recipe (prep, WSClean 3 mJy, factor 5). It
+  reproduces the archive exactly: 145 of 1830, weight share 0.03354934,
+  misfit 0.5424, and the WSClean model's 42,675 pixels with the same total.
+- DD4 (`dd4-20261123`): `sub.ms` is a CASA split equal to the nash split
+  apart from HISTORY.
+  - `catalogue.json` 8ad90abd, `facets.reg` cd449b85 and `header.json`
+    33e8193c are equal.
+  - The DI0 arm's M₀ᶜ (`DI0/cycle-4/model.npy`) is **dad1fbb3, not
+    619891d3**. Högbom counts per cycle are equal (773/1208/1239/1264), and
+    the cycle-0 sigma agrees to 1e-13 relative.
+  - The November code (859fd7b6) gives the same cycle-0 sigma on the rebuilt
+    data, so the cause is the ulp-level `DATA` difference, not code drift.
+- DD5 (`dd5-20261124`):
+  - The noise scale k = 0.5291444414416615 is equal.
+  - Sim a's sky 590204… is equal (catalogue-made).
+  - Sim b's sky is **6becb0b8, not 0756c0b7**; b's sky is M₀ᶜ.
+- DD7 (`dd7-20261125`): `real/setup.json` d3a73cd4, `real/facets.reg` and
+  `real/header.json` are equal. `realms.json` is equal to the archive apart
+  from its timing.
+
+**Setup outcome: DD7 compose's gate G2 fails.**
+
+| | rebuilt (536766f4) | recorded G2 | November gemclean (859fd7b6), rebuilt `sub.ms` |
+| --- | --- | --- | --- |
+| deep | 65.91028873 | 65.77130902 | 65.77130902 |
+| RM | 64.08166335 | 63.99925112 | |
+| RM_d0 | 60.60061925 | 60.51820702 | |
+| RM - RM_d0 (M₀ᶜ's d1-d3) | 3.48104410 | 3.48104410 | |
+
+The tolerance is 1e-3 Jy, and the rebuilt deep model is 0.139 Jy (0.2 %)
+away. Its d3 flux is 0.138 Jy against 0.049 Jy.
+
+**Cause: gemclean code drift.** M₀ᶜ's d1-d3 flux reproduces to about 1e-14,
+so the rebuilt data are not the cause. The archived argv was rerun with
+gemclean at 859fd7b6 (which differs from 2026-11-25's main, 8f16bc60, only
+in a `-plan-reuse` branch not used here) on a copy of the rebuilt
+`real/sub.ms`. It gives a deep model of 65.77130901579648, equal to G2 at
+1e-14. There are 128 commits to the gemclean and CLEAN sources between
+859fd7b6 and 536766f4, multiscale among them: 12d2c502 (removed options),
+89426370 / 9d2e9db4 / c48c04ea (#412, #432 find_maxima), and 07fe8924
+(#480), f7f051f2 (#512). Which one moves the deep model is not bisected.
+
+**Consequence.** By section 7's first row the outcome is **Setup** again.
+DD7 compose (the builder) stops on G2; G2 was not loosened. DD8 and DD9 (O,
+the sums), DD10-DD14 and DD16 were not run, and no K1-K3, S, A, W or section 6
+reading was taken. Every later gemclean stage (DD8's GO, the DD10-DD14 loops,
+DD16's G1) is expected to meet the same drift. One ruling is needed for the
+whole chain:
+- (a) build each stage with the commit that made it (section 3's "by the code
+  that made it") and take the readings at head; or
+- (b) accept current-code inputs, a new DEEP and O. The frozen gate numbers
+  and DD13's 0.116 reference then no longer apply.
