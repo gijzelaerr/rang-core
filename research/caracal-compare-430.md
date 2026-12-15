@@ -372,3 +372,58 @@ kept open. 1735872385 (amendment 3): R2's field. 1739503578: its target A3528S i
 S-band gate's field (results/sband-gate/s0-dev.yaml), not a new sky. 1681581675: target
 NGC 3557 is extended. 1752992002 (same programme as R3, ACJ0358M2415, 63 antennas): a
 fine reserve choice, not needed.
+
+## Amendment 6 (2026-12-15, post hoc: after R3's fetch, before conversion; no visibility read)
+
+**R3 accepts the 202 lost `sdp-l1-flags` chunks** (owner's choice "take a", 2026-12-15
+13:43 UTC, between accepting the loss and choosing another block). Two fetch passes, on
+2026-12-14 at 20:16 SAST and 2026-12-15 at 14:46 SAST, received HTTP 404 for the same 202
+chunks. They are both channel halves (0 and 2048) of 101 dumps, 4.9 % of the 2,057 selected
+dumps. Every `sdp-l0` chunk (visibilities and weights) is present. The receipts are
+[results/caracal-compare-430/R3/](results/caracal-compare-430/R3/).
+
+Affected dumps by katdal scan. Each entry is the dump's index in the whole block, with its
+index inside the scan in parentheses:
+
+| Scan | Field | Dumps | Lost | Dump index (index in scan) |
+| --- | --- | ---: | ---: | --- |
+| 1 | J0408-6545 | 153 | 6 | 12 (10), 61 (59), 71 (69), 81 (79), 82 (80), 101 (99) |
+| 3 | J0521+1638 | 75 | 1 | 182 (5) |
+| 9 | J0440-4333 | 30 | 2 | 704 (8), 714 (18) |
+| 13 | J0440-4333 | 30 | 1 | 1126 (9) |
+| 17 | J0440-4333 | 30 | 3 | 1541 (7), 1551 (17), 1561 (27) |
+| 19 | ACJ0343M3917 | 375 | 23 | 1571 (1), 1581 (11), 1591 (21), 1601 (31), 1611 (41), 1621 (51), 1670 (100), 1700 (130), 1710 (140), 1722 (152), 1732 (162), 1752 (182), 1772 (202), 1831 (261), 1841 (271), 1851 (281), 1861 (291), 1871 (301), 1881 (311), 1891 (321), 1901 (331), 1911 (341), 1921 (351) |
+| 21 | J0440-4333 | 30 | 4 | 1957 (7), 1967 (17), 1977 (27), 1978 (28) |
+| 23 | ACJ0343M3917 | 375 | 20 | 1997 (12), 2007 (22), 2027 (42), 2037 (52), 2057 (72), 2096 (111), 2106 (121), 2116 (131), 2126 (141), 2145 (160), 2155 (170), 2165 (180), 2166 (181), 2175 (190), 2244 (259), 2245 (260), 2264 (279), 2304 (319), 2314 (329), 2324 (339) |
+| 25 | J0440-4333 | 30 | 2 | 2373 (8), 2383 (18) |
+| 27 | J0408-6545 | 150 | 8 | 2407 (5), 2417 (15), 2418 (16), 2447 (45), 2467 (65), 2496 (94), 2526 (124), 2546 (144) |
+| 29 | J0521+1638 | 75 | 4 | 2613 (29), 2614 (30), 2623 (39), 2653 (69) |
+| 31 | J0440-4333 | 30 | 2 | 2689 (16), 2699 (26) |
+| 33 | ACJ0343M3917 | 375 | 20 | 2709 (0), 2719 (10), 2729 (20), 2749 (40), 2758 (49), 2778 (69), 2788 (79), 2808 (99), 2818 (109), 2828 (119), 2931 (222), 2941 (232), 2951 (242), 2961 (252), 3020 (311), 3030 (321), 3040 (331), 3050 (341), 3060 (351), 3070 (361) |
+| 35 | J0440-4333 | 30 | 1 | 3106 (17) |
+| 39 | J0440-4333 | 30 | 2 | 3521 (16), 3531 (26) |
+| 43 | J0440-4333 | 29 | 1 | 3929 (8) |
+| 48 | J0440-4333 | 30 | 1 | 4362 (24) |
+
+Scans 5 and 50 lost nothing. Dump 2709 is the first dump of scan 33, which mvftoms's default
+`--quack 1` drops anyway, so 100 of these dumps reach the MS.
+
+**Handling: the dumps are flagged, not excluded.** katdal 0.23 fills a missing `flags` chunk
+with `DATA_LOST` (`vis_flags_weights.py`, `errors=DATA_LOST`). The conversion's
+`--flags static,cam,data_lost,...` therefore writes FLAG true for every baseline, channel and
+correlation of these dumps. With `--chanbin 4` and no `--flagav`, a bin of four fully
+flagged channels is also flagged. This is the conversion's own behaviour, already used for D
+and H (14 and 24 lost flag chunks), with no extra step. The rows stay in the MS, so every
+arm reads the same row and time grid, and flagcopy's row matching is unchanged. Excluding
+the dumps would mean a hand-edited MS that differs from what mvftoms writes. Flagging is
+also conservative: these dumps' static, cam and ingest RFI flags are unknown, so no arm
+calibrates or images on them. Cost: 4.9 % of the selection, the same for every arm.
+After conversion, the MS is checked: every row at the 100 dumps' timestamps must be fully
+flagged. If any is not, those rows are flagged explicitly and the check is repeated. The
+check is recorded in `results/caracal-compare-430/R3/`.
+
+**Fetch bound, raised for this block only:** `fetch.sh` passes `--max-lost 0.0045`. Over
+45,322 chunks this allows at most 203 lost chunks, against 45 at the default 0.001. The fetch
+script's own rule still applies: `fetch.done` is written only when a pass at least an hour
+after the previous one finds the identical lost list. The 202 chunks listed above are the
+only loss accepted. A different list, or any failed chunk, stops the conversion.
