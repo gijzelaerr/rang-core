@@ -176,3 +176,18 @@ frequency, 375 km/s channels, power-law continua, a ripple, noise, a line and on
 `line imcontsub --order 3 --segments 1000 --seed 0` against F: max |R − F| = 2.4e-7, 6.7e-6 × rms,
 no NaN mismatch. That is float32 rounding, as at 4,000 km/s on the real cube (6.4e-6). Arm O′ needs
 the Stimela image, which the cloud cannot reach.
+
+**Measured (2026-12-15, nash, branch l12-zero-jitter-192 da95a4f4).** `bash run.sh l12z` in the
+2026-12-14 run root, against the kept `rang-1000-line.fits` of section 3 (rang 3e1a7a43;
+`python/rang/line_imcontsub.py` is identical at da95a4f4). `l12` was not rerun: its outputs exist
+and the script refuses to overwrite them. The kept cube has 32 planes, not 94 (the first L8 run
+stopped after 32 channels): dv 363.8 km/s, 2 channels per segment, imax 17, jitter half-width
+(32 // 17) // 8 = 0, so the crash and section 6's reasoning hold on it unchanged.
+
+| Arm | Rule | Measured | Verdict |
+| --- | --- | --- | --- |
+| O′ contsub 1.0.5, zero-width draws answered by 0 | max \|R − O\| ≤ 1e-3 × rms | 3.7e-9 against rms 1.72e-4: 2.2e-5 × rms; 0 NaN mismatches; 4,194,304 zero-width draws (one per pixel) | **pass** |
+| F SciPy FITPACK, contsub's knots (15 interior), no jitter | same | 3.7e-9 against rms 1.72e-4: 2.2e-5 × rms; 0 NaN mismatches | **pass** |
+
+L12 at 1,000 km/s passes on both arms. Receipts `results/l12-1000-contsubz.json` and
+`results/l12-1000-fitpack.json`; timings in [runs.tsv](runs.tsv) (O′ 380 s, F 184 s, scores 10 s each).
