@@ -19,6 +19,7 @@ import hashlib
 import importlib.util
 import json
 import math
+import os
 import shutil
 import sys
 import time
@@ -106,7 +107,12 @@ def noise_scale(out, run=REAL_RUN, m0c=M0C):
     DATA - (unit-gain predict of M0c), against WEIGHT_SPECTRUM. `run` and
     `m0c` default to DD4's run (DD6 passes its regenerated subset)."""
     t0 = time.perf_counter()
-    assert sha256(m0c) == M0C_SHA
+    m0c_sha = sha256(m0c)
+    # DD17 amendment 2 (research/dd17-joint-lm.md): inputs rebuilt after the
+    # 2026-12-10 D: wipe may differ from the recorded M0c; with
+    # DD17_REBUILT_INPUTS=1 the difference is recorded instead of refused.
+    if os.environ.get("DD17_REBUILT_INPUTS") != "1":
+        assert m0c_sha == M0C_SHA
     ctx = dd4.context(Path(run))
     c = ctx["c"]
     models = dd4.facet_models(ctx, np.load(m0c))
@@ -133,7 +139,8 @@ def noise_scale(out, run=REAL_RUN, m0c=M0C):
     rec = {"note": "research/dd5-sim.md section 2", "k": k, "n_samples": int(v.size),
            "median_weight": float(np.median(w[..., 0][~flag[..., 0]])),
            "sigma_vis_per_part_at_median_weight_jy": float(math.sqrt(k / np.median(w[..., 0][~flag[..., 0]]))),
-           "implied_stokes_i_image_sigma_jy": sigma_img, "m0c_sha256": M0C_SHA,
+           "implied_stokes_i_image_sigma_jy": sigma_img, "m0c_sha256": m0c_sha,
+           "m0c_sha256_recorded": M0C_SHA,
            "seconds": time.perf_counter() - t0}  # fmt: skip
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_text(json.dumps(rec, indent=1))
