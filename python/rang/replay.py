@@ -69,6 +69,8 @@ VOLATILE_KEYS = {
     "cwd",
     "receipt",
     "supersedes",
+    # A stage's MS fingerprint holds mtimes (issue #276).
+    "ms_fingerprint",
     # How much memory, which depends on the path lengths and the allocator.
     "memory",
     "memory_estimate",
