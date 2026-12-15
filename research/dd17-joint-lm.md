@@ -1,0 +1,288 @@
+# DD17: a joint direction update with Levenberg-Marquardt damping in the DD kernel
+
+Issue #420 (v0.8.0). Follows [dd9-solver.md](dd9-solver.md) (DD9),
+[dd10-gs.md](dd10-gs.md) (DD10), [dd13-absorb.md](dd13-absorb.md) (DD13),
+[dd14-flux-scale.md](dd14-flux-scale.md) (DD14) and
+[dd16-real.md](dd16-real.md) (DD16). Branch `dd-lm-420`.
+Coordinator brief 2026-12-15.
+
+**Status: proposal, not frozen.** Nothing has been written or measured yet:
+no solver code, no reference arm, no run. Sections 1-9 are frozen when Gijs
+approves them, and the approval date and commit go here. After that they
+are changed only by dated amendments, each committed before the reading it
+affects and labelled post hoc if it comes after a reading.
+
+Claims rule (AGENTS.md): this is scientific work, because the option changes
+the solved gains (DD9: the updates agree only where their flag arrays
+agree), not only the speed. So it goes in two steps:
+- It **merges on a cut**: the option is off by default and the default stays
+  bit-identical, with the simulation gates of section 5 read on O and OB,
+  which run in about an hour.
+- Its **claim** is the real-field reading of section 6 and, once a pipeline
+  stage runs the DD solve, the batch run.
+
+## 1. Question and hypotheses
+
+DD9 to DD16 established the following:
+
+- QuartiCal's Jacobi DD update is linearly unstable at the solution in 56
+  of 113 O-X intervals (ρ up to 1.17). Every direction's own block is stable
+  there, so the instability is facet coupling (DD9 A2, A4).
+- A joint direction block, DD9's reference arm I3 (per antenna and hand,
+  u = H⁻¹ J^H r over the directions, halved, with a diagonal fallback above
+  condition number 1e12), closes O-X's gap at cap 500: min d1-d3 is 0.991,
+  against Jacobi's 0.449 and Gauss-Seidel's 0.974. It does so at accuracy
+  e/ê of 1.08-1.21.
+  - It was never ported to Rust.
+  - DD10 chose Gauss-Seidel (I2) instead because it needed no block solve.
+- Where flag arrays agree, the three updates reach the same answer to 3e-14
+  (DD9 A4, DD10 K3). The differences come from the flag ladder.
+- On the real field (DD16, M₁₂) rang's Gauss-Seidel solve reads parity with
+  QuartiCal + WSClean. Jacobi reads the same and is about 3 times cheaper
+  there.
+  - None of R, Rj or QuartiCal reached the 0.99 stop by 500 iterations
+    (QuartiCal's `conv_perc` was 0.981).
+  - So the iteration cap, not the stop, ends every real DD solve today.
+- The weak facet d3 runs away with the wrong model (|g| up to 91 on O-F,
+  156 on real RM; DD8, DD9). Gauss-Seidel lowers that but does not remove it:
+  the real max is 11.6 in DD10 and 5.6 in DD13 R-QP12.
+
+**Question.** Does a joint direction update with adaptive Levenberg-Marquardt
+damping ("joint LM") reach the stop in far fewer iterations and less wall
+time than the faster of Jacobi and Gauss-Seidel, at the same accuracy on
+simulations where the truth is known and at the same quality as QuartiCal on
+the real field? Does its damping also keep the weak facet bounded?
+
+- **H1 (speed).** The coupled step removes the slow and unstable modes that
+  Jacobi and Gauss-Seidel take hundreds of iterations to damp. The issue's
+  estimate is 30-60 iterations against 500-2,000. That is Antigravity's
+  estimate and is not measured.
+- **H2 (same answer).** At convergence the joint update reaches the
+  fixed point that Gauss-Seidel reaches wherever their flags agree, so
+  accuracy is unchanged.
+- **H3 (weak facet).** The damping, by rejecting steps that raise the cost,
+  bounds d3's amplitude with the wrong model where Gauss-Seidel lets it
+  grow.
+
+Not asked: a better sky model, a new flag ladder, robust weights, chains of
+terms, phase-only DD solves (`Kind::Phase`), or DP3's direction solvers. The
+DD sky and loop are DD13's and DD16's, unchanged.
+
+## 2. The update (implemented after approval)
+
+`core/src/cal/diag_dd.rs` gets `DirectionUpdate::JointLm` beside `Jacobi`
+(the default, which stays bit-identical) and `GaussSeidel`. It is
+`diag_complex` only.
+
+Per solution interval, iteration k:
+1. Form the residual from all directions at the gains entering the
+   iteration, as Jacobi does.
+2. For each antenna p and hand h, form the Hermitian N_dir × N_dir block
+   `H_p = Σ_q A_q ∘ (conj(g_q) g_qᵀ)` (the cross-direction terms of J^H J
+   that Jacobi drops; DD9 section 3 gives them exactly) and the vector
+   `J^H r_p`. The directions taken are the ones Jacobi would update: not
+   pinned, not flagged, and passing the determinant test `jhj_x jhj_y ≥ 1e-6`.
+3. Solve `(H_p + λ diag(H_p)) u_p = J^H r_p` by Cholesky. If the
+   factorisation fails or the condition number exceeds 1e12, fall back to
+   DD9's diagonal update for that block.
+4. Trial step: `g ← g + u`. The step is not halved, because the damping
+   takes the role that the halving plays in Jacobi.
+5. Compute the interval's weighted cost χ² = Σ w |r|² at the trial gains.
+   - If χ² falls: accept the step and set `λ ← max(λ / 10, λ_min)`.
+   - Otherwise: reject it and set `λ ← min(λ × 10, λ_max)`. The rejected
+     step still counts as an iteration, so iteration counts stay honest.
+   - The initial value is `λ₀ = 1e-3`, with `λ_min = 1e-9` and
+     `λ_max = 1e6`. There is one λ per interval.
+6. Run the flag ladder (numbness 1e-6, trend 1e-6), the stop test,
+   `finalize_gain_flags` and referencing unchanged from the Jacobi path, on
+   accepted steps only.
+
+Parallelism, `EPOCH` and the serial global stop test are as in `diag`, so
+results do not depend on the thread count. The numpy reference
+(`tools/oracles/dd9/dd9.py`) gets the same arm, `LM`, written first. The
+Rust option is checked against it (gate K2).
+
+Settings are frozen in this section: λ₀, the factor 10, λ_min, λ_max, the
+1e12 limit and the single λ per interval. They are not tuned on the reading
+sets. A different rule is a new amendment with a new run.
+
+## 3. Data and inputs (read only)
+
+The run roots are on glacier and come from DD9 to DD16 (`D:/rang/outputs/`):
+- **B and O:** DD9's root, `dd8.insert` as frozen.
+  - The sky O is in `sky.npy` (SHA-256 recorded in DD9), the truth in
+    `truth.npz`, the start model M₀ᶜ in `sky.npy` of B.
+  - Setups: O-X (exact sky, d0 free, 4 × 8 s) and O-F (M₀ᶜ).
+- **OB:** DD14's simulation (O's sky with a MeerKAT L-band beam in the truth
+  gains), with the QPN12 loop.
+- **The DD13 loop:** QP12, 12 cycles, rule U, pins released from cycle 2,
+  with each arm's update as the scored solver.
+- **Real:** DD16's ESO 137-006 subset.
+  - The convention is `rang.dd_facets` (beam in the model, pins kept,
+    `LowBeamPlan` "report").
+  - The 145 bad baselines are flagged, and DD16's held-out set H is held
+    out.
+  - DD16's M₁₂ model is used, and its QuartiCal 0.2.7 output O is the oracle.
+    O is reused, not re-solved, if its files match DD16's recorded hashes.
+- If any input is missing or its hash differs, that is a **Setup**
+  outcome (section 7). It is rebuilt by the code that made it, with an
+  amendment, before any arm runs.
+
+## 4. Arms
+
+Every arm runs the same data, flags, weights, models, pins, intervals,
+initial gains (1), stop (0.99 converged, criterion 1e-7) and cap. Only the
+update rule changes.
+
+| Arm | Update | Where |
+| --- | --- | --- |
+| J | Jacobi (QuartiCal's, the default) | Rust |
+| GS | Gauss-Seidel (DD10) | Rust |
+| LM | joint LM (section 2) | Rust, and the numpy reference for K2 |
+| I3r | DD9's I3 (joint, halved, no damping) | numpy reference only; it separates the joint block from the damping |
+
+- Caps are 500 (the working setting) and 2000. The 2000 runs are reported
+  and also used for fixed-point checks.
+- Wall time comes from the Rust arms only. They run on the same host,
+  thread count and build in an exclusive heavy-lock hold, interleaved
+  J, GS, LM three times. The median is reported.
+
+## 5. Gates and simulation readings (the cut; decide the merge)
+
+**Blocking gates, read first:**
+- **K1, default unchanged.** J's gains and flags are bit-identical to main's
+  on O-X, O-F and the DD16 subset at cap 500. The Rust DD tests and the
+  output-hash gate pass.
+- **K2, port.** Rust LM equals the numpy LM arm on O-X at iterations 1, 5, 20
+  and 100: gains to 1e-9 relative, flags identical, accept and reject
+  sequence identical. The same holds on the synthetic cases of
+  `tests/test_dd9.py`.
+- **K3, fixed point (H2).** On O-X at cap 2000, on cells converged in both
+  LM and GS with identical flag arrays, the gain products `g_p conj g_q`
+  agree to median ≤ 1e-6 and p99 ≤ 1e-4 (DD9's rule). The share of cells
+  with differing flags is reported.
+
+**Readings (frozen):**
+- **S, speed (H1)**, on O-X and B-X at 4 × 8 s, d0 free, cap 2000 without
+  the global stop (DD9 A1's convention). Per interval, N_conv is the first
+  iteration at which the interval's converged fraction reaches 0.99.
+  Let J* be whichever of J and GS has the smaller median solve wall time
+  on that set.
+  - "Faster" if both hold on both sets:
+    - median N_conv(LM) ≤ 0.5 × median N_conv(J*);
+    - median wall time to the global stop with the stop active ≤
+      0.7 × J*'s.
+  - "Fewer iterations only" if the iteration clause holds and the wall
+    clause does not.
+  - "No" otherwise.
+- **A, accuracy.** e/ê per direction (DD9's truth error over its noise
+  estimate).
+  - On O-X at cap 500, LM's must be ≤ 1.05 × GS's in each of d1-d3.
+  - On the DD13 QP12 loop on O at 12 cycles with LM as the solver, d1's
+    truth error must be ≤ 1.05 × GS's (DD13: 0.116), with d2 and d3 not
+    above 1.05 × GS's.
+  - The same QPN12 reading on OB (DD14) is reported beside it.
+  - "Same accuracy" if every clause holds; "worse" otherwise, with the
+    clause named.
+- **W, weak facet (H3).** On O-F (M₀ᶜ, one solve, cap 500): d3's max |g| and
+  p99 per arm.
+  - "Tamed" if LM's max is ≤ 0.5 × GS's and LM's d3 truth error is ≤ GS's.
+  - "Unchanged" if the max is within 0.5-2 × GS's.
+  - "Worse" otherwise.
+  - It is reported only and does not block the merge.
+
+**Merge on the cut** (the option, off by default) only if K1-K3 pass, S
+reads "faster", and A reads "same accuracy". The CHANGELOG then says the
+option is unmeasured at full size, and the option gets a row in
+`research/batch-list.md`. With S "fewer iterations only", or A "worse", the
+code is kept on its branch and recorded as a null or negative result.
+
+## 6. Real-field reading (the claim)
+
+DD16's protocol, unchanged except for the solver:
+- RW-LM: rang's facet predict, LM's gains and WSClean 3.7 facet imaging
+  with `-apply-facet-solutions`, at M₁₂.
+- RW-GS and RW-J are taken from DD16's archive where their hashes match;
+  otherwise they are re-run in the same hold.
+- The oracle is O, QuartiCal 0.2.7 `diag_complex` with direction-dependent
+  solves, through the same imager.
+
+Measures are DD16 section 6's m1, the off-axis rms in d1 and d2 annuli
+(1.4826 × MAD, 5-40 px about each pin), plus wall time and iterations per
+solve. The pair reading is DD16 section 7's 5 % rule: ρ_f = rms_f(A) /
+rms_f(B) for f = d1, d2.
+- **Deciding: RW-LM against O.**
+  - "Parity" or "better": at oracle level.
+  - "Worse": below the oracle.
+  - "Mixed": mixed.
+- **RW-LM against RW-GS and RW-J** is reported. The speed claim on the real
+  field is LM's wall time to the stop (or to cap 500, if it stops there)
+  over J*'s, with the converged fractions beside it.
+- d3 is labelled "uncalibrated: B_nom 0.361 < 0.5" as in DD16, with its
+  max |g| reported.
+
+**Claim.** "Joint LM reaches QuartiCal's quality on the real field at
+X × the wall time of rang's faster existing update" is made only if the
+section 6 reading is at oracle level and section 5 merged. Whether LM
+becomes the DD default is Gijs's decision on that evidence.
+
+## 7. Outcomes (named before any result; the first matching row applies)
+
+| Outcome | Condition |
+| --- | --- |
+| **Setup** | an input is missing or its hash differs, a gate cannot run, or a tool refuses. Recorded, with an amendment before any rerun |
+| **Port fails** | K1 or K2 fails: a fix and a re-read of K1-K2 only. No simulation reading is read before they pass |
+| **Different answer** | K3 fails: LM is not the same solver. Recorded as a negative result; no merge |
+| **No speed-up** | S reads "no" or "fewer iterations only". Null result, and the branch is kept |
+| **Faster on simulation, worse** | S "faster" and A "worse" |
+| **Faster on simulation** | S "faster" and A "same accuracy": merge on the cut, then section 6 |
+| **Faster and at oracle level** | the above, and section 6 at oracle level: the claim of section 6 |
+
+W is reported with every outcome.
+
+## 8. Not claimed
+
+- No novelty. Levenberg-Marquardt on per-antenna blocks is standard, and
+  DP3's DDECal and SageCal solve directions jointly.
+- The comparison is against rang's own updates (QuartiCal's Jacobi, the
+  Gauss-Seidel option) and QuartiCal 0.2.7, at a fixed sky model.
+- No claim is made about the off-axis model gap: d1's error with M₀ᶜ is the
+  model's (DD9 to DD13), and a faster solver does not change it.
+- Nothing about flux scale (DD16's RACS line is unchanged), phase-only DD
+  solves, or other fields.
+- The issue's estimates (3-10 times fewer iterations, 30-60 iterations) are
+  Antigravity's and are tested here, not assumed.
+
+## 9. Implementation, host and cost
+
+- **Code, after approval only:**
+  - first the reference arm `LM` in `tools/oracles/dd9/dd9.py` (and I3r,
+    which exists);
+  - then `DirectionUpdate::JointLm` in `diag_dd.rs`, the Python binding's
+    `direction_update` value `"joint_lm"` and `rang.dd_facets` passing it
+    through;
+  - tests: K2 on the synthetic cases in `tests/test_dd9.py`, a 4 × 4
+    Cholesky fallback case, and thread-count independence.
+  - All of this can be written and unit-tested in a cloud container.
+- **Runs (glacier, where the DD roots are):**
+  - K1-K3 and S, A, W on O, B-X and OB: about 1-2 h in an exclusive hold
+    for the wall times, plus the 12-cycle loops of A (DD13 took about 3 h
+    per loop arm).
+  - Section 6 on the DD16 subset: about the cost of DD16's stage 2 for one
+    arm.
+- **Archive:** `research/results/dd17-joint-lm/`, with records, gains,
+  N_conv per interval and wall times. Raw outputs stay in the run root.
+
+## 10. For the coordinator
+
+- This note asks Gijs to approve sections 1-9 as written, or to change
+  them, before any code. The frozen settings that most need a look:
+  - λ₀ and its schedule (section 2);
+  - the "faster" rule: median N_conv ≤ 0.5 × and wall time ≤ 0.7 × the
+    faster of Jacobi and Gauss-Seidel;
+  - A's 5 % accuracy margin.
+- DD16 found Jacobi equal in quality and 3 times cheaper than GS on the
+  real field. That is why the speed bar is set against the faster of the
+  two rather than against GS alone.
+- Depends on #15 (closed) and on the DD roots still being on glacier. Their
+  presence is the first Setup check.
