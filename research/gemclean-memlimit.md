@@ -394,3 +394,22 @@ every run: [results/gemclean-mem-463/](results/gemclean-mem-463/).
   held would lower E where the PSF pass binds and is expected (not measured) to give F1 at 16 threads
   room under 8 GiB. That is a refit against the F cases of section 3, which
   need the pilot copies on glacier; it is not done here.
+
+## 11. The PSF phase counts the held planes (2026-12-15, issue #528, post hoc)
+
+Code only, branch `psf-mem-528` from main `7117cca1`; not yet measured.
+`wgridder::gridding_footprint_held` gives the work grids of a pass that
+holds at most `held` w-planes' grids at a time, and gemclean's check passes
+`PSF_GRIDS_HELD` (2) for `grid_2n`, in the single-scale estimate and per
+channel in the multiscale one. Under `-reorder` the pass holds one, so two
+is still an upper bound there. `grid_n` (the residual passes) is unchanged.
+The estimate feeds only the refusal and the log, so no image changes; E
+gets smaller only where the plane group is larger than two (w-gridding on,
+grids within the group's 2 GiB cap) and the PSF phase binds.
+
+Still to do on glacier before merge, as section 10 asks: refit the fixed
+parts on section 3's F cases (the held-out pilot), re-read gate Q with
+E >= M as the bound to watch, and check F1 at 16 threads against 8 GiB.
+`core/tests/gemclean_memlimit.rs` and `gemclean_memory.rs` pass in the
+cloud container; `footprint_counts_the_held_planes` (wgridder.rs) checks
+the count.

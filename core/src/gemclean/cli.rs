@@ -2302,15 +2302,20 @@ fn check_memory(
         do_wgridding: wgridding,
         ..*opts
     };
-    let footprint = |o: &Options| {
+    // Issue #528: the 2n PSF pass holds PSF_GRIDS_HELD planes' grids at a
+    // time (one under -reorder, so two is the bound), not the plane group's.
+    let footprint = |o: &Options, held: usize| {
         if args.single {
-            crate::wgridder::gridding_footprint::<f32>(o, uvw, freq, wgt, 1)
+            crate::wgridder::gridding_footprint_held::<f32>(o, uvw, freq, wgt, 1, held)
         } else {
-            crate::wgridder::gridding_footprint::<f64>(o, uvw, freq, wgt, 1)
+            crate::wgridder::gridding_footprint_held::<f64>(o, uvw, freq, wgt, 1, held)
         }
     };
-    let (_, grid_n) = footprint(&at(n, args.wgridding))?;
-    let (_, grid_2n) = footprint(&at(2 * n, args.wgridding && !args.beam_no_w))?;
+    let (_, grid_n) = footprint(&at(n, args.wgridding), 0)?;
+    let (_, grid_2n) = footprint(
+        &at(2 * n, args.wgridding && !args.beam_no_w),
+        PSF_GRIDS_HELD,
+    )?;
     let (resident, resident_peak) = memlimit_resident();
     let real = if args.single { 4 } else { 8 };
     let inputs = memlimit::Inputs {
@@ -2371,19 +2376,28 @@ fn check_memory_multiscale(
     let channels = chans
         .iter()
         .map(|c| {
-            let footprint = |o: &Options| {
+            let footprint = |o: &Options, held: usize| {
                 if args.single {
-                    crate::wgridder::gridding_footprint::<f32>(o, &c.uvw, &c.freq, &c.wgt, 1)
+                    crate::wgridder::gridding_footprint_held::<f32>(
+                        o, &c.uvw, &c.freq, &c.wgt, 1, held,
+                    )
                 } else {
-                    crate::wgridder::gridding_footprint::<f64>(o, &c.uvw, &c.freq, &c.wgt, 1)
+                    crate::wgridder::gridding_footprint_held::<f64>(
+                        o, &c.uvw, &c.freq, &c.wgt, 1, held,
+                    )
                 }
             };
             Ok(memlimit::Channel {
                 cells: c.vis.len(),
                 uvw_bytes: bytes_of(&c.uvw),
                 weighted: c.count as usize,
-                grid_n: footprint(&at(n, args.wgridding))?.1,
-                grid_2n: footprint(&at(2 * n, args.wgridding && !args.beam_no_w))?.1,
+                grid_n: footprint(&at(n, args.wgridding), 0)?.1,
+                // Issue #528: the planes the 2n PSF pass holds.
+                grid_2n: footprint(
+                    &at(2 * n, args.wgridding && !args.beam_no_w),
+                    PSF_GRIDS_HELD,
+                )?
+                .1,
             })
         })
         .collect::<Result<Vec<_>, String>>()?;
