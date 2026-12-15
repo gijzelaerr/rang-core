@@ -569,12 +569,13 @@ SCHEMA = {
             "(issue #428, research/phase-lsq-428.md)",
         ),
         "xf_calwt": _k(
-            False,
+            True,
             "bool",
             "Xf solves weight each cell as CASA's calwt scales it by the "
             "pre-applied tables: times F(p) F(q), F the antenna's channel mean "
             "of |J|^2 per hand (|G|^2 times the mean |B|^2), as CASA 6.7.6.14's "
-            "polcal does; false: 1/SIGMA^2 unscaled (research/xf-gap.md)",
+            "polcal does (default since issue #458); false: 1/SIGMA^2 unscaled, "
+            "the numbers before 0.7.0 (research/xf-gap.md, research/xf-calwt-458.md)",
         ),
         "k_calwt": _k(
             False,
@@ -3249,7 +3250,9 @@ HASH_DEFAULTS = {
         "bandpass_model_divided": False,
         "k_zero_start": False,
         "k_error": "diagonal",
-        "xf_calwt": False,
+        # Issue #458: on by default since 0.7.0; at the new default the key
+        # leaves the hash (BEHAVIOUR_CHANGES marks older calibrate stale).
+        "xf_calwt": True,
         "k_calwt": False,
         "g_calwt": False,
         "gpol_calwt": False,
@@ -3299,6 +3302,8 @@ BEHAVIOUR_CHANGES = {
     "0.5.0": ("calibrate", "image", "selfcal"),
     # Multiscale f32 minor loop and Fourier resync; selfcal.write_model.
     "0.6.0": ("image", "selfcal"),
+    # calibrate.xf_calwt on by default (issue #458): Xf solves change.
+    "0.7.0": ("calibrate",),
 }
 
 
