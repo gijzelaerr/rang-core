@@ -68,3 +68,51 @@ claim is #533's section 4 claim, read on a delay schedule.
 
 Not in scope: `delay.rs` (K in calibrate), which has the same element structure, and the other
 QuartiCal kernels the bug report lists.
+
+## 5. Result (2026-12-15, cloud): fail by the frozen rule
+
+Run: `python research/results/sd-step-534/sim534.py OUT SEED` for 545, 546 and 547, then
+`score`, on the cloud container at branch `sd-step-534` (extension built from it). Outputs:
+`research/results/sd-step-534/sd-545.json` … `sd-547.json` and `score.json`. Phase p95 (deg),
+delay p95 (ns) and iterations, D then L:
+
+| spread | s1 | phase p95 D / L | delay p95 D / L | iterations D / L |
+| --- | --- | --- | --- | --- |
+| ±30 | 2 | 35.9-38.4 / 20.2-21.0 | 0.30-0.32 / 0.16-0.17 | 50 / 38-40 |
+| ±30 | 10 | 5.1-5.4 / 4.3-4.6 | 0.037-0.039 / 0.028-0.032 | 50 / 26-27 |
+| ±90 | 2 | 68.7-74.9 / 19.3-20.3 | 0.40-0.42 / 0.15-0.16 | 50 / 41-43 |
+| ±90 | 10 | 5.7-6.0 / 4.5-4.8 | 0.037-0.041 / 0.030-0.032 | 50 / 29 |
+| ±180 | 2 | 162-170 / 104-129 | 0.64-0.69 / 1.71-1.73 | 50 / 50 |
+| ±180 | 10 | 23.1-56.5 / 57.1-80.1 | 0.19-0.45 / 1.66-1.68 | 50 / 50 |
+| noiseless ±30 | | 0.0 / 0.0 | 0 / 0 | 23 / 25 |
+| noiseless ±180 | | 57.6 / 64.0 | 1.671 / 1.671 | 50 / 50 |
+
+Phase ratio L/D worst 2.88, best 0.27; delay ratio worst 8.88, best 0.37; median iterations D 50,
+L 40.5. The noiseless ±180 case misses the truth in both arms (max 179.9°). By section 4's rule:
+**fail**. No batch-list row; the option is not proposed for merge.
+
+### Cause of the ±180 cases (post hoc diagnostic)
+
+`research/results/sd-step-534/diag534.py` (seed 545) lists, per antenna and hand, the delay error
+against truth and the starting phase relative to the refant:
+
+- Noiseless ±180: both arms put the same three antenna-hands (start phases 123°, 166°, −167°)
+  at a delay error of ±1.67 ns. That is 1.43 / bandwidth (bandwidth 0.856 GHz), the first sidelobe of
+  the delay response that `research/c2c-bandpass.md` section 6 describes. It is a local minimum of
+  the delay-and-offset problem. Both arms reach it from the zero start that selfcal Sd uses
+  (`initial_estimate=False`, `cal_selfcal.solve`). So D misses too. The frozen noiseless criterion
+  assumed ±180 starts converge to the truth; they do not, with either step.
+- s1 10 ±180: L puts six antenna-hands at 1.66-1.75 ns, the same sidelobe. D has five of the same
+  antennas at 0.65-1.30 ns: part way to it, stopped at 50 iterations (D never converges in these
+  cases). D's smaller delay p95 is an unconverged solution between the truth and the sidelobe. It
+  is not a better one.
+- ±30 and ±90 (every start within ±90° of the refant): no sidelobe captures. L is better in every
+  case and converges in fewer iterations.
+
+So the least-squares step is not what fails at ±180. The zero start of selfcal Sd is a local-minimum
+problem shared by both steps. L reaches the wrong minimum; D stalls on the way to it. That start
+is a separate issue, filed (#535 below). A re-cut of this option waits for that issue, with an
+amended rule that needs the owner's OK: either the cases only where the start is in the truth's
+basin, or the start fixed first.
+
+The code (`Settings::least_squares`, `solver_step` on Sd) stays on this branch, not for merge.

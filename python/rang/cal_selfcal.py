@@ -311,10 +311,10 @@ def solve(
         raise ValueError(f"self-calibration term type must be one of {TYPES}")
     solver_step = term.get("solver_step")
     if solver_step not in (None, "quartical", "least_squares") or (
-        solver_step is not None and kind != "Sp"
+        solver_step is not None and kind not in ("Sp", "Sd")
     ):
         raise ValueError(
-            "solver_step (quartical or least_squares) applies to Sp terms only"
+            "solver_step (quartical or least_squares) applies to Sp and Sd terms only"
         )
     # Issue #533 (research/sp-phase-from-ap-533.md section 7).
     calmode = {
@@ -385,6 +385,8 @@ def solve(
             refant=[refant], casa_rules=False, initial_estimate=False,
             return_gains=True, kind="delay_and_offset", offset_start=True, **solver,
             **extra,
+            # Issue #534 (research/sd-step-534.md section 3).
+            **({"solver_step": solver_step} if solver_step else {}),
         )  # fmt: skip
         gains = sol.gains
         flags = sol.gain_flags[..., None] | sol.flags  # (t, chan, ant, 2)

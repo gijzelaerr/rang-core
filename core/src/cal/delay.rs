@@ -88,6 +88,11 @@ pub struct Settings {
     /// reference antenna); `None` starts from zero delays
     /// (`initial_estimate=false`).
     pub estimate_antenna: Option<usize>,
+    /// `delay_and_offset` only (#534): the least-squares step, residual
+    /// `d - v` and no `1/|rop|^2` normalisation, in place of QuartiCal's
+    /// `|v|/|d|`-rescaled residual (`research/sd-step-534.md`). QuartiCal's
+    /// halving of every update is kept. `false` is QuartiCal's step.
+    pub least_squares: bool,
 }
 
 impl Settings {
@@ -99,6 +104,7 @@ impl Settings {
             stop_fraction: 0.99,
             reference_antenna: Some(0),
             estimate_antenna: Some(0),
+            least_squares: false,
         }
     }
 }
@@ -1168,6 +1174,7 @@ pub fn delay_errors(
         &Settings {
             reference_antenna: None,
             estimate_antenna: None,
+            least_squares: false,
             ..Settings::new()
         },
     )?;
@@ -1293,6 +1300,7 @@ mod tests {
             &Settings {
                 reference_antenna: None,
                 estimate_antenna: None,
+                least_squares: false,
                 ..Settings::new()
             },
         )?;
@@ -1678,6 +1686,7 @@ mod tests {
         for (estimate, reference) in [(Some(0), Some(0)), (None, Some(0)), (Some(3), None)] {
             let settings = Settings {
                 estimate_antenna: estimate,
+                least_squares: false,
                 reference_antenna: reference,
                 ..Settings::new()
             };

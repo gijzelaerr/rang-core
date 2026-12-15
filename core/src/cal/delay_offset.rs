@@ -214,6 +214,8 @@ struct Interval {
     ant_rows: Vec<Vec<RowRef>>,
     /// [`inputs_bounded`] of the problem (#414).
     inputs_bounded: bool,
+    /// [`Settings::least_squares`] (#534).
+    ls: bool,
 }
 
 /// Whether every data, weight and model value is finite (a scalar model
@@ -327,6 +329,7 @@ fn intervals(problem: &Problem, flags_cell: &[bool]) -> Vec<Interval> {
                 cells,
                 ant_rows,
                 inputs_bounded: bounded,
+                ls: false,
             }
         })
         .collect()
@@ -358,15 +361,16 @@ fn elem(
     jhr: &mut [f64; 4],
     jhj: &mut [f64; 16],
 ) {
-    elem_add(&elem_terms(rop, w, gain, res), coeff, jhr, jhj);
+    elem_add(&elem_terms(rop, w, gain, res, false), coeff, jhr, jhj);
 }
 
 /// `elem`'s per-cell arithmetic, without the sums.
 #[inline(always)]
-fn elem_terms(rop: &Jones, w: &[f64; 4], gain: &[C64; 2], res: &Jones) -> Terms {
+fn elem_terms(rop: &Jones, w: &[f64; 4], gain: &[C64; 2], res: &Jones, ls: bool) -> Terms {
     let res = [res[0], C64::ZERO, C64::ZERO, res[3]];
     let lr = jones::mul(&IDENTITY, rop);
-    let normf: Jones = std::array::from_fn(|k| absdivsq(lr[k]));
+    // #534: the least-squares step has no `1/|rop|^2`.
+    let normf: Jones = std::array::from_fn(|k| if ls { ONE } else { absdivsq(lr[k]) });
     let res: Jones = std::array::from_fn(|k| res[k] * normf[k]);
     let res = jones::mul(&IDENTITY, &jones::mul(&res, rop));
     let (r_0, r_3) = (res[0], res[3]);
@@ -388,9 +392,14 @@ fn elem_terms(rop: &Jones, w: &[f64; 4], gain: &[C64; 2], res: &Jones) -> Terms 
 /// `elem_terms`'s, in its order (no contraction), so under
 /// [`inputs_bounded`] and [`gain_bounded`] the terms have its values.
 #[inline(always)]
-fn elem_terms_par(rop: [C64; 2], w: [f64; 2], gain: &[C64; 2], res: [C64; 2]) -> Terms {
-    // normf = 1/|I rop|^2 per hand; res = I ((res normf) rop).
-    let (normf_0, normf_3) = (absdivsq(rop[0]), absdivsq(rop[1]));
+fn elem_terms_par(rop: [C64; 2], w: [f64; 2], gain: &[C64; 2], res: [C64; 2], ls: bool) -> Terms {
+    // normf = 1/|I rop|^2 per hand (one for the #534 least-squares step);
+    // res = I ((res normf) rop).
+    let (normf_0, normf_3) = if ls {
+        (ONE, ONE)
+    } else {
+        (absdivsq(rop[0]), absdivsq(rop[1]))
+    };
     let r_0 = (res[0] * normf_0) * rop[0];
     let r_3 = (res[1] * normf_3) * rop[1];
     let (gc_0, gc_3) = (gain[0].conj(), gain[1].conj());
@@ -528,7 +537,13 @@ fn flag_ladder(state: &mut GainState, loop_idx: usize, stop2: f64) -> (bool, boo
 /// serial loop's arithmetic (`research/selfcal-fastest.md`: computed once
 /// per cell, for both sides).
 #[inline(always)]
-fn cell_terms(problem: &Problem, local: &[usize], gains: &[GainState], c: &CellRef) -> [Terms; 2] {
+fn cell_terms(
+    problem: &Problem,
+    local: &[usize],
+    gains: &[GainState],
+    c: &CellRef,
+    ls: bool,
+) -> [Terms; 2] {
     let na = problem.nant;
     let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
     let chan = cell % problem.nchan;
@@ -544,6 +559,10 @@ fn cell_terms(problem: &Problem, local: &[usize], gains: &[GainState], c: &CellR
         &jones::adjoint(&rop_pq),
     );
     let r: Jones = std::array::from_fn(|k| {
+        if ls {
+            // #534: the least-squares residual.
+            return data[k] - v_pq[k];
+        }
         let n = if data[k].re == 0. && data[k].im == 0. {
             C64::ZERO
         } else {
@@ -555,8 +574,8 @@ fn cell_terms(problem: &Problem, local: &[usize], gains: &[GainState], c: &CellR
     let rop_qp = jones::mul(&dp, &m);
     let wr_qp = jones::adjoint(&wr_pq);
     [
-        elem_terms(&rop_pq, &w, &gp, &wr_pq),
-        elem_terms(&rop_qp, &w, &gq, &wr_qp),
+        elem_terms(&rop_pq, &w, &gp, &wr_pq, ls),
+        elem_terms(&rop_qp, &w, &gq, &wr_qp, ls),
     ]
 }
 
@@ -573,6 +592,7 @@ fn cell_terms_par(
     local: &[usize],
     gains: &[GainState],
     c: &CellRef,
+    ls: bool,
 ) -> [Terms; 2] {
     let na = problem.nant;
     let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
@@ -599,6 +619,10 @@ fn cell_terms_par(
     let rop_pq = [gq[0] * m[0].conj(), gq[1] * m[1].conj()];
     let v_pq = [gp[0] * rop_pq[0].conj(), gp[1] * rop_pq[1].conj()];
     let r: [C64; 2] = std::array::from_fn(|k| {
+        if ls {
+            // #534: the least-squares residual.
+            return data[k] - v_pq[k];
+        }
         let n = if data[k].re == 0. && data[k].im == 0. {
             C64::ZERO
         } else {
@@ -610,8 +634,8 @@ fn cell_terms_par(
     let rop_qp = [gp[0] * m[0], gp[1] * m[1]];
     let wr_qp = [wr_pq[0].conj(), wr_pq[1].conj()];
     [
-        elem_terms_par(rop_pq, w, &gp, wr_pq),
-        elem_terms_par(rop_qp, w, &gq, wr_qp),
+        elem_terms_par(rop_pq, w, &gp, wr_pq, ls),
+        elem_terms_par(rop_qp, w, &gq, wr_qp, ls),
     ]
 }
 
@@ -654,6 +678,7 @@ impl Interval {
     ) {
         let (block_len, chunk) = (block.max(1), chunk.max(1));
         let par = self.parallel_hands();
+        let ls = self.ls;
         let Interval {
             params,
             gains,
@@ -680,11 +705,11 @@ impl Interval {
                 .for_each(|(t, c)| {
                     if par {
                         for (t, c) in t.iter_mut().zip(c) {
-                            *t = cell_terms_par(problem, local, gains, c);
+                            *t = cell_terms_par(problem, local, gains, c, ls);
                         }
                     } else {
                         for (t, c) in t.iter_mut().zip(c) {
-                            *t = cell_terms(problem, local, gains, c);
+                            *t = cell_terms(problem, local, gains, c, ls);
                         }
                     }
                 });
@@ -731,9 +756,9 @@ impl Interval {
             let (p, q) = (c.p as usize, c.q as usize);
             let k = coeff[c.cell % nchan];
             let [tp, tq] = if par {
-                cell_terms_par(problem, local, &self.gains, c)
+                cell_terms_par(problem, local, &self.gains, c, self.ls)
             } else {
-                cell_terms(problem, local, &self.gains, c)
+                cell_terms(problem, local, &self.gains, c, self.ls)
             };
             let sp = &mut self.params[p];
             elem_add(&tp, k, &mut sp.jhr, &mut sp.jhj);
@@ -1085,6 +1110,9 @@ pub fn solve_from_snapshot(
     }
     let flags_cell = crate::solve::data_flags(problem);
     let mut ivs = intervals(problem, &flags_cell);
+    for iv in &mut ivs {
+        iv.ls = settings.least_squares;
+    }
     let mid = mid_frequency(freq);
     let coeff: Vec<f64> = freq
         .iter()
@@ -1110,6 +1138,9 @@ fn solve_traced(
     let nchan = problem.nchan;
     let flags_cell = crate::solve::data_flags(problem);
     let mut ivs = intervals(problem, &flags_cell);
+    for iv in &mut ivs {
+        iv.ls = settings.least_squares;
+    }
     let mid = mid_frequency(freq);
     let mut local = vec![0usize; nchan];
     for iv in &ivs {
@@ -1370,6 +1401,7 @@ pub fn delay_errors(
         &Settings {
             reference_antenna: None,
             estimate_antenna: None,
+            least_squares: false,
             ..Settings::new()
         },
     )?;
@@ -1746,6 +1778,7 @@ mod tests {
             &Settings {
                 reference_antenna: None,
                 estimate_antenna: None,
+                least_squares: false,
                 ..Settings::new()
             },
         )?;
@@ -2433,6 +2466,7 @@ mod tests {
         for (start, estimate) in [(false, Some(0)), (true, Some(0)), (true, None)] {
             let settings = Settings {
                 estimate_antenna: estimate,
+                least_squares: false,
                 ..Settings::new()
             };
             let runs: Vec<Vec<u64>> = [1, 2, 4, 8]
@@ -2501,6 +2535,7 @@ mod tests {
                 stop_fraction: STOP_OFF,
                 reference_antenna: refant,
                 estimate_antenna: estimate,
+                least_squares: false,
                 ..Settings::new()
             };
             for threads in [1, 4] {

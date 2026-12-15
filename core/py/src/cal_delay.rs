@@ -125,6 +125,7 @@ pub fn cal_delay_solve(
         stop_fraction,
         reference_antenna: usize::try_from(refant).ok(),
         estimate_antenna: usize::try_from(estimate_antenna).ok(),
+        least_squares: false,
     };
     let result = detach(py, || {
         let solution = delay::solve(&p, freq, &settings)?;
@@ -207,6 +208,7 @@ pub fn cal_delay_trace(
         stop_fraction,
         reference_antenna: usize::try_from(refant).ok(),
         estimate_antenna: usize::try_from(estimate_antenna).ok(),
+        least_squares: false,
     };
     let (result, trace) = detach(py, || delay::solve_counted(&p, freq, &settings));
     crate::cal_gain::write_trace(result.map(|_| ()), &trace, counts)

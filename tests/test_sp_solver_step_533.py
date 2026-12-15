@@ -87,10 +87,27 @@ def test_the_least_squares_step_reaches_the_least_squares_optimum(tmp_path):
     assert np.abs(grad).max() < 1e-6 * scale
 
 
-def test_sp_only_and_the_kernel_code():
+def test_sp_and_sd_only_and_the_kernel_code():
     assert cal_gain.KINDS["p_ls"] == 2
-    with pytest.raises(ValueError, match="Sp terms only"):
+    with pytest.raises(ValueError, match="Sp and Sd terms only"):
         cal_selfcal.solve(
             "x.ms", {"name": "S", "type": "Sa", "solint": 3, "solver_step": "least_squares"},
             rows=[0], field_id=0,
+        )  # fmt: skip
+
+
+def test_sd_solver_step_kernel_flag():
+    """#534 (research/sd-step-534.md): `solver_step` reaches the delay kernel; refused off
+    `delay_and_offset`; the default (quartical) records nothing."""
+    from rang import cal_delay
+
+    with pytest.raises(ValueError, match="solver_step must be one of"):
+        cal_delay.solve(
+            np.zeros((1, 2, 4), np.complex64), 1, 1, False, [False], [0], [1], [0],
+            nant=2, chan_freq=[1e9, 1.1e9], solver_step="newton",
+        )  # fmt: skip
+    with pytest.raises(ValueError, match="delay_and_offset only"):
+        cal_delay.solve(
+            np.zeros((1, 2, 4), np.complex64), 1, 1, False, [False], [0], [1], [0],
+            nant=2, chan_freq=[1e9, 1.1e9], kind="delay", solver_step="least_squares",
         )  # fmt: skip

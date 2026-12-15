@@ -1382,9 +1382,9 @@ TERM_KEYS = {
     "solver_step": _k(
         None,
         "choice?",
-        "Sp: least_squares takes the least-squares Gauss-Newton phase step; "
+        "Sp, Sd: least_squares takes the least-squares Gauss-Newton step; "
         "QuartiCal's (quartical, the default) shrinks with the visibilities' "
-        "signal-to-noise and stops unconverged on noisy data (issue #533)",
+        "signal-to-noise and stops unconverged on noisy data (issues #533, #534)",
         ("quartical", "least_squares"),
     ),
     "max_iterations": _k(50, "int", "complex, Sp, Sa: solver iterations"),
@@ -1452,6 +1452,7 @@ ALLOWED_TERM_KEYS = {
         "stop_fraction",
         "minuvw_m",
         "gain_clip",
+        "solver_step",
     },
     "Sp": {"type", "name", "solint", "minuvw_m", "gain_clip", "solver_step"} | _SOLVER,
     "Sa": {"type", "name", "solint", "minuvw_m", "gain_clip"} | _SOLVER,
