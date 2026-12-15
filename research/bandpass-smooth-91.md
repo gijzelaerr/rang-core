@@ -72,6 +72,17 @@ period here), so a degree-12 polynomial is expected to miss it on S2: that
 is part of the question, not a reason to tune the degree. The degree and
 window are fixed here, not tuned on the data.
 
+## Amendments
+
+1. (2026-12-15, before any measurement.) `simtruth_ms generate` writes no
+   `truth.npz` when `--scans` is given, so the truth bandpass is taken from
+   `simtruth.jones` on the same design and seeds; B is drawn from the jones
+   seed before any time-dependent draw, so it is the same quantity. The
+   script checks the MS's channels equal the design's. Read while writing
+   the script: the truth's amplitude ripple is 1-4 % with a 25-60 MHz
+   period and the phase ripple 1-4° with a 15-40 MHz period (4.5-18
+   channels).
+
 ## Measured result
 
 (not yet run)
