@@ -334,3 +334,52 @@ stops in 100 iterations where GS needs 933 and Jacobi does not stop.
   from its last accepted step to the global stop test.
 - The fallback of step 3 is the diagonal of the damped matrix,
   u_d = J^H r_d / ((1 + λ) jhj_d).
+
+## 12. Setup outcome (2026-12-15, glacier; no gate or reading taken)
+
+Section 10's first Setup check fails: none of the frozen inputs of section 3
+exists. By section 7's first matching row the outcome is **Setup**. No gate
+(K1-K3) and no reading (S, A, W, section 6) was run, no heavy lock was taken
+and no run root was made. The code at c1e10785 is unchanged.
+
+**Missing** (checked with `Test-Path` on glacier, 2026-12-15 07:00 SAST). The
+D: wipe of 2026-12-10 removed most of `D:/rang/outputs`:
+- DD7's root `D:/rang/outputs/dd7-20261125/`: `real/sub.ms` (the DD16
+  subset), `real/facets.reg`, `b/sim.ms`, `b/sky.npy` (M₀ᶜ), `b/truth.npz`,
+  `models/RM.npy`;
+- DD8's root `dd8-20261125/` and DD9's root `dd9-20261126/` (`O/`, `sums/`;
+  O's MS had already been deleted after DD9, to be rebuilt by `dd8.insert`);
+- DD10's root `dd10-20261126/`, DD11's `dd11-20261126/` (the loop prefixes
+  that DD16's `reuse.json` hashes), DD13's `dd13-20261127/` (QP12 loop,
+  PSFs) and DD14's `dd14-20261127/` (OB, its QPN12 loop);
+- DD16's root `20261129-dd16/`: M₁₂ and the QuartiCal 0.2.7 oracle output O,
+  so the section 6 oracle cannot be reused by hash;
+- upstream: DD4's `dd4-20261123/sub.ms` and the pilot
+  `20261103-gemclean-heldout/real/cal2.ms` that it was cut from.
+
+**Searched, not found:** every DD root above on D:, `~/Build/tmp`, the main
+checkout's `outputs/` and `outputs/worktrees/`, `~/Worktrees/rang`, WSL `~`
+(`~/rang-scratch` holds only `gemclean-57`, `tfcrop-8`) and nash
+`~/rang-data` (by name: `sub.ms`, `cal2.ms`, `sim.ms`, `truth.npz`).
+
+**What survives for a rebuild** (proposed only; section 3 requires an
+amendment approved by Gijs before any arm runs):
+- the builders `tools/oracles/dd7/dd7.py`, `dd8/dd8.py`, `dd9/`, `dd13/`,
+  `dd14/dd14.py` and `dd16/` (`dd16.py`, `step16_*.sh`);
+- the recorded hashes and build checks: `results/dd9-solver/build/O-build.json`,
+  `results/dd16-real/reuse.json` and `gate/G0-G5.json`, DD14's `OB-build.json`;
+  these let a rebuild be checked hash for hash where the builders are
+  deterministic;
+- the archives under `research/results/dd9-solver`, `dd13-absorb/loop` and
+  `dd16-real/loop` are compact records (8-289 kB), not usable inputs;
+- upstream data: nash `~/rang-data/e2-a/ESO137` (`ms1_primary.zarr`,
+  `ms1_target.zarr`, 168 GB) and `outputs/dev-img-eso-src/eso137-lband-B.ms`
+  (73 GB). Whether either reproduces `cal2.ms` (the publisher-corrected
+  pilot, [gemclean-heldout.md](gemclean-heldout.md) sections 5-6) is not
+  checked.
+- The rebuild chain would be cal2 → DD4 `sub.ms` → DD7 `real/` and B → DD8 O
+  → DD14 OB, then the DD11/DD13 loop prefixes, DD16's M₁₂ and the QuartiCal
+  oracle O.
+
+The K2 synthetic cases of `tests/test_dd9.py` pass in CI (c1e10785). They
+are unit tests, not the section 5 reading on O-X.
