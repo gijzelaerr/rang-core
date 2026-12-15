@@ -1,6 +1,6 @@
 # Selfcal solution interval from the antenna SNR (issue #121): proposal and frozen rule
 
-2026-12-15. Proposed and frozen before the code: this commit is the first on branch
+2026-12-15. Status: **measured on the cut 2026-12-15: fail (section 6).** Proposed and frozen before the code: this commit is the first on branch
 `selfcal-solint-auto-121`. Changes after this commit are dated and labelled post hoc.
 
 ## 1. Hypothesis
@@ -77,3 +77,54 @@ robust rms. A default change needs the owner.
 
 The merge makes no claim. A batch-list row `selfcal-solint-auto` sets `solint: auto` on the batch
 set's Sp and Sa terms, read by section 4's image rule.
+
+
+## 6. Measured on the cut (2026-12-15, after the rule): fail
+
+`python sim121.py OUT` in the cloud container, branch `selfcal-solint-auto-121` on main b9612fc8,
+seed 121. Archive: `research/results/selfcal-solint-auto-121/` (`sim121.py`, `score.json`). The
+unit-weight power p₁ is 750.4. In every case the predicted SNR at the chosen interval
+matches the rule: for example √(4 × 4.0) = 4.0 for Sp at s₁ 2.
+
+p95 per integration against the true gains (Sp: phase of the products; Sa: |ratio| − 1). "Best" is
+the best fixed arm of 1, 2, 4, 8 and inf.
+
+| δ | s₁ | term | auto chose | auto | best fixed | fixed 8 | auto / best |
+| --- | ---: | --- | --- | ---: | ---: | ---: | ---: |
+| 0.5° | 10 | Sp | 1 | 13.8° | 4.5° | 5.5° | **3.06** |
+| 0.5° | 10 | Sa | 1 | 0.195 | 0.047 | 0.069 | **4.14** |
+| 0.5° | 2 | Sp | 4 | 159.7° | 61.9° | 157.4° | **2.58** |
+| 0.5° | 2 | Sa | inf | 0.256 | 0.256 | 0.351 | 1.00 |
+| 0.5° | 0.5 | Sp | inf | 171.0° | 170.7° | 171.0° | 1.00 |
+| 0.5° | 0.5 | Sa | inf | 1.148 | 1.148 | 1.569 | 1.00 |
+| 3.0° | 10 | Sp | 1 | 14.6° | 9.9° | 11.1° | **1.47** |
+| 3.0° | 10 | Sa | 1 | 0.200 | 0.055 | 0.071 | **3.67** |
+| 3.0° | 2 | Sp | 4 | 160.4° | 159.9° | 159.9° | 1.00 |
+| 3.0° | 2 | Sa | inf | 0.246 | 0.246 | 0.357 | 1.00 |
+| 3.0° | 0.5 | Sp | inf | 170.8° | 170.6° | 170.7° | 1.00 |
+| 3.0° | 0.5 | Sa | inf | 1.116 | 1.116 | 1.469 | 1.00 |
+
+**Verdict by section 3: fail.** The worst ratio is 4.14 (the rule allows 1.25,
+and above 1.5 is a fail).
+
+**Reading (post hoc).**
+
+- The SNR floor picks the shortest interval that is good enough, and not the one with the smallest
+  error. At s₁ 10 it chooses one integration for both terms. When the gains drift slowly, longer
+  intervals keep halving the noise for longer (the best arm is inf at δ 0.5°, and 4 integrations
+  for Sp at δ 3°). So auto is 1.5 to 4.1 times the best, and worse than C5's fixed 8.
+- At s₁ 2 and 0.5, Sa's auto matches the best arm (inf) in every case, because the SNR floor of 10
+  forces the longest interval.
+- Sp at s₁ 2 and 0.5 is dominated by a convergence problem, not by the interval. From phases
+  spread over ±180°, Sp's phase-only solve stops at its 50 iterations with converged fraction 0
+  (`sp_iterations.py` and `.log`). Sa converges in 15 to 19 iterations on the same data. With
+  phases referred to the first integration, Sp's median falls from 21.2° to 5.0°. This is filed as
+  issue #533, so Sp's low-SNR rows here measure that problem as much as the interval.
+- A rule that minimises error needs the gains' variation as well as the noise. One way: solve at a
+  few intervals and pick the one where the change between neighbouring solutions stops falling
+  faster than the noise, as ALMA's auto-selfcal does by stepping down from inf and checking the
+  image. That is a new proposal, not this one.
+
+By section 3, the fail closes the proposal at stage 0, and no host stage is asked for. The code
+(`solint: auto`, off unless a term asks for it) is on the branch in its own commit, so the
+coordinator can merge the note and archive without it. No batch-list row is added.
