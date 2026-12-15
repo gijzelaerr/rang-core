@@ -174,3 +174,22 @@ Sp step (`solver_step: least_squares`, merged), which converges on noisy data. I
 s₁, about √31 better. The re-cut would use fresh seeds 551-553 and this section 4's rule unchanged.
 #534's least-squares Sd step is independent of this, and its re-cut can stack on whichever start
 passes.
+
+## 6. Amendment 1 (2026-12-15 18:44 UTC, owner's OK on the decision card; frozen before its code)
+
+Gijs chose "Yes, re-cut on seeds 551-553" to: "Re-cut #535 with the start offsets taken from all
+baselines?".
+
+- **Option:** a third value of the Sd key, `start: phase`. Before Sd, a phase-only solve over all
+  baselines runs: Sp's QuartiCal kernel with #533's least-squares step (`calmode p_ls`), the same
+  solint, freqint inf, refant, solver settings and rows. Its phases (zero where it flags a solution)
+  are the start offsets. Sd then solves against the model corrupted by those phases, from zero
+  delay and zero offset. The returned gains are the product, the offsets the sum, and the delays
+  Sd's. That is the same as starting Sd's offsets at the phase solve's, with every other Sd rule
+  unchanged. `start: offset` (section 3) stays as it is.
+- **Cut:** section 4 unchanged except for the arms and seeds. The arms are **D** (as now) and
+  **P** (`start: phase`). The seeds are **551, 552 and 553**, and the noiseless cases (±30° and ±180°,
+  constant gains) use seed 551. The script is `sim535.py` with `ARMS` and `SEEDS` set by an
+  `--amendment 1` switch. Section 4's rule is applied to P as written for Z, including the post hoc
+  scorer fix of section 5.
+- If it passes, the batch-list row is `sd-start-phase` (`start: phase`).
