@@ -161,3 +161,28 @@ the `kind=full` branches of `k.sh` and `r.sh` for the first time. Q and post are
 
 Archive: [X0/](X0/) (`chain.sh`, `chain.log`, `cut.json`, K's `run.yml.diff`, provenance,
 per-arm `measure-summary.json` and `steps.tsv`, R's flag-copy receipts).
+
+## R3 fetch (amendment 5's selection; 2026-12-14/15, nash): blocked by the lost-chunk bound
+
+Run root `nash:~/rang-data/outputs/20261214-caracal-compare-R3/` (`fetch.sh`,
+`scripts/uhfs_fetch.py` and `uhfs_convert.sh` from uhf-s-fetch, `logs/`, receipts in
+`mvf/1752217944-receipts/`). Selection: katdal scans 1 3 5 9 13 17 19 21 23 25 27 29 31 33
+35 39 43 48 50 (2,057 dumps), 45,322 chunks (41,208 `sdp-l0`, 4,114 `sdp-l1-flags`).
+
+- **Pass 1** (2026-12-14 15:25-20:16 SAST, 6 workers, 40 MB/s cap): 17,464 s, 698.1 GB,
+  45,113 chunks; 7 `correlator_data` chunks failed on read/connect timeouts (rc 1), 202 lost
+  (HTTP 404). Receipts kept as `fetch-pass1.json`, `logs/fetch-pass1.{log,time}`.
+- **Pass 2** (2026-12-15 14:42-14:46 SAST, the resume: only missing files are fetched): the 7
+  arrived (0.12 GB, 237 s), so the token still works; the same 202 answered 404. 202 is above
+  the script's bound of max(5, 0.1 %) = 45 chunks, so it exits 3 and withholds `fetch.done`.
+  Convert was not run; no MS exists.
+- **What is lost:** only `sdp-l1-flags` chunks, both channel halves of 101 dumps, about every
+  tenth dump, spread over 17 of the 19 selected scans (target scans 19, 23, 33: 23, 20 and 20
+  dumps of 375; calibrator scans 1-8 each). Every visibility chunk is present. D lost 14
+  and H 24 such chunks (uhf-s-fetch.md), both under the bound. If converted, katdal would
+  mark these 101 dumps `data_lost` (4.9 % of the selection), the same for every arm.
+- **Needs an owner decision** (a dated amendment), not taken here: accept the 202 lost flag
+  chunks (raise `--max-lost` for this block, then a second pass an hour later writes
+  `fetch.done`, then `SCANS=... bash scripts/uhfs_convert.sh 1752217944`, about 230 GB), or
+  choose another block. There is no R3 chain to run yet in any case: R3's bounds are R2's,
+  and R2 has not run.
