@@ -23,3 +23,9 @@ options:
     note: research/xf-calwt-458.md
     cut: "UHF held-out run H (real, #458): Xf step against CASA on the same tables at 873-877 MHz 24.9 -> 0.91 deg max, 853-913 MHz channels over 2 deg 153 -> 0; smoothness read outcome 3: 873-877 MHz rough in every Xf, CASA's included (adjacent-channel steps 100-120 deg), so no default change"
     merged: pending
+  - id: vdiff-reweight
+    stage: apply
+    set: {apply.reweight.mode: stokes_v_diff}
+    note: research/vdiff-reweight-417.md
+    cut: "weights-48 simulations + vsky (#417): every frozen bound passes; sky baselines' median w sigma^2 1.0012 against stokes_v's 0.503; e about 0.001 above stokes_v; unmeasured on real data"
+    merged: pending

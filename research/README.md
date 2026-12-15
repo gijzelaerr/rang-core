@@ -639,3 +639,4 @@ Structured projection benchmarks are not end-to-end calibrator speedups.
 The research manuscript draft on CLEAN is in `research/paper/clean-theory/`;
 scripts and patches sent upstream are in `research/upstream-prs-files/` and
 `research/upstream-saopicc-files/`.
+- [Re-weighting from time-differenced Stokes V](vdiff-reweight-417.md) (2026-12-15, cloud, issue #417): `apply.reweight.mode: stokes_v_diff` takes each block's noise from adjacent dumps' V differences. On weights-48's simulations it passes every frozen bound, and with slow 3-sigma V on the 10 shortest baselines it keeps their weights (median w sigma^2 1.0012) where `stokes_v` halves them (0.503). The real-data claim (E2-N short baselines, Briggs -0.5 flux) waits for the batch run (row `vdiff-reweight`).
