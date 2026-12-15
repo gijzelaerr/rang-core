@@ -1,0 +1,90 @@
+/d/rang/outputs/20261215-psf-mem-528/img/after/F1-bin exists
+== 2026-12-15T06:09:49Z after F2-bin start
+exit 0
+== 2026-12-15T06:10:36Z after F2-bin end
+== 2026-12-15T06:10:37Z after F3-bin start
+exit 0
+== 2026-12-15T06:11:51Z after F3-bin end
+== 2026-12-15T06:11:51Z after F4-bin start
+exit 0
+== 2026-12-15T06:12:23Z after F4-bin end
+== 2026-12-15T06:12:24Z after F1 start
+exit 0
+== 2026-12-15T06:14:12Z after F1 end
+== 2026-12-15T06:14:13Z after F2 start
+exit 0
+== 2026-12-15T06:15:00Z after F2 end
+== 2026-12-15T06:15:00Z after F3 start
+exit 0
+== 2026-12-15T06:16:18Z after F3 end
+== 2026-12-15T06:16:19Z after F4 start
+exit 0
+== 2026-12-15T06:16:51Z after F4 end
+== 2026-12-15T06:16:52Z after V1 start
+exit 0
+== 2026-12-15T06:19:49Z after V1 end
+== 2026-12-15T06:19:50Z after V2 start
+exit 0
+== 2026-12-15T06:21:07Z after V2 end
+== 2026-12-15T06:21:07Z after V3 start
+exit 0
+== 2026-12-15T06:22:15Z after V3 end
+== 2026-12-15T06:22:16Z after V4 start
+exit 0
+== 2026-12-15T06:23:56Z after V4 end
+== 2026-12-15T06:23:57Z after V5 start
+exit 0
+== 2026-12-15T06:24:50Z after V5 end
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T06:48:31Z after F1j16 start
+exit 0
+== 2026-12-15T06:49:58Z after F1j16 end
+heavy_lock: waiting for head 01797316866269641400-windows-23028.json, which fits
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T07:27:49Z after F1j16-lim8 start
+exit 2
+== 2026-12-15T07:27:54Z after F1j16-lim8 end
+heavy_lock: waiting for head 01797318001292329500-windows-16092.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for head 01797318456933047600-windows-12628.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T07:28:55Z before F1 start
+exit 0
+== 2026-12-15T07:30:51Z before F1 end
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T07:34:22Z before F2 start
+exit 0
+== 2026-12-15T07:35:08Z before F2 end
+== 2026-12-15T07:35:08Z before F3 start
+exit 0
+== 2026-12-15T07:36:28Z before F3 end
+heavy_lock: waiting for head 01797320154567689900-windows-34500.json, which fits
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T07:42:09Z before F4 start
+exit 0
+== 2026-12-15T07:42:45Z before F4 end
+== 2026-12-15T07:42:45Z before V1 start
+exit 0
+== 2026-12-15T07:45:26Z before V1 end
+== 2026-12-15T07:45:26Z before V2 start
+exit 0
+== 2026-12-15T07:46:47Z before V2 end
+== 2026-12-15T07:46:47Z before V3 start
+exit 0
+== 2026-12-15T07:48:02Z before V3 end
+== 2026-12-15T07:48:02Z before V4 start
+exit 0
+== 2026-12-15T07:49:48Z before V4 end
+== 2026-12-15T07:49:49Z before V5 start
+exit 0
+== 2026-12-15T07:50:42Z before V5 end
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T07:51:02Z before F1j16 start
+exit 0
+== 2026-12-15T07:52:25Z before F1j16 end
+heavy_lock: waiting for head 01797321057869114200-windows-35304.json, which fits
+heavy_lock: waiting for head 01797321076020515400-windows-35592.json, which fits
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T08:28:36Z before F1j16-lim8 start
+exit 2
+== 2026-12-15T08:28:40Z before F1j16-lim8 end
+cases done

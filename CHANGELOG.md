@@ -137,9 +137,11 @@ the release notes are the section of this file for that version.
 ### Changes
 
 - gemclean memory estimate (issue #528): the 2n PSF phase counts the grids of the two w-planes the pass holds at a
-  time since #498, not the whole plane group's, so the estimate falls where that phase binds (section 10 of
-  `research/gemclean-memlimit.md`: 170 MB of 383 MB at 1024²) and fewer runs that fit are refused. Images unchanged;
-  the refit on the F cases and gate Q are still to be read on glacier.
+  time since #498, not the whole plane group's, so the estimate falls where that phase binds and the group is larger
+  than two (section 10 of `research/gemclean-memlimit.md`: 170 MB of 383 MB at 1024²). Images unchanged. Gate Q read
+  on glacier (section 11.1): E >= M in all ten F and V cases; E fell in two of them (held-out pilot 2048² f32
+  5.21 -> 4.91 GiB, 3072² f32 6.06 -> 5.40 GiB) and is unchanged in the rest. F1 at 16 threads did not move and is
+  still refused at the default 8 GiB (E 8.007 GiB, peak 7.55).
 - gemclean takes several Measurement Sets (issue #135): `gemclean [options] a.ms b.ms ...` images their rows
   concatenated in the order given, byte-identical to the same rows in one MS, with no `concat` step. They must share
   the band (CHAN_FREQ, CHAN_WIDTH, CORR_TYPE) and the imaged field's PHASE_DIR; the model column is written to each MS.

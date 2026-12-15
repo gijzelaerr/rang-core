@@ -1,0 +1,72 @@
+D:/rang/outputs/20261215-psf-mem-528/H/pilot.ms: 823500 of 823500 rows selected (field 0, DATA), 256 channels 989.8545-1096.4365 MHz, 76089333 visibilities weighted, weight sum 1432094930.664457 (3.43 s read, 1.16 s weights)
+memory estimate: 7.85 GiB (psf 2n, x1.03 margin) against -memory-limit 1000 GiB; GiB by phase: read and weights 4.74, measurement 3.05, psf 2n 7.62, plan, beam and compaction 6.41, major and minor cycles 7.60
+beam: peak 0.999999999476, patch ±64, f 2.4940e-2 outside the patch; 4097 of 4097 spectrum columns, -0.00e0 left out; restoring beam 16.976" × 9.679" PA -51.22° (841 pixels fitted); PSF 39.23 s, FFT 0.39 s
+gemclean cycle 1: peak 1.2055e0, threshold 3.0000e-3, 3709 components so far, 22.6 s
+gemclean cycle 2: peak 6.0375e-2, threshold 3.0000e-3, 58047 components so far, 51.4 s
+gemclean cycle 3: peak 3.1903e-3, threshold 3.0000e-3, 59049 components so far, 65.6 s
+59049 components, 3 major cycles, 165 resyncs, stop Threshold; Q/Q0 2.4034e-2; tau min 0.500 median 0.673; minor 0.92 s (corrections 0.088 s), resync 16.97 s, major 38.89 s
+memory by phase (heap GB: held at the end, most during; RSS GB: at the end, peak so far; swap GB):
+  read                       held   2.550  most   3.889  rss   2.557  peak rss   3.876  swap    NaN
+  weights                    held   4.237  most   5.080  rss   4.242  peak rss   5.085  swap    NaN
+  compact                    held   3.265  most   4.237  rss   3.276  peak rss   5.085  swap    NaN
+  measurement                held   3.265  most   3.284  rss   3.277  peak rss   5.085  swap    NaN
+  psf 2n                     held   3.802  most   8.043  rss   3.816  peak rss   8.054  swap    NaN
+  plan                       held   4.501  most   4.501  rss   4.515  peak rss   8.054  swap    NaN
+  beam                       held   5.585  most   6.139  rss   5.599  peak rss   8.054  swap    NaN
+  compacted                  held   3.537  most   6.802  rss   3.552  peak rss   8.054  swap    NaN
+  residual: grid             held   6.591  most   6.669  rss   6.606  peak rss   8.054  swap    NaN
+  cycle 1: minor             held   7.531  most   7.531  rss   7.546  peak rss   8.054  swap    NaN
+  residual: predict          held   7.800  most   8.007  rss   7.817  peak rss   8.054  swap    NaN
+  residual: grid             held   7.665  most   7.878  rss   7.681  peak rss   8.054  swap    NaN
+  cycle 2: minor             held   7.533  most   7.800  rss   7.548  peak rss   8.054  swap    NaN
+  residual: predict          held   7.801  most   8.009  rss   7.818  peak rss   8.054  swap    NaN
+  residual: grid             held   7.667  most   7.880  rss   7.694  peak rss   8.054  swap    NaN
+  cycle 3: minor             held   7.533  most   7.801  rss   7.560  peak rss   8.054  swap    NaN
+  residual: predict          held   7.801  most   8.009  rss   7.828  peak rss   8.054  swap    NaN
+  residual: grid             held   7.667  most   7.882  rss   7.695  peak rss   8.054  swap    NaN
+  clean: end                 held   6.996  most   7.801  rss   7.024  peak rss   8.054  swap    NaN
+  write                      held   1.891  most   6.996  rss   1.911  peak rss   8.054  swap    NaN
+memory by buffer (GB):
+  read: Stokes I visibilities                     1.687
+  read: Stokes I weights                          0.843
+  read: uvw and row flags                         0.021
+  weights: gridding weights                       1.687
+  compact: visibilities                           1.623
+  compact: weights                                1.623
+  compact: uvw                                    0.019
+  psf 2n image (freed before the run)             0.537
+  psf n x n crop                                  0.134
+  measurement: visibilities                       0.609
+  measurement: visibilities in the temporary file (not held)    0.000
+  measurement: weights                            0.609
+  measurement: weights parked in the temporary file (not held)    0.000
+  measurement: uvw                                0.000
+  measurement: residual visibilities              0.000
+  gridder: baselines (uvw per row)                0.019
+  gridder: sorted visibility index                0.609
+  gridder: blocks and tiles                       0.003
+  gridder: tables                                 0.067
+  gridder: grids                                  1.659
+  gridder: stored sorted values                   1.217
+  gridder: visibility-order permutation           0.304
+  beam: exterior                                  0.537
+  beam: patch and rings                           0.000
+  beam: spectrum                                  0.537
+  beam: spectrum in the temporary file (not held)    0.000
+  beam: row spectra (resync work space)           0.269
+  one n x n f64 image                             0.134
+heap at its highest: 8.042 GB, during the phase ended by "psf 2n"; blocks of 1 MiB or more then:
+      2 x    1623138304 bytes     3.246 GB
+      1 x    1829101824 bytes     1.829 GB
+      1 x    1217429328 bytes     1.217 GB
+      1 x     608714664 bytes     0.609 GB
+      1 x     536870912 bytes     0.537 GB
+      2 x     134283272 bytes     0.269 GB
+      1 x     268566544 bytes     0.269 GB
+      2 x      19021152 bytes     0.038 GB
+      8 x       1368576 bytes     0.011 GB
+      1 x       6291456 bytes     0.006 GB
+      1 x       3670016 bytes     0.004 GB
+  smaller blocks                             0.008 GB
+wall 114.67 s
+peak: wall 115.1 s, largest process 7865228 KiB (e/gemclean.exe -name D:/rang/outputs/20261215-psf-mem-528/img/after/F1-bin/image), tree sum 7865228 KiB
