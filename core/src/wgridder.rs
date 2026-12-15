@@ -3902,6 +3902,21 @@ pub fn gridding_footprint<T: Real>(
     wgt: &[f64],
     nout: usize,
 ) -> Result<(Plan, usize), String> {
+    gridding_footprint_held::<T>(opts, uvw, freq, wgt, nout, 0)
+}
+
+/// [`gridding_footprint`] of a pass that holds the grids of at most `held`
+/// w-planes at a time (0: the whole plane group), as
+/// [`vis2dirty_multi_held`] does (issue #528: the 2n PSF pass holds two
+/// since #498, and the memory estimate counted the whole group).
+pub fn gridding_footprint_held<T: Real>(
+    opts: &Options,
+    uvw: &[f64],
+    freq: &[f64],
+    wgt: &[f64],
+    nout: usize,
+    held: usize,
+) -> Result<(Plan, usize), String> {
     let nchan = freq.len();
     let nrow = uvw.len() / 3;
     check_common(opts, nrow, nchan, uvw)?;
@@ -3922,6 +3937,7 @@ pub fn gridding_footprint<T: Real>(
     }
     let setup = Setup::new::<T>(opts, nvis, wmin_d, wmax_d, r_l, r_m, true)?;
     let group = plane_group::<T>(&setup, nout);
+    let group = if held == 0 { group } else { group.min(held) };
     let bytes = group * nout * setup.nu * setup.nv * std::mem::size_of::<Complex<T>>();
     Ok((setup.plan, bytes))
 }
@@ -5107,6 +5123,31 @@ mod tests {
 
     /// Held by the tests that set [`FORCED_GROUP`] and compare bits across it.
     static GROUP_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// Issue #528: the footprint of a pass holding `held` planes counts
+    /// those planes' grids, not the plane group's.
+    #[test]
+    fn footprint_counts_the_held_planes() {
+        let _lock = GROUP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut c = case(64, 64, 0.3, 2000.0, 2000, 7);
+        c.opts.epsilon = 1e-5;
+        c.opts.do_wgridding = true;
+        FORCED_GROUP.store(4, std::sync::atomic::Ordering::Relaxed);
+        let at = |held| {
+            gridding_footprint_held::<f32>(&c.opts, &c.uvw, &c.freq, &c.wgt, 1, held)
+                .unwrap()
+                .1
+        };
+        let whole = gridding_footprint::<f32>(&c.opts, &c.uvw, &c.freq, &c.wgt, 1)
+            .unwrap()
+            .1;
+        let (one, two, four, seven, zero) = (at(1), at(2), at(4), at(7), at(0));
+        FORCED_GROUP.store(0, std::sync::atomic::Ordering::Relaxed);
+        assert!(one > 0);
+        assert_eq!((zero, four, seven), (whole, whole, whole));
+        assert_eq!(two, 2 * one);
+        assert_eq!(whole, 4 * one);
+    }
 
     /// Issue #498: gridding a plane group a few planes at a time holds fewer
     /// grids and keeps every bit, in `f32` and `f64`, for a PSF, a dirty

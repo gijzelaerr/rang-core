@@ -1,0 +1,9 @@
+D:/rang/outputs/20261215-psf-mem-528/H/pilot.ms: 823500 of 823500 rows selected (field 0, DATA), 256 channels 989.8545-1096.4365 MHz, 76089333 visibilities weighted, weight sum 1409604356.063800 (2.40 s read, 1.08 s weights)
+memory estimate: 6.06 GiB (psf 2n, x1.03 margin) against -memory-limit 1000 GiB; GiB by phase: read and weights 4.76, measurement 3.84, psf 2n 5.88, plan, beam and compaction 4.67, major and minor cycles 4.73
+beam: peak 0.999999880791, patch ±64, f 2.4523e-2 outside the patch; 3073 of 3073 spectrum columns, -0.00e0 left out; restoring beam 16.789" × 9.620" PA -51.17° (784 pixels fitted); PSF 10.10 s, FFT 0.20 s
+gemclean cycle 1: peak 1.2045e0, threshold 3.0000e-3, 3728 components so far, 11.3 s
+gemclean cycle 2: peak 6.0641e-2, threshold 3.0000e-3, 61563 components so far, 28.1 s
+gemclean cycle 3: peak 3.1899e-3, threshold 3.0000e-3, 62701 components so far, 34.9 s
+62701 components, 3 major cycles, 173 resyncs, stop Threshold; Q/Q0 2.3515e-2; tau min 0.500 median 0.673; minor 0.87 s (corrections 0.098 s), resync 10.90 s, major 18.68 s
+wall 52.17 s
+peak: wall 52.8 s, largest process 5385584 KiB (a\Roaming\uv\python\cpython-3.13-windows-x86_64-none\python.exe -m rang.gemclean), tree sum 5390896 KiB

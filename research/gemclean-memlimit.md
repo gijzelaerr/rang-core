@@ -394,3 +394,131 @@ every run: [results/gemclean-mem-463/](results/gemclean-mem-463/).
   held would lower E where the PSF pass binds and is expected (not measured) to give F1 at 16 threads
   room under 8 GiB. That is a refit against the F cases of section 3, which
   need the pilot copies on glacier; it is not done here.
+
+## 11. The PSF phase counts the held planes (2026-12-15, issue #528, post hoc)
+
+Code only, branch `psf-mem-528` from main `7117cca1`; not yet measured.
+`wgridder::gridding_footprint_held` gives the work grids of a pass that
+holds at most `held` w-planes' grids at a time, and gemclean's check passes
+`PSF_GRIDS_HELD` (2) for `grid_2n`, in the single-scale estimate and per
+channel in the multiscale one. Under `-reorder` the pass holds one, so two
+is still an upper bound there. `grid_n` (the residual passes) is unchanged.
+The estimate feeds only the refusal and the log, so no image changes; E
+gets smaller only where the plane group is larger than two (w-gridding on,
+grids within the group's 2 GiB cap) and the PSF phase binds.
+
+Still to do on glacier before merge, as section 10 asks: refit the fixed
+parts on section 3's F cases (the held-out pilot), re-read gate Q with
+E >= M as the bound to watch, and check F1 at 16 threads against 8 GiB.
+`core/tests/gemclean_memlimit.rs` and `gemclean_memory.rs` pass in the
+cloud container; `footprint_counts_the_held_planes` (wgridder.rs) checks
+the count.
+
+### 11.1 Measured on glacier (2026-12-15)
+
+Engineering measurement, glacier (Windows, 16 threads, 63 GB), shared
+`heavy_lock.py` holds of 8 slots / 12 GB (16 slots for F1j16), beside
+merge checks. Two arms, each with its own worktree, venv and release
+extension: **after** = branch `psf-mem-528` at `d6519c0f`, **before** =
+main `7117cca1` (the merge base). Section 3's argv through the extension
+(`python -m rang.gemclean`, `-memory-limit 1000`, `-memory-report`), and the
+four F*-bin fit cases through the branch's `gemclean.exe`. Archive, table and
+scripts: [results/gemclean-mem-528/](results/gemclean-mem-528/).
+
+- **Input.** The original `cal2.ms` was lost in the 2026-12-10 D: wipe. These
+  cases use the rebuild of branch `cal2-rebuild`
+  (`nash:~/rang-data/outputs/20261215-cal2-rebuild/cal2.ms`, copied with scp
+  to `D:/rang/outputs/20261215-psf-mem-528`). All 65 of its files match
+  `cal2-rebuild.sha256`. Against the lost original, 62 of 67 files are
+  byte-equal, and DATA (`table.f0_TSM0`) differs deterministically, for a
+  reason not yet found. The coordinator ruled that this does not matter for
+  these memory-only cases: FLAG, WEIGHT_SPECTRUM and the row columns are
+  equal, and so is every input to the estimate. The pilots built from it
+  match section 6's counts exactly: 823,500 rows, 76,089,333 weighted cells
+  held out, 152,158,164 in the base.
+- **Images unchanged.** For all ten extension cases, the five FITS are
+  byte-identical between the arms. F1j16's FITS equal F1's.
+- **Where E moved.** `grid_2n` is equal in the two arms in eight of the ten
+  cases: there the 2n pass's plane group is already at most two planes. It
+  falls in F4 (1,469,253,632 to 734,626,816 B; E 5.206 to 4.908 GiB) and
+  V5 (2,049,062,400 to 1,366,041,600 B; E 6.060 to 5.405 GiB). In every other
+  case the arms differ by under 2 MiB (resident jitter).
+- **Gate Q, E >= M: holds in all 10 cases on both arms** (table below).
+  `fit528.py` recomputes E from each report's inputs with the shipped
+  constants and matches the code's E in all 20 rows. F4 after the change is
+  bound by "read and weights", the measured read peak. So its E >= M compares
+  that read with itself (section 9's trap). The evidence for the PSF phase
+  there is F4-bin's fit and V5, where psf 2n binds (E/M 1.053).
+- **F1 at 16 threads against 8 GiB: still refused, on both arms.**
+  - F1j16 has E 8.0072 GiB after the change and 8.0082 before, and M 7.553.
+  - The branch's F1j16 with `-memory-limit 8` stopped before the PSF pass, exit 2,
+    with "8.01 GiB (in the psf 2n) ... raise the limit to at least 8.1". That is
+    7.35 MiB over the limit. Main's F1j16 with `-memory-limit 8` stopped the same way
+    (exit 2, 8.01 GiB).
+  - Main refuses it too. Section 8.2 had it 0.3 MiB under on 2026-12-02, at E
+    7.99963. The 7.8 MiB since sits in the phases that carry the resident
+    memory at the check (measurement 3.08 then 3.09 GiB; psf 2n 7.65 both
+    times). Section 8 did not archive the inputs, so the split is not shown
+    exactly.
+  - #528 does not move F1: its 2n PSF pass holds one plane's grid
+    (1,829,101,824 B in both arms). So section 10's expectation, room under
+    8 GiB at 16 threads, is **not met**.
+  - What sets F1j16's E is the thread term: 128 MiB at 16 threads, against a
+    measured growth of 23 MiB (M 7.530 to 7.553 GiB). Loosening it is still the
+    coordinator's decision (section 8.5).
+- **Upper bound (frozen Q, E <= 1.15 M) fails in F3 (1.282) and V4 (1.204),
+  on both arms**. So the cause is not #528. M has fallen since 2026-11-28
+  (F3 6.279 to 5.313 GiB, V4 8.592 to 7.596) while the f32 `k_clean` stayed.
+- **Refit (section 6's rule, the larger of each pair, rounded up),
+  reported, not applied.**
+
+  | | k_psf | k_beam | k_clean |
+  | --- | ---: | ---: | ---: |
+  | F1-bin / F2-bin (f64) | 8.73 / 10.50 | 69.95 / 74.20 | 177.80 / 9.05 |
+  | F3-bin / F4-bin (f32) | 6.62 / 9.33 | 53.79 / 57.88 | 103.46 / 71.16 |
+  | refit f64 / f32 | 10.5 / 9.4 | 74.2 / 57.9 | 177.8 / 103.5 |
+  | shipped f64 / f32 | 10.6 / 10.7 | 74.2 / 73.9 | 186.0 / 186.7 |
+
+  Every refit part is at or under the shipped one. `k_psf` is the part #528
+  bears on, and it stays under the shipped value in all four fit cases.
+  Shipped E >= M in all cases, so the rule fixed before the read keeps the
+  code unchanged.
+
+  `k_clean` disagrees between the sizes: 177.8 against 9.05 B per pixel in f64,
+  and 103.5 against 71.2 in f32. Section 6 rejected a fit for that pattern
+  ("not a per-pixel cost"). A possible cause, not checked: an exact term
+  overcounts since #498, perhaps `grid_n`, if the residual passes also hold
+  fewer planes than it counts.
+
+  With the refit, the estimate closes the upper bound (F3 1.052, V4 1.027) and
+  keeps E >= M in every case. It does not rescue F1j16 (E 8.0007 GiB).
+
+**Gate table** (M = `peak_memory_bytes`, branch arm; E = the code's estimate with the shipped
+constants; refused = E above the default 8 GiB; refit = E with the refit constants above;
+[gate.md](results/gemclean-mem-528/gate.md), [fit.json](results/gemclean-mem-528/fit.json)):
+
+| case | MS | size | prec. | threads | M (GiB) | E before | E after | E/M after | E >= M (both arms) | E <= 1.15 M | refused at 8 GiB before / after | E after, refit | phase after |
+| --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | ---: | --- |
+| F1 | held out | 4096² | f64 | 8 | 7.5298 | 7.8775 | 7.8774 | 1.046 | yes | yes | no / no | 7.8709 | psf 2n |
+| F2 | held out | 2048² | f64 | 8 | 6.6180 | 6.8154 | 6.8155 | 1.030 | yes | yes | no / no | 6.8139 | psf 2n |
+| F3 | held out | 4096² | f32 | 8 | 5.3134 | 6.8098 | 6.8094 | 1.282 | yes | no | no / no | 5.5904 | major and minor cycles |
+| F4 | held out | 2048² | f32 | 8 | 4.7649 | 5.2064 | 4.9078 | 1.030 | yes | yes | no / no | 4.9078 | read and weights |
+| V1 | base | 4096² | f64 | 8 | 10.6231 | 11.0654 | 11.0639 | 1.041 | yes | yes | yes / yes | 10.9320 | major and minor cycles |
+| V2 | base | 2048² | f64 | 8 | 8.3362 | 8.6153 | 8.6157 | 1.034 | yes | yes | yes / yes | 8.5827 | major and minor cycles |
+| V3 | held out | 3072² | f64 | 8 | 6.6560 | 6.9091 | 6.9091 | 1.038 | yes | yes | no / no | 6.9055 | psf 2n |
+| V4 | base | 4096² | f32 | 8 | 7.5962 | 9.1443 | 9.1436 | 1.204 | yes | no | yes / yes | 7.8046 | major and minor cycles |
+| V5 | held out | 3072² | f32 | 8 | 5.1339 | 6.0596 | 5.4047 | 1.053 | yes | yes | no / no | 5.3576 | psf 2n |
+| F1j16 | held out | 4096² | f64 | 16 | 7.5533 | 8.0082 | 8.0072 | 1.060 | yes | yes | yes / yes | 8.0007 | psf 2n |
+
+**For the coordinator.**
+
+- **Q (E >= M) holds** in all ten cases, on both arms, with the shipped and the
+  refit constants. Images are byte-identical between the arms. No code change
+  came from the gate, so the branch head carries #528's code as it was.
+- **F1 at 16 threads is not fixed by #528.** It was already refused on main and
+  is still refused. Freeing it means a decision on the thread term (section 8.5).
+- **Open, not this gate's bound:** the upper bound fails in F3 and V4 on both arms.
+  A refit of the f32 `k_beam` and `k_clean` (and a look at `grid_n` since #498)
+  would tighten it. That is a separate change for the decision rule of section 4.
+- `cases.log` shows one "F1-bin exists" line: F1-bin had run by hand first to
+  check its report, and the driver skipped it.
