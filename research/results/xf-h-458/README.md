@@ -227,3 +227,133 @@ Signed median of dXf (arm against stored CASA) by band, kept channels:
   gate, not a code fix.
 - nash: `h3c286.ms` and the table copies were deleted after the run; the
   small results (arm Xf tables, receipts) remain in the run root.
+
+## 4. Rang-side arms (cloud, 2026-12-15; host run on nash 2026-12-15, "4b measured")
+
+### 4a. Edge interpolation of the applier: ruled out (simulation)
+
+The first follow-up above asked whether rang's applier extrapolates G and B
+differently from CASA's when every solution slot lies after the data (K, G, B
+from scans 13 and 22, 3C 286 before both). Measured in the cloud on the
+`o97/clean` simulation (`research/results/polcal-97`), field 1:
+`edge_casa.py WORK OUT` writes G and B tables with two slots, both 600 s and
+more after the last row, and applies them with CASA 6.7.6 `applycal`
+(`interp='linear'`); `edge_rang.py WORK OUT` applies the same tables with
+`cal_apply.apply` and compares.
+
+| quantity | value |
+|---|---|
+| FLAG rows that differ | 0 |
+| median abs(rang - CASA) of CORRECTED_DATA | 9.8e-9 |
+| max abs(rang - CASA) | 3.7e-7 |
+
+Both take the nearest slot outside the time range. rang's pooled-field
+fallback (`caltable._series`) matches CASA `gainfield=''`. So the edge is not
+where the 873-877 MHz step comes from; the step must arise inside rang's Xf
+solve, which is what 4b splits.
+
+### 4b. Toggle arms (for glacier or nash)
+
+`rang458.py` runs rang's own Xf solve (`cal_chain._solve_pol`, the code H
+ran) on the same `h3c286.ms` copy with one setting changed per arm:
+`gate` (as H), `noavg` (`average_time` off), `calwt` (`xf_calwt` on),
+`noavg_calwt`, and either table set pre-applied. Smoke-tested in the cloud on
+a simulated MS only (all arms solve, score writes JSON); no real-data number
+exists yet. The copy and tables were deleted after section 3's run, so redo
+them. On nash, from the run root with this directory's scripts copied in and
+`CONFIG` pointing at H's configuration as the gate ran it:
+
+```
+nash.sh copy && nash.sh caltables && nash.sh setjy
+nash.sh arm rang casa                 # CASA's Xf on each table set, if not kept
+nash.sh rsolve rang gate noavg calwt noavg_calwt
+nash.sh rsolve casa gate noavg calwt noavg_calwt
+nash.sh rmodel                        # rang's 3C 286 model replaces setjy's
+nash.sh rsolve rang gate_rangmodel
+nash.sh rscore                        # -> rscore.json, rsigned.json
+```
+
+Reading, frozen before any real-data arm: `rang/gate_rangmodel` must
+reproduce the stored rang Xf (the step at 872-878 MHz present); if it does
+not, the copy is not H's input and nothing else is read. Then the arm that
+brings rang's Xf within 2° of CASA's Xf on the same tables at 873-877 MHz
+(`step_873_877_kept` in `rscore.json`) names the cause: averaging (`noavg`),
+weighting (`calwt`), both, or the model (`gate` under setjy vs
+`gate_rangmodel`). If none does, the remaining suspect is the solver itself
+at flagged or RFI-hit cells (876-880 MHz is the R-GSM uplink), read by the
+solve's per-channel counts in each arm's receipt. Code fix only after this.
+
+### 4b measured (2026-12-15, host nash)
+
+Run root `~/rang-data/outputs/20261215-xf-458`, the recipe's phases in its
+order. `receipts/rside/chain3.sh` ran `copy caltables setjy`, and
+`receipts/rside/chain4.sh` ran `rsolve rang|casa gate noavg calwt noavg_calwt`,
+then `rmodel`, `rsolve rang gate_rangmodel` and `rscore`. Each phase ran under
+the heavy lock (rsolve 8 slots / 64 GB, the rest 1 slot), with nice 19,
+ionice -c3 and `OMP_NUM_THREADS=1`. The CASA twins `arms/{rang,casa}/Xf` were
+kept from section 3's run, so `arm` was not run again.
+
+- **Settings.** `CONFIG` was `uhf-gate-20261126/H/cfg/uhf-heldout.yaml`,
+  sha256 `b66aee22…`, the file H's `launch.txt` names. nash.sh's default
+  `H/R/config.yaml` does not exist. rang was main 8b1ec134 (`venv-rang3`);
+  H itself ran the amendment-3 wheel from 6655dc97. `_setup` on the copy
+  (`receipts/rside/setupcheck.json`) gave refant m022,m023,m024 (H's
+  `refant_auto`), unit weights (`data.weights: uniform`) and Xf preapply
+  K G B Gpol Kcross.
+- **Inputs redone.** The copy has 130,980 rows. Its FLAG sha256 `28a47e08…`
+  equals the flag version's, as in section 3. setjy returned 21.184, 0.844,
+  1.897 and 0 Jy. `rmodel` wrote rang's 3C 286 model, a manual spec with the
+  same flux, spectral index, polarisation index and angle as setjy's.
+- **Receipts.** `rscore.json`; `rsigned.json`; `receipts/rside/`: per-arm
+  `rarms/*.json` (settings, term, seconds, record), `time -v` per phase,
+  `timings.log`, chain logs.
+- **Timings.** Wall times are in seconds.
+
+  | Arm | rang tables (s) | CASA tables (s) |
+  | --- | ---: | ---: |
+  | gate | 145.7 | 139.6 |
+  | noavg | 420.0 | 403.7 |
+  | calwt | 211.3 | 203.4 |
+  | noavg_calwt | 671.7 | 608.1 |
+  | gate_rangmodel | 144.6 | – |
+
+  Other phases: copy 102.0 s, setjy 195.2 s, rmodel 37.0 s, rscore 1.5 s.
+  Peak RSS: rsolve 5.95 GB with rang's tables, 5.24 GB with CASA's.
+
+**Validity (frozen rule): met.** `rang-gate_rangmodel` reproduces the stored
+rang Xf: max |Δ| 2.8e-15° on the kept set, and the same 178 channels over 2°
+at 853-913 MHz against CASA. `rang-gate` under setjy's model is identical, so
+the model's share is zero.
+
+Kept set, n 3,106. "step" is |rang arm − CASA's polcal on the same tables| over
+the kept 873-877 MHz channels (n 30).
+
+| Arm | vs stored CASA: median / p95 / max | over 2° | vs same-table CASA: median / p95 | over 2° | step median / p95 / max |
+| --- | --- | ---: | --- | ---: | --- |
+| rang-gate | 0.587 / 2.10 / 22.9° | 178 | 0.275 / 1.99° | 153 | 2.95 / 13.7 / 24.9° |
+| rang-gate_rangmodel | 0.587 / 2.10 / 22.9° | 178 | 0.275 / 1.99° | 153 | 2.95 / 13.7 / 24.9° |
+| rang-noavg | 0.585 / 2.11 / 22.8° | 179 | 0.275 / 1.99° | 153 | 2.97 / 13.6 / 24.8° |
+| **rang-calwt** | 0.528 / 0.98 / 2.56° | 2 | **0.0056 / 0.036°** | 0 | **0.12 / 0.40 / 0.91°** |
+| rang-noavg_calwt | 0.524 / 0.98 / 2.45° | 2 | 0.0051 / 0.035° | 0 | 0.11 / 0.40 / 0.79° |
+| casa-gate | 0.277 / 1.98 / 24.3° | 149 | 0.277 / 1.98° | 150 | 3.05 / 13.4 / 24.3° |
+| casa-noavg | 0.278 / 1.98 / 24.2° | 149 | 0.278 / 1.98° | 150 | 3.06 / 13.4 / 24.2° |
+| **casa-calwt** | **0.0051 / 0.033 / 0.62°** | 0 | 0.0051 / 0.033° | 0 | 0.12 / 0.27 / 0.63° |
+| casa-noavg_calwt | 0.0048 / 0.031 / 0.73° | 0 | 0.0047 / 0.031° | 0 | 0.10 / 0.20 / 0.74° |
+
+**Reading (frozen rule).** Weighting names the cause. The `calwt` arm, which
+switches on `xf_calwt` (off in H's run), brings rang's Xf within 2° of CASA's
+on the same tables at 873-877 MHz: the step goes from a 24.9° maximum to 0.91°
+with rang's tables, and from 24.3° to 0.63° with CASA's. Every channel of
+both tables then lies within 0.04° (p95). With CASA's tables and calwt,
+rang's solver reproduces the stored CASA Xf (median 0.005°, p95 0.033°, no
+channel over 2°). Averaging (`noavg`) moves nothing (0.002° median against
+the stored rang Xf), and neither does the model. What remains against the
+stored CASA Xf with rang's tables and calwt (median 0.53°, 2 channels over
+2°) is section 3's table share.
+
+Candidate code fix (not made here): Xf's `xf_calwt` on, the default for
+polcal, or at least for UHF. It changes results, so per AGENTS.md it goes
+behind an option, is merged on a cut, and is claimed at the batch run.
+
+nash: after this run, `h3c286.ms` and `tables/` were deleted by exact path.
+The small results (`rarms/`, `arms/`, receipts) remain in the run root.

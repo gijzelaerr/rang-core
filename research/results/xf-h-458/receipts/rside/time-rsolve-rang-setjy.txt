@@ -1,0 +1,23 @@
+	Command being timed: "python3 /home/gijs/Github/rang/tools/heavy_lock.py run --slots 8 --mem 64 -- nice -n 19 ionice -c3 /home/gijs/rang-data/outputs/20261214-l1-oracle/venv-rang3/bin/python /home/gijs/rang-data/outputs/20261215-xf-458/rang458.py solve /home/gijs/rang-data/outputs/uhf-gate-20261126/H/cfg/uhf-heldout.yaml /home/gijs/rang-data/outputs/20261215-xf-458 rang gate noavg calwt noavg_calwt"
+	User time (seconds): 1852.94
+	System time (seconds): 1246.94
+	Percent of CPU this job got: 213%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 24:09.62
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 5954544
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 246440136
+	Voluntary context switches: 145969
+	Involuntary context switches: 10501
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 34640
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,0 +1,15 @@
+rang-gate 145.7 s
+rang-noavg 420.0 s
+rang-calwt 211.3 s
+rang-noavg_calwt 671.7 s
+PHASE gate DONE 2026-12-15T02:28:30+02:00
+casa-gate 139.6 s
+casa-noavg 403.7 s
+casa-calwt 203.4 s
+casa-noavg_calwt 608.1 s
+PHASE gate DONE 2026-12-15T02:51:06+02:00
+PHASE rmodel DONE 2026-12-15T02:51:43+02:00
+rang-gate_rangmodel 144.6 s
+PHASE gate_rangmodel DONE 2026-12-15T02:54:08+02:00
+PHASE rscore DONE 2026-12-15T02:54:10+02:00
+CHAIN4 DONE 2026-12-15T02:54:10+02:00

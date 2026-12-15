@@ -9,6 +9,10 @@
 #   setjy               the gate's setjy on the copy (MODEL_DATA)
 #   arm <name>...       the gate's polcal Xf call with the arm's pre-apply mix -> arms/<name>/Xf
 #   score               score458.py                                 -> score.json, signed.json
+#   rsolve TABLES ARM...  rang458.py: rang's own Xf solve on the copy, one setting
+#                       toggled per arm (gate noavg calwt noavg_calwt)  -> rarms/TABLES-ARM/Xf
+#   rmodel              rang458.py: rang's 3C 286 model into the copy's MODEL_DATA
+#   rscore              rang458.py score                            -> rscore.json, rsigned.json
 # Every phase runs under the heavy lock at nice 19, ionice -c3, timed with time -v.
 set -euo pipefail
 R=$HOME/rang-data/outputs/20261215-xf-458
@@ -18,6 +22,8 @@ V=$HOME/rang-data/outputs/20261214-l1-oracle
 CASAPY=$V/venv-casa/bin/python
 RANGPY=$V/venv-rang3/bin/python
 ORACLE=$V/src3/examples/oracle_pol.py
+# rang-side arms (rang458.py): H's configuration as the gate ran it
+CONFIG=${CONFIG:-$G/R/config.yaml}
 export RANG_HEAVY_LOCK=$HOME/rang-data/locks/heavy RANG_HEAVY_SLOTS=44 RANG_HEAVY_MEM_GB=320 RANG_HEAVY_NICE=19
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 LOCK=(python3 "$HOME/Github/rang/tools/heavy_lock.py" run)
@@ -60,6 +66,13 @@ arm)
   done ;;
 score)
   t score 1 4 -- "$RANGPY" "$R/score458.py" "$G/R" "$MS" "$R" > "$R/score.json" ;;
-*) echo "usage: nash.sh tables|copy|caltables|setjy|arm NAME...|score"; exit 2 ;;
+rsolve)
+  shift; which=$1; shift
+  t "rsolve-$which" 8 64 -- "$RANGPY" "$R/rang458.py" solve "$CONFIG" "$R" "$which" "$@" ;;
+rmodel)
+  t rmodel 1 8 -- "$RANGPY" "$R/rang458.py" model "$CONFIG" "$R" ;;
+rscore)
+  t rscore 1 4 -- "$RANGPY" "$R/rang458.py" score "$G/R" "$R" > "$R/rscore.json" ;;
+*) echo "usage: nash.sh tables|copy|caltables|setjy|arm NAME...|score|rsolve TABLES ARM...|rmodel|rscore"; exit 2 ;;
 esac
 echo "PHASE $1 DONE $(date -Is)"

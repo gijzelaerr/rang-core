@@ -1,0 +1,53 @@
+{
+ "ms": "/home/gijs/rang-data/outputs/uhf-gate-20261126/H/1726220298.ms",
+ "field_id": 1,
+ "flag_version": "rang_apply_20261130T125423Z",
+ "out": "/home/gijs/rang-data/outputs/20261215-xf-458/h3c286.ms",
+ "rows": 130980,
+ "source_rows": 130980,
+ "row_runs": [
+  [
+   134520,
+   65490
+  ],
+  [
+   1177050,
+   65490
+  ]
+ ],
+ "field_ids": [
+  1
+ ],
+ "scans": [
+  2,
+  12
+ ],
+ "columns": [
+  "ARRAY_ID",
+  "DATA_DESC_ID",
+  "EXPOSURE",
+  "FEED1",
+  "FEED2",
+  "FIELD_ID",
+  "FLAG_ROW",
+  "INTERVAL",
+  "OBSERVATION_ID",
+  "PROCESSOR_ID",
+  "SCAN_NUMBER",
+  "STATE_ID",
+  "TIME",
+  "TIME_CENTROID",
+  "UVW",
+  "FLAG",
+  "FLAG_CATEGORY",
+  "WEIGHT",
+  "SIGMA",
+  "ANTENNA1",
+  "ANTENNA2",
+  "DATA",
+  "WEIGHT_SPECTRUM"
+ ],
+ "flag_sha256_version": "28a47e08b84009b497274398aaf0574570de1754097fb26534676f2cdae589fb",
+ "flag_sha256_copy": "28a47e08b84009b497274398aaf0574570de1754097fb26534676f2cdae589fb",
+ "flagged_fraction": 0.6241397649718707
+}
