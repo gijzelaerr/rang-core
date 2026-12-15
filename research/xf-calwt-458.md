@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Xf with `calwt` by default? (issue #458)
 
-Status: **proposal, frozen 2026-12-15** before the smoothness read of
-section 3. No pipeline code changes on this branch: `calibrate.xf_calwt`
+Status: **read 2026-12-15, outcome 3** (the window is rough in every
+solution; default stays off). Proposal frozen 2026-12-15 before the
+smoothness read of section 3. No pipeline code changes on this branch: `calibrate.xf_calwt`
 exists since task xf-gap (default false, off byte-identical). Results go
 under "Measured result"; nothing above it changes except by a dated,
 labelled amendment.
@@ -75,4 +76,32 @@ read by section 3 on H.
 
 ## Measured result
 
-(not yet read; the read needs the nash run root, about a minute.)
+2026-12-15, nash, `smooth.json` (pushed by the host session at 266d8098).
+Adjacent-channel phase steps of each table's own Xf; window 873-877 MHz
+(n 30 pairs), reference 580-853 MHz (n 2,055).
+
+| Xf | window median / p95 / max | reference median / p99 | R |
+| --- | --- | --- | ---: |
+| rang-gate | 13.5 / 72.4 / 106.9° | 0.45 / 4.00° | 26.7 |
+| rang-calwt | 12.4 / 89.3 / 120.3° | 0.45 / 3.86° | 31.2 |
+| rang-noavg_calwt | 12.5 / 89.3 / 120.2° | 0.45 / 3.88° | 31.0 |
+| casa-gate | 13.4 / 70.7 / 105.4° | 0.45 / 4.04° | 26.1 |
+| casa-calwt | 12.5 / 86.4 / 117.2° | 0.45 / 3.82° | 30.7 |
+| stored-rang | 13.5 / 72.4 / 106.9° | 0.45 / 4.00° | 26.7 |
+| stored-casa | 12.5 / 86.0 / 117.0° | 0.44 / 3.83° | 30.5 |
+
+**Reading (frozen rule): outcome 3.** S2 holds (R 26.7 for the off arm),
+but S1 and S3 fail: every table, CASA's stored Xf (R 30.5) and rang with
+`xf_calwt` (R 31.2) included, has steps of 100-120° between adjacent
+channels in the window, against a p99 of about 4° elsewhere. The window is
+rough in every solution, so smoothness cannot tell which weighting is right
+there, and the default stays off. What the #458 run did show stands: with
+`xf_calwt` rang's solver equals CASA's on the same inputs (step against
+CASA 0.91° max); the two weightings differ by up to 25° in this window
+because the data there are poor, not because of a smooth feed feature.
+
+Next (the rule's outcome 3): look at H's calibrator cells at 873-877 MHz
+before any default change: flags, per-baseline amplitude and the solver's
+SNR per channel. A window this rough is a candidate for flagging (it may be
+interference; not established here), after which the weighting question
+may not arise. That read needs H's data on nash.

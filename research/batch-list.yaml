@@ -21,5 +21,5 @@ options:
     stage: calibrate
     set: {calibrate.xf_calwt: true}
     note: research/xf-calwt-458.md
-    cut: "UHF held-out run H (real, #458): Xf step against CASA on the same tables at 873-877 MHz 24.9 -> 0.91 deg max, 853-913 MHz channels over 2 deg 153 -> 0; smoothness read (note section 3) pending on nash"
+    cut: "UHF held-out run H (real, #458): Xf step against CASA on the same tables at 873-877 MHz 24.9 -> 0.91 deg max, 853-913 MHz channels over 2 deg 153 -> 0; smoothness read outcome 3: 873-877 MHz rough in every Xf, CASA's included (adjacent-channel steps 100-120 deg), so no default change"
     merged: pending
