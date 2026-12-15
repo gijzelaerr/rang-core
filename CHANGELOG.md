@@ -155,6 +155,12 @@ the release notes are the section of this file for that version.
   Globalstar downlink 2483.5-2495.0 MHz (the one source SARAO's S-band page names), on every baseline, before and
   after the strategy. Off by default; refuses non-MeerKAT and non-S-band data; S4 holds none of the band. The
   baseline length below which the band matters is unpublished and unmeasured, so it is not used.
+- `config check` and `run` warn when a Tricolour strategy runs on channels more than twice as wide as the ones it
+  was written for (issue #203): the named strategies and byte-identical copies of their files are written for MeerKAT
+  4k L-band channels (208.984 kHz), and their frequency windows count channels, so on 8x averaged calibrators each
+  window spans 8x more MHz (the dominant cause of the showcase's 96-97 % flagged, research/cal-avg-flag.md). The
+  warning points to flagging at the native resolution and averaging after with `rang-core split`; docs/howto/flag.md
+  gains that recipe (issue #399). A warning only: no output changes.
 - Selfcal Sp terms take `solver_step: least_squares` (issue #533, off by default, byte-identical off;
   research/sp-phase-from-ap-533.md sections 6-8). QuartiCal's phase-only step, which rang reproduces, divides each
   visibility by its amplitude, so the step shrinks with the visibilities' signal-to-noise. Sp then stops

@@ -47,6 +47,23 @@ CARACAL = {
 }
 SHIPPED = {"tricolour:default": DATA / "tricolour-default.yaml"}
 NAMES = (*SHIPPED, *(f"caracal:{n}" for n in CARACAL))
+SHIPPED_SHA256 = {
+    "tricolour:default": "d02b6ca53a3121e013db67a2258c3a52225936505c5878f991d4147a75c426dd"
+}
+
+# The channel width the known strategies were written for (issue #203): a
+# strategy's `windows_freq`, `spike_width_freq` and the like count channels,
+# so its windows are as wide in MHz as the data's channels make them. Tricolour's
+# default and CARACal's MeerKAT files are tuned on MeerKAT 4k L-band data,
+# 856 MHz / 4096 channels (research/cal-avg-flag.md section 2: on 8x averaged
+# calibrators every window is 8x wider in MHz, the dominant cause of 96-97 %
+# flagged).
+MEERKAT_4K_L_HZ = 856e6 / 4096
+WRITTEN_FOR_HZ = {name: MEERKAT_4K_L_HZ for name in NAMES}
+_WRITTEN_FOR_BY_SHA256 = {
+    **{SHIPPED_SHA256[n]: MEERKAT_4K_L_HZ for n in SHIPPED},
+    **{sha: MEERKAT_4K_L_HZ for _, sha, _ in CARACAL.values()},
+}
 
 
 def is_name(value):
@@ -107,3 +124,29 @@ def path(value, fetch=True):
     tmp.write_bytes(data)
     os.replace(tmp, out)
     return out
+
+
+def written_for(value, file=None):
+    """(channel width in Hz, label) a strategy was written for, or (None,
+    None) when rang does not know it (issue #203). A name gives its own; a
+    path is known when its bytes are one of the known files (a copy of
+    Tricolour's default or of a CARACal file); any other file, an edited copy
+    included, is unknown, so nothing is assumed about it."""
+    if is_name(value):
+        width = WRITTEN_FOR_HZ.get(value)
+        return (width, value) if width else (None, None)
+    if file is None:
+        return None, None
+    try:
+        data = Path(file).read_bytes()
+    except OSError:
+        return None, None
+    sha = _sha256(data.removeprefix(b"\xef\xbb\xbf"))
+    width = _WRITTEN_FOR_BY_SHA256.get(sha)
+    if width is None:
+        return None, None
+    name = (
+        [n for n, h in SHIPPED_SHA256.items() if h == sha]
+        + [f"caracal:{n}" for n, (_, h, _) in CARACAL.items() if h == sha]
+    )[0]
+    return width, f"{value} (a copy of {name})"

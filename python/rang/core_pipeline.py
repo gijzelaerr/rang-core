@@ -447,6 +447,62 @@ def image_warnings(config, info, stages):
     return out
 
 
+def strategy_width_warnings(config, config_path, info, stages):
+    """[message] for a Tricolour strategy that runs on channels more than
+    twice as wide as the ones it was written for (issue #203). A strategy's
+    frequency windows count channels, so on 8x averaged data each is 8x wider
+    in MHz: the dominant cause of 96-97 % flagged on the ESO 137-006
+    showcase's averaged calibrators (research/cal-avg-flag.md section 2).
+    Only strategies whose width rang knows are checked
+    (`strategies.written_for`). Narrower channels are not warned about: no
+    measurement shows harm there. A warning, not a refusal; nothing else
+    changes."""
+    from . import strategies
+
+    width = np.abs(np.asarray(info.get("chan_width", ()), np.float64)).ravel()
+    width = width[width > 0]
+    if not width.size:
+        return []
+    have = float(np.median(width))
+    values = {}  # strategy value -> where it is set
+    if "flag" in stages:
+        value = config["flag"].get("strategy")
+        if isinstance(value, dict):
+            for key, v in value.items():
+                values.setdefault(v, f"flag.strategy.{key}")
+        elif value is not None:
+            values.setdefault(value, "flag.strategy")
+    if "calibrate" in stages:
+        default = config["flag"].get("strategy")
+        for section in ("primary", "secondary"):
+            for term in config["calibrate"][section]["terms"]:
+                if term.get("type") != "A":
+                    continue
+                v = term.get("strategy") or default
+                if isinstance(v, str):
+                    values.setdefault(v, f"calibrate.{section} {term['name']}.strategy")
+    out = []
+    for value, where in values.items():
+        if not isinstance(value, str):
+            continue
+        file = None if strategies.is_name(value) else _resolve_path(value, config_path)
+        want, label = strategies.written_for(value, file)
+        if want is None or have <= 2 * want:
+            continue
+        ratio = have / want
+        out.append(
+            f"{where}: {label} was written for {want / 1e3:.6g} kHz channels "
+            f"(MeerKAT 4k L band) and {info['ms']} has {have / 1e3:.6g} kHz, "
+            f"{ratio:.3g}x wider: its frequency windows count channels, so each "
+            f"spans {ratio:.3g}x more MHz than it was tuned for (8x averaged "
+            "calibrators flagged 96-97 % this way, research/cal-avg-flag.md). "
+            "Flag at the native resolution first, then average with `rang-core "
+            "split --chanbin N` (an averaged cell is flagged when every cell in "
+            "it is)"
+        )
+    return out
+
+
 # MeerKAT L band, the only band rang is validated on (research/uhf-scope.md,
 # decision D6; research/meerkat-scope.md). Channel centres outside it (UHF
 # 544-1088 MHz, S band) are warned about, not refused; the band is named
@@ -1524,6 +1580,9 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
                 info = inspect_ms(ms)
                 warnings = list(scope_warnings(info))
                 warnings += image_warnings(config, info, stages)
+                warnings += strategy_width_warnings(  # issue #203
+                    config, config_path, info, stages
+                )
                 preflight(config, info, stages)
                 warnings += reweight_warnings(config, info, stages)
                 warnings += per_scan_warnings(config, info, stages)  # issue #109
@@ -5237,6 +5296,11 @@ def execute(
         for text in [
             *([] if store else scope_warnings(info)),
             *([] if store else image_warnings(config, info, stages)),
+            *(
+                []
+                if store
+                else strategy_width_warnings(config, config_path, info, stages)
+            ),
             *([] if store else reweight_warnings(config, info, stages)),
             *booking_warnings(config),
         ]:
