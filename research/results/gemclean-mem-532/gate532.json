@@ -1,0 +1,417 @@
+{
+ "refit": {
+  "8": {
+   "k_psf": 10.5,
+   "k_beam": 74.2,
+   "k_clean": 177.8
+  },
+  "4": {
+   "k_psf": 9.4,
+   "k_beam": 57.9,
+   "k_clean": 103.5
+  }
+ },
+ "slope_mib_per_thread": 3.00732421875,
+ "rows": [
+  {
+   "case": "F1",
+   "real": 8,
+   "threads": 8,
+   "n": 4096,
+   "M_gib": 7.529808044433594,
+   "E_report_gib": 7.877361754886806,
+   "shipped": {
+    "E_gib": 7.87736175532639,
+    "E_over_M": 1.0461570479409135,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "refit only": {
+    "E_gib": 7.870924255326391,
+    "E_over_M": 1.045302112468188,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "thread term only": {
+    "E_gib": 7.87736175532639,
+    "E_over_M": 1.0461570479409135,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "proposed": {
+    "E_gib": 7.870924255326391,
+    "E_over_M": 1.045302112468188,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   }
+  },
+  {
+   "case": "F2",
+   "real": 8,
+   "threads": 8,
+   "n": 2048,
+   "M_gib": 6.617950439453125,
+   "E_report_gib": 6.8155480632558465,
+   "shipped": {
+    "E_gib": 6.815548063710333,
+    "E_over_M": 1.0298578277466726,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "refit only": {
+    "E_gib": 6.813938688710332,
+    "E_over_M": 1.029614644450768,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "thread term only": {
+    "E_gib": 6.815548063710333,
+    "E_over_M": 1.0298578277466726,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "proposed": {
+    "E_gib": 6.813938688710332,
+    "E_over_M": 1.029614644450768,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   }
+  },
+  {
+   "case": "F3",
+   "real": 4,
+   "threads": 8,
+   "n": 4096,
+   "M_gib": 5.31341552734375,
+   "E_report_gib": 6.809367837384343,
+   "shipped": {
+    "E_gib": 6.809367837846279,
+    "E_over_M": 1.2815425036502606,
+    "phase": "major and minor cycles",
+    "lower": true,
+    "upper": false,
+    "refused_at_8": false
+   },
+   "refit only": {
+    "E_gib": 5.590372137993574,
+    "E_over_M": 1.0521240262924212,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "thread term only": {
+    "E_gib": 6.809367837846279,
+    "E_over_M": 1.2815425036502606,
+    "phase": "major and minor cycles",
+    "lower": true,
+    "upper": false,
+    "refused_at_8": false
+   },
+   "proposed": {
+    "E_gib": 5.590372137993574,
+    "E_over_M": 1.0521240262924212,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   }
+  },
+  {
+   "case": "F4",
+   "real": 4,
+   "threads": 8,
+   "n": 2048,
+   "M_gib": 4.764892578125,
+   "E_report_gib": 4.907839355058968,
+   "shipped": {
+    "E_gib": 4.9078393554687505,
+    "E_over_M": 1.03,
+    "phase": "read and weights",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "refit only": {
+    "E_gib": 4.9078393554687505,
+    "E_over_M": 1.03,
+    "phase": "read and weights",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "thread term only": {
+    "E_gib": 4.9078393554687505,
+    "E_over_M": 1.03,
+    "phase": "read and weights",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "proposed": {
+    "E_gib": 4.9078393554687505,
+    "E_over_M": 1.03,
+    "phase": "read and weights",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   }
+  },
+  {
+   "case": "V1",
+   "real": 8,
+   "threads": 8,
+   "n": 4096,
+   "M_gib": 10.623085021972656,
+   "E_report_gib": 11.063940480351448,
+   "shipped": {
+    "E_gib": 11.063940479904414,
+    "E_over_M": 1.0414997580288492,
+    "phase": "major and minor cycles",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": true
+   },
+   "refit only": {
+    "E_gib": 10.931971729904413,
+    "E_over_M": 1.029076930787324,
+    "phase": "major and minor cycles",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": true
+   },
+   "thread term only": {
+    "E_gib": 11.063940479904414,
+    "E_over_M": 1.0414997580288492,
+    "phase": "major and minor cycles",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": true
+   },
+   "proposed": {
+    "E_gib": 10.931971729904413,
+    "E_over_M": 1.029076930787324,
+    "phase": "major and minor cycles",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": true
+   }
+  },
+  {
+   "case": "V2",
+   "real": 8,
+   "threads": 8,
+   "n": 2048,
+   "M_gib": 8.336158752441406,
+   "E_report_gib": 8.615729839541018,
+   "shipped": {
+    "E_gib": 8.6157298399508,
+    "E_over_M": 1.0335371597172998,
+    "phase": "major and minor cycles",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": true
+   },
+   "refit only": {
+    "E_gib": 8.5827376524508,
+    "E_over_M": 1.0295794390836401,
+    "phase": "major and minor cycles",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": true
+   },
+   "thread term only": {
+    "E_gib": 8.6157298399508,
+    "E_over_M": 1.0335371597172998,
+    "phase": "major and minor cycles",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": true
+   },
+   "proposed": {
+    "E_gib": 8.5827376524508,
+    "E_over_M": 1.0295794390836401,
+    "phase": "major and minor cycles",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": true
+   }
+  },
+  {
+   "case": "V3",
+   "real": 8,
+   "threads": 8,
+   "n": 3072,
+   "M_gib": 6.656005859375,
+   "E_report_gib": 6.90913325920701,
+   "shipped": {
+    "E_gib": 6.909133259251714,
+    "E_over_M": 1.0380299244358662,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "refit only": {
+    "E_gib": 6.9055121655017135,
+    "E_over_M": 1.037485890397059,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "thread term only": {
+    "E_gib": 6.909133259251714,
+    "E_over_M": 1.0380299244358662,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "proposed": {
+    "E_gib": 6.9055121655017135,
+    "E_over_M": 1.037485890397059,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   }
+  },
+  {
+   "case": "V4",
+   "real": 4,
+   "threads": 8,
+   "n": 4096,
+   "M_gib": 7.596218109130859,
+   "E_report_gib": 9.14360495377332,
+   "shipped": {
+    "E_gib": 9.143604953527452,
+    "E_over_M": 1.2037048992230215,
+    "phase": "major and minor cycles",
+    "lower": true,
+    "upper": false,
+    "refused_at_8": true
+   },
+   "refit only": {
+    "E_gib": 7.804604953527451,
+    "E_over_M": 1.0274329727507567,
+    "phase": "major and minor cycles",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "thread term only": {
+    "E_gib": 9.143604953527452,
+    "E_over_M": 1.2037048992230215,
+    "phase": "major and minor cycles",
+    "lower": true,
+    "upper": false,
+    "refused_at_8": true
+   },
+   "proposed": {
+    "E_gib": 7.804604953527451,
+    "E_over_M": 1.0274329727507567,
+    "phase": "major and minor cycles",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   }
+  },
+  {
+   "case": "V5",
+   "real": 4,
+   "threads": 8,
+   "n": 3072,
+   "M_gib": 5.1339111328125,
+   "E_report_gib": 5.404668690636754,
+   "shipped": {
+    "E_gib": 5.404668690651655,
+    "E_over_M": 1.0527390425807441,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "refit only": {
+    "E_gib": 5.357594471901655,
+    "E_over_M": 1.0435697723046904,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "thread term only": {
+    "E_gib": 5.404668690651655,
+    "E_over_M": 1.0527390425807441,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "proposed": {
+    "E_gib": 5.357594471901655,
+    "E_over_M": 1.0435697723046904,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   }
+  },
+  {
+   "case": "F1j16",
+   "real": 8,
+   "threads": 16,
+   "n": 4096,
+   "M_gib": 7.553302764892578,
+   "E_report_gib": 8.00717887841165,
+   "shipped": {
+    "E_gib": 8.007178878739477,
+    "E_over_M": 1.0600897551673019,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": true
+   },
+   "refit only": {
+    "E_gib": 8.000741378739477,
+    "E_over_M": 1.059237478990856,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": true
+   },
+   "thread term only": {
+    "E_gib": 7.944678878739477,
+    "E_over_M": 1.0518152291823915,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   },
+   "proposed": {
+    "E_gib": 7.938241378739477,
+    "E_over_M": 1.0509629530059454,
+    "phase": "psf 2n",
+    "lower": true,
+    "upper": true,
+    "refused_at_8": false
+   }
+  }
+ ]
+}

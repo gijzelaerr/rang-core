@@ -522,3 +522,81 @@ constants; refused = E above the default 8 GiB; refit = E with the refit constan
   would tighten it. That is a separate change for the decision rule of section 4.
 - `cases.log` shows one "F1-bin exists" line: F1-bin had run by hand first to
   check its report, and the driver skipped it.
+
+## 12. Refit and thread term (2026-12-15, issue #532, post hoc; proposal)
+
+Code on branch `memthread-532`, from main `404cae3f`. **Not merged: it waits on
+the glacier checks of 12.4 and on the coordinator's or Gijs's decision under
+section 4 / 8.5.** Images are unchanged by construction: E feeds only the
+refusal, the log and the multiscale loop's budget.
+
+### 12.1 What changes
+
+- **The fixed parts are refitted** to section 11.1's values, by section 4's
+  rule (the upper bound failed, so E's fixed parts may be refitted once, post
+  hoc, and the validation cases re-read). This is the first such refit: section
+  6's change was a missing exact term, not a refit.
+
+  | | k_psf | k_beam | k_clean |
+  | --- | ---: | ---: | ---: |
+  | f64 shipped -> refit | 10.6 -> 10.5 | 74.2 -> 74.2 | 186.0 -> 177.8 |
+  | f32 shipped -> refit | 10.7 -> 9.4 | 73.9 -> 57.9 | 186.7 -> 103.5 |
+
+- **The thread term falls from 16 to 8 MiB per thread above 8.** P1's rule
+  was twice the measured slope; the slopes measured are 3.0 MiB per thread from
+  8 to 16 threads (F1 7.5298 to F1j16 7.5533 GiB) and at most about 8 MiB per
+  thread from 2 to 8 (P1, f32 2048²). 8 MiB is at least the largest slope
+  measured anywhere and 2.7 times the slope that applies above 8. It is section
+  8.5's alternative.
+
+### 12.2 Gate Q re-read on #528's reports (no new run)
+
+`scripts/refit532.py` recomputes E from each archived report's inputs (the
+#528 branch arm, merged) with fit528.py's formulas, checked against the
+code's E in every row. Table: [gate532.md](results/gemclean-mem-532/gate532.md).
+
+| case | prec. | threads | M (GiB) | E/M shipped | E/M proposed | E proposed (GiB) | refused at 8 GiB, shipped / proposed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| F1 | f64 | 8 | 7.5298 | 1.046 | 1.045 | 7.8709 | no / no |
+| F2 | f64 | 8 | 6.6180 | 1.030 | 1.030 | 6.8139 | no / no |
+| F3 | f32 | 8 | 5.3134 | 1.282 | 1.052 | 5.5904 | no / no |
+| F4 | f32 | 8 | 4.7649 | 1.030 | 1.030 | 4.9078 | no / no |
+| V1 | f64 | 8 | 10.6231 | 1.041 | 1.029 | 10.9320 | yes / yes |
+| V2 | f64 | 8 | 8.3362 | 1.034 | 1.030 | 8.5827 | yes / yes |
+| V3 | f64 | 8 | 6.6560 | 1.038 | 1.037 | 6.9055 | no / no |
+| V4 | f32 | 8 | 7.5962 | 1.204 | 1.027 | 7.8046 | yes / no |
+| V5 | f32 | 8 | 5.1339 | 1.053 | 1.044 | 5.3576 | no / no |
+| F1j16 | f64 | 16 | 7.5533 | 1.060 | 1.051 | 7.9382 | yes / no |
+
+- **Q holds both ways with the proposal:** E >= M and E <= 1.15 M in all ten
+  cases (shipped: the upper bound fails in F3 and V4). The refit alone closes
+  the upper bound; the thread term alone moves only F1j16.
+- **Two refusals at the default 8 GiB go away:** F1 at 16 threads (E 7.94 GiB,
+  M 7.55, 0.39 GiB of room) and V4, the base pilot at 4096² in f32 (E 7.80,
+  M 7.60, 0.21 GiB of room).
+
+### 12.3 Caveats
+
+- `k_clean` still disagrees between sizes: f64 177.8 at 4096² against 9.05 at
+  2048², f32 103.5 against 71.2 (section 11.1). Section 6 rejected that pattern
+  as "not a per-pixel cost". The larger-of rule keeps E above M, but the term
+  is a cover, not a model; a look at `grid_n` since #498 is still open.
+- Every case is glacier (Windows working set), on the rebuilt `cal2.ms`
+  (equal in every estimate input, section 11.1). Nash is unmeasured.
+- Above 8 threads only F1 is measured. 12.4 adds the rest before merge.
+- With `-multiscale` and more than 8 threads, the smaller thread term leaves
+  the loop's budget 8 MiB per thread larger, so a binding limit can admit one
+  more lane sooner. No image changes.
+
+### 12.4 Before merge (glacier)
+
+`scripts/cases532.sh` on a worktree of `memthread-532`, with #528's pilots and
+argv:
+- F1j16, F2j16, F3j16, F4j16 and V4j16 with `-memory-limit 1000`, to read E >= M
+  at 16 threads in both precisions;
+- then F1j16 and V4 with `-memory-limit 8`, which must now run.
+
+Merge if every E >= M and both limited runs finish. If a case at 16 threads
+gives E < M, the thread term goes back to 16 MiB and the refit alone goes ahead.
+If a case at 8 threads gives E < M, the refit has failed a second time, and by
+section 4 the shipped constants stay.
