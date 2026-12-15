@@ -209,3 +209,21 @@ kernels have no common fixed point. The owner approved correcting it and re-runn
 - pass / fail / no difference that matters: as section 7, with this noiseless criterion.
 
 Section 8's result stays as recorded: a fail under the original rule.
+
+## 10. Result under amendment 1 (2026-12-15, cloud): pass
+
+`sim533ls.py OUT 539|540|541` then `OUT score-amended`; `ls-539.json` to `ls-541.json`,
+`score-ls-amended.json`. The noisy cases repeat section 8's picture: worst L/D p95 ratio 0.895,
+best 0.084 (±180°, s₁ 2: D 170-175° against L 14.6-15.2°), median iterations 50 against 14.5.
+Noiseless with interval-constant gains, the arms' products differ by at most 1.4e-6°, and each
+arm matches the truth to 1.3e-6°. By the amended rule this is a **pass**.
+
+Still open (section 8): the per-antenna step converges slowly on poorly conditioned intervals of
+small arrays. The option stays off by default. The batch-list row `sp-phase-least-squares` reads
+section 4's claim.
+
+**Sd (post hoc, same session).** `delay_and_offset` (`core/src/cal/delay_offset.rs`, Sd) uses the
+same rescaling and 1/|rop|² normalisation. On the same simulation (seed 539, solint inf, no delays
+injected) it never converges with noise (50 iterations, converged 0 %). It gives p95 7.0° at ±30°
+and s₁ 10, and 173° at ±180° and s₁ 10, where noiseless it gives 2.3° in 22-33 iterations. This
+is filed as its own issue and is not fixed here.

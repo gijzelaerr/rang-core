@@ -22,6 +22,8 @@ from rang import core_ms_write as tables
 
 ROOT = Path(__file__).resolve().parents[3]
 SEEDS = (536, 537, 538)
+# Amendment 1 (note section 9): new seeds; noiseless gains constant over the interval.
+AMENDED = (539, 540, 541)
 FIELD = 3
 SPREADS = (30, 90, 180)
 S1 = (2.0, 10.0)
@@ -141,11 +143,12 @@ def run(out, seed):
     p1 = unit_power(model, flag, a1, a2, tindex, nant)
     cases = []
     plan = [(sp, s1) for sp in SPREADS for s1 in S1]
-    if seed == SEEDS[0]:
+    if seed in (SEEDS[0], AMENDED[0]):
         plan += [(sp, np.inf) for sp in NOISELESS]
     for spread, s1 in plan:
         rng = np.random.default_rng([seed, spread, 0 if np.isinf(s1) else int(s1 * 10)])
-        g = spread_start(truth_gains(rng, len(times), nant, DELTA_DEG), spread)
+        walk = 0.0 if (seed in AMENDED and np.isinf(s1)) else DELTA_DEG
+        g = spread_start(truth_gains(rng, len(times), nant, walk), spread)
         sigma = np.sqrt(p1) / s1  # 0 when noiseless
         data = corrupt(model, g, a1, a2, tindex, sigma, rng)
         full = np.asarray(columns(work, ["DATA"])["DATA"])
@@ -176,6 +179,21 @@ def run(out, seed):
         pd, pl = (
             sols[a].gains[..., p, :] * np.conj(sols[a].gains[..., q, :]) for a in ARMS
         )
+        pt = g[0, p] * np.conj(g[0, q])  # (pair, hand): constant gains (amendment 1)
+        case["max_truth_difference_deg"] = {
+            a: float(
+                np.degrees(
+                    np.abs(
+                        np.angle(
+                            sols[a].gains[:, 0, p]
+                            * np.conj(sols[a].gains[:, 0, q])
+                            / pt
+                        )
+                    )
+                ).max()
+            )
+            for a in ARMS
+        }
         case["max_product_difference_deg"] = float(
             np.degrees(np.abs(np.angle(pd / pl))).max()
         )
@@ -189,9 +207,10 @@ def run(out, seed):
         f.write("\n")
 
 
-def rule(out):
+def rule(out, seeds=SEEDS):
+    amended = seeds == AMENDED
     cases = []
-    for seed in SEEDS:
+    for seed in seeds:
         cases += json.loads((out / f"ls-{seed}.json").read_text(encoding="utf-8"))[
             "cases"
         ]
@@ -203,6 +222,10 @@ def rule(out):
     it_l = float(np.median([c["arms"]["L"]["iterations"] for c in noisy]))
     it_d = float(np.median([c["arms"]["D"]["iterations"] for c in noisy]))
     same = max(c["max_product_difference_deg"] for c in clean)
+    if amended:
+        same = max(
+            same, *(v for c in clean for v in c["max_truth_difference_deg"].values())
+        )
     if max(ratios) > 1.10 or same > 1e-3:
         verdict = "fail"
     elif max(ratios) <= 1.05 and min(ratios) <= 0.90 and it_l <= it_d:
@@ -217,7 +240,12 @@ def rule(out):
          "max_product_difference_deg": c["max_product_difference_deg"]}
         for c in cases
     ]  # fmt: skip
-    with open(out / "score-ls.json", "w", encoding="utf-8", newline="\n") as f:
+    with open(
+        out / ("score-ls-amended.json" if amended else "score-ls.json"),
+        "w",
+        encoding="utf-8",
+        newline="\n",
+    ) as f:
         json.dump(
             {"note": "research/sp-phase-from-ap-533.md section 7", "rows": rows,
              "worst_ratio": max(ratios), "best_ratio": min(ratios),
@@ -236,6 +264,8 @@ def main(out, what):
     out.mkdir(parents=True, exist_ok=True)
     if what == "score":
         rule(out)
+    elif what == "score-amended":
+        rule(out, AMENDED)
     else:
         run(out, int(what))
 

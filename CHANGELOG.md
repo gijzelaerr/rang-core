@@ -146,9 +146,9 @@ the release notes are the section of this file for that version.
   research/sp-phase-from-ap-533.md sections 6-8). QuartiCal's phase-only step, which rang reproduces, divides each
   visibility by its amplitude, so the step shrinks with the visibilities' signal-to-noise. Sp then stops
   unconverged at 50 iterations on noisy data, with an error that grows with the starting phase offset. The option
-  takes the least-squares Gauss-Newton step instead. Its frozen cut failed on a mis-specified noiseless
-  criterion; on the noisy cases it lowers the phase p95 in every case (168 to 14 deg at +-180 deg and s1 2) in
-  14.5 iterations instead of 50. Not for use until that is settled.
+  takes the least-squares Gauss-Newton step instead. On the synthetic cut (amendment 1, after a mis-specified
+  noiseless criterion failed the first run) it lowers the phase p95 in every case, from about 170 deg to 15 deg at
+  +-180 deg offsets and s1 2, in 14.5 iterations instead of 50. Unmeasured on real data.
 - `gemclean -multiscale -no-negative-from-scale S` (issue #419, off by default, byte-identical off;
   research/no-negative-scale-419.md): scales of at least S pixels (or `Sbeams`) pick no negative
   component, as under `-no-negative`, while scale 0 and smaller scales stay signed. On the frozen
