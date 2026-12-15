@@ -568,6 +568,8 @@ image:
   write_model: false  # predict the model images into MODEL_DATA after imaging, as WSClean does (through write-back; task G6)
   primary_beam: none  # none, katbeam or mauch: also write <name>-pb.fits (the Stokes I power beam, azimuthally averaged) and <name>-image-pb.fits (the restored image divided by it) per channel and MFS, as WSClean's -apply-primary-beam (issue #166; Stokes I only; S band has no katbeam model)
   primary_beam_limit: 0.005  # image-pb pixels where the beam is below this are blank (WSClean's -primary-beam-limit)
+  alpha_pb: false  # also write <name>-alpha-pb.fits and <name>-alpha-pb-error.fits: the spectral index fitted per pixel over the beam-corrected channel images (issue #167; needs primary_beam and two or more output channels)
+  alpha_snr: 10.0  # alpha_pb pixels need the MFS image at least this many times its residual rms
   learned:
     mode: "off"  # off, or a learned mode (propose is the documented default when learning is on; replace only for products labelled approximate)
     weights: null  # the ONNX weights file of the learned mode
