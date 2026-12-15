@@ -76,6 +76,7 @@ VOLATILE_KEYS = {
     "peak_rss_mb",
 }
 SKIP_NAMES = {"table.lock"}
+CASE = re.IGNORECASE if os.name == "nt" else 0
 SKIP_SUFFIXES = (".log",)
 SKIP_DIRS = {"receipts"}
 
@@ -271,6 +272,16 @@ def _skipped(rel):
     )
 
 
+def _roots(*paths):
+    """Each root in its given, resolved and real forms, POSIX separators,
+    longest first (so that a root inside another is replaced first)."""
+    forms = set()
+    for path in filter(None, paths):
+        for form in (Path(path), Path(path).resolve(), Path(os.path.realpath(path))):
+            forms.add(form.as_posix())
+    return sorted(forms, key=len, reverse=True)
+
+
 def _strip(value, roots):
     if isinstance(value, dict):
         return {
@@ -283,8 +294,10 @@ def _strip(value, roots):
     if isinstance(value, list):
         return [_strip(v, roots) for v in value]
     if isinstance(value, str):
+        # Windows paths are written with either separator and any drive case.
+        value = value.replace("\\", "/")
         for root in roots:
-            value = value.replace(root, "<root>")
+            value = re.sub(re.escape(root), "<root>", value, flags=CASE)
         return ISO.sub("<time>", STAMP.sub("<time>", value))
     return value
 
@@ -462,11 +475,7 @@ def replay(receipt_path, into=None, given=None, cwd=None, check_only=False, log=
     log(f"rang-core replay: running {' '.join(report['argv'])}")
     done = subprocess.run(command, cwd=work, env=env, check=False)
     report["exit"] = {"recorded": receipt.get("exit"), "now": done.returncode}
-    roots = sorted(
-        {cwd.as_posix(), work.as_posix(), *filter(None, [recorded_cwd])},
-        key=len,
-        reverse=True,
-    )
+    roots = _roots(cwd, work, recorded_cwd)
     report["outputs"] = compare_outputs(receipt, cwd, places, roots)
     statuses = {r["status"] for r in report["outputs"]}
     if done.returncode != (receipt.get("exit") or 0) or "differs" in statuses:

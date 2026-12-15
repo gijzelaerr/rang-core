@@ -55,7 +55,15 @@ def test_the_quickstart_run_reproduces(quickstart):
     root, receipt = quickstart
     into = root / "replay-same"
     fresh = (root / "fresh" / "a1-small.ms").as_posix()
-    done = _rang("replay", receipt, "--into", into, "--input", f"a1-small.ms={fresh}")
+    done = _rang(
+        "replay",
+        receipt,
+        "--into",
+        into,
+        "--input",
+        f"a1-small.ms={fresh}",
+        check=False,
+    )
     assert done.stdout.startswith("rang-core replay: reproduced"), done.stdout
     report = json.loads((into / "replay.json").read_text(encoding="utf-8"))
     assert report["verdict"] == "reproduced"
@@ -96,7 +104,7 @@ def test_a_changed_output_and_a_changed_input_are_named(quickstart, tmp_path):
     )
     assert report["verdict"] == "differs"
     (run,) = [r for r in report["outputs"] if r["path"].endswith(".rang-run")]
-    assert run["files"] == ["image/SIM-TARGET/image-image.fits"]
+    assert run["files"] == ["image/SIM-TARGET/image-image.fits"], report
 
     (work / "config.yaml").write_text("# changed\n", encoding="utf-8")
     report = replay.replay(
@@ -112,6 +120,8 @@ def test_a_changed_output_and_a_changed_input_are_named(quickstart, tmp_path):
 
 def test_run_times_are_not_results():
     roots = ["/a/work", "/b"]
+    windows = {"ms": "C:\\b\\x.ms"}
+    assert replay._strip(windows, ["C:/b"]) == {"ms": "<root>/x.ms"}
     left = {
         "ms": "/a/work/x.ms",
         "seconds": {"wall": 1.0},
