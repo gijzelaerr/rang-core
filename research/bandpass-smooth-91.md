@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: MIT -->
 # A smooth bandpass option across RFI gaps and noisy channels (issue #91)
 
-Status: **proposal, frozen 2026-12-15** before any code or measurement of
-this task. Results go under "Measured result"; nothing above it changes
+Status: **measured 2026-12-15, outcome 2** (neither kind passes at both
+noise levels; not merged). Proposal frozen 2026-12-15 (5fbdceba) before any
+code or measurement of this task. Results go under "Measured result"; nothing above it changes
 except by a dated, labelled amendment.
 
 ## 1. Question
@@ -82,7 +83,45 @@ window are fixed here, not tuned on the data.
    the script: the truth's amplitude ripple is 1-4 % with a 25-60 MHz
    period and the phase ripple 1-4° with a 15-40 MHz period (4.5-18
    channels).
+2. (2026-12-15, post hoc, labelled.) The first run's gauge removal used the
+   wrong sign of the delay model (errors of about 20, meaningless); fixed
+   in `meas91.py` (`exp(+2πiτν)`) and run again. No setting changed. The
+   smoother moved from `rang.cal_bandpass` to `smooth91.py` here after the
+   reading (outcome 2: not merged); the numbers are identical.
 
 ## Measured result
 
-(not yet run)
+2026-12-15, cloud container (`meas.json`). 64 antennas × 256 channels × 2
+hands; 9.7 % of the channels flagged (RFI-mask channels plus one 12-channel
+run per antenna and hand), 3,194 interior gap channels.
+
+| σ | Arm | median error | p95 | gap p95 | S1 | S2 | S3 |
+| --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| 0.05 | per channel | 0.0414 | 0.0862 | – | | | |
+| 0.05 | fillgaps 70 | 0.0414 | 0.0862 | 0.1201 | | | |
+| 0.05 | poly 12 | 0.0392 | 0.1067 | 0.1038 | fail | fail | pass |
+| 0.05 | median 5 | 0.0320 | 0.0861 | 0.1926 | fail | pass | fail |
+| 0.2 | per channel | 0.1648 | 0.3438 | – | | | |
+| 0.2 | fillgaps 70 | 0.1648 | 0.3438 | 0.3079 | | | |
+| 0.2 | poly 12 | 0.0507 | 0.1389 | 0.1540 | pass | pass | pass |
+| 0.2 | median 5 | 0.1007 | 0.2225 | 0.2858 | pass | pass | pass |
+
+**Reading (frozen rule): outcome 2.** Neither kind passes at both noise
+levels, so the option is not merged; the smoother stays as research code
+(`smooth91.py`).
+
+- **poly** wins at SNR 5 per channel (median error 0.165 → 0.051, gaps
+  0.31 → 0.15), but at SNR 20 it reaches a floor near 0.04 set by what a
+  degree-12 polynomial cannot follow (the 1-4 % ripple and the band-edge
+  roll-off): median 0.039 against 0.041 and a worse p95 (0.107 against
+  0.086).
+- **median** (5 channels) lowers the median error at both levels but fills
+  the RFI blocks worse than linear `fillgaps` at SNR 20 (0.19 against 0.12),
+  since its smoothed neighbours at a block's edge carry the noise of a
+  few channels each.
+
+What this says for a next attempt (not part of the rule): a smoother whose
+degrees of freedom follow the SNR, e.g. a noise-weighted spline with a
+smoothing factor from the per-channel error, would keep poly's gain at low
+SNR without its floor at high SNR; and the target-level read the issue asks
+for decides whether B noise at SNR 20 matters at all.
