@@ -86,7 +86,7 @@ unsafe fn slice_mut<'a, T>(ptr: *mut T, len: usize) -> Option<&'a mut [T]> {
 /// flag_all_time_frac, flag_all_freq_frac, rho, num_major_iterations,
 /// input_flags_missing (issue #181)];
 /// 3 `uvcontsub_flagger` [major_cycles, or_original_from_cycle,
-/// taylor_degrees, sigma]; 4 `flag_autos`; 5 `combine_with_input_flags`;
+/// taylor_degrees, sigma, numpy_transform (issue #185)]; 4 `flag_autos`; 5 `combine_with_input_flags`;
 /// 6 `unflag`; 7 `antenna_outliers` [nsigma, min_baselines, freq_extend]
 /// (issue #186).
 pub fn decode_steps(table: &[f64]) -> Option<Vec<Step>> {
@@ -129,6 +129,7 @@ pub fn decode_steps(table: &[f64]) -> Option<Vec<Step>> {
                 or_original_from_cycle: row[2] as usize,
                 taylor_degrees: row[3] as usize,
                 sigma: row[4],
+                numpy_transform: row[5] != 0.0,
             },
             4 => Step::FlagAutos,
             5 => Step::CombineWithInputFlags,

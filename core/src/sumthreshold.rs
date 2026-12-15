@@ -106,6 +106,10 @@ pub enum Step {
         or_original_from_cycle: usize,
         taylor_degrees: usize,
         sigma: f64,
+        /// `transform_precision: complex64` (issue #185): the smooth fit as
+        /// Tricolour's NumPy computes it (`NumpyFit`); false is the port's
+        /// double-precision truncated series.
+        numpy_transform: bool,
     },
     FlagAutos,
     CombineWithInputFlags,
@@ -1347,6 +1351,55 @@ fn lowpass_fit(re: &[f32], im: &[f32], keep: usize) -> (Vec<f32>, Vec<f32>) {
     (out_re, out_im)
 }
 
+/// The smooth fit of `uvcontsub_flagger` exactly as Tricolour 0.2.1 gets it
+/// under NumPy 2.0 (issue #185, research/tricolour-exact-185.md):
+/// `np.fft.fft` of the complex64 mean runs pocketfft in double precision
+/// (its scale factor is a Python `1`) and rounds to complex64; the bins from
+/// `taylor_degrees` up are zeroed; `np.fft.ifft` runs pocketfft in single
+/// precision with the scale factor `float32(1 / n)`.
+pub struct NumpyFit {
+    forward: crate::pocketfft_c::Plan<f64>,
+    backward: crate::pocketfft_c::Plan<f32>,
+}
+
+impl NumpyFit {
+    /// `None` when `nchan` has a prime factor other than 2, 3 and 5.
+    pub fn new(nchan: usize) -> Option<Self> {
+        Some(NumpyFit {
+            forward: crate::pocketfft_c::Plan::new(nchan)?,
+            backward: crate::pocketfft_c::Plan::new(nchan)?,
+        })
+    }
+
+    pub fn lowpass(&self, re: &[f32], im: &[f32], keep: usize) -> (Vec<f32>, Vec<f32>) {
+        use crate::pocketfft_c::C;
+        let n = re.len();
+        let mut x: Vec<C<f64>> = re
+            .iter()
+            .zip(im)
+            .map(|(&r, &i)| C::new(r as f64, i as f64))
+            .collect();
+        self.forward.exec(&mut x, 1.0, true);
+        let mut y: Vec<C<f32>> = x
+            .iter()
+            .enumerate()
+            .map(|(k, v)| {
+                if k < keep {
+                    C::new(v.r as f32, v.i as f32)
+                } else {
+                    C::new(0.0, 0.0)
+                }
+            })
+            .collect();
+        self.backward
+            .exec(&mut y, (1.0f64 / n as f64) as f32, false);
+        (
+            y.iter().map(|v| v.r).collect(),
+            y.iter().map(|v| v.i).collect(),
+        )
+    }
+}
+
 /// NumPy `nanmedian` of float32 values, NaN when nothing remains.
 fn nanmedian_f32(values: &[f32]) -> f32 {
     let mut kept: Vec<f32> = values.iter().copied().filter(|v| !v.is_nan()).collect();
@@ -1367,12 +1420,42 @@ pub fn uvcontsub_flagger(
     taylor_degrees: usize,
     sigma: f64,
 ) -> Vec<bool> {
+    uvcontsub_flagger_with(
+        window,
+        flags,
+        major_cycles,
+        or_original_from_cycle,
+        taylor_degrees,
+        sigma,
+        false,
+    )
+}
+
+/// `uvcontsub_flagger`, with `numpy_transform` (issue #185) the smooth fit
+/// of `NumpyFit`. Panics when `numpy_transform` is set and the channel
+/// count has a prime factor other than 2, 3 and 5 (`rang.core_flag`
+/// refuses that before calling the core).
+#[allow(clippy::too_many_arguments)]
+pub fn uvcontsub_flagger_with(
+    window: &Window,
+    flags: &[bool],
+    major_cycles: usize,
+    or_original_from_cycle: usize,
+    taylor_degrees: usize,
+    sigma: f64,
+    numpy_transform: bool,
+) -> Vec<bool> {
     let (nbl, ntime, nchan) = (window.nbl, window.ntime, window.nchan);
     let plane = ntime * nchan;
     let mut result = flags[..nbl * plane].to_vec();
     if plane == 0 {
         return result;
     }
+    let numpy = numpy_transform.then(|| {
+        NumpyFit::new(nchan).expect(
+            "transform_precision complex64 needs a channel count whose prime factors are 2, 3 and 5",
+        )
+    });
     let sigma32 = sigma as f32;
     // No coupling between baselines in this flagger: a cycle reads and
     // writes only the baseline's own plane, so each baseline runs all its
@@ -1399,6 +1482,7 @@ pub fn uvcontsub_flagger(
                     nchan,
                     cycle >= or_original_from_cycle,
                     taylor_degrees,
+                    numpy.as_ref(),
                     sigma32,
                     (
                         &mut avg_re[..],
@@ -1423,6 +1507,7 @@ fn uvcontsub_cycle(
     nchan: usize,
     or_original: bool,
     taylor_degrees: usize,
+    numpy: Option<&NumpyFit>,
     sigma32: f32,
     (avg_re, avg_im, residual, scratch): (&mut [f32], &mut [f32], &mut [f32], &mut [f32]),
 ) {
@@ -1454,7 +1539,10 @@ fn uvcontsub_cycle(
             avg_im[f] = (ti as f64 * scl) as f32;
         }
     }
-    let (fit_re, fit_im) = lowpass_fit(avg_re, avg_im, taylor_degrees);
+    let (fit_re, fit_im) = match numpy {
+        Some(fit) => fit.lowpass(avg_re, avg_im, taylor_degrees),
+        None => lowpass_fit(avg_re, avg_im, taylor_degrees),
+    };
     for t in 0..ntime {
         for f in 0..nchan {
             let idx = t * nchan + f;
@@ -1580,14 +1668,16 @@ pub fn apply_strategies(
                 or_original_from_cycle,
                 taylor_degrees,
                 sigma,
+                numpy_transform,
             } => {
-                flags = uvcontsub_flagger(
+                flags = uvcontsub_flagger_with(
                     window,
                     &flags,
                     *major_cycles,
                     *or_original_from_cycle,
                     *taylor_degrees,
                     *sigma,
+                    *numpy_transform,
                 );
             }
             Step::FlagAutos => {

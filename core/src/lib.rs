@@ -67,6 +67,7 @@ pub mod ms_desc;
 pub mod ms_schema;
 pub mod ms_write;
 pub mod multifile;
+pub mod pocketfft_c;
 pub mod predict;
 pub mod prox_solver;
 pub mod reweight;
