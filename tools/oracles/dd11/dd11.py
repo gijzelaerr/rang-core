@@ -15,6 +15,7 @@ DD7's to DD10's roots are read only; reused files are copied into ROOT.
 import hashlib
 import importlib.util
 import json
+import os
 import shutil
 import sys
 import time
@@ -309,7 +310,10 @@ def solve_cycle(ctx, models, kind, second):
     if kind == "phase":
         kw.update(calmode="p")
     else:
-        kw.update(calmode="ap", direction_update="gauss-seidel")
+        # DD17 (research/dd17-joint-lm.md, amendment 2): the scored solver of a
+        # loop arm; DD17_SCORED_UPDATE=joint_lm runs the LM arm, unset is DD10's GS.
+        upd = os.environ.get("DD17_SCORED_UPDATE", "gauss-seidel")
+        kw.update(calmode="ap", direction_update=upd)
     t0 = time.perf_counter()
     sol = cal_gain.solve_dd(*args, **kw)
     out = {"sol": sol, "seconds_solve": time.perf_counter() - t0}
