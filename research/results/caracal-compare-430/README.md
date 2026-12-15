@@ -213,3 +213,35 @@ Q1 robust rms (µJy, F / N): R 64.1 / 66.3, against K 61.9 / 64.1 and Q 64.1 / 6
 Cost at tier 2: R 1,628 s against K 14,481 s (8.9 times less wall time) and Q 2,783 s.
 R's peak was 29.9 GB, against K's 143.3 GB. The tier-1 timing (three runs per arm,
 exclusive) has not been run.
+
+## R3 conversion after amendment 6 (2026-12-15, nash; no visibility read)
+
+Driver `fetch-convert.sh` in the run root, archived in [R3/](R3/) with the receipts:
+
+- **Fetch passes 3 and 4** ran with `--max-lost 0.0045` and found the identical 202 chunks,
+  with no failures. The lists in `fetch-pass3.json` and `fetch-pass4.json` are each checked
+  against `fetch-pass1.json`. Pass 3 (15:45, 226 s) recorded the list. Pass 4 (16:51, 367 s)
+  ran more than an hour later, and `fetch.done` was written at 16:57.
+- **Conversion** used `uhfs_convert.sh` with amendment 5's 19 scans. Quota was 9,168 G before
+  and 9,365 G after.
+  - `mvftoms.py -f -a --chanbin 4 --flags static,cam,data_lost,ingest_rfi,predicted_rfi`:
+    rc 0, 4,573 s, 7.6 GB peak.
+  - prep: 77 s, no token hits, SIGMA_SPECTRUM removed.
+  - MS SHA-256 of every file: 829 s. The manifest `ms-sha256.txt` itself has SHA-256
+    `a92d96f2…047f`.
+  - MS `~/rang-data/outputs/20261214-caracal-compare-R3/ms/1752217944.ms`: 208,630,136,457 B,
+    4,146,912 rows (2,057 dumps x 2,016 baselines), fields J0408-6545, J0521+1638,
+    J0440-4333 and ACJ0343M3917 (`ms-map.json`).
+- **Check of amendment 6's handling** (`verify_lost.py`, 30 s, against the local RDB's
+  timestamps):
+  - All 101 lost dumps are in the MS, 203,616 rows. In every row, FLAG is true for every
+    channel and correlation, set by katdal's `data_lost` at conversion. No row needed an
+    explicit flag.
+  - FLAG_ROW is false on these rows, as mvftoms writes it everywhere. The check reads FLAG,
+    which is what amendment 6 requires.
+  - Control: the 189 neighbouring dumps that are not lost are 27.6 % flagged on average.
+  - Receipt: `verify-lost.json`.
+- **Correction to amendment 6** (post hoc, a fact, not a choice): dump 2709, the first dump of
+  scan 33, is in the MS. Amendment 6 said `--quack 1` would drop it, but it did not drop the
+  first dump of each scan here. So 101 lost dumps reach the MS, not 100, all flagged.
+- R3's arms wait for R2's bounds (section 5). Nothing of R3 has been read.

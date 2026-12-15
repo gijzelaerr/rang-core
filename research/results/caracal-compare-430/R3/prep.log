@@ -1,0 +1,114 @@
+{
+ "ms": "/home/gijs/rang-data/outputs/20261214-caracal-compare-R3/ms/1752217944.ms",
+ "token_check": {
+  "subtables": [
+   "ANTENNA",
+   "DATA_DESCRIPTION",
+   "FEED",
+   "FLAG_CMD",
+   "FIELD",
+   "HISTORY",
+   "OBSERVATION",
+   "POINTING",
+   "POLARIZATION",
+   "PROCESSOR",
+   "SPECTRAL_WINDOW",
+   "STATE",
+   "SOURCE"
+  ],
+  "hits": []
+ },
+ "columns_before": [
+  "ARRAY_ID",
+  "DATA_DESC_ID",
+  "EXPOSURE",
+  "FEED1",
+  "FEED2",
+  "FIELD_ID",
+  "FLAG_ROW",
+  "INTERVAL",
+  "OBSERVATION_ID",
+  "PROCESSOR_ID",
+  "SCAN_NUMBER",
+  "STATE_ID",
+  "TIME",
+  "TIME_CENTROID",
+  "UVW",
+  "FLAG",
+  "FLAG_CATEGORY",
+  "WEIGHT",
+  "SIGMA",
+  "ANTENNA1",
+  "ANTENNA2",
+  "DATA",
+  "WEIGHT_SPECTRUM",
+  "SIGMA_SPECTRUM"
+ ],
+ "columns": [
+  "ARRAY_ID",
+  "DATA_DESC_ID",
+  "EXPOSURE",
+  "FEED1",
+  "FEED2",
+  "FIELD_ID",
+  "FLAG_ROW",
+  "INTERVAL",
+  "OBSERVATION_ID",
+  "PROCESSOR_ID",
+  "SCAN_NUMBER",
+  "STATE_ID",
+  "TIME",
+  "TIME_CENTROID",
+  "UVW",
+  "FLAG",
+  "FLAG_CATEGORY",
+  "WEIGHT",
+  "SIGMA",
+  "ANTENNA1",
+  "ANTENNA2",
+  "DATA",
+  "WEIGHT_SPECTRUM"
+ ],
+ "fields": [
+  "J0408-6545",
+  "J0521+1638",
+  "J0440-4333",
+  "ACJ0343M3917"
+ ],
+ "rows": 4146912,
+ "receptor_angle": [
+  [
+   -1.5707963267948966,
+   -1.5707963267948966
+  ],
+  [
+   -1.5707963267948966,
+   -1.5707963267948966
+  ]
+ ],
+ "chan_freq_first_last": [
+  856313476.5625,
+  1711477539.0625
+ ],
+ "seconds": 75.7223936226219
+}
+{'scan': 1, 'field': ['J0408-6545'], 'rows': 308448, 'dumps': 153, 'time_first': 5258934837.752594, 'time_last': 5258935445.495465}
+{'scan': 2, 'field': ['J0521+1638'], 'rows': 151200, 'dumps': 75, 'time_first': 5258935537.456584, 'time_last': 5258935833.331423}
+{'scan': 3, 'field': ['J0440-4333'], 'rows': 60480, 'dumps': 30, 'time_first': 5258935917.295883, 'time_last': 5258936033.246814}
+{'scan': 4, 'field': ['J0440-4333'], 'rows': 60480, 'dumps': 30, 'time_first': 5258937612.578662, 'time_last': 5258937728.529633}
+{'scan': 5, 'field': ['J0440-4333'], 'rows': 60480, 'dumps': 30, 'time_first': 5258939295.866534, 'time_last': 5258939411.817505}
+{'scan': 6, 'field': ['J0440-4333'], 'rows': 60480, 'dumps': 30, 'time_first': 5258940963.161172, 'time_last': 5258941079.112143}
+{'scan': 7, 'field': ['ACJ0343M3917'], 'rows': 756000, 'dumps': 375, 'time_first': 5258941107.100283, 'time_last': 5258942602.4676695}
+{'scan': 8, 'field': ['J0440-4333'], 'rows': 60480, 'dumps': 30, 'time_first': 5258942626.457521, 'time_last': 5258942742.408451}
+{'scan': 9, 'field': ['ACJ0343M3917'], 'rows': 756000, 'dumps': 375, 'time_first': 5258942766.398303, 'time_last': 5258944261.76569}
+{'scan': 10, 'field': ['J0440-4333'], 'rows': 60480, 'dumps': 30, 'time_first': 5258944285.755542, 'time_last': 5258944401.706472}
+{'scan': 11, 'field': ['J0408-6545'], 'rows': 302400, 'dumps': 150, 'time_first': 5258944433.692941, 'time_last': 5258945029.440907}
+{'scan': 12, 'field': ['J0521+1638'], 'rows': 151200, 'dumps': 75, 'time_first': 5258945161.385112, 'time_last': 5258945457.25991}
+{'scan': 13, 'field': ['J0440-4333'], 'rows': 60480, 'dumps': 30, 'time_first': 5258945517.234559, 'time_last': 5258945633.18549}
+{'scan': 14, 'field': ['ACJ0343M3917'], 'rows': 756000, 'dumps': 375, 'time_first': 5258945661.17367, 'time_last': 5258947156.541017}
+{'scan': 15, 'field': ['J0440-4333'], 'rows': 60480, 'dumps': 30, 'time_first': 5258947180.530869, 'time_last': 5258947296.481839}
+{'scan': 16, 'field': ['J0440-4333'], 'rows': 60480, 'dumps': 30, 'time_first': 5258948843.827218, 'time_last': 5258948959.778148}
+{'scan': 17, 'field': ['J0440-4333'], 'rows': 58464, 'dumps': 29, 'time_first': 5258950507.123527, 'time_last': 5258950619.076168}
+{'scan': 18, 'field': ['J0440-4333'], 'rows': 60480, 'dumps': 30, 'time_first': 5258952174.418205, 'time_last': 5258952290.369135}
+{'scan': 19, 'field': ['J0408-6545'], 'rows': 302400, 'dumps': 150, 'time_first': 5258952318.357275, 'time_last': 5258952914.105241}
+{"ms": "/home/gijs/rang-data/outputs/20261214-caracal-compare-R3/ms/1752217944.ms", "rows": 4146912, "cell_shape": [1024, 4], "flag_sha256": "09d2eacf49eaa79bd5f7dd723c7fc44531af5c77851832adac2e331e5938592f", "flag_row_sha256": "9158e8ac4c8f1a2740e0ffdb0286af0f97b08aa85b61b18e1e92f4ec6ac8772b"}

@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/rang-data/uhf-s/venv/bin/python -I /home/gijs/Worktrees/rang/caracal-compare-430/research/results/caracal-compare-430/R3/verify_lost.py mvf/1752217944/1752217944_sdp_l0.full.rdb ms/1752217944.ms mvf/1752217944-receipts/fetch-pass4.json mvf/1752217944-receipts/verify-lost.json"
+	User time (seconds): 22.53
+	System time (seconds): 8.14
+	Percent of CPU this job got: 95%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:31.97
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 984496
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 3478253
+	Voluntary context switches: 815
+	Involuntary context switches: 115
+	Swaps: 0
+	File system inputs: 40000
+	File system outputs: 32
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
