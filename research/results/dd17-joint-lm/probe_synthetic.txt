@@ -1,0 +1,5 @@
+cap 2000; iterations to the 0.99 stop (- : not reached)
+c                         J                      GS                      I3      LM frozen (step u)   LM amended (step u/2)
+0.0                      37                      34                      35                       -                      35
+0.7                      98                     106                      47                       -                      47
+0.9                       -                     933                     100                       -                     100

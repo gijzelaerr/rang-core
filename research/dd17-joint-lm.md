@@ -286,3 +286,51 @@ W is reported with every outcome.
   two rather than against GS alone.
 - Depends on #15 (closed) and on the DD roots still being on glacier. Their
   presence is the first Setup check.
+
+## 11. Amendment 1 (proposed 2026-12-15, before any reading; awaiting Gijs)
+
+**Finding while writing the reference arm.** The frozen update of section 2
+does not converge on the synthetic unit-test data. Step 4's trial `g + u` is
+a full Gauss-Newton step for each antenna on its own, with the other
+antennas held, so it overshoots by about a factor of 2: the two-cycle that
+QuartiCal's (and StefCal's) halving removes. The damping cannot replace the
+halving here. λ falls to 1e-4, every second trial is rejected, and the
+accepted steps sit on the edge of the oscillation. On the test_dd9.py case
+(7 antennas, 3 directions, noise 0.01 and 0.05) χ² was still falling at 400
+iterations (0.25 and 0.30, GS 0.23 and 0.21 at 300), with no gain
+converged, where J, GS and I3 stop at 37-42.
+
+Probe on synthetic data only (`research/results/dd17-joint-lm/
+probe_synthetic.py`, output `probe_synthetic.txt`; 10 antennas, 4
+directions, off-axis models overlapping d0 by c; no reading set used),
+iterations to the 0.99 stop at cap 2000:
+
+| c | J | GS | I3 | LM frozen (step u) | LM amended (step u/2) |
+| --- | --- | --- | --- | --- | --- |
+| 0.0 | 37 | 34 | 35 | not reached | 35 |
+| 0.7 | 98 | 106 | 47 | not reached | 47 |
+| 0.9 | not reached | 933 | 100 | not reached | 100 |
+
+**Proposed change (step 4 only):** the trial is `g + u/2`, halved as in
+Jacobi, GS and I3, with the damping and the accept/reject rule on top.
+Everything else in sections 2-9 stays: λ₀ = 1e-3, factor 10, λ_min 1e-9,
+λ_max 1e6, the 1e12 limit, one λ per interval, the gates and readings.
+
+What the probe says about the amended rule, before any reading: on these
+cases it takes the same iterations as I3, because λ stays small and every
+step is accepted, so the damping is a safeguard (it rejects a step that
+raises χ²) rather than the source of the speed. The speed comes from the
+joint direction block. On strongly coupled facets (c = 0.9) that block
+stops in 100 iterations where GS needs 933 and Jacobi does not stop.
+
+**Implementation notes (no rule changed).**
+- χ² falls is tested on the change of the interval's cost, formed without
+  cancelling against Σw|V|²: from the sums as ΔC^H A ΔC − 2 Re ΔC^H (b − A C),
+  and in the kernel per cell as −Σ w (|Δv|² + 2 Re(conj(Δv) r′)). A step
+  that is zero for every gain of the interval is accepted with λ unchanged
+  (an interval with nothing to update must still run the ladder).
+- The flag ladder's loop index is the interval's count of accepted steps.
+  A rejected iteration reports the interval's converged and flagged counts
+  from its last accepted step to the global stop test.
+- The fallback of step 3 is the diagonal of the damped matrix,
+  u_d = J^H r_d / ((1 + λ) jhj_d).
