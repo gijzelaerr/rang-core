@@ -136,6 +136,10 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core replay RECEIPT --into DIR [--input RECORDED=PATH] [--check]` (issue #391): reruns a receipt's
+  command on copies of its inputs and compares the outputs, reporting `reproduced`, `differs` (with the files),
+  `not compared` or `inputs changed` and the environment differences; run times, time stamps in names and memory
+  figures are not compared. The quickstart run reproduces.
 - Receipts (issue #315), schema `rang.receipt` version 6: `cwd` records the directory relative paths
   resolve against; `environment.dependencies` records the versions of NumPy, astropy,
   `astropy-iers-data` (the IERS tables behind the parallactic angle) and PyYAML always, and of SciPy,
