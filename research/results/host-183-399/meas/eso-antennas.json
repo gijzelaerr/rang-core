@@ -1,0 +1,41 @@
+{
+ "ms": "/home/gijs/rang-data/outputs/dev-img-eso-src/eso137-lband-B.ms",
+ "antenna_rows": 61,
+ "fields": [
+  "J1939-6342",
+  "ESO137-001"
+ ],
+ "per_field_scan": [
+  {
+   "field": "J1939-6342",
+   "scan": 9,
+   "antennas_present": 61,
+   "fully_flagged": [
+    "m023"
+   ],
+   "n_fully_flagged": 1,
+   "flagged_fraction": 0.5835043036070828
+  },
+  {
+   "field": "J1939-6342",
+   "scan": 11,
+   "antennas_present": 61,
+   "fully_flagged": [
+    "m023"
+   ],
+   "n_fully_flagged": 1,
+   "flagged_fraction": 0.6283162691453867
+  },
+  {
+   "field": "ESO137-001",
+   "scan": 10,
+   "antennas_present": 61,
+   "fully_flagged": [
+    "m023"
+   ],
+   "n_fully_flagged": 1,
+   "flagged_fraction": 0.6318415893480571
+  }
+ ],
+ "seconds": 13.7
+}

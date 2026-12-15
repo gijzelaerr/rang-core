@@ -1,0 +1,15 @@
+# host #183 arm on a cut of S1 (research/sband-known-rfi-183.md): the S-band gate flag section, known_rfi meerkat_s
+schema: rang-config
+version: 1
+fields:
+  fcal: [PKS0408-658]
+  bpcal: [PKS0408-658]
+  gcal: [J0825-5010]
+  xcal: [3C138]
+  target: [NGC2997]
+data:
+  weights: uniform
+  memory_limit_gb: 24.0
+flag:
+  strategy: mk_rfi_flagging_calibrator_fields_firstpass.yaml
+  known_rfi: meerkat_s
