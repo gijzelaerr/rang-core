@@ -110,9 +110,19 @@ def test_a_channel_subset_maps_to_the_archive(archive, tmp_path):
     fx, _ = archive
     sub = tmp_path / "sub.ms"
     main(["ingest", fx["rdb"], str(sub), "--channels", "4:20", "--quack", "0"])
-    import katdal
-
-    tables, _ = sdp_cal.solutions(katdal.open(fx["rdb"]), sub)
-    full, _ = sdp_cal.solutions(katdal.open(fx["rdb"]), archive[1])
+    tables, _ = sdp_cal.solutions(sdp_cal.open_source(fx["rdb"]), sub)
+    full, _ = sdp_cal.solutions(sdp_cal.open_source(fx["rdb"]), archive[1])
     assert np.array_equal(tables["KB"].params, full["KB"].params[:, 4:20])
     assert np.array_equal(tables["G"].params, full["G"].params)
+
+
+def test_open_source_normalises_windows_drive_paths(monkeypatch):
+    # katdal 0.24 reads "C:\\..." as a URL with scheme "c" (glacier, #395).
+    import sys
+    import types
+
+    seen = []
+    monkeypatch.setitem(sys.modules, "katdal", types.SimpleNamespace(open=seen.append))
+    sdp_cal.open_source(r"C:\d\1_sdp_l0.rdb")
+    sdp_cal.open_source("/d/1_sdp_l0.rdb")
+    assert seen == [r"file:C:\d\1_sdp_l0.rdb", "/d/1_sdp_l0.rdb"]
