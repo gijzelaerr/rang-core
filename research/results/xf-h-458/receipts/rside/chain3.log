@@ -1,0 +1,14 @@
+2026-12-14 23:58:48	SEVERE	::casa	
+2026-12-14 23:58:48	SEVERE	::casa	The contents of measurespath do not appear to be casarundata. CASA may still work if the data can be found in datapath.
+2026-12-14 23:58:48	SEVERE	::casa	The measures data found at measurespath is not being maintained by casaconfig.
+2026-12-14 23:58:48	SEVERE	::casa	visit https://casadocs.readthedocs.io/en/stable/notebooks/external-data.html for more information
+2026-12-14 23:58:48	SEVERE	::casa	
+PHASE copy DONE 2026-12-15T02:00:29+02:00
+PHASE caltables DONE 2026-12-15T02:00:29+02:00
+2026-12-15 00:00:30	SEVERE	::casa	
+2026-12-15 00:00:30	SEVERE	::casa	The contents of measurespath do not appear to be casarundata. CASA may still work if the data can be found in datapath.
+2026-12-15 00:00:30	SEVERE	::casa	The measures data found at measurespath is not being maintained by casaconfig.
+2026-12-15 00:00:30	SEVERE	::casa	visit https://casadocs.readthedocs.io/en/stable/notebooks/external-data.html for more information
+2026-12-15 00:00:30	SEVERE	::casa	
+PHASE setjy DONE 2026-12-15T02:03:44+02:00
+CHAIN3 DONE 2026-12-15T02:03:44+02:00

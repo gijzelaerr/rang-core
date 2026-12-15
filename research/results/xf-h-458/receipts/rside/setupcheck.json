@@ -1,0 +1,45 @@
+{
+ "refant": [
+  "m022",
+  "m023",
+  "m024"
+ ],
+ "weight": null,
+ "xf": {
+  "type": "Xf",
+  "name": "Xf",
+  "fields": [
+   1
+  ],
+  "solint": "inf",
+  "combine": "scan",
+  "refant": [
+   "m022",
+   "m023",
+   "m024"
+  ],
+  "refantmode": "flex",
+  "minsnr": 3.0,
+  "minblperant": 4,
+  "uvrange": ">150",
+  "preapply": [
+   "K",
+   "G",
+   "B",
+   "Gpol",
+   "Kcross"
+  ],
+  "interp": [
+   "linear",
+   "linear",
+   "linear",
+   "linear",
+   "nearest"
+  ],
+  "parang": true,
+  "frame": "casa",
+  "receptor_angle": -1.5707963267948966,
+  "model": "column",
+  "model_column": "MODEL_DATA"
+ }
+}
