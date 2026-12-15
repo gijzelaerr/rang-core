@@ -2014,6 +2014,9 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
                             flux, and every scale's exact peak after it (the same
                             image; the run is slower, so not for timings)
   -no-negative              no negative components (radler's; with -multiscale only)
+  -no-negative-from-scale <S>  no negative components on scales of at least S pixels, or
+                            S beams with the suffix beams (4beams); scale 0 and smaller
+                            scales stay signed (issue #419; off by default)
 
 Selection and masks (research/g4-masks.md; WSClean's options):
   -padding <factor>         weight grid size over image size (WSClean's -padding, default

@@ -85,6 +85,7 @@ GEMCLEAN_OPTIONS = {
             "-gain",
             "-mgain",
             "-mgain-misfit",
+            "-no-negative-from-scale",
             "-stale-rule",
             "-stale-floor",
             "-stop-tolerance",
