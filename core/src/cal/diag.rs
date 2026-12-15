@@ -85,6 +85,19 @@ pub enum Kind {
     DiagComplex,
     /// QuartiCal `phase`: phase per hand (CASA `p`).
     Phase,
+    /// Phase per hand by the least-squares Gauss-Newton step (issue #533,
+    /// research/sp-phase-from-ap-533.md section 7): residual `d - v` and
+    /// `Δφ = Σ w Im(v* r) / Σ w |v|^2`. QuartiCal's `phase` divides each
+    /// visibility by `|v|` twice over, so its step shrinks with the
+    /// visibilities' signal-to-noise.
+    PhaseLs,
+}
+
+impl Kind {
+    /// Either phase-only kernel.
+    pub fn is_phase(self) -> bool {
+        matches!(self, Kind::Phase | Kind::PhaseLs)
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -454,7 +467,7 @@ fn par_cell(problem: &Problem, kind: Kind, cell: usize, gp: &[C64; 2], gq: &[C64
     let rop_pq = [gq[0] * m[0].conj(), gq[1] * m[1].conj()];
     let v_pq = [gp[0] * rop_pq[0].conj(), gp[1] * rop_pq[1].conj()];
     let r: [C64; 2] = match kind {
-        Kind::DiagComplex => std::array::from_fn(|k| data[k] - v_pq[k]),
+        Kind::DiagComplex | Kind::PhaseLs => std::array::from_fn(|k| data[k] - v_pq[k]),
         Kind::Phase => std::array::from_fn(|k| {
             let n = if data[k].re == 0. && data[k].im == 0. {
                 C64::ZERO
@@ -497,10 +510,15 @@ fn par_elem_phase(
     w: [f64; 2],
     gain: &[C64; 2],
     res: [C64; 2],
+    ls: bool,
     jhr: &mut [f64; 2],
     jhj: &mut [f64; 4],
 ) {
-    let (normf_0, normf_3) = (absdivsq(rop[0]), absdivsq(rop[1]));
+    let (normf_0, normf_3) = if ls {
+        (ONE, ONE)
+    } else {
+        (absdivsq(rop[0]), absdivsq(rop[1]))
+    };
     let r_0 = (res[0] * normf_0) * rop[0];
     let r_3 = (res[1] * normf_3) * rop[1];
     let (gc_0, gc_3) = (gain[0].conj(), gain[1].conj());
@@ -526,7 +544,10 @@ fn par_side(kind: Kind, c: &ParCell, as_p: bool, gp: &[C64; 2], gq: &[C64; 2], s
     };
     match kind {
         Kind::DiagComplex => par_elem_complex(rop, c.w, res, &mut s.jhr_c, &mut s.jhj_c),
-        Kind::Phase => par_elem_phase(rop, c.w, gain, res, &mut s.jhr_r, &mut s.jhj_r),
+        Kind::Phase | Kind::PhaseLs => {
+            let ls = kind == Kind::PhaseLs;
+            par_elem_phase(rop, c.w, gain, res, ls, &mut s.jhr_r, &mut s.jhj_r);
+        }
     }
 }
 
@@ -536,13 +557,15 @@ fn elem_phase(
     w: &[f64; 4],
     gain: &[C64; 2],
     res: &Jones,
+    ls: bool,
     jhr: &mut [f64; 2],
     jhj: &mut [f64; 4],
 ) {
     let res = [res[0], C64::ZERO, C64::ZERO, res[3]];
     // normf = I rop, then 1/|.|^2 per element.
     let lr = jones::mul(&IDENTITY, rop);
-    let normf: Jones = std::array::from_fn(|k| absdivsq(lr[k]));
+    // `ls` (Kind::PhaseLs): no normalisation, the least-squares step.
+    let normf: Jones = std::array::from_fn(|k| if ls { ONE } else { absdivsq(lr[k]) });
     let res: Jones = std::array::from_fn(|k| res[k] * normf[k]);
     let res = jones::mul(&IDENTITY, &jones::mul(&res, rop));
     let (r_0, r_3) = (res[0], res[3]);
@@ -693,7 +716,7 @@ fn accumulate_by_antenna(
                 &jones::adjoint(&rop_pq),
             );
             let r: Jones = match kind {
-                Kind::DiagComplex => std::array::from_fn(|k| data[k] - v_pq[k]),
+                Kind::DiagComplex | Kind::PhaseLs => std::array::from_fn(|k| data[k] - v_pq[k]),
                 Kind::Phase => std::array::from_fn(|k| {
                     let n = if data[k].re == 0. && data[k].im == 0. {
                         C64::ZERO
@@ -709,9 +732,15 @@ fn accumulate_by_antenna(
                     Kind::DiagComplex => {
                         elem_complex(&rop_pq, &w, &wr_pq, &mut state.jhr_c, &mut state.jhj_c)
                     }
-                    Kind::Phase => {
-                        elem_phase(&rop_pq, &w, &gp, &wr_pq, &mut state.jhr_r, &mut state.jhj_r)
-                    }
+                    Kind::Phase | Kind::PhaseLs => elem_phase(
+                        &rop_pq,
+                        &w,
+                        &gp,
+                        &wr_pq,
+                        kind == Kind::PhaseLs,
+                        &mut state.jhr_r,
+                        &mut state.jhj_r,
+                    ),
                 }
             } else {
                 let rop_qp = jones::mul(&dp, &m);
@@ -720,9 +749,15 @@ fn accumulate_by_antenna(
                     Kind::DiagComplex => {
                         elem_complex(&rop_qp, &w, &wr_qp, &mut state.jhr_c, &mut state.jhj_c)
                     }
-                    Kind::Phase => {
-                        elem_phase(&rop_qp, &w, &gq, &wr_qp, &mut state.jhr_r, &mut state.jhj_r)
-                    }
+                    Kind::Phase | Kind::PhaseLs => elem_phase(
+                        &rop_qp,
+                        &w,
+                        &gq,
+                        &wr_qp,
+                        kind == Kind::PhaseLs,
+                        &mut state.jhr_r,
+                        &mut state.jhj_r,
+                    ),
                 }
             }
         }
@@ -762,7 +797,7 @@ pub(crate) fn accumulate_cells(
             &jones::adjoint(&rop_pq),
         );
         let r: Jones = match kind {
-            Kind::DiagComplex => std::array::from_fn(|k| data[k] - v_pq[k]),
+            Kind::DiagComplex | Kind::PhaseLs => std::array::from_fn(|k| data[k] - v_pq[k]),
             Kind::Phase => std::array::from_fn(|k| {
                 // absv1_idiv_absv2(v, r): |v|/|r| (0 where r is 0); r *= it.
                 let n = if data[k].re == 0. && data[k].im == 0. {
@@ -782,11 +817,27 @@ pub(crate) fn accumulate_cells(
                 let sq = &mut states[q];
                 elem_complex(&rop_qp, &w, &wr_qp, &mut sq.jhr_c, &mut sq.jhj_c);
             }
-            Kind::Phase => {
+            Kind::Phase | Kind::PhaseLs => {
                 let sp = &mut states[p];
-                elem_phase(&rop_pq, &w, &gp, &wr_pq, &mut sp.jhr_r, &mut sp.jhj_r);
+                elem_phase(
+                    &rop_pq,
+                    &w,
+                    &gp,
+                    &wr_pq,
+                    kind == Kind::PhaseLs,
+                    &mut sp.jhr_r,
+                    &mut sp.jhj_r,
+                );
                 let sq = &mut states[q];
-                elem_phase(&rop_qp, &w, &gq, &wr_qp, &mut sq.jhr_r, &mut sq.jhj_r);
+                elem_phase(
+                    &rop_qp,
+                    &w,
+                    &gq,
+                    &wr_qp,
+                    kind == Kind::PhaseLs,
+                    &mut sq.jhr_r,
+                    &mut sq.jhj_r,
+                );
             }
         }
     }
@@ -866,7 +917,7 @@ fn step_gain(
                 }
             }
         }
-        Kind::Phase => {
+        Kind::Phase | Kind::PhaseLs => {
             conjugate_gradient(&state.jhj_r, &state.jhr_r, &mut state.update_r)?;
             if state.flag == 1 {
                 state.params = [0., 0.];
@@ -881,10 +932,10 @@ fn step_gain(
     }
     let numbness = match kind {
         Kind::DiagComplex => NUMBNESS_COMPLEX,
-        Kind::Phase => NUMBNESS_PHASE,
+        Kind::Phase | Kind::PhaseLs => NUMBNESS_PHASE,
     };
     let result = flag_ladder(state, loop_idx, stop2, numbness);
-    if kind == Kind::Phase {
+    if kind.is_phase() {
         // update_param_flags: a hard-flagged gain resets its parameters.
         state.param_flag = state.flag == 1;
         if state.param_flag {
@@ -1187,10 +1238,10 @@ pub(crate) fn finish(
         for interval in finals.chunks_mut(width) {
             match kind {
                 Kind::DiagComplex => reference_gains(interval, r),
-                Kind::Phase => reference_params(interval, r),
+                Kind::Phase | Kind::PhaseLs => reference_params(interval, r),
             }
         }
-    } else if kind == Kind::Phase {
+    } else if kind.is_phase() {
         for s in finals.iter_mut() {
             if s.flag != 0 {
                 s.gain = [ONE, ONE];

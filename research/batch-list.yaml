@@ -29,12 +29,6 @@ options:
     note: research/vdiff-reweight-417.md
     cut: "weights-48 simulations + vsky (#417): every frozen bound passes; sky baselines' median w sigma^2 1.0012 against stokes_v's 0.503; e about 0.001 above stokes_v; unmeasured on real data"
     merged: pending
-  - id: sp-phase-from-ap
-    stage: selfcal
-    set: {selfcal.terms: [{type: Sp, phase_from: ap}, {type: Sa}]}
-    note: research/sp-phase-from-ap-533.md
-    cut: "synthetic (#533, seeds 533-535, 18 cases): Sp phase p95 lower in every case (A/D 0.08-0.91), 168 -> 14 deg at +-180 deg offsets and s1 2; median iterations 50 -> 14.5; unmeasured on real data"
-    merged: pending
   - id: antenna-outliers
     stage: flag
     set: {flag.strategy: research/results/antenna-outliers-186/strategy.yaml}

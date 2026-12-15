@@ -151,3 +151,46 @@ residual.
 
 The batch-list row becomes `sp-phase-least-squares`, with section 4's claim. A default change waits
 for that claim.
+
+## 8. Result of section 7 (2026-12-15, cloud): fail, by the noiseless criterion
+
+`sim533ls.py OUT 536|537|538` then `OUT score`; `ls-*.json`, `score-ls.json`. Fresh seeds, mean
+over seeds, median / p95 in degrees:
+
+| spread, s₁ | D (now) | L (least squares) | L p95 / D p95 | iterations D, L |
+|---|---|---|---|---|
+| ±30°, 2 | 5.7 / 16.8 | 4.8 / 14.1 | 0.82-0.88 | 50, 14-15 |
+| ±90°, 2 | 13.3 / 36.7 | 4.8 / 13.9 | 0.36-0.42 | 50, 14-17 |
+| ±180°, 2 | 38.9 / 163.3 | 4.7 / 13.8 | 0.08-0.09 | 50, 22-27 |
+| ±30°, 10 | 1.4 / 4.1 | 1.2 / 3.6 | 0.87-0.89 | 50, 8 |
+| ±90°, 10 | 1.4 / 4.1 | 1.2 / 3.6 | 0.89 | 50, 9-10 |
+| ±180°, 10 | 1.6 / 5.1 | 1.2 / 3.6 | 0.57-0.82 | 50, 19-21 |
+
+The noisy criteria pass: the worst ratio is 0.895 and the best 0.08, and the median iterations are
+14.5 against 50. **The noiseless criterion fails.** The two arms' phase products differ by 0.045°
+(±30°) and 0.033° (±180°), against 1e-3°. Both arms score the same against truth (0.76 / 2.40 and
+0.75 / 2.38). By the rule, the outcome is **fail**.
+
+**Why the criterion failed (post hoc).** Section 7 assumed that noiseless, both kernels reach a zero
+residual. They cannot. The gains drift 0.5° per integration, and solint inf fits one phase to 16
+integrations. The residual is then not zero, and the two steps weight it differently: QuartiCal's
+weights every visibility equally, least squares by |v||d|. So their fixed points differ by a few
+hundredths of a degree. The same holds with the truth amplitudes set to 1 (0.044° and 0.032°, a
+check outside the rule), so it is the in-interval drift and not the amplitude errors. The criterion
+was mis-specified. It is not changed here: a corrected one (for example, each arm's products
+against the interval-mean truth, or a noiseless case with gains constant within the interval) and a
+re-run on new seeds need the owner's or coordinator's agreement.
+
+**A second finding (post hoc, the unit-test fixture).** On `tests/test_c5_selfcal.py`'s fixture
+(6 antennas, 3 integrations per interval, per-visibility SNR about 0.28), one interval converges
+slowly under least squares: about 400 iterations to 1e-7, while QuartiCal's step meets its stop test
+in about 20. A NumPy model of both steps reproduces it exactly. The cause is the per-antenna
+(Jacobi) form of the step. Each antenna's update ignores the others' (as QuartiCal's does), and on
+that interval the true curvature Σ w Re(v*·d) has baselines below zero (down to −0.85 of Σ w |v|²),
+so the problem is poorly conditioned. QuartiCal's step is shrunk on every interval, so it is slow
+everywhere. Least squares is slow only on intervals this poorly conditioned, and there its answer is
+uncertain anyway. This was not seen on the cut's 32 antennas (at most 28 iterations). A full
+Gauss-Newton step (the N×N system per interval and hand) or a damped one would remove it, and is
+not built.
+
+No batch-list row is added and nothing is merged for #533 until this is settled.

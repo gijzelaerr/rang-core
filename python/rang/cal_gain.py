@@ -40,7 +40,11 @@ import numpy as np
 from . import cal_apply, core_ms, core_profile
 from .formats import caltable
 
-KINDS = {"ap": 0, "p": 1}
+# Kernel codes. `p_ls` is calmode p by the least-squares phase step (issue
+# #533, research/sp-phase-from-ap-533.md section 7; selfcal Sp
+# `phase_solver: least_squares` only): QuartiCal's `phase` step shrinks with
+# the visibilities' signal-to-noise.
+KINDS = {"ap": 0, "p": 1, "p_ls": 2}
 PARALLEL_HANDS = (0, 3)
 DIRECTION_UPDATES = {"jacobi": 0, "gauss-seidel": 1}  # diag_dd::DirectionUpdate (DD10)
 # VisCal::Type order (C1 section 1.1): lower types correct the data while G

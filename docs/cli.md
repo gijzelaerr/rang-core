@@ -694,7 +694,7 @@ run:
 #   strategy: null  # A: a Tricolour strategy for the corrected data
 #   minuvw_m: null  # Sd, Sp, Sa: overrides selfcal.minuvw_m for this term (issue #126)
 #   gain_clip: null  # Sd, Sp, Sa: overrides selfcal.gain_clip for this term, [low, high] or [] (issue #126)
-#   phase_from: null  # Sp: ap solves the term with the Sa kernel and keeps the phase of each gain (|g| = 1), for large starting phase errors (issue #533; unset: the phase-only kernel)
+#   phase_solver: null  # Sp: least_squares takes the least-squares Gauss-Newton phase step; QuartiCal's (quartical, the default) shrinks with the visibilities' signal-to-noise and stops unconverged on noisy data (issue #533)
 #   max_iterations: 50  # complex, Sp, Sa: solver iterations
 #   stop_criterion: 1.0e-07  # complex, Sp, Sa: convergence criterion
 #   stop_fraction: 0.99  # complex, Sp, Sa: fraction converged to stop

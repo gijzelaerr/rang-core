@@ -162,7 +162,12 @@ pub fn cal_gain_solve(
     let kind = match kind {
         0 => Kind::DiagComplex,
         1 => Kind::Phase,
-        _ => return Err(PyValueError::new_err("kind must be 0 (ap) or 1 (p)")),
+        2 => Kind::PhaseLs,
+        _ => {
+            return Err(PyValueError::new_err(
+                "kind must be 0 (ap), 1 (p) or 2 (p, least-squares step)",
+            ));
+        }
     };
     let settings = Settings {
         kind,
@@ -248,7 +253,12 @@ pub fn cal_gain_trace(
     let kind = match kind {
         0 => Kind::DiagComplex,
         1 => Kind::Phase,
-        _ => return Err(PyValueError::new_err("kind must be 0 (ap) or 1 (p)")),
+        2 => Kind::PhaseLs,
+        _ => {
+            return Err(PyValueError::new_err(
+                "kind must be 0 (ap), 1 (p) or 2 (p, least-squares step)",
+            ));
+        }
     };
     let settings = Settings {
         kind,

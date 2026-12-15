@@ -309,6 +309,18 @@ def solve(
     kind = term["type"]
     if kind not in TYPES:
         raise ValueError(f"self-calibration term type must be one of {TYPES}")
+    phase_solver = term.get("phase_solver")
+    if phase_solver not in (None, "quartical", "least_squares") or (
+        phase_solver is not None and kind != "Sp"
+    ):
+        raise ValueError(
+            "phase_solver (quartical or least_squares) applies to Sp terms only"
+        )
+    # Issue #533 (research/sp-phase-from-ap-533.md section 7).
+    calmode = {
+        "Sa": "ap",
+        "Sp": "p_ls" if phase_solver == "least_squares" else "p",
+    }.get(kind)
     ms = Path(ms)
     rows = np.asarray(rows, np.int64)
     if not len(rows):
@@ -336,9 +348,6 @@ def solve(
         "stop_fraction": float(term.get("stop_fraction", 0.99)),
     }
     what = f"selfcal {term.get('name', kind)} field {field_id}"
-    phase_from = term.get("phase_from")
-    if phase_from is not None and (kind != "Sp" or phase_from != "ap"):
-        raise ValueError("phase_from: ap applies to Sp terms only")
     delays = offsets = None
     if average_time and kind not in ("Sp", "Sa"):
         raise ValueError("average_time applies to Sp and Sa only")
@@ -357,18 +366,11 @@ def solve(
         sol, _ = cal_gain._solve_gain_field(
             fld, tb, nchan=len(freq), per_channel=False, budget=budget, what=what,
             freq_bin=fb if fb.max() > 0 else None, nant=nant,
-            calmode="ap" if kind == "Sa" or phase_from else "p", refant=[refant],
-            refantmode="flex",
+            calmode=calmode, refant=[refant], refantmode="flex",
             minsnr=0.0, minblperant=0, positions=None, casa_rules=False, **solver,
             **extra,
         )  # fmt: skip
         gains, flags = sol.gains, sol.flags
-        if phase_from:
-            # Issue #533 (research/sp-phase-from-ap-533.md): keep the phase of
-            # the amplitude-and-phase solution.
-            gains = np.asarray(gains, np.complex128)
-            amp = np.abs(gains)
-            gains = np.where(amp > 0, gains / np.where(amp > 0, amp, 1.0), gains)
         iterations, fraction = sol.iterations, sol.converged_fraction
         streamed = sol.settings.get("streamed")
     else:
@@ -430,7 +432,7 @@ def solve(
             "gain_clip": list(gain_clip) if gain_clip else None,
             "casa_rules": False,
             **solver,
-            **({"phase_from": phase_from} if phase_from else {}),
+            **({"phase_solver": phase_solver} if phase_solver else {}),
             **({"streamed": streamed} if streamed else {}),
             **({"reads": reads} if reads is not None else {}),
         },
