@@ -4254,7 +4254,8 @@ def _reweighted_to_zero(run, column):
 
 def _primary_beam_images(img, prefix, info):
     """Issue #166: `rang.mosaic.pb_images` for the images at `prefix`, the
-    katbeam model from the MS's band: {beam, limit, files: {name: sha256},
+    katbeam model from the MS's band, and with `alpha_pb` (issue #167)
+    `rang.mosaic.alpha_pb`: {beam, limit, files: {name: sha256},
     wall_seconds}."""
     from . import mosaic
 
@@ -4273,6 +4274,17 @@ def _primary_beam_images(img, prefix, info):
         )
     except (mosaic.MosaicError, ImportError) as exc:
         raise StageFailed(f"image.primary_beam: {exc}") from None
+    if img.get("alpha_pb"):
+        # Issue #167 (research/pb-alpha-167.md): the spectral index over the
+        # beam-corrected channel images just written.
+        try:
+            written.update(
+                mosaic.alpha_pb(
+                    prefix, img["primary_beam_limit"], float(img["alpha_snr"])
+                )
+            )
+        except mosaic.MosaicError as exc:
+            raise StageFailed(f"image.alpha_pb: {exc}") from None
     return {
         "beam": img["primary_beam"],
         "limit": img["primary_beam_limit"],

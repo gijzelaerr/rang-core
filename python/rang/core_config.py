@@ -956,6 +956,19 @@ SCHEMA = {
             "image-pb pixels where the beam is below this are blank (WSClean's "
             "-primary-beam-limit)",
         ),
+        "alpha_pb": _k(
+            False,
+            "bool",
+            "also write <name>-alpha-pb.fits and <name>-alpha-pb-error.fits: the "
+            "spectral index fitted per pixel over the beam-corrected channel images "
+            "(issue #167; needs primary_beam and two or more output channels)",
+        ),
+        "alpha_snr": _k(
+            10.0,
+            "float",
+            "alpha_pb pixels need the MFS image at least this many times its "
+            "residual rms",
+        ),
     },
     "selfcal": {
         "rounds": _k(
@@ -2286,6 +2299,13 @@ def refusals(config, stages):
             no("image.primary_beam", "", "Stokes I only (image.pol: I)")
         if not 0.0 < float(img["primary_beam_limit"]) < 1.0:
             no("image.primary_beam_limit", "", "between 0 and 1")
+    if "image" in stages and img["alpha_pb"]:  # issue #167
+        if img["primary_beam"] == "none":
+            no("image.alpha_pb", "", "needs image.primary_beam (katbeam or mauch)")
+        if int(img["channels_out"] or 1) < 2:
+            no("image.alpha_pb", "", "needs image.channels_out of 2 or more")
+        if not float(img["alpha_snr"]) > 0:
+            no("image.alpha_snr", "", "must be positive")
     if "flag" in stages and config["flag"]["strategy"] is None:
         out.append(Refusal("flag.strategy", "", "required"))
     if "calibrate" in stages:
@@ -3243,7 +3263,13 @@ RESOURCE_KEYS = {
 HASH_DEFAULTS = {
     # Issue #166: no primary-beam products at the default leaves image's
     # (and selfcal's) hash.
-    "image": {"primary_beam": "none", "primary_beam_limit": 0.005},
+    # Issue #167: no spectral-index map at the default, likewise.
+    "image": {
+        "primary_beam": "none",
+        "primary_beam_limit": 0.005,
+        "alpha_pb": False,
+        "alpha_snr": 10.0,
+    },
     # Issue #48 (research/calwt-48.md): unit weights written at apply, off by default.
     "data": {"write_weights": False},
     # Issue #59: the known-RFI preset at its default leaves flag's hash.

@@ -878,3 +878,4 @@ tests/test_strategy_width_203.py,155,a,-,-,-,0,-,-
 tests/test_sd_start_535.py,117,a,-,-,-,0,-,-
 core/src/pocketfft_c.rs,654,b-permissive,pocketfft,BSD-3-Clause,pocketfft_hdronly.hpp (NumPy 2.x numpy/fft/pocketfft),654,"cfftp complex transform, NumPy-exact (issue #185)",-
 tests/test_tricolour_exact_185.py,118,a,-,-,-,0,-,-
+tests/test_pb_alpha_167.py,91,a,-,-,-,0,-,-

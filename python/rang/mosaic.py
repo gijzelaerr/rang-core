@@ -351,6 +351,115 @@ def pb_images(prefix, beam_name="katbeam", limit=0.005, band=None):
     return out
 
 
+def _mad_rms(plane):
+    """1.4826 x the median absolute deviation of the finite values."""
+    v = plane[np.isfinite(plane)]
+    if v.size == 0:
+        return np.nan
+    return 1.4826 * float(np.median(np.abs(v - np.median(v))))
+
+
+def _channel_paths(prefix, kind):
+    """`<prefix>-NNNN-<kind>.fits` in channel order."""
+    n = len(prefix.name)
+    return sorted(
+        p
+        for p in prefix.parent.glob(prefix.name + "-*-" + kind + ".fits")
+        if len(p.name) == n + len("-0000-") + len(kind) + len(".fits")
+        and p.name[n + 1 : n + 5].isdigit()
+    )
+
+
+def spectral_index(apparent, corrected, sigma, nu, nu0, mask):
+    """Per-pixel weighted least squares of ln(corrected) on ln(nu/nu0).
+
+    `apparent` and `corrected` are (nchan, ny, nx), `sigma` the channels'
+    residual rms, `mask` the (ny, nx) pixels to fit. A channel counts where
+    `corrected` is finite and positive and `apparent` exceeds 3 sigma; its
+    weight is (apparent / sigma)^2, the inverse variance of ln S. Returns
+    alpha and its formal standard error, NaN where fewer than three channels
+    count (issue #167, research/pb-alpha-167.md)."""
+    sigma = np.asarray(sigma, dtype=float)[:, None, None]
+    x = np.log(np.asarray(nu, dtype=float) / nu0)[:, None, None]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        use = (
+            mask[None]
+            & np.isfinite(corrected)
+            & (corrected > 0)
+            & np.isfinite(apparent)
+            & (apparent > 3.0 * sigma)
+        )
+        w = np.where(use, (apparent / sigma) ** 2, 0.0)
+        y = np.where(use, np.log(np.where(use, corrected, 1.0)), 0.0)
+        sw = w.sum(0)
+        sx = (w * x).sum(0)
+        sy = (w * y).sum(0)
+        sxx = (w * x * x).sum(0)
+        sxy = (w * x * y).sum(0)
+        det = sw * sxx - sx * sx
+        alpha = (sw * sxy - sx * sy) / det
+        error = np.sqrt(sw / det)
+    bad = (use.sum(0) < 3) | ~(det > 0)
+    alpha[bad] = np.nan
+    error[bad] = np.nan
+    return alpha, error
+
+
+def alpha_pb(prefix, limit=0.005, snr=10.0):
+    """`<prefix>-alpha-pb.fits` and `<prefix>-alpha-pb-error.fits` from the
+    beam-corrected channel images `pb_images` wrote (issue #167,
+    research/pb-alpha-167.md): `spectral_index` over the channels where the
+    beam is at least `limit`, on the pixels where the MFS apparent image is
+    at least `snr` times the MFS residual rms; nu0 is the MFS frequency.
+    Returns {file name: description} of what it wrote."""
+    prefix = Path(prefix)
+    images = _channel_paths(prefix, "image")
+    if len(images) < 2:
+        raise MosaicError(f"{prefix}: alpha needs two or more channel images")
+    planes, corrected, sigma, nu = [], [], [], []
+    for path in images:
+        base = path.name[: -len("-image.fits")]
+        plane, _, _, freq = read_image(path)
+        beam_path = path.with_name(base + "-pb.fits")
+        residual_path = path.with_name(base + "-residual.fits")
+        for need in (beam_path, residual_path):
+            if not need.is_file():
+                raise MosaicError(f"{need.name} is missing (needs pb_images)")
+        b = read_image(beam_path)[0]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            corrected.append(np.where(b >= limit, plane / b, np.nan))
+        planes.append(plane)
+        sigma.append(_mad_rms(read_image(residual_path)[0]))
+        nu.append(freq)
+    mfs = prefix.with_name(prefix.name + "-MFS-image.fits")
+    mfs_residual = prefix.with_name(prefix.name + "-MFS-residual.fits")
+    if not (mfs.is_file() and mfs_residual.is_file()):
+        raise MosaicError(f"{mfs.name} or its residual is missing")
+    mfs_plane, _, _, nu0 = read_image(mfs)
+    mask = mfs_plane >= snr * _mad_rms(read_image(mfs_residual)[0])
+    alpha, error = spectral_index(
+        np.array(planes), np.array(corrected), sigma, nu, nu0, mask
+    )
+    with fits.open(mfs) as hdul:
+        shape, cards = hdul[0].data.shape, hdul[0].header.copy()
+    cards["BUNIT"] = ""
+    cards["HISTORY"] = (
+        f"rang spectral index (issue #167): ln I_pb on ln(nu/{nu0:.3f} MHz), "
+        f"{len(images)} channels, beam limit {limit}, MFS snr {snr}"
+    )
+    out = {}
+    for suffix, value, what in (
+        ("-alpha-pb.fits", alpha, "spectral index, beam corrected"),
+        ("-alpha-pb-error.fits", error, "its formal standard error"),
+    ):
+        path = prefix.with_name(prefix.name + suffix)
+        fits.writeto(
+            path, value.reshape(shape).astype(np.float32), cards, overwrite=True
+        )
+        out[path.name] = what
+    return out
+
+
 # --- command line ---------------------------------------------------------
 
 BAND_HELP = (
