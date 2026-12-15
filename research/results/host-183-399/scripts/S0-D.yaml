@@ -1,0 +1,15 @@
+# host #183 arm on a cut of S0 (research/sband-known-rfi-183.md): the S-band gate flag section, known_rfi none
+schema: rang-config
+version: 1
+fields:
+  fcal: [J1939-6342]
+  bpcal: [J1939-6342]
+  gcal: [J1311-2216]
+  xcal: [J1331+3030]
+  target: [A3528S]
+data:
+  weights: uniform
+  memory_limit_gb: 24.0
+flag:
+  strategy: mk_rfi_flagging_calibrator_fields_firstpass.yaml
+  known_rfi: none

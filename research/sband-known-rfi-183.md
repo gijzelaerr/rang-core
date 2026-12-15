@@ -41,3 +41,25 @@ preset does not guess a length. It flags the 11.5 MHz on every baseline, which i
   at S band as it did in the S gate (outcome B, #18 closed).
 - **The validation** the issue names (flags equal Tricolour with the same mask on S0) needs the S0
   block, so it is left to the host.
+
+## Host read, 2026-12-15 (nash; descriptive, on cuts)
+
+Archive and method: [results/host-183-399](results/host-183-399/README.md). One cut per gate block
+(S0: 15 dumps of J1311-2216 and 30 of A3528S; S1: 18 of J0825-5010 and 30 of NGC2997; all 4,096
+channels), flagged with the S-band gate's flag section (D) and with `known_rfi: meerkat_s` added (P).
+
+- Received flags hold 4.1 % (S0) and 7.0 % (S1) of the band against 0.3 % and 0.7 % of the
+  neighbouring 20 MHz. D flags 44.6 % and 61.0 % of it (neighbours 12.3 %, 18.8 %): 87-99 % below
+  200 m, 8-9 % beyond 4 km.
+- What D leaves in the band still has excess time-differenced variance (in-band over neighbour rms)
+  out to 500 m on S0 (1.30 below 200 m, 1.08 at 200-500 m) and out to 2 km on S1 (1.06-1.63);
+  beyond 2 km none (1.00-1.02). So the preset catches Globalstar RFI the default misses on the
+  short and intermediate baselines.
+- P costs +0.75 (S0) and +0.51 (S1) percentage points of the whole cut and moves the strategy's
+  flags outside the band by +194,332 and -28,544 cells.
+- The length: about 2 km on these 6-minute cuts, 500 m on S0's. Not enough to replace "every
+  baseline"; that needs more epochs.
+- Other occupied bands after D (5 MHz bins, unidentified): 2165-2205, 2245-2270 and 2065-2075 MHz in
+  both blocks; 2105-2130 (96-98 %), 1995-2010 and 2225-2240 MHz in S0 only; 2010-2015 MHz in S1.
+- Still open: the validation the issue names (flags equal Tricolour with the same mask on S0), and a
+  multi-epoch length read.
