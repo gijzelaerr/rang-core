@@ -36,3 +36,4 @@ whoever reads the option's own arm by its note's rule.
 
 | Batch run (date, commit, entry) | Option | Reading | Decision |
 | --- | --- | --- | --- |
+| no batch run (2026-12-15, owner decision on #458) | xf-calwt | removed before a batch run: the owner turned `calibrate.xf_calwt` on by default on the case in research/xf-calwt-458.md section 5 | default on; `xf_calwt: false` keeps the old weighting |

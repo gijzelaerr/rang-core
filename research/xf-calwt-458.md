@@ -162,3 +162,19 @@ of the data being solved. Keep `xf_calwt: false` as the documented way back
 to the old numbers. If the owner agrees, the flip is one line in
 `core_config` (default and `HASH_DEFAULTS`), a CHANGELOG entry, the batch-list
 row removed and the hash references updated; it goes on its own branch.
+
+## 6. Decision (owner, 2026-12-15)
+
+Gijs answered "Do what you think is best" to the coordinator's list, whose first item recommended
+turning `xf_calwt` on (section 5). Done on branch `xf-calwt-default-458`:
+
+- `calibrate.xf_calwt` defaults to `true` (`core_config`, and `cal_chain.run`'s own default, so the
+  library and the pipeline agree); at the new default the key leaves the stage hash
+  (`HASH_DEFAULTS`), and `BEHAVIOUR_CHANGES` gains `0.7.0: calibrate`, so a calibrate stage made by
+  0.6.x is stale under 0.7.0 and runs again.
+- `xf_calwt: false` is the way back to the 0.6 numbers; it now enters the stage hash.
+- The batch-list row `xf-calwt` is removed with a log line (no batch run read it).
+- Configurations without an Xf term are unchanged. The output-hash gate's references change only
+  where they include an Xf solve (the gate's default chain has none; the pol overlay of the
+  determinism matrix does): the merge check runs `tools/output_hash_gate.py --update` if it
+  reports a difference.

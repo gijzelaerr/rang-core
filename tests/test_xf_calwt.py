@@ -145,10 +145,10 @@ def test_the_key_is_out_of_the_stage_hash_at_its_default():
     raw = {"version": 1, "fields": {"fcal": ["A"]},
            "calibrate": {"primary": {"terms": [{"type": "G", "name": "G"}]}}}  # fmt: skip
     config, errors = core_config.resolve(raw)
-    assert not errors and config["calibrate"]["xf_calwt"] is False
+    assert not errors and config["calibrate"]["xf_calwt"] is True  # issue #458
     before = core_config.stage_hash(config, "calibrate")
     gone = dict(config, calibrate={k: v for k, v in config["calibrate"].items()
                                    if k != "xf_calwt"})  # fmt: skip
     assert core_config.stage_hash(gone, "calibrate") == before
-    on = dict(config, calibrate=dict(config["calibrate"], xf_calwt=True))
-    assert core_config.stage_hash(on, "calibrate") != before
+    off = dict(config, calibrate=dict(config["calibrate"], xf_calwt=False))
+    assert core_config.stage_hash(off, "calibrate") != before

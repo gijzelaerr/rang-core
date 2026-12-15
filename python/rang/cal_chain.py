@@ -1360,7 +1360,7 @@ def run(
     bandpass_model_divided=False,
     k_zero_start=False,
     k_error="diagonal",
-    xf_calwt=False,
+    xf_calwt=True,
     solve_calwt=(),
     executor=None,
     solver_flags=None,

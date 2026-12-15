@@ -11,6 +11,12 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- `calibrate.xf_calwt` is on by default (issue #458, research/xf-calwt-458.md): every Xf solve weights its cells as
+  CASA's `calwt` scales them by the pre-applied tables, as CASA 6.7.6's polcal does. On the UHF held-out run the Xf
+  step against CASA on the same tables at 873-877 MHz goes from 24.9° to 0.91° (median 0.005°); on the 3C 286
+  simulation the rang-CASA gap goes from 0.054° to 0.012°. Costs: 0.006° further from the noiseless truth and about
+  45 % more Xf solve time. Configurations without an Xf term are unchanged. `calibrate.xf_calwt: false` gives the
+  0.6 weighting back. A calibrate stage made by 0.6.x is stale under 0.7.0 and runs again.
 - `rang-core line transfer-model` (issue #200, gate L-1 row L4): the field's autocorrelation rows of the model
   column are now set to zero, as WSClean 3.7 `-predict` leaves them. Before, an existing MODEL_DATA kept whatever it
   held there (on the ESO137 cut, 1.0 on 27,450 rows, the whole L4 failure; the cross-correlation rows matched
