@@ -19,6 +19,12 @@ already trust.
   names the one receipt that counts for each stage, so a resumed run reads
   as an uninterrupted one (issue #280). `rang-core watch` and the MCP
   `run_status` show it.
+- `<run>/selfcal/summary.json` gives, for each round's image and the final one, a `quality` record
+  (issue #120). It holds the residual's robust rms over the whole image, inside a quarter of the
+  image's side and outside 0.4 of it, the peak and peak over rms, and the model's total and negative
+  flux. It also holds the solve's gain phase rms per antenna (median, maximum, worst antenna), the
+  amplitude rms, the flagged fraction and the clipped count. These numbers are a report only: they
+  change no image.
 - `<run>/image/<field>/image-report.json` and `gemclean.log`: GeMClean's own
   record: its argv, the column and field imaged, and per channel and
   polarisation the weight sum, visibilities and rows gridded, components and

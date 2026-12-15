@@ -342,6 +342,13 @@ def test_the_stage_runs_rounds_and_writes_corrected_data(tmp_path, capsys):
     assert field["final_image"]["column"] == "CORRECTED_DATA"
     for r in field["rounds"]:
         assert r["solve"]["time_bins_per_scan"] == {"1": 2, "2": 2}
+        # issue #120: per-round quality; the fake image is not FITS, so only
+        # the model's numbers and the gains' are there
+        q = r["quality"]
+        assert q["image"] == {"model_flux": FLUX, "model_negative_flux": 0.0}
+        assert q["gains"]["phase_rms_deg_median"] >= 0
+        assert q["gains"]["flagged_fraction"] == r["solve"]["flagged_fraction"]
+    assert field["final_quality"]["model_flux"] == FLUX
     assert summary["refant"] == 1
     (out,) = columns(ms, "CORRECTED_DATA")
     # P9: the model is predicted inside the solve, MODEL_DATA not written;

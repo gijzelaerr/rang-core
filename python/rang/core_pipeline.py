@@ -4695,7 +4695,7 @@ def stage_selfcal(ctx):
     chunked within `data.memory_limit_gb`) and writes the output column
     from the input column corrected by it; a final image of the output
     column follows. Solutions are written as QuartiCal gain stores."""
-    from . import cal_selfcal
+    from . import cal_selfcal, selfcal_report
 
     config, info, ms, run = ctx["config"], ctx["info"], ctx["ms"], ctx["run"]
     sc, img = config["selfcal"], config["image"]
@@ -4906,9 +4906,18 @@ def stage_selfcal(ctx):
                     "solve": solved,
                     "store": None if store is None else str(store),
                     "apply": applied,
+                    # issue #120: report only (research/selfcal-round-report-120.md)
+                    "quality": {
+                        "image": selfcal_report.image_quality(
+                            prefix, img["channels_out"]
+                        ),
+                        "gains": None
+                        if solved is None
+                        else selfcal_report.gain_quality(sol),
+                    },
                 }
             )
-        _, final = _selfcal_image(
+        final_prefix, final = _selfcal_image(
             ctx,
             binary,
             sc["output_column"],
@@ -4918,7 +4927,15 @@ def stage_selfcal(ctx):
             previous=before,
         )
         fields.append(
-            {"field_id": field, "field": name, "rounds": rounds, "final_image": final}
+            {
+                "field_id": field,
+                "field": name,
+                "rounds": rounds,
+                "final_image": final,
+                "final_quality": selfcal_report.image_quality(
+                    final_prefix, img["channels_out"]
+                ),
+            }
         )
     if cache is not None:
         cache.close()

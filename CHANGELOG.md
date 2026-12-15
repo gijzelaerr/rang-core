@@ -136,6 +136,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- selfcal reports each round's quality in `selfcal/summary.json` (issue #120, part 1). For each round
+  and the final image, the record holds the residual's robust rms (whole, inner and outer), the peak
+  and peak over rms, and the model's total and negative flux. It also holds the solve's gain phase rms
+  per antenna (median, maximum, worst antenna), the amplitude rms, the flagged fraction and the clipped
+  count. This is a report only, so images and columns are unchanged. The opt-in keep-or-revert rule
+  (part 2) is not done.
 - `rang-core sdp-cal SOURCE MS OUT` (issue #395) writes SARAO SDP's archived K, B and G solutions (`sdp.cal`) as
   CASA tables for an MS made from the same MVF archive. `OUT.KB` holds the delay times the bandpass, `OUT.G` the
   flux-scaled gains, and `OUT.json` the delays in ns. The solutions are read through katdal 0.24's own applycal
