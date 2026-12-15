@@ -1,0 +1,16 @@
+{
+ "row": "L12",
+ "rule": "max |rang - contsub| <= 1e-3 x rms (rms of contsub's line cube over voxels finite in both)",
+ "shape": [
+  32,
+  2048,
+  2048
+ ],
+ "finite_voxels": 134217728,
+ "nan_mismatch": 0,
+ "rms": 0.00017184012860671646,
+ "max_abs_diff": 3.725290298461914e-09,
+ "ratio": 2.1678814655614202e-05,
+ "pass": true,
+ "seconds": 8.9
+}
