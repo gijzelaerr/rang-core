@@ -471,6 +471,31 @@ is the parent of the commit that archived its results, on main:
 - DD14: e2b57a3a.
 - DD16: 3e396aeb.
 
-Each stage is checked against its recorded hashes and gates. The builds run on
-glacier, the archive's host, to avoid platform ulps. The DD17 readings (K1-K3,
-S, A, W, section 6) are taken at the branch head.
+Each stage is checked against its recorded hashes and gates.
+- Hosts: DD4-DD9 and DD16 are built on glacier. DD10-DD14's loops are built on
+  nash at their stage commits, in one checkout and venv per commit
+  (`20261215-dd-rebuild/b-<sha>`, numpy 2.5.4, scipy 1.18.1, astropy 8.0.3,
+  Python 3.14). Platform ulps cost nothing here, because M₀ᶜ already differs.
+- Each loop's GS arm (rebuilt) and LM arm (reading) run on the same host.
+- The DD17 readings (K1-K3, S, A, W, section 6) are taken at the branch head.
+
+**The gates the stage builders hold (2026-12-15, checked at each stage
+commit, before any run).** None compares with a November hash. Each either
+compares two products of this rebuild or is a numeric tolerance, so each must
+pass untouched:
+- DD7: G2 to G4.
+- DD8: G1 (per-facet flux against this rebuild's G2.json, 1e-6), GO (the
+  inserted Δ flux against the frozen values, 1e-3), GR and GH.
+- DD11 to DD13: the `reuse` copies (equal to their source) and the PSF peaks
+  (against DD10's, 1e-9). The setup gate compares the rebuilt O against
+  DD10's rebuilt O and DD8's O sky.
+- DD14: GB 1 to 4 and R14.
+- DD16: G0 (PSF peak against DD13's) and G1 (M₆ rebuilt bitwise from R-Q6),
+  then G2 to G5.
+
+The one November hash, `dd5.M0C_SHA`, is recorded through
+`DD17_REBUILT_INPUTS=1`. DD4 and DD5 were built at head, as recorded above.
+DD4's DI0 arm, rerun with the November code (859fd7b6) on the same rebuilt
+`sub.ms`, gives model.npy bitwise equal to head's at cycles 0-4 (M₀ᶜ
+dad1fbb3 both). So DD4 at head is DD4 by the code that made it. DD5's noise
+scale and sim a's sky equal their record.
