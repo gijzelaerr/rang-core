@@ -1,0 +1,425 @@
+{
+ "pass": true,
+ "rows": [
+  {
+   "case": "F1",
+   "branch": {
+    "E": 8456020992,
+    "M": 8083058688,
+    "grid_n": 1658880000,
+    "grid_2n": 1829101824,
+    "threads": 8,
+    "phase": "psf 2n",
+    "returncode": 0,
+    "wall_s": 132.61447109999426,
+    "fits": {
+     "image-dirty.fits": "d248b24ad62b9e9ce0e01889f97b058527fcaecf9f919577d44b077e6f6e51f7",
+     "image-image.fits": "87b92866f1116efe497a8255574e618dfe83ab008b6fa2efc37c0d4a5116598c",
+     "image-model.fits": "3c49292e5a16db27e1d2d7b76d997974c9f8d108d7b91c15c00a34dde1165e21",
+     "image-psf.fits": "745f588d686bd327cb5cf27d914ce04b6a2e305b8e65b35e6cb225b78989a0dc",
+     "image-residual.fits": "39f66a6dee9450d9311e77dfacabe26c33815cee8ab4a566dbf0aed6d2cf641e"
+    }
+   },
+   "main": {
+    "E": 8457691668,
+    "M": 8084627456,
+    "grid_n": 1658880000,
+    "grid_2n": 1829101824,
+    "threads": 8,
+    "phase": "psf 2n",
+    "returncode": 0,
+    "wall_s": 109.39744640000572,
+    "fits": {
+     "image-dirty.fits": "d248b24ad62b9e9ce0e01889f97b058527fcaecf9f919577d44b077e6f6e51f7",
+     "image-image.fits": "87b92866f1116efe497a8255574e618dfe83ab008b6fa2efc37c0d4a5116598c",
+     "image-model.fits": "3c49292e5a16db27e1d2d7b76d997974c9f8d108d7b91c15c00a34dde1165e21",
+     "image-psf.fits": "745f588d686bd327cb5cf27d914ce04b6a2e305b8e65b35e6cb225b78989a0dc",
+     "image-residual.fits": "39f66a6dee9450d9311e77dfacabe26c33815cee8ab4a566dbf0aed6d2cf641e"
+    }
+   },
+   "E_over_M": 1.0461412342030492,
+   "lower": true,
+   "upper": true,
+   "fits_equal": true,
+   "n_fits": 5
+  },
+  {
+   "case": "F2",
+   "branch": {
+    "E": 7317759310,
+    "M": 7106437120,
+    "grid_n": 722608128,
+    "grid_2n": 1658880000,
+    "threads": 8,
+    "phase": "psf 2n",
+    "returncode": 0,
+    "wall_s": 46.04625830000441,
+    "fits": {
+     "image-dirty.fits": "5cd222f04814daa0acf783002c63b0ea7b2059d37894234d1212059163aa05e4",
+     "image-image.fits": "e57c11c0d00230ad74c020326566e6958cf12c034351e6774344c1fcc3824d09",
+     "image-model.fits": "8cd3f2ba2ae7b059808248dd86284d0a0bd3e032e589e06820bc12d97f88518d",
+     "image-psf.fits": "e6a7c88c3d2c6349ec9d9ceb0ac63fcb988186887cf02b60379cab3b0361abf7",
+     "image-residual.fits": "467cfc3f8575b9a538dc47f8cbbb8284e3df41c36091d451864908ce1f6e01aa"
+    }
+   },
+   "main": {
+    "E": 7318079945,
+    "M": 7107002368,
+    "grid_n": 1445216256,
+    "grid_2n": 1658880000,
+    "threads": 8,
+    "phase": "psf 2n",
+    "returncode": 0,
+    "wall_s": 48.538486899997224,
+    "fits": {
+     "image-dirty.fits": "5cd222f04814daa0acf783002c63b0ea7b2059d37894234d1212059163aa05e4",
+     "image-image.fits": "e57c11c0d00230ad74c020326566e6958cf12c034351e6774344c1fcc3824d09",
+     "image-model.fits": "8cd3f2ba2ae7b059808248dd86284d0a0bd3e032e589e06820bc12d97f88518d",
+     "image-psf.fits": "e6a7c88c3d2c6349ec9d9ceb0ac63fcb988186887cf02b60379cab3b0361abf7",
+     "image-residual.fits": "467cfc3f8575b9a538dc47f8cbbb8284e3df41c36091d451864908ce1f6e01aa"
+    }
+   },
+   "E_over_M": 1.0297367283255439,
+   "lower": true,
+   "upper": true,
+   "fits_equal": true,
+   "n_fits": 5
+  },
+  {
+   "case": "F3",
+   "branch": {
+    "E": 6554179277,
+    "M": 5706149888,
+    "grid_n": 734626816,
+    "grid_2n": 1214259200,
+    "threads": 8,
+    "phase": "major and minor cycles",
+    "returncode": 0,
+    "wall_s": 98.0556263000035,
+    "fits": {
+     "image-dirty.fits": "239e7807e41dd26785cad4f49a636e55aacb78225c240c87c9a85e41c1b230b1",
+     "image-image.fits": "b273d509682c2897dd8e6dbfa9694ff4d0c98b79462340ba18287cfd99350f44",
+     "image-model.fits": "78b21f91dc1a8576016d97298d512f06fbedd8be441acc1e6ef0858d606833c1",
+     "image-psf.fits": "fa617b2cbc859ca633ffe5b966dbd2d4a12f680be363286aff332a4c4ace5203",
+     "image-residual.fits": "bece5cfe41558fa34ee148d0f10a5ab2264d717aa36a275ae527dc9c6a8ad665"
+    }
+   },
+   "main": {
+    "E": 7309912525,
+    "M": 5706219520,
+    "grid_n": 1469253632,
+    "grid_2n": 1214259200,
+    "threads": 8,
+    "phase": "major and minor cycles",
+    "returncode": 0,
+    "wall_s": 80.32620359999419,
+    "fits": {
+     "image-dirty.fits": "239e7807e41dd26785cad4f49a636e55aacb78225c240c87c9a85e41c1b230b1",
+     "image-image.fits": "b273d509682c2897dd8e6dbfa9694ff4d0c98b79462340ba18287cfd99350f44",
+     "image-model.fits": "78b21f91dc1a8576016d97298d512f06fbedd8be441acc1e6ef0858d606833c1",
+     "image-psf.fits": "fa617b2cbc859ca633ffe5b966dbd2d4a12f680be363286aff332a4c4ace5203",
+     "image-residual.fits": "bece5cfe41558fa34ee148d0f10a5ab2264d717aa36a275ae527dc9c6a8ad665"
+    }
+   },
+   "E_over_M": 1.1486167390701392,
+   "lower": true,
+   "upper": true,
+   "fits_equal": true,
+   "n_fits": 5
+  },
+  {
+   "case": "F4",
+   "branch": {
+    "E": 5269275648,
+    "M": 5115801600,
+    "grid_n": 361304064,
+    "grid_2n": 734626816,
+    "threads": 8,
+    "phase": "read and weights",
+    "returncode": 0,
+    "wall_s": 34.00125869999465,
+    "fits": {
+     "image-dirty.fits": "f2809012ea5a7dc10fab0c84ddca66a25f21457cfbaf6d1b633c9fa8b56b18ce",
+     "image-image.fits": "60468b3e81cebd48994c4bf8eb3f48494260e31cae386a39760624e6a48fce32",
+     "image-model.fits": "8cc65e0d8612dbc59d74d43f77fc2c759de5df3f57ebb0136209f9b6f5521876",
+     "image-psf.fits": "4f3f952814cd35a2638847e76db8596c583534b49512e230b0e95a13a6758f04",
+     "image-residual.fits": "fc5d72abbef26d26518c16500aa16c05cb7ba85e628af6f0a5e665becee09071"
+    }
+   },
+   "main": {
+    "E": 5269334712,
+    "M": 5115858944,
+    "grid_n": 722608128,
+    "grid_2n": 734626816,
+    "threads": 8,
+    "phase": "read and weights",
+    "returncode": 0,
+    "wall_s": 34.967538400000194,
+    "fits": {
+     "image-dirty.fits": "f2809012ea5a7dc10fab0c84ddca66a25f21457cfbaf6d1b633c9fa8b56b18ce",
+     "image-image.fits": "60468b3e81cebd48994c4bf8eb3f48494260e31cae386a39760624e6a48fce32",
+     "image-model.fits": "8cc65e0d8612dbc59d74d43f77fc2c759de5df3f57ebb0136209f9b6f5521876",
+     "image-psf.fits": "4f3f952814cd35a2638847e76db8596c583534b49512e230b0e95a13a6758f04",
+     "image-residual.fits": "fc5d72abbef26d26518c16500aa16c05cb7ba85e628af6f0a5e665becee09071"
+    }
+   },
+   "E_over_M": 1.03,
+   "lower": true,
+   "upper": true,
+   "fits_equal": true,
+   "n_fits": 5
+  },
+  {
+   "case": "V1",
+   "branch": {
+    "E": 11881866007,
+    "M": 11407970304,
+    "grid_n": 1658880000,
+    "grid_2n": 1829101824,
+    "threads": 8,
+    "phase": "major and minor cycles",
+    "returncode": 0,
+    "wall_s": 169.52648800000316,
+    "fits": {
+     "image-dirty.fits": "6e4fd7e802d49ea429c5fb8cc0f34cf878be7c7ff90aa49babc2e02f2359e9f3",
+     "image-image.fits": "55b119debd3b4b58130ce8f0211bac7a71962c33de6d0cd0c37d72e1b8cb4424",
+     "image-model.fits": "a28f19c54201ad56f858c89966536df864e83f8509f5958075bdc3b444b9ceef",
+     "image-psf.fits": "21d2249a68fb95e55c1f9d298f2a81289debda63490d67fca395aeb5a816a665",
+     "image-residual.fits": "6eb8c200fa55ff3b347bd11c95facc64d4560b81403bbbb90267609f4dcf8792"
+    }
+   },
+   "main": {
+    "E": 11881524278,
+    "M": 11407470592,
+    "grid_n": 1658880000,
+    "grid_2n": 1829101824,
+    "threads": 8,
+    "phase": "major and minor cycles",
+    "returncode": 0,
+    "wall_s": 147.0233353999938,
+    "fits": {
+     "image-dirty.fits": "6e4fd7e802d49ea429c5fb8cc0f34cf878be7c7ff90aa49babc2e02f2359e9f3",
+     "image-image.fits": "55b119debd3b4b58130ce8f0211bac7a71962c33de6d0cd0c37d72e1b8cb4424",
+     "image-model.fits": "a28f19c54201ad56f858c89966536df864e83f8509f5958075bdc3b444b9ceef",
+     "image-psf.fits": "21d2249a68fb95e55c1f9d298f2a81289debda63490d67fca395aeb5a816a665",
+     "image-residual.fits": "6eb8c200fa55ff3b347bd11c95facc64d4560b81403bbbb90267609f4dcf8792"
+    }
+   },
+   "E_over_M": 1.0415407553115594,
+   "lower": true,
+   "upper": true,
+   "fits_equal": true,
+   "n_fits": 5
+  },
+  {
+   "case": "V2",
+   "branch": {
+    "E": 9199463352,
+    "M": 8942444544,
+    "grid_n": 722608128,
+    "grid_2n": 1658880000,
+    "threads": 8,
+    "phase": "psf 2n",
+    "returncode": 0,
+    "wall_s": 75.98786280000058,
+    "fits": {
+     "image-dirty.fits": "35439359584082f5884f21687f9a8bc76a978cb209123882fe6fec197f16a4cc",
+     "image-image.fits": "49c10132b41c095c0ac50f6da2e7ace066601425bf4cec24f764282c256314e1",
+     "image-model.fits": "a537866f25b85ad68f9ceb3e4630f4b854e91576d79746c7473caf9270e2e9a9",
+     "image-psf.fits": "f41a48430df4267d40d66ec1878722ed7db87d0f8af5a9fd911541f79b4f485c",
+     "image-residual.fits": "1c29d333f9ed31765968a50467120525c52b3113f66a48b8717727cb53b00c36"
+    }
+   },
+   "main": {
+    "E": 9250761495,
+    "M": 8943886336,
+    "grid_n": 1445216256,
+    "grid_2n": 1658880000,
+    "threads": 8,
+    "phase": "major and minor cycles",
+    "returncode": 0,
+    "wall_s": 75.62819590000436,
+    "fits": {
+     "image-dirty.fits": "35439359584082f5884f21687f9a8bc76a978cb209123882fe6fec197f16a4cc",
+     "image-image.fits": "49c10132b41c095c0ac50f6da2e7ace066601425bf4cec24f764282c256314e1",
+     "image-model.fits": "a537866f25b85ad68f9ceb3e4630f4b854e91576d79746c7473caf9270e2e9a9",
+     "image-psf.fits": "f41a48430df4267d40d66ec1878722ed7db87d0f8af5a9fd911541f79b4f485c",
+     "image-residual.fits": "1c29d333f9ed31765968a50467120525c52b3113f66a48b8717727cb53b00c36"
+    }
+   },
+   "E_over_M": 1.0287414483517763,
+   "lower": true,
+   "upper": true,
+   "fits_equal": true,
+   "n_fits": 5
+  },
+  {
+   "case": "V3",
+   "branch": {
+    "E": 7418038924,
+    "M": 7147159552,
+    "grid_n": 929667200,
+    "grid_2n": 1366041600,
+    "threads": 8,
+    "phase": "psf 2n",
+    "returncode": 0,
+    "wall_s": 71.29730020000716,
+    "fits": {
+     "image-dirty.fits": "2dfc497c91fbcbb363864f752d771f0a3f78adc635ba81ff70a570d32196fbf5",
+     "image-image.fits": "6f77b49bc88c2de3e93002a5bd6b968b2d3b30c11811ccb59b3bce1f6fc07d5b",
+     "image-model.fits": "8c027725252b59de94f0100ae15def10e9e772e2a1375378b9b9e2895d892080",
+     "image-psf.fits": "aacc8a0e416950e117865940a3797ea28863e9ee2fb45099819e92e6d90554c5",
+     "image-residual.fits": "d6a17140295b5a377fc8e0c5f9f42f7f04e022b3ce1d50ef85ecbcd4f86049fa"
+    }
+   },
+   "main": {
+    "E": 7418587378,
+    "M": 7147520000,
+    "grid_n": 1859334400,
+    "grid_2n": 1366041600,
+    "threads": 8,
+    "phase": "psf 2n",
+    "returncode": 0,
+    "wall_s": 71.09038429999782,
+    "fits": {
+     "image-dirty.fits": "2dfc497c91fbcbb363864f752d771f0a3f78adc635ba81ff70a570d32196fbf5",
+     "image-image.fits": "6f77b49bc88c2de3e93002a5bd6b968b2d3b30c11811ccb59b3bce1f6fc07d5b",
+     "image-model.fits": "8c027725252b59de94f0100ae15def10e9e772e2a1375378b9b9e2895d892080",
+     "image-psf.fits": "aacc8a0e416950e117865940a3797ea28863e9ee2fb45099819e92e6d90554c5",
+     "image-residual.fits": "d6a17140295b5a377fc8e0c5f9f42f7f04e022b3ce1d50ef85ecbcd4f86049fa"
+    }
+   },
+   "E_over_M": 1.03790028332643,
+   "lower": true,
+   "upper": true,
+   "fits_equal": true,
+   "n_fits": 5
+  },
+  {
+   "case": "V4",
+   "branch": {
+    "E": 9061247629,
+    "M": 8145014784,
+    "grid_n": 734626816,
+    "grid_2n": 1214259200,
+    "threads": 8,
+    "phase": "major and minor cycles",
+    "returncode": 0,
+    "wall_s": 99.77787330000137,
+    "fits": {
+     "image-dirty.fits": "1f5313d514638fd82a135eb8a6f6d15cab4a74e7ad24a0b9f2130f7860ade8f1",
+     "image-image.fits": "84ded1d6c2a40957be8e135c99948f5980135529a0e0153e95165f2a1b425262",
+     "image-model.fits": "2657ef87cae855f465031e312cc5a2c57751b589ebd16624d7e382821f7b8f6a",
+     "image-psf.fits": "c5617769aae586258c727dab5be593b73f4f0035c9ee338b9c8ec5e63ed824a6",
+     "image-residual.fits": "18187633a0d836ca5783b05587952ef7b4e67705e273b11ffa729ee8d133c750"
+    }
+   },
+   "main": {
+    "E": 9817887936,
+    "M": 8145141760,
+    "grid_n": 1469253632,
+    "grid_2n": 1214259200,
+    "threads": 8,
+    "phase": "major and minor cycles",
+    "returncode": 0,
+    "wall_s": 99.90697670000372,
+    "fits": {
+     "image-dirty.fits": "1f5313d514638fd82a135eb8a6f6d15cab4a74e7ad24a0b9f2130f7860ade8f1",
+     "image-image.fits": "84ded1d6c2a40957be8e135c99948f5980135529a0e0153e95165f2a1b425262",
+     "image-model.fits": "2657ef87cae855f465031e312cc5a2c57751b589ebd16624d7e382821f7b8f6a",
+     "image-psf.fits": "c5617769aae586258c727dab5be593b73f4f0035c9ee338b9c8ec5e63ed824a6",
+     "image-residual.fits": "18187633a0d836ca5783b05587952ef7b4e67705e273b11ffa729ee8d133c750"
+    }
+   },
+   "E_over_M": 1.1124900161998281,
+   "lower": true,
+   "upper": true,
+   "fits_equal": true,
+   "n_fits": 5
+  },
+  {
+   "case": "V5",
+   "branch": {
+    "E": 5803712427,
+    "M": 5515517952,
+    "grid_n": 413227584,
+    "grid_2n": 1366041600,
+    "threads": 8,
+    "phase": "psf 2n",
+    "returncode": 0,
+    "wall_s": 51.14689039999212,
+    "fits": {
+     "image-dirty.fits": "d6dcc45461382435a434b309c263ee03a9731625edc488eaa2779e468c232aa3",
+     "image-image.fits": "8f16f41fa019c0e32260873d0eb5b88d7de430e366d059f457a4431b30bd3040",
+     "image-model.fits": "bd276a9f9e1b2822a11a694dcea2894260511154fcdf10ab10ce3d54eb61c462",
+     "image-psf.fits": "4eba227a96fcbcf6fe14b1d9a3cc8ae1a63f1a256233c8d3220dd09153fdb16e",
+     "image-residual.fits": "2051940e8a9beff21613e7ff6f0bb3926597c400a82e0c285e88d50e6f40420b"
+    }
+   },
+   "main": {
+    "E": 5801708459,
+    "M": 5510836224,
+    "grid_n": 826455168,
+    "grid_2n": 1366041600,
+    "threads": 8,
+    "phase": "psf 2n",
+    "returncode": 0,
+    "wall_s": 51.2653394999943,
+    "fits": {
+     "image-dirty.fits": "d6dcc45461382435a434b309c263ee03a9731625edc488eaa2779e468c232aa3",
+     "image-image.fits": "8f16f41fa019c0e32260873d0eb5b88d7de430e366d059f457a4431b30bd3040",
+     "image-model.fits": "bd276a9f9e1b2822a11a694dcea2894260511154fcdf10ab10ce3d54eb61c462",
+     "image-psf.fits": "4eba227a96fcbcf6fe14b1d9a3cc8ae1a63f1a256233c8d3220dd09153fdb16e",
+     "image-residual.fits": "2051940e8a9beff21613e7ff6f0bb3926597c400a82e0c285e88d50e6f40420b"
+    }
+   },
+   "E_over_M": 1.0522515704795226,
+   "lower": true,
+   "upper": true,
+   "fits_equal": true,
+   "n_fits": 5
+  },
+  {
+   "case": "F1j16",
+   "branch": {
+    "E": 8597537382,
+    "M": 8105938944,
+    "grid_n": 1658880000,
+    "grid_2n": 1829101824,
+    "threads": 16,
+    "phase": "psf 2n",
+    "returncode": 0,
+    "wall_s": 78.23077259999991,
+    "fits": {
+     "image-dirty.fits": "d248b24ad62b9e9ce0e01889f97b058527fcaecf9f919577d44b077e6f6e51f7",
+     "image-image.fits": "87b92866f1116efe497a8255574e618dfe83ab008b6fa2efc37c0d4a5116598c",
+     "image-model.fits": "3c49292e5a16db27e1d2d7b76d997974c9f8d108d7b91c15c00a34dde1165e21",
+     "image-psf.fits": "745f588d686bd327cb5cf27d914ce04b6a2e305b8e65b35e6cb225b78989a0dc",
+     "image-residual.fits": "39f66a6dee9450d9311e77dfacabe26c33815cee8ab4a566dbf0aed6d2cf641e"
+    }
+   },
+   "main": {
+    "E": 8598090056,
+    "M": 8107372544,
+    "grid_n": 1658880000,
+    "grid_2n": 1829101824,
+    "threads": 16,
+    "phase": "psf 2n",
+    "returncode": 0,
+    "wall_s": 78.16738220000116,
+    "fits": {
+     "image-dirty.fits": "d248b24ad62b9e9ce0e01889f97b058527fcaecf9f919577d44b077e6f6e51f7",
+     "image-image.fits": "87b92866f1116efe497a8255574e618dfe83ab008b6fa2efc37c0d4a5116598c",
+     "image-model.fits": "3c49292e5a16db27e1d2d7b76d997974c9f8d108d7b91c15c00a34dde1165e21",
+     "image-psf.fits": "745f588d686bd327cb5cf27d914ce04b6a2e305b8e65b35e6cb225b78989a0dc",
+     "image-residual.fits": "39f66a6dee9450d9311e77dfacabe26c33815cee8ab4a566dbf0aed6d2cf641e"
+    }
+   },
+   "E_over_M": 1.0606466988458974,
+   "lower": true,
+   "upper": true,
+   "fits_equal": true,
+   "n_fits": 5
+  }
+ ]
+}

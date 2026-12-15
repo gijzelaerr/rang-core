@@ -633,3 +633,47 @@ follow-up, not part of this fix.
 `grid_n` of V3 and V5. Merge if E >= M and E <= 1.15 M in all ten cases and
 every FITS equals #528's. If a case fails, nothing merges and the case is
 reported.
+
+### 12.5 Measured on glacier (2026-12-15)
+
+Engineering measurement, glacier (Windows, 16 threads, 63 GB), shared
+`heavy_lock.py` holds of 8 slots / 12 GB (16 slots for F1j16), beside merge
+checks and DD17. Two arms, each with its own worktree, venv and release
+extension: **branch** = `memthread-532` at `f841ad16`, **main** = `b9612fc8`
+(#528 merged). #528's FITS were deleted with its run root, so main is the
+reference for the FITS, as #528's before arm was. Both arms ran
+`scripts/cases532.sh` as written (main through `cases532-main.sh`, which
+differs only in its worktree and output root). Input: the rebuilt `cal2.ms`
+scp'd again from nash, all 65 files matching `cal2-rebuild.sha256`; the pilots
+were rebuilt with run.sh's `base` and `prepare D` at the path the script reads,
+and their records equal #528's (823,500 rows; 76,089,333 weighted held out,
+152,158,164 base). A first run on `f6265d4f` (the withdrawn refit) was stopped
+after F1j16 when the branch moved; its output was deleted and is not used.
+Archive: [results/gemclean-mem-532/](results/gemclean-mem-532/)
+(`gate-glacier.md`, `gate-glacier.json`, reports, logs).
+
+| case | threads | grid_n MiB main -> branch | M (GiB) | E main (GiB) | E branch (GiB) | E/M branch | E >= M | E <= 1.15 M | FITS equal to main (5 each) | refused at 8 GiB | phase (branch) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- | --- |
+| F1 | 8 | 1582 -> 1582 | 7.5279 | 7.8768 | 7.8753 | 1.046 | yes | yes | yes | no | psf 2n |
+| F2 | 8 | 1378 -> 689 | 6.6184 | 6.8155 | 6.8152 | 1.030 | yes | yes | yes | no | psf 2n |
+| F3 | 8 | 1401 -> 701 | 5.3143 | 6.8079 | 6.1041 | 1.149 | yes | yes | yes | no | major and minor cycles |
+| F4 | 8 | 689 -> 345 | 4.7645 | 4.9075 | 4.9074 | 1.030 | yes | yes | yes | no | read and weights |
+| V1 | 8 | 1582 -> 1582 | 10.6245 | 11.0655 | 11.0659 | 1.042 | yes | yes | yes | yes | major and minor cycles |
+| V2 | 8 | 1378 -> 689 | 8.3283 | 8.6154 | 8.5677 | 1.029 | yes | yes | yes | yes | psf 2n |
+| V3 | 8 | 1773 -> 887 | 6.6563 | 6.9091 | 6.9086 | 1.038 | yes | yes | yes | no | psf 2n |
+| V4 | 8 | 1401 -> 701 | 7.5856 | 9.1436 | 8.4389 | 1.112 | yes | yes | yes | yes | major and minor cycles |
+| V5 | 8 | 788 -> 394 | 5.1367 | 5.4033 | 5.4051 | 1.052 | yes | yes | yes | no | psf 2n |
+| F1j16 | 16 | 1582 -> 1582 | 7.5492 | 8.0076 | 8.0071 | 1.061 | yes | yes | yes | yes | psf 2n |
+
+- **12.4's rule passes:** in all ten cases E >= M and E <= 1.15 M on the
+  branch, every run exits 0, and all 50 FITS are byte-identical to main's.
+- The measured E matches 12.2's re-read to within resident jitter (largest
+  difference 2.2 MiB, F1, from the 4-decimal GiB figures). V3's and V5's
+  inferred `grid_n` (887 and 394 MiB) is what the code counts on glacier.
+- **F3 is the tightest case, at 1.1486**, 0.0014 under the bound. On main it is
+  1.281, so the upper bound fails there as in 11.1.
+- **Refusals at the default 8 GiB do not change:** V1, V2, V4 and F1j16
+  (E 8.0071 GiB, M 7.549) are still refused, as 12.2 expected. The thread
+  term stays at 16 MiB (12.3).
+- No code change came from this read; the branch head's code is `f841ad16`'s.
+  Merging waits on the owner's approval of this version.
