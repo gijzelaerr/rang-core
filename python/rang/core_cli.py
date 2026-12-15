@@ -2142,7 +2142,7 @@ def dispatch(argv=None):
     if argv[0] == "qa":
         from . import qa
 
-        return qa.main(argv[1:])
+        return qa.main(argv[1:], options, pinned)
     if argv[0] == "polfromgain":
         from . import cal_pol
 

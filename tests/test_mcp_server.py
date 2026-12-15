@@ -500,6 +500,7 @@ READ = {
     "fits_header",
     "fits_stats",
     "gemclean_options",
+    "qa",
 }
 
 
