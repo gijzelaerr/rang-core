@@ -108,10 +108,12 @@ def test_cabs_inputs_are_the_commands_arguments(recipe):
             cab.policies.prefix + cab.param_name(n): n for n in fields if n not in given
         }
         assert (
-            set(named) == set(options) == {"--run-dir", "--force", "--keep-stale-code"}
+            set(named)
+            == set(options)
+            == {"--run-dir", "--force", "--keep-stale-code", "--strict-inputs"}
         )
         assert not any(fields[n].is_required() for n in named.values())
-        for flag in ("--force", "--keep-stale-code"):
+        for flag in ("--force", "--keep-stale-code", "--strict-inputs"):
             assert fields[named[flag]].annotation == (bool | None)
             assert isinstance(options[flag], argparse._StoreTrueAction)
         # The command line shinobi builds is what the user types, and rang's
@@ -153,7 +155,7 @@ def test_help_describes_each_option_with_the_cabs_info(recipe):
             name.replace("-", "_"): spec["info"]
             for name, spec in cabs["cabs"][cab.name]["inputs"].items()
         }
-        assert len(info) == 5 and all(info.values())
+        assert len(info) == 6 and all(info.values())
         helps = {o.name: o.help for o in build_options(cab.inputs_model)}
         assert helps == info
     helps = {o.name: o.help for o in build_options(recipe.chain.inputs_model)}
