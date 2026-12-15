@@ -109,3 +109,68 @@ so both arms stop at 50 iterations and the noisy scores are of unconverged solut
 business, and #534's re-cut can stack on this start.
 
 Not in scope: K in calibrate (`delay.rs`), which starts from the FFT estimate.
+
+## 5. Result (2026-12-15, cloud): fail by the frozen rule
+
+Run: `python research/results/sd-start-535/sim535.py OUT SEED` for 548, 549 and 550, then `score`,
+on the cloud container at branch `sd-start-535` (extension built from 30d30b13's Rust). Outputs:
+`research/results/sd-start-535/sd-548.json` … `sd-550.json` and `score.json`.
+
+Post hoc scoring fix, made before the score was read: seed 550's ±180° s₁ 10 case crashed the
+scorer. D's delay solutions were all flagged there (97 % of D's solutions flagged), which left no
+delay product to take a percentile of. An arm with nothing to score now scores worst (inf). The
+rule is unchanged. Seeds 548 and 549 were re-run with the fixed scorer, and their numbers did not change.
+
+Phase p95 (deg), delay p95 (ns) and captured antenna-hands, D then Z, over the three seeds:
+
+| spread | s1 | phase p95 D / Z | delay p95 D / Z | captured D / Z |
+| --- | --- | --- | --- | --- |
+| ±30 | 2 | 36.6-37.7 / 55.7-66.8 | 0.30-0.32 / 0.35-0.39 | 0 / 0 |
+| ±30 | 10 | 5.4-5.5 / 5.4 | 0.037-0.039 / 0.037-0.039 | 0 / 0 |
+| ±90 | 2 | 67.7-73.6 / 65.5-71.5 | 0.39-0.46 / 0.36-0.45 | 0 / 0 |
+| ±90 | 10 | 5.5-5.8 / 5.2-5.3 | 0.037-0.038 / 0.035-0.038 | 0 / 0 |
+| ±180 | 2 | 170.9-171.4 / 61.4-68.7 | 0.64-0.67 / 0.35-0.40 | 0 / 0 |
+| ±180 | 10 | 15.2-153.1 / 5.4 | 0.08-inf / 0.037-0.039 | 0-1 / 0 |
+| noiseless ±30 | | 0.0 / 0.0 | 0 / 0 | 0 / 0 |
+| noiseless ±180 | | 135.7 / 0.0 | 1.671 / 0.000 | 147 / 0 |
+
+Noiseless: Z matches the truth to 1.1e-5° at ±180° with nothing captured, where D captures 147
+antenna-hand-bins at 1.671 ns. At ±30°, D and Z agree to 7.5e-6°. Every noisy case keeps Z's
+captured count at or below D's.
+
+By the rule: **fail**. At ±30° and s₁ 2, Z's phase p95 is 1.48-1.83 × D's and its delay p95 is
+1.18-1.25 × D's, above the 1.10 bound. Every other case is equal or better: at ±180°, Z's phase p95
+is 61-69° against 171° at s₁ 2, and 5.4° against 15-153° at s₁ 10. No batch-list row; the option is
+not proposed for merge as it stands.
+
+### Cause of the ±30° s₁ 2 cases (post hoc)
+
+`research/results/sd-start-535/iters535.py 30 2 1,5,20,50,200 OUT` (seed 548) gives the scores
+after N iterations, phase median / p95 (deg) and the flagged fraction:
+
+| N | D | Z |
+| ---: | --- | --- |
+| 1 | 24.4 / 77.5, 0.000 | 40.8 / 135.7, 0.000 |
+| 5 | 22.5 / 71.6, 0.020 | 31.4 / 99.8, 0.206 |
+| 50 | 11.2 / 36.6, 0.011 | 19.4 / 66.8, 0.119 |
+| 200 | 7.6 / 24.3, 0.000 | 8.2 / 28.0, 0.013 |
+
+Z's start is worse than D's from the first iteration. The start uses only each antenna's baseline
+to the refant, 1 of its 31 baselines. With solint inf there are 7 bins (one per scan) of 16
+integrations, so the start sees about 2/√31·√16 ≈ 1.4 in SNR. Its error is larger than the ±30°
+spread that D's zero start begins from. QuartiCal's Sd step shrinks with the per-visibility SNR
+and halves every update (#534), so 50 iterations do not remove the start's noise. At 200
+iterations the arms nearly meet. At ±90° and ±180°, the zero start is further off than the noisy
+start, so Z wins.
+
+So the start fixes the sidelobe capture (section 2's cause, shown noiseless and at s₁ 10). But a
+start taken from one baseline per antenna is too noisy at low SNR for a step that does not converge.
+
+### Next (needs the owner's OK; not run)
+
+An amendment would take the start offsets from **all** baselines, not the refant's alone. That is
+a phase-only solve at zero delay before Sd (the issue's candidate 1), with #533's least-squares
+Sp step (`solver_step: least_squares`, merged), which converges on noisy data. Its SNR is the full
+s₁, about √31 better. The re-cut would use fresh seeds 551-553 and this section 4's rule unchanged.
+#534's least-squares Sd step is independent of this, and its re-cut can stack on whichever start
+passes.

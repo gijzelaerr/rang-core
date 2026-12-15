@@ -110,12 +110,19 @@ def score(sol, row_tindex, g_true, tau_true):
     ref = (d - d[:, :1]) - (tau_true - tau_true[:1])[None]
     rok = ~dflag & ~dflag[:, :1]
     captured = int(((np.abs(ref) > CAPTURED_NS) & rok).sum())
+
+    # Post hoc (2026-12-15, seed 550): an arm whose solutions are all flagged leaves no
+    # product to score; it scores worst (inf), not a crash. The rule is unchanged.
+    def pct(x, q):
+        return float(np.percentile(x, q)) if x.size else float("inf")
+
     return {
         "captured": captured,
-        "phase_median_deg": float(np.median(phase)),
-        "phase_p95_deg": float(np.percentile(phase, 95)),
-        "delay_median_ns": float(np.median(ddiff)),
-        "delay_p95_ns": float(np.percentile(ddiff, 95)),
+        "phase_median_deg": pct(phase, 50),
+        "phase_p95_deg": pct(phase, 95),
+        "delay_median_ns": pct(ddiff, 50),
+        "delay_p95_ns": pct(ddiff, 95),
+        "flagged_fraction": float(np.asarray(sol.flags).mean()),
         "products": int(ok.sum()),
         "delay_products": int(dok.sum()),
         "time_bins": int(sol.gains.shape[0]),
