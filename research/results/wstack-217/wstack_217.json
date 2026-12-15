@@ -1,0 +1,486 @@
+{
+  "ms": {
+    "rows": 16128,
+    "channels": 4,
+    "max_abs_w_lambda": 12364.983387426471,
+    "max_baseline_lambda": 32340.901352329136
+  },
+  "columns": {
+    "DATA": {
+      "peak": 20.00043960959282,
+      "peak_xy": [
+        800,
+        1000
+      ],
+      "peaks": {
+        "rang/wgrid": {
+          "value": 20.00043960959282,
+          "xy": [
+            800,
+            1000
+          ]
+        },
+        "rang/wstack-l16": {
+          "value": 20.000336464806363,
+          "xy": [
+            800,
+            1000
+          ]
+        },
+        "rang/wstack-l31": {
+          "value": 20.000392523489364,
+          "xy": [
+            800,
+            1000
+          ]
+        },
+        "rang/wstack": {
+          "value": 20.000405591958092,
+          "xy": [
+            800,
+            1000
+          ]
+        },
+        "rang/wstack-l256": {
+          "value": 20.000407934391507,
+          "xy": [
+            800,
+            1000
+          ]
+        },
+        "rang/wstack-l64-k15-p2": {
+          "value": 20.0004239609982,
+          "xy": [
+            800,
+            1000
+          ]
+        },
+        "rang/wstack-l256-k15-p2": {
+          "value": 20.000426295304344,
+          "xy": [
+            800,
+            1000
+          ]
+        },
+        "wsc36/wgrid": {
+          "value": 20.000438690185547,
+          "xy": [
+            800,
+            1000
+          ]
+        },
+        "wsc36/wstack": {
+          "value": 20.000410079956055,
+          "xy": [
+            800,
+            1000
+          ]
+        },
+        "wsc36/wstack-l256-k15-p2": {
+          "value": 20.000431060791016,
+          "xy": [
+            800,
+            1000
+          ]
+        },
+        "wsc37/wgrid": {
+          "value": 20.000438690185547,
+          "xy": [
+            800,
+            1000
+          ]
+        },
+        "wsc37/wstack": {
+          "value": 20.000410079956055,
+          "xy": [
+            800,
+            1000
+          ]
+        },
+        "wsc37/wstack-l256-k15-p2": {
+          "value": 20.00043296813965,
+          "xy": [
+            800,
+            1000
+          ]
+        }
+      },
+      "pairs": {
+        "rang/wstack-l16 - rang/wgrid": {
+          "full": 0.019288871777145014,
+          "inner_half": 0.001749466212196964,
+          "argmax_xy": [
+            20,
+            1236
+          ]
+        },
+        "rang/wstack-l31 - rang/wgrid": {
+          "full": 0.019283892833134378,
+          "inner_half": 0.0013229351246966678,
+          "argmax_xy": [
+            1993,
+            1094
+          ]
+        },
+        "rang/wstack - rang/wgrid": {
+          "full": 0.019279350414802787,
+          "inner_half": 0.0010964316683423746,
+          "argmax_xy": [
+            1993,
+            1094
+          ]
+        },
+        "rang/wstack-l256 - rang/wgrid": {
+          "full": 0.019034904502797833,
+          "inner_half": 0.00033895958225444,
+          "argmax_xy": [
+            1993,
+            1094
+          ]
+        },
+        "rang/wstack-l64-k15-p2 - rang/wgrid": {
+          "full": 0.0015813165548327628,
+          "inner_half": 0.0010936654084831735,
+          "argmax_xy": [
+            798,
+            101
+          ]
+        },
+        "rang/wstack-l256-k15-p2 - rang/wgrid": {
+          "full": 0.00021326151825184152,
+          "inner_half": 5.225305286428658e-05,
+          "argmax_xy": [
+            9,
+            2
+          ]
+        },
+        "wsc36/wstack - wsc36/wgrid": {
+          "full": 0.01927935460676023,
+          "inner_half": 0.0010964286725892243,
+          "argmax_xy": [
+            1993,
+            1094
+          ]
+        },
+        "wsc36/wstack-l256-k15-p2 - wsc36/wgrid": {
+          "full": 0.0002132555161413989,
+          "inner_half": 5.225573358461616e-05,
+          "argmax_xy": [
+            9,
+            2
+          ]
+        },
+        "wsc37/wstack - wsc37/wgrid": {
+          "full": 0.01927935460676023,
+          "inner_half": 0.0010964271825058577,
+          "argmax_xy": [
+            1993,
+            1094
+          ]
+        },
+        "wsc37/wstack-l256-k15-p2 - wsc37/wgrid": {
+          "full": 0.00021325700622476556,
+          "inner_half": 5.2254802282512016e-05,
+          "argmax_xy": [
+            9,
+            2
+          ]
+        },
+        "rang/wgrid - wsc36/wgrid": {
+          "full": 4.6691718120120206e-08,
+          "inner_half": 4.6691718120120206e-08,
+          "argmax_xy": [
+            800,
+            1001
+          ]
+        },
+        "rang/wstack - wsc36/wstack": {
+          "full": 3.78658092648089e-07,
+          "inner_half": 3.78658092648089e-07,
+          "argmax_xy": [
+            800,
+            1001
+          ]
+        },
+        "rang/wstack-l256-k15-p2 - wsc36/wstack-l256-k15-p2": {
+          "full": 3.679085417346428e-07,
+          "inner_half": 3.679085417346428e-07,
+          "argmax_xy": [
+            801,
+            1000
+          ]
+        },
+        "rang/wgrid - wsc37/wgrid": {
+          "full": 4.6691718120120206e-08,
+          "inner_half": 4.6691718120120206e-08,
+          "argmax_xy": [
+            800,
+            1001
+          ]
+        },
+        "rang/wstack - wsc37/wstack": {
+          "full": 3.5944352930194494e-07,
+          "inner_half": 3.5944352930194494e-07,
+          "argmax_xy": [
+            799,
+            999
+          ]
+        },
+        "rang/wstack-l256-k15-p2 - wsc37/wstack-l256-k15-p2": {
+          "full": 3.8179861647031547e-07,
+          "inner_half": 3.8179861647031547e-07,
+          "argmax_xy": [
+            801,
+            999
+          ]
+        },
+        "wsc36/wstack - wsc37/wstack": {
+          "full": 1.4304800319721554e-07,
+          "inner_half": 1.4304800319721554e-07,
+          "argmax_xy": [
+            801,
+            997
+          ]
+        }
+      }
+    },
+    "CENTRE_DATA": {
+      "peak": 20.000000992877638,
+      "peak_xy": [
+        1000,
+        1000
+      ],
+      "peaks": {
+        "rang/wgrid": {
+          "value": 20.000000992877638,
+          "xy": [
+            1000,
+            1000
+          ]
+        },
+        "rang/wstack-l16": {
+          "value": 20.0,
+          "xy": [
+            1000,
+            1000
+          ]
+        },
+        "rang/wstack-l31": {
+          "value": 19.999999999999996,
+          "xy": [
+            1000,
+            1000
+          ]
+        },
+        "rang/wstack": {
+          "value": 19.999999999999993,
+          "xy": [
+            1000,
+            1000
+          ]
+        },
+        "rang/wstack-l256": {
+          "value": 19.999999999999993,
+          "xy": [
+            1000,
+            1000
+          ]
+        },
+        "rang/wstack-l64-k15-p2": {
+          "value": 20.0,
+          "xy": [
+            1000,
+            1000
+          ]
+        },
+        "rang/wstack-l256-k15-p2": {
+          "value": 19.999999999999964,
+          "xy": [
+            1000,
+            1000
+          ]
+        },
+        "wsc36/wgrid": {
+          "value": 20.000001907348633,
+          "xy": [
+            1000,
+            1000
+          ]
+        },
+        "wsc36/wstack": {
+          "value": 20.000009536743164,
+          "xy": [
+            1000,
+            1000
+          ]
+        },
+        "wsc36/wstack-l256-k15-p2": {
+          "value": 20.00000762939453,
+          "xy": [
+            1000,
+            1000
+          ]
+        },
+        "wsc37/wgrid": {
+          "value": 20.000001907348633,
+          "xy": [
+            1000,
+            1000
+          ]
+        },
+        "wsc37/wstack": {
+          "value": 20.000011444091797,
+          "xy": [
+            1000,
+            1000
+          ]
+        },
+        "wsc37/wstack-l256-k15-p2": {
+          "value": 20.00000762939453,
+          "xy": [
+            1000,
+            1000
+          ]
+        }
+      },
+      "pairs": {
+        "rang/wstack-l16 - rang/wgrid": {
+          "full": 0.015548384827752832,
+          "inner_half": 0.0011870754287452608,
+          "argmax_xy": [
+            7,
+            1037
+          ]
+        },
+        "rang/wstack-l31 - rang/wgrid": {
+          "full": 0.015340907257707483,
+          "inner_half": 0.0010871932502314286,
+          "argmax_xy": [
+            1993,
+            958
+          ]
+        },
+        "rang/wstack - rang/wgrid": {
+          "full": 0.015000831251429493,
+          "inner_half": 0.000758082872259974,
+          "argmax_xy": [
+            7,
+            1037
+          ]
+        },
+        "rang/wstack-l256 - rang/wgrid": {
+          "full": 0.015005269043613339,
+          "inner_half": 0.00028802625685411104,
+          "argmax_xy": [
+            1993,
+            958
+          ]
+        },
+        "rang/wstack-l64-k15-p2 - rang/wgrid": {
+          "full": 0.0015084324213257999,
+          "inner_half": 0.0007568541699236281,
+          "argmax_xy": [
+            998,
+            101
+          ]
+        },
+        "rang/wstack-l256-k15-p2 - rang/wgrid": {
+          "full": 0.00025621787354680227,
+          "inner_half": 4.397077632719178e-05,
+          "argmax_xy": [
+            180,
+            21
+          ]
+        },
+        "wsc36/wstack - wsc36/wgrid": {
+          "full": 0.01500084325706993,
+          "inner_half": 0.0007580861072898266,
+          "argmax_xy": [
+            7,
+            1037
+          ]
+        },
+        "wsc36/wstack-l256-k15-p2 - wsc36/wgrid": {
+          "full": 0.0002562142781378437,
+          "inner_half": 4.395544310749299e-05,
+          "argmax_xy": [
+            180,
+            21
+          ]
+        },
+        "wsc37/wstack - wsc37/wgrid": {
+          "full": 0.015000840276837837,
+          "inner_half": 0.000758087597405872,
+          "argmax_xy": [
+            7,
+            1037
+          ]
+        },
+        "wsc37/wstack-l256-k15-p2 - wsc37/wgrid": {
+          "full": 0.00025621316055080966,
+          "inner_half": 4.395842333958381e-05,
+          "argmax_xy": [
+            180,
+            21
+          ]
+        },
+        "rang/wgrid - wsc36/wgrid": {
+          "full": 4.572354747651818e-08,
+          "inner_half": 4.572354747651818e-08,
+          "argmax_xy": [
+            1000,
+            1000
+          ]
+        },
+        "rang/wstack - wsc36/wstack": {
+          "full": 5.335925141517329e-07,
+          "inner_half": 5.335925141517329e-07,
+          "argmax_xy": [
+            1000,
+            999
+          ]
+        },
+        "rang/wstack-l256-k15-p2 - wsc36/wstack-l256-k15-p2": {
+          "full": 4.973914787587395e-07,
+          "inner_half": 4.973914787587395e-07,
+          "argmax_xy": [
+            1000,
+            999
+          ]
+        },
+        "rang/wgrid - wsc37/wgrid": {
+          "full": 4.572354747651818e-08,
+          "inner_half": 4.572354747651818e-08,
+          "argmax_xy": [
+            1000,
+            1000
+          ]
+        },
+        "rang/wstack - wsc37/wstack": {
+          "full": 5.722045617925657e-07,
+          "inner_half": 5.722045617925657e-07,
+          "argmax_xy": [
+            1000,
+            1000
+          ]
+        },
+        "rang/wstack-l256-k15-p2 - wsc37/wstack-l256-k15-p2": {
+          "full": 4.973914787587395e-07,
+          "inner_half": 4.973914787587395e-07,
+          "argmax_xy": [
+            1000,
+            999
+          ]
+        },
+        "wsc36/wstack - wsc37/wstack": {
+          "full": 9.536742690621573e-08,
+          "inner_half": 9.536742690621573e-08,
+          "argmax_xy": [
+            1001,
+            994
+          ]
+        }
+      }
+    }
+  }
+}
