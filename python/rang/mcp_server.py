@@ -125,6 +125,28 @@ def build(roots=(), allow_write=False, tools=None):
         before planning an image or a predict."""
         return tools.gemclean_options()
 
+    def qa(
+        image: str,
+        catalogues: dict[str, str | list[str]] | None = None,
+        residual: str | None = None,
+        sources: str | None = None,
+        radius_arcsec: float = 10.0,
+        alpha: float = -0.7,
+        freq_hz: float | None = None,
+        matches: bool = False,
+    ) -> dict[str, Any]:
+        """An image's quality against survey catalogues (rang-core qa, no
+        file written): rms (from residual when given), peak, dynamic range,
+        the source count (rang's island finder, or a PyBDSF list in
+        sources), and per catalogue the matched count, median RA and Dec
+        offsets (arcsec) and the flux ratio, catalogue fluxes scaled to the
+        image frequency with spectral index alpha. catalogues maps racs,
+        nvss or sumss to catalogue files (VizieR TSV, CSV, FITS, VOTable)
+        the user already has; matches=True adds every match."""
+        return tools.qa(
+            image, catalogues, residual, sources, radius_arcsec, alpha, freq_hz, matches
+        )
+
     for fn in (
         listobs,
         config_defaults,
@@ -135,6 +157,7 @@ def build(roots=(), allow_write=False, tools=None):
         fits_header,
         fits_stats,
         gemclean_options,
+        qa,
     ):
         register(fn, read)
     if not tools.allow_write:

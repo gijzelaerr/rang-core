@@ -152,8 +152,9 @@ the release notes are the section of this file for that version.
   - Matching: one-to-one nearest matches within a radius.
   - Output: JSON with the median and MAD offsets, the flux ratios scaled with a spectral index, the rms and the
     dynamic range.
-  - Not yet compared with aimfast and PyBDSF on real fields (a host run). There is no MCP tool and no receipt
-    field yet.
+  - Receipt: `<image>.qa.rang-receipt.json` beside the JSON, with the record's summary under `qa`.
+  - MCP: the read-only tool `qa` returns the same record without writing a file.
+  - Not yet compared with aimfast and PyBDSF on real fields (a host run).
 - `rang-core report RUN` (issue #342): `report.json` and a static `report.html` of a run: stage times and peak
   memory, flag fractions per stage and (from the MS, in row chunks) per field, antenna, channel and baseline length,
   per-antenna calibration amplitudes, phases and delays with amplitude-against-time and bandpass plots, image rms,

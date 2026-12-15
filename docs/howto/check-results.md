@@ -118,7 +118,8 @@ The FITS files carry WSClean's names, axes and beam cards (`BMAJ`, `BMIN`,
     (10″), one to one.
   - **Output.** The command writes `<image>.qa.json`. For each survey it holds the offsets (image minus
     catalogue) and the flux ratios, with the catalogue's flux scaled to the image frequency by `--alpha` (−0.7).
-    It also holds the rms and the dynamic range.
+    It also holds the rms and the dynamic range. A receipt, `<image>.qa.rang-receipt.json`, keeps the same
+    numbers without the per-match list. The MCP server's `qa` tool returns the record without writing a file.
   - **Not compared yet.** The comparison with aimfast and PyBDSF on real fields is still to come.
 - **Against WSClean.** Image the same MS and column with WSClean 3.7 and the
   same options (`gemclean` takes WSClean's spelling). Dirty images and PSFs

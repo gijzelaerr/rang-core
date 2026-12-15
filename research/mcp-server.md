@@ -41,6 +41,7 @@ parsing command-line output. No radio-astronomy MCP server was found
 | `job_log` | the log of a job a write tool started | the last lines (at most 64 kB) |
 | `fits_header` | `astropy.io.fits` (a required dependency) | the header cards of one HDU, capped at 2,000 cards |
 | `fits_stats` | NumPy on the finite pixels of one HDU, optionally one plane | shape, min, max, mean, std, RMS, median, NaN count, peak position (pixel and world when the WCS reads) |
+| `qa` | `rang.qa.qa` (issue #394), no file written | `qa.summary` of the record (the per-match list with `matches`) |
 
 Read-only means no file is created or changed: `run_status` reads
 `state.json` without `RunDir.locked()` (which creates the directory and a

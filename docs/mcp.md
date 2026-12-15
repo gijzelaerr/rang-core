@@ -49,6 +49,7 @@ annotation `readOnlyHint`.
 | `fits_header` | `path`, `hdu` | the header cards (at most 2,000) |
 | `fits_stats` | `path`, `hdu`, `plane` | shape, min, max, mean, std, RMS, median, NaN count, the peak, its pixel and sky position |
 | `gemclean_options` | | the gemclean options the `gemclean` tool accepts, each with its number of values, and gemclean's usage text |
+| `qa` | `image`, `catalogues`, `residual`, `sources`, `radius_arcsec`, `alpha`, `freq_hz`, `matches` | `rang-core qa` without its JSON file: rms, peak, dynamic range, source count, and per catalogue (RACS, NVSS, SUMSS files) the matched count, offsets and flux ratio |
 
 Write tools exist only with `--allow-write` and carry `destructiveHint`:
 

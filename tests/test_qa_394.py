@@ -140,3 +140,49 @@ def test_the_command_writes_json(tmp_path, capsys):
     assert "NVSS: 5 of 6 matched" in capsys.readouterr().out
     with pytest.raises(SystemExit, match="missing.fits"):
         core_cli.main(["qa", str(tmp_path / "missing.fits")])
+
+
+def test_the_command_writes_a_receipt_with_the_summary(tmp_path):
+    image = make_image(tmp_path / "b-image.fits")
+    assert core_cli.main(["qa", str(image), "--racs", str(DATA / "racs.csv")]) == 0
+    receipt = tmp_path / "b-image.qa.rang-receipt.json"
+    rec = json.loads(receipt.read_text(encoding="utf-8"))
+    assert rec["stage"] == "qa" and rec["exit"] == 0
+    assert rec["qa"]["catalogues"][0]["matched"] == 5
+    assert "matches" not in rec["qa"]["catalogues"][0]
+    names = {Path(p["path"]).name for p in rec["inputs"]}
+    assert {"b-image.fits", "racs.csv"} <= names
+    assert [Path(p["path"]).name for p in rec["outputs"]] == ["b-image.qa.json"]
+    # A failed call leaves a receipt with its exit code; --no-receipt none.
+    with pytest.raises(SystemExit):
+        core_cli.main(["qa", str(image), "--nvss", str(tmp_path / "none.tsv"),
+                       "--out", str(tmp_path / "c.qa.json")])  # fmt: skip
+    failed = json.loads((tmp_path / "c.qa.rang-receipt.json").read_text("utf-8"))
+    assert failed["exit"] == 2 and failed["qa"] is None
+    core_cli.main(["--no-receipt", "qa", str(image), "--out", str(tmp_path / "d.json")])
+    assert not (tmp_path / "d.qa.rang-receipt.json").exists()
+
+
+def test_the_mcp_tool_reads_and_writes_nothing(tmp_path):
+    from rang import mcp_tools
+
+    image = make_image(tmp_path / "e-image.fits")
+    before = sorted(p.name for p in tmp_path.iterdir())
+    tools = mcp_tools.Tools(roots=[tmp_path, DATA])
+    out = tools.qa(
+        image, {"nvss": str(DATA / "nvss.tsv"), "sumss": [str(DATA / "sumss.tsv")]}
+    )
+    json.dumps(out, allow_nan=False)
+    assert [c["matched"] for c in out["catalogues"]] == [5, 5]
+    assert "matches" not in out["catalogues"][0]
+    assert (
+        "matches"
+        in tools.qa(image, {"nvss": str(DATA / "nvss.tsv")}, matches=True)[
+            "catalogues"
+        ][0]
+    )
+    assert sorted(p.name for p in tmp_path.iterdir()) == before
+    with pytest.raises(mcp_tools.ToolError, match="survey 'first'"):
+        tools.qa(image, {"first": str(DATA / "nvss.tsv")})
+    with pytest.raises(mcp_tools.ToolError, match="outside"):
+        mcp_tools.Tools(roots=[DATA]).qa(image)
