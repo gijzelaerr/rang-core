@@ -341,6 +341,9 @@ calibrate:
   calibrator with parallactic coverage. An unpolarised one is refused.
 - **`qu_from`** makes a Gpol or Df term solve against the point model `[1, Q, U, 0]`, using the Q and U fitted by
   the named Xfparang+QU term.
+- **`exact: true`** (Df with `poltype: Dflls`, experimental) solves against the full Jones product instead of CASA's
+  linear model. This only matters on a polarised calibrator with large leakages (|d| of several per cent). On an
+  unpolarised calibrator, the linear solve is already exact (`research/df-exact-418.md`).
 
 - **`rang-core polfromgain MS TABLE [--caltable OUT]`** is CASA's `polfromgain`, the first step of CARACal's
   strategy 3. It fits the X/Y amplitude ratio of a G table, solved against an unpolarised model, as it changes

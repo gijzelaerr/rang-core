@@ -336,6 +336,9 @@ def _solve_pol(ms, term, field_id, tables, common):
         if term.get("poltype") is not None:
             kwargs["poltype"] = term["poltype"]  # issue #97
             record["poltype"] = term["poltype"]
+        if term.get("exact"):
+            kwargs["exact"] = True  # issue #418
+            record["exact"] = True
         table, sol, ld = cal_pol.df(
             ms,
             refant=None if term.get("reference") == "none" else term["refant"],

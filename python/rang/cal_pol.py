@@ -1907,12 +1907,13 @@ def _check_reference(degenerate, refants):
         )
 
 
-def df_solve(ld, refant=0, minsnr=3.0, minblperant=4, gauge=None):
+def df_solve(ld, refant=0, minsnr=3.0, minblperant=4, gauge=None, exact=0):
     """The Df solve on loaded arrays (`leakage.rs`), then CASA's
     subtractive reference and `minsnr` (SNR = 1/err). `gauge` (task W3b):
     `unpolarised_gauge`'s result over the whole field, when `ld` is a
     chunk of it. `refant=None` (issue #97): no reference, for a polarised
-    calibrator only."""
+    calibrator only. `exact` (issue #418): that many fixed-point steps
+    towards the full Jones product (`_df_exact`)."""
     refants, order = _refant_order(ld.names, ld.positions, refant)
     if gauge is None:
         gauge = unpolarised_gauge(ld.model, ld.flag | ld.flag_row[:, None, None])
@@ -1920,7 +1921,45 @@ def df_solve(ld, refant=0, minsnr=3.0, minblperant=4, gauge=None):
     _check_gauge(degenerate, rho)
     _check_reference(degenerate, refants)
     raw = _df_kernel(ld, order, minblperant, degenerate)
+    raw = _df_exact(ld, raw, order, minblperant, degenerate, exact)
     return _df_finish(raw, ld.settings, refants, order, degenerate, minsnr, minblperant)
+
+
+EXACT_ITERATIONS = 3
+
+
+def _df_exact(ld, raw, order, minblperant, degenerate, iterations):
+    """Issue #418 (research/df-exact-418.md): the leakage solve against the
+    full product `D_p M D_q^H`, `D = [[1, d_x], [d_y, 1]]`, whose cross
+    hands are the linear model plus `d_x,p conj(d_y,q) M_YX` (XY) and
+    `d_y,p conj(d_x,q) M_XY` (YX). A fixed-point step subtracts those terms,
+    with the current leakages (flagged ones as 0), from the data's cross
+    hands and repeats the linear solve; the step contracts by about
+    `|d|^2 p`, so three steps from the linear answer reach the exact one
+    to rounding. On an unpolarised model the terms are 0 and nothing
+    changes. The kernel's flags, errors and chi2 are those of the last
+    step."""
+    if not iterations:
+        return raw
+    from dataclasses import replace
+
+    a1 = np.asarray(ld.cols["ANTENNA1"], np.int64)
+    a2 = np.asarray(ld.cols["ANTENNA2"], np.int64)
+    tb = np.asarray(ld.time_bin, np.int64)
+    m_xy = ld.model[:, :, 1].astype(np.complex128)
+    m_yx = ld.model[:, :, 2].astype(np.complex128)
+    nonfinite = raw.get(cal_gain.NONFINITE, 0)
+    for _ in range(int(iterations)):
+        d = np.where(raw["flags"], 0.0, raw["d"])  # (interval, chan, ant, 2)
+        dp = d[tb, :, a1]  # (row, chan, 2)
+        dq = d[tb, :, a2]
+        data = ld.data.astype(np.complex128)
+        data[:, :, 1] -= dp[..., 0] * np.conj(dq[..., 1]) * m_yx
+        data[:, :, 2] -= dp[..., 1] * np.conj(dq[..., 0]) * m_xy
+        step = replace(ld, data=data.astype(ld.data.dtype))
+        raw = _df_kernel(step, order, minblperant, degenerate)
+    raw[cal_gain.NONFINITE] = nonfinite
+    return raw
 
 
 def _check_gauge(degenerate, rho):
@@ -2046,8 +2085,9 @@ def _kept(passes, get):
 
 
 def _df_chunks(
-    fld, chunks, get, refants, order, minsnr, minblperant, min_data_fraction
-):
+    fld, chunks, get, refants, order, minsnr, minblperant, min_data_fraction,
+    exact=0,
+):  # fmt: skip
     """`df` over chunks: the gauge test over the whole field
     (`rang.cal_chunks.gauge`, three passes over the chunks), then the solve
     of each chunk. Returns `(DfSolution, data fraction or None, row_w)`."""
@@ -2086,6 +2126,8 @@ def _df_chunks(
     raw[cal_gain.NONFINITE] = 0
     for c, c_ld in _each_chunk(fld, chunks, get, row_w):
         part = _df_kernel(c_ld, order, minblperant, degenerate)
+        # A chunk is whole intervals or channels of one: its solve is whole.
+        part = _df_exact(c_ld, part, order, minblperant, degenerate, exact)
         raw[cal_gain.NONFINITE] += part.pop(cal_gain.NONFINITE)
         for key, value in part.items():
             _place(raw[key], c, value)
@@ -2108,6 +2150,7 @@ def df(
     budget=None,
     average_time=False,
     poltype="Df",
+    exact=False,
     **load_options,
 ):
     """CARACal's Df: `polcal(poltype='Df')` on the (unpolarised) leakage
@@ -2128,9 +2171,18 @@ def df(
     solve (rang's solve is the linear least squares CASA's `Dflls` does)
     written as `DfLLS Jones`, which `rang.cal_apply` applies as a general
     Jones by its full inverse; `refant=None` there gives no reference
-    (CARACal's `refant=''`), for a polarised calibrator only."""
+    (CARACal's `refant=''`), for a polarised calibrator only. `exact`
+    (issue #418, research/df-exact-418.md; Dflls only, whose table is
+    applied by its full inverse): the solve against the full Jones product,
+    `EXACT_ITERATIONS` fixed-point steps from the linear answer."""
     if poltype not in DF_POLTYPES:
         raise ValueError(f"Df poltype {poltype!r}: one of {DF_POLTYPES}")
+    if exact and poltype != "Dflls":
+        raise ValueError(
+            "Df exact needs poltype Dflls: a Df table is applied by CASA's linear "
+            "approximation, so an exact solve would not match its apply"
+        )
+    iterations = EXACT_ITERATIONS if exact else 0
     if _no_reference(refant) and poltype != "Dflls":
         raise ValueError("Df needs a refant; only poltype Dflls takes none")
     ld, parts = _chunked(
@@ -2139,7 +2191,9 @@ def df(
         average_time=average_time, gauge_model=average_time, **load_options,
     )  # fmt: skip
     if parts is None:
-        sol = df_solve(ld, refant=refant, minsnr=minsnr, minblperant=minblperant)
+        sol = df_solve(
+            ld, refant=refant, minsnr=minsnr, minblperant=minblperant, exact=iterations
+        )
         frac = data_fraction(ld) if min_data_fraction is not None else None
     else:
         from . import cal_chunks
@@ -2157,7 +2211,7 @@ def df(
         try:
             sol, frac, row_w = _df_chunks(
                 fld, chunks, get if passes is None else _kept(passes, get), refants,
-                order, minsnr, minblperant, min_data_fraction,
+                order, minsnr, minblperant, min_data_fraction, iterations,
             )  # fmt: skip
         finally:
             if passes is not None:
@@ -2178,6 +2232,8 @@ def df(
     ref = np.array([int(u[u >= 0][0]) if (u >= 0).any() else -1 for u in used])
     kind = "DfLLS" if poltype == "Dflls" else "Df"
     sol.settings["poltype"] = poltype
+    if exact:
+        sol.settings["exact_iterations"] = iterations
     table = _table(kind, ld, values, flags, snr, err, ref, len(ld.keys), False)
     return table, sol, ld
 
