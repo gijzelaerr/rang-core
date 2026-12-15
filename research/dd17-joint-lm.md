@@ -557,3 +557,22 @@ before this paragraph was committed. None had been opened or read.
 - S: exclusive hold on glacier at 16 threads, from 21:00. J, GS and LM are
   interleaved three times on O-X and B-X, cap 2000 with the 0.99 stop, and the
   median wall is reported. J* is the faster of J and GS.
+
+**Addendum: the A loop arms (written 2026-12-15T18:25:24+02:00, before any LM loop
+arm starts).**
+- The LM arm of DD13's QP12 (on O) runs in a copy of the DD13 root
+  (`dd13-lm`), taken after DD13's GS loop is done. The copy leaves out
+  `loop/QP12`.
+- The LM arm of DD14's QPN12 (on OB) runs the same way in `dd14-lm`, without
+  `loop/QPN12`.
+- Both run at head (536766f4) on nash, the GS arms' host and build, with
+  `DD17_SCORED_UPDATE=joint_lm`. This sets `dd11.solve_cycle`'s
+  direction update for every solve the loop makes.
+- Reused from the GS-solved prefix, as each arm's `prefix` says:
+  - QP12 copies Q12's cycles 0-1 whole and takes Q12's cycle-2 solve, so LM
+    solves cycles 3-12.
+  - QPN12 takes Q12's cycle-0 solve, so LM solves cycles 1-12.
+- The check that the arm really is LM: the first non-reused cycle's gains
+  must differ from the GS arm's.
+- The comparison is the truth error per direction at cycle 12, LM against GS.
+  d1 must be ≤ 1.05 × GS's, and d2 and d3 must not exceed 1.05 × GS's.
