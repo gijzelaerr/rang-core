@@ -248,6 +248,36 @@ def test_a_stage_from_before_274_compares_the_summary_strategy_digest(harness):
         harness()
 
 
+# -- #276: an MS changed between stages ------------------------------------------
+
+
+def test_an_ms_changed_after_a_stage_warns_or_refuses(harness):
+    ms = harness.tmp / "x.ms"
+    (ms / "table.dat").write_bytes(b"t")
+    (ms / "table.f0").write_bytes(b"0" * 8)
+    harness(stages=("flag",))
+    state = json.loads(harness.state.read_text(encoding="utf-8"))
+    fp = state["stages"]["flag"]["ms_fingerprint"]["files"]
+    assert set(fp) == {"table.dat", "table.f0"}
+    # casacore's lock file is rewritten by every open: not part of it
+    (ms / "table.lock").write_bytes(b"lock")
+    ran, lines = harness(stages=("flag", "image"))
+    assert ran == ["image"] and not any("changed after" in t for t in lines)
+    # a write outside rang-core: another size of a storage manager's file
+    (ms / "table.f0").write_bytes(b"0" * 16)
+    with pytest.raises(pipe.Refused, match="changed after image finished"):
+        harness(stages=("image",), force=("image",), strict_inputs=True)
+    ran, lines = harness(stages=("image",), force=("image",))
+    assert ran == ["image"]
+    assert any(
+        "warning: x.ms changed after image finished" in t and "table.f0" in t
+        for t in lines
+    )
+    # nothing runs, so nothing is compared
+    (ms / "table.f0").write_bytes(b"1" * 32)
+    assert harness(strict_inputs=True)[0] == []
+
+
 def test_other_code_warns_and_keeps_the_stage(harness):
     harness()
     harness.code = dict(CODE, git="v0.6.0-9-gdef")

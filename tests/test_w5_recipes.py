@@ -81,7 +81,11 @@ def test_user_cabs_are_the_console_commands_with_their_arguments():
         given = [n for n, b in inputs.items() if "positional: true" in b]
         assert given == positional == ["config", "ms"]
         named = {"--" + n for n in inputs if n not in given}
-        assert named == set(options) == {"--run-dir", "--force", "--keep-stale-code"}
+        assert (
+            named
+            == set(options)
+            == {"--run-dir", "--force", "--keep-stale-code", "--strict-inputs"}
+        )
         assert "dtype: bool" in inputs["force"]
         assert isinstance(options["--force"], argparse._StoreTrueAction)
 
