@@ -118,3 +118,43 @@ change across the band biases α. The WSClean 3.8 comparison is a host read.
 the stage hash at their defaults. No batch-list row: the batch run's quality
 table does not read a spectral-index map, and the option changes no other
 output.
+
+## 6. The WSClean read (host glacier; rule written 2026-12-16, before any WSClean image)
+
+Post hoc to sections 1-4: they name the WSClean 3.8 `-apply-primary-beam`
+comparison as a host read but give it no rule. This rule is written before the
+first WSClean image of it is made; results go in section 7.
+
+- **Oracle:** WSClean 3.8 with EveryBeam 0.9.1,
+  `rang-wsclean-everybeam:3.8-0.9.1` built from
+  `tools/oracles/wsclean-everybeam/Dockerfile`. The existing
+  `rang-wsclean-native:3.8` image has no EveryBeam and refuses
+  `-apply-primary-beam` ("compiled without EveryBeam", checked on seed 167).
+  EveryBeam's MeerKAT beam is its own model, not the azimuthally averaged
+  katbeam that attenuated the simulated sky (section 3).
+- **Inputs:** the three MSs of section 3 (`sim167.py make`, seeds 167, 168,
+  169), regenerated on glacier; arms A and B as section 3.
+- **Arms per seed and imaging arm:**
+  - **G:** section 3's chain rerun on the host (gemclean, `pb_images`
+    katbeam 0.005, `alpha_pb` snr 10).
+  - **W:** WSClean with section 3's argv (`-size 1200 1200 -scale 8asec
+    -taper-gaussian 30asec -weight briggs 0 -channels-out 8 -join-channels
+    -niter 20000 -mgain 0.9 -auto-threshold 3`, plus `-fit-spectral-pol 4` in
+    B) and `-apply-primary-beam`. α by rang's fit (`alpha_pb`, snr 10, limit
+    0.005) over WSClean's apparent channel images, with WSClean's own beam as
+    `-NNNN-pb.fits` (the beam it divided by: WSClean's `-image` over its
+    `-image-pb`, checked against its `-beam-0.fits`).
+  - **Wk (attribution):** WSClean's apparent channel images with rang's
+    katbeam correction (`pb_images` katbeam 0.005, `alpha_pb` snr 10).
+- **Read:** as section 3's `read`, at each source's restored MFS peak; and
+  per source and channel the beam ratio katbeam / WSClean, whose weighted
+  slope against ln ν is the α offset the beam models alone predict.
+- **Tolerance:** section 3's P1 numbers, applied to the difference W - G on
+  the gated set (beam at the top channel ≥ 0.1): every |α_W - α_G| ≤ 0.1 and
+  the median ≤ 0.05, per imaging arm over the three seeds.
+- **Attribution of a miss:** to the beam model when Wk - G meets the same
+  tolerance and W - G is within 0.02 of the beam-ratio prediction at every
+  gated source; to the imager when Wk - G misses. Anything else is reported
+  as not attributed.
+- No change to rang follows from this read alone: the option stays off by
+  default and the beam model is section 4's open item.
