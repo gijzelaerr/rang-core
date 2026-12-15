@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: MIT -->
 # CASA `tclean` and a direct DFT as oracles for gemclean's dirty image and PSF (issue #377)
 
-Status: **proposal, frozen 2026-12-15** before the held-out run of section 4.
+Status: **measured 2026-12-15, outcome 3** (T1 exact DFT passes; tclean differs by convention). Proposal frozen 2026-12-15 (71b69dfd) before the held-out run of section 3.
 Engineering comparison, not a science claim; no pipeline code changes.
 Results go under "Measured result"; nothing above it changes except by a
 dated, labelled amendment.
@@ -70,4 +70,46 @@ tclean's or the kernels'; documented, not a gemclean finding.
 
 ## Measured result
 
-(not yet run)
+2026-12-15, cloud container (4 cores), main c6894673 imaging code (gemclean
+from the polfromgain-97 build), CASA 6.7.6. Held-out A1 small (seeds
+20261521-4; `results/tclean-377/held-provenance.json`), commands
+`run377.sh` and `score377.py`; numbers in `results/tclean-377/score.json`.
+Fractions are of the reference image's peak.
+
+| Gate | natural | Briggs 0 | Limit | Reading |
+| --- | ---: | ---: | --- | --- |
+| T1 gemclean (w on) vs DFT, 64 pixels | 1.6e-5 | 1.1e-5 | 1e-4 | **pass** |
+| T2 dirty, w off, inner quarter | 2.08e-3 | 2.23e-1 | 2e-3 | **fail** |
+| T2 dirty, w off, whole | 6.0e-3 | 2.37e-1 | 1e-2 | natural pass, Briggs fail |
+| T3 PSF, w off, whole | 1.2e-4 | 1.0e-2 | 5e-4 | natural pass, Briggs fail; peaks at (256, 256) in all |
+| T4 tclean wproject vs DFT, 64 pixels | 4.1e-2 | 1.1e-1 | report | at the peak 0.009070 vs DFT 0.008973 (natural) |
+
+T5: CRVAL1 −60 (gemclean) and 300 (tclean), the same angle; CDELT, CRPIX
+and CRVAL2 equal; BUNIT `JY/BEAM` and `Jy/beam`; CRVAL3 1284.000 MHz
+(gemclean, band centre) and 1284.037 MHz (tclean, channel-weighted mean).
+
+**Reading (frozen rule): outcome 3.** T1 passes on both weightings: given
+its weights, gemclean's dirty image is the direct DFT to 1.6e-5 of the peak,
+with the w-term. T2 fails narrowly on natural (2.08e-3 against 2e-3: the two
+kernels, prolate spheroidal against exponential of a semicircle, near the
+source at the edge) and widely on Briggs; T3 fails on Briggs. These are
+differences of tclean's convention or kernel, not a gemclean finding.
+
+**Briggs, post hoc diagnostic (labelled, not part of the rule;
+`diag-briggs.json`).** gemclean `-padding 1.0` (the weight grid as large as
+the image, as CASA's) takes the Briggs dirty difference from 2.2e-1 to
+1.1e-2 and the PSF from 1.0e-2 to 4.0e-4; `-weighting-rank-filter 0`
+changes almost nothing (1.0e-2 / 2.2e-4 together with padding 1.0); tclean's
+`perchanweightdensity` changes nothing on these 64 channels. So the Briggs
+difference is WSClean's 1.2 weight-grid padding, which gemclean follows on
+purpose; the 1 % left is not separated further.
+
+**tclean wproject** (`wprojplanes=-1`) is off the DFT by 4-11 % near the
+edge, as in the exploration. It is not an oracle for the w-term here;
+gemclean's w-gridder matches the DFT.
+
+What this gives users from CASA: tclean `standard` and gemclean
+`-no-wgridding` agree to about 2e-3 of the peak in the inner quarter with
+natural weighting; for Briggs, gemclean `-padding 1.0` comes within about
+1 % of tclean's weighting. The exact oracle for the dirty image is the
+DFT (`score377.py`), which holds with and without the w-term.
