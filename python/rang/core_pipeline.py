@@ -230,13 +230,9 @@ def _weight_spectrum_state(ms, table, ddid, cell):
     W6). A mix, or a cell of another shape, is refused: judged on row 0
     alone, a column written on every row but the first was dropped
     silently, and one written on row 0 only was taken as present."""
-    n = len(ddid)
-    if n == 0:
+    if len(ddid) == 0:
         return False
-    _, first = np.unique(ddid, return_index=True)
-    _, last = np.unique(ddid[::-1], return_index=True)
-    spread = np.linspace(0, n - 1, min(n, WEIGHT_SPECTRUM_SAMPLES)).astype(np.int64)
-    rows = np.unique(np.concatenate([[0], first, n - 1 - last, spread]))
+    rows = _sample_rows(ddid)
     states = {int(r): _cell_state(table, "WEIGHT_SPECTRUM", r, cell) for r in rows}
     found = set(states.values())
     if found == {"defined"}:
@@ -250,6 +246,50 @@ def _weight_spectrum_state(ms, table, ddid, cell):
         f"or all unwritten in the rows read ({text}; 'shape' is a cell of "
         "another shape); rewrite the column on every row, or remove it so "
         f"WEIGHT is read (issue #382) {UNSUPPORTED}"
+    )
+
+
+def _sample_rows(ddid):
+    """Row 0, the first and last row of each data description and
+    `WEIGHT_SPECTRUM_SAMPLES` rows spread over the MS (issue #382)."""
+    n = len(ddid)
+    _, first = np.unique(ddid, return_index=True)
+    _, last = np.unique(ddid[::-1], return_index=True)
+    spread = np.linspace(0, n - 1, min(n, WEIGHT_SPECTRUM_SAMPLES)).astype(np.int64)
+    return np.unique(np.concatenate([[0], first, n - 1 - last, spread]))
+
+
+def _negative_weights(table, ddid, weight_spectrum):
+    """The rows read by `_sample_rows` that hold a negative weight in the
+    weight column the stages use (issue #507, research/owner-calls-2026-12-15.md
+    option B): {"column", "rows", "sampled"}, or None. A sample, not a
+    count: it costs a few rows per command; nothing is changed."""
+    if len(ddid) == 0:
+        return None
+    column = "WEIGHT_SPECTRUM" if weight_spectrum else "WEIGHT"
+    rows = []
+    sampled = _sample_rows(ddid)
+    for r in sampled:
+        try:
+            value = np.asarray(table.getcol(column, int(r), 1), np.float64)
+        except (OSError, ValueError):
+            continue
+        if (value < 0).any():
+            rows.append(int(r))
+    return {"column": column, "rows": rows, "sampled": len(sampled)} if rows else None
+
+
+def negative_weight_warning(info):
+    """The warning for `inspect_ms`'s `negative_weights`, or None."""
+    found = info.get("negative_weights")
+    if not found:
+        return None
+    return (
+        f"{info['ms']}: {found['column']} holds negative weights (in "
+        f"{len(found['rows'])} of the {found['sampled']} rows sampled, e.g. row "
+        f"{found['rows'][0]}). rang uses them as given, as WSClean does; CASA's "
+        "G and B solves skip them, its K solve uses them. Check how the MS was "
+        "made (issue #507)"
     )
 
 
@@ -273,6 +313,11 @@ def inspect_ms(ms):
         rows = {name: np.asarray(t.getcol(name)) for name in ROW_COLUMNS}
         weight_spectrum = "WEIGHT_SPECTRUM" in present and _weight_spectrum_state(
             ms, t, rows["DATA_DESC_ID"], layout["cell"]
+        )
+        negative = (
+            _negative_weights(t, rows["DATA_DESC_ID"], weight_spectrum)
+            if weight_spectrum or "WEIGHT" in present
+            else None
         )
     ddids = np.unique(rows["DATA_DESC_ID"])
     with core_ms.open_table(ms / "DATA_DESCRIPTION") as dd:
@@ -313,6 +358,7 @@ def inspect_ms(ms):
         "field_ids_in_use": np.unique(rows["FIELD_ID"]).tolist(),
         "scans": np.unique(rows["SCAN_NUMBER"]).tolist(),
         "weight_spectrum": weight_spectrum,
+        "negative_weights": negative,  # issue #507: a sample
         "autocorrelations": int(auto.sum()),
         "rows": rows,
     }
@@ -337,6 +383,9 @@ def scope_warnings(info):
     band = band_warning(info.get("chan_freq"))
     if band:
         out.append(band)
+    negative = negative_weight_warning(info)
+    if negative:
+        out.append(negative)
     return out
 
 

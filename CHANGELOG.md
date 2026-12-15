@@ -168,6 +168,10 @@ the release notes are the section of this file for that version.
   slowly varying V (sky, leakage) on short baselines. On weights-48's simulations it passes the frozen bounds, and
   on a new case with 3-sigma slow V on the 10 shortest baselines it keeps their weights within 0.12 %, where
   `stokes_v` halves them. Batch-list row `vdiff-reweight`.
+- Negative weights (issue #507, option B of research/owner-calls-2026-12-15.md): every pipeline command and
+  `config check` warn once when the weight column the stages use (WEIGHT_SPECTRUM or WEIGHT) holds a negative
+  weight in the rows sampled for WEIGHT_SPECTRUM (row 0, each data description's first and last, 16 spread).
+  rang still uses the weights as given, as WSClean does; no result changes.
 - MS reader off Unix (issue #529): `RANG_READ_SCATTER=auto` (or `auto:<share>`, default 0.5) reads a tile's pieces
   directly only where they cover at most that share of the tile's span, keeping the span read and copy for whole
   cells (glacier's #462 timing: direct reads 30 % faster on channel slices, 2.35x slower on whole cells). Off by

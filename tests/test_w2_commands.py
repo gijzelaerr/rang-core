@@ -461,6 +461,34 @@ def test_data_from_another_telescope_is_warned_about_not_refused(tmp_path, capsy
     assert state["stages"]["flag"]["status"] == "done"
 
 
+def test_negative_weights_are_warned_about_and_used_as_given(tmp_path, capsys):
+    """Issue #507 option B (research/owner-calls-2026-12-15.md): a sampled
+    negative weight gives one warning naming the column and a row; the
+    stage runs and nothing changes."""
+    ms = make_ms(tmp_path / "x.ms")
+    config = write_config(tmp_path)
+    info = pipe.inspect_ms(ms)
+    assert info["negative_weights"] is None
+    column = "WEIGHT_SPECTRUM" if info["weight_spectrum"] else "WEIGHT"
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        w = np.asarray(t.getcol(column))
+        w[0] = -np.abs(w[0]) - 1
+        t.putcol(column, w)
+    info = pipe.inspect_ms(ms)
+    assert info["negative_weights"]["column"] == column
+    assert info["negative_weights"]["rows"] == [0]
+    warnings = [w for w in pipe.scope_warnings(info) if "negative weights" in w]
+    assert len(warnings) == 1 and "row 0" in warnings[0] and "issue #507" in warnings[0]
+    capsys.readouterr()
+    cli("--no-receipt", "flag", config, ms)
+    err = capsys.readouterr().err
+    assert err.count("holds negative weights") == 1
+    state = json.loads(
+        (ms.with_name("x.ms.rang-run") / "state.json").read_text(encoding="utf-8")
+    )
+    assert state["stages"]["flag"]["status"] == "done"
+
+
 def test_frequencies_outside_l_band_are_warned_about_not_refused(tmp_path, capsys):
     """research/uhf-scope.md decision D6: channels outside MeerKAT L band
     (856-1712 MHz; UHF, S band) give one warning naming docs/limits.md, and
