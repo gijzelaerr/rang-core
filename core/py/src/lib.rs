@@ -3021,6 +3021,12 @@ fn fluxstd_eval(
     }
 }
 
+/// Tiles the tiled readers have read since the process started (issue #242).
+#[pyfunction]
+fn tile_reads() -> u64 {
+    rang_core::ms::tile_reads()
+}
+
 /// The instruction set each runtime-dispatched kernel family chose in this
 /// process and the x86-64 features the CPU reports (empty elsewhere), for
 /// the receipt's `environment` (issue 315). Every level gives the same
@@ -3105,6 +3111,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     )?;
     m.add_function(wrap_pyfunction!(data_address, m)?)?;
     m.add_function(wrap_pyfunction!(simd_dispatch, m)?)?;
+    m.add_function(wrap_pyfunction!(tile_reads, m)?)?;
     m.add_function(wrap_pyfunction!(pocketfft_c32, m)?)?;
     m.add_function(wrap_pyfunction!(pocketfft_c64, m)?)?;
     m.add_function(wrap_pyfunction!(fused, m)?)?;
