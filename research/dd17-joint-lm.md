@@ -519,3 +519,41 @@ checkout `~/Worktrees/rang/dd17-b-<sha>`.
 
 These are the inputs of K1-K3, S, W and N_conv (O-X, O-F, B-X). Their reading
 follows at head (536766f4 code).
+
+**Second ruling (2026-12-15, coordinator; #531 bisected to 172c1ce3, an
+intended change).** 172c1ce3 made the f32 multiscale minor loop gemclean's
+default; `-multiscale-double` keeps the f64 path. DD7's deep run at head
+(536766f4) with `-multiscale-double` gives 65.77130901579646 Jy and 84,377
+components, the same as the 859fd7b6 control and inside G2's 1e-3 of
+65.7713090157963. Per the ruling, the remaining stages are built at head
+instead of at their own commits:
+- No DD10-DD16 builder calls the gemclean CLI, and 172c1ce3 touches only
+  `cli.rs`; `_core.multiscale_image` (DD12) takes f64 arrays. So for these
+  stages the ruling is "at head", with no flag to apply. They are *not* built
+  with `-multiscale-double`.
+- Head is also the right comparator: the LM arm exists only at head, so each
+  loop's prefix, GS arm and LM arm come from one build.
+- DD7-DD9, already built at their commits and passing their gates, stay as
+  they are.
+- Hosts: DD10-DD14 run at head on nash (`20261215-dd-rebuild/src` at
+  536766f4). DD16 and R-Q6 run on glacier (the dd-lm-420 venv), because DD16's
+  G1 is bitwise and must not cross hosts. The per-commit checkouts built on nash
+  (`b-<sha>`) are unused.
+- This replaces the host paragraph above.
+
+**Protocol settlements for the readings (written 2026-12-15 11:50 SAST).**
+The glacier points (K1, K2, A on O-X, W, K3) were started at 11:00 SAST,
+before this paragraph was committed. None had been opened or read.
+- K1: J at cap 500 on O-X, O-F and the real subset, at head and at main
+  (404cae3f, its own venv, `rang._core` checked to load from that checkout),
+  compared bitwise. The real subset uses RM now; M₁₂ is added when DD16's
+  rebuild has it.
+- K2: Rust LM at caps 1, 5, 20 and 100 with the 0.99 stop, as the unit gate,
+  against the numpy LM.
+- K3 and N_conv: no stop (stop fraction 2.0) at cap 2000.
+- A's comparators (GS on O-X, the QP12, QPN12 and R-K12 GS loops, the oracle
+  O) are re-run on the rebuilt inputs. Archived numbers are reported only,
+  never compared against.
+- S: exclusive hold on glacier at 16 threads, from 21:00. J, GS and LM are
+  interleaved three times on O-X and B-X, cap 2000 with the 0.99 stop, and the
+  median wall is reported. J* is the faster of J and GS.
