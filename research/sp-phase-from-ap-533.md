@@ -74,3 +74,80 @@ Worst ratio 0.909 (at most 1.05 needed), best 0.081 (at most 0.90 needed in one 
 iterations D 50 (the cap, every case), A 14.5. By the rule this is a **pass**. A is better in every
 case, also at small offsets and high SNR, because D never meets its stop test. The batch-list row
 `sp-phase-from-ap` reads the claim of section 4. The default stays the phase kernel until then.
+
+## 6. Root cause (post hoc, 2026-12-15)
+
+Section 2 proposed an option without the cause of section 1's behaviour. The owner asked for the
+cause. This section was written after section 5's result and changes the outcome.
+
+**The phase kernel's step.** `elem_phase` and `par_elem_phase` (`core/src/cal/diag.rs`, QuartiCal's
+`phase` kernel) do two things:
+
+- They take the residual with the data rescaled to the model's amplitude, r = d·|v|/|d| − v.
+- They divide each visibility's contribution by |rop|² (`absdivsq`).
+
+With v = g_p rop* and |g| = 1, J^H r becomes Σ w sin(φ_d − φ_v) and J^H J becomes Σ w. So the
+Gauss-Newton update is
+
+  Δφ = Σ w sin(φ_d − φ_v) / Σ w.
+
+Every visibility counts the same, whatever |v|. For a visibility of amplitude signal-to-noise ρ, the
+mean of sin(φ_d − φ_v) is shrunk by a factor of about (√π/2)·ρ when ρ is small, but Σ w is not. So
+each step covers about that fraction of the distance to the solution. On this cut, ρ per visibility
+is about 0.05 (s₁ 2) to 0.2 (s₁ 10). Three things follow:
+
+- the stop test is never met in 50 iterations;
+- what is left after 50 iterations grows with the starting offset;
+- halving the step (section 1) makes it worse.
+
+Noiseless (ρ → ∞), the factor is 1, and the kernel converges in 6-20 iterations, as observed. The
+fixed point is the same in expectation; only the rate is wrong. This is QuartiCal's behaviour, which
+rang reproduces exactly (G2).
+
+**Two experiments** (`exp-kernel.patch`, `sim533_experiments.py`, seeds 533-535 as section 3; mean
+over seeds, median / p95 in degrees, iterations per seed):
+
+| spread, s₁ | now (D) | raw residual only (R) | least squares (M) |
+|---|---|---|---|
+| ±30°, 2 | 5.6 / 16.5, 50 | 13.5 / 46.7, 50 | 5.0 / 14.6, 14 |
+| ±90°, 2 | 11.9 / 33.5, 50 | 13.1 / 44.9, 50 | 4.8 / 13.9, 14-15 |
+| ±180°, 2 | 30.7 / 168.1, 50 | 13.8 / 44.0, 50 | 4.8 / 14.1, 23-28 |
+| ±30°, 10 | 1.4 / 4.1, 50 | 2.6 / 8.3, 46-50 | 1.2 / 3.6, 8 |
+| ±90°, 10 | 1.3 / 4.0, 50 | 2.7 / 8.4, 49-50 | 1.2 / 3.5, 9-10 |
+| ±180°, 10 | 1.5 / 4.8, 50 | 2.7 / 8.9, 22-50 | 1.2 / 3.5, 18-21 |
+
+- **R** drops only the rescaling. The dependence on the start is gone, which isolates the
+  mechanism. It is still slow and noisier, because the 1/|rop|² normalisation turns the step into an
+  unweighted mean of Im(d/v), which amplifies the noise of faint-model visibilities.
+- **M** also drops the normalisation, which gives the least-squares (maximum-likelihood, Gaussian
+  noise) phase-only step: Δφ = Σ w Im(v*·r) / Σ w |v|². Its gradient is linear in d, so its mean is
+  not shrunk. It converges in 8-28 iterations, does not depend on the start, and is at or slightly
+  below the phases of the Sa solve (section 5's A) in every case.
+
+**Consequence.** `phase_from: ap` (sections 2-5) is **withdrawn**. It passed its rule, but it works
+around the kernel instead of fixing it, and it fits one amplitude per antenna and hand more than
+needed. The code that comes after this section replaces it.
+
+Delay kernels: `core/src/cal/delay.rs` (K, `delay`) and `delay_offset.rs` (Sd, `delay_and_offset`)
+use the same rescaling. They are checked separately (section 8).
+
+## 7. Option and frozen rule for the least-squares phase kernel
+
+Frozen before its code. **Option:** the Sp term key `phase_solver: least_squares` uses step M
+(residual d − v, no 1/|rop|² normalisation). Without the key (`quartical`, QuartiCal's step), Sp is
+solved as now, byte-identical. Flags, referencing, the stop test and the iteration cap are
+unchanged.
+
+**Cut:** `sim533.py` with arms D (now) and L (`phase_solver: least_squares`), on **fresh seeds 536,
+537 and 538**, so the cases are not the ones that suggested M. Otherwise the cases are section 3's
+(18 cases). Also two noiseless cases (±30° and ±180°, seed 536), where both kernels reach a zero
+residual.
+
+- **pass:** in every case, L's p95 ≤ 1.05 × D's, and in at least one case it is ≤ 0.90 × D's. L's
+  median iterations are ≤ D's. In the noiseless cases, L's and D's phase products differ by at most
+  1e-3° (the same fixed point).
+- **fail:** any case with L's p95 > 1.10 × D's, or a noiseless difference above 1e-3°.
+- otherwise **no difference that matters**.
+
+The batch-list row becomes `sp-phase-least-squares`, with section 4's claim. A default change waits
+for that claim.
