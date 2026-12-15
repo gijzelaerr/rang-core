@@ -1,0 +1,18 @@
+{
+ "a": "/home/gijs/rang-data/outputs/20261214-caracal-compare-R0/runs/cause/Q37single/img",
+ "b": "/home/gijs/rang-data/outputs/20261214-caracal-compare-R0/runs/K/output/continuum/image_3/mypipelinerun_ILTJ153010_3",
+ "radius_deg": 0.95,
+ "resid_rrms_a": 6.905977246256043e-05,
+ "resid_rrms_b": 6.932568801776142e-05,
+ "resid_rrms_ratio": 0.996164256528794,
+ "diff_rms": 5.543321158750288e-06,
+ "diff_rrms": 3.731705862446688e-06,
+ "diff_max_abs": 0.0004182085394859314,
+ "peak_a": 0.176483616232872,
+ "peak_b": 0.17639051377773285,
+ "model_sum_a": 4.353747079017239,
+ "model_sum_b": 4.3532120140500865,
+ "diff_rms_over_resid_b": 0.07996056465144745,
+ "peak_ratio": 1.0005278200802594,
+ "model_sum_ratio": 1.0001229126827331
+}
