@@ -1,0 +1,18 @@
+# arm K configuration: meerkat-continuum-defaults.yml (SHA-256 c7657ea7269293061216931a2d6593c24f15361fd72054bcce16d64fb97bc25b) with these changes
+obsconf.target: "<unset>" -> ["ILTJ153010"]  # the split-shaped cut has only the target (native-oracles.md 8)
+obsconf.fcal: "<unset>" -> ["ILTJ153010"]  # obsconf refuses an MS without calibrator roles; only target workers run (native-oracles.md 8)
+obsconf.bpcal: "<unset>" -> ["ILTJ153010"]  # as fcal
+obsconf.gcal: "<unset>" -> ["ILTJ153010"]  # as fcal
+transform.enable: true -> false  # R0 starts from the 1GC-corrected cut
+prep.enable: true -> false  # as transform
+flag.enable: true -> false  # as transform
+crosscal.enable: true -> false  # as transform
+inspect.enable: true -> false  # as transform
+transform__2.enable: true -> false  # the cut is already the split target (label corr)
+prep__2.enable: true -> false  # #65's cut keeps its WEIGHT_SPECTRUM (#65 deviation 3)
+flag__2.flag_spw.enable: true -> false  # D4: the shipped L-band ranges are not flagged on UHF
+selfcal.img_cell: 1.3 -> 2.0  # UHF beam (cubical-oracle.md 9.1)
+selfcal.ncpu: "<unset>" -> 16  # threads
+selfcal.cal_timeslots_chunk: 240 -> 120  # CubiCal memory on nash's lock: chunk 120 equals the solution interval (cubical-oracle.md 3, deviation of 2026-12-09)
+selfcal.cal_cubical.dist_max_chunks: "<unset>" -> 1  # as cal_timeslots_chunk
+getdata.dataid: [""] -> ["base"]  # the row's MS (getdata)

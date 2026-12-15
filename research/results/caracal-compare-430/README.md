@@ -97,3 +97,31 @@ The list to check, as it stands:
   against Q's 2.40 Jy in 642 (WSClean 3.7), with restored images agreeing. M1 against K
   therefore measures WSClean 3.6 against 3.7 model bookkeeping; whether M1 stays a gated
   measure against K is a protocol question for the coordinator (a dated amendment).
+
+## R0 stage 1 (step 4: K, Q, post kq; 2026-12-14, nash; frozen before R ran)
+
+Run root `nash:~/rang-data/outputs/20261214-caracal-compare-R0/` (`chain.sh`, `chain.log`,
+`runs/{K,Q,post}`); rang build 7973a34c (S0's `venv/`); harness cc67b74f for K, be43b3ea
+for Q and post kq (be43b3ea adds row X0 only). Each arm by `timed.sh` in a shared 16-slot
+hold (tier 2, indicative): K 14,481 s, 143.3 GB (phase C, flag__2, 254 s; phase D, selfcal,
+14,122 s at 132.2 GB); Q 2,783 s, 95.2 GB (images 537-545 s, solves 393-465 s);
+post kq 2,054 s, 4.6 GB. All rc 0.
+
+**Frozen bounds** ([R0/post/bounds.json](R0/post/bounds.json), `bounds.py freeze` with
+amendment 2; committed before R runs). K-Q on R0, then the bound (the K-Q difference, at
+least the floor; M1 the floor alone):
+
+| Measure | K-Q | Floor | Bound |
+| --- | ---: | ---: | ---: |
+| Q1 (F) ratio | 1.0348 | 0.001 | 0.0348 |
+| Q2 ratio | 1.0405 | 0.015 | 0.0405 |
+| Flux M1 | 0.7264 | 0.002 | 0.002 (gated against Q only) |
+| Flux PyBDSF, median ratio (333 sources) | 1.0291 | 0.002 | 0.0291 |
+| Image difference (σ of K's residual) | 0.269 | 0.10 | 0.269 |
+
+Q1 robust rms (µJy, F / N): K 61.9 / 64.1, Q 64.1 / 66.3. Final residual robust rms Q 72.1,
+K 69.3 µJy; peak ratio Q/K 1.003; model sum Q/K 0.899. K and Q are further apart on R0 than
+the floor measured from D's flags (image difference 0.27σ against 0.10σ; Q2 4.0 % against
+1.5 %), so R0's bounds are the K-Q differences. These bounds become `FLOOR` for R1-R3.
+Archive: [R0/](R0/) (post JSONs, K's `run.yml`, `run.yml.diff`, provenance, per-arm
+`measure-summary.json`, `chain.sh`, `chain.log`); images, gains and MSs stay in the run root.

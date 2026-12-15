@@ -1,0 +1,11 @@
+{
+ "started": "2026-12-14T12:43:35+0200",
+ "host": "nash",
+ "wall_s": 14480.84,
+ "peak_rss_bytes": 143342878720,
+ "peak_rss_gb": 143.343,
+ "exit_code": 0,
+ "cpu_s": 21286.0,
+ "neighbour_cores_mean": 10.92,
+ "neighbour_cores_p95": 34.99
+}

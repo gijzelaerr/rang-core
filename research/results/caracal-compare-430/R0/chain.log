@@ -1,0 +1,15 @@
+2026-12-14T12:43:35+02:00 start K (hold 16 slots 160 GB)
+2026-12-14T16:44:56+02:00 end K rc=0
+2026-12-14T16:44:56+02:00 start Q (hold 16 slots 96 GB)
+heavy_lock: waiting for head 01797259048952940567-linux-1287464.json, which fits
+heavy_lock: waiting for shared jobs to fit
+2026-12-14T17:32:19+02:00 end Q rc=0
+2026-12-14T17:32:19+02:00 start post kq
+heavy_lock: waiting for head 01797261939734768415-linux-1322385.json, which fits
+heavy_lock: waiting for head 01797262084613470333-linux-1324259.json (no room to backfill)
+heavy_lock: waiting for head 01797262084613470333-linux-1324259.json, which fits
+heavy_lock: waiting for shared jobs to fit
+2026-12-14T17:50:50+02:00 post kq harness be43b3ea7f0d9c2607209c972b39df6f7b30951a
+2026-12-14T18:25:04+02:00 post kq done
+2026-12-14T18:25:04+02:00 end post kq rc=0
+2026-12-14T18:25:04+02:00 R0-KQ-DONE
