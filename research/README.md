@@ -552,6 +552,7 @@ The 2026-09 simulations that led here are under [Historical pilots](#historical-
 
 ## Cross-platform, wheel, docs and release
 
+- [Issue #479, AVX2 in the shipped wheels](avx2-dispatch-479.md): the baseline `x86-64` build against `x86-64-v3` on a 2.3 GB cut; no stage gap, images byte-identical (null, no dispatch added).
 - [Docs audit, 2026-11-13](docs-audit-2026-11-13.md): the site per audience (beginner, astronomer, developer), stale statements fixed, new quickstart, how-to, developer and glossary pages; what is left.
 - [W4-6 portability hygiene](w4-6-portability.md): UTF-8 on every text read and write in the package, LF by `.gitattributes`, one Windows CI cell with UTF-8 mode off.
 - [W4-8, the documentation pass](w4-8-readme-docs.md): the README as a landing page, this index by theme, STATE trimmed with its history linked, AGENTS.md for the layout, a deploy job that skips without GitHub Pages.
