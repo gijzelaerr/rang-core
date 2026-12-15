@@ -158,3 +158,44 @@ first WSClean image of it is made; results go in section 7.
   as not attributed.
 - No change to rang follows from this read alone: the option stays off by
   default and the beam model is section 4's open item.
+
+## 7. The WSClean read: results (2026-12-16, glacier, shared holds; post hoc to sections 1-4)
+
+**Not met by section 6's rule; attributed to the beam model.** Archive
+[results/host-185-167/w167/](results/host-185-167/w167/) (`w167.json` per
+source, `score.json` for arm G); scripts `w167.sh` (arm W) and
+`w167_read.py` (Wb, Wk, the prediction and the verdict) in
+[results/host-185-167/](results/host-185-167/). Runs in
+`D:\rang\outputs\20261216-host167`.
+
+| imaging arm | gated | max abs(α_W - α_G) | median | max abs(α_Wk - α_G) | median | max abs(W - G - prediction) |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | 24 | 0.318 | 0.127 | 2.4e-5 | 1.0e-5 | 2.4e-5 |
+| B | 24 | 0.317 | 0.127 | 1.9e-5 | 6.3e-6 | 1.9e-5 |
+
+- **Arm G on the host reproduces section 5**: max abs(α_pb - α) 0.0017
+  (A) and 0.0015 (B), medians 0.0005, P1 and P2 pass.
+- **The imagers agree**: WSClean's apparent channel images corrected with
+  katbeam (Wk) give gemclean's α to 2.4e-5 at every gated source.
+- **The beams do not.** WSClean divides by its `-beam-0.fits` (image /
+  image-pb over beam-0 has median 1.0000000000 in every channel). EveryBeam
+  0.9.1 picks its beam by `TELESCOPE_NAME` (MeerKAT here; an unknown name is
+  refused, "telescope type ... is not implemented"), and it does not read
+  `DISH_DIAMETER`: 13.5 m and 25 m give the same beam-0 (checked on a copy of
+  seed 167, `ebtest`). Which MeerKAT response v0.9.1 implements was not read
+  from its source. Its half-power radius is 0.711 deg at 909.5 MHz and
+  0.391 deg at 1658.5 MHz, close to a uniformly illuminated 13.5 m aperture
+  (0.72 and 0.395 deg), and it goes negative near 0.8 deg at the top
+  channel. It is narrower than katbeam's azimuthal average, more so at the
+  top of the band: katbeam / EveryBeam at 0.4 deg is 1.057 at 909 MHz and
+  1.215 at 1659 MHz, at 0.6 deg 1.134 and 1.488. W - G grows with radius
+  (median per radius 0.011 at 0.1 deg, 0.045 at 0.2, 0.10 at 0.3, 0.16 at
+  0.4, 0.22 at 0.5, 0.29 at 0.6, 0.27 at 0.7) and equals the α offset the two
+  beams alone predict to 2.4e-5.
+- So this read cannot tell which beam is right: the sky was attenuated with
+  katbeam, so G is right by construction. Which model fits the real MeerKAT
+  beam is section 4's open item (holography or the Mauch et al. 2020 model
+  against both). Nothing in rang's fit or masks is implicated.
+- WSClean (`-j 4`, shared 4-slot holds) took 22-26 s per image against
+  gemclean's 48-177 s in this host's runs (lock waits included for gemclean;
+  not a timing comparison).

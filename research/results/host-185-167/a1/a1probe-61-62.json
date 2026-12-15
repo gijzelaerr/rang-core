@@ -1,0 +1,296 @@
+{
+ "rows": 32,
+ "kwargs": {
+  "major_cycles": 7,
+  "or_original_from_cycle": 1,
+  "taylor_degrees": 20,
+  "sigma": 15.0,
+  "transform_precision": "float64"
+ },
+ "numpy": "2.0.2",
+ "rang_float64_vs_tricolour": 0,
+ "rang_complex64_vs_tricolour": 0,
+ "rang_float64_vs_complex64": 0,
+ "variants": {
+  "numpy-float32-numpy": {
+   "vs_tricolour": 0,
+   "vs_rang_complex64": 0,
+   "vs_rang_float64": 0,
+   "trace": [
+    {
+     "cycle": 0,
+     "mad": 1.764890432357788,
+     "threshold": 26.473356246948242,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 1,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 2,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 3,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 4,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 5,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 6,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    }
+   ]
+  },
+  "port-float32-numpy": {
+   "vs_tricolour": 0,
+   "vs_rang_complex64": 0,
+   "vs_rang_float64": 0,
+   "trace": [
+    {
+     "cycle": 0,
+     "mad": 1.764890432357788,
+     "threshold": 26.473356246948242,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 1,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 2,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 3,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 4,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 5,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 6,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    }
+   ]
+  },
+  "port-float64-numpy": {
+   "vs_tricolour": 0,
+   "vs_rang_complex64": 0,
+   "vs_rang_float64": 0,
+   "trace": [
+    {
+     "cycle": 0,
+     "mad": 1.764890432357788,
+     "threshold": 26.47335648536682,
+     "threshold_dtype": "float64",
+     "near": []
+    },
+    {
+     "cycle": 1,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252432107925415,
+     "threshold_dtype": "float64",
+     "near": []
+    },
+    {
+     "cycle": 2,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252432107925415,
+     "threshold_dtype": "float64",
+     "near": []
+    },
+    {
+     "cycle": 3,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252432107925415,
+     "threshold_dtype": "float64",
+     "near": []
+    },
+    {
+     "cycle": 4,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252432107925415,
+     "threshold_dtype": "float64",
+     "near": []
+    },
+    {
+     "cycle": 5,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252432107925415,
+     "threshold_dtype": "float64",
+     "near": []
+    },
+    {
+     "cycle": 6,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252432107925415,
+     "threshold_dtype": "float64",
+     "near": []
+    }
+   ]
+  },
+  "port-float32-hypotf": {
+   "vs_tricolour": 0,
+   "vs_rang_complex64": 0,
+   "vs_rang_float64": 0,
+   "trace": [
+    {
+     "cycle": 0,
+     "mad": 1.7648906707763672,
+     "threshold": 26.473360061645508,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 1,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 2,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 3,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 4,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 5,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 6,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    }
+   ]
+  },
+  "numpy-float32-hypotf": {
+   "vs_tricolour": 0,
+   "vs_rang_complex64": 0,
+   "vs_rang_float64": 0,
+   "trace": [
+    {
+     "cycle": 0,
+     "mad": 1.7648906707763672,
+     "threshold": 26.473360061645508,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 1,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 2,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 3,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 4,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 5,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    },
+    {
+     "cycle": 6,
+     "mad": 0.48349547386169434,
+     "threshold": 7.252431869506836,
+     "threshold_dtype": "float32",
+     "near": []
+    }
+   ]
+  }
+ }
+}
