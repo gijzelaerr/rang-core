@@ -6,11 +6,11 @@ Issue #420 (v0.8.0). Follows [dd9-solver.md](dd9-solver.md) (DD9),
 [dd16-real.md](dd16-real.md) (DD16). Branch `dd-lm-420`.
 Coordinator brief 2026-12-15.
 
-**Status: proposal, not frozen.** Nothing has been written or measured yet:
-no solver code, no reference arm, no run. Sections 1-9 are frozen when Gijs
-approves them, and the approval date and commit go here. After that they
-are changed only by dated amendments, each committed before the reading it
-affects and labelled post hoc if it comes after a reading.
+**Status: frozen 2026-12-15.** Gijs approved sections 1-9 as written
+(decision card, 2026-12-15 05:54 SAST) at commit fec31318. No code had been
+written or measurement made before that. From here on, sections 1-9 change
+only by dated amendments, each committed before the reading it affects and
+labelled post hoc if it comes after a reading.
 
 Claims rule (AGENTS.md): this is scientific work, because the option changes
 the solved gains (DD9: the updates agree only where their flag arrays
