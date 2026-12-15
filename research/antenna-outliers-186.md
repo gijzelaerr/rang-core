@@ -1,6 +1,6 @@
 # Per-antenna detection of scan-long antenna-local RFI (issue #186): proposal and frozen rule
 
-2026-12-15. Proposed and frozen before the code: this commit is the first on branch
+2026-12-15. Status: **stage 0 passed on the synthetic cut, 2026-12-15 (section 6); real data not measured.** Proposed and frozen before the code: this commit is the first on branch
 `antenna-outliers-186`. Changes after this commit are dated and labelled post hoc.
 
 ## 1. Hypothesis
@@ -79,3 +79,44 @@ owner.
 
 The merge makes no claim. A batch-list row `antenna-outliers` runs the shipped strategy with the task
 inserted before `flag_autos`, read with section 4's rule.
+
+## 6. Measured on the cut (2026-12-15, after the rule): pass
+
+`python sim186.py OUT SEED LEVEL` for each seed and level, then `python sim186.py OUT` to pool, in
+the cloud container (4 cores), branch `antenna-outliers-186` on main ddd7f216. Archive:
+`research/results/antenna-outliers-186/` (`sim186.py`, `run-*.json`, `score.json`, and
+`strategy.yaml`, the shipped strategy with the task inserted).
+
+Recall pooled over seeds 186, 187 and 188 (wide and narrow are the targets; the rest are recorded):
+
+| | T @ 10 σ_b | T+A @ 10 σ_b | T @ 2 σ_b | T+A @ 2 σ_b |
+| --- | ---: | ---: | ---: | ---: |
+| wide (20-80 channels, every dump) | 0.714 | **0.990** | 0.005 | **0.958** |
+| narrow (1-8 channels, every dump) | 0.997 | 0.999 | 0.632 | **1.000** |
+| R10 / R2 (wide and narrow together) | 0.731 | **0.990** | 0.044 | **0.961** |
+| burst (2-16 dumps; recorded) | 0.748 | 0.748 | 0.006 | 0.006 |
+| carriers, every baseline (recorded) | 0.997 | 0.997 | 0.576 | 0.576 |
+| single baseline (recorded) | 1.000 | 1.000 | 0.862 | 0.862 |
+| clean cells flagged | 0.0354 | 0.0354 | 0.00001 | 0.00001 |
+
+**Verdict by section 3: pass.** C = 0: T+A flags not one clean cell that T leaves, in any seed or
+level. R10 rises by 0.259 (the rule asks for 0.05) and R2 by 0.917 (the rule asks for 0.10). The
+task adds about 2 % to the strategy's wall time (785 s against 771 s over the six runs, with
+122-138 s per run).
+
+**Post hoc, dated 2026-12-15.**
+
+- Clarification of the clean-cell term. The carriers are on every baseline, so "on no event's
+  baselines" would leave no clean cell. The script leaves out the carriers' channels (±3), but not
+  their baselines. The baselines of the antenna and single-baseline events are left out.
+- T's 3.5 % of clean cells flagged at 10 σ_b comes from seed 186 (8.4 %; 1.8 % and 0.03 % for 187
+  and 188). It is the same in both arms, so it does not enter C. It is the shipped strategy's
+  reaction to that seed's bright carriers (its flag-all-time and flag-all-frequency fractions),
+  not this task's.
+- The task, as designed, does not find bursts: they are not scan-long, so the time median does
+  not move.
+- The first run of the script was stopped by the container after seed 186. The script was then
+  split into one run per seed and level, and every seed was run again. Seed 186 gave the same
+  counts both times.
+
+The pass sends section 4 (E2-N target scans) to a host. Batch-list row: `antenna-outliers`.

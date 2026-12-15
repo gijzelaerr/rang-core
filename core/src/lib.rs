@@ -22,6 +22,7 @@
 //! root crate at run time.
 
 pub mod aipsio;
+pub mod antenna_outliers;
 pub mod blosc;
 pub mod cal;
 pub mod caltable;

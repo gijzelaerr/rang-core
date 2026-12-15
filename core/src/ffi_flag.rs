@@ -87,7 +87,8 @@ unsafe fn slice_mut<'a, T>(ptr: *mut T, len: usize) -> Option<&'a mut [T]> {
 /// input_flags_missing (issue #181)];
 /// 3 `uvcontsub_flagger` [major_cycles, or_original_from_cycle,
 /// taylor_degrees, sigma]; 4 `flag_autos`; 5 `combine_with_input_flags`;
-/// 6 `unflag`.
+/// 6 `unflag`; 7 `antenna_outliers` [nsigma, min_baselines, freq_extend]
+/// (issue #186).
 pub fn decode_steps(table: &[f64]) -> Option<Vec<Step>> {
     let mut steps = Vec::new();
     for row in table.as_chunks::<STEP_WIDTH>().0 {
@@ -132,6 +133,11 @@ pub fn decode_steps(table: &[f64]) -> Option<Vec<Step>> {
             4 => Step::FlagAutos,
             5 => Step::CombineWithInputFlags,
             6 => Step::Unflag,
+            7 => Step::AntennaOutliers(crate::antenna_outliers::AntennaOutlierParams {
+                nsigma: row[1],
+                min_baselines: row[2] as usize,
+                freq_extend: row[3] as usize,
+            }),
             _ => return None,
         };
         steps.push(step);
@@ -343,8 +349,20 @@ mod tests {
         }
         assert!(matches!(steps[6], Step::Unflag));
         assert_eq!(decode_steps(&[]).unwrap().len(), 0);
+        // Code 7 (antenna_outliers, issue #186).
+        let mut ao = vec![0.0; STEP_WIDTH];
+        ao[..4].copy_from_slice(&[7.0, 5.5, 4.0, 2.0]);
+        let steps = decode_steps(&ao).unwrap();
+        assert_eq!(
+            steps[0],
+            Step::AntennaOutliers(crate::antenna_outliers::AntennaOutlierParams {
+                nsigma: 5.5,
+                min_baselines: 4,
+                freq_extend: 2,
+            })
+        );
         let mut unknown = vec![0.0; STEP_WIDTH];
-        unknown[0] = 7.0;
+        unknown[0] = 8.0;
         assert!(decode_steps(&unknown).is_none());
         unknown[0] = -1.0;
         assert!(decode_steps(&unknown).is_none());

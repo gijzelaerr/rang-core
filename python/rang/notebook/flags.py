@@ -53,6 +53,8 @@ TASK_NOTES = {
     "flag_autos": "flags autocorrelation baselines",
     "combine_with_input_flags": "ORs the flags the data came with back in",
     "unflag": "clears every flag (CARACAL ships it commented out)",
+    "antenna_outliers": "flags an antenna's baselines in channels where its "
+    "baselines stand out from the array's over the whole scan (issue #186)",
 }
 
 

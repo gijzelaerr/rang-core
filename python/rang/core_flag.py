@@ -30,6 +30,7 @@ TASK_CODES = {
     "flag_autos": 4,
     "combine_with_input_flags": 5,
     "unflag": 6,
+    "antenna_outliers": 7,
 }
 SUM_THRESHOLD_DEFAULTS = {
     "outlier_nsigma": 4.5,
@@ -51,6 +52,13 @@ SUM_THRESHOLD_DEFAULTS = {
     # samples flagged at each SumThreshold pass out of its windows (AOFlagger's
     # masked kernel); `values` is Tricolour's rule.
     "input_flags": "values",
+}
+# Issue #186 (research/antenna-outliers-186.md): runs only where a strategy
+# lists it.
+ANTENNA_OUTLIERS_DEFAULTS = {
+    "nsigma": 5.0,
+    "min_baselines": 3,
+    "freq_extend": 0,
 }
 UVCONTSUB_DEFAULTS = {
     "major_cycles": 5,
@@ -209,6 +217,23 @@ def encode_steps(strategies):
                 params["or_original_from_cycle"],
                 params["taylor_degrees"],
                 params["sigma"],
+            ]
+        elif task == "antenna_outliers":
+            params = dict(ANTENNA_OUTLIERS_DEFAULTS)
+            params.update(kwargs)
+            kwargs = {
+                k: v for k, v in kwargs.items() if k not in ANTENNA_OUTLIERS_DEFAULTS
+            }
+            if not params["nsigma"] > 0:
+                raise ValueError("antenna_outliers: nsigma must be positive")
+            if int(params["min_baselines"]) < 1 or int(params["freq_extend"]) < 0:
+                raise ValueError(
+                    "antenna_outliers: min_baselines >= 1 and freq_extend >= 0"
+                )
+            row[1:4] = [
+                params["nsigma"],
+                int(params["min_baselines"]),
+                int(params["freq_extend"]),
             ]
         if kwargs:
             raise ValueError(f"unused kwargs for {task}: {sorted(kwargs)}")
