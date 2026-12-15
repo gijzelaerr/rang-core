@@ -148,8 +148,11 @@ the release notes are the section of this file for that version.
   - Gpol and Df `qu_from: <Xf term>` solve against the point model `[1, Q, U, 0]`.
   - Results match CASA 6.7.6 on the `poldx` simulation within C6's tolerances: X to 0.2° at most, Q and U to
     6e-5, Dflls to 4e-5, the apply to 4e-7.
-  - All keys are absent by default, so existing configurations hash and run as before. Not done yet:
-    `polfromgain`, a CARACal mapping, and a run of the whole chain.
+  - `rang-core polfromgain MS TABLE [--caltable OUT]` (`cal_pol.polfromgain`) is CASA's `polfromgain`: a
+    calibrator's Q and U from the X/Y gain ratio of a G table, with an optional copy that has the polarisation
+    divided out. On CASA's own G tables it matches CASA's Q and U to 8e-10 and the corrected gains to 7e-8.
+  - All keys are absent by default, so existing configurations hash and run as before. Not done yet: a CARACal
+    mapping and a run of the whole chain.
   - Fixed on the way: Xf's `branch` key (issue #527) now reaches the solve. Before, `calibrate.polcal` dropped
     it.
 - Xf 180° branch (issue #527): an Xf solve warns (`XfBranchJump`) and records `branch_jumps` where channels with

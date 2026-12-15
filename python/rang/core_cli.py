@@ -1078,6 +1078,7 @@ TOP_LEVEL = {
     "mcp": "[--allow-write] [--root DIR]: serve these tools to an agent (MCP, stdio)",
     "watch": "PATH... [--once] [--json]: follow run or output directories, read-only",
     "report": "RUN [--out DIR] [--no-ms]: report.json and a static report.html of a run",
+    "polfromgain": "MS TABLE [--caltable OUT]: a calibrator's Q, U from a G table (CASA's polfromgain)",
     "spool": "submit | status | stop SPOOL: spool workers, local or by Slurm or PBS",
     "dask": "script CONFIG: the Dask executor's Slurm or PBS worker job script",
 }
@@ -2131,6 +2132,10 @@ def dispatch(argv=None):
         from . import report
 
         return report.main(argv[1:])
+    if argv[0] == "polfromgain":
+        from . import cal_pol
+
+        return cal_pol.polfromgain_main(argv[1:])
     if argv[0] == "spool":
         from . import core_launch
 

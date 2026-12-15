@@ -18,7 +18,7 @@ calibrator. Strategies 2 and 3 need two CASA solves that rang did not have:
   calibrator's fractional Q, U from its parallactic-angle coverage. Then gaincal and Dflls run with
   `smodel=[1, Q, U, 0]`.
 
-CARACal's strategy 3 also starts from `polfromgain`. That step is **not** in this branch (section 5).
+CARACal's strategy 3 also starts from `polfromgain`, which is ported as a table tool (section 3b).
 
 ## 2. Findings that set the design (measured, CASA 6.7.6.14)
 
@@ -87,6 +87,35 @@ the cloud container on 2026-12-14.
 Each solve takes a few seconds per MS in both tools. The runs were not timed under the heavy lock, so no
 tool-timings row was added.
 
+## 3b. polfromgain (added 2026-12-15)
+
+CASA's `polfromgain` (casatasks 6.7.6 `task_polfromgain.py`) fits, per antenna, `|gx/gy|^2` of a G table solved
+against `smodel=[1, 0, 0, 0]` with `parang=False` as `c0 + c1 cos 2a + c2 sin 2a`, with `q = c1/c0/2`,
+`u = c2/c0/2`. Q and U are the mean over the antennas that pass. An antenna passes with 3 or more unflagged
+samples, at least `minpacov` (30°) of coverage, and `c0 >= 0`. Its angle is not the `parang=True` angle: it is
+the J2000 hour-angle formula with casacore's apparent sidereal time and the WGS84 latitude, plus FEED's
+`RECEPTOR_ANGLE`. With an output table, each passing antenna's gains are divided by `sqrt(1 +- Qpsi)`; the
+other antennas get the mean.
+
+`cal_pol.polfromgain` ports it line by line, as does the CLI `rang-core polfromgain`. Oracle: CASA's own
+`gaincal` table (CARACal's `gain_xcal_1`, K and B pre-applied, field 1), then CASA's `polfromgain` against
+rang's on the same table. Scripts:
+[casa_polfromgain.py](results/polcal-97/casa_polfromgain.py),
+[rang_polfromgain.py](results/polcal-97/rang_polfromgain.py). Results:
+[polfromgain.json](results/polcal-97/polfromgain.json). Tolerances (**post hoc**, written after the first run): Q and U
+within 1e-6 and the corrected gains within 1e-6 relative, since it is the same arithmetic on the same table.
+
+| Data, solint | `|ΔQ|`, `|ΔU|` | corrected gains, max relative | flags | antennas used | Met |
+| --- | --- | --- | --- | --- | --- |
+| noise-free, `int` | 7.6e-10, 4.1e-10 | 1.5e-8 | equal | 16 of 16 | yes |
+| noisy, `int` | 7.6e-10, 4.1e-10 | 7.1e-8 | equal | 16 of 16 | yes |
+| noise-free, `inf` (per scan) | 7.6e-10, 4.1e-10 | 5.6e-8 | equal | 16 of 16 | yes |
+
+Both tools give Q, U = (0.0462, 0.0854) against the truth's (0.0386, 0.0868). Leakage enters the gain ratio, so
+this is an estimator's bias, not a port error. That is why CARACal refines it with Xfparang+QU. rang's Xfparang+QU
+fit needs no starting model, so the calibrate chain does not call `polfromgain`. It is a tool for checks and for
+CARACal parity.
+
 ## 4. What changed
 
 - `rang.cal_pol`:
@@ -106,8 +135,6 @@ tool-timings row was added.
 
 ## 5. Not done
 
-- `polfromgain` (strategy 3's first Q, U from Gpol amplitudes). Xfparang+QU does not need it here: rang's fit
-  takes no starting model.
 - A CARACal config mapper entry for strategies 2 and 3 (`caracal_config.py` still maps only strategy 1).
 - A run of the whole strategy-3 chain against CASA's chain (C6 4.2's composite). This is the next measurement
   for a host or a later cloud session.
