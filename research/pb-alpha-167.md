@@ -82,6 +82,39 @@ across the band, and the comparison with WSClean 3.8 `-apply-primary-beam`
 (no working WSClean in the cloud container; a host read). CASA
 `widebandpbcor` is not compared.
 
-## 5. Results
+## 5. Results (2026-12-15, cloud container)
 
-(after the run)
+**Pass in both arms.** `out/score.json`, per-seed reads `out/s16N-{A,B}.json`.
+A pilot on seed 999 (not a cut seed) checked the script end to end before the
+cut.
+
+| arm | gated sources | median abs(α_pb - α) | max | median abs(α_apparent - α) | max |
+| --- | --- | --- | --- | --- | --- |
+| A (no spectral fit) | 24 | 0.0005 | 0.0017 | 0.485 | 2.02 |
+| B (`-fit-spectral-pol 4`) | 24 | 0.0005 | 0.0015 | 0.485 | 2.02 |
+
+- P1 and P2 hold in both arms, by wide margins.
+- The 18 outer sources per arm (beam at the top channel below 0.1, down to
+  0.001) are all within 0.035 of the truth: channels below 3σ drop out of the
+  fit, as section 2 says.
+- The apparent index is off by up to 2.0 inside the gated set and by up to 6.6
+  at 1.3 deg.
+- Each gemclean run took 46-58 s on 4 cores.
+
+**What this does and does not show.** The simulation and the correction use
+the same azimuthally averaged katbeam beam, and the sources are points on
+pixel centres. So the result shows three things:
+
+- the correction and the weighted fit are right;
+- joined CLEAN, with or without the polynomial fit, keeps each channel's
+  apparent flux at a point source's pixel;
+- the masks behave as specified.
+
+It does not measure the beam-model error, which will dominate on real data
+(section 4). It also does not cover extended emission, where the resolution
+change across the band biases α. The WSClean 3.8 comparison is a host read.
+
+**Ships:** `image.alpha_pb` and `image.alpha_snr`, off by default and out of
+the stage hash at their defaults. No batch-list row: the batch run's quality
+table does not read a spectral-index map, and the option changes no other
+output.

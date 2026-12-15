@@ -351,6 +351,14 @@ the release notes are the section of this file for that version.
   the parallactic-angle average of a long track; the files are recorded apart from gemclean's in the stage
   summary. Stokes I only; S band has no katbeam model (use `mauch`). At the default the stage and its hash are as
   before. gemclean's own `-apply-primary-beam` and the off-axis flux check on simulated data are not done.
+- `image.alpha_pb` (issue #167, research/pb-alpha-167.md; default `false`): with `image.primary_beam` and two or
+  more output channels, the image stage also writes `<name>-alpha-pb.fits` and `<name>-alpha-pb-error.fits`, the
+  spectral index from a per-pixel weighted fit of ln I over #166's beam-corrected channel images (channels above 3σ
+  and above the beam limit; pixels where the MFS image is at least `image.alpha_snr`, 10, times its residual rms).
+  On a simulated sky with the same beam, α is recovered to 0.002 inside the top channel's 10 % beam level, with and
+  without `-fit-spectral-pol`, where the apparent index is off by up to 2.0. The beam model's own error on real data,
+  extended emission and the WSClean comparison are not measured. At the default the stage and its hash are as
+  before.
 - `rang-core pbcor IMAGE OUT` and `rang-core mosaic OUT IMAGE...` (issue #168): primary-beam correction (katbeam,
   azimuthally averaged, or Mauch et al. 2020's analytic beam; blanked below `--cutoff`, 0.5) and the
   beam-squared-weighted linear mosaic, sum(B I) / sum(B^2), moved from `examples/gc-mosaic/gc_mosaic.py` into
