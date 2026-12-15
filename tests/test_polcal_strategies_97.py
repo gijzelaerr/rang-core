@@ -292,3 +292,49 @@ def test_xf_branch_reaches_the_solve(tmp_path):
     specs = core_pipeline.chain_terms(config, info, tmp_path / "c.yaml")
     xf = next(t for t in specs if t.get("name") == "Xfp")
     assert xf["branch"] == "continuous" and "poltype" not in xf
+
+
+def test_polfromgain_fit_recovers_q_u_from_the_gain_ratio():
+    # CASA's model: |gx/gy|^2 = r2 (1 + 2 q cos 2a + 2 u sin 2a), linear in
+    # the parameters, so the fit returns them exactly.
+    angle = np.linspace(-0.8, 0.6, 20)
+    q, u, r2 = 0.04, -0.07, 1.21
+    ratio2 = r2 * (1 + 2 * q * np.cos(2 * angle) + 2 * u * np.sin(2 * angle))
+    gy = np.full(20, 0.9 + 0.1j)
+    gx = gy * np.sqrt(ratio2)
+    flag = np.zeros(20, bool)
+    flag[3] = True
+    gx[3] = 50.0  # a flagged sample does not enter the fit
+    fit = cal_pol.polfromgain_fit(gx, gy, flag, angle, np.radians(30))
+    assert fit.ok and fit.nsamp == 19
+    assert fit.q == pytest.approx(q, abs=1e-12)
+    assert fit.u == pytest.approx(u, abs=1e-12)
+    assert fit.r2 == pytest.approx(r2, rel=1e-12)
+
+
+def test_polfromgain_fit_leaves_out_what_casa_leaves_out():
+    g = np.ones(10, complex)
+    angle = np.linspace(0.0, 1.0, 10)
+    few = np.ones(10, bool)
+    few[:2] = False
+    assert (
+        cal_pol.polfromgain_fit(g, g, few, angle, 0.1).reason == "fewer than 3 samples"
+    )
+    narrow = cal_pol.polfromgain_fit(g, g, np.zeros(10, bool), angle, np.radians(60))
+    assert not narrow.ok and narrow.reason == "parallactic coverage"
+
+
+def test_polfromgain_angle_is_lifted_above_the_cycle():
+    # An antenna at latitude -30 deg and a source at dec +30 deg: latitude
+    # below declination, so negative angles are lifted by 2 pi (CASA).
+    lat, lon = np.radians(-30.7), np.radians(21.4)
+    r = 6378137.0
+    xyz = (
+        r * np.cos(lat) * np.cos(lon),
+        r * np.cos(lat) * np.sin(lon),
+        r * np.sin(lat),
+    )
+    t0 = 60540.8 * 86400.0
+    pa = cal_pol.polfromgain_angle(t0 + np.arange(0, 6 * 3600, 600.0), 3.54, 0.53, xyz)
+    assert np.all(pa >= 0.0)
+    assert np.all(np.abs(np.diff(pa)) < 0.5)  # continuous through +-180
