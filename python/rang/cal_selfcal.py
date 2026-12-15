@@ -83,6 +83,74 @@ def _interval(solint):
     return "seconds", text
 
 
+# Issue #121 (research/selfcal-solint-auto-121.md): `solint: auto`.
+AUTO_SNR = {"Sp": 3.0, "Sa": 10.0}
+AUTO_SAMPLES = 64
+
+
+def auto_interval(fld, kind, freqint="inf", target=None):
+    """`solint: auto` for an Sp or Sa solve on `fld` (a `cal_gain._Field`):
+    the smallest N in 1, 2, 4, ... integrations whose antenna SNR predicted
+    from the model and the weights, sqrt(N p), reaches `target` (default
+    `AUTO_SNR[kind]`), else `"inf"`. p is the median over antennas and hands
+    of each one's median over up to `AUTO_SAMPLES` sampled integrations of
+    sum w |M|^2 over its unflagged cross baselines and one frequency
+    solution bin's channels. Returns `(solint, record)`."""
+    if kind not in AUTO_SNR:
+        raise ValueError(f"solint auto applies to Sp and Sa, not {kind}")
+    target = float(AUTO_SNR[kind] if target is None else target)
+    if not target > 0:
+        raise ValueError("auto_snr must be positive")
+    m = fld.meta
+    time, scan = np.asarray(m["TIME"]), np.asarray(m["SCAN_NUMBER"])
+    keep = ~(fld.flag_row | fld.auto)
+    longest = max((len(np.unique(time[scan == s])) for s in np.unique(scan)), default=0)
+    times = np.unique(time[keep])
+    pick = (
+        times[
+            np.unique(np.linspace(0, len(times) - 1, AUTO_SAMPLES).round().astype(int))
+        ]
+        if len(times)
+        else times
+    )
+    a1, a2 = np.asarray(m["ANTENNA1"]), np.asarray(m["ANTENNA2"])
+    power = np.zeros((len(pick), fld.nant, 2))
+    for i, t in enumerate(pick):
+        pos = np.flatnonzero(keep & (time == t))
+        cols = cal_gain._ms_columns(fld.ms, fld.cells, fld.rows[pos])
+        got = fld.prepare(pos, cols)
+        mdl, w, flag = got["model"], got["weights"], got["flag"]
+        corr = (0, np.shape(mdl)[-1] - 1)
+        for h, c in enumerate(corr):
+            cell = np.where(flag[..., c], 0.0, w[..., c] * np.abs(mdl[..., c]) ** 2)
+            per_row = cell.sum(axis=1)
+            np.add.at(power[i, :, h], a1[pos], per_row)
+            np.add.at(power[i, :, h], a2[pos], per_row)
+    nchan = len(fld.freq)
+    if str(freqint).strip().lower() != "inf":
+        power *= min(int(freqint), nchan) / nchan
+    per_antenna = np.median(power, axis=0) if len(pick) else np.zeros((fld.nant, 2))
+    live = per_antenna[per_antenna > 0]
+    p = float(np.median(live)) if live.size else 0.0
+    choice, n = "inf", 1
+    if p > 0:
+        while n < longest:
+            if np.sqrt(n * p) >= target:
+                choice = n
+                break
+            n *= 2
+    snr = float(np.sqrt((longest if choice == "inf" else choice) * p))
+    record = {
+        "solint": choice,
+        "auto_snr": target,
+        "p": p,
+        "predicted_snr": snr,
+        "samples": len(pick),
+        "longest_scan_integrations": int(longest),
+    }
+    return choice, record
+
+
 def time_bins(time, scan, field_id, solint):
     """Solution intervals of rows (`time`, `scan`, `field_id` per row):
     `(time_bin per row, scan per bin, gain_time per bin)`, bins numbered in
@@ -327,8 +395,13 @@ def solve(
         nant=nant, field_id=field_id, solved="G", freq=freq, uvrange=uvrange,
     )  # fmt: skip
     m = fld.meta
+    solint, auto = term["solint"], None
+    if str(solint).strip().lower() == "auto":
+        solint, auto = auto_interval(
+            fld, kind, term.get("freqint", "inf"), term.get("auto_snr")
+        )
     tb, bin_scan, gain_time = time_bins(
-        m["TIME"], m["SCAN_NUMBER"], m["FIELD_ID"], term["solint"]
+        m["TIME"], m["SCAN_NUMBER"], m["FIELD_ID"], solint
     )
     solver = {
         "max_iterations": int(term.get("max_iterations", 50)),
@@ -408,7 +481,8 @@ def solve(
         delays=delays,
         offsets=offsets,
         settings={
-            "solint": term["solint"],
+            "solint": solint,
+            **({"solint_auto": auto} if auto is not None else {}),
             "freqint": term.get("freqint", "inf") if kind != "Sd" else "per channel",
             "refant": refant,
             "refant_name": names[refant],

@@ -142,6 +142,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Selfcal Sp and Sa terms take `solint: auto` (issue #121, off unless a term asks for it; research/
+  selfcal-solint-auto-121.md). It picks the shortest of 1, 2, 4, ... integrations whose antenna SNR,
+  predicted from the model and the weights, reaches `auto_snr` (3 for Sp, 10 for Sa), and records
+  the choice in the round's solve settings. On the frozen synthetic cut it **failed**: an SNR floor
+  picks the shortest usable interval, 1.5 to 4.1 times worse than the best fixed one when the gains
+  drift slowly. Do not use it for quality.
 - `gemclean -multiscale -no-negative-from-scale S` (issue #419, off by default, byte-identical off;
   research/no-negative-scale-419.md): scales of at least S pixels (or `Sbeams`) pick no negative
   component, as under `-no-negative`, while scale 0 and smaller scales stay signed. On the frozen

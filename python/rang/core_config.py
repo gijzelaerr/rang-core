@@ -1257,6 +1257,12 @@ TERM_KEYS = {
     "field": _k(None, "fields?", "fields solved (default: the section's)"),
     "solint": _k("inf", "solint", "inf, int, N integrations, or Ns (CASA seconds)"),
     "freqint": _k("inf", "solint", "complex, Sp, Sa: inf or N channels per solution"),
+    "auto_snr": _k(
+        None,
+        "float?",
+        "Sp, Sa with solint auto (issue #121): the antenna SNR the interval must reach "
+        "(default 3 for Sp, 10 for Sa)",
+    ),
     "combine": _k(
         "",
         "str",
@@ -1405,7 +1411,7 @@ _CASA = {
 ABSENT_TERM_KEYS = frozenset(
     {
         "scan", "timerange", "skip_filled_b", "minuvw_m", "gain_clip", "branch",
-        "poltype", "reference", "qu_from", "exact",
+        "poltype", "reference", "qu_from", "exact", "auto_snr",
     }
 )  # fmt: skip
 # Issue #75 (research/cal-select.md): Xf at solint inf combines scans unless
@@ -1445,8 +1451,8 @@ ALLOWED_TERM_KEYS = {
         "minuvw_m",
         "gain_clip",
     },
-    "Sp": {"type", "name", "solint", "minuvw_m", "gain_clip"} | _SOLVER,
-    "Sa": {"type", "name", "solint", "minuvw_m", "gain_clip"} | _SOLVER,
+    "Sp": {"type", "name", "solint", "auto_snr", "minuvw_m", "gain_clip"} | _SOLVER,
+    "Sa": {"type", "name", "solint", "auto_snr", "minuvw_m", "gain_clip"} | _SOLVER,
 }
 TARGET_KEYS = {
     "field": _k(None, "fields", "fields corrected", required=True),
@@ -1776,13 +1782,13 @@ def _check_value(path, key, value, errors):
             return [value, value]
         return bad("an even pixel count or [width, height]")
     if base == "solint":
-        if value in ("inf", "int") or (
+        if value in ("inf", "int", "auto") or (
             isinstance(value, str) and _SECONDS.match(value)
         ):
             return value
         if _is_int(value) and value > 0:
             return value
-        return bad("inf, int, a positive integer or seconds such as 60s")
+        return bad("inf, int, auto (Sp, Sa), a positive integer or seconds such as 60s")
     if base in ("scansel", "timerange"):
         from . import cal_select
 
@@ -1883,6 +1889,21 @@ def _terms(path, value, errors):
                 term[name] = copy.deepcopy(key.default)
             if name in ABSENT_TERM_KEYS and term[name] is None:
                 del term[name]
+        # Issue #121: solint auto is for Sp and Sa; freqint has no auto.
+        if term.get("solint") == "auto" and kind not in ("Sp", "Sa"):
+            errors.append(
+                (
+                    f"{where}.solint",
+                    (
+                        "auto (issue #121) chooses Sp and Sa intervals from the "
+                        f"antenna SNR; give a {kind} term an interval"
+                    ),
+                )
+            )
+        if term.get("freqint") == "auto":
+            errors.append((f"{where}.freqint", "inf or N channels (auto is a solint)"))
+        if term.get("auto_snr") is not None and not term["auto_snr"] > 0:
+            errors.append((f"{where}.auto_snr", "must be positive"))
         if kind == "K":
             # Issue #100: left out when not given (the hash as before), and
             # K has no refined estimator.
