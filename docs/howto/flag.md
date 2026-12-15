@@ -135,6 +135,23 @@ flag:
   UHF data does not need it.
 - **Refusals:** the stage refuses data that is not MeerKAT or not UHF band (issue #182).
 
+## Known RFI: MeerKAT S band
+
+```yaml
+flag:
+  known_rfi: meerkat_s   # default none
+```
+
+- **Where it runs:** as `meerkat_l`, before the strategy and again after it.
+- **All baselines:** the Globalstar satellite downlink, 2483.5-2495.0 MHz. It is the one source that
+  SARAO's "S-band capability and status" page names. It falls in sub-bands S0 to S3. S4
+  (2625-3500 MHz) holds none of it, and there the preset flags nothing.
+- **Why every baseline:** SARAO says the band affects "mainly the short baselines" but gives no length,
+  and none has been measured on rang's S-band blocks yet. So the preset flags it everywhere, as
+  `meerkat_uhf` does. That costs about 1.3 % of a sub-band on the long baselines
+  ({gh}`research/sband-known-rfi-183.md`).
+- **Refusals:** the stage refuses data that is not MeerKAT or not S band (issue #183).
+
 ## Line-safe flagging (spectral line)
 
 ```yaml

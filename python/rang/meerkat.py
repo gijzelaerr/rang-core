@@ -184,6 +184,48 @@ def known_rfi_uhf(telescope, freq, width):
     return static_mask_channels(freq, width, masks), np.zeros(len(freq), bool)
 
 
+# Issue #183: MeerKAT S-band known RFI. SARAO's External Service Desk page
+# "S-band capability and status" (skaafrica.atlassian.net, ESDKB page
+# 1588854789, read 2026-12-15) names one source: the Globalstar satellite
+# constellation at 2483.5-2495.0 MHz (in S0, S1, S2 and S3), "mainly the short
+# baselines"; other transmissions are not yet listed there. The preset flags
+# that band on every baseline (as meerkat_uhf; the baseline length below
+# which it matters is not published and not measured: research/
+# sband-known-rfi-183.md). Channels are selected as `rang.flagdata` selects
+# `spw='*:<range>'`, as meerkat_l.
+KNOWN_RFI_S_ALL = ("2483.5MHz~2495.0MHz",)  # Globalstar downlink
+S_BAND_HZ = (1750.0e6, 3500.0e6)
+
+
+def known_rfi_s(telescope, freq, width):
+    """`(all_baselines, short_baselines)` bool (nchan,) channel masks of the
+    S-band known-RFI preset for one window: the Globalstar band on every
+    baseline, no short-baseline list. A window without the band (S4) gets
+    no channel. Refuses (ValueError) data that is not MeerKAT or whose
+    window is not inside S band."""
+    from . import flagdata
+
+    name = str(telescope).strip().upper()
+    if name not in ("MEERKAT", "MKAT"):
+        raise ValueError(
+            f"flag.known_rfi meerkat_s: telescope {telescope!r} is not MeerKAT"
+        )
+    freq = np.asarray(freq, np.float64)
+    width = np.asarray(width, np.float64)
+    lo = float(np.min(freq - np.abs(width) / 2))
+    hi = float(np.max(freq + np.abs(width) / 2))
+    tol = 1.0e6
+    if lo < S_BAND_HZ[0] - tol or hi > S_BAND_HZ[1] + tol:
+        raise ValueError(
+            f"flag.known_rfi meerkat_s: window {lo / 1e6:.1f}-{hi / 1e6:.1f} MHz is not "
+            f"inside S band ({S_BAND_HZ[0] / 1e6:.0f}-{S_BAND_HZ[1] / 1e6:.0f} MHz)"
+        )
+    out = np.zeros(len(freq), bool)
+    for r in KNOWN_RFI_S_ALL:
+        out |= flagdata._chan_range(freq, width, r)
+    return out, np.zeros(len(freq), bool)
+
+
 # Nominal digitised bands, Hz (SARAO SSA-0003C-001 rev 02; S band is the MPIfR
 # receiver's 1750-3500 MHz). Issue #11 (research/uhf-11.md section 4): only L
 # is validated; the others are named, not supported.

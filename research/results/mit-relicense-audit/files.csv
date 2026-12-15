@@ -873,3 +873,4 @@ core/src/antenna_outliers.rs,288,a,-,-,-,0,-,-
 python/rang/formats/weightversions.py,216,a,-,-,-,0,-,-
 tests/test_weights_keep_536.py,159,a,-,-,-,0,-,-
 tests/test_large_tables_270.py,310,a,-,-,-,0,-,-
+tests/test_known_rfi_s_183.py,90,a,-,-,-,0,-,-

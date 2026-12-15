@@ -151,6 +151,10 @@ the release notes are the section of this file for that version.
   weights in place with no copy, as CASA's applycal, statwt and initweights do; on MeerKAT this lost katdal's
   per-channel L0 weights for good. Values written into the MS are unchanged; the version costs one more float per
   visibility on disk, only for an MS whose weights rang changes.
+- `flag.known_rfi: meerkat_s` (issue #183, research/sband-known-rfi-183.md): MeerKAT S band's known RFI, the
+  Globalstar downlink 2483.5-2495.0 MHz (the one source SARAO's S-band page names), on every baseline, before and
+  after the strategy. Off by default; refuses non-MeerKAT and non-S-band data; S4 holds none of the band. The
+  baseline length below which the band matters is unpublished and unmeasured, so it is not used.
 - Selfcal Sp terms take `solver_step: least_squares` (issue #533, off by default, byte-identical off;
   research/sp-phase-from-ap-533.md sections 6-8). QuartiCal's phase-only step, which rang reproduces, divides each
   visibility by its amplitude, so the step shrinks with the visibilities' signal-to-noise. Sp then stops

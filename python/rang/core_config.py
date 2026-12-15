@@ -337,8 +337,10 @@ SCHEMA = {
             "ranges on all baselines and 15 satellite and transmitter bands below "
             "600 m (oxkat's lists, rang.meerkat.KNOWN_RFI_L); meerkat_uhf: MeerKAT "
             "UHF band, the static masks' site lines (GSM-900, aviation, DME) on "
-            "every baseline (issue #182)",
-            ("none", "meerkat_l", "meerkat_uhf"),
+            "every baseline (issue #182); meerkat_s: MeerKAT S band, the Globalstar "
+            "band 2483.5-2495.0 MHz (SARAO's S-band page) on every baseline "
+            "(issue #183)",
+            ("none", "meerkat_l", "meerkat_uhf", "meerkat_s"),
         ),
         "calibrator_model": {
             "mode": _k(
