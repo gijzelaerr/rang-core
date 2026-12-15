@@ -41,7 +41,7 @@ of that arm. Section 3 reads which arm has it.
 
 ## 3. Rule (frozen before the read)
 
-Script `results/xf-calwt-458/smooth458.py` on H's stored tables and the
+Script `results/xf-calwt-458/smooth458.py GATE_R RUN MS` on H's stored tables and the
 xf-h-458 arms (`rarms/<arm>/Xf`, still in the nash run root). For each Xf
 table, first unflagged row: the adjacent-channel phase step |arg(x[j+1] /
 x[j])| over pairs of kept channels (score458's kept set). R = the maximum

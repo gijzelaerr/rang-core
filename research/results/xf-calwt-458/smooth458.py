@@ -8,10 +8,11 @@ kept channels (skip_filled_b's kept set from H's stored rang B, as
 score458). Reported per arm on the 873-877 MHz window and on the
 reference band 580-853 MHz, with the frozen reading of section 3.
 
-    python smooth458.py GATE_R RUN  -> JSON on stdout
+    python smooth458.py GATE_R RUN MS  -> JSON on stdout
 
 GATE_R is H's gate root (rang-run/calibrate, casa/tables); RUN is the
-xf-h-458 run root (h3c286.ms SPECTRAL_WINDOW, rarms/<arm>/Xf).
+xf-h-458 run root (rarms/<arm>/Xf); MS any MS with H's SPECTRAL_WINDOW
+(the run's h3c286.ms copy was deleted after the arms).
 """
 
 import json
@@ -48,13 +49,13 @@ def read(x, nu, kept):
             if w.size and p99 > 0 else None}  # fmt: skip
 
 
-def main(gate_r, run):
+def main(gate_r, run, ms):
     import score458
     from rang import core_ms
     from rang.formats import caltable
 
     gate_r, run = Path(gate_r), Path(run)
-    with core_ms.open_table(str(run / "h3c286.ms" / "SPECTRAL_WINDOW")) as t:
+    with core_ms.open_table(str(Path(ms) / "SPECTRAL_WINDOW")) as t:
         nu = np.asarray(t.getcol("CHAN_FREQ"))[0]
     rd, cd = gate_r / "rang-run" / "calibrate", gate_r / "casa" / "tables"
     xr_t = caltable.read(rd / "Xf")
@@ -80,7 +81,7 @@ def main(gate_r, run):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 4:
         print(__doc__)
         raise SystemExit(2)
     raise SystemExit(main(*sys.argv[1:]))
