@@ -68,6 +68,31 @@ strategy. An `A` term then needs its own `strategy`.
 A strategy is also what calibrate's `A` term runs on the corrected
 calibrators (`strategy` on the term; {doc}`calibrate`).
 
+## Flag before averaging
+
+A strategy's frequency windows (`windows_freq`, `spike_width_freq` and the
+rest) count channels, not MHz. The named strategies above are written for
+MeerKAT 4k L-band channels (208.984 kHz). On 8x averaged channels each window
+spans 8x more MHz, and on the ESO 137-006 showcase that flagged 96-97 % of the
+averaged calibrators (54 % going in) and lost 15 of 61 antennas in the target
+solutions (research/cal-avg-flag.md). Flag at the native resolution, then
+average (issues #203, #399):
+
+```console
+$ rang-core run config-flag.yaml raw.ms          # run: {stages: [flag]}
+$ rang-core split raw.ms avg.ms --chanbin 8
+$ rang-core run config.yaml avg.ms              # calibrate, apply, image
+```
+
+`split` flags an averaged cell when every native cell in it is flagged, so the
+averaged flags are the native flags expanded to the averaged grid.
+
+`config check` and `run` warn when the MS's channels are more than twice as
+wide as the ones the strategy was written for. rang knows this for the names
+above and for byte-identical copies of their files (by SHA-256); any other
+file, an edited copy included, is not checked. Narrower channels (UHF 4k, 32k)
+are not warned about: nothing measured shows harm there.
+
 ## Before the strategy: `flag.pre`
 
 CARACal's flag worker runs autocorrelation, shadow, band and manual flags
