@@ -1206,13 +1206,23 @@ def _divide_hands(data, model, weights, flag):
         model[..., c] = np.where(ok, np.complex64(1), model[..., c])
 
 
-def phase_only(data, model, weights, flag):
+# `casa_phase_weights` value of `calibrate.phase_least_squares` (issue #428).
+LEAST_SQUARES = "least_squares"
+
+
+def phase_only(data, model, weights, flag, power=2):
     """CASA's `SolveDataBuffer::enforceAPonData('P')` on the parallel hands
     of model-divided, averaged data (task A3): each unflagged datum of
     non-zero amplitude is divided by its amplitude and its weight
     multiplied by the amplitude squared; the model of an unflagged cell is
     set to exactly 1 (an average of ones). Cross hands unchanged. Returns
-    new `(data, model, weights)`."""
+    new `(data, model, weights)`.
+
+    `power=1` (issue #428, `calibrate.phase_least_squares`,
+    research/phase-lsq-428.md): the weight is multiplied by the amplitude
+    itself, so that the datum Y = X/W of weight W gets weight |X|, on which
+    the phase kernel minimises the weighted least-squares cost (DDECal's
+    phase-only objective, research/lofar-l0.md section 8)."""
     data = np.array(data, np.complex64)
     model = np.array(np.broadcast_to(model, np.shape(data)), np.complex64)
     weights = np.array(np.broadcast_to(weights, np.shape(data)), np.float32)
@@ -1222,8 +1232,9 @@ def phase_only(data, model, weights, flag):
         amp = np.abs(x)
         ok = ~flag[..., c] & (amp > 0)
         data[..., c] = np.where(ok, x / np.where(ok, amp, 1), x)
+        scale = amp**2 if power == 2 else amp
         weights[..., c] = np.where(
-            ok, weights[..., c] * (amp**2).astype(np.float32), weights[..., c]
+            ok, weights[..., c] * scale.astype(np.float32), weights[..., c]
         )
         model[..., c] = np.where(~flag[..., c], np.complex64(1), model[..., c])
     return data, model, weights
@@ -1377,9 +1388,11 @@ def _solve_gain_field(
                 # in the scratch files and one averaging per chunk, not two.
                 passes.put(id(chunk), arr)
             if casa_phase_weights:
+                # Issue #428: "least_squares" weights by |X|, not |X|^2.
                 arr["data"], arr["model"], arr["weights"] = phase_only(
-                    arr["data"], arr["model"], arr["weights"], arr["flag"]
-                )
+                    arr["data"], arr["model"], arr["weights"], arr["flag"],
+                    power=1 if casa_phase_weights == LEAST_SQUARES else 2,
+                )  # fmt: skip
             return _kernel(
                 arr["data"], arr["model"], arr["weights"], arr["flag"],
                 flag_row[pos], ant1[pos], ant2[pos],
@@ -1573,7 +1586,7 @@ def gaincal(
             **({"average": True} if average_time else {}),
             **({"average_psi": average_psi} if average_time else {}),
             **({"average_freq": True} if average_freq else {}),
-            **({"casa_phase_weights": True} if divide else {}),
+            **({"casa_phase_weights": casa_phase_weights} if divide else {}),
         )  # fmt: skip
 
     sol, row_w = solve_once()

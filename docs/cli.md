@@ -83,9 +83,11 @@ Protocol (stdio, extra `rang-core[mcp]`); `--allow-write` adds `run` and
 `gemclean`, each confirmed by a token and preceded by a flag-version backup.
 
 `rang-core check` runs the full local checks on any platform. Every call
-writes a receipt (schema `rang.receipt` version 5: the command, its inputs,
-the environment with every recorded `RANG_*` variable, and the commit, null
-outside a source checkout; a Measurement Set it modified is recorded by a
+writes a receipt (schema `rang.receipt` version 6: the command, its inputs,
+the environment with every recorded `RANG_*` variable, the versions of
+NumPy, astropy, its IERS tables and the optional libraries the command
+imported, the CPU model and the SIMD level each kernel family chose, the
+working directory, and the commit, null outside a source checkout; a Measurement Set it modified is recorded by a
 hash of its file sizes and mtimes; the stage summaries hash the flags, gain
 solutions and images written, and name the tables and settings behind a
 written column), unless `--no-receipt` is given: a research
@@ -136,6 +138,7 @@ other commands:
   mcp             [--allow-write] [--root DIR]: serve these tools to an agent (MCP, stdio)
   watch           PATH... [--once] [--json]: follow run or output directories, read-only
   report          RUN [--out DIR] [--no-ms]: report.json and a static report.html of a run
+  replay          RECEIPT --into DIR [--input RECORDED=PATH] [--check]: rerun a receipt's command and compare its outputs
   qa              IMAGE [--racs F] [--nvss F] [--sumss F]: astrometry and flux scale against survey catalogues
   polfromgain     MS TABLE [--caltable OUT]: a calibrator's Q, U from a G table (CASA's polfromgain)
   spool           submit | status | stop SPOOL: spool workers, local or by Slurm or PBS
@@ -442,7 +445,8 @@ calibrate:
   average_time: false  # K, G, B, F, Gpol, KCROSS, Xf and Df solve on data and model averaged in time within each solution interval (CASA's pre-averaging: weighted means after the pre-applies and P, weight the sum, per baseline, channel and correlation; Gpol, KCROSS, Xf and Df with P never across scans or more than 5 deg of parallactic angle); false: every row solved (task E2)
   average_freq: false  # G, F and Gpol solve on data and model averaged over the window's channels (CASA's G-type estimator: weighted means after the pre-applies and P, per row and correlation); false: every channel a sample of one frequency bin (task E2)
   casa_phase_weights: false  # calmode p solves (Gpol, and G with calmode p) use CASA's phase-only datum: data divided by the model per channel with weight w|M|^2, averaged, then normalised to unit amplitude with the weight times the amplitude squared; needs average_freq; false: QuartiCal's phase kernel weighting (task A3, research/e2b-misses.md 9.26)
-  xf_calwt: false  # Xf solves weight each cell as CASA's calwt scales it by the pre-applied tables: times F(p) F(q), F the antenna's channel mean of |J|^2 per hand (|G|^2 times the mean |B|^2), as CASA 6.7.6.14's polcal does; false: 1/SIGMA^2 unscaled (research/xf-gap.md)
+  phase_least_squares: false  # calmode p solves (Gpol, and G with calmode p) minimise the weighted least-squares cost, as DDECal's phase-only modes: the CASA datum with weight |sum w V conj(M)| instead of its square; needs average_freq, excludes casa_phase_weights; unmeasured at full size (issue #428, research/phase-lsq-428.md)
+  xf_calwt: true  # Xf solves weight each cell as CASA's calwt scales it by the pre-applied tables: times F(p) F(q), F the antenna's channel mean of |J|^2 per hand (|G|^2 times the mean |B|^2), as CASA 6.7.6.14's polcal does (default since issue #458); false: 1/SIGMA^2 unscaled, the numbers before 0.7.0 (research/xf-gap.md, research/xf-calwt-458.md)
   k_calwt: false  # K solves (not KCROSS) weight each cell as CASA's calwt scales it by the pre-applied tables that correct the data: times F(p) F(q), F per antenna and hand the product of CASA's calcWtScale per table (|B|^2's channel mean, the tables that correct a K solve's data being B only); false: unscaled (research/calwt-terms.md)
   g_calwt: false  # G solves (calmode ap or p; not F) weight each cell as CASA's calwt scales it by the pre-applied tables that correct the data: times F(p) F(q), F per antenna and hand the product of CASA's calcWtScale per table (|B|^2's channel mean of a pre-applied B (K scales by 1)); false: unscaled (research/calwt-terms.md)
   gpol_calwt: false  # Gpol solves weight each cell as CASA's calwt scales it by the pre-applied tables that correct the data: times F(p) F(q), F per antenna and hand the product of CASA's calcWtScale per table (|B|^2's channel mean of a pre-applied B (G, K scale by 1)); false: unscaled (research/calwt-terms.md)

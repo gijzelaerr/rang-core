@@ -17,9 +17,9 @@ options:
     note: research/l1-line-gate.md
     cut: "fixtures only (#196 tests): calibrator channels overlapping 1419.8-1421.3 MHz flagged before the strategy, none on the target, FLAG exact; no cut run, unmeasured at full size"
     merged: aa037222
-  - id: xf-calwt
+  - id: phase-lsq
     stage: calibrate
-    set: {calibrate.xf_calwt: true}
-    note: research/xf-calwt-458.md
-    cut: "UHF held-out run H (real, #458): Xf step against CASA on the same tables at 873-877 MHz 24.9 -> 0.91 deg max, 853-913 MHz channels over 2 deg 153 -> 0; smoothness read outcome 3: 873-877 MHz rough in every Xf, CASA's included (adjacent-channel steps 100-120 deg), so no default change"
+    set: {calibrate.phase_least_squares: true, calibrate.average_freq: true}
+    note: research/phase-lsq-428.md
+    cut: "synthetic (#428 tests, seed 428): calmode p phases equal a weighted least-squares reference to 3.4e-7 deg at noise 0, 0.3 and 1; the default 6e-7, 0.44, 1.1 deg away; read against an average_freq-only arm (section 4); unmeasured at full size"
     merged: pending

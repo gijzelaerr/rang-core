@@ -204,8 +204,9 @@ learned stage that you can turn on:
   fitted angle is +8.2°, which excludes CARACal strategy 1's −90; −90 suits
   stores holding −90 such as ESO137. On held-out 3C 286
   simulations rang's Xf differs from CASA's by 0.054° (median; issue #33).
-  The cause is CASA's `calwt` weighting of the Xf solve; the opt-in
-  `calibrate.xf_calwt: true` takes the gap to 0.012° ({gh}`research/xf-gap.md`;
+  The cause is CASA's `calwt` weighting of the Xf solve; `calibrate.xf_calwt`,
+  on by default since 0.7.0 (issue #458; `false` gives the old weighting),
+  takes the gap to 0.012° ({gh}`research/xf-gap.md`;
   the other solve types: {gh}`research/calwt-terms.md`). E2-B's 1830−211 χ, transfer χ and 0.30 %
   leakage misses are in {gh}`research/e2b-misses.md` sections 5-7.
 - **Parallactic angle in memory only.** `feed_angle_rotation` is applied in

@@ -250,7 +250,7 @@ def test_stage_compare_writes_the_comparator_receipt_and_a_rang_receipt(
     # The comparator's own receipt carries no CLI additions.
     assert "comparator" not in json.loads(out.read_text())
     receipt = json.loads((tmp_path / "compare.compare.rang-receipt.json").read_text())
-    assert receipt["schema"] == "rang.receipt" and receipt["version"] == 5
+    assert receipt["schema"] == "rang.receipt" and receipt["version"] == 6
     assert (receipt["stage"], receipt["verb"], receipt["exit"]) == (
         "trend",
         "compare",
@@ -296,6 +296,33 @@ def test_receipt_records_a_set_variable_when_the_command_starts(monkeypatch):
     # Read live when called directly, as r02 does.
     live = core_cli._environment_record([])["rang_environment"]
     assert live["RANG_SOLVE_OPTIONS"] == "changed later"
+
+
+def test_receipt_records_dependency_versions_and_cpu_dispatch(monkeypatch):
+    """Issue 315: the libraries, IERS table and kernel levels behind a result."""
+    import importlib.metadata
+    import sys
+
+    monkeypatch.delitem(sys.modules, "katdal", raising=False)
+    env = core_cli.Receipt(["rang-core", "x"], "x", None, [], []).record(0)[
+        "environment"
+    ]
+    deps = env["dependencies"]
+    for name in core_cli.RECEIPT_DISTRIBUTIONS:
+        assert name in deps
+    assert deps["numpy"] == importlib.metadata.version("numpy")
+    assert deps["astropy"] == importlib.metadata.version("astropy")
+    assert "katdal" not in deps  # optional ones only when imported
+    monkeypatch.setitem(sys.modules, "katdal", object())
+    assert "katdal" in core_cli._dependency_versions()
+    cpu = env["cpu"]
+    assert set(cpu) == {"model", "features", "simd"}
+    assert set(cpu["simd"]) == {"wgridder", "gemclean", "leakage"}
+    assert cpu["simd"]["wgridder"] in {"avx512", "avx2", "baseline"}
+    assert cpu["simd"]["gemclean"] in {"avx512", "avx2", "scalar"}
+    if "avx2" not in cpu["features"]:
+        assert cpu["simd"]["leakage"] == "scalar"
+    json.dumps(env)
 
 
 def test_receipt_outside_a_checkout_records_no_commit(monkeypatch):

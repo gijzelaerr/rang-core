@@ -11,7 +11,7 @@ already trust.
 - `<run>/<stage>/summary.json`: what the stage did, with the hashes of the
   flags, solutions and images written and the tables and settings behind
   each written column; the image stage's holds the exact `gemclean` command.
-- `<run>/receipts/*.rang-receipt.json` (schema `rang.receipt`, version 5): the
+- `<run>/receipts/*.rang-receipt.json` (schema `rang.receipt`, version 6): the
   command, inputs, environment with every `RANG_*` variable, the commit
   (null outside a source checkout), and the MS identified by its file sizes
   and mtimes. A pipeline command's receipt also names the stage `attempts`
@@ -26,6 +26,27 @@ already trust.
 
 Keep the configuration, `state.json` and the receipts with the images; they
 are what makes the run reproducible.
+
+## Replay a run from its receipt
+
+```sh
+rang-core example ms-to-image fresh          # the MS as it was before the run
+rang-core replay my.ms.rang-run/receipts/run-<time>.rang-receipt.json \
+    --into replay --input my.ms=fresh/a1-small.ms
+```
+
+reruns the receipt's command on copies in `replay/work/` and compares the
+outputs with the receipt and with the original run (issue #391). It reports
+the environment differences (version, extension, commit, library versions,
+SIMD levels, `RANG_*` variables), then each input: a file must have its
+recorded SHA-256; a directory recorded by sizes and mtimes is `unverified`
+when only its mtimes differ. A pipeline command modifies its MS, so give the
+MS as it was before the command with `--input`. The verdict is `reproduced`
+(exit 0), `differs` with the files (1), `not compared` (1) or
+`inputs changed` (3); `replay/replay.json` keeps the report. Run times are
+not results: time stamps in names, time, process, duration and memory keys
+in JSON, logs, `table.lock` and the `receipts/` folder are left out of the
+comparison. `--check` stops after the inputs.
 
 ## One page for a run
 

@@ -640,3 +640,5 @@ Structured projection benchmarks are not end-to-end calibrator speedups.
 The research manuscript draft on CLEAN is in `research/paper/clean-theory/`;
 scripts and patches sent upstream are in `research/upstream-prs-files/` and
 `research/upstream-saopicc-files/`.
+- [Owner calls #507, #524, #428](owner-calls-2026-12-15.md) (2026-12-15, cloud): options and a recommendation for each. #507: warn on negative weights now, and decide the opt-in flag rule after a CASA run. #524: keep Asec's CORRECTED_DATA. #428: an opt-in least-squares phase option.
+- [Least-squares phase-only solves](phase-lsq-428.md) (2026-12-15, cloud, issue #428): `calibrate.phase_least_squares` (off by default) gives the CASA datum weight |X| instead of |X|²; on the frozen synthetic cut it equals a least-squares reference to 3.4e-7°, while the default is 0.44° and 1.1° off at noise 0.3 and 1; claim waits for the batch run (row `phase-lsq`).

@@ -301,7 +301,7 @@ def test_flag_writes_the_port_flags_with_backups_and_a_receipt(tmp_path):
     run = ms.with_name("x.ms.rang-run")
     receipts = sorted((run / "receipts").glob("flag-*.rang-receipt.json"))
     receipt = json.loads(receipts[0].read_text(encoding="utf-8"))
-    assert receipt["schema"] == "rang.receipt" and receipt["version"] == 5
+    assert receipt["schema"] == "rang.receipt" and receipt["version"] == 6
     assert receipt["command"][:2] == ["rang-core", "flag"] and receipt["exit"] == 0
     # Owner decision E5-20: the modified MS by its listing hash only; the
     # stage summary hashes the flags written.

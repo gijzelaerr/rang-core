@@ -11,6 +11,12 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- `calibrate.xf_calwt` is on by default (issue #458, research/xf-calwt-458.md): every Xf solve weights its cells as
+  CASA's `calwt` scales them by the pre-applied tables, as CASA 6.7.6's polcal does. On the UHF held-out run the Xf
+  step against CASA on the same tables at 873-877 MHz goes from 24.9° to 0.91° (median 0.005°); on the 3C 286
+  simulation the rang-CASA gap goes from 0.054° to 0.012°. Costs: 0.006° further from the noiseless truth and about
+  45 % more Xf solve time. Configurations without an Xf term are unchanged. `calibrate.xf_calwt: false` gives the
+  0.6 weighting back. A calibrate stage made by 0.6.x is stale under 0.7.0 and runs again.
 - `rang-core line transfer-model` (issue #200, gate L-1 row L4): the field's autocorrelation rows of the model
   column are now set to zero, as WSClean 3.7 `-predict` leaves them. Before, an existing MODEL_DATA kept whatever it
   held there (on the ESO137 cut, 1.0 on 27,450 rows, the whole L4 failure; the cross-correlation rows matched
@@ -136,6 +142,27 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core replay RECEIPT --into DIR [--input RECORDED=PATH] [--check]` (issue #391): reruns a receipt's
+  command on copies of its inputs and compares the outputs, reporting `reproduced`, `differs` (with the files),
+  `not compared` or `inputs changed` and the environment differences; run times, time stamps in names and memory
+  figures are not compared. The quickstart run reproduces.
+- Receipts (issue #315), schema `rang.receipt` version 6: `cwd` records the directory relative paths
+  resolve against; `environment.dependencies` records the versions of NumPy, astropy,
+  `astropy-iers-data` (the IERS tables behind the parallactic angle) and PyYAML always, and of SciPy,
+  xarray, zarr, katdal, Dask, python-casacore, JAX, ONNX Runtime, katbeam and eidos when the command
+  imported them; `environment.cpu` records the CPU model, the x86-64 features the kernels dispatch on
+  and the SIMD level the gridder, gemclean and leakage kernels chose (new `rang._core.simd_dispatch()`).
+  No result changes.
+- Tests (issues #162, #125): `tests/test_thread_identity_162.py` checks in CI that gemclean's images
+  (Högbom; multiscale with joined channels) are byte-identical at 1, 3 and 8 threads and that selfcal's
+  gain stores (Sp, Sa, Sd) are byte-identical at 1 and 4 threads and in chunks over 2 processes, on A1
+  small. `tools/determinism_matrix.py` gains `base --until STAGE` and `run --stages S,...`.
+- `calibrate.phase_least_squares` (issue #428, off by default, byte-identical off, unmeasured at full size;
+  research/phase-lsq-428.md): calmode `p` solves (G, Gpol) minimise the weighted least-squares cost, as DDECal's
+  phase-only modes do. It uses the CASA phase-only datum with weight |sum w V conj(M)| instead of its square, and
+  needs `average_freq`. On the frozen synthetic cut it equals a least-squares reference to 3.4e-7°; the default and
+  the CASA datum are 0.44° and 0.19° away at noise 0.3, and 1.1° and 1.5° at noise 1. Batch-list row `phase-lsq`.
+  Owner calls for #507, #524 and #428: research/owner-calls-2026-12-15.md.
 - MS reader off Unix (issue #529): `RANG_READ_SCATTER=auto` (or `auto:<share>`, default 0.5) reads a tile's pieces
   directly only where they cover at most that share of the tile's span, keeping the span read and copy for whole
   cells (glacier's #462 timing: direct reads 30 % faster on channel slices, 2.35x slower on whole cells). Off by
