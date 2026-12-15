@@ -680,6 +680,7 @@ def write_synthetic_mvf(
     sync_time=1700000000.0,
     int_time=7.997,
     band="L",
+    cal_products=None,
 ):
     """Write a small MVFv4 archive under `root` with katdal's own writers.
 
@@ -698,6 +699,13 @@ def write_synthetic_mvf(
     (`test_vis_flags_weights.py`), BSD-3-Clause, National Research
     Foundation (SARAO); extended with the keys `VisibilityDataV4` and
     `mvftoms.py` need (antennas, sensors, targets, obs_params).
+
+    `cal_products` (issue #395) adds an `sdp.cal` stream named `cal` as
+    katsdpcal writes it (`write_cal_stream`): a dict with `n_chans` (the cal
+    channelisation), `products` (type -> list of `(dump offset, value)`;
+    K `(pol, ant)` delays in seconds, B `(chan, pol, ant)`, G `(pol, ant)`
+    or `(chan, pol, ant)` complex; a B given as `B0`, `B1`, ... is a split
+    product), and optionally `measured_flux` ({target name: Jy}).
     """
     import dask.array as da
     import katpoint
@@ -802,8 +810,10 @@ def write_synthetic_mvf(
             s_view["need_weights_power_scale"] = True
         else:
             s_view["src_streams"] = ["sdp_l0"]
-    telstate["sdp_archived_streams"] = ["sdp_l0"] + (
-        ["sdp_l1_flags"] if l1_flags else []
+    telstate["sdp_archived_streams"] = (
+        ["sdp_l0"]
+        + (["sdp_l1_flags"] if l1_flags else [])
+        + (["cal"] if cal_products else [])
     )
     telstate["capture_block_id"] = cbid
     telstate["stream_name"] = "sdp_l0"
@@ -833,6 +843,10 @@ def write_synthetic_mvf(
         for name in names:
             telstate.add(f"{name}_activity", act, ts=ts)
             telstate.add(f"{name}_target", TARGETS[tgt], ts=ts)
+    if cal_products:
+        write_cal_stream(
+            telstate, cal_products, names, t0, int_time, bandwidth, centre_freq
+        )
     dropped = None
     if drop_chunk:
         # The second dump chunk, third channel chunk: katdal sets data_lost.
@@ -880,6 +894,34 @@ def write_synthetic_mvf(
             "targets": list(TARGETS),
         },
     }
+
+
+def write_cal_stream(telstate, spec, names, t0, int_time, bandwidth, centre_freq):
+    """The `cal` stream of `write_synthetic_mvf(cal_products=spec)`: the
+    stream attributes katdal's `add_applycal_sensors` reads (antlist,
+    pol_ordering, center_freq, bandwidth, n_chans, product_<T>_parts,
+    measured_flux) and one sensor `cal_product_<T>` per product, each value
+    stamped a little after the start of dump `offset` (`t0` is the first
+    dump's centre)."""
+    view = telstate.view("cal")
+    view["stream_type"] = "sdp.cal"
+    view["antlist"] = list(names)
+    view["pol_ordering"] = ["h", "v"]
+    view["center_freq"] = centre_freq
+    view["bandwidth"] = bandwidth
+    view["n_chans"] = int(spec["n_chans"])
+    if spec.get("measured_flux"):
+        view["measured_flux"] = dict(spec["measured_flux"])
+    parts = {}
+    for name, series in spec["products"].items():
+        base = name.rstrip("0123456789")
+        if base != name:
+            parts[base] = max(parts.get(base, 0), int(name[len(base) :]) + 1)
+        for offset, value in series:
+            ts = t0 + (offset - 0.5) * int_time + 0.01
+            telstate.add(f"cal_product_{name}", np.asarray(value), ts=ts)
+    for base, n in parts.items():
+        view[f"product_{base}_parts"] = n
 
 
 __all__ = [

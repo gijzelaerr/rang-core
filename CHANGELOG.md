@@ -136,6 +136,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core sdp-cal SOURCE MS OUT` (issue #395) writes SARAO SDP's archived K, B and G solutions (`sdp.cal`) as
+  CASA tables for an MS made from the same MVF archive. `OUT.KB` holds the delay times the bandpass, `OUT.G` the
+  flux-scaled gains, and `OUT.json` the delays in ns. The solutions are read through katdal 0.24's own applycal
+  sensors. Applied with `interp: linear`, they reproduce katdal's `applycal` to 5e-6 relative on a synthetic
+  archive. One known difference: katdal flags the channels where the bandpass is invalid, while the table bridges
+  them, as CASA does; `OUT.json` lists those channels. `meerkat.write_synthetic_mvf(cal_products=...)` writes a
+  `cal` stream for tests. Real archives are not compared yet (a host run).
 - gemclean takes several Measurement Sets (issue #135): `gemclean [options] a.ms b.ms ...` images their rows
   concatenated in the order given, byte-identical to the same rows in one MS, with no `concat` step. They must share
   the band (CHAN_FREQ, CHAN_WIDTH, CORR_TYPE) and the imaged field's PHASE_DIR; the model column is written to each MS.

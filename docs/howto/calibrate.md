@@ -351,6 +351,29 @@ calibrate:
 
 Measured against CASA 6.7.6 on a simulation (`research/polcal-strategies-97.md`).
 
+## Starting from SARAO's SDP solutions
+
+SARAO's science data processor solves K, B and G while it observes and archives them with the MVF data (the
+`sdp.cal` stream). katdal applies them on the fly. `rang-core sdp-cal` writes them as CASA tables for an MS
+made from the same archive:
+
+```console
+$ rang-core ingest 1752418159_sdp_l0.rdb obs.ms
+$ rang-core sdp-cal 1752418159_sdp_l0.rdb obs.ms sdp
+wrote sdp.KB
+wrote sdp.G
+```
+
+- `sdp.KB` is a `B Jones` table on the MS's channels: SDP's delay times its bandpass. A CASA `K Jones` turns its
+  phase about a reference frequency and cannot hold katdal's absolute-frequency delay, so the delays sit in the
+  bandpass table. `sdp.json` lists them in ns for comparison with rang's own K.
+- `sdp.G` holds SDP's gains, scaled by the pipeline's measured flux as katdal scales them.
+- Apply both with `interp: linear`. On a synthetic archive the result equals katdal's `applycal` to 5e-6
+  relative (`tests/test_sdp_cal_395.py`). Two differences remain. katdal flags channels where SDP's bandpass is
+  invalid, while a `linear` table bridges them; `sdp.json` lists those channels (`KB_flagged_channels`). And
+  rang does not scale weights unless `calwt` is on.
+- The MS must keep the archive's channels: a channel range (`--channels`) is fine, `--chanbin` is refused.
+
 ## Self-calibration
 
 `rang-core selfcal` runs CARACal's rounds: image, predict the model, solve one

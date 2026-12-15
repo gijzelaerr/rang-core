@@ -1063,6 +1063,7 @@ TOP_LEVEL = {
     "config": "defaults | check CONFIG [MS] | from-caracal CARACAL.yml: the configuration schema",
     "example": "ms-to-image DIR: write a worked example (data and configuration)",
     "ingest": "SOURCE OUT.ms: a MeerKAT MVF archive into an MS, as mvftoms.py (needs [meerkat])",
+    "sdp-cal": "SOURCE MS OUT: SDP's K, B, G solutions as CASA tables for the MS (needs [meerkat])",
     "listobs": "MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs",
     "split": "MS OUT [--field F] [--chanbin N] [--timebin S]: select and average into a new MS",
     "flagdata": "MS [key=value ...]: CASA's flagdata modes, CASA's keywords",
@@ -2104,6 +2105,10 @@ def dispatch(argv=None):
         from . import ingest
 
         return ingest.main(argv[1:])
+    if argv[0] == "sdp-cal":
+        from . import sdp_cal
+
+        return sdp_cal.main(argv[1:])
     if argv[0] == "flagdata":
         return _flagdata_command(argv[1:])
     if argv[0] == "flagversions":
