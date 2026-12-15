@@ -224,6 +224,15 @@ fn estimate_bounds_the_peak_and_changes_no_image() {
 {log}"
         );
     }
+    // Issue #532: the estimate's residual-pass grids are the grids the
+    // prepared plan holds (MAJOR_GRIDS_HELD planes since #500), not the
+    // whole plane group's.
+    let grid_n = number_after(&report, "\"grid_n\":");
+    let held = number_after(&report, "\"gridder: grids\", \"bytes\":");
+    assert_eq!(
+        grid_n, held,
+        "grid_n {grid_n} against the held grids {held}\n{log}"
+    );
     let (x, y) = (fits(&a.join("g")), fits(&b.join("g")));
     assert!(!x.is_empty());
     assert_eq!(x, y, "-memory-limit changed an image");

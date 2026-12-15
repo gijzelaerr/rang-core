@@ -1,0 +1,62 @@
+heavy_lock: waiting for head 01797339346723457500-windows-14112.json, past its 15 min drain limit (draining; no room it cannot use)
+heavy_lock: waiting for head 01797340183951896700-windows-26268.json, which fits
+heavy_lock: waiting for head 01797340361973995500-windows-38440.json, which fits
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T13:28:49Z F1 start
+exit 0
+== 2026-12-15T13:31:02Z F1 end
+heavy_lock: waiting for head 01797340845046707900-windows-21820.json, which fits
+heavy_lock: waiting for head 01797340848803437000-windows-38504.json (no room to backfill)
+heavy_lock: waiting for head 01797340848803437000-windows-38504.json, past its 15 min drain limit (draining; no room it cannot use)
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T13:58:33Z F2 start
+exit 0
+== 2026-12-15T13:59:19Z F2 end
+heavy_lock: waiting for head 01797341483690083200-windows-23948.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for head 01797343110487415400-windows-28116.json (no room to backfill)
+heavy_lock: waiting for head 01797343110487415400-windows-28116.json, past its 15 min drain limit (draining; no room it cannot use)
+heavy_lock: waiting for head 01797343110487415400-windows-28116.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T14:39:21Z F3 start
+exit 0
+== 2026-12-15T14:40:59Z F3 end
+heavy_lock: waiting for head 01797345560411837200-windows-13096.json, which fits
+heavy_lock: waiting for head 01797345617992767900-windows-3264.json (no room to backfill)
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T15:00:30Z F4 start
+exit 0
+== 2026-12-15T15:01:04Z F4 end
+heavy_lock: waiting for head 01797345741495387600-windows-31740.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for head 01797346827025828400-windows-36560.json (no room to backfill)
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T15:20:25Z V1 start
+exit 0
+== 2026-12-15T15:23:15Z V1 end
+heavy_lock: waiting for head 01797346907332697200-windows-28832.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T15:25:46Z V2 start
+exit 0
+== 2026-12-15T15:27:02Z V2 end
+heavy_lock: waiting for head 01797348235887903400-windows-9116.json, which fits
+heavy_lock: waiting for head 01797348345699322000-windows-36912.json, which fits
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T15:28:32Z V3 start
+exit 0
+== 2026-12-15T15:29:44Z V3 end
+heavy_lock: waiting for head 01797348511991582900-windows-31308.json, which fits
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T15:31:04Z V4 start
+exit 0
+== 2026-12-15T15:32:44Z V4 end
+heavy_lock: waiting for head 01797348663639773000-windows-37848.json, which fits
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T15:34:35Z V5 start
+exit 0
+== 2026-12-15T15:35:26Z V5 end
+heavy_lock: waiting for head 01797348874268899500-windows-18724.json, which fits
+heavy_lock: waiting for shared jobs to fit
+== 2026-12-15T16:20:17Z F1j16 start
+exit 0
+== 2026-12-15T16:21:35Z F1j16 end
+cases done
+script rc 0 wall 11157 s

@@ -1,0 +1,8 @@
+heavy_lock: waiting for head 01797331432073967300-windows-17200.json (no room to backfill)
+12:59:20 expand base 823500 25.8 s
+12:59:20 stage base None wall_s 25.8
+base rc 0 wall 607
+heavy_lock: waiting for head 01797332333305579500-windows-29860.json, which fits
+heavy_lock: waiting for shared jobs to fit
+13:00:38 stage prepare D wall_s 6.3
+prepare rc 0 wall 78
