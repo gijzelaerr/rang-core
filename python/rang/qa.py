@@ -529,7 +529,22 @@ def _subset(cat, keep):
     return out
 
 
-def main(argv=None):
+def summary(rec):
+    """The QA record without its per-source lists: what a receipt keeps
+    (`qa.summary` in `<image>.qa.rang-receipt.json`) and what the MCP tool
+    returns unless asked for the matches."""
+    out = {k: v for k, v in rec.items() if k != "catalogues"}
+    out["catalogues"] = [
+        {k: v for k, v in c.items() if k != "matches"} for c in rec["catalogues"]
+    ]
+    return out
+
+
+def main(argv=None, options=None, pinned=None):
+    """`rang-core qa`. With `options` (core_cli's `--receipt` and
+    `--no-receipt`), a receipt is written beside the JSON, as
+    `<stem>.qa.rang-receipt.json`, with the record's `summary` under
+    `qa`."""
     p = argparse.ArgumentParser(
         prog="rang-core qa",
         description=(
@@ -582,6 +597,8 @@ def main(argv=None):
     )
     args = p.parse_args(argv)
     cats = [(k, f) for k in SURVEYS for f in getattr(args, k)]
+    out = Path(args.out) if args.out else Path(args.image).with_suffix(".qa.json")
+    finish = _receipt(argv, args, cats, out, options, pinned)
     try:
         rec = qa(
             args.image, residual=args.residual, sources=args.sources, catalogues=cats,
@@ -589,13 +606,14 @@ def main(argv=None):
             thresh_pix=args.thresh_pix, freq_hz=args.freq,
         )  # fmt: skip
     except (OSError, ValueError) as exc:
+        finish(2, None)
         # `rang-core` returns 0 unless a command exits (`core_cli.main`).
         raise SystemExit(f"rang-core qa: {exc}") from exc
+    kept = summary(rec)
     if args.no_matches:
-        for c in rec["catalogues"]:
-            c.pop("matches")
-    out = Path(args.out) if args.out else Path(args.image).with_suffix(".qa.json")
+        rec = kept
     out.write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8", newline="\n")
+    finish(0, kept)
     for c in rec["catalogues"]:
         ra, dec, fr = c["offset_ra_arcsec"], c["offset_dec_arcsec"], c["flux_ratio"]
         line = f"{c['catalogue']}: {c['matched']} of {c['catalogue_sources_in_image']} matched"
@@ -607,6 +625,24 @@ def main(argv=None):
         print(line)
     print(f"wrote {out}")
     return 0
+
+
+def _receipt(argv, args, cats, out, options, pinned):
+    """The receipt writer of one `rang-core qa` call (`finish(code,
+    summary)`), or a no-op without core_cli's options or with
+    `--no-receipt`."""
+    if options is None or options.get("no_receipt"):
+        return lambda code, kept: None
+    from .core_cli import Receipt, default_receipt
+
+    paths = [args.image, args.residual, args.sources, *(f for _, f in cats), str(out)]
+    receipt = Receipt(["rang-core", "qa", *argv], "qa", None, paths, pinned)
+
+    def finish(code, kept):
+        path = options.get("receipt") or default_receipt(out.with_suffix(""), "qa")
+        receipt.write(path, code, extra={"qa": kept})
+
+    return finish
 
 
 __all__ = [
@@ -622,4 +658,5 @@ __all__ = [
     "read_pybdsf",
     "robust_rms",
     "separations_arcsec",
+    "summary",
 ]

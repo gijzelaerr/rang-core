@@ -746,6 +746,35 @@ class Tools:
                     out["peak_world"] = self._world(item.header, at)
             return _json_safe(out)
 
+    def qa(
+        self, image, catalogues=None, residual=None, sources=None,
+        radius_arcsec=10.0, alpha=-0.7, freq_hz=None, matches=False,
+    ):  # fmt: skip
+        """`rang-core qa` without its JSON file (issue #394): the image's rms,
+        peak and dynamic range, its sources (rang's island finder, or a
+        PyBDSF list), and per catalogue the matches' offsets and flux
+        ratios. `catalogues` maps a survey (racs, nvss, sumss) to a file or a
+        list of files; `matches` adds the per-source list."""
+        from . import qa as qa_mod
+
+        image = self._path(image, "image")
+        cats = []
+        for survey, files in (catalogues or {}).items():
+            if survey not in qa_mod.SURVEYS:
+                raise ToolError(
+                    f"catalogue survey {survey!r}: one of {', '.join(qa_mod.SURVEYS)}"
+                )
+            for f in [files] if isinstance(files, str) else list(files):
+                cats.append((survey, self._path(f, f"{survey} catalogue")))
+        rec = qa_mod.qa(
+            image,
+            residual=self._path(residual, "residual image") if residual else None,
+            sources=self._path(sources, "source list") if sources else None,
+            catalogues=cats, radius_arcsec=float(radius_arcsec), alpha=float(alpha),
+            freq_hz=freq_hz,
+        )  # fmt: skip
+        return _json_safe(rec if matches else qa_mod.summary(rec))
+
     @staticmethod
     def _world(header, at):
         try:
