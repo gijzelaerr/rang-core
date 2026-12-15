@@ -43,3 +43,47 @@ tile is read again.
 ## 4. Results
 
 (after the run)
+
+## Amendment 1 (2026-12-15, after the first B1 run, before any reading of the fix)
+
+B1 as frozen cannot be read. The first run gave 0 cached tile reads before
+and after the change. Since #439, `Tsm::read` sends rows in ascending order
+(whole columns, ranges, the stages' row lists) through `read_ascending`,
+which reads the file spans straight into the output with no tile cache. Only
+rows in any other order use the cache this issue is about. The issue's
+evidence predates #439, so #242's read amplification does not reach today's
+stage reads.
+
+B1' reads the same table with the rows reversed (`getcol_rows`, rows 63 to
+0, whole cells and channels 100-3,999): the only path that uses the cache.
+Pass: the values equal the written ones, and the whole read costs 1,024 tile
+reads with the change. The old code's count is measured on the same table
+and reported. B0 and B2 are unchanged. The frozen whole and sliced reads are
+still run and reported; they must equal the written values.
+
+## 4. Results (2026-12-15, cloud container)
+
+**Pass under amendment 1.** `results/tile-cache-242/b1-old.json` and
+`b1-new.json` (the old count from a build of this branch with the old
+capacity and clear-all rule, so that the counter exists in both).
+
+| read | tile reads, old | new | median time, old | new |
+| --- | --- | --- | --- | --- |
+| whole column (ascending) | 0 | 0 | 2.9 ms | 2.7 ms |
+| channels 100-3,999 (ascending) | 0 | 0 | 2.1 ms | 2.3 ms |
+| rows reversed, whole cells | 8,192 | **1,024** | 8.2 ms | 4.1 ms |
+| rows reversed, channels 100-3,999 | 7,808 | **976** | 7.4 ms | 2.9 ms |
+
+- Every read equals the written values.
+- Out of order, each tile is now read once (1,024 tiles; 976 for the 122
+  channel tiles the slice touches), against 8× before.
+- The times are from page-cached files and only show the direction.
+- B0: `test_sliced_read.py`, including the 644-tile evicting-cache test, and
+  the full suite pass. A new test, `tests/test_tile_cache_242.py`, keeps the
+  once-per-tile count.
+
+**What it changes in practice:** nothing for today's stage reads, which are
+ascending and take `read_ascending` (#439). Only out-of-order row lists
+(`getcol_rows` with unsorted rows) on tiles that split the channels gain.
+#248, which this issue was a prerequisite for, should take #439's path into
+account.
