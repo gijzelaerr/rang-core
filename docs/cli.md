@@ -136,6 +136,7 @@ other commands:
   watch           PATH... [--once] [--json]: follow run or output directories, read-only
   report          RUN [--out DIR] [--no-ms]: report.json and a static report.html of a run
   qa              IMAGE [--racs F] [--nvss F] [--sumss F]: astrometry and flux scale against survey catalogues
+  polfromgain     MS TABLE [--caltable OUT]: a calibrator's Q, U from a G table (CASA's polfromgain)
   spool           submit | status | stop SPOOL: spool workers, local or by Slurm or PBS
   dask            script CONFIG: the Dask executor's Slurm or PBS worker job script
 

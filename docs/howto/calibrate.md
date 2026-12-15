@@ -342,7 +342,14 @@ calibrate:
 - **`qu_from`** makes a Gpol or Df term solve against the point model `[1, Q, U, 0]`, using the Q and U fitted by
   the named Xfparang+QU term.
 
-Measured against CASA 6.7.6 on a simulation (`research/polcal-strategies-97.md`). `polfromgain` is not ported.
+- **`rang-core polfromgain MS TABLE [--caltable OUT]`** is CASA's `polfromgain`, the first step of CARACal's
+  strategy 3. It fits the X/Y amplitude ratio of a G table, solved against an unpolarised model, as it changes
+  with parallactic angle, and prints the calibrator's fractional Q and U per field and window as JSON. With
+  `--caltable`, it also writes a copy of the table with the polarisation divided out of the gains. `--minpacov`
+  (default 30 degrees) sets the coverage each antenna needs. rang's Xfparang+QU needs no starting model, so the
+  calibrate chain does not call it.
+
+Measured against CASA 6.7.6 on a simulation (`research/polcal-strategies-97.md`).
 
 ## Self-calibration
 

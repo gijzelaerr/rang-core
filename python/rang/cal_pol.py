@@ -53,7 +53,8 @@ polarised calibrator, and `xfparang_qu(...)` is `polcal(poltype=
 'Xfparang+QU')`: the cross-hand phase per channel and the calibrator's
 fractional Q, U from its parallactic-angle coverage.
 
-Not here: `polfromgain`, several windows, and
+`polfromgain(...)` is CASA's polfromgain (Q, U from a G table's gain
+ratios). Not here: several windows, and
 `preavg` (rang solves the cells; for a model constant over the interval
 the least-squares answer is the same, see the note).
 """
@@ -1600,6 +1601,241 @@ def xfparang_qu(
         "x_mean_deg": float(np.degrees(np.angle(np.mean(sol.x[sol.ok])))),
     })  # fmt: skip
     return table, sol, ld
+
+
+# -- polfromgain ------------------------------------------------------------
+
+
+@dataclass
+class PolFromGainAntenna:
+    """One antenna's fit of `polfromgain`: `ok`, fractional `q`, `u`, the
+    mean squared gain ratio `r2`, its angle coverage (rad) and samples, and
+    `reason` when it was not used."""
+
+    ok: bool
+    q: float = 0.0
+    u: float = 0.0
+    r2: float = float("nan")
+    coverage: float = 0.0
+    nsamp: int = 0
+    reason: str = ""
+
+
+def polfromgain_angle(times_s, ra_rad, dec_rad, itrf_xyz_m):
+    """`polfromgain`'s parallactic angle (rad) at an antenna, as CASA 6.7.6's
+    task computes it, which is not `parallactic_angle_casa`: the hour angle
+    from the local apparent sidereal time (casacore's GAST, `gst94`, plus
+    the antenna's longitude) minus the J2000 right ascension of the table's
+    DELAY_DIR, the WGS84 (geodetic) latitude, and the J2000 declination; no
+    apparent place. Values below zero are lifted by 2 pi when the latitude
+    is below the declination (CASA's guard against the +-180 cycle)."""
+    import erfa
+
+    sky = _casa_sky(np.atleast_1d(np.asarray(times_s, float)), ra_rad, dec_rad)
+    x, y, z = (float(v) for v in itrf_xyz_m)
+    _, lat, _ = erfa.gc2gd(1, np.array([x, y, z]))
+    last = np.mod(sky["gst"] + np.arctan2(y, x), 2 * np.pi)
+    h = last - ra_rad
+    pa = np.arctan2(
+        np.cos(lat) * np.sin(h),
+        np.sin(lat) * np.cos(dec_rad) - np.cos(lat) * np.sin(dec_rad) * np.cos(h),
+    )
+    if lat < dec_rad:
+        pa = np.where(pa < 0.0, pa + 2 * np.pi, pa)
+    return pa
+
+
+def polfromgain_fit(gx, gy, flag, angle, minpacov_rad):
+    """CASA's per-antenna fit of `polfromgain`: the squared amplitude ratio
+    `|gx/gy|^2` against `1, cos 2a, sin 2a` by least squares, flagged
+    samples zeroed (rows kept, as CASA keeps them); `q = c1 / c0 / 2`,
+    `u = c2 / c0 / 2`. Fewer than 3 unflagged samples, coverage below
+    `minpacov_rad` or `c0 < 0` leave the antenna out."""
+    flag = np.asarray(flag, bool)
+    angle = np.asarray(angle, float)
+    nsamp = int(np.sum(~flag))
+    if nsamp < 3:
+        return PolFromGainAntenna(False, nsamp=nsamp, reason="fewer than 3 samples")
+    cover = float(abs(angle[~flag].max() - angle[~flag].min()))
+    if cover < minpacov_rad:
+        return PolFromGainAntenna(
+            False, coverage=cover, nsamp=nsamp, reason="parallactic coverage"
+        )
+    a = np.ones((len(angle), 3))
+    a[:, 1] = np.cos(2 * angle)
+    a[:, 2] = np.sin(2 * angle)
+    a[flag] = 0.0
+    ax, ay = np.abs(gx).astype(float), np.abs(gy).astype(float)
+    ax[ax == 0.0] = 1.0
+    ay[ay == 0.0] = 1.0
+    ratio2 = np.square(ax / ay)
+    ratio2[flag] = 0.0
+    c = np.linalg.lstsq(a, ratio2, rcond=None)[0]
+    if c[0] < 0.0:
+        return PolFromGainAntenna(
+            False, r2=float(c[0]), coverage=cover, nsamp=nsamp, reason="unphysical"
+        )
+    return PolFromGainAntenna(
+        True, q=float(c[1] / c[0] / 2), u=float(c[2] / c[0] / 2), r2=float(c[0]),
+        coverage=cover, nsamp=nsamp,
+    )  # fmt: skip
+
+
+def _remove_pol(params, rows, angle, q, u):
+    """CASA's `rempol`: divide gx by `sqrt(1 + Qpsi)` and gy by
+    `sqrt(1 - Qpsi)`, `Qpsi = q cos 2a + u sin 2a` (the first channel, as
+    CASA's task does)."""
+    qpsi = q * np.cos(2 * angle) + u * np.sin(2 * angle)
+    params[rows, 0, 0] /= np.sqrt(1.0 + qpsi)
+    params[rows, 0, 1] /= np.sqrt(1.0 - qpsi)
+
+
+def polfromgain(ms, table, *, paoffset_deg=0.0, minpacov_deg=30.0, remove=True):
+    """CASA's `polfromgain` (issue #97, CARACal's strategy 3 first step): a
+    calibrator's fractional Q, U from the parallactic-angle modulation of
+    the X/Y gain amplitude ratio of a G table solved against an unpolarised
+    model (`smodel=[1, 0, 0, 0]`, `parang=False`). Per field and window,
+    each antenna's fit (`polfromgain_fit`) on the first channel; Q, U are
+    the mean over the antennas that passed. Returns `(result, corrected)`:
+    `result` as CASA returns it, `{field name: {"Spw<i>": [1, Q, U, 0],
+    "SpwAve": [1, Qm, Um, 0]}}` plus `"antennas"` with every fit, and
+    `corrected`, when `remove`, a copy of the table with the polarisation
+    divided out of the gains (antennas that failed get the field's mean).
+    A fractional polarisation of 1 or more is refused, as CASA refuses it.
+    The angle is `polfromgain_angle` plus FEED's RECEPTOR_ANGLE (the last
+    FEED row per antenna and window, as CASA reads it) and `paoffset_deg`."""
+    ms = Path(ms)
+    tab = table if isinstance(table, caltable.CalTable) else caltable.read(table)
+    if tab.float_param:
+        raise ValueError(f"polfromgain needs a complex G table, not {tab.vis_cal}")
+    params = tab.params.astype(np.complex128)
+    if params.shape[1] != 1 or params.shape[2] != 2:
+        raise ValueError(
+            "polfromgain needs a G table with one channel and two "
+            f"correlations, not {list(params.shape[1:])}"
+        )
+    flags = tab.flags
+    with core_ms.open_table(ms / "ANTENNA") as t:
+        xyz = np.asarray(t.getcol("POSITION"), float)
+    with core_ms.open_table(ms / "FIELD") as t:
+        names = [str(n) for n in t.getcol("NAME")]
+    nant = len(xyz)
+    with core_ms.open_table(ms / "FEED") as t:
+        fant = np.asarray(t.getcol("ANTENNA_ID"), int)
+        fspw = np.asarray(t.getcol("SPECTRAL_WINDOW_ID"), int)
+        fang = np.asarray(t.getcol("RECEPTOR_ANGLE"), float)
+    nspw = 1 + max(
+        int(fspw.max(initial=0)), int(tab.column("SPECTRAL_WINDOW_ID").max())
+    )
+    recept = np.zeros((nant, nspw))
+    for a, s, ang in zip(fant, fspw, fang):
+        # SPECTRAL_WINDOW_ID -1 is every window
+        recept[a, s if s >= 0 else slice(None)] = np.asarray(ang).reshape(-1)[0]
+    dirs = [
+        np.asarray(d, float).reshape(-1)[:2]
+        for d in tab.subtables["FIELD"]["DELAY_DIR"]
+    ]
+    fld = tab.column("FIELD_ID").astype(int)
+    spw = tab.column("SPECTRAL_WINDOW_ID").astype(int)
+    ant = tab.column("ANTENNA1").astype(int)
+    time = tab.column("TIME").astype(float)
+    offset = np.radians(paoffset_deg)
+    minpacov = np.radians(minpacov_deg)
+    result = {}
+    for f in np.unique(fld):
+        ra, dec = dirs[f]
+        name = names[f]
+        entry = {}
+        fits = {}
+        means = []
+        for s in np.unique(spw):
+            angles, used = {}, []
+            per_ant = {}
+            for a in range(nant):
+                rows = np.flatnonzero((fld == f) & (spw == s) & (ant == a))
+                if not len(rows):
+                    continue
+                angle = polfromgain_angle(time[rows], ra, dec, xyz[a]) + recept[a, s]
+                angle = angle + offset
+                angles[a] = (rows, angle)
+                flag = flags[rows, 0, 0] | flags[rows, 0, 1]
+                fit = polfromgain_fit(
+                    params[rows, 0, 0], params[rows, 0, 1], flag, angle, minpacov
+                )
+                per_ant[a] = fit
+                if fit.ok:
+                    used.append(a)
+                    if remove:
+                        if np.hypot(fit.q, fit.u) >= 1.0:
+                            raise ValueError(
+                                f"polfromgain: spurious fractional polarisation "
+                                f"on antenna {a} (field {name}, spw {s})"
+                            )
+                        _remove_pol(params, rows, angle, fit.q, fit.u)
+            fits[f"Spw{s}"] = {str(a): vars(v) for a, v in per_ant.items()}
+            if not used:
+                warnings.warn(
+                    f"polfromgain: no good polarisation solutions for field "
+                    f"{name} spw {s}", stacklevel=2,
+                )  # fmt: skip
+                continue
+            q = float(np.mean([per_ant[a].q for a in used]))
+            u = float(np.mean([per_ant[a].u for a in used]))
+            entry[f"Spw{s}"] = [1.0, q, u, 0.0]
+            means.append((q, u))
+            if remove and np.hypot(q, u) < 1.0:
+                for a, (rows, angle) in angles.items():
+                    if a not in used:
+                        _remove_pol(params, rows, angle, q, u)
+        if means:
+            qm, um = np.mean(means, axis=0)
+            entry["SpwAve"] = [1.0, float(qm), float(um), 0.0]
+        entry["antennas"] = fits
+        result[name] = entry
+    corrected = None
+    if remove:
+        import copy
+
+        corrected = copy.deepcopy(tab)
+        corrected.main["CPARAM"] = [p.astype(np.complex64) for p in params]
+    return result, corrected
+
+
+def polfromgain_main(argv):
+    """`rang-core polfromgain MS TABLE [--caltable OUT] [--paoffset DEG]
+    [--minpacov DEG]`: CASA's polfromgain; JSON on stdout."""
+    import argparse
+    import json
+
+    parser = argparse.ArgumentParser(
+        prog="rang-core polfromgain",
+        description="A calibrator's fractional Q, U from the parallactic "
+        "modulation of a G table's X/Y gain ratio (CASA's polfromgain).",
+    )
+    parser.add_argument("ms")
+    parser.add_argument("table")
+    parser.add_argument("--caltable", help="write a copy with the polarisation removed")
+    parser.add_argument(
+        "--paoffset", type=float, default=0.0, help="degrees (default 0)"
+    )
+    parser.add_argument(
+        "--minpacov", type=float, default=30.0,
+        help="minimum parallactic coverage per antenna, degrees (default 30)",
+    )  # fmt: skip
+    args = parser.parse_args(argv)
+    if args.caltable and Path(args.caltable).exists():
+        raise SystemExit(f"{args.caltable} exists; choose another name or delete it")
+    try:
+        result, corrected = polfromgain(
+            args.ms, args.table, paoffset_deg=args.paoffset,
+            minpacov_deg=args.minpacov, remove=bool(args.caltable),
+        )  # fmt: skip
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"rang-core polfromgain: {exc}") from exc
+    if corrected is not None:
+        caltable.write(corrected, args.caltable)
+    print(json.dumps(result, indent=2))
+    return 0
 
 
 # -- Df ---------------------------------------------------------------------
