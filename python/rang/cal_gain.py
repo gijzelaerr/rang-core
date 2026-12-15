@@ -42,7 +42,11 @@ from .formats import caltable
 
 KINDS = {"ap": 0, "p": 1}
 PARALLEL_HANDS = (0, 3)
-DIRECTION_UPDATES = {"jacobi": 0, "gauss-seidel": 1}  # diag_dd::DirectionUpdate (DD10)
+DIRECTION_UPDATES = {
+    "jacobi": 0,
+    "gauss-seidel": 1,
+    "joint_lm": 2,
+}  # diag_dd::DirectionUpdate (DD10, DD17)
 # VisCal::Type order (C1 section 1.1): lower types correct the data while G
 # is solved, equal or higher types corrupt the model.
 TYPE_ORDER = ("B", "K", "Kcross", "G", "J", "Df", "Xf", "C", "P", "E", "T", "F")
@@ -240,6 +244,8 @@ class DDSolution:
     flags: np.ndarray
     iterations: int
     converged_fraction: float
+    # joint_lm only (else None): accepted steps per (time bin, frequency bin)
+    accepted_steps: np.ndarray | None = None
 
 
 @core_profile.timed("solve")
@@ -276,8 +282,11 @@ def solve_dd(
     direction's `J^H r` (`False`: each direction's own).
     `direction_update="gauss-seidel"` updates the directions one after
     another, each from the residual after the ones before it (DD10,
-    research/dd10-gs.md; `ap` only); the default `"jacobi"` is QuartiCal's
-    update, unchanged."""
+    research/dd10-gs.md; `ap` only); `"joint_lm"` solves the directions
+    jointly per antenna with Levenberg-Marquardt damping (DD17,
+    research/dd17-joint-lm.md; `ap` only; `accepted_steps` then holds the
+    accepted steps per time and frequency bin); the default `"jacobi"` is
+    QuartiCal's update, unchanged."""
     if direction_update not in DIRECTION_UPDATES:
         raise ValueError(f"direction_update must be one of {sorted(DIRECTION_UPDATES)}")
     ext = _extension()
@@ -298,6 +307,7 @@ def solve_dd(
     ngain = ntime * nfreq * nant * ndir
     gains = np.zeros(4 * ngain)
     flags = np.zeros(ngain, np.int8)
+    accepted = np.zeros(ntime * nfreq, np.uint32)
     iterations, fraction = ext.cal_gain_solve_dd(
         nrow, nchan, ntime, nfreq, nant, ndir,
         _floats(data).ravel(),
@@ -312,12 +322,16 @@ def solve_dd(
         [int(d) for d in pinned_directions], gains, flags,
         KINDS[calmode], bool(phase_last_direction_gain),
         DIRECTION_UPDATES[direction_update],
+        accepted,
     )  # fmt: skip
     return DDSolution(
         gains=gains.view(np.complex128).reshape(ntime, nfreq, nant, ndir, 2),
         flags=flags.reshape(ntime, nfreq, nant, ndir),
         iterations=int(iterations),
         converged_fraction=float(fraction),
+        accepted_steps=(
+            accepted.reshape(ntime, nfreq) if direction_update == "joint_lm" else None
+        ),
     )
 
 

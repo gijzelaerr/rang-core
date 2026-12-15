@@ -287,7 +287,7 @@ W is reported with every outcome.
 - Depends on #15 (closed) and on the DD roots still being on glacier. Their
   presence is the first Setup check.
 
-## 11. Amendment 1 (proposed 2026-12-15, before any reading; awaiting Gijs)
+## 11. Amendment 1 (2026-12-15, before any reading; approved by Gijs on the decision card, 06:03 SAST)
 
 **Finding while writing the reference arm.** The frozen update of section 2
 does not converge on the synthetic unit-test data. Step 4's trial `g + u` is

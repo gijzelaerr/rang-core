@@ -42,7 +42,7 @@ LM_LAMBDA0 = 1e-3
 LM_FACTOR = 10.0
 LM_MIN = 1e-9
 LM_MAX = 1e6
-LM_ALPHA = 1.0  # the trial step g + LM_ALPHA u (frozen: unhalved)
+LM_ALPHA = 0.5  # the trial step g + LM_ALPHA u (amendment 1: halved; frozen 1.0)
 BOOT = {"n": 2000, "seed": 9901, "level": 0.99}
 TRIM = 0.10
 
@@ -450,7 +450,9 @@ def _damped_solve(Hs, jhj, jhr, lam):
         L[:, j, j] = np.sqrt(np.where(s > 0, s, 1.0))
         for i in range(j + 1, m):
             # lower triangle: conj of the stored upper element
-            t = np.conj(A[:, j, i]) - sum(L[:, i, c] * np.conj(L[:, j, c]) for c in range(j))
+            t = np.conj(A[:, j, i]) - sum(
+                L[:, i, c] * np.conj(L[:, j, c]) for c in range(j)
+            )
             L[:, i, j] = t / L[:, j, j].real
     y = np.zeros((k, m), complex)
     for i in range(m):

@@ -15,7 +15,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tests"))
-import test_dd9 as t  # noqa: E402
+import test_dd9 as t
 
 dd9 = t.dd9
 CAP = 2000
@@ -39,7 +39,9 @@ def problem(c, seed=3):
         for d in range(NDIR):
             data[..., corr] += (g[blk, sy["a1"], d, h][:, None] * vis[d]
                                 * np.conj(g[blk, sy["a2"], d, h])[:, None])  # fmt: skip
-        data[..., corr] += NOISE * (rng.normal(size=shape) + 1j * rng.normal(size=shape))
+        data[..., corr] += NOISE * (
+            rng.normal(size=shape) + 1j * rng.normal(size=shape)
+        )
     sy["vis"], sy["data"] = vis, data
     S = t.build(sy)
     return dd9.Problem(S, np.arange(S.nblock), [1] * S.ndir)

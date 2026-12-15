@@ -360,7 +360,9 @@ pub fn cal_gain_apply_refant(
 /// `refant < 0` for no referencing; `kind` 0 `diag_complex`, 1 `phase`
 /// (DD3b, research/dd3b-flux-pin.md), with `phase_last_direction_gain` as
 /// `diag_dd::Settings`; `direction_update` 0 Jacobi (QuartiCal's, the
-/// default), 1 Gauss-Seidel over directions (DD10, research/dd10-gs.md). Writes `gains` (complex128 viewed as
+/// default), 1 Gauss-Seidel over directions (DD10, research/dd10-gs.md), 2
+/// joint LM (DD17, research/dd17-joint-lm.md; `accepted`, if given, gets the
+/// accepted steps per interval, `ntime * nfreq`). Writes `gains` (complex128 viewed as
 /// float64, `ngain * 4`, `ngain = ntime * nfreq * nant * ndir` in the layout
 /// time bin, frequency bin, antenna, direction) and `flags` (int8, `ngain`).
 /// Returns (iterations, converged fraction).
@@ -368,7 +370,7 @@ pub fn cal_gain_apply_refant(
 #[pyo3(signature = (
     nrow, nchan, ntime, nfreq, nant, ndir, data, weights, model, flag, flag_row, antenna1,
     antenna2, time_bin, freq_bin, max_iterations, stop_criterion, stop_fraction, refant, pinned,
-    gains, flags, kind=0, phase_last_direction_gain=true, direction_update=0
+    gains, flags, kind=0, phase_last_direction_gain=true, direction_update=0, accepted=None
 ))]
 #[allow(clippy::too_many_arguments)]
 pub fn cal_gain_solve_dd(
@@ -398,6 +400,7 @@ pub fn cal_gain_solve_dd(
     kind: u32,
     phase_last_direction_gain: bool,
     direction_update: u32,
+    mut accepted: Option<Rw<'_, u32>>,
 ) -> PyResult<(usize, f64)> {
     use rang_core::cal::diag_dd;
     let cells = nrow
@@ -445,9 +448,10 @@ pub fn cal_gain_solve_dd(
         direction_update: match direction_update {
             0 => diag_dd::DirectionUpdate::Jacobi,
             1 => diag_dd::DirectionUpdate::GaussSeidel,
+            2 => diag_dd::DirectionUpdate::JointLm,
             _ => {
                 return Err(PyValueError::new_err(
-                    "direction_update must be 0 (Jacobi) or 1 (Gauss-Seidel)",
+                    "direction_update must be 0 (Jacobi), 1 (Gauss-Seidel) or 2 (joint LM)",
                 ));
             }
         },
@@ -458,5 +462,15 @@ pub fn cal_gain_solve_dd(
         gains[4 * i..4 * i + 4].copy_from_slice(&[g[0].re, g[0].im, g[1].re, g[1].im]);
     }
     flags.copy_from_slice(&solution.flags);
+    if let Some(a) = accepted.as_mut() {
+        let a = exact_mut(a, "accepted", ntime * nfreq)?;
+        if solution.accepted_steps.is_empty() {
+            a.fill(0);
+        } else {
+            for (o, &v) in a.iter_mut().zip(&solution.accepted_steps) {
+                *o = u32::try_from(v).unwrap_or(u32::MAX);
+            }
+        }
+    }
     Ok((solution.iterations, solution.converged_fraction))
 }
