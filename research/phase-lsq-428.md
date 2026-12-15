@@ -52,3 +52,20 @@ and `calibrate.average_freq: true`. It is compared with an arm that sets only
 target images: the option is **better** if the residual robust rms is lower by at least 1 % on at
 least one field and higher by more than 1 % on none; **worse** if higher by more than 1 % on any
 field; **null** otherwise. Only "better" takes a default change to the owner.
+
+## 5. Measured on the cut (2026-12-15, after the rule)
+
+`tests/test_phase_lsq_428.py`, cloud container, main d388432d plus this branch. Max over antennas of
+the phase distance to the least-squares reference:
+
+| Noise (x model) | `phase_least_squares` | CASA datum (`casa_phase_weights`) | default (QuartiCal's objective, every channel) |
+| --- | --- | --- | --- |
+| 0 | 3.4e-7° | 3.4e-7° | 6.0e-7° |
+| 0.3 | 2.1e-7° | 0.19° | 0.44° |
+| 1 | 1.6e-7° | 1.5° | 1.1° |
+
+**Pass** by the rule (1e-3°). The default's gap grows with noise, as section 1 predicts and as
+research/lofar-l0.md found on LOFAR data. The chain test checks that K and G (ap) are unchanged in
+all three arms and that Gp differs between them, and that the key is refused without
+`average_freq` and together with `casa_phase_weights`. Batch-list row `phase-lsq` added; the
+claim waits for a batch run.
