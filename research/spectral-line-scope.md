@@ -276,7 +276,7 @@ Filed 2026-12-09, all with `area: spectral-line`, an area and a kind.
 | #214 | L12 image-plane contsub | v0.7.0 | imaging, quality |
 | #216 | L13 cube QA | v0.7.0 | imaging, usability |
 | #218 | line stage in `rang-core run` | v0.7.0 | imaging, usability |
-| #221 | S1 one pass | v0.8.0 | io, speed |
+| #221 | S1 one pass (code 2026-12-15: `line.doppler.one_pass`, off by default, output MS equal to the step-by-step path in tests; not timed) | v0.8.0 | io, speed |
 | #222 | S2 cube throughput | v0.8.0 | imaging, speed |
 | #224 | Q1 continuum subtraction quality | v0.8.0 | imaging, quality |
 | #226 | Q2 Doppler in the gridder | v0.8.0 | imaging, quality |

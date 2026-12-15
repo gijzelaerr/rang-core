@@ -145,13 +145,34 @@ def stage_line(ctx):
                     spectral_pol=tm["spectral_pol"],
                 ),
             )
-        if cfg["subtract_model"]:
+        dop = cfg["doppler"]
+        uvlin = cfg["uvlin"]
+        prepare = None
+        if dop["one_pass"]:
+            if not dop["enable"]:
+                raise LineStageError(
+                    "line.doppler.one_pass needs line.doppler.enable: the "
+                    "subtractions are done as the regrid reads the MS"
+                )
+            # Issue #221: L5 and L7 as the regrid reads each chunk; only the
+            # regridded MS is written and the input MS is left as it is.
+            prepare, done = line.one_pass(
+                ms,
+                subtract=cfg["subtract_model"],
+                uvlin=(
+                    {"fitspw": uvlin["fitspw"], "order": uvlin["fitorder"]}
+                    if uvlin["enable"]
+                    else None
+                ),
+            )
+            for name, record in done.items():
+                step(name, record)
+        elif cfg["subtract_model"]:
             if line.subtraction_state(ms) is not None:
                 step("subtract_model", {"skipped": "already subtracted"})
             else:
                 step("subtract_model", line.subtract_model(ms))
-        uvlin = cfg["uvlin"]
-        if uvlin["enable"]:
+        if uvlin["enable"] and prepare is None:
             if line.subtraction_state(ms, keyword=line.CONTSUB_KEYWORD) is not None:
                 step("uvlin", {"skipped": "already subtracted"})
             else:
@@ -162,7 +183,6 @@ def stage_line(ctx):
                     ),
                 )
         image_ms = ms
-        dop = cfg["doppler"]
         if dop["enable"]:
             frame = dop["frame"].upper()
             if dop["changrid"] == "auto":
@@ -187,6 +207,7 @@ def stage_line(ctx):
                     restfreq_hz=rest_hz,
                     interpolation=dop["interpolation"],
                     overwrite=True,
+                    prepare=prepare,
                 ),
             )
         cube = cfg["cube"]

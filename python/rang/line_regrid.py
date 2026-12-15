@@ -339,6 +339,7 @@ def regrid(
     chunk_rows=None,
     overwrite=False,
     log=None,
+    prepare=None,
 ):
     """Regrid `ms` to `frame` into the new MS `out` (see the module
     docstring). The grid is `nchan` channels from `start` by `width`
@@ -355,7 +356,10 @@ def regrid(
     channels; the frame factor of the ratio is that of the first row of
     the row's field) or "propagated" (the picked weight, or the inverse of the
     propagated variance of the two-channel combination; WEIGHT and SIGMA
-    copied). Returns a summary dict."""
+    copied). `prepare(table, lo, n)` (issue #221, `line.one_pass`), with
+    `datacolumn` "corrected" or "data": the chunk's data column (`"data"`)
+    and, where it gives them, FLAG and FLAG_ROW as the regrid is to read
+    them, in place of the input's. Returns a summary dict."""
 
     def say(text):
         if log is not None:
@@ -397,6 +401,8 @@ def regrid(
         }
     else:
         raise RegridError(f"datacolumn {datacolumn!r}: corrected, data or all")
+    if prepare is not None and datacolumn == "all":
+        raise RegridError("prepare takes one data column: corrected or data")
     spectra = [c for c in SPECTRA if c in incols]
     factors = row_factors(ms, frame if ref == FRAME_CODES["TOPO"] else "TOPO")
     ref_factors = first_row_factors(ms, factors)
@@ -438,9 +444,13 @@ def regrid(
                     )
                 else:
                     a, b, tw, inside = line_fit.linear_picks(freq_in, k, centres)
-                flag = np.asarray(src.getcol("FLAG", lo, n), bool)
+                given = prepare(src, lo, n) if prepare is not None else {}
+                flag = np.asarray(
+                    given["FLAG"] if "FLAG" in given else src.getcol("FLAG", lo, n),
+                    bool,
+                )
                 for name, column in data_map.items():
-                    values = src.getcol(column, lo, n)
+                    values = given["data"] if given else src.getcol(column, lo, n)
                     if interpolation == "nearest":
                         new = line_fit.regrid_nearest(values, picks, inside, 0)
                     else:
@@ -485,7 +495,9 @@ def regrid(
                             new = new.astype(values.dtype)
                         t.putcol(name, new, lo)
                 for name in copied:
-                    values = src.getcol(name, lo, n)
+                    values = given.get(name)
+                    if values is None:
+                        values = src.getcol(name, lo, n)
                     if name == "FLAG_ROW":
                         values = np.asarray(values, bool) | new_flag.reshape(n, -1).all(
                             axis=1

@@ -367,6 +367,105 @@ def uv_contsub(
     }
 
 
+def one_pass(
+    ms,
+    subtract=True,
+    uvlin=None,
+    column="CORRECTED_DATA",
+    model="MODEL_DATA",
+):
+    """Issue #221: the pending model subtraction (L5, `subtract`) and uv
+    continuum fit (L7, `uvlin`: a dict of `fitspw`, `exclude` and `order`,
+    or None) as one transform of each chunk the Doppler regrid (L6) reads,
+    so that only the regridded MS is written and `ms` is left as it is.
+    A step already recorded in `column` is skipped; an interrupted one is
+    refused (finish it step by step). Returns `(prepare, steps)`:
+    `prepare(table, lo, n)` gives `{"data", "FLAG", "FLAG_ROW"}` (the
+    flags only when the fit runs) for `line_regrid.regrid`, and `steps`
+    the records of the steps it does. The values are those the step-by-step
+    path writes and the regrid then reads: NumPy's complex64 subtraction,
+    then `line_fit.subtract_continuum` on it, stored at the column's type."""
+    if column == "DATA":
+        raise LineError("the line steps never write DATA; use CORRECTED_DATA")
+    with core_ms.open_table(ms) as t:
+        names = set(t.columns)
+    source = column if column in names else "DATA"
+    sub_state = subtraction_state(ms, column, KEYWORD)
+    fit_state = subtraction_state(ms, column, CONTSUB_KEYWORD)
+    steps = {}
+    if subtract:
+        if sub_state is None:
+            if model not in names:
+                raise LineError(
+                    f"{ms} has no {model} column: predict the continuum model first "
+                    "(rang-core selfcal, or gemclean -predict)"
+                )
+            steps["subtract_model"] = {"one_pass": True, "model": model}
+        elif sub_state.get("state") != "subtracted" or sub_state.get("model") != model:
+            raise LineError(
+                f"{column} records {sub_state}; finish or undo it step by step "
+                "(rang-core line subtract) before a one-pass regrid"
+            )
+        else:
+            steps["subtract_model"] = {"skipped": "already subtracted"}
+    fit = None
+    if uvlin is not None:
+        if fit_state is None:
+            order = int(uvlin.get("order", 1))
+            if order < 0:
+                raise LineError(f"fit order {order}: give 0 or more")
+            _, freq, _ = spectral_window(ms)
+            try:
+                fit = line_fit.channel_selection(uvlin.get("fitspw") or None, freq)
+                if uvlin.get("exclude"):
+                    fit &= ~line_fit.channel_selection(uvlin["exclude"], freq)
+            except ValueError as exc:
+                raise LineError(str(exc)) from None
+            if int(fit.sum()) < order + 1:
+                raise LineError(
+                    f"{int(fit.sum())} line-free channels selected; a fit of order "
+                    f"{order} needs at least {order + 1}"
+                )
+            steps["uvlin"] = {
+                "one_pass": True,
+                "order": order,
+                "fit_channels": int(fit.sum()),
+            }
+        elif fit_state.get("state") != "subtracted":
+            raise LineError(
+                f"{column} records an interrupted uv continuum fit ({fit_state}); "
+                "finish it step by step (rang-core line uvcontsub) first"
+            )
+        else:
+            steps["uvlin"] = {"skipped": "already subtracted"}
+    do_sub = steps.get("subtract_model", {}).get("one_pass", False)
+    spectrum = "WEIGHT_SPECTRUM" in names
+
+    def prepare(table, lo, n):
+        data = table.getcol(source, lo, n)
+        if do_sub:
+            data = np.subtract(
+                data, table.getcol(model, lo, n).astype(data.dtype, copy=False)
+            )
+        if fit is None:
+            return {"data": data}
+        flag = np.asarray(table.getcol("FLAG", lo, n), bool)
+        flag_row = np.asarray(table.getcol("FLAG_ROW", lo, n), bool)
+        weight = table.getcol("WEIGHT_SPECTRUM" if spectrum else "WEIGHT", lo, n)
+        usable = flag | flag_row[:, None, None]
+        residual, new_flag = line_fit.subtract_continuum(
+            data, weight, usable, fit, freq, steps["uvlin"]["order"]
+        )
+        new_flag = (new_flag & ~usable) | flag
+        return {
+            "data": np.asarray(residual).astype(data.dtype, copy=False),
+            "FLAG": new_flag,
+            "FLAG_ROW": flag_row | wb.flag_row_all(new_flag),
+        }
+
+    return prepare, steps
+
+
 def subtraction_state(ms, column="CORRECTED_DATA", keyword=KEYWORD):
     """The recorded state (`keyword`, default `RANG_MODEL_SUBTRACTED`) of
     `column`, or None."""

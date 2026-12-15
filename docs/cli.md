@@ -590,6 +590,7 @@ line:
     frame: bary  # the output frame
     changrid: auto  # auto: the grid every row covers (CARACal's rule); or 'nchan,start,width' with units (Hz or km/s)
     interpolation: nearest  # nearest (CARACal's) or linear in frequency
+    one_pass: false  # subtract the model and the uv continuum as the regrid reads each chunk, writing only the regridded MS and leaving the input MS as it is (issue #221; the same output MS as the steps one by one)
   cube:
     enable: true  # image a cube channel by channel (L8, L10)
     firstchan: 0  # the first channel imaged
