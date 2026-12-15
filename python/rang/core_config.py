@@ -1379,6 +1379,14 @@ TERM_KEYS = {
         "Sd, Sp, Sa: overrides selfcal.gain_clip for this term, [low, high] or [] "
         "(issue #126)",
     ),
+    "phase_from": _k(
+        None,
+        "choice?",
+        "Sp: ap solves the term with the Sa kernel and keeps the phase of each "
+        "gain (|g| = 1), for large starting phase errors (issue #533; unset: "
+        "the phase-only kernel)",
+        ("ap",),
+    ),
     "max_iterations": _k(50, "int", "complex, Sp, Sa: solver iterations"),
     "stop_criterion": _k(1e-7, "float", "complex, Sp, Sa: convergence criterion"),
     "stop_fraction": _k(0.99, "float", "complex, Sp, Sa: fraction converged to stop"),
@@ -1405,7 +1413,7 @@ _CASA = {
 ABSENT_TERM_KEYS = frozenset(
     {
         "scan", "timerange", "skip_filled_b", "minuvw_m", "gain_clip", "branch",
-        "poltype", "reference", "qu_from", "exact",
+        "poltype", "reference", "qu_from", "exact", "phase_from",
     }
 )  # fmt: skip
 # Issue #75 (research/cal-select.md): Xf at solint inf combines scans unless
@@ -1445,7 +1453,7 @@ ALLOWED_TERM_KEYS = {
         "minuvw_m",
         "gain_clip",
     },
-    "Sp": {"type", "name", "solint", "minuvw_m", "gain_clip"} | _SOLVER,
+    "Sp": {"type", "name", "solint", "minuvw_m", "gain_clip", "phase_from"} | _SOLVER,
     "Sa": {"type", "name", "solint", "minuvw_m", "gain_clip"} | _SOLVER,
 }
 TARGET_KEYS = {

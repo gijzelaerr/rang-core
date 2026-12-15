@@ -336,6 +336,9 @@ def solve(
         "stop_fraction": float(term.get("stop_fraction", 0.99)),
     }
     what = f"selfcal {term.get('name', kind)} field {field_id}"
+    phase_from = term.get("phase_from")
+    if phase_from is not None and (kind != "Sp" or phase_from != "ap"):
+        raise ValueError("phase_from: ap applies to Sp terms only")
     delays = offsets = None
     if average_time and kind not in ("Sp", "Sa"):
         raise ValueError("average_time applies to Sp and Sa only")
@@ -354,11 +357,18 @@ def solve(
         sol, _ = cal_gain._solve_gain_field(
             fld, tb, nchan=len(freq), per_channel=False, budget=budget, what=what,
             freq_bin=fb if fb.max() > 0 else None, nant=nant,
-            calmode="p" if kind == "Sp" else "ap", refant=[refant], refantmode="flex",
+            calmode="ap" if kind == "Sa" or phase_from else "p", refant=[refant],
+            refantmode="flex",
             minsnr=0.0, minblperant=0, positions=None, casa_rules=False, **solver,
             **extra,
         )  # fmt: skip
         gains, flags = sol.gains, sol.flags
+        if phase_from:
+            # Issue #533 (research/sp-phase-from-ap-533.md): keep the phase of
+            # the amplitude-and-phase solution.
+            gains = np.asarray(gains, np.complex128)
+            amp = np.abs(gains)
+            gains = np.where(amp > 0, gains / np.where(amp > 0, amp, 1.0), gains)
         iterations, fraction = sol.iterations, sol.converged_fraction
         streamed = sol.settings.get("streamed")
     else:
@@ -420,6 +430,7 @@ def solve(
             "gain_clip": list(gain_clip) if gain_clip else None,
             "casa_rules": False,
             **solver,
+            **({"phase_from": phase_from} if phase_from else {}),
             **({"streamed": streamed} if streamed else {}),
             **({"reads": reads} if reads is not None else {}),
         },

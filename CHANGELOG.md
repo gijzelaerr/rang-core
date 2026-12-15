@@ -142,6 +142,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Selfcal Sp terms take `phase_from: ap` (issue #533, off by default, byte-identical off;
+  research/sp-phase-from-ap-533.md): the term is solved with the Sa (amplitude and phase) kernel and keeps
+  the phase of each gain. The phase-only kernel stops at its 50-iteration cap on any noisy data and, at
+  low SNR, its error grows with the starting phase offset. On the frozen synthetic cut (18 cases) the
+  option lowers the phase p95 in every case, from 168° to 14° at ±180° offsets and s₁ 2, in 14.5
+  iterations instead of 50. Unmeasured on real data.
 - `gemclean -multiscale -no-negative-from-scale S` (issue #419, off by default, byte-identical off;
   research/no-negative-scale-419.md): scales of at least S pixels (or `Sbeams`) pick no negative
   component, as under `-no-negative`, while scale 0 and smaller scales stay signed. On the frozen

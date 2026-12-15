@@ -53,3 +53,24 @@ p95 against truth (#121's `score`), and the solver's iterations.
 The merge makes no claim. A batch-list row `sp-phase-from-ap` sets `phase_from: ap` on the batch
 set's Sp terms. It is read by the selfcal image's residual robust rms (better: at least 1 % lower
 on one field and not more than 1 % higher on any) and by the selfcal wall time.
+
+## 5. Result (2026-12-15, cloud): pass
+
+Run with this branch's `phase_from` code: `sim533.py OUT 533|534|535` then `OUT score`;
+`research/results/sp-phase-from-ap-533/run-*.json` and `score.json`. Phase error of the products
+against truth in degrees, median / p95, averaged over the three seeds by hand from score.json
+(per-seed rows there):
+
+| start spread | s₁ | D (now) | A (`phase_from: ap`) | A p95 / D p95 |
+|---|---|---|---|---|
+| ±30° | 2 | 5.6 / 16.5 | 5.1 / 14.6 | 0.87-0.91 |
+| ±30° | 10 | 1.4 / 4.1 | 1.2 / 3.6 | 0.87-0.89 |
+| ±90° | 2 | 11.9 / 33.5 | 4.8 / 14.0 | 0.39-0.47 |
+| ±90° | 10 | 1.3 / 4.0 | 1.2 / 3.5 | 0.86-0.89 |
+| ±180° | 2 | 30.7 / 168.1 | 4.9 / 14.2 | 0.08-0.09 |
+| ±180° | 10 | 1.5 / 4.8 | 1.2 / 3.5 | 0.66-0.86 |
+
+Worst ratio 0.909 (at most 1.05 needed), best 0.081 (at most 0.90 needed in one case). Median
+iterations D 50 (the cap, every case), A 14.5. By the rule this is a **pass**. A is better in every
+case, also at small offsets and high SNR, because D never meets its stop test. The batch-list row
+`sp-phase-from-ap` reads the claim of section 4. The default stays the phase kernel until then.
