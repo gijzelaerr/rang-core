@@ -184,6 +184,10 @@ the release notes are the section of this file for that version.
   small with the shipped default strategy, new flags fall 7 % and the false-positive rate on clean cells 0.243 to
   0.218, for 0.6 points of strong-RFI recall; the growth the issue reports did not occur in the simulation, so the
   claim waits for a real-calibrator read (`research/input-flags-missing-181.md`).
+- Pipeline stages warn when the MS changed outside rang-core since the last finished stage (issue #276). Each
+  finished stage records the size and time of every file in the MS's root directory in `state.json`. Before the
+  next stage runs, a difference is a warning that names the files, and with `--strict-inputs` a refusal. No data
+  is read, and `table.lock` is left out. MSv4 stores are not checked.
 - `rang-core sdp-cal SOURCE MS OUT` (issue #395) writes SARAO SDP's archived K, B and G solutions (`sdp.cal`) as
   CASA tables for an MS made from the same MVF archive. `OUT.KB` holds the delay times the bandpass, `OUT.G` the
   flux-scaled gains, and `OUT.json` the delays in ns. The solutions are read through katdal 0.24's own applycal

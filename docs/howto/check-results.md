@@ -19,6 +19,10 @@ already trust.
   names the one receipt that counts for each stage, so a resumed run reads
   as an uninterrupted one (issue #280). `rang-core watch` and the MCP
   `run_status` show it.
+- `<run>/state.json` also holds, for each finished stage, the size and time of every file in the
+  MS's root directory (`ms_fingerprint`, issue #276). If the MS changed before the next stage runs,
+  for example through CASA flagging or a model written by another imager, rang-core warns and names
+  the files. With `--strict-inputs` it refuses instead.
 - `<run>/image/<field>/image-report.json` and `gemclean.log`: GeMClean's own
   record: its argv, the column and field imaged, and per channel and
   polarisation the weight sum, visibilities and rows gridded, components and
