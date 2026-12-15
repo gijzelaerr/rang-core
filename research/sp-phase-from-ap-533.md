@@ -227,3 +227,40 @@ same rescaling and 1/|rop|² normalisation. On the same simulation (seed 539, so
 injected) it never converges with noise (50 iterations, converged 0 %). It gives p95 7.0° at ±30°
 and s₁ 10, and 173° at ±180° and s₁ 10, where noiseless it gives 2.3° in 22-33 iterations. This
 is filed as its own issue and is not fixed here.
+
+## 11. The 6-antenna slow case explained (2026-12-15, post hoc)
+
+`rates533.py` models the three steps in NumPy on the unit-test fixture (6 antennas, noise 5) and
+compares each interval's observed rate with the spectral radius of the step's iteration matrix at
+its fixed point. The matrix is I − D⁻¹H, with the referencing to antenna 0 included; H is the true
+curvature (a Laplacian with edge weights Σ w Re(v*·d), or Σ cos(φ_d − φ_v) for QuartiCal's step)
+and D is the step's own divisor. Predicted and observed rates agree in every interval (within 0.06):
+
+| interval | QuartiCal: λ, iterations | least squares, per antenna: λ, iterations | full Gauss-Newton: λ, iterations |
+|---|---|---|---|
+| 0 | +0.891, 107 | −0.776, 55 | +0.734, 45 |
+| 1 | +0.745, 41 | **−0.976, 642** | −0.647, 37 |
+| 2 | +0.756, 52 | −0.594, 26 | −0.328, 13 |
+| 3 | +0.760, 52 | −0.728, 43 | −0.440, 17 |
+
+(λ is the leading eigenvalue; iterations are to a 1e-7 change.)
+
+- **QuartiCal's slowness is a positive eigenvalue**, a step that is too short (section 6's shrink).
+- **The per-antenna least-squares slowness is a negative eigenvalue**, an overshoot. Each antenna
+  takes its full Gauss-Newton step as if the others stood still. All of them move at once, so the
+  joint step overshoots, and in interval 1 it overshoots by almost a factor of 2 (λ −0.976). That
+  is the known weakness of a simultaneous (Jacobi) per-antenna update. It is why QuartiCal's
+  `diag_complex` halves every other update. The `phase` kernel does not halve, because its own step
+  is already short.
+- **Halving every other update** of the least-squares step (`halving533.py`) brings the four
+  intervals to 48, 16, 16 and 15 iterations (from 55, 642, 26 and 43). A full Gauss-Newton step
+  also fixes it, but needs an N×N solve per interval.
+
+## 12. Amendment 2: the option halves every other update (frozen before the code)
+
+Section 11 is the cause of the open case, so the option is changed to match: `phase_solver:
+least_squares` takes the least-squares step of section 7 **and halves it on every other iteration,
+as `diag_complex` does** (`loop_idx` even, the same rule). That changes the option, so the cut is
+run again under amendment 1's rule on **new seeds 542, 543 and 544**, with the same noiseless
+cases (seed 542). Added: the 6-antenna fixture at noise 5 must converge (converged fraction ≥ 0.99)
+within the 50-iteration cap. The outcome replaces section 10's.
