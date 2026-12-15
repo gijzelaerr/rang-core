@@ -119,7 +119,9 @@ ENVIRONMENT = (
         "`1` makes the MS reader, off Unix, read each run of a tile's wanted "
         "bytes straight into the output with positioned reads instead of "
         "reading the tile's span and copying them out (issue #462; Unix always "
-        "scatters with one vectored read); results are equal either way",
+        "scatters with one vectored read); `auto` or `auto:<share>` only for "
+        "the tiles whose wanted bytes are at most that share of the span "
+        "(default 0.5; issue #529); results are equal either way",
         "results/read-scatter-462/README",
         "core/src/ms.rs",
     ),

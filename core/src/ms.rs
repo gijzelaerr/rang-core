@@ -2198,7 +2198,7 @@ fn read_pieces(
         }
     }
     #[cfg(not(unix))]
-    if read_direct() {
+    if read_directly(direct_share(), pieces.iter().map(|p| p.2).sum(), span) {
         read_pieces_direct(file, at, pieces, out, span)?;
     } else {
         read_at_into(file, offset, span, scratch)?;
@@ -2219,14 +2219,39 @@ fn read_pieces(
     Ok(())
 }
 
-/// Whether `read_pieces` reads each piece straight into the output off Unix
-/// (`RANG_READ_SCATTER=1`, #462; read once per process). Off by default:
-/// the span is read whole and the pieces copied out. Either way the output
-/// bytes are equal; only the number of reads and copies differs.
+/// When `read_pieces` reads a tile's pieces straight into the output off
+/// Unix (`RANG_READ_SCATTER`, read once per process; [`scatter_share`]).
+/// Off by default: the span is read whole and the pieces copied out. Either
+/// way the output bytes are equal; only the number of reads and copies
+/// differs.
 #[cfg_attr(unix, allow(dead_code))]
-fn read_direct() -> bool {
-    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("RANG_READ_SCATTER").as_deref() == Ok("1"))
+fn direct_share() -> Option<f64> {
+    static SHARE: std::sync::OnceLock<Option<f64>> = std::sync::OnceLock::new();
+    *SHARE.get_or_init(|| scatter_share(std::env::var("RANG_READ_SCATTER").ok().as_deref()))
+}
+
+/// The share of a tile's span at or under which the pieces are read
+/// directly, from the value of `RANG_READ_SCATTER`: unset, `0` or anything
+/// else unknown never (None); `1` always (#462); `auto` at half the span or
+/// less, `auto:<share>` at that share (a number from 0 to 1; #529). Glacier's
+/// #462 timing: direct reads were 30 % faster on a quarter of the channels
+/// and 2.35x slower on whole cells, where the pieces cover the span.
+pub(crate) fn scatter_share(value: Option<&str>) -> Option<f64> {
+    match value? {
+        "1" => Some(f64::INFINITY),
+        "auto" => Some(0.5),
+        v => v
+            .strip_prefix("auto:")
+            .and_then(|s| s.parse::<f64>().ok())
+            .filter(|s| (0.0..=1.0).contains(s)),
+    }
+}
+
+/// Whether pieces of `wanted` bytes in a span of `span` bytes are read
+/// directly under `share` ([`scatter_share`]).
+#[cfg_attr(unix, allow(dead_code))]
+fn read_directly(share: Option<f64>, wanted: usize, span: usize) -> bool {
+    share.is_some_and(|s| wanted as f64 <= s * span as f64)
 }
 
 /// Fill `buf` from `offset` of `file` with positioned reads (`pread` on
@@ -3153,6 +3178,34 @@ mod tests {
         assert!(e.is_err());
         drop(file);
         std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn scatter_share_and_the_per_tile_choice() {
+        // #529: unset, 0 and unknown values keep the span read.
+        for v in [
+            None,
+            Some("0"),
+            Some("yes"),
+            Some("auto:"),
+            Some("auto:2"),
+            Some("auto:-1"),
+        ] {
+            assert_eq!(scatter_share(v), None, "{v:?}");
+            assert!(!read_directly(scatter_share(v), 1, 100));
+        }
+        assert_eq!(scatter_share(Some("1")), Some(f64::INFINITY));
+        assert_eq!(scatter_share(Some("auto")), Some(0.5));
+        assert_eq!(scatter_share(Some("auto:0.25")), Some(0.25));
+        assert_eq!(scatter_share(Some("auto:1")), Some(1.0));
+        // `1` reads every tile directly, whole cells included.
+        assert!(read_directly(Some(f64::INFINITY), 100, 100));
+        // `auto`: a quarter of the channels directly, whole cells not.
+        assert!(read_directly(Some(0.5), 25, 100));
+        assert!(read_directly(Some(0.5), 50, 100));
+        assert!(!read_directly(Some(0.5), 51, 100));
+        assert!(!read_directly(Some(0.5), 100, 100));
+        assert!(!read_directly(Some(0.25), 26, 100));
     }
 
     #[test]
