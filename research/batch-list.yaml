@@ -17,3 +17,9 @@ options:
     note: research/l1-line-gate.md
     cut: "fixtures only (#196 tests): calibrator channels overlapping 1419.8-1421.3 MHz flagged before the strategy, none on the target, FLAG exact; no cut run, unmeasured at full size"
     merged: aa037222
+  - id: xf-calwt
+    stage: calibrate
+    set: {calibrate.xf_calwt: true}
+    note: research/xf-calwt-458.md
+    cut: "UHF held-out run H (real, #458): Xf step against CASA on the same tables at 873-877 MHz 24.9 -> 0.91 deg max, 853-913 MHz channels over 2 deg 153 -> 0; smoothness read outcome 3: 873-877 MHz rough in every Xf, CASA's included (adjacent-channel steps 100-120 deg), so no default change"
+    merged: pending
