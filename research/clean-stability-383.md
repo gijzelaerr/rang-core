@@ -342,7 +342,7 @@ variables unset). Archive: [results/clean-stability-383/diag/](results/clean-sta
   16.0σ; the per-seed restored max |diff| is 16.6-32.4σ (uncapped
   15.6-38.9σ); the summed restored flux of the source region holds to
   0.013 % (0.022 %); 32 % of the std power lies outside the source region
-  (34 %). The 52-207 px scales still trade 0.02-0.06 Jy each.
+  (34 %). The 52-207 px scales still trade flux, 0.024-0.051 Jy sd each.
 - **The seeds fit equally well.** Each seed's residual rms is 2.187-2.217e-5
   Jy in the source region (1.4 % range) and 1.781-1.784e-5 outside (0.15 %),
   while their restored images differ by up to 32σ.
