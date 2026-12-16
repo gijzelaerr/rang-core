@@ -11,6 +11,11 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- `rang-core line image` on descending-frequency Measurement Sets and 3-D masks (`python/rang/line_image.py`; issue
+  #574): empty-channel `CRVAL3` offsets now sort `CHAN_FREQ` ascending to match `gemclean -channel-range`'s channel
+  ordering (`core/src/gemclean/spectral.rs`), and `--mask` cubes whose spectral axis runs in descending frequency
+  (`FREQ` with `CDELT3 < 0`, or velocity with `CDELT3 > 0`) are reversed along the spectral axis so each mask plane
+  matches its true channel frequency. Ascending-frequency Measurement Sets and masks are byte-identical.
 - `rang-core run` `line` stage rerun consistency, flag backups and fresh output directory (`python/rang/line_stage.py`,
   `python/rang/line.py`; issue #573): `stage_line` now wipes stale products in `<run>/line/` (`fresh=True`), saves
   `stage_version(ctx, "line")` as `uv_contsub`'s `flag_backup` (restoring it on reruns where `CORRECTED_DATA` has no
