@@ -619,7 +619,7 @@ line:
   doppler:
     enable: true  # regrid to a new MS in `frame` (L6)
     frame: bary  # the output frame
-    changrid: auto  # auto: the grid every row covers (CARACal's rule); or 'nchan,start,width' with units (Hz or km/s)
+    changrid: auto  # auto: the grid every row covers (CARACal's rule); auto-mean: the same span with the channels placed at the rows' mean Doppler factor, so a nearest regrid moves no line by the track's drift (issue #539); or 'nchan,start,width' with units (Hz or km/s)
     interpolation: nearest  # nearest (CARACal's) or linear in frequency
     one_pass: false  # subtract the model and the uv continuum as the regrid reads each chunk, writing only the regridded MS and leaving the input MS as it is (issue #221; the same output MS as the steps one by one)
   cube:
@@ -1022,7 +1022,7 @@ options:
 ```text
 $ rang-core line doppler-factors -h
 usage: rang-core line doppler-factors [-h] [--outframe {BARY,LSRK}]
-                                      [--field FIELD]
+                                      [--field FIELD] [--align {extreme,mean}]
                                       ms out
 
 the frame factor of every row, for gemclean -doppler-factors (Doppler
@@ -1039,6 +1039,10 @@ options:
                         (BARY)
   --field FIELD         FIELD_ID whose rows set the common grid (repeat;
                         default every field)
+  --align {extreme,mean}
+                        the common grid's channels: extreme (CARACal's
+                        changrid auto) or at the rows' mean factor (issue
+                        #539) (extreme)
 ```
 
 ```text

@@ -142,6 +142,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `line.doppler.changrid: auto-mean` and `line_regrid.common_grid(align="mean"|"rms")` (issue #539,
+  research/grid-align-539.md): the common regrid grid placed at the rows' mean Doppler factor (`rms`: shifted by the
+  fraction of a channel that keeps the rows closest to the channel centres) in place of CARACal's extreme-factor
+  alignment, which moves a nearest-regridded line by half the track's drift (0.34 km/s at 26 kHz in simulation).
+  `auto` is unchanged. `auto-mean` failed its frozen rule on 3.3 kHz channels (wider channel response; cause in the
+  note); `rms` passed post hoc only. Not for use before the amended check.
 - `gemclean -doppler-factors FILE -doppler-grid START WIDTH N [-doppler-mode bin|split]` (issue #226,
   research/gridder-doppler-226.md): each visibility is gridded at its own barycentric or LSRK frequency, from the
   per-row frame factors `rang-core line doppler-factors MS OUT` writes, so no Doppler-regridded MS is written. Off

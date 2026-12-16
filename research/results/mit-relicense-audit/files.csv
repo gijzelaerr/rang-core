@@ -881,3 +881,4 @@ tests/test_tricolour_exact_185.py,118,a,-,-,-,0,-,-
 tests/test_pb_alpha_167.py,91,a,-,-,-,0,-,-
 core/src/gemclean/doppler.rs,299,a,-,-,-,0,-,-
 tests/test_gridder_doppler_226.py,205,a,-,-,-,0,-,-
+tests/test_grid_align_539.py,56,a,-,-,-,0,-,-

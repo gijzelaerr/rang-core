@@ -1140,8 +1140,10 @@ SCHEMA = {
             "changrid": _k(
                 "auto",
                 "str",
-                "auto: the grid every row covers (CARACal's rule); or "
-                "'nchan,start,width' with units (Hz or km/s)",
+                "auto: the grid every row covers (CARACal's rule); auto-mean: "
+                "the same span with the channels placed at the rows' mean Doppler "
+                "factor, so a nearest regrid moves no line by the track's drift "
+                "(issue #539); or 'nchan,start,width' with units (Hz or km/s)",
             ),
             "interpolation": _k(
                 "nearest",

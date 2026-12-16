@@ -29,6 +29,7 @@ Clean-room from casadocs (mstransform) and CARACal 1.2.2's configuration
 keys; no code read from either.
 """
 
+import math
 import re
 import shutil
 from pathlib import Path
@@ -235,12 +236,36 @@ def first_row_factors(ms, factors):
     return out
 
 
-def common_grid(ms, frame, fields=None):
+def _rms_phase(factors, f_mid, k_mean, step, samples=2000):
+    """The shift (in channels, in [-0.5, 0.5)) of a grid at the mean factor
+    that minimises the mean squared offset of the rows' frame frequency at
+    `f_mid` from the nearest channel centre (issue #539)."""
+    k, count = np.unique(np.asarray(factors, float), return_counts=True)
+    p = f_mid * (k - k_mean) / step
+    phases = np.arange(samples) / samples - 0.5
+    d = p[None, :] - phases[:, None]
+    d = d - np.round(d)
+    cost = (count[None, :] * d**2).sum(axis=1)
+    return float(phases[int(np.argmin(cost))])
+
+
+def common_grid(ms, frame, fields=None, align="extreme"):
     """CARACal's `changrid: auto` (mstransform doppler): the grid in `frame`
     that every row of `fields` (FIELD ids, default all) covers, one input
     channel narrower at each end for the Doppler shift's change during the
     observation, at the widest frame channel width. Returns (nchan, start,
-    width) as strings with Hz, for `regrid`."""
+    width) as strings with Hz, for `regrid`.
+
+    `align="mean"` (issue #539, research/grid-align-539.md): the channels
+    are placed at the input channels times the rows' mean factor (step: the
+    widest input width times that factor), the ones inside the `extreme`
+    grid's span, so a nearest regrid's frame offsets average to zero over
+    the track instead of lying in [-drift, 0]. `align="rms"` (post hoc,
+    section 5 of that note): the same, shifted by the fraction of a channel
+    that makes the rows' mean squared offset from their nearest channel
+    centre (at mid-band) least."""
+    if align not in ("extreme", "mean", "rms"):
+        raise RegridError(f"grid alignment {align!r}: extreme, mean or rms")
     _, freq, width, ref = _spw(ms)
     if ref != FRAME_CODES["TOPO"]:
         raise RegridError(f"{ms}: changrid auto needs TOPO input (frame code {ref})")
@@ -261,7 +286,18 @@ def common_grid(ms, frame, fields=None):
         first = freq[0] * lo_k - step
         last = freq[-1] * hi_k + step
         sign = -1.0
-    nchan = int(np.floor((last - first) * sign / step)) + 1
+    if align in ("mean", "rms"):
+        k_mean = float(factors.mean())
+        step = float(np.abs(width).max()) * k_mean
+        base = freq[0] * k_mean
+        if align == "rms":
+            base += _rms_phase(factors, freq[len(freq) // 2], k_mean, step) * step
+        m = math.ceil((first - base) * sign / step - 1e-9)
+        m_last = math.floor((last - base) * sign / step + 1e-9)
+        first = base + sign * m * step
+        nchan = m_last - m + 1
+    else:
+        nchan = int(np.floor((last - first) * sign / step)) + 1
     if nchan < 1:
         raise RegridError(f"{ms}: the Doppler shift leaves no common channel")
     return str(nchan), f"{first:.3f}Hz", f"{sign * step:.3f}Hz"
@@ -270,7 +306,7 @@ def common_grid(ms, frame, fields=None):
 DOPPLER_MAGIC = b"RANGDPF1"
 
 
-def write_doppler_factors(ms, out, frame="BARY", fields=None):
+def write_doppler_factors(ms, out, frame="BARY", fields=None, align="extreme"):
     """The sidecar `gemclean -doppler-factors` reads (issue #226,
     research/gridder-doppler-226.md): the magic, the row count (u64), the
     frame name in 8 bytes and `row_factors` (f64, one per MS row), little
@@ -286,7 +322,7 @@ def write_doppler_factors(ms, out, frame="BARY", fields=None):
         f.write(np.uint64(factors.size).astype("<u8").tobytes())
         f.write(frame.ljust(8).encode("ascii"))
         f.write(factors.tobytes())
-    nchan, start, width = common_grid(ms, frame, fields)
+    nchan, start, width = common_grid(ms, frame, fields, align)
     n = int(nchan)
     start, width = _quantity(start)[0], _quantity(width)[0]
     if width < 0:

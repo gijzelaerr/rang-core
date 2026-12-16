@@ -567,6 +567,13 @@ def _configure_doppler_factors(p):
         action="append",
         help="FIELD_ID whose rows set the common grid (repeat; default every field)",
     )
+    p.add_argument(
+        "--align",
+        default="extreme",
+        choices=["extreme", "mean"],
+        help="the common grid's channels: extreme (CARACal's changrid auto) or "
+        "at the rows' mean factor (issue #539) (extreme)",
+    )
 
 
 def _configure_cube(p):
@@ -928,7 +935,11 @@ def main(argv):
 
             try:
                 summary = line_regrid.write_doppler_factors(
-                    args.ms, args.out, frame=args.outframe, fields=args.field
+                    args.ms,
+                    args.out,
+                    frame=args.outframe,
+                    fields=args.field,
+                    align=args.align,
                 )
             except line_regrid.RegridError as exc:
                 raise LineError(str(exc)) from None

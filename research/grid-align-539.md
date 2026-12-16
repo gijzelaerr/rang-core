@@ -71,4 +71,47 @@ the default.
 
 ## 5. Results
 
-(none yet)
+**Run** (2026-12-16, cloud container; branch `grid-align-539`):
+`research/results/grid-align-539/sim539.py` (the #226 harness), per case
+`case-*.json`, scores `score.json`. The barycentric factor spans
+1.0000359-1.0000382 (mean 1.0000371): a drift of 0.13 channel at
+26.123 kHz and 1.02 channels at 3.265 kHz. Noiseless E_prof; centroid
+error (km/s); noise mean rms, adjacent correlation:
+
+| case | A (extreme) | M (mean) | R (rms, post hoc) | L (linear) |
+| --- | --- | --- | --- | --- |
+| 26.1 kHz, FWHM 3 | 0.0191; 0.345 | 0.0002; 0.000 | = M | 0.0078; 0.010 |
+| 26.1 kHz, FWHM 10 | 0.0057; 0.344 | 0.00002; 0.000 | = M | 0.0008; 0.001 |
+| 3.27 kHz, FWHM 3 | 0.0099; 0.002 | 0.0135; 0.000 | 0.0099; 0.001 | 0.0200; 0.001 |
+| 3.27 kHz, FWHM 10 | 0.0009; 0.001 | 0.0013; 0.001 | 0.0009; 0.000 | 0.0019; 0.000 |
+
+Noise: M and R within 0.4 % of A's mean rms in every case, adjacent
+correlation −0.015 to −0.013 against A's −0.020 to −0.013 (L: −6 to −17 %
+rms, +0.05 to +0.20 correlation).
+
+**Frozen rule: fail.** Criterion 1 passes (M's centroid error 0.000 km/s
+in both 26.1 kHz cases, against 0.345), criterion 2 fails: in both
+3.265 kHz cases M's E_prof is 1.36 × and 1.37 × A's (width error
+0.023 against 0.017 km/s at FWHM 3).
+
+**Cause (shown).** A nearest channel's samples sit at the rows' frame
+offsets folded into ±½ channel. The diurnal Doppler term goes as the sine
+of the hour angle, so a track dwells at the ends of its factor range. At
+3.265 kHz the drift is 1.02 channels: aligned at the extreme factor, both
+ends fold to near the channel centre (offsets −1.02 and 0), so the samples
+bunch at the centre; aligned at the mean, both ends fold to ±0.51, the
+channel edges, so the samples bunch at the edges and the effective channel
+response is wider. The mean is the least-squares alignment only when the
+drift is under about half a channel; in general the alignment that keeps
+the samples closest to the centres minimises the mean squared folded
+offset.
+
+**Post hoc (labelled; not a claim):** R, `common_grid(align="rms")`, places
+the grid at the mean factor shifted by the fraction of a channel that
+minimises the rows' mean squared folded offset at mid-band. On the same
+four cases R equals M at 26.1 kHz (the minimiser is the mean there) and A
+at 3.265 kHz (E_prof 0.0099 and 0.0009, centroid 0.001 km/s or less), and
+passes criteria 1 and 2. Fresh cases would be needed for a claim: an
+amendment (other declinations and track lengths, so the drift takes other
+fractions of a channel, same criteria with R in place of M) waits for the
+owner's OK. Until then the branch is not for merge; `auto` is unchanged.
