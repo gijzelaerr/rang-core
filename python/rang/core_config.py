@@ -1218,6 +1218,9 @@ SCHEMA = {
             "radius_z": _k(3, "int", "linker merge radius, channels"),
             "min_xy": _k(2, "int", "linker minimum size, pixels"),
             "min_z": _k(2, "int", "linker minimum size, channels"),
+            "boxcar_f64": _k(
+                False, "bool", "boxcar running sums in float64 (line-precision-547)"
+            ),
         },
         "imcontsub": {
             "enable": _k(False, "bool", "image-plane continuum subtraction (L12)"),

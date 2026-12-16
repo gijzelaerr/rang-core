@@ -1,6 +1,6 @@
 """#547: output SHA-256 and peak memory of one case, in a fresh process.
 
-python bench.py OUTDIR CASE   (CASE: imc-<jitter>-<order>-<tol> or sc)
+python bench.py OUTDIR CASE   (CASE: imc-<jitter>-<order>-<tol>, sc or sc64)
 Prints one JSON line: case, sha256 of each output, ru_maxrss MiB, seconds.
 """
 
@@ -63,7 +63,8 @@ def main():
         mask = np.zeros(d.shape, np.uint8)
         t = time.time()
         recs = _core.smooth_clip(
-            d, mask, NZ, NY, NX, [0.0, 3.0], [0, 3, 9], 4.0, 2.0, "mad", "negative", 0
+            d, mask, NZ, NY, NX, [0.0, 3.0], [0, 3, 9], 4.0, 2.0, "mad", "negative", 0,
+            *([True] if case == "sc64" else []),
         )
         dt = time.time() - t
         res = {"mask": sha(mask), "records": [dict(r) for r in recs]}

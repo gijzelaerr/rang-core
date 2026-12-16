@@ -160,6 +160,10 @@ the release notes are the section of this file for that version.
   - With both options, on simulated fields, GeMClean matches WSClean 3.7 `single` in model flux (0.000 %),
     per-point flux (±0.005 %) and model support (0-1 pixels).
   - Not measured on real data (#430 R0 is a host run).
+- `line imcontsub` evaluates only the B-spline functions that are non-zero at each channel (issue #547,
+  research/line-precision-547.md): same output bytes, about 30 % faster at 13 knots and up to 14x faster in the basis at
+  150. New opt-in `line mask --boxcar-f64` (config `line.mask.boxcar_f64`, off by default): the smoothing boxcars keep
+  float64 running sums, exact to the float32 ulp where the float32 path drifts up to 142 ulps over 32,768 channels.
 - Spectral-line memory (issue #547, research/line-memory-547.md): `line imcontsub` fits and writes the cube in
   pixel blocks instead of holding float64 copies of it (peak 2075 to 816 MiB on a 128 MiB float32 cube), and
   `line mask`'s spectral boxcar transposes at most 64 MiB of pixels at a time instead of a copy of the whole cube.

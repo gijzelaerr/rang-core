@@ -59,6 +59,10 @@ pub struct Settings {
     pub flux_range: FluxRange,
     /// Voxels sampled for the noise (SoFiA-2: 1e6); 0 samples them all.
     pub sample: usize,
+    /// Keep the boxcars' running sums in float64 and write float32(sum /
+    /// width) (#547, research/line-precision-547.md); false keeps the
+    /// float32 running mean, byte for byte.
+    pub boxcar_f64: bool,
 }
 
 /// What one kernel did: its noise and the voxels it added to the mask.
@@ -111,12 +115,47 @@ pub fn boxcar_1d(line: &mut [f32], r: usize, work: &mut Vec<f32>) {
     }
 }
 
+/// `boxcar_1d` with the running sum in float64: each output is
+/// float32(sum / width) of the window's float32 inputs (blanks as 0, zeros
+/// outside), so it does not drift along the line (#547).
+pub fn boxcar_1d_f64(line: &mut [f32], r: usize, work: &mut Vec<f32>) {
+    let n = line.len();
+    if r == 0 || n == 0 {
+        return;
+    }
+    let width = 2 * r + 1;
+    let w = width as f64;
+    work.clear();
+    work.resize(n + 2 * r, 0.0);
+    for (i, v) in line.iter().enumerate() {
+        work[r + i] = if v.is_nan() { 0.0 } else { *v };
+    }
+    let mut acc = 0.0f64;
+    for k in 0..width {
+        acc += f64::from(work[n - 1 + k]);
+    }
+    line[n - 1] = (acc / w) as f32;
+    for i in (0..n - 1).rev() {
+        acc += f64::from(work[i]) - f64::from(work[width + i]);
+        line[i] = (acc / w) as f32;
+    }
+}
+
+/// `boxcar_1d` or, with `f64`, `boxcar_1d_f64`.
+fn boxcar(line: &mut [f32], r: usize, work: &mut Vec<f32>, f64: bool) {
+    if f64 {
+        boxcar_1d_f64(line, r, work);
+    } else {
+        boxcar_1d(line, r, work);
+    }
+}
+
 fn fwhm_to_sigma(fwhm: f64) -> f64 {
     fwhm / (8.0 * std::f64::consts::LN_2).sqrt()
 }
 
 /// The Gaussian of `fwhm` pixels on every plane of `cube` (z, y, x).
-fn smooth_xy(cube: &mut [f32], ny: usize, nx: usize, fwhm: f64) {
+fn smooth_xy(cube: &mut [f32], ny: usize, nx: usize, fwhm: f64, f64acc: bool) {
     let (r, passes) = boxcar_for_gaussian(fwhm_to_sigma(fwhm));
     if r == 0 {
         return;
@@ -125,7 +164,7 @@ fn smooth_xy(cube: &mut [f32], ny: usize, nx: usize, fwhm: f64) {
         let mut work = Vec::new();
         for row in plane.chunks_mut(nx) {
             for _ in 0..passes {
-                boxcar_1d(row, r, &mut work);
+                boxcar(row, r, &mut work, f64acc);
             }
         }
         let mut col = vec![0.0f32; ny];
@@ -134,7 +173,7 @@ fn smooth_xy(cube: &mut [f32], ny: usize, nx: usize, fwhm: f64) {
                 col[y] = plane[y * nx + x];
             }
             for _ in 0..passes {
-                boxcar_1d(&mut col, r, &mut work);
+                boxcar(&mut col, r, &mut work, f64acc);
             }
             for y in 0..ny {
                 plane[y * nx + x] = col[y];
@@ -151,11 +190,19 @@ const SMOOTH_Z_WAVE: usize = 16 << 20;
 /// one spectrum), so the copy is bounded rather than the whole cube. Each
 /// spectrum is smoothed alone, so the bytes do not depend on the wave
 /// (#547).
-fn smooth_z(cube: &mut [f32], nz: usize, npix: usize, width: usize) {
-    smooth_z_waves(cube, nz, npix, width, (SMOOTH_Z_WAVE / nz.max(1)).max(1));
+fn smooth_z(cube: &mut [f32], nz: usize, npix: usize, width: usize, f64acc: bool) {
+    let wave = (SMOOTH_Z_WAVE / nz.max(1)).max(1);
+    smooth_z_waves(cube, nz, npix, width, wave, f64acc);
 }
 
-fn smooth_z_waves(cube: &mut [f32], nz: usize, npix: usize, width: usize, wave: usize) {
+fn smooth_z_waves(
+    cube: &mut [f32],
+    nz: usize,
+    npix: usize,
+    width: usize,
+    wave: usize,
+    f64acc: bool,
+) {
     let r = width / 2;
     if r == 0 || nz == 0 || npix == 0 {
         return;
@@ -174,7 +221,7 @@ fn smooth_z_waves(cube: &mut [f32], nz: usize, npix: usize, width: usize, wave: 
                     for z in 0..nz {
                         spec[z] = src[z * npix + p0 + q];
                     }
-                    boxcar_1d(spec, r, &mut work);
+                    boxcar(spec, r, &mut work, f64acc);
                 });
         }
         let spectra = &spectra;
@@ -309,10 +356,10 @@ pub fn smooth_clip(
                     });
                 }
                 if fwhm > 0.0 {
-                    smooth_xy(&mut work, ny, nx, fwhm);
+                    smooth_xy(&mut work, ny, nx, fwhm, s.boxcar_f64);
                 }
                 if width > 1 {
-                    smooth_z(&mut work, nz, npix, width);
+                    smooth_z(&mut work, nz, npix, width, s.boxcar_f64);
                 }
                 work.par_iter_mut().zip(cube.par_iter()).for_each(|(v, c)| {
                     if c.is_nan() {
@@ -513,6 +560,68 @@ mod tests {
         }
     }
 
+    /// float32 ulps between `a` and `b` (same sign assumed near 0).
+    fn ulps(a: f32, b: f32) -> u32 {
+        let key = |v: f32| {
+            let i = v.to_bits() as i32;
+            if i < 0 { i32::MIN - i } else { i }
+        };
+        (key(a) as i64 - key(b) as i64).unsigned_abs() as u32
+    }
+
+    #[test]
+    fn boxcar_f64_is_within_one_ulp_of_the_exact_mean() {
+        // research/line-precision-547.md rule B2; the float32 path's error
+        // is printed for the note (rule B3).
+        let mut state = 0x9e37_79b9_7f4a_7c15u64;
+        let mut normal = || {
+            let mut u = || {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                (state >> 11) as f64 / (1u64 << 53) as f64
+            };
+            let (a, b) = (u().max(1e-300), u());
+            (-2.0 * a.ln()).sqrt() * (2.0 * std::f64::consts::PI * b).cos()
+        };
+        let mut work = Vec::new();
+        for n in [64usize, 512, 4096, 32768] {
+            for nan in [false, true] {
+                let line: Vec<f32> = (0..n)
+                    .map(|i| {
+                        if nan && i % 101 == 7 {
+                            f32::NAN
+                        } else {
+                            (100.0 + normal()) as f32
+                        }
+                    })
+                    .collect();
+                for r in [1usize, 4, 25] {
+                    let width = 2 * r + 1;
+                    let exact: Vec<f32> = (0..n)
+                        .map(|i| {
+                            let lo = i.saturating_sub(r);
+                            let sum: f64 = line[lo..(i + r + 1).min(n)]
+                                .iter()
+                                .filter(|v| !v.is_nan())
+                                .map(|v| f64::from(*v))
+                                .sum();
+                            (sum / width as f64) as f32
+                        })
+                        .collect();
+                    let mut got = line.clone();
+                    boxcar_1d_f64(&mut got, r, &mut work);
+                    let worst = (0..n).map(|i| ulps(got[i], exact[i])).max().unwrap();
+                    assert!(worst <= 1, "f64 n {n} r {r} nan {nan}: {worst} ulps");
+                    let mut old = line.clone();
+                    boxcar_1d(&mut old, r, &mut work);
+                    let worst32 = (0..n).map(|i| ulps(old[i], exact[i])).max().unwrap();
+                    println!("B3 n {n} r {r} nan {nan}: f32 path {worst32} ulps, f64 path {worst}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn smooth_z_waves_are_byte_identical() {
         let (nz, npix) = (13, 37);
@@ -526,10 +635,10 @@ mod tests {
             })
             .collect();
         let mut whole = cube.clone();
-        smooth_z_waves(&mut whole, nz, npix, 5, npix);
+        smooth_z_waves(&mut whole, nz, npix, 5, npix, false);
         for wave in [1, 2, 5, 36, 100] {
             let mut got = cube.clone();
-            smooth_z_waves(&mut got, nz, npix, 5, wave);
+            smooth_z_waves(&mut got, nz, npix, 5, wave, false);
             let same = got
                 .iter()
                 .zip(&whole)
@@ -537,7 +646,7 @@ mod tests {
             assert!(same, "wave {wave}");
         }
         let mut direct = cube.clone();
-        smooth_z(&mut direct, nz, npix, 5);
+        smooth_z(&mut direct, nz, npix, 5, false);
         assert!(
             direct
                 .iter()
