@@ -315,6 +315,49 @@ variables unset). Archive: [results/clean-stability-383/diag/](results/clean-sta
   trigger and H3 is not the origin. What makes the clean chaotic is that
   the greedy loop is order-dependent where neighbouring positions are nearly
   equal: a swap of two picks reallocates flux between neighbours by percents
-  at no cost in the residual, which is the degenerate split of H1 at the
+  while the loop's sum moves by 1e-3, which is the degenerate split of H1 at the
   pixel level, not only between scales. D1 does not say how large the final
   spread becomes, or which scales carry it; D2 does that.
+
+**D2** (`d2/rule.json` from `rule383.py`, `d2/stability.json`,
+`d2/analysis.json`, `d2/where.json`, `d2/per-scale.txt`,
+`d2/residual-rms.txt`): nine cleans at `-multiscale-max-scales 6`, all
+7 major cycles, 373,240-470,425 components (base 442,622).
+
+| measure (uncapped σ, 17.8 µJy) | uncapped | capped at 207 px | ratio |
+| --- | ---: | ---: | ---: |
+| net model flux sd (Jy) | 0.0765 | 0.0509 | 0.665 |
+| std p99 (σ) | 0.306 | 0.313 | 1.02 |
+| std median, pixels at 100-1000σ (σ) | 1.095 | 1.111 | 1.01 |
+| std median, pixels above 1000σ (σ) | 1.826 | 1.800 | 0.99 |
+| std max (σ), not ruled on | 17.8 | 16.0 | 0.90 |
+
+- **Rule (7.2): inconclusive**, as frozen: the three image measures lie in
+  [0.67, 1.5], the net-flux ratio (0.665) just below it. The flux ratio is
+  what removing the 414 px flux predicted (section 6.2: 0.077 to 0.066 Jy)
+  and lies within the ±25 % of a nine-run sd.
+- Read beyond the rule (post hoc): **the restored image's spread does not
+  depend on the 414 px scale.** Every image measure is within 2 % of the
+  uncapped one; the largest std is at the same pixel (2224, 2618) at
+  16.0σ; the per-seed restored max |diff| is 16.6-32.4σ (uncapped
+  15.6-38.9σ); the summed restored flux of the source region holds to
+  0.013 % (0.022 %); 32 % of the std power lies outside the source region
+  (34 %). The 52-207 px scales still trade 0.02-0.06 Jy each.
+- **The seeds fit equally well.** Each seed's residual rms is 2.187-2.217e-5
+  Jy in the source region (1.4 % range) and 1.781-1.784e-5 outside (0.15 %),
+  while their restored images differ by up to 32σ.
+
+**Cause (D1 and D2 together).** The mechanism is now located, with no
+defect in it: deterministic (thread count changes nothing), triggered by a
+near tie between neighbouring positions on bright smooth emission (2.2e-8
+apart against a 5e-7 inter-seed difference), amplified by the greedy loop's
+order dependence (a swap of two picks moves up to 7 % of a pixel's model),
+and ending in models that fit the data equally well but differ on bright
+extended emission, where model ⊛ clean beam is not the residual the PSF
+left. That is H1, a degenerate split of bright extended emission, at the
+level of positions as well as scales. H2 (the 414 px scale) is not the
+trigger (it takes no component before cycle 4) and not the driver of the
+image spread. H3 is not the origin; its share of the off-source spread
+(about a third of the std power) was not measured by these tests. No change
+to the clean follows from this note; the per-pixel band of 6.3 stands as
+the form a tolerance would need.
