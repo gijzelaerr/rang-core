@@ -132,7 +132,7 @@ pub fn antenna_outliers(
                     let re_t = &re_b[off..off + tile_w];
                     let im_t = &im_b[off..off + tile_w];
                     for k in 0..tile_w {
-                        if !fl_t[k] {
+                        if !fl_t[k] && !re_t[k].is_nan() && !im_t[k].is_nan() {
                             let n = counts[k];
                             cols[k * ntime + n] = mag_f64(re_t[k], im_t[k]);
                             counts[k] = n + 1;
@@ -390,7 +390,7 @@ mod tests {
                 col.clear();
                 for t in 0..ntime {
                     let i = base + t * nchan + c;
-                    if !flags[i] {
+                    if !flags[i] && !window.re[i].is_nan() && !window.im[i].is_nan() {
                         col.push(f64::from(window.re[i]).hypot(f64::from(window.im[i])));
                     }
                 }
@@ -595,5 +595,46 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn unflagged_nans_are_treated_as_missing() {
+        let (nant, ntime, nchan) = (12usize, 12usize, 32usize);
+        let (mut w, bls) = setup(nant, ntime, nchan);
+        let plane = ntime * nchan;
+        // Put unflagged NaNs on 6 of 12 dumps of every cross baseline of
+        // antenna 3 at channel 7 (enough to pull an ordered-above-+inf median
+        // to NaN or inflate a 5-of-12 dump median into a false outlier), and
+        // on 10 of 12 dumps at channel 9 (leaving only 2 finite dumps < MIN_TIMES = 3,
+        // even if those 2 finite dumps are huge).
+        for (b, &(a1, a2)) in bls.iter().enumerate() {
+            if a1 == a2 || (a1 != 3 && a2 != 3) {
+                continue;
+            }
+            for t in 0..5 {
+                w.re[b * plane + t * nchan + 7] = f32::NAN;
+            }
+            // High finite value on 1 dump at channel 7 that an upward-shifted
+            // rank would promote toward the median if NaNs entered `col`.
+            w.re[b * plane + 5 * nchan + 7] = 500.0;
+            for t in 0..10 {
+                w.im[b * plane + t * nchan + 9] = f32::NAN;
+            }
+            for t in 10..12 {
+                w.re[b * plane + t * nchan + 9] = 500.0;
+            }
+        }
+        let flags = vec![false; w.len()];
+        let flags_nan_marked: Vec<bool> = (0..w.len())
+            .map(|i| flags[i] || w.re[i].is_nan() || w.im[i].is_nan())
+            .collect();
+        let p = AntennaOutlierParams::default();
+        let got = antenna_outliers(&w, &flags, &bls, &p);
+        let want = antenna_outliers(&w, &flags_nan_marked, &bls, &p);
+        assert_eq!(got, want);
+        assert!(
+            !got.iter().any(|&f| f),
+            "missing NaNs and < MIN_TIMES finite dumps must not trigger false outliers"
+        );
     }
 }

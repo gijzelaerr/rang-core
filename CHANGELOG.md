@@ -11,6 +11,13 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Flagging, `antenna_outliers` on unflagged `NaN` visibilities (issue #186; `core/src/antenna_outliers.rs`): an
+  unflagged sample whose real or imaginary part is `NaN` is now left out of the per-(baseline, channel) time median
+  (treated as missing, the same rule as `sum_threshold`'s `average_freq` and `uvcontsub_flagger`). Before, `+NaN`
+  entered `col` and sorted above `+inf` under `f64::total_cmp`, shifting the median upward when fewer than half the
+  unflagged dumps were `NaN`. **Reachable only in custom strategies** that run `antenna_outliers` before
+  `flag_nans_zeros` or after `unflag` (or direct Rust calls); every shipped strategy runs `flag_nans_zeros` first and is
+  byte-identical.
 - `rang-core mosaic` across RA 0h, or across l = 180 deg in `--frame galactic` (issue #545): the output grid was
   centred on the arithmetic midpoint of the edge longitudes, about 180 deg away from the field, so the grid
   spanned half the sky around the wrong centre. Edge longitudes are now taken within 180 deg of the first pointing.
