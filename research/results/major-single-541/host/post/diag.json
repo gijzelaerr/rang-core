@@ -1,0 +1,100 @@
+{
+ "images": {
+  "Gs": {
+   "model_mfs_jy": 2.9685049972267734,
+   "model_chan_jy": [
+    3.703536747704373,
+    2.882575430514862,
+    2.060410353421048
+   ],
+   "support_px": 3289,
+   "negative_jy": -0.058286126643906755,
+   "mask_px": 3289,
+   "model_outside_own_mask_jy": 0.0
+  },
+  "Gd": {
+   "model_mfs_jy": 2.6959496337403834,
+   "model_chan_jy": [
+    3.3736131703786043,
+    2.6167267338641977,
+    1.8587304910028024
+   ],
+   "support_px": 2768,
+   "negative_jy": -0.02842523371509742,
+   "mask_px": 2768,
+   "model_outside_own_mask_jy": 0.0
+  },
+  "Ws": {
+   "model_mfs_jy": 2.9641692180514383,
+   "model_chan_jy": [
+    3.7014040953212657,
+    2.8779820324707543,
+    2.053352873496806
+   ],
+   "support_px": 3245,
+   "negative_jy": -0.04936726574374006
+  },
+  "Wd": {
+   "model_mfs_jy": 2.697122670659155,
+   "model_chan_jy": [
+    3.374841237351802,
+    2.6178933232295094,
+    1.8598356736929418
+   ],
+   "support_px": 2746,
+   "negative_jy": -0.02338672302721534
+  },
+  "K": {
+   "model_mfs_jy": 2.9634662002345067,
+   "model_chan_jy": [
+    3.697760997887144,
+    2.8767947894502868,
+    2.054624451610266
+   ],
+   "support_px": 3220,
+   "negative_jy": -0.05556171481293859
+  }
+ },
+ "single_minus_dual": {
+  "GeMClean": {
+   "single_minus_dual_jy": 0.27255536348639,
+   "relative_to_dual": 0.1010980917726732,
+   "inside_dual_support_jy": -0.44289029280025716,
+   "outside_dual_support_jy": 0.7154456562866471,
+   "single_support_outside_dual_px": 1479,
+   "dual_support_outside_single_px": 958,
+   "inside_dual_mask_jy": -0.44289029280025716,
+   "outside_dual_mask_jy": 0.7154456562866471
+  },
+  "WSClean": {
+   "single_minus_dual_jy": 0.2670465473922832,
+   "relative_to_dual": 0.09901164314748025,
+   "inside_dual_support_jy": -0.4431635999869741,
+   "outside_dual_support_jy": 0.7102101473792573,
+   "single_support_outside_dual_px": 1454,
+   "dual_support_outside_single_px": 955
+  }
+ },
+ "dirty": {
+  "Gs-Ws": {
+   "diff_rms_over_resid_rrms": 0.0012881024849345718,
+   "peak_ratio": 0.9999993588005467,
+   "sum_ratio": 1.0000158864424782
+  },
+  "Gd-Wd": {
+   "diff_rms_over_resid_rrms": 0.001233507306345216,
+   "peak_ratio": 0.9999993588005467,
+   "sum_ratio": 1.0000161835333135
+  },
+  "Gs-Gd": {
+   "diff_rms_over_resid_rrms": 0.0,
+   "peak_ratio": 1.0,
+   "sum_ratio": 1.0
+  },
+  "Ws-Wd": {
+   "diff_rms_over_resid_rrms": 3.5656941250636975e-06,
+   "peak_ratio": 1.0,
+   "sum_ratio": 1.0000002970861157
+  }
+ }
+}
