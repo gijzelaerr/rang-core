@@ -353,8 +353,10 @@ def load_averaged(
     row) and accumulated per (averaged row, channel, correlation): with
     `w` the weight of an unflagged cell of a row not skipped, the data and
     model become `sum(w d) / sum(w)` and `sum(w m) / sum(w)`, the weight
-    `sum(w)`; a cell with `sum(w) = 0` (no unflagged sample of positive
-    weight) is flagged, with data and model 0. Also returns `src` (the
+    `sum(w)`; a cell with `sum(w) = 0` has data and model 0, and is
+    flagged only when no unflagged sample reached it (issue #537: a cell
+    whose samples all weigh 0 stays unflagged at weight 0, as CASA's
+    pre-averaging keeps it). Also returns `src` (the
     source positions read) and their `row_w` (`prepare`'s per-row weight
     sums for the solution times).
 
@@ -421,6 +423,16 @@ def accumulate_numpy(sw, swd, swm, data, model, weights, flag, skip, here):
         np.add.at(swd, here, wd)
         del wd
     np.add.at(swm, here, wm)
+
+
+def accumulate_seen(seen, flag, skip, here):
+    """Mark in `seen` (bool, per target cell) the cells that get an
+    unflagged sample of an unskipped row, whatever its weight (issue #537:
+    CASA's pre-averaging flags an averaged cell only when it has no
+    unflagged sample; a zero-weight sample leaves it unflagged at weight
+    0, as the unaveraged solve sees it)."""
+    used = ~np.asarray(flag, bool) & ~np.asarray(skip, bool)[:, None, None]
+    np.logical_or.at(seen, np.asarray(here, np.int64), used)
 
 
 def accumulate(sw, swd, swm, data, model, weights, flag, skip, here):
@@ -569,6 +581,7 @@ def _load_averaged(
         if sw is None:
             shape = (nloc, *data.shape[1:])
             sw = np.zeros(shape)
+            seen = np.zeros(shape, bool)
             if with_data:
                 swd = np.zeros(shape, np.complex128)
             swm = np.zeros(shape, np.complex128)
@@ -579,6 +592,7 @@ def _load_averaged(
             sw, swd if with_data else None, swm, data if with_data else None,
             model, weights, flag, average.skip[part], loc[b : b + len(part)],
         )  # fmt: skip
+        accumulate_seen(seen, flag, average.skip[part], loc[b : b + len(part)])
         if gauge_model:
             accumulate_gauge(
                 sg, swg, model, weights, flag, average.skip[part],
@@ -589,7 +603,7 @@ def _load_averaged(
         raise ValueError("an averaged chunk without source rows")
     if expect is not None and len(digests) != len(expect):
         return None
-    out = _averaged(sw, swd, swm, sg, swg, src, row_w)
+    out = _averaged(sw, swd, swm, sg, swg, src, row_w, seen)
     if digest is not None:
         out["digests"] = digests
     return out
@@ -634,6 +648,7 @@ def _load_averaged_sliced(
         if sw is None:
             shape = (nloc, *data.shape[1:])
             sw = np.zeros(shape)
+            seen = np.zeros(shape, bool)
             swd = np.zeros(shape, np.complex128)
             swm = np.zeros(shape, np.complex128)
             if gauge_model:
@@ -641,6 +656,7 @@ def _load_averaged_sliced(
                 swg = np.zeros(shape, np.complex128)
         here = loc[b : b + len(part)]
         accumulate(sw, swd, swm, data, model, weights, flag, average.skip[part], here)
+        accumulate_seen(seen, flag, average.skip[part], here)
         if gauge_model:
             accumulate_gauge(sg, swg, model, weights, flag, average.skip[part], here)
         del data, model, weights, flag
@@ -653,15 +669,17 @@ def _load_averaged_sliced(
             reader, rows, src, names, prepare, block_rows,
             task_key=None if task is None else task[0],
         )  # fmt: skip
-    out = _averaged(sw, swd, swm, sg, swg, src, row_w)
+    out = _averaged(sw, swd, swm, sg, swg, src, row_w, seen)
     if row_w is None:
         del out["row_w"]
     return out
 
 
-def _averaged(sw, swd, swm, sg, swg, src, row_w):
+def _averaged(sw, swd, swm, sg, swg, src, row_w, seen):
     """`_load_averaged`'s arrays from its sums (`swd` None: no data; `sg`
-    None: no gauge model)."""
+    None: no gauge model). A cell is flagged when no unflagged sample
+    reached it (`seen`, issue #537); one whose samples all have weight 0
+    stays unflagged at weight 0, data and model 0."""
     with_data = swd is not None
     gauge_model = sg is not None
     good = sw > 0
@@ -677,7 +695,7 @@ def _averaged(sw, swd, swm, sg, swg, src, row_w):
         "data": data,
         "model": model,
         "weights": sw.astype(np.float32),
-        "flag": ~good,
+        "flag": ~seen,
         "src": src,
         "row_w": row_w,
     }
