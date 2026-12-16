@@ -246,3 +246,41 @@ Driver `fetch-convert.sh` in the run root, archived in [R3/](R3/) with the recei
   scan 33, is in the MS. Amendment 6 said `--quack 1` would drop it, but it did not drop the
   first dump of each scan here. So 101 lost dumps reach the MS, not 100, all flagged.
 - R3's arms wait for R2's bounds (section 5). Nothing of R3 has been read.
+
+## R2 arm K in progress (2026-12-16 20:15, nash; nothing scored)
+
+Run root `nash:~/rang-data/outputs/20261216-caracal-compare-R2/runs/K/`, `R2/chain.sh kq`,
+one shared 16-slot 160 GB hold (`timed.sh R2 K`), queued from 10:20.
+
+- Phases so far (`out/steps.tsv`): A 8:22 (16.0 GB peak), B crosscal 1:51:42 (66.8 GB),
+  C transform__2 .. flag__2 33:22 (60.0 GB), snapshot `target-flagged.ms` 1:37 (74 G),
+  held-out 1:51. Phase D (selfcal) from 15:19: image_1 22 min, CubiCal cal_1 on 9 tiles of
+  about 227k rows, tile 7/9 at 19:08.
+- **One core, 131 GB resident: expected.** The frozen deviation
+  `selfcal.cal_cubical.dist_max_chunks: 1` (as `cal_timeslots_chunk`, rows.json, same as
+  R0) makes CubiCal solve one chunk at a time (`--dist-ncpu 16 --dist-max-chunks 1
+  --dist-nthread 1`); plan section 6 step 6 already estimates about 12-13 h a solve at one
+  thread. Per-tile I/O peaks are flat (54-87 GB in the I/O process), not climbing. R0's
+  phase D was 3.9 h on 2 tiles; R2's is about 4.5 times the rows. The cost: the 16-slot
+  hold sits at about 1 core for 10+ h (it lends 12 slots by measurement, but other
+  tickets queued for hours behind it).
+- **K's crosscal wholly flags 42 of R2's 62 antennas.** Flag summaries in
+  `output/diagnostic_plots/` (CARACal's own `flag_stats`):
+  - after `flag` (calibrators): no antenna wholly flagged, median antenna 81.8 %, fields
+    J1744-5144 78.6 %, J1939-6342 77.2 %;
+  - after crosscal: 42 antennas wholly flagged, J1744-5144 97.5 %, J1939-6342 96.9 %;
+  - target after `flag__2`: ASKAPJ1745 95.8 % (scans 6, 8, 10: 96.5, 95.7, 95.4 %);
+    CubiCal reads 98.1-98.3 % of the target's visibilities as flagged, 91.8 % of rows.
+  - Input flags were 31.5 % (e2n-native.md).
+  - Surviving antennas: m000 (the shipped `refant: '0'`) and m033, m044-m046,
+    m048-m053, m055-m063.
+  - Phase B's CASA log has 997 `Insufficient unflagged antennas` messages from gaincal at
+    `refant m000, refantmode flex, minsnr 3`. The cause, as far as read: solutions are
+    missing for those antennas, and applycal's calflag then flags all their data. Why
+    gaincal finds too few antennas (the calibrator flags at 77-79 % after `flag`, E2-N's
+    wholly flagged baselines, e2n-followup.md) is not yet established.
+- Section 3.2 makes every arm start selfcal from K's target flags, so as frozen, R2 compares
+  K, Q and R on about 20 antennas and 4 % of the target's visibilities. The run was not
+  stopped. Whether R2 is still a fair L-band row is for the coordinator and owner.
+- Disk: X0's `runs/` and `d-cut.ms` (227 G; engineering smoke, archive in [X0/](X0/)) were
+  deleted at 20:05 for R2's Q copy and post's score copies.
