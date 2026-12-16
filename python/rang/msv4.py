@@ -417,12 +417,26 @@ class RowSource:
             raise ValueError(f"{part.name}: the MSv4 row source has no column {name}")
         ti, bi = self.ti[rows], self.bi[rows]
         t0, t1 = int(ti.min()), int(ti.max()) + 1
-        block = np.asarray(part.ds[var].isel(time=slice(t0, t1)).values)
+        b0, b1 = int(bi.min()), int(bi.max()) + 1
+        present = np.zeros(b1 - b0, bool)
+        present[bi - b0] = True
+        if present.all():
+            bsel = slice(b0, b1)
+            bidx = bi - b0
+        else:
+            ub = np.flatnonzero(present)
+            remap = np.empty(b1 - b0, np.intp)
+            remap[ub] = np.arange(len(ub))
+            bsel = ub + b0
+            bidx = remap[bi - b0]
+        array = part.ds[var]
+        sel = {"time": slice(t0, t1), "baseline_id": bsel}
+        if chans is not None and "frequency" in array.dims:
+            sel["frequency"] = chans
+        block = np.asarray(array.isel(sel).values)
         if name == "FLAG":
             block = part._flag_as_bool(block)
-        out = block[ti - t0, bi]
-        if chans is not None and out.ndim > 1:
-            out = out[:, chans]
+        out = block[ti - t0, bidx]
         return np.ascontiguousarray(out)
 
 
@@ -1168,18 +1182,26 @@ def run_flag(store, config, plan, max_rows=None, on_write=None):
                 spec.params["msv4"] = {"partition": part.name, "data_group": data_group}
             # No store write while tasks are in flight (a worker may be
             # reading the chunk): keep the partials, write after the map.
-            new = {}
+            flags = np.empty(
+                (len(rows), len(part.frequency), len(part.polarization)), bool
+            )
+            written = np.zeros(len(rows), bool)
             totals = [[0, 0, 0.0] for _ in groups]
             for spec, result in zip(specs, ex.map(specs, source)):
-                for r, f in zip(result["rows"], result["flag"]):
-                    new[int(r)] = f
+                r = np.asarray(result["rows"], np.int64)
+                if len(r):
+                    pos = np.searchsorted(rows, r)
+                    flags[pos] = result["flag"]
+                    written[pos] = True
                 total = totals[spec.key["group"]]
                 total[0] += result["before"]
                 total[1] += result["after"]
                 total[2] += result["seconds"]
-            if on_write is not None and new:
+            out_rows = rows if written.all() else rows[written]
+            out_flags = flags if written.all() else flags[written]
+            if on_write is not None and len(out_rows):
                 on_write(part.name)  # the journal records FLAG before the put
-            record = _write_flags(zarr, store, part, ti, bi, new)
+            record = _write_flags(zarr, store, part, ti, bi, (out_rows, out_flags))
             cells = int(len(part.frequency) * len(part.polarization))
             summary["partitions"].append(
                 {
@@ -1215,14 +1237,27 @@ def _field_record(fmap, stored):
 
 
 def _write_flags(zarr, store, part, ti, bi, new):
-    """Write the flags `new` ({row: (chan, corr) bool}) of `part` into its
-    flag variable, one time chunk at a time; pads and rows not in `new`
-    keep their stored values, and the stored dtype is kept."""
+    """Write the flags `new` (`(sorted_rows, (nrow, chan, corr) bool)` or
+    `{row: (chan, corr) bool}`) of `part` into its flag variable, one time
+    chunk at a time; pads and rows not in `new` keep their stored values, and
+    the stored dtype is kept."""
     var = part.variables["flag"]
     record = {"flag_variable": var, "time_writes": 0}
-    rows = np.asarray(sorted(new), np.int64)
-    if not len(rows):
-        return record
+    if isinstance(new, dict):
+        rows = np.asarray(sorted(new), np.int64)
+        if not len(rows):
+            return record
+        flags = np.ascontiguousarray(np.stack([new[int(r)] for r in rows]))
+    else:
+        rows, flags = new
+        rows = np.asarray(rows, np.int64)
+        if not len(rows):
+            return record
+        flags = np.ascontiguousarray(flags)
+        if rows.size > 1 and not np.all(rows[:-1] < rows[1:]):
+            order = np.argsort(rows, kind="stable")
+            rows = rows[order]
+            flags = np.ascontiguousarray(flags[order])
     array = zarr.open_array(store=str(Path(store) / part.name / var), mode="r+")
     if tuple(array.shape[:2]) != (len(part.time), part.nbaseline):
         raise ValueError(f"{part.name}: {var} has shape {array.shape}")
@@ -1230,20 +1265,17 @@ def _write_flags(zarr, store, part, ti, bi, new):
     t_rows = ti[rows]
     for c0 in range(0, len(part.time), step):
         c1 = min(c0 + step, len(part.time))
-        here = rows[(t_rows >= c0) & (t_rows < c1)]
-        if not len(here):
+        sel = np.flatnonzero((t_rows >= c0) & (t_rows < c1))
+        if not len(sel):
             continue
+        here = rows[sel]
         block = np.asarray(array[c0:c1])
-        values = np.stack([new[int(r)] for r in here])
-        block[ti[here] - c0, bi[here]] = values.astype(block.dtype)
+        block[ti[here] - c0, bi[here]] = flags[sel].astype(block.dtype, copy=False)
         array[c0:c1] = block
         record["time_writes"] += 1
-    digest = hashlib.sha256()
-    for r in rows:
-        digest.update(np.ascontiguousarray(new[int(r)]).tobytes())
     record["flag_dtype"] = str(array.dtype)
-    record["flagged_cells"] = int(sum(int(new[int(r)].sum()) for r in rows))
-    record["flag_sha256"] = digest.hexdigest()
+    record["flagged_cells"] = int(flags.sum(dtype=np.int64))
+    record["flag_sha256"] = hashlib.sha256(flags.tobytes()).hexdigest()
     return record
 
 

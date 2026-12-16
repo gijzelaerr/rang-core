@@ -197,6 +197,13 @@ the release notes are the section of this file for that version.
   builds `uvcontsub_flagger`'s DFT twiddle table once per call instead of once per baseline and cycle. Output and
   per-step flags are byte-identical (`core/src/sumthreshold.rs` reference tests; gain-hash and output-hash references
   unchanged; `research/results/sumthreshold-544/README.md`).
+- MSv4 `RowSource.getcol_rows` and `run_flag`/`_write_flags` (issue #550): `RowSource.getcol_rows` selects
+  `baseline_id` (`slice(b0, b1)` when contiguous, sorted unique baseline indices when sparse) and `frequency` inside
+  `DataArray.isel` before `.values` instead of materialising every baseline and channel of `[t0, t1)` first, and
+  `run_flag`/`_write_flags` assemble and hash one contiguous `(nrow, nchan, ncorr)` `bool` array instead of a per-row
+  Python `dict` and three per-row Python loops. Outputs, store bytes and `flag_sha256` are byte-identical
+  (`tests/test_msv4_isel_550.py`; gain-hash and output-hash references unchanged;
+  `research/results/msv4-isel-550/README.md`).
 
 - `rang-core split --chanbin` averages about 29 times faster (issue #538): on a 4,032-row × 4,096-channel synthetic MS,
   `--chanbin 8` went from 69.6 s to 2.4 s, and `--chanbin 4 --timebin 16` from 26.3 s to 9.1 s. The profile put 66 of
