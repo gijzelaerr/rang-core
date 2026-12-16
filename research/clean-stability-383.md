@@ -271,3 +271,50 @@ tests 6.2 proposed, on ESO 137-006's M0 command, on nash. Results go in
   the net-flux sd only from 0.077 to 0.066 Jy.
 
 ### 7.3 Results
+
+Run root `nash:~/rang-data/outputs/20261216-diag-383` (`diag/run-diag.sh`),
+one release wheel of 5adad1f3 with `diag.diff` (the D2 runs leave its
+variables unset). Archive: [results/clean-stability-383/diag/](results/clean-stability-383/diag/).
+
+**D1** (`d1.json` from `picks383.py`, `flip.txt` from `flip383.py`):
+
+- **Controls pass.** Runs 0, 1 and 5 repeat their section-6 per-cycle
+  counts and totals exactly (461,839, 454,714, 455,118). Seed 0 at `-j 8`
+  and at `-j 4` writes byte-identical diag files (31,860 lines, 31,347
+  picks in cycles 1-3), so threads and float order play no part.
+- **The first decision where runs part** is the same for seeds 1 and 5:
+  pick 2,464, in cycle 2's in-mask stage, sub-minor loop 100, on the 26 px
+  scale, at 2.754e-3 Jy (about 155 final σ, on bright extended emission).
+  Run 0 takes pixel (y, x) = (2584, 2228) and run 1 takes its neighbour
+  (2583, 2228). The two candidates differ by 2.2e-8 of their value in run 0
+  and 2.7e-8 in run 1, while every earlier matching pick already differed
+  between seeds by up to 5.3e-7 (seed 1) and 6.0e-7 (seed 5). It is a near
+  tie between two adjacent positions on smooth emission, flipped by the
+  perturbation: an ordinary argmax decision, not a tie broken by order, not
+  a scale choice, and not the 414 px scale.
+- **What the flip does.** Both runs make the same picks in a different
+  order (the same multiset again after 51 of the loop's 101 picks), and
+  cycle 2 ends with the same 4,839 picks on the same pixels. But a greedy
+  pick takes the residual as it stands, so the order moves flux between the
+  loop's 67 positions: up to 6.9 % of a pixel's model and 9.3e-4 of the
+  loop's sum, against 5.6e-8 before the flip. The following loops then
+  differ by 1e-6 to 1e-5 (10-100 times the perturbation), and that is
+  enough to flip more decisions: loop 129 (26 px, 7.0e-4), loop 135 (0 px)
+  ends one component early at the threshold (6.0e-3 of the loop, the first
+  non-pick difference), loop 147 (13 px, 5.1e-2). Cycle 2's model differs
+  by 1.7e-4 of its sum overall, and cycle 3 starts with a 1.9e-4 different
+  peak. Seeds 1 and 5 make the same first flip and part later.
+- **Near ties in run 0, cycles 1-3** (picks whose best other position is
+  within the given fraction): below 1e-6, 6 of 869 picks in cycle 1, 4 of
+  4,839 in cycle 2, 84 of 25,639 in cycle 3; below 1e-7, 0, 2 and 10. No
+  scale selection was within 1e-5 of its runner-up, and 2 of 252 loop ends
+  came within 1e-5 of their threshold. The 414 px scale took no component in
+  cycles 1-3 (its 1,579 come in cycles 4-7).
+- **Reading (7.1):** the trigger is a sub-noise change flipping a near tie
+  between neighbouring positions in a smooth emission region; H2 is not the
+  trigger and H3 is not the origin. What makes the clean chaotic is that
+  the greedy loop is order-dependent where neighbouring positions are nearly
+  equal: a swap of two picks reallocates flux between neighbours by percents
+  at no cost in the residual, which is the degenerate split of H1 at the
+  pixel level, not only between scales. D1 does not say how large the final
+  spread becomes, or which scales carry it; D2 does that.
