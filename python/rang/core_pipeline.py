@@ -742,6 +742,13 @@ def _selection_problems(config, info, lists):
                     f"{where}, data.scans: no rows of fields {names} in scans {scans} "
                     f"(the MS has scans {info['scans']})"
                 )
+        if stage == "line":
+            if len(ids) != 1:
+                problems.append(f"{where}: one field, not {len(ids)} ({ids})")
+            elif tokens == ["all"] and not count_rows(info, ids):
+                problems.append(
+                    f"{where}: field {info['fields'][ids[0]]!r} has no rows"
+                )
     return problems
 
 
@@ -769,6 +776,8 @@ def preflight(config, info, stages):
     if "apply" in stages:
         for i, target in enumerate(config["apply"]["targets"]):
             lists.append((f"apply.targets[{i}].field", target["field"], "apply"))
+    if "line" in stages:
+        lists.append(("line.field", config["line"]["field"], "line"))
     resolved = []
     for item in lists:
         try:
@@ -1741,13 +1750,39 @@ def _mask_keys(config, stages):
     Masks with `{field}` are left out: they need the MS's field names
     (`_field_mask_keys`, issue #554)."""
     masks = []
-    if "image" in stages and config["image"]["fits_mask"] is not None:
-        masks.append(("image.fits_mask", config["image"]["fits_mask"]))
+    img = config["image"]
+    if img["fits_mask"] is not None and (
+        "image" in stages
+        or (
+            "selfcal" in stages
+            and not config["selfcal"]["cleanmask_method"]
+            and "{field}" not in img["fits_mask"]
+        )
+    ):
+        masks.append(("image.fits_mask", img["fits_mask"]))
     if "selfcal" in stages:
         for i, method in enumerate(config["selfcal"]["cleanmask_method"] or []):
             if method not in core_config.CLEANMASK_METHODS and "{field}" not in method:
                 masks.append((f"selfcal.cleanmask_method[{i}]", method))
     return masks
+
+
+def _transfer_model_keys(config, stages):
+    """[(key, value)] of the continuum model FITS images `line.transfer_model`
+    reads when `"line"` is in `stages` (#576)."""
+    if "line" not in stages:
+        return []
+    tm = config["line"]["transfer_model"]
+    if not tm["name"] or int(tm["channels_out"]) < 1:
+        return []
+    from . import core_model
+
+    paths = core_model.model_paths(tm["name"], tm["channels_out"])
+    if len(paths) == 1:
+        return [("line.transfer_model.name", str(paths[0]))]
+    return [
+        (f"line.transfer_model.name[{k}]", str(path)) for k, path in enumerate(paths)
+    ]
 
 
 def _field_mask_keys(config, info, stages):
@@ -1820,14 +1855,7 @@ def stage_inputs(config, config_path, stage, info=None):
         keys.append(("calibrate.model.lsm", model["lsm"], _resolve_path))
     keys += [(k, v, _resolve_mask) for k, v in _mask_keys(config, [stage])]
     keys += [(k, v, _resolve_mask) for k, v in _field_mask_keys(config, info, [stage])]
-    img = config["image"]
-    if (
-        stage == "selfcal"
-        and not config["selfcal"]["cleanmask_method"]
-        and img["fits_mask"] is not None
-        and "{field}" not in img["fits_mask"]
-    ):  # selfcal_image_settings: the image section's mask
-        keys.append(("image.fits_mask", img["fits_mask"], _resolve_mask))
+    keys += [(k, v, _resolve_path) for k, v in _transfer_model_keys(config, [stage])]
     out = {}
     for key, value, resolve in keys:
         path = resolve(value, config_path)
@@ -1954,6 +1982,10 @@ def _missing_model_files(config, config_path, stages, info=None):
         path = _resolve_path(model["lsm"], config_path)
         if not path.is_file():
             out.append(f"calibrate.model.lsm: no file {path} ({why})")
+    for key, value in _transfer_model_keys(config, stages):
+        path = _resolve_path(value, config_path)
+        if not path.is_file():
+            out.append(f"{key}: no file {path} ({why})")
     parsed = set()
     for key, value in _strategy_keys(config, stages):
         try:

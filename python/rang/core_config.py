@@ -2083,7 +2083,12 @@ def _selfcal_errors(sc):
         if (term.get("minuvw_m") or 0) < 0:
             errors.append((f"selfcal.terms[{i}].minuvw_m", "not negative"))
     # Task C5b: the per-image lists (rounds + 1 images).
-    for key in ("clean_cutoff", "cleanmask_method", "cleanmask_thr"):
+    for key in (
+        "clean_cutoff",
+        "cleanmask_method",
+        "cleanmask_thr",
+        "cleanmask_shallow",
+    ):
         values = sc[key]
         if (
             isinstance(values, list)
@@ -2114,7 +2119,7 @@ def _selfcal_errors(sc):
                     ),
                 )
             )
-    for key in ("clean_cutoff", "cleanmask_thr"):
+    for key in ("clean_cutoff", "cleanmask_thr", "cleanmask_shallow"):
         for i, v in enumerate(sc[key] or []):
             if _is_num(v) and v < 0:
                 errors.append((f"selfcal.{key}[{i}]", "must not be negative"))
@@ -2663,7 +2668,70 @@ def refusals(config, stages):
             )
         out += _selfcal_image_refusals(config, stages)
         out += _selfcal_flag_refusals(sc)
+    if "line" in stages:
+        out += _line_refusals(config["line"])
     out += _learned_refusals(config, stages)
+    return out
+
+
+def _line_refusals(line_cfg):
+    """Configuration checks for the `line` stage that need no MS (#576)."""
+    from . import line_regrid
+
+    out = []
+    rest_hz = None
+    try:
+        rest_hz, kind = line_regrid._quantity(line_cfg["restfreq"])
+    except (line_regrid.RegridError, ValueError) as exc:
+        out.append(Refusal("line.restfreq", "", str(exc)))
+    else:
+        if kind != "freq" or not (math.isfinite(rest_hz) and rest_hz > 0):
+            out.append(
+                Refusal(
+                    "line.restfreq",
+                    "",
+                    "a positive frequency, such as 1.42GHz",
+                )
+            )
+            rest_hz = None
+    dop = line_cfg["doppler"]
+    if dop["one_pass"] and not dop["enable"]:
+        out.append(
+            Refusal(
+                "line.doppler.one_pass",
+                "",
+                "one_pass needs line.doppler.enable: the subtractions are done "
+                "as the regrid reads the MS",
+            )
+        )
+    if dop["enable"] and dop["changrid"] != "auto":
+        parts = [p.strip() for p in dop["changrid"].split(",")]
+        if len(parts) != 3:
+            out.append(
+                Refusal(
+                    "line.doppler.changrid",
+                    "",
+                    f"auto or 'nchan,start,width', not {dop['changrid']!r}",
+                )
+            )
+        else:
+            try:
+                line_regrid.output_grid(
+                    int(parts[0]),
+                    parts[1],
+                    parts[2],
+                    rest_hz or line_regrid.HI_REST_HZ,
+                )
+            except (line_regrid.RegridError, ValueError) as exc:
+                out.append(Refusal("line.doppler.changrid", "", str(exc)))
+    if line_cfg["transfer_model"]["channels_out"] < 1:
+        out.append(
+            Refusal(
+                "line.transfer_model.channels_out",
+                "",
+                "must be at least 1",
+            )
+        )
     return out
 
 
@@ -3368,8 +3436,8 @@ HASH_DEFAULTS = {
         # (stage_hash resolves `auto`, issue #436).
         "solver_flags": {"mode": "off", "sigma": 10.0, "global_sigma": 10.0},
     },
-    # Issue #221: the one-pass line chain at its default (off) leaves line's hash.
-    "line": {"doppler": {"one_pass": False}},
+    # Nested line keys (`line.doppler.one_pass`, `line.mask.boxcar_f64`) are
+    # stripped in `stage_hash` below (#221, #547, #576).
     # Issue #55: the re-weighting stage at its default (off) leaves apply's hash.
     "apply": {
         # Issue #184: no target flag pass leaves apply's hash.
@@ -3460,6 +3528,11 @@ def stage_hash(config, stage):
             # leaves the hash of calibrate and apply as before the key.
             model = {k: v for k, v in section["model"].items() if k != "extrapolate"}
             section = {**section, "model": model}
+        if name == "line" and section.get("doppler", {}).get("one_pass") is False:
+            # #221, #576: line.doppler.one_pass at its default (false) leaves
+            # the line stage's hash as before the key.
+            doppler = {k: v for k, v in section["doppler"].items() if k != "one_pass"}
+            section = {**section, "doppler": doppler}
         if name == "line" and section.get("mask", {}).get("boxcar_f64") is False:
             # #547: line.mask.boxcar_f64 at its default (false) leaves the
             # line stage's hash as before the key.

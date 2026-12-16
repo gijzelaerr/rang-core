@@ -199,6 +199,15 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Pipeline configuration, stage-hash and preflight checks (`rang.core_config`, `rang.core_pipeline`; issue #576):
+  `stage_hash(..., "line")` now strips the nested `line.doppler.one_pass` key when it is `False` (as `#221` intended
+  and `#547` did for `line.mask.boxcar_f64`); `_selfcal_errors` checks `selfcal.cleanmask_shallow` (#551) for list
+  length (`<= rounds + 1`) and non-negative entries; `_mask_keys(config, ["selfcal"])` includes `image.fits_mask` when
+  `selfcal.cleanmask_method` is empty so `rang-core config check --stage selfcal` and `selfcal` preflight refuse a
+  missing fallback mask before running; and `line` validation checks `line.restfreq`, `line.doppler.one_pass`,
+  `line.doppler.changrid` and `line.transfer_model.channels_out` without an MS, resolves `line.field` to a single field
+  in `preflight`, and tracks `line.transfer_model.name` continuum model FITS images as required input files and
+  `stage_inputs` digests (#274). Valid configurations' stage outputs are unchanged.
 - `calibrate` pre-packed `cal_apply` tables, 2-D `SIGMA` `calwt` scaling, and
   fused `seen` time-averaging accumulation (`rang.cal_gain`, `rang.cal_pol`,
   `rang.cal_chunks`, `core/src/cal/average.rs`;
