@@ -11,6 +11,11 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- The exact wgridder (`rang.core_wgridder`, its C entry points; issue #558): a NaN or Inf visibility whose weight or
+  mask is 0 is no longer gridded. Before, as in ducc0 0.42.0, the activity test `|vis|^2 * weight * mask != 0` read
+  NaN there, the sample was gridded and the whole dirty image became NaN. Results change only where ducc0 returns
+  NaN; with finite values in masked and zero-weight slots they are byte-identical. No pipeline path was found to
+  reach it (the lightcurve and gemclean readers already zero non-finite cells).
 - `rang-core mosaic` across RA 0h, or across l = 180 deg in `--frame galactic` (issue #545): the output grid was
   centred on the arithmetic midpoint of the edge longitudes, about 180 deg away from the field, so the grid
   spanned half the sky around the wrong centre. Edge longitudes are now taken within 180 deg of the first pointing.
