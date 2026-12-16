@@ -233,6 +233,26 @@ the release notes are the section of this file for that version.
   unchanged (`4.74x`–`5.25x` faster end-to-end time+channel-averaging `split`
   and `458x` faster non-ascending SSM/ISM `getcol_rows` on a `4,872`-row x
   `1,024`-channel cut on `glacier`).
+- Pipeline row grouping and post-flag `FLAG` hashing (`rang.core_pipeline`;
+  `research/results/pipeline-groups-speed/README.md`): `_groups` now collapses
+  contiguous `(FIELD_ID, DATA_DESC_ID, SCAN_NUMBER)` runs in one vectorised pass
+  (falling back to stable `np.lexsort` + boundary cuts on high-run-count inputs)
+  instead of `np.unique(..., axis=0, return_inverse=True)` followed by `G`
+  linear `rows[inverse == i]` scans (`1067.2 -> 8.6 ms`, `124x` on `1.44M` rows
+  across `60` scans on `glacier`), and `stage_flag`, `_store_flags` and
+  `_solve_term` hash C-contiguous `FLAG` and `gains` buffers via zero-copy
+  `memoryview` and `np.count_nonzero` without `tobytes()` or 3-D `part[~sel]`
+  copies (`135.3 -> 56.7 ms`, `2.39x` per `128 MiB` `FLAG` slab). All group
+  arrays, SHA-256 digests and stage summaries are byte-identical.
+- Pipeline configuration, stage-hash and preflight checks (`rang.core_config`, `rang.core_pipeline`; issue #576):
+  `stage_hash(..., "line")` now strips the nested `line.doppler.one_pass` key when it is `False` (as `#221` intended
+  and `#547` did for `line.mask.boxcar_f64`); `_selfcal_errors` checks `selfcal.cleanmask_shallow` (#551) for list
+  length (`<= rounds + 1`) and non-negative entries; `_mask_keys(config, ["selfcal"])` includes `image.fits_mask` when
+  `selfcal.cleanmask_method` is empty so `rang-core config check --stage selfcal` and `selfcal` preflight refuse a
+  missing fallback mask before running; and `line` validation checks `line.restfreq`, `line.doppler.one_pass`,
+  `line.doppler.changrid` and `line.transfer_model.channels_out` without an MS, resolves `line.field` to a single field
+  in `preflight`, and tracks `line.transfer_model.name` continuum model FITS images as required input files and
+  `stage_inputs` digests (#274). Valid configurations' stage outputs are unchanged.
 - `calibrate` pre-packed `cal_apply` tables, 2-D `SIGMA` `calwt` scaling, and
   fused `seen` time-averaging accumulation (`rang.cal_gain`, `rang.cal_pol`,
   `rang.cal_chunks`, `core/src/cal/average.rs`;
