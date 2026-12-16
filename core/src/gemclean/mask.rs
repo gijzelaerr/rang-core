@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND LGPL-3.0-only
 //! Clean masks for gemclean (task G4, `research/g4-masks.md`): WSClean 3.7's
 //! `-fits-mask` and radler's automatic mask (`-auto-mask`, `-abs-auto-mask`,
-//! `-auto-mask-nmiter`, the default `dual` major-iteration mode).
+//! `-auto-mask-nmiter`, the default `dual` major-iteration mode and `single`).
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the GNU General Public
 //! License, version 3 or (at your option) any later version; see `LICENSE`.
@@ -28,6 +28,10 @@
 //!   `max(0, 1 − (1 − mgain) / (1 − achieved))`, `achieved = 1 − |end / start|`
 //!   of its first minor loop; a phase-1 iteration that hands back normally
 //!   also continues inside the mask so far, at `mgain`.
+//!   In `single` mode (radler's `kNormal`, issue #541) there is no continued
+//!   loop: every major iteration ends after its first minor loop, and the
+//!   final threshold is set at the next iteration's start (with
+//!   `-auto-threshold` only).
 //! - **Phase 2**: the minor-loop gain doubles (`min(1, 2 · gain)`), the
 //!   cleaning stays inside the mask, and at most `auto_mask_nmiter` more
 //!   major iterations follow the one that finished the mask.
@@ -47,6 +51,9 @@ pub struct AutoMask {
     pub absolute: Option<f64>,
     /// `-auto-mask-nmiter` (default 2).
     pub nmiter: usize,
+    /// `-major-iteration-mode single` (radler's `kNormal`): no continued
+    /// minor loop inside the mask; `dual` (false) is the default.
+    pub single: bool,
 }
 
 /// The masks of a run.
@@ -518,7 +525,8 @@ impl AutoState {
             another = false;
         }
         let mut cont = None;
-        if another && (!self.finished || finished_now) {
+        // radler skips the continued loop in `kNormal` (`single`).
+        if !self.cfg.single && another && (!self.finished || finished_now) {
             let (achieved, gain) =
                 continued_gain(self.mgain, end.start_peak, end.end_peak, finished_now);
             if let Some(c) = self.cycles.last_mut() {
@@ -808,6 +816,7 @@ mod tests {
             sigma: Some(5.0),
             absolute: None,
             nmiter: 2,
+            single: false,
         };
         let mut st = AutoState::new(cfg, Some(1.0), 0.0, 0.8);
         let noise: Vec<f64> = (0..101).map(|i| (i as f64 - 50.0) * 1e-3).collect();
@@ -834,6 +843,43 @@ mod tests {
         assert!(st.end_stage(3, hand_back, true, true).0);
         st.begin(4, &noise);
         // Two iterations after the finishing one: the run ends.
+        assert!(!st.end_stage(4, hand_back, true, true).0);
+    }
+
+    #[test]
+    fn single_mode_never_continues() {
+        // radler's kNormal (#541): the same switch, thresholds and stops as
+        // dual, but no continued minor loop, and the final threshold only at
+        // the next iteration's start.
+        let cfg = AutoMask {
+            sigma: Some(5.0),
+            absolute: None,
+            nmiter: 2,
+            single: true,
+        };
+        let mut st = AutoState::new(cfg, Some(1.0), 0.0, 0.8);
+        let noise: Vec<f64> = (0..101).map(|i| (i as f64 - 50.0) * 1e-3).collect();
+        let c = st.begin(1, &noise);
+        let hand_back = StageEnd {
+            another: true,
+            start_peak: 1.0,
+            end_peak: 0.2,
+        };
+        let (more, cont) = st.end_stage(1, hand_back, true, true);
+        assert!(more && cont.is_none());
+        st.begin(2, &noise);
+        let reached = StageEnd {
+            another: false,
+            start_peak: 1.0,
+            end_peak: 0.5,
+        };
+        let (more, cont) = st.end_stage(2, reached, true, true);
+        assert!(more && cont.is_none() && st.finishing == Some(2));
+        assert_eq!(st.threshold, c.threshold);
+        let c3 = st.begin(3, &noise);
+        assert!(c3.use_auto && c3.gain_doubled && c3.threshold < c.threshold);
+        assert!(st.end_stage(3, hand_back, true, true).0);
+        st.begin(4, &noise);
         assert!(!st.end_stage(4, hand_back, true, true).0);
     }
 
