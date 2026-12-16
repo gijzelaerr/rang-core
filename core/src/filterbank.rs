@@ -57,9 +57,33 @@ impl Header {
         self.entries.iter().find(|(k, _)| k == key).map(|(_, v)| v)
     }
 
-    /// Bytes per time sample (all IFs and channels).
+    /// Bytes per time sample (all IFs and channels), saturating on overflow
+    /// for callers that build `Header` directly (`parse_header` refuses any
+    /// header whose sample size does not fit in `u64`).
     pub fn bytes_per_sample(&self) -> u64 {
-        self.nchans * self.nifs * u64::from(self.nbits) / 8
+        self.checked_bytes_per_sample().unwrap_or(u64::MAX)
+    }
+
+    /// Checked bytes per time sample (all IFs and channels); returns `Err` on
+    /// unsupported/zero layout dimensions or `u64` overflow (issue #563).
+    pub fn checked_bytes_per_sample(&self) -> Result<u64, String> {
+        if !matches!(self.nbits, 8 | 16 | 32) || self.nchans == 0 || self.nifs == 0 {
+            return Err(format!(
+                "bad sample layout: nchans {}, nifs {}, nbits {}",
+                self.nchans, self.nifs, self.nbits
+            ));
+        }
+        let bytes_per_value = u64::from(self.nbits) / 8;
+        self.nchans
+            .checked_mul(self.nifs)
+            .and_then(|v| v.checked_mul(bytes_per_value))
+            .filter(|&v| v > 0)
+            .ok_or_else(|| {
+                format!(
+                    "bytes per sample overflows u64: nchans {}, nifs {}, nbits {}",
+                    self.nchans, self.nifs, self.nbits
+                )
+            })
     }
 }
 
@@ -172,14 +196,16 @@ pub fn parse_header(buf: &[u8]) -> Result<Header, String> {
     if signed && nbits != 8 {
         return Err(format!("signed data with nbits {nbits} is not supported"));
     }
-    Ok(Header {
+    let h = Header {
         entries,
         header_bytes: c.pos as u64,
         nbits: nbits as u32,
         nchans: nchans as u64,
         nifs: nifs as u64,
         signed,
-    })
+    };
+    h.checked_bytes_per_sample()?;
+    Ok(h)
 }
 
 /// Unpack little-endian samples of `nbits` to `f32`.
@@ -187,18 +213,33 @@ pub fn unpack(data: &[u8], nbits: u32, signed: bool) -> Result<Vec<f32>, String>
     Ok(match (nbits, signed) {
         (8, false) => data.iter().map(|&b| f32::from(b)).collect(),
         (8, true) => data.iter().map(|&b| f32::from(b as i8)).collect(),
-        (16, false) => data
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|b| f32::from(u16::from_le_bytes([b[0], b[1]])))
-            .collect(),
-        (32, false) => data
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
-            .collect(),
+        (16, false) => {
+            let (chunks, rem) = data.as_chunks::<2>();
+            if !rem.is_empty() {
+                return Err(format!(
+                    "cannot unpack {} bytes as 16-bit samples (trailing byte)",
+                    data.len()
+                ));
+            }
+            chunks
+                .iter()
+                .map(|b| f32::from(u16::from_le_bytes([b[0], b[1]])))
+                .collect()
+        }
+        (32, false) => {
+            let (chunks, rem) = data.as_chunks::<4>();
+            if !rem.is_empty() {
+                return Err(format!(
+                    "cannot unpack {} bytes as 32-bit samples ({} trailing bytes)",
+                    data.len(),
+                    rem.len()
+                ));
+            }
+            chunks
+                .iter()
+                .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+                .collect()
+        }
         _ => return Err(format!("cannot unpack nbits {nbits} signed {signed}")),
     })
 }
@@ -217,8 +258,13 @@ pub fn read_header(path: &Path) -> Result<(Header, u64, u64), String> {
         .read_to_end(&mut buf)
         .map_err(|e| e.to_string())?;
     let h = parse_header(&buf)?;
-    let data = size - h.header_bytes;
-    let bps = h.bytes_per_sample();
+    let data = size.checked_sub(h.header_bytes).ok_or_else(|| {
+        format!(
+            "header ({} bytes) exceeds file size ({size} bytes)",
+            h.header_bytes
+        )
+    })?;
+    let bps = h.checked_bytes_per_sample()?;
     Ok((h, data / bps, data % bps))
 }
 
@@ -234,12 +280,25 @@ pub fn read(
     if start > nsamples {
         return Err(format!("start {start} beyond the {nsamples} samples"));
     }
-    let n = count.unwrap_or(nsamples - start).min(nsamples - start);
-    let bps = h.bytes_per_sample();
+    let avail = nsamples - start;
+    let n = count.unwrap_or(avail).min(avail);
+    let bps = h.checked_bytes_per_sample()?;
+    let offset = start
+        .checked_mul(bps)
+        .and_then(|off| h.header_bytes.checked_add(off))
+        .ok_or("sample byte offset overflows u64")?;
+    let byte_len = n
+        .checked_mul(bps)
+        .and_then(|b| usize::try_from(b).ok())
+        .ok_or_else(|| format!("read size ({n} samples of {bps} bytes) overflows usize"))?;
+    let _elem_len = n
+        .checked_mul(h.nifs)
+        .and_then(|v| v.checked_mul(h.nchans))
+        .and_then(|v| usize::try_from(v).ok())
+        .ok_or("sample element count overflows usize")?;
     let mut f = File::open(path).map_err(|e| e.to_string())?;
-    f.seek(SeekFrom::Start(h.header_bytes + start * bps))
-        .map_err(|e| e.to_string())?;
-    let mut raw = vec![0u8; (n * bps) as usize];
+    f.seek(SeekFrom::Start(offset)).map_err(|e| e.to_string())?;
+    let mut raw = vec![0u8; byte_len];
     f.read_exact(&mut raw).map_err(|e| e.to_string())?;
     let values = unpack(&raw, h.nbits, h.signed)?;
     Ok((h, n, values))
@@ -358,5 +417,91 @@ mod tests {
     fn frequency_flags_skipped() {
         let h = parse_header(&header(8, None, "FREQUENCY_START")).unwrap();
         assert!(h.get("FREQUENCY_START").is_none());
+    }
+
+    fn header_with_dims(nchans: i32, nifs: i32, nbits: i32) -> Vec<u8> {
+        let mut b = Vec::new();
+        s(&mut b, "HEADER_START");
+        for (k, v) in [("nchans", nchans), ("nifs", nifs), ("nbits", nbits)] {
+            s(&mut b, k);
+            b.extend(v.to_le_bytes());
+        }
+        s(&mut b, "HEADER_END");
+        b
+    }
+
+    #[test]
+    fn checked_header_arithmetic_refuses_overflow_zero_and_misaligned_unpack() {
+        // Issue #563: `(1 << 30) * (1 << 30) * 16 == 2^64` previously wrapped
+        // to `0` in release (`0 / 8 == 0`, panicking with divide-by-zero at
+        // `data / bps` in `read_header`), and `i32::MAX * i32::MAX * 32`
+        // overflowed `u64` before `/ 8`. Multiplying by `nbits / 8` first
+        // gives the exact `u64` byte count without overflow or zero wrap.
+        let pow2_wrap = header_with_dims(1 << 30, 1 << 30, 16);
+        let h_wrap = parse_header(&pow2_wrap).unwrap();
+        assert_eq!(h_wrap.checked_bytes_per_sample().unwrap(), 1u64 << 61);
+        assert_eq!(h_wrap.bytes_per_sample(), 1u64 << 61);
+
+        let max_i32 = header_with_dims(i32::MAX, i32::MAX, 32);
+        let h_max = parse_header(&max_i32).unwrap();
+        let want_max = (i32::MAX as u64) * (i32::MAX as u64) * 4;
+        assert_eq!(h_max.checked_bytes_per_sample().unwrap(), want_max);
+
+        // Direct `Header` structs with zero or `> u64::MAX` byte counts return
+        // `Err` from `checked_bytes_per_sample` and never wrap to `0`.
+        let direct_overflow = Header {
+            entries: Vec::new(),
+            header_bytes: 0,
+            nbits: 32,
+            nchans: 1u64 << 33,
+            nifs: 1u64 << 30,
+            signed: false,
+        };
+        assert!(direct_overflow.checked_bytes_per_sample().is_err());
+        assert_eq!(direct_overflow.bytes_per_sample(), u64::MAX);
+
+        let direct_zero = Header {
+            entries: Vec::new(),
+            header_bytes: 0,
+            nbits: 8,
+            nchans: 0,
+            nifs: 1,
+            signed: false,
+        };
+        assert!(direct_zero.checked_bytes_per_sample().is_err());
+
+        // `unpack` refuses trailing non-multiple bytes for 16- and 32-bit samples.
+        assert!(unpack(&[1, 2, 3], 16, false).is_err());
+        assert!(unpack(&[1, 2, 3, 4, 5], 32, false).is_err());
+
+        // Valid files and `(1 << 30, 1 << 30, 16)` headers work cleanly
+        // through `read_header` and `read` without panicking.
+        let dir = std::env::temp_dir().join(format!("rang_fb_563_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let valid_path = dir.join("valid.fil");
+        let mut file_bytes = header_with_dims(2, 1, 16);
+        let hb = file_bytes.len() as u64;
+        for sample in [10u16, 20, 30, 40, 50, 60] {
+            file_bytes.extend(sample.to_le_bytes());
+        }
+        file_bytes.push(0xaa); // 1 trailing byte (< 4-byte sample)
+        std::fs::write(&valid_path, &file_bytes).unwrap();
+        let (hdr, nsamples, trailing) = read_header(&valid_path).unwrap();
+        assert_eq!((hdr.header_bytes, nsamples, trailing), (hb, 3, 1));
+        let (_, n_read, vals) = read(&valid_path, 1, Some(2)).unwrap();
+        assert_eq!(n_read, 2);
+        assert_eq!(vals, vec![30.0, 40.0, 50.0, 60.0]);
+        assert!(read(&valid_path, 4, None).is_err());
+
+        let wrap_path = dir.join("pow2_wrap.fil");
+        let mut wrap_bytes = pow2_wrap;
+        wrap_bytes.extend([1u8, 2, 3, 4, 5]);
+        std::fs::write(&wrap_path, &wrap_bytes).unwrap();
+        let (_, wrap_samples, wrap_trailing) = read_header(&wrap_path).unwrap();
+        assert_eq!((wrap_samples, wrap_trailing), (0, 5));
+        let (_, n0, empty) = read(&wrap_path, 0, None).unwrap();
+        assert_eq!(n0, 0);
+        assert!(empty.is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
