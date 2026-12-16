@@ -102,7 +102,7 @@ from . import (
     learned,
     meerkat,
 )
-from .formats import flagversions, quartical_store
+from .formats import flagversions, quartical_store, weightversions
 
 STATE_SCHEMA = "rang.run-state"
 STATE_VERSION = 1
@@ -1377,11 +1377,86 @@ def stage_version(ctx, stage):
     return ctx["flag_version"]
 
 
+def _weights_equal(ms, name, chunk_rows):
+    """True when the MS's weight columns hold what restoring weight version
+    `name` would write (`weightversions.restore`: the saved columns, and a
+    spectrum column added since as its row column over channels), compared
+    chunk by chunk."""
+    saved = weightversions.columns(ms, name)
+    with core_ms.open_table(ms) as t:
+        have = set(t.colnames())
+        if any(c not in have for c in saved):
+            return False
+        spread = {
+            c: r
+            for c, r in weightversions.ROW_OF.items()
+            if c in have and c not in saved and r in saved
+        }
+        for start, n in flagversions.spans(t.nrows, chunk_rows):
+            kept = {c: weightversions.load(ms, name, c, start, n) for c in saved}
+            for c, r in spread.items():
+                nchan = t.getcol(c, start, 1).shape[1]
+                kept[c] = np.repeat(kept[r][:, None, :], nchan, axis=1)
+            for c, values in kept.items():
+                now = t.getcol(c, start, n)
+                if not np.array_equal(now, values.astype(now.dtype), equal_nan=True):
+                    return False
+    return True
+
+
+def restore_weights_before(ms, entry, chunk_rows):
+    """Issue #557: give the MS back the weights the last attempt of this
+    stage started from (its `weight_version`, when it wrote weights), as
+    `restore_before` does for the flags, so a forced rerun starts from the
+    same input. The weights it replaces are saved first as weight version
+    `rang_rerun_<UTC time>` (recorded as `weights_saved_before_restore`),
+    so weights written outside rang since then are never lost. Returns the
+    version restored, or None."""
+    prior = entry.get("weight_version")
+    if not prior or not entry.get("weights_written", True):
+        return None
+    if not weightversions.exists(ms, prior):
+        return None
+    if _weights_equal(ms, prior, chunk_rows):
+        return prior
+    saved = _version_name(ms, "rerun")
+    names = [
+        c for c in weightversions.COLUMNS if c in core_writeback.layout(ms)["columns"]
+    ]
+    with core_ms.open_table(ms) as t:
+        weightversions.save(
+            ms,
+            saved,
+            lambda c, start, n: t.getcol(c, start, n),
+            names,
+            t.nrows,
+            chunk_rows=chunk_rows,
+        )
+    entry["weights_saved_before_restore"] = saved
+    core_writeback.restore_weights(ms, prior, chunk_rows=chunk_rows)
+    return prior
+
+
+def attempt_weight_version(ms, ctx, restored):
+    """The weight version that holds the weights this attempt starts from
+    (issue #557): the one `restore_weights_before` put back; else
+    `rang_original` when it is not saved yet (the session saves it before
+    its first weight write, #536); else the attempt's own
+    `rang_<stage>_<time>`, which the session saves before its first weight
+    write (the MS's weights may differ from `rang_original`)."""
+    if restored is not None:
+        return restored
+    if not weightversions.exists(ms, ORIGINAL):
+        return ORIGINAL
+    return ctx["flag_version"]
+
+
 @contextmanager
-def writeback_session(ctx, stage):
+def writeback_session(ctx, stage, weight_backup=None):
     """A `WriteBack` session for a writing stage: `rang_original` saved if
     absent, then the attempt's `rang_<stage>_<time>` (`stage_version`) saved
-    by the session before its first write."""
+    by the session before its first write. `weight_backup`: the weight
+    version saved before the first weight write (default `rang_original`)."""
     ms = ctx["ms"]
     journal = core_writeback.read_journal(ms)
     if core_writeback.flags_unfinished(journal):
@@ -1395,6 +1470,7 @@ def writeback_session(ctx, stage):
         stage=stage,
         comment=f"rang: flags before {stage}",
         chunk_rows=rows,
+        **({} if weight_backup is None else {"weight_backup": weight_backup}),
     ) as w:
         yield w, {"flag_version": version, "rang_original_saved_now": saved}
 
@@ -3871,6 +3947,14 @@ def stage_apply(ctx):
     applied, warnings = [], []
     scans = config["data"]["scans"] or None
     plan = core_chunks.budget(config, info)
+    # Issue #557: the weights too, which data.write_weights, calwt and
+    # apply.reweight write, start from what the last attempt started from.
+    weights_restored = restore_weights_before(ms, ctx["entry"], plan.rows("rows"))
+    stage_version(ctx, "apply")
+    weight_version = attempt_weight_version(ms, ctx, weights_restored)
+    ctx["entry"]["weight_version"] = weight_version
+    ctx["entry"].pop("weights_written", None)  # unknown until the session ends
+    run.save()
     # Task C6w: P after the tables (CASA's applycal parang=True), in the frame
     # and with the receptor angle the polarisation terms were solved with.
     parang = {}
@@ -3884,7 +3968,7 @@ def stage_apply(ctx):
         }
     with (
         core_tasks.executor(config) as ex,
-        writeback_session(ctx, "apply") as (w, written),
+        writeback_session(ctx, "apply", weight_version) as (w, written),
     ):
         initialised = None
         if config["data"]["write_weights"]:
@@ -3993,6 +4077,11 @@ def stage_apply(ctx):
                     "and nothing to fill from); lower minsamp or use a longer timebin"
                 )
         executor_record = ex.describe()
+    journal = core_writeback.read_journal(ms) or {}
+    ctx["entry"]["weights_written"] = any(
+        c in (journal.get("written") or ()) for c in weightversions.COLUMNS
+    )
+    run.save()
     summary = {
         "chunking": {**plan.describe(), **executor_record},
         "column": cfg["column"],
@@ -4000,6 +4089,8 @@ def stage_apply(ctx):
         "calwt": cfg["calwt"],
         "calwt_note": "a complex (general Jones) term does not scale weights, as CASA; "
         "of the CASA tables only G, B and T do (rang.applycal)",
+        "weights_restored_before": weights_restored,
+        "weight_version": weight_version,
         "parang": bool(cfg["parang"]),
         "parang_flags": cfg["parang_flags"] if cfg["parang"] else None,
         "restored_before": restored,
@@ -5465,6 +5556,9 @@ def execute(
                 "previous": status,
                 "attempts": int(entry.get("attempts", 0)) + 1,
             }
+            for key in ("weight_version", "weights_written"):  # issue #557
+                if key in entry:
+                    attempt[key] = entry[key]
             if entry.get("flag_version"):
                 attempt["flag_version"] = entry["flag_version"]
                 if _version_lost(ms, entry["flag_version"], status):

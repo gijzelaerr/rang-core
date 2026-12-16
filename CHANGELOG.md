@@ -32,6 +32,13 @@ the release notes are the section of this file for that version.
   flag stage that finishes without restoring anything (its first run on a store where apply already ran) drops the
   later stages' saved flag versions. Before, apply was only marked stale, and its rerun restored the flags saved
   before the flag stage, erasing what flag wrote. Fresh in-order runs and MSv2 runs are byte-identical.
+- A forced `apply` rerun (`--force apply`) now starts from the weights its last attempt started from (issue #557),
+  as it already did for the flags. Before, only FLAG was put back, so after an attempt with `data.write_weights`,
+  `apply.calwt` or `apply.reweight`, a rerun with that option off computed its weights from the last attempt's
+  WEIGHT, SIGMA and WEIGHT_SPECTRUM instead of the MS's own. The state records the attempt's `weight_version`:
+  `rang_original` (#536) when that is saved by the attempt, else the attempt's own `rang_apply_<time>`, saved before
+  its first weight write. The weights a rerun replaces are kept as weight version `rang_rerun_<time>`. First runs,
+  and reruns whose last attempt wrote no weight, are byte-identical.
 - `rang-core mosaic` across RA 0h, or across l = 180 deg in `--frame galactic` (issue #545): the output grid was
   centred on the arithmetic midpoint of the edge longitudes, about 180 deg away from the field, so the grid
   spanned half the sky around the wrong centre. Edge longitudes are now taken within 180 deg of the first pointing.
