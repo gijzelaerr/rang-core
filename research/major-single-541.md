@@ -153,6 +153,82 @@ The R0 check on real data (GeMClean `single` on Q's `run.ms` against
 `cause/Q37single`) needs nash. It is asked of the host and is not gated
 here.
 
-## 5. Results
+## 5. Results (2026-12-16, cloud container, 4 cores)
 
-(after the run)
+Run root `/home/user/r541` (not kept). Scripts, scores, WSClean log
+excerpts, GeMClean `mask.json` files and the identity hashes are in
+[results/major-single-541](results/major-single-541/).
+
+- GeMClean built from main 01c4cadb had sha256 `79f37719…`. The branch
+  build had `1f341066…`. Both were built with the same flags (release, no
+  LTO, 16 codegen units, rustc 1.93).
+- WSClean 3.7 needed two build fixes, neither of which touches arithmetic:
+  - casacore 3.9 no longer exports `std::string` as `string`, so a
+    force-included `using std::string;` was added;
+  - `OPENBLAS_NUM_THREADS=1` was set.
+
+### Outcome by the frozen rule: 3 (not for merge)
+
+| run | mode | X1 G / W | X3 G / W | F1 G/W − 1 | F2 failed / apertures |
+| --- | --- | --- | --- | ---: | --- |
+| J | single | 2 / 2 | 4 / 4 | −0.03 % | **2 / 200** |
+| J | dual | 3 / 3 | 4 / 4 | +0.05 % | 0 / 204 |
+| P | single | 2 / 2 | 4 / 4 | −0.01 % | **1 / 200** |
+| P | dual | 3 / 3 | 4 / 4 | +0.05 % | 0 / 203 |
+| M | single | 5 / 5 | 7 / 7 | +0.02 % | 0 / 30 |
+| M | dual | 5 / 5 | 6 / 6 | −0.01 % | 0 / 30 |
+
+- **A passes.** On J, P and M, the branch without the option and with
+  `-major-iteration-mode dual` gives every FITS file and `mask.json` the same
+  SHA-256 as main, with or without the flag. That is 33 files per build.
+- **E passes.** WSClean single − dual model flux is +0.0709 Jy (+1.27 %) on
+  J and +0.0687 Jy (+1.23 %) on P. GeMClean's is +0.0669 and +0.0653 Jy, 6 %
+  and 5 % from WSClean's. On M the shift is −0.01 % (reported only).
+- **X1, X3 and F1 pass** in both modes.
+- **F2 fails in single only**, on one or two bright points (39-44 mJy, about
+  1,000 σ):
+  - J: |F_G − F_W| is 1.58 and 1.41 mJy against bounds of 1.30 and
+    1.21 mJy.
+  - P: 1.40 mJy against 1.21 mJy.
+  - Over all apertures the agreement is tight: the median G/W − 1 is 0.0000,
+    with p5 −0.78 % and p95 +0.22 %. Dual has p5 −0.25 % and p95 +0.23 %.
+
+### Cause of the F2 misses (post hoc diagnostics, not part of the rule)
+
+- **Phase 1 is not where they come from.** P was rerun with `-nmiter 2`,
+  which stops at the end of phase 1. At the failing source (668, 834) the
+  aperture flux then agrees to 0.4 % (40.51 against 40.66 mJy). The total
+  phase-1 models agree to 0.05 %.
+- **The difference is in phase 2, at isolated mask pixels.** The 2×2 cores
+  of both models agree within 0.6 mJy. The misses are single negative
+  components of about 1 mJy at stray pixels 3-4 pixels from the source.
+  These pixels were picked once in phase 1, at the 6 σ level, as sidelobe or
+  noise components. They are therefore in the frozen Högbom mask, and
+  cleaning to 0.5 σ with the doubled gain puts mJy-level flux in them.
+- **Which stray pixels exist depends on each imager's phase-1 pick
+  sequence.** GeMClean's Högbom loop is its own (G4, "departures by
+  design"), not radler's sub-minor loop. The phase-1 masks share 1,357 of
+  GeMClean's 1,417 and WSClean's 1,391 pixels.
+- **Dual does not show this.** In dual the Högbom mask is the model after
+  the first minor loop of iteration 1, cleaned only to 5.4 mJy. Before any
+  stray picks it has 567 (GeMClean) and 558 (WSClean) pixels.
+- **A shared mask confirms it.** Both imagers were run on P with WSClean's
+  phase-1 support as `-fits-mask`. The aperture spread in single narrows
+  from p5 −0.78 % / p95 +0.22 % to −0.05 % / +0.05 %. One aperture still
+  fails, at another source, (654, 342): there WSClean has two stray negative
+  components (−1.46 and −1.34 mJy) that GeMClean's picks did not include.
+- **The cause is therefore in the masks, not in the `single` path.** The
+  state machine follows radler: X1 and X3 are equal and the thresholds match.
+  The misses come from the phase-1 pick departure that GeMClean has in both
+  modes. `single` exposes it at the few bright sources where a stray pixel
+  enters the mask. In spirit this is outcome 4, but the frozen rule names
+  outcome 3, so the branch is not for merge without the owner's word.
+
+Mechanism note for #430 (reported):
+- On these skies, dual's final model support is larger than single's (2,505
+  against 1,414 px for GeMClean; 2,428 against 1,389 for WSClean).
+- The +1.2 % flux of single here is far from R0's +11 %. The R0 mechanism
+  (#430) is not reproduced by H6 at this depth, and stays a host question.
+
+Wall times are in `seconds.txt` (shared container, no timing claim). On P,
+GeMClean takes 22-26 s and WSClean 3.7 50-52 s.

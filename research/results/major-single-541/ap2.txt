@@ -1,0 +1,4 @@
+single apertures 200 fail 1 [(668, 834, np.float64(40.046), np.float64(41.446), np.float64(1.212))] G/W-1 p5 -0.0078 p95 0.0022 max|.| 0.0338 model flux G 5.66577 W 5.66657
+dual apertures 203 fail 0 [] G/W-1 p5 -0.0025 p95 0.0022 max|.| 0.0131 model flux G 5.60048 W 5.59786
+single-fm apertures 200 fail 1 [(654, 342, np.float64(46.119), np.float64(44.426), np.float64(1.268))] G/W-1 p5 -0.0005 p95 0.0005 max|.| 0.0381 model flux G 5.66959 W 5.66657
+dual-fm apertures 193 fail 0 [] G/W-1 p5 -0.0011 p95 0.0019 max|.| 0.0143 model flux G 5.61690 W 5.61268
