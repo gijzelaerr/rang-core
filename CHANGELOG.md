@@ -151,6 +151,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Flagging, `antenna_outliers` (issue #186; `core/src/antenna_outliers.rs`): parallelised across cross baselines,
+  channels and antennas with Rayon, tiled channel sweeps (`32` channels) so time rows stream sequentially in L1/L2
+  cache, avoided `libm::hypot` where `im == 0.0` (`core_flag` polarised-intensity windows), and transposed `r` to
+  `[nchan, ncross]` so per-channel baseline medians and per-antenna `z` medians read contiguous slices. Flags are
+  byte-identical.
 - gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
   options are off by default, and the outputs are byte-identical when they are off.
   - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.
