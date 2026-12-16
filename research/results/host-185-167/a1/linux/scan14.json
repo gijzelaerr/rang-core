@@ -1,0 +1,295 @@
+{
+ "ms": "/d/data/a1-full-m32.ms",
+ "scan": 14,
+ "rows": 60480,
+ "baselines": 2016,
+ "times": 30,
+ "channels": 256,
+ "field_id": 1,
+ "numpy": "2.0.2",
+ "strategy": "/d/strategy.yaml",
+ "block": 2016,
+ "arms": {
+  "float64": {
+   "cells_differ": 38,
+   "rang_only": 16,
+   "tricolour_only": 22
+  },
+  "complex64": {
+   "cells_differ": 2,
+   "rang_only": 0,
+   "tricolour_only": 2
+  }
+ },
+ "cells": 15482880,
+ "flagged": {
+  "tricolour": 5321613,
+  "float64": 5321607,
+  "complex64": 5321611
+ },
+ "baselines_differ": [
+  {
+   "a1": 17,
+   "a2": 43,
+   "rows": 30,
+   "single_equals_block_tricolour": true,
+   "float64": {
+    "cells_differ": 0,
+    "rang_only": 0,
+    "tricolour_only": 0,
+    "single_equals_block": true,
+    "intensity_equal": true,
+    "per_step_window_cells_differ": {
+     "00-flag_nans_zeros": 0,
+     "01-apply_static_mask": 0,
+     "02-sum_threshold": 0,
+     "03-uvcontsub_flagger": 0,
+     "04-flag_nans_zeros": 0,
+     "05-apply_static_mask": 0,
+     "06-sum_threshold": 0,
+     "07-sum_threshold": 0,
+     "08-sum_threshold": 0,
+     "09-uvcontsub_flagger": 0,
+     "10-flag_autos": 0,
+     "11-combine_with_input_flags": 0
+    },
+    "first_step_differ": null,
+    "channels": [],
+    "times": []
+   },
+   "complex64": {
+    "cells_differ": 2,
+    "rang_only": 0,
+    "tricolour_only": 2,
+    "single_equals_block": true,
+    "intensity_equal": true,
+    "per_step_window_cells_differ": {
+     "00-flag_nans_zeros": 0,
+     "01-apply_static_mask": 0,
+     "02-sum_threshold": 0,
+     "03-uvcontsub_flagger": 6,
+     "04-flag_nans_zeros": 6,
+     "05-apply_static_mask": 6,
+     "06-sum_threshold": 6,
+     "07-sum_threshold": 6,
+     "08-sum_threshold": 6,
+     "09-uvcontsub_flagger": 2,
+     "10-flag_autos": 2,
+     "11-combine_with_input_flags": 2
+    },
+    "first_step_differ": "03-uvcontsub_flagger",
+    "channels": [
+     252,
+     254
+    ],
+    "times": [
+     6,
+     24
+    ]
+   }
+  },
+  {
+   "a1": 31,
+   "a2": 43,
+   "rows": 30,
+   "single_equals_block_tricolour": true,
+   "float64": {
+    "cells_differ": 1,
+    "rang_only": 1,
+    "tricolour_only": 0,
+    "single_equals_block": true,
+    "intensity_equal": true,
+    "per_step_window_cells_differ": {
+     "00-flag_nans_zeros": 0,
+     "01-apply_static_mask": 0,
+     "02-sum_threshold": 0,
+     "03-uvcontsub_flagger": 1,
+     "04-flag_nans_zeros": 1,
+     "05-apply_static_mask": 1,
+     "06-sum_threshold": 1,
+     "07-sum_threshold": 1,
+     "08-sum_threshold": 1,
+     "09-uvcontsub_flagger": 1,
+     "10-flag_autos": 1,
+     "11-combine_with_input_flags": 1
+    },
+    "first_step_differ": "03-uvcontsub_flagger",
+    "channels": [
+     58
+    ],
+    "times": [
+     6
+    ]
+   },
+   "complex64": {
+    "cells_differ": 0,
+    "rang_only": 0,
+    "tricolour_only": 0,
+    "single_equals_block": true,
+    "intensity_equal": true,
+    "per_step_window_cells_differ": {
+     "00-flag_nans_zeros": 0,
+     "01-apply_static_mask": 0,
+     "02-sum_threshold": 0,
+     "03-uvcontsub_flagger": 0,
+     "04-flag_nans_zeros": 0,
+     "05-apply_static_mask": 0,
+     "06-sum_threshold": 0,
+     "07-sum_threshold": 0,
+     "08-sum_threshold": 0,
+     "09-uvcontsub_flagger": 0,
+     "10-flag_autos": 0,
+     "11-combine_with_input_flags": 0
+    },
+    "first_step_differ": null,
+    "channels": [],
+    "times": []
+   }
+  },
+  {
+   "a1": 14,
+   "a2": 44,
+   "rows": 30,
+   "single_equals_block_tricolour": true,
+   "float64": {
+    "cells_differ": 36,
+    "rang_only": 14,
+    "tricolour_only": 22,
+    "single_equals_block": true,
+    "intensity_equal": true,
+    "per_step_window_cells_differ": {
+     "00-flag_nans_zeros": 0,
+     "01-apply_static_mask": 0,
+     "02-sum_threshold": 0,
+     "03-uvcontsub_flagger": 1,
+     "04-flag_nans_zeros": 1,
+     "05-apply_static_mask": 1,
+     "06-sum_threshold": 1,
+     "07-sum_threshold": 42,
+     "08-sum_threshold": 36,
+     "09-uvcontsub_flagger": 36,
+     "10-flag_autos": 36,
+     "11-combine_with_input_flags": 36
+    },
+    "first_step_differ": "03-uvcontsub_flagger",
+    "channels": [
+     21,
+     36,
+     37,
+     38,
+     55,
+     58,
+     73
+    ],
+    "times": [
+     0,
+     1,
+     2,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     19,
+     20,
+     21,
+     22,
+     26,
+     27,
+     28,
+     29
+    ]
+   },
+   "complex64": {
+    "cells_differ": 0,
+    "rang_only": 0,
+    "tricolour_only": 0,
+    "single_equals_block": true,
+    "intensity_equal": true,
+    "per_step_window_cells_differ": {
+     "00-flag_nans_zeros": 0,
+     "01-apply_static_mask": 0,
+     "02-sum_threshold": 0,
+     "03-uvcontsub_flagger": 0,
+     "04-flag_nans_zeros": 0,
+     "05-apply_static_mask": 0,
+     "06-sum_threshold": 0,
+     "07-sum_threshold": 0,
+     "08-sum_threshold": 0,
+     "09-uvcontsub_flagger": 0,
+     "10-flag_autos": 0,
+     "11-combine_with_input_flags": 0
+    },
+    "first_step_differ": null,
+    "channels": [],
+    "times": []
+   }
+  },
+  {
+   "a1": 17,
+   "a2": 63,
+   "rows": 30,
+   "single_equals_block_tricolour": true,
+   "float64": {
+    "cells_differ": 1,
+    "rang_only": 1,
+    "tricolour_only": 0,
+    "single_equals_block": true,
+    "intensity_equal": true,
+    "per_step_window_cells_differ": {
+     "00-flag_nans_zeros": 0,
+     "01-apply_static_mask": 0,
+     "02-sum_threshold": 0,
+     "03-uvcontsub_flagger": 1,
+     "04-flag_nans_zeros": 1,
+     "05-apply_static_mask": 1,
+     "06-sum_threshold": 1,
+     "07-sum_threshold": 1,
+     "08-sum_threshold": 1,
+     "09-uvcontsub_flagger": 1,
+     "10-flag_autos": 1,
+     "11-combine_with_input_flags": 1
+    },
+    "first_step_differ": "03-uvcontsub_flagger",
+    "channels": [
+     255
+    ],
+    "times": [
+     19
+    ]
+   },
+   "complex64": {
+    "cells_differ": 0,
+    "rang_only": 0,
+    "tricolour_only": 0,
+    "single_equals_block": true,
+    "intensity_equal": true,
+    "per_step_window_cells_differ": {
+     "00-flag_nans_zeros": 0,
+     "01-apply_static_mask": 0,
+     "02-sum_threshold": 0,
+     "03-uvcontsub_flagger": 0,
+     "04-flag_nans_zeros": 0,
+     "05-apply_static_mask": 0,
+     "06-sum_threshold": 0,
+     "07-sum_threshold": 0,
+     "08-sum_threshold": 0,
+     "09-uvcontsub_flagger": 0,
+     "10-flag_autos": 0,
+     "11-combine_with_input_flags": 0
+    },
+    "first_step_differ": null,
+    "channels": [],
+    "times": []
+   }
+  }
+ ],
+ "seconds": 141.74381100499977
+}

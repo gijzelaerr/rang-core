@@ -1,0 +1,131 @@
+{
+ "ms": "/in/1680455600-dev.ms",
+ "scan": 2,
+ "rows": 59052,
+ "baselines": 1596,
+ "times": 37,
+ "channels": 4096,
+ "field_id": 1,
+ "numpy": "2.0.2",
+ "strategy": "/r/strategy.yaml",
+ "block": 512,
+ "arms": {
+  "float64": {
+   "cells_differ": 45,
+   "rang_only": 45,
+   "tricolour_only": 0
+  },
+  "complex64": {
+   "cells_differ": 0,
+   "rang_only": 0,
+   "tricolour_only": 0
+  }
+ },
+ "cells": 241876992,
+ "flagged": {
+  "tricolour": 47831826,
+  "float64": 47831871,
+  "complex64": 47831826
+ },
+ "baselines_differ": [
+  {
+   "a1": 13,
+   "a2": 15,
+   "rows": 37,
+   "single_equals_block_tricolour": true,
+   "float64": {
+    "cells_differ": 45,
+    "rang_only": 45,
+    "tricolour_only": 0,
+    "single_equals_block": true,
+    "intensity_equal": true,
+    "per_step_window_cells_differ": {
+     "00-flag_nans_zeros": 0,
+     "01-apply_static_mask": 0,
+     "02-sum_threshold": 0,
+     "03-uvcontsub_flagger": 1,
+     "04-flag_nans_zeros": 1,
+     "05-apply_static_mask": 1,
+     "06-sum_threshold": 37,
+     "07-sum_threshold": 37,
+     "08-sum_threshold": 46,
+     "09-uvcontsub_flagger": 46,
+     "10-flag_autos": 46,
+     "11-combine_with_input_flags": 45
+    },
+    "first_step_differ": "03-uvcontsub_flagger",
+    "channels": [
+     958,
+     1046,
+     1112,
+     1113,
+     1114,
+     1293
+    ],
+    "times": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ]
+   },
+   "complex64": {
+    "cells_differ": 0,
+    "rang_only": 0,
+    "tricolour_only": 0,
+    "single_equals_block": true,
+    "intensity_equal": true,
+    "per_step_window_cells_differ": {
+     "00-flag_nans_zeros": 0,
+     "01-apply_static_mask": 0,
+     "02-sum_threshold": 0,
+     "03-uvcontsub_flagger": 0,
+     "04-flag_nans_zeros": 0,
+     "05-apply_static_mask": 0,
+     "06-sum_threshold": 0,
+     "07-sum_threshold": 0,
+     "08-sum_threshold": 0,
+     "09-uvcontsub_flagger": 0,
+     "10-flag_autos": 0,
+     "11-combine_with_input_flags": 0
+    },
+    "first_step_differ": null,
+    "channels": [],
+    "times": []
+   }
+  }
+ ],
+ "seconds": 921.6709274789318
+}

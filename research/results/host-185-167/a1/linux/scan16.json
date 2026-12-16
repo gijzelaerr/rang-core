@@ -1,0 +1,32 @@
+{
+ "ms": "/d/data/a1-full-m32.ms",
+ "scan": 16,
+ "rows": 64512,
+ "baselines": 2016,
+ "times": 32,
+ "channels": 256,
+ "field_id": 3,
+ "numpy": "2.0.2",
+ "strategy": "/d/strategy.yaml",
+ "block": 2016,
+ "arms": {
+  "float64": {
+   "cells_differ": 0,
+   "rang_only": 0,
+   "tricolour_only": 0
+  },
+  "complex64": {
+   "cells_differ": 0,
+   "rang_only": 0,
+   "tricolour_only": 0
+  }
+ },
+ "cells": 16515072,
+ "flagged": {
+  "tricolour": 4434910,
+  "float64": 4434910,
+  "complex64": 4434910
+ },
+ "baselines_differ": [],
+ "seconds": 143.219106904
+}
