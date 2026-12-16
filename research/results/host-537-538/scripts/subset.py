@@ -28,4 +28,7 @@ s = ct.table(sub, ack=False)
 print("subset", s.nrows(), "rows; scans", sorted(set(s.getcol("SCAN_NUMBER").tolist())))
 for c in ("TIME", "ANTENNA1", "ANTENNA2"):
     assert (s.getcol(c) == t.getcol(c)[rows]).all(), c
-print("antennas", len(set(s.getcol("ANTENNA1").tolist()) | set(s.getcol("ANTENNA2").tolist())))
+print(
+    "antennas",
+    len(set(s.getcol("ANTENNA1").tolist()) | set(s.getcol("ANTENNA2").tolist())),
+)

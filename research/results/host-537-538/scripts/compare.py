@@ -35,11 +35,15 @@ for c in cols:
         rec["old_eq_new"] = a == b
     else:
         rec["shape"] = list(a.shape)
-        rec["old_eq_new"] = a.dtype == b.dtype and a.shape == b.shape and a.tobytes() == b.tobytes()
+        rec["old_eq_new"] = (
+            a.dtype == b.dtype and a.shape == b.shape and a.tobytes() == b.tobytes()
+        )
         rec["sha256_new"] = hashlib.sha256(b.tobytes()).hexdigest()[:16]
         if c in tf.colnames():
             f = np.concatenate([tf.getcol(c, s, n) for s, n in runs])
-            rec["full_eq_new"] = f.dtype == b.dtype and f.shape == b.shape and f.tobytes() == b.tobytes()
+            rec["full_eq_new"] = (
+                f.dtype == b.dtype and f.shape == b.shape and f.tobytes() == b.tobytes()
+            )
     ok &= bool(rec["old_eq_new"]) and bool(rec.get("full_eq_new", True))
     res["columns"][c] = rec
     print(c, rec)
@@ -48,7 +52,7 @@ for name in ("SPECTRAL_WINDOW",):
     b = ct.table(f"{new}/{name}", ack=False)
     f = ct.table(f"{full}/{name}", ack=False)
     for c in ("CHAN_FREQ", "CHAN_WIDTH", "NUM_CHAN", "TOTAL_BANDWIDTH"):
-        e = (a.getcol(c).tobytes() == b.getcol(c).tobytes() == f.getcol(c).tobytes())
+        e = a.getcol(c).tobytes() == b.getcol(c).tobytes() == f.getcol(c).tobytes()
         res["columns"][f"{name}/{c}"] = {"old_eq_new_eq_full": e}
         ok &= e
 res["all_equal"] = bool(ok)
