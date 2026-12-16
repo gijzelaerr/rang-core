@@ -113,20 +113,49 @@ def cutoff_radius(beam, freq_mhz, cutoff):
 # --- FITS -----------------------------------------------------------------
 
 
+def _axis_mhz(header, axis, path):
+    """The frequency in MHz of the one pixel of FREQ axis `axis`: CRVAL at
+    pixel 1 (CRPIX, CDELT), in the axis's CUNIT (Hz when absent or empty,
+    the FITS default for FREQ; issue #559)."""
+    unit = str(header.get(f"CUNIT{axis}", "") or "").strip() or "Hz"
+    try:
+        scale = u.Unit(unit).to(u.MHz)
+    except (ValueError, u.UnitConversionError) as err:
+        raise MosaicError(
+            f"{path}: CUNIT{axis} = {unit!r} is not a frequency unit"
+        ) from err
+    offset = (1.0 - float(header.get(f"CRPIX{axis}", 1.0))) * float(
+        header.get(f"CDELT{axis}", 0.0)
+    )
+    value = float(header[f"CRVAL{axis}"]) + offset
+    return value / 1e6 if unit == "Hz" else value * scale
+
+
 def read_image(path):
-    """The 2-D plane, its celestial WCS, header and frequency in MHz."""
+    """The 2-D plane, its celestial WCS, header and frequency in MHz. An
+    image with more than one plane (channels or Stokes) is refused: pass
+    one plane per file (issue #559)."""
     with fits.open(path) as hdul:
         header = hdul[0].header
         data = np.asarray(hdul[0].data, dtype=np.float64)
-    plane = data.reshape(data.shape[-2:]) if data.ndim > 2 else data
-    wcs = WCS(header).celestial
+    if data.ndim < 2:
+        raise MosaicError(f"{path}: no 2-D image in the primary HDU")
+    if data.ndim > 2:
+        extra = data.shape[:-2]
+        if int(np.prod(extra)) != 1:
+            raise MosaicError(
+                f"{path}: {data.ndim - 2} axes beyond the image with shape "
+                f"{extra}: one plane per file (one channel, one Stokes)"
+            )
+        data = data.reshape(data.shape[-2:])
     freq = None
     for axis in range(1, header.get("NAXIS", 0) + 1):
         if str(header.get(f"CTYPE{axis}", "")).upper().startswith("FREQ"):
-            freq = float(header[f"CRVAL{axis}"]) / 1e6
+            freq = _axis_mhz(header, axis, path)
     if freq is None and "RESTFRQ" in header:
-        freq = float(header["RESTFRQ"]) / 1e6
-    return plane, wcs, header, freq
+        freq = float(header["RESTFRQ"]) / 1e6  # Hz by the FITS standard
+    wcs = WCS(header).celestial
+    return data, wcs, header, freq
 
 
 def pointing_centre(wcs):
