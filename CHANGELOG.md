@@ -11,6 +11,13 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- GeMClean `-fits-mask` on an all-zero mask plane (`core/src/gemclean/mask.rs`, `core/src/gemclean/cli.rs`; issue
+  #570): an all-zero `-fits-mask` is now accepted and cleans zero components (leaving `model` zero and `dirty`,
+  `residual` and `image` equal, with `fits_mask_pixels: 0, picks: 0` in `<name>-mask.json`), matching WSClean 3.7 /
+  Radler (`external/radler/cpp/radler.cc` `Radler::ReadMask`, `external/radler/cpp/algorithms/generic_clean.cc:70`).
+  Before, `read_fits_mask` refused an all-zero mask with `the mask holds no pixel`, causing `line` stage mask
+  iterations (`mask_iterations >= 2`) and `rang-core line image --mask` to fail on the first line-free channel. Masks
+  with at least one non-zero pixel are byte-identical.
 - `uvcontsub_flagger` with `transform_precision: complex64` (issue #548, research/complex64-modulus-548.md): the
   residual modulus is NumPy's complex64 `abs` with FMA, `L * sqrt(fma(r, r, 1))` in float32, as Tricolour runs on
   MeerKAT hosts, instead of libm `hypotf` (they differ on 31 % of values). It is computed with an explicit fused
