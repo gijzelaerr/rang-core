@@ -252,6 +252,11 @@ the release notes are the section of this file for that version.
   stayed `done`, so a standalone `rang-core image` (or another later stage) skipped after a failed `flag --force`, and
   a later forced stage could restore flags saved before the failed stage changed them. `rang-core run` already
   recovered (the failed stage reruns first). Outputs of runs whose stages succeed are byte-identical.
+- `rang-core mosaic` (issue #561) now warns when the inputs' restoring-beam areas (BMAJ x BMIN) differ by more than
+  5 %: on stderr, as `warnings` in the command's JSON record, as a `MosaicWarning` from `rang.mosaic.mosaic` and as a
+  COMMENT card in the mosaic's header. The inputs are still combined at their own resolutions with the widest beam
+  in the header, so integrated flux densities on such a mosaic are biased by up to the ratio of beam areas; a
+  common-beam convolution is #140. Mosaics of equal beams are byte-identical.
 - gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
   options are off by default, and the outputs are byte-identical when they are off.
   - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.
