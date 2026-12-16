@@ -941,6 +941,48 @@ def calwt_factor(tables, interp, solved, time, a1, a2, nant, field_id=0):
     )  # fmt: skip
 
 
+def _calwt_time_table(tables, interp, solved, ut, nant, field_id=0):
+    """Per-(unique TIME `ut`, antenna, hand) `calcWtScale` products `(ut, scale)`
+    for a field (issue #543): `scale` has shape `(len(ut), nant, 2)` float64,
+    evaluated in one `calwt_factor` call against an unpopulated reference
+    antenna `ref >= nant` (`wt_scale == 1.0`, so `sp[h] * 1.0 == sp[h]` bit
+    for bit in IEEE-754)."""
+    if not len(ut) or nant <= 0:
+        return None
+    ref = max(
+        int(nant),
+        max(
+            (
+                int(np.max(t.column("ANTENNA1"))) + 1
+                for t in tables
+                if len(t.column("ANTENNA1"))
+            ),
+            default=0,
+        ),
+    )
+    tt = np.repeat(ut, nant)
+    aa = np.tile(np.arange(nant, dtype=np.uint32), len(ut))
+    rr = np.full(len(tt), ref, dtype=np.uint32)
+    pair = calwt_factor(tables, interp, solved, tt, aa, rr, ref + 1, field_id)
+    return np.ascontiguousarray(pair[:, (0, 2)].reshape(len(ut), nant, 2))
+
+
+def _calwt_from_memo(memo, pos, a1, a2):
+    """Row `(len(pos), 4)` float64 `calwt` factors from `(inv, scale)`."""
+    inv, scale = memo
+    if scale is None:
+        return np.ones((len(pos), 4))
+    tidx = inv[pos]
+    sp = scale[tidx, np.asarray(a1)]
+    sq = scale[tidx, np.asarray(a2)]
+    out = np.empty((len(pos), 4), np.float64)
+    out[:, 0] = sp[:, 0] * sq[:, 0]
+    out[:, 1] = sp[:, 0] * sq[:, 1]
+    out[:, 2] = sp[:, 1] * sq[:, 0]
+    out[:, 3] = sp[:, 1] * sq[:, 1]
+    return out
+
+
 META_COLUMNS = (
     "TIME",
     "SCAN_NUMBER",
@@ -1003,8 +1045,22 @@ class _Field:
         # parallel hands by the model (`model_divided`).
         self.model_divided = False
         # Task calwt-terms (`calibrate.k_calwt`, `g_calwt`, `gpol_calwt`):
-        # `prepare` scales the weights by CASA's `calwt` factor.
+        # `prepare` scales the weights by CASA's `calwt` factor, memoised once
+        # per unique field TIME (issue #543).
         self.solve_calwt = bool(solve_calwt)
+        self._calwt_memo = None
+
+    def _solve_calwt_rows(self, pos):
+        m = self.meta
+        if self._calwt_memo is None:
+            ut, inv = np.unique(np.asarray(m["TIME"], float), return_inverse=True)
+            scale = _calwt_time_table(
+                self.tables, self.interp, self.solved, ut, self.nant, self.field_id
+            )
+            self._calwt_memo = (inv, scale)
+        return _calwt_from_memo(
+            self._calwt_memo, pos, m["ANTENNA1"][pos], m["ANTENNA2"][pos]
+        )
 
     def prepare(self, pos, c, chans=None):
         """The arrays of field rows `pos` from their cell columns `c`, as
@@ -1031,10 +1087,7 @@ class _Field:
             if self.solve_calwt:
                 # After the SIGMA reset, before the row weights (solution
                 # times), the model division and any average.
-                f = calwt_factor(
-                    self.tables, self.interp, self.solved, m["TIME"][pos],
-                    m["ANTENNA1"][pos], m["ANTENNA2"][pos], self.nant, self.field_id,
-                )  # fmt: skip
+                f = self._solve_calwt_rows(pos)
                 weights = weights * f[:, None, :].astype(np.float32)
                 if per_row is not None:  # the same float32 product per row
                     per_row = per_row * f.astype(np.float32)
