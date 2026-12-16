@@ -147,6 +147,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core split --chanbin` averages about 29 times faster (issue #538): on a 4,032-row × 4,096-channel synthetic MS,
+  `--chanbin 8` went from 69.6 s to 2.4 s, and `--chanbin 4 --timebin 16` from 26.3 s to 9.1 s. The profile put 66 of
+  the 70 s in `np.add.reduceat` over rows, which is the identity when every output row has one input row; that pass
+  is now skipped there, and the sums for cells whose good weights sum to zero are taken only on the rows that have
+  such a cell. Outputs are byte-identical (every file of both output MSs; a fuzz test against the old rule with NaN,
+  -0.0, zero weights and bins of up to 150 rows). The 194 GB host case is not re-timed.
+
 - `rang-core stability K --out DIR -- <gemclean arguments>` and gemclean's `RANG_GEMCLEAN_PERTURB=SEED,A` (issue #383,
   research/clean-stability-383.md): research tools for how far a clean moves when its input moves far below the
   noise. The variable multiplies every visibility gemclean reads by 1 + A u (u uniform in the complex unit square,

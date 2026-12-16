@@ -195,31 +195,66 @@ def _weights(t, rows, shape, has_ws):
 def average(data, flag, weight, row_starts, chan_starts):
     """The averaging rule on one block: `data`, `flag`, `weight` (n, nchan,
     ncorr); rows `row_starts` and channels `chan_starts` start the bins.
-    Returns (data, flag, weight spectrum) of the output cells."""
+    Returns (data, flag, weight spectrum) of the output cells.
+
+    Each sum is `np.add.reduceat` over rows, then over channels, so the
+    summation order (first element plus NumPy's pairwise sum of the rest)
+    is fixed. Two shortcuts keep every bit (#538): with one row per bin the
+    row pass is the identity and is skipped, and the counts are integers.
+    The weighted-sum fallbacks (all cells, plain means) are summed only on
+    the output rows that need one, by the same reductions."""
+    n = data.shape[0]
+    rows_identity = len(row_starts) == n
     good = ~flag
-    w_all = weight
     w_good = np.where(good, weight, 0.0)
 
-    def red(a):
-        a = np.add.reduceat(a, row_starts, axis=0)
+    def red(a, starts=row_starts, identity=rows_identity):
+        if not identity:
+            a = np.add.reduceat(a, starts, axis=0)
         return np.add.reduceat(a, chan_starts, axis=1)
 
-    n_good = red(good.astype(np.int64))
+    n_good = red(good.view(np.int8).astype(np.int32))
     sw_good = red(w_good)
-    sw_all = red(w_all)
     swd_good = red(w_good * data)
-    swd_all = red(w_all * data)
-    # plain means where the weights sum to 0
-    count_all = red(np.ones(flag.shape, np.int64))
-    sd_good = red(np.where(good, data, 0))
-    sd_all = red(data)
     any_good = n_good > 0
     with np.errstate(invalid="ignore", divide="ignore"):
-        mean_good = np.where(sw_good > 0, swd_good / sw_good, sd_good / n_good)
-        mean_all = np.where(sw_all > 0, swd_all / sw_all, sd_all / count_all)
-    out = np.where(any_good, mean_good, mean_all)
-    wout = np.where(any_good, sw_good, sw_all)
-    return out, ~any_good, wout
+        mean = swd_good / sw_good
+        wout = sw_good
+        # cells whose good weights sum to 0, or with no good sample: the
+        # plain mean of the good samples, or the (weighted) mean of all
+        need = ~(any_good & (sw_good > 0))
+        bins = np.flatnonzero(need.any(axis=(1, 2)))
+        if len(bins):
+            sel, starts = _bin_rows(row_starts, n, bins)
+            d, g, w = data[sel], good[sel], weight[sel]
+            ident = len(starts) == len(sel)
+            sd_good = red(np.where(g, d, 0), starts, ident)
+            ng = n_good[bins]
+            sw_all = red(w, starts, ident)
+            swd_all = red(w * d, starts, ident)
+            count_all = (
+                np.diff(np.r_[starts, len(sel)])[:, None, None]
+                * np.diff(np.r_[chan_starts, data.shape[1]])[None, :, None]
+            )
+            sd_all = red(d, starts, ident)
+            sub_good = np.where(sw_good[bins] > 0, mean[bins], sd_good / ng)
+            mean_all = np.where(sw_all > 0, swd_all / sw_all, sd_all / count_all)
+            ag = any_good[bins]
+            mean[bins] = np.where(ag, sub_good, mean_all)
+            wout = wout.copy()
+            wout[bins] = np.where(ag, sw_good[bins], sw_all)
+    return mean, ~any_good, wout
+
+
+def _bin_rows(row_starts, n, bins):
+    """The input rows of output rows `bins` and their bin starts in that
+    selection."""
+    ends = np.r_[row_starts[1:], n]
+    lo, hi = row_starts[bins], ends[bins]
+    sizes = hi - lo
+    starts = np.r_[0, np.cumsum(sizes)[:-1]]
+    sel = np.repeat(lo - starts, sizes) + np.arange(sizes.sum())
+    return sel, starts
 
 
 def _row_weight(ws, flag):
