@@ -1584,6 +1584,11 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
                     config, config_path, info, stages
                 )
                 preflight(config, info, stages)
+                problems += [  # issue #554: each field's {field} mask
+                    f"{key}: no file {_resolve_path(value, config_path)}"
+                    for key, value in _field_mask_keys(config, info, stages)
+                    if not _resolve_mask(value, config_path).exists()
+                ]
                 warnings += reweight_warnings(config, info, stages)
                 warnings += per_scan_warnings(config, info, stages)  # issue #109
         except Refused as exc:
@@ -1651,7 +1656,8 @@ def _with_mask(img, config_path, log=None):
 
 def _mask_keys(config, stages):
     """[(key, value)] of the FITS masks a run of `stages` passes to gemclean.
-    Masks with `{field}` are left out: a missing one fails in gemclean."""
+    Masks with `{field}` are left out: they need the MS's field names
+    (`_field_mask_keys`, issue #554)."""
     masks = []
     if "image" in stages and config["image"]["fits_mask"] is not None:
         masks.append(("image.fits_mask", config["image"]["fits_mask"]))
@@ -1662,12 +1668,41 @@ def _mask_keys(config, stages):
     return masks
 
 
-def _missing_masks(config, config_path, stages):
+def _field_mask_keys(config, info, stages):
+    """[(key, value)] of the selfcal FITS masks given by a `{field}`
+    template, one per field selfcal images (`image.fields`) with `{field}`
+    filled in by its name, as `core_config.selfcal_image_settings` does at
+    stage time (issue #554). Needs the MS's fields (`info`); [] without
+    them or when `image.fields` does not resolve (the stage refuses that)."""
+    if "selfcal" not in stages or info is None:
+        return []
+    templates = [
+        (i, method)
+        for i, method in enumerate(config["selfcal"]["cleanmask_method"] or [])
+        if method not in core_config.CLEANMASK_METHODS and "{field}" in method
+    ]
+    if not templates:
+        return []
+    try:
+        ids = resolve_fields(config["image"]["fields"], config, info, "image.fields")
+    except Refused:
+        return []
+    names = sorted({info["fields"][f] for f in ids})
+    return [
+        (f"selfcal.cleanmask_method[{i}][{name}]", method.replace("{field}", name))
+        for i, method in templates
+        for name in names
+    ]
+
+
+def _missing_masks(config, config_path, stages, info=None):
     """Masks a run of `stages` would pass to gemclean that exist neither
-    beside the configuration file nor in the working directory."""
+    beside the configuration file nor in the working directory; with the
+    MS's fields (`info`), also each field's `{field}` mask (issue #554)."""
+    keys = _mask_keys(config, stages) + _field_mask_keys(config, info, stages)
     return [
         f"{key}: no file {_resolve_path(value, config_path)}"
-        for key, value in _mask_keys(config, stages)
+        for key, value in keys
         if not _resolve_mask(value, config_path).exists()
     ]
 
@@ -1689,18 +1724,20 @@ def _input_digest(path):
         return None
 
 
-def stage_inputs(config, config_path, stage):
+def stage_inputs(config, config_path, stage, info=None):
     """{key: {"path", "sha256"}} of the input files `stage` reads, whose
     contents the configuration names only by path (issue #274): the
     strategies (`flag.strategy`, A terms), `calibrate.model.lsm` and the FITS
-    masks. The state records it per stage; `execute` refuses a finished
-    stage whose files changed, as it refuses a changed configuration.
+    masks, with the MS's fields (`info`) also selfcal's per-field `{field}`
+    masks (issue #554). The state records it per stage; `execute` refuses a
+    finished stage whose files changed, as it refuses a changed configuration.
     Learned weights are in the stage hash already (`learned.hash_part`)."""
     keys = [(k, v, strategy_file) for k, v in _strategy_keys(config, [stage])]
     model = config["calibrate"]["model"]
     if stage == "calibrate" and model["source"] == "lsm" and model["lsm"]:
         keys.append(("calibrate.model.lsm", model["lsm"], _resolve_path))
     keys += [(k, v, _resolve_mask) for k, v in _mask_keys(config, [stage])]
+    keys += [(k, v, _resolve_mask) for k, v in _field_mask_keys(config, info, [stage])]
     img = config["image"]
     if (
         stage == "selfcal"
@@ -1813,7 +1850,7 @@ def strategy_problems(text):
     return out
 
 
-def _missing_model_files(config, config_path, stages):
+def _missing_model_files(config, config_path, stages, info=None):
     """Input files a run of `stages` reads that are missing or unusable, as
     refusal messages: the `calibrate.model.lsm` sky model, `flag.strategy`
     and the A terms' strategies (which must also parse and encode,
@@ -1845,7 +1882,7 @@ def _missing_model_files(config, config_path, stages):
         parsed.add(path)
         for text in strategy_problems(path.read_text(encoding="utf-8-sig")):
             out.append(f"{key}: {path}: {text}")
-    out += _missing_masks(config, config_path, stages)
+    out += _missing_masks(config, config_path, stages, info)
     gemclean = config["image"]["gemclean"]
     if ({"image", "selfcal"} & set(stages)) and gemclean != "auto":
         # find_gemclean's check, before anything is written (issue #388)
@@ -5287,7 +5324,7 @@ def execute(
             # a refusal before anything is written, not a traceback.
             raise Refused(f"{ms} cannot be read as a Measurement Set: {exc}") from exc
         preflight(config, info, stages)
-    missing = _missing_model_files(config, config_path, stages)
+    missing = _missing_model_files(config, config_path, stages, None if store else info)
     if missing:
         raise Refused("; ".join(missing))
     functions = (
@@ -5318,7 +5355,10 @@ def execute(
         ]:
             log(f"rang-core: warning: {text}")
         code = code_identity()
-        inputs = {stage: stage_inputs(config, config_path, stage) for stage in stages}
+        inputs = {
+            stage: stage_inputs(config, config_path, stage, None if store else info)
+            for stage in stages
+        }
         conflicts = []
         for stage in stages:  # before anything runs
             entry = state["stages"].get(stage, {})
