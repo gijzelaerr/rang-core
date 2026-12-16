@@ -17,9 +17,10 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use rang_core::cal::average::{Block, Sums, accumulate, accumulate_gauge};
 
-/// Add the block's sums to `sw`, `swm` and (with `data`) `swd`.
+/// Add the block's sums to `sw`, `swm`, (with `data`) `swd`, and (with
+/// `seen`) the unflagged sample mask `seen`.
 #[pyfunction]
-#[pyo3(signature = (nrow, ncell, ntarget, data, model, weights, flag, skip, target, sw, swd, swm))]
+#[pyo3(signature = (nrow, ncell, ntarget, data, model, weights, flag, skip, target, sw, swd, swm, seen=None))]
 #[allow(clippy::too_many_arguments)]
 pub fn cal_average_accumulate(
     py: Python<'_>,
@@ -35,6 +36,7 @@ pub fn cal_average_accumulate(
     mut sw: Rw<'_, f64>,
     swd: Option<Rw<'_, f64>>,
     mut swm: Rw<'_, f64>,
+    seen: Option<Rw<'_, u8>>,
 ) -> PyResult<()> {
     let data = match &data {
         Some(d) => Some(c_slice(d, "data")?),
@@ -55,11 +57,17 @@ pub fn cal_average_accumulate(
         Some(d) => Some(c_slice_mut(d, "swd")?),
         None => None,
     };
+    let mut seen = seen;
+    let seen = match seen.as_mut() {
+        Some(sn) => Some(c_slice_mut(sn, "seen")?),
+        None => None,
+    };
     let mut s = Sums {
         ntarget,
         sw: c_slice_mut(&mut sw, "sw")?,
         swd,
         swm: c_slice_mut(&mut swm, "swm")?,
+        seen,
     };
     detach(py, || accumulate(&b, &mut s)).map_err(PyValueError::new_err)
 }
@@ -98,6 +106,7 @@ pub fn cal_average_accumulate_gauge(
         sw: c_slice_mut(&mut sg, "sg")?,
         swd: None,
         swm: c_slice_mut(&mut swg, "swg")?,
+        seen: None,
     };
     detach(py, || accumulate_gauge(&b, &mut s)).map_err(PyValueError::new_err)
 }

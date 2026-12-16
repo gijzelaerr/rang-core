@@ -435,11 +435,12 @@ def accumulate_seen(seen, flag, skip, here):
     np.logical_or.at(seen, np.asarray(here, np.int64), used)
 
 
-def accumulate(sw, swd, swm, data, model, weights, flag, skip, here):
-    """`accumulate_numpy` in the core, in parallel over targets
-    (`rang._core.cal_average_accumulate`, research/run-speed.md H2), bit
-    for bit the same; NumPy for dtypes the core does not take (data and
-    model other than complex64, weights other than float32)."""
+def accumulate(sw, swd, swm, data, model, weights, flag, skip, here, *, seen=None):
+    """`accumulate_numpy` (and, when `seen` is given, `accumulate_seen`) in the
+    core, in parallel over targets (`rang._core.cal_average_accumulate`,
+    research/run-speed.md H2), bit for bit the same; NumPy for dtypes the core
+    does not take (data and model other than complex64, weights other than
+    float32)."""
     core = None
     if (
         (data is None or data.dtype == np.complex64)
@@ -450,9 +451,17 @@ def accumulate(sw, swd, swm, data, model, weights, flag, skip, here):
 
         core = getattr(_core.extension(), "cal_average_accumulate", None)
     if core is None:
-        return accumulate_numpy(sw, swd, swm, data, model, weights, flag, skip, here)
+        accumulate_numpy(sw, swd, swm, data, model, weights, flag, skip, here)
+        if seen is not None:
+            accumulate_seen(seen, flag, skip, here)
+        return
     nrow = len(here)
     ncell = int(np.prod(np.shape(flag)[1:], dtype=np.int64))
+    seen_u8 = None
+    if seen is not None and (
+        seen.dtype == np.bool_ and seen.flags.c_contiguous and seen.shape == sw.shape
+    ):
+        seen_u8 = seen.reshape(-1).view(np.uint8)
 
     def floats(x):
         return np.ascontiguousarray(x).reshape(-1).view(np.float32)
@@ -461,13 +470,16 @@ def accumulate(sw, swd, swm, data, model, weights, flag, skip, here):
         nrow, ncell, len(sw),
         None if data is None else floats(data), floats(model),
         np.ascontiguousarray(weights).reshape(-1),
-        np.ascontiguousarray(flag).reshape(-1).view(np.uint8),
+        np.ascontiguousarray(flag, bool).reshape(-1).view(np.uint8),
         np.ascontiguousarray(skip, bool).view(np.uint8),
         np.ascontiguousarray(here, np.int64),
         sw.reshape(-1),
         None if swd is None else swd.reshape(-1).view(np.float64),
         swm.reshape(-1).view(np.float64),
+        seen_u8,
     )  # fmt: skip
+    if seen is not None and seen_u8 is None:
+        accumulate_seen(seen, flag, skip, here)
 
 
 def accumulate_gauge_numpy(sg, swg, model, weights, flag, skip, here):
@@ -591,8 +603,8 @@ def _load_averaged(
         accumulate(
             sw, swd if with_data else None, swm, data if with_data else None,
             model, weights, flag, average.skip[part], loc[b : b + len(part)],
+            seen=seen,
         )  # fmt: skip
-        accumulate_seen(seen, flag, average.skip[part], loc[b : b + len(part)])
         if gauge_model:
             accumulate_gauge(
                 sg, swg, model, weights, flag, average.skip[part],
@@ -655,8 +667,10 @@ def _load_averaged_sliced(
                 sg = np.zeros(shape)
                 swg = np.zeros(shape, np.complex128)
         here = loc[b : b + len(part)]
-        accumulate(sw, swd, swm, data, model, weights, flag, average.skip[part], here)
-        accumulate_seen(seen, flag, average.skip[part], here)
+        accumulate(
+            sw, swd, swm, data, model, weights, flag, average.skip[part], here,
+            seen=seen,
+        )  # fmt: skip
         if gauge_model:
             accumulate_gauge(sg, swg, model, weights, flag, average.skip[part], here)
         del data, model, weights, flag

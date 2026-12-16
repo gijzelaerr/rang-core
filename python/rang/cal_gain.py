@@ -655,17 +655,26 @@ def sigma_weights(sigma, shape):
     return sigma_weights_rows(sigma, shape)[0]
 
 
+def _sigma_per_row(sigma):
+    """For a 2-D per-row `SIGMA`, `(None, w)` where `w` is `(rows, correlations)`
+    float32 `1 / sigma^2` before copying over channels; for a 3-D
+    `SIGMA_SPECTRUM`, `(weights, None)` of `sigma`'s shape."""
+    sigma = np.asarray(sigma, np.float64)
+    with np.errstate(divide="ignore"):
+        w = np.where(sigma > 0, 1.0 / sigma**2, 0.0).astype(np.float32)
+    if sigma.ndim == 2:
+        return None, w
+    return w, None
+
+
 def sigma_weights_rows(sigma, shape):
     """`sigma_weights` and, for a per-row SIGMA, its `(rows, correlations)`
     float32 values before the copy over the channels (else None): what
     `row_weights` takes as `per_row` (issue #517)."""
-    sigma = np.asarray(sigma, np.float64)
-    if sigma.ndim == 2:
-        with np.errstate(divide="ignore"):
-            w = np.where(sigma > 0, 1.0 / sigma**2, 0.0).astype(np.float32)
-        return over_channels(w, shape), w
-    with np.errstate(divide="ignore"):
-        return np.where(sigma > 0, 1.0 / sigma**2, 0.0).astype(np.float32), None
+    weights, per_row = _sigma_per_row(sigma)
+    if weights is None:
+        return over_channels(per_row, shape), per_row
+    return weights, None
 
 
 def _over_channels(values, shape):
@@ -871,6 +880,147 @@ def _weights_rows(c, weight_column, shape):
     return w, None
 
 
+def _pack_pre_apply(tables, interp, nant, field_id=0, solved="G"):
+    """Pre-pack the lower (data-correcting) and upper (model-corrupting)
+    `cal_apply` term arrays once for `(tables, interp, nant, field_id,
+    solved)`: returns `(lower_packed, upper_packed)`, each a packed dict or
+    `None` when that side has no table."""
+    if not tables:
+        return None, None
+    lower = [
+        i
+        for i, t in enumerate(tables)
+        if TYPE_ORDER.index(t.kind) < TYPE_ORDER.index(solved)
+    ]
+    upper = [i for i in range(len(tables)) if i not in lower]
+    interp = cal_apply._interps(tables, interp)
+    nant = int(nant)
+    lower_packed = (
+        cal_apply.pack(
+            [tables[i] for i in lower],
+            nant,
+            field_id=field_id,
+            interp=[interp[i] for i in lower],
+        )
+        if lower
+        else None
+    )
+    upper_packed = (
+        cal_apply.pack(
+            [tables[i] for i in upper],
+            nant,
+            field_id=field_id,
+            interp=[interp[i] for i in upper],
+        )
+        if upper
+        else None
+    )
+    return lower_packed, upper_packed
+
+
+def _apply_packed_terms(
+    data,
+    flag,
+    time,
+    a1,
+    a2,
+    freq_f64,
+    nant,
+    packed,
+    *,
+    direction="correct",
+    channels=None,
+):
+    """Run `rang._core.cal_apply` on pre-packed table arrays, matching
+    `cal_apply.apply` bit for bit on both whole-band and sliced `channels`."""
+    if direction not in cal_apply.DIRECTIONS:
+        raise ValueError(f"direction must be one of {sorted(cal_apply.DIRECTIONS)}")
+    data = np.ascontiguousarray(data, np.complex64)
+    if data.ndim != 3 or data.shape[2] != 4:
+        raise ValueError("data must be (row, chan, 4)")
+    flag = np.asarray(flag, bool)
+    if flag.shape == data.shape and flag.flags.c_contiguous:
+        flag = flag.view(np.uint8)
+    else:
+        flag = np.ascontiguousarray(np.broadcast_to(flag, data.shape), np.uint8)
+    first = 0
+    if channels is not None:
+        first, stop, step = channels.indices(len(freq_f64))
+        if step != 1 or stop - first != data.shape[1]:
+            raise ValueError(
+                "channels must be a unit-step slice of the data's channels"
+            )
+    out = np.empty_like(data)
+    out_flag = np.empty(data.shape, bool)
+    cal_apply.extension().cal_apply(
+        data,
+        flag,
+        np.ascontiguousarray(time, np.float64),
+        np.ascontiguousarray(a1, np.uint32),
+        np.ascontiguousarray(a2, np.uint32),
+        np.ascontiguousarray(freq_f64, np.float64),
+        int(nant),
+        packed["kind"],
+        packed["time_interp"],
+        packed["freq_interp"],
+        packed["npar"],
+        packed["k_ref_freq"],
+        packed["slot_start"],
+        packed["slot_offset"],
+        packed["slot_time"],
+        packed["param_offset"],
+        packed["params"],
+        packed["flag_offset"],
+        packed["term_flags"],
+        packed["freq_offset"],
+        packed["sol_freq"],
+        cal_apply.DIRECTIONS[direction],
+        0,
+        out,
+        out_flag.view(np.uint8),
+        int(first),
+    )
+    return out, out_flag
+
+
+def _pre_apply_packed(
+    data, model, flag, time, a1, a2, freq_f64, nant, pre_packed, *, channels=None
+):
+    """`_pre_apply` on `(lower_packed, upper_packed)` from `_pack_pre_apply`."""
+    lower_packed, upper_packed = pre_packed
+    if lower_packed is None and upper_packed is None:
+        return data, model, flag
+    time_f64 = np.ascontiguousarray(time, np.float64)
+    a1_u32 = np.ascontiguousarray(a1, np.uint32)
+    a2_u32 = np.ascontiguousarray(a2, np.uint32)
+    if lower_packed is not None:
+        data, flag = _apply_packed_terms(
+            data,
+            flag,
+            time_f64,
+            a1_u32,
+            a2_u32,
+            freq_f64,
+            nant,
+            lower_packed,
+            channels=channels,
+        )
+    if upper_packed is not None:
+        model, flag = _apply_packed_terms(
+            model,
+            flag,
+            time_f64,
+            a1_u32,
+            a2_u32,
+            freq_f64,
+            nant,
+            upper_packed,
+            direction="corrupt",
+            channels=channels,
+        )
+    return data, model, flag
+
+
 def _pre_apply(
     data, model, flag, time, a1, a2, freq, tables, interp, nant, field_id=0, solved="G",
     channels=None,
@@ -1041,6 +1191,8 @@ class _Field:
         self.weight_column, self.sigma_column = weight_column, sigma_column
         self.tables, self.interp, self.nant = tables, interp, nant
         self.field_id, self.solved, self.freq = field_id, solved, freq
+        self._freq_f64 = np.ascontiguousarray(freq, np.float64)
+        self._pre_packed = None
         # Task A3 (`calibrate.casa_phase_weights`): `prepare` divides the
         # parallel hands by the model (`model_divided`).
         self.model_divided = False
@@ -1049,6 +1201,13 @@ class _Field:
         # per unique field TIME (issue #543).
         self.solve_calwt = bool(solve_calwt)
         self._calwt_memo = None
+
+    def _pre_packed_terms(self):
+        if self._pre_packed is None:
+            self._pre_packed = _pack_pre_apply(
+                self.tables, self.interp, self.nant, self.field_id, self.solved
+            )
+        return self._pre_packed
 
     def _solve_calwt_rows(self, pos):
         m = self.meta
@@ -1078,19 +1237,30 @@ class _Field:
                 mdl = np.asarray(mdl)[:, chans]
         flag = np.asarray(c["FLAG"], bool)
         if self.tables:
-            data, mdl, flag = _pre_apply(
-                data, mdl, flag, m["TIME"][pos], m["ANTENNA1"][pos], m["ANTENNA2"][pos],
-                self.freq, self.tables, self.interp, self.nant, self.field_id,
-                solved=self.solved, channels=chans,
-            )  # fmt: skip
-            weights, per_row = sigma_weights_rows(c[self.sigma_column], data.shape)
+            data, mdl, flag = _pre_apply_packed(
+                data,
+                mdl,
+                flag,
+                m["TIME"][pos],
+                m["ANTENNA1"][pos],
+                m["ANTENNA2"][pos],
+                self._freq_f64,
+                self.nant,
+                self._pre_packed_terms(),
+                channels=chans,
+            )
+            weights, per_row = _sigma_per_row(c[self.sigma_column])
             if self.solve_calwt:
                 # After the SIGMA reset, before the row weights (solution
-                # times), the model division and any average.
-                f = self._solve_calwt_rows(pos)
-                weights = weights * f[:, None, :].astype(np.float32)
-                if per_row is not None:  # the same float32 product per row
-                    per_row = per_row * f.astype(np.float32)
+                # times), the model division and any average; for a 2-D SIGMA,
+                # scale `per_row` before copying over the channels once.
+                f = self._solve_calwt_rows(pos).astype(np.float32)
+                if per_row is not None:
+                    per_row = per_row * f
+                else:
+                    weights = weights * f[:, None, :]
+            if weights is None:
+                weights = over_channels(per_row, data.shape)
         else:
             weights, per_row = _weights_rows(c, self.weight_column, data.shape)
         # Issue #517: the rows' own flags as `skip`, not OR-ed into a copy
