@@ -18,6 +18,16 @@ the release notes are the section of this file for that version.
   unflagged dumps were `NaN`. **Reachable only in custom strategies** that run `antenna_outliers` before
   `flag_nans_zeros` or after `unflag` (or direct Rust calls); every shipped strategy runs `flag_nans_zeros` first and is
   byte-identical.
+- `rang-core lightcurve`, model provenance and `--weights ms` (issue #562, after #213 and #382): with a
+  `<ms>.rang-run` directory next to the MS, subtracting `MODEL_DATA` is now also refused (exit 2;
+  `--allow-stale-model` overrides, `--no-model` subtracts none) when `image` or `selfcal` in `state.json` is `stale`,
+  `failed` or `running`, or when `flag`, `calibrate`, `apply`, `selfcal` or `line` finished, failed or started after
+  `image` finished. Before, `model_provenance` inspected `done` stages only, so a `stale` or `failed` `image` stage
+  reported `status: "unknown"` (skipping #213's refusal) and a failed later stage or finished `line` stage reported a
+  false `status: "current"`. With `--weights ms`, `WEIGHT_SPECTRUM` is now checked across sampled rows as `inspect_ms`
+  checks it (#382): a declared but unwritten `WEIGHT_SPECTRUM` falls back to `WEIGHT` instead of failing on read, and a
+  partially written or wrong-shape column is refused (exit 2). Runs with a current `image` stage and a written
+  `WEIGHT_SPECTRUM` (or `--weights unit`, the default) are byte-identical.
 - `rang-core mosaic` across RA 0h, or across l = 180 deg in `--frame galactic` (issue #545): the output grid was
   centred on the arithmetic midpoint of the edge longitudes, about 180 deg away from the field, so the grid
   spanned half the sky around the wrong centre. Edge longitudes are now taken within 180 deg of the first pointing.
@@ -182,6 +192,16 @@ the release notes are the section of this file for that version.
   `solver_flags.flag_pass` now reads the field's MS columns in one sequential `block_rows` sweep (passing per-row
   `time_bin` indices to `flag_residual_diag`) and writes added flags across all intervals in one `WriteBack` session.
   Outputs are byte-identical (`research/results/flag-rows-564/README.md`).
+- `rang-core lightcurve` slab reads and direct wgridding (issue #565,
+  `research/results/lightcurve-read-565/README.md`): consecutive intervals on
+  `DATA_DESC_ID` 0 are read in bounded contiguous `getcol` slabs (~64 MB of
+  `DATA` per slab, bridging autocorrelation gaps up to 256 rows) with
+  cross-correlations selected in memory instead of six scattered `getcol_rows`
+  calls per interval, and `snapshot(..., gridder="wgrid")` passes `complex64`
+  visibilities and `float32` weights straight to the double-precision wgridder
+  without allocating `complex128`/`float64` copies (~198 MB per MeerKAT dump).
+  Snapshot images, light curves, dynamic spectra and candidate lists are
+  bit-identical.
 - gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
   options are off by default, and the outputs are byte-identical when they are off.
   - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.
