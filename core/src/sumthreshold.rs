@@ -250,10 +250,19 @@ pub fn median_f32(values: &mut [f32]) -> f32 {
 
 /// `_time_median`: per channel, the median over unflagged times; zero and
 /// flagged where nothing is unflagged.
-fn time_median(data: &[f32], flags: &[bool], ntime: usize, nchan: usize) -> (Vec<f32>, Vec<bool>) {
-    let mut out = vec![0f32; nchan];
-    let mut out_flags = vec![false; nchan];
-    let mut values = Vec::with_capacity(ntime);
+fn time_median_into(
+    data: &[f32],
+    flags: &[bool],
+    ntime: usize,
+    nchan: usize,
+    out: &mut Vec<f32>,
+    out_flags: &mut Vec<bool>,
+    values: &mut Vec<f32>,
+) {
+    out.clear();
+    out.resize(nchan, 0.0);
+    out_flags.clear();
+    out_flags.resize(nchan, false);
     for f in 0..nchan {
         values.clear();
         for t in 0..ntime {
@@ -264,13 +273,13 @@ fn time_median(data: &[f32], flags: &[bool], ntime: usize, nchan: usize) -> (Vec
         if values.is_empty() {
             out_flags[f] = true;
         } else {
-            out[f] = median_f32(&mut values);
+            out[f] = median_f32(values);
         }
     }
-    (out, out_flags)
 }
 
 /// `_median_abs`: median of the absolute unflagged values, NaN if none.
+#[cfg(test)]
 fn median_abs(data: &[f32], flags: &[bool]) -> f64 {
     let mut values: Vec<f32> = data
         .iter()
@@ -287,9 +296,16 @@ fn median_abs(data: &[f32], flags: &[bool]) -> f64 {
 
 /// `_median_abs_axis0` on a `(rows, cols)` block: per column, the median of
 /// the absolute unflagged values stored as float32, NaN if none.
-fn median_abs_axis0(data: &[f32], flags: &[bool], rows: usize, cols: usize) -> Vec<f32> {
-    let mut out = vec![f32::NAN; cols];
-    let mut values = Vec::with_capacity(rows);
+fn median_abs_axis0_into(
+    data: &[f32],
+    flags: &[bool],
+    rows: usize,
+    cols: usize,
+    out: &mut Vec<f32>,
+    values: &mut Vec<f32>,
+) {
+    out.clear();
+    out.resize(cols, f32::NAN);
     for j in 0..cols {
         values.clear();
         for i in 0..rows {
@@ -298,10 +314,9 @@ fn median_abs_axis0(data: &[f32], flags: &[bool], rows: usize, cols: usize) -> V
             }
         }
         if !values.is_empty() {
-            out[j] = median_f32(&mut values);
+            out[j] = median_f32(values);
         }
     }
-    out
 }
 
 /// `_linearly_interpolate_nans1d`, in place.
@@ -342,21 +357,68 @@ fn interpolate_nans_1d(data: &mut [f32]) {
     }
 }
 
-/// Reusable buffers of the box filters, one set per worker (task P3,
-/// `research/p3-sumthreshold.md`). Contents never carry over between calls:
-/// every user clears and resizes what it takes.
+/// Reusable buffers of the 2-D box-car Gaussian filter, one set per worker.
 #[derive(Default)]
-struct Scratch {
+struct BoxScratch {
     padded: Vec<f32>,
     acc: Vec<f64>,
     lanes: Vec<f32>,
     weight: Vec<f32>,
 }
 
-/// Rows of a block filtered together along its second axis: the rows become
-/// the lanes of the column-wise kernels (`box_gaussian_filter`,
-/// `sum_threshold`).
-const LANE_GROUP: usize = 64;
+/// Reusable buffers of `sum_threshold_axis0_into`.
+#[derive(Default)]
+struct StAxisScratch {
+    med_vals: Vec<f32>,
+    threshold: Vec<f32>,
+    this_threshold: Vec<f64>,
+    count: Vec<u32>,
+    pos: Vec<bool>,
+    neg: Vec<bool>,
+    cum: Vec<f64>,
+    rem_pos: Vec<u32>,
+    rem_neg: Vec<u32>,
+}
+
+/// Reusable buffers of `sum_threshold_into` across both axes.
+#[derive(Default)]
+struct StScratch {
+    lane_data: Vec<f32>,
+    lane_flags: Vec<bool>,
+    lane_out: Vec<bool>,
+    axis: StAxisScratch,
+}
+
+/// Per-worker scratch pool for `sum_threshold_flagger_with_mag` (task P3,
+/// `research/p3-sumthreshold.md`; issue #179): every buffer used across
+/// baselines and major iterations lives here so steady-state baselines make
+/// zero heap allocations. Contents never carry over between calls: every user
+/// clears and resizes what it takes.
+#[derive(Default)]
+struct Scratch {
+    box_filter: BoxScratch,
+    st: StScratch,
+    avg_data: Vec<f32>,
+    avg_weight: Vec<u32>,
+    avg_flags: Vec<bool>,
+    spec_data: Vec<f32>,
+    spec_flags: Vec<bool>,
+    st_spec_flags: Vec<bool>,
+    bg_flags: Vec<bool>,
+    background: Vec<f32>,
+    bg_med_vals: Vec<f32>,
+    time_flags: Vec<bool>,
+    freq_flags: Vec<bool>,
+    comb_sum: Vec<u32>,
+    unavg_sum: Vec<i32>,
+    unavg_time: Vec<i32>,
+}
+
+/// Rows of a block filtered together along its second axis: 16 rows become
+/// the 16 lanes of `box_filter_axis0_fixed::<1..=16>` (register-resident f64
+/// running sums, constant trip count) and keep transposed `sum_threshold`
+/// slabs inside L2 cache (issue #179).
+const LANE_GROUP: usize = 16;
 
 /// `_box_gaussian_filter1d` along the first axis of a `(rows, cols)` block,
 /// in place: `passes` boxcar sums of radius `r` in a double accumulator with
@@ -628,18 +690,19 @@ fn box_gaussian_filter(
     rows: usize,
     cols: usize,
     sigma: [f64; 2],
-    scratch: &mut Scratch,
+    scratch: &mut BoxScratch,
 ) {
     let r0 = box_radius(sigma[0], PASSES);
     let r1 = box_radius(sigma[1], PASSES);
-    let Scratch {
+    let BoxScratch {
         padded, acc, lanes, ..
     } = scratch;
     if r0 > 0 {
-        // Column chunks keep the padded working set in cache, as Tricolour's
-        // `step = 256` does; columns are independent, so the result is the
-        // same.
-        const STEP: usize = 256;
+        // 16-column tiles hit `box_filter_axis0_fixed::<1..=16>` so the f64
+        // running sums stay in registers with constant loop bounds while
+        // keeping the padded working set in cache; columns are independent,
+        // so the result is bit-for-bit identical (issue #179).
+        const STEP: usize = 16;
         lanes.clear();
         lanes.resize(rows * STEP.min(cols), 0.0);
         for c0 in (0..cols).step_by(STEP) {
@@ -696,7 +759,7 @@ fn masked_gaussian_filter(
     cols: usize,
     sigma: [f64; 2],
     out: &mut [f32],
-    scratch: &mut Scratch,
+    scratch: &mut BoxScratch,
 ) {
     let mut weight = std::mem::take(&mut scratch.weight);
     weight.clear();
@@ -717,9 +780,15 @@ fn masked_gaussian_filter(
     scratch.weight = weight;
 }
 
-/// `_get_background2d` on a `(rows, cols)` block.
+/// `_get_background2d` on a `(rows, cols)` block, writing into `background`
+/// (`rows * cols`) using caller-owned scratch buffers. When `iterations >= 1`
+/// and the final `extend_factor == 1` pass (`sigma == spike_width`) adds no
+/// new flags, `background` already holds `masked_gaussian_filter` for the
+/// final flags and `spike_width`, so the redundant post-loop 2-D Gaussian
+/// filter is skipped (issue #179). Returns `true` when that final filter was
+/// skipped.
 #[allow(clippy::too_many_arguments)]
-fn background_2d(
+fn background_2d_into(
     data: &[f32],
     flags: &[bool],
     rows: usize,
@@ -728,62 +797,90 @@ fn background_2d(
     spike_width: [f64; 2],
     reject_threshold: f64,
     chunk_ends: &[usize],
-    scratch: &mut Scratch,
-) -> Vec<f32> {
-    let mut flags = flags.to_vec();
-    let mut background = vec![0f32; rows * cols];
-    let mut residual_values = Vec::new();
-    let mut residual_flags = Vec::new();
+    bg_flags: &mut Vec<bool>,
+    background: &mut Vec<f32>,
+    med_vals: &mut Vec<f32>,
+    scratch: &mut BoxScratch,
+) -> bool {
+    let len = rows * cols;
+    bg_flags.clear();
+    bg_flags.extend_from_slice(&flags[..len]);
+    background.clear();
+    background.resize(len, 0.0);
+    let mut have_final_filter = false;
     let mut extend_factor = iterations;
     while extend_factor > 0 {
         let sigma = [
             extend_factor as f64 * spike_width[0],
             extend_factor as f64 * spike_width[1],
         ];
-        masked_gaussian_filter(data, &flags, rows, cols, sigma, &mut background, scratch);
-        for c in 0..chunk_ends.len() - 1 {
+        masked_gaussian_filter(
+            data,
+            bg_flags,
+            rows,
+            cols,
+            sigma,
+            &mut background[..len],
+            scratch,
+        );
+        let mut changed = false;
+        for c in 0..chunk_ends.len().saturating_sub(1) {
             let (lo, hi) = (chunk_ends[c], chunk_ends[c + 1]);
-            residual_values.clear();
-            residual_flags.clear();
+            med_vals.clear();
             for t in 0..rows {
                 for f in lo..hi {
                     let idx = t * cols + f;
-                    background[idx] = (data[idx] - background[idx]).abs();
-                    residual_values.push(background[idx]);
-                    residual_flags.push(flags[idx]);
+                    if !bg_flags[idx] {
+                        med_vals.push((data[idx] - background[idx]).abs());
+                    }
                 }
             }
-            let mut threshold = median_abs(&residual_values, &residual_flags);
+            let mut threshold = if med_vals.is_empty() {
+                f64::NAN
+            } else {
+                median_f32(med_vals) as f64
+            };
             threshold *= MAD_NORMAL * reject_threshold;
             for t in 0..rows {
                 for f in lo..hi {
                     let idx = t * cols + f;
-                    if background[idx] as f64 > threshold {
-                        flags[idx] = true;
+                    if !bg_flags[idx] {
+                        let res = (data[idx] - background[idx]).abs();
+                        if res as f64 > threshold {
+                            bg_flags[idx] = true;
+                            changed = true;
+                        }
                     }
                 }
             }
         }
+        if extend_factor == 1 && !changed {
+            have_final_filter = true;
+        }
         extend_factor -= 1;
     }
-    masked_gaussian_filter(
-        data,
-        &flags,
-        rows,
-        cols,
-        spike_width,
-        &mut background,
-        scratch,
-    );
+    if !have_final_filter {
+        masked_gaussian_filter(
+            data,
+            bg_flags,
+            rows,
+            cols,
+            spike_width,
+            &mut background[..len],
+            scratch,
+        );
+    }
     for i in 0..rows {
         interpolate_nans_1d(&mut background[i * cols..(i + 1) * cols]);
     }
-    background
+    have_final_filter
 }
 
 /// `_convolve_flags`: threshold scaled values, smear by a box of `window`
 /// and OR into `out_flags`; `in_values` is `(n_in, cols)`, `out_flags`
-/// `(n_out, cols)` with `n_in = n_out - window + 1`.
+/// `(n_out, cols)` with `n_in = n_out - window + 1`. Kept as the unfused
+/// reference for the unit tests (issue #179).
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 fn convolve_flags(
     in_values: &[f64],
@@ -818,9 +915,11 @@ fn convolve_flags(
     }
 }
 
-/// `_sum_threshold1d` along the first axis of a `(n, cols)` block.
+/// `_sum_threshold1d` along the first axis of a `(n, cols)` block, fusing
+/// window-sum evaluation with positive and negative box-smear flag
+/// convolution in one forward pass per window (issue #179).
 #[allow(clippy::too_many_arguments)]
-fn sum_threshold_axis0(
+fn sum_threshold_axis0_into(
     data: &[f32],
     flags: &[bool],
     out: &mut [bool],
@@ -831,21 +930,38 @@ fn sum_threshold_axis0(
     rho: f64,
     chunks: &[usize],
     missing: bool,
+    scratch: &mut StAxisScratch,
 ) {
+    if cols == 0 {
+        return;
+    }
     let max_window = windows
         .iter()
         .copied()
         .filter(|&w| w >= 1 && (w as usize) <= n)
         .max()
         .unwrap_or(1) as usize;
-    for ci in 0..chunks.len() - 1 {
+    let StAxisScratch {
+        med_vals,
+        threshold,
+        this_threshold,
+        count,
+        pos,
+        neg,
+        cum,
+        rem_pos,
+        rem_neg,
+    } = scratch;
+    for ci in 0..chunks.len().saturating_sub(1) {
         let (c0, c1) = (chunks[ci], chunks[ci + 1]);
         let rows = c1 - c0;
-        let mut threshold = median_abs_axis0(
+        median_abs_axis0_into(
             &data[c0 * cols..c1 * cols],
             &flags[c0 * cols..c1 * cols],
             rows,
             cols,
+            threshold,
+            med_vals,
         );
         let threshold_scale = outlier_nsigma * MAD_NORMAL;
         for value in threshold.iter_mut() {
@@ -862,8 +978,8 @@ fn sum_threshold_axis0(
         let padded_flags = &flags[p0 * cols..p1 * cols];
         // `missing` (issue #181): the count of unflagged samples up to each
         // row, per column, for the windows' means.
-        let mut count = Vec::new();
         if missing {
+            count.clear();
             count.resize((plen + 1) * cols, 0u32);
             for i in 0..plen {
                 for j in 0..cols {
@@ -872,76 +988,145 @@ fn sum_threshold_axis0(
                 }
             }
         }
-        let mut pos = vec![false; plen * cols];
-        let mut neg = vec![false; plen * cols];
-        let mut cum = vec![0f64; (plen + 1) * cols];
-        let mut avg = Vec::new();
+        pos.clear();
+        pos.resize(plen * cols, false);
+        neg.clear();
+        neg.resize(plen * cols, false);
+        cum.clear();
+        cum.resize((plen + 1) * cols, 0.0);
         for &window in windows {
             if window < 1 || (window as usize) > plen {
                 continue;
             }
             let w = window as usize;
             let tf = rho.powf((window as f64).log2());
-            let this_threshold: Vec<f64> = threshold.iter().map(|&t| t as f64 / tf).collect();
+            this_threshold.clear();
+            this_threshold.extend(threshold.iter().map(|&t| t as f64 / tf));
             cum[..cols].fill(0.0);
-            for i in 0..plen {
-                for (j, &limit) in this_threshold.iter().enumerate() {
-                    let idx = i * cols + j;
-                    let mut clamped = padded[idx] as f64;
-                    if missing && padded_flags[idx] {
-                        clamped = 0.0;
-                    } else if pos[idx] && clamped > limit {
-                        clamped = limit;
-                    } else if neg[idx] && clamped < -limit {
-                        clamped = -limit;
+            if missing {
+                for i in 0..plen {
+                    let base = i * cols;
+                    for (j, &limit) in this_threshold.iter().enumerate() {
+                        let idx = base + j;
+                        let mut clamped = padded[idx] as f64;
+                        if padded_flags[idx] {
+                            clamped = 0.0;
+                        } else if pos[idx] && clamped > limit {
+                            clamped = limit;
+                        } else if neg[idx] && clamped < -limit {
+                            clamped = -limit;
+                        }
+                        cum[idx + cols] = cum[idx] + clamped;
                     }
-                    cum[idx + cols] = cum[idx] + clamped;
+                }
+            } else {
+                for i in 0..plen {
+                    let base = i * cols;
+                    for (j, &limit) in this_threshold.iter().enumerate() {
+                        let idx = base + j;
+                        let mut clamped = padded[idx] as f64;
+                        if pos[idx] && clamped > limit {
+                            clamped = limit;
+                        } else if neg[idx] && clamped < -limit {
+                            clamped = -limit;
+                        }
+                        cum[idx + cols] = cum[idx] + clamped;
+                    }
                 }
             }
+            // A hit at window start `i in 0..n_avg` sets `out_flags[i..i + w]`
+            // in `convolve_flags`; counting down `w` rows from the most recent
+            // hit fuses `avg` and both `convolve_flags` passes without
+            // materialising `avg` or the two `u32` prefix-sum buffers.
             let n_avg = plen + 1 - w;
-            avg.clear();
-            avg.resize(n_avg * cols, 0.0);
-            for i in 0..n_avg {
-                for j in 0..cols {
-                    let sum = cum[(i + w) * cols + j] - cum[i * cols + j];
-                    avg[i * cols + j] = if missing {
+            let rolling_scale = (1.0 / window as f64) as f32;
+            let pos_scale = rolling_scale as f64;
+            let neg_scale = (-rolling_scale) as f64;
+            debug_assert!(w <= u32::MAX as usize);
+            let w_u32 = w as u32;
+            rem_pos.clear();
+            rem_pos.resize(cols, 0);
+            rem_neg.clear();
+            rem_neg.resize(cols, 0);
+            if missing {
+                let w_f64 = w as f64;
+                for i in 0..n_avg {
+                    let top = &cum[(i + w) * cols..(i + w + 1) * cols];
+                    let bot = &cum[i * cols..(i + 1) * cols];
+                    let c_top = &count[(i + w) * cols..(i + w + 1) * cols];
+                    let c_bot = &count[i * cols..(i + 1) * cols];
+                    let pos_row = &mut pos[i * cols..(i + 1) * cols];
+                    let neg_row = &mut neg[i * cols..(i + 1) * cols];
+                    for j in 0..cols {
+                        let sum = top[j] - bot[j];
                         // The window's mean over its unflagged samples, times
                         // the window (the scale below divides by it); a full
                         // window keeps the sum as it is.
-                        let n = (count[(i + w) * cols + j] - count[i * cols + j]) as usize;
-                        if n == w {
+                        let n_unflagged = (c_top[j] - c_bot[j]) as usize;
+                        let avg = if n_unflagged == w {
                             sum
-                        } else if n == 0 {
+                        } else if n_unflagged == 0 {
                             0.0
                         } else {
-                            sum * w as f64 / n as f64
+                            sum * w_f64 / n_unflagged as f64
+                        };
+                        let limit = this_threshold[j];
+                        if avg * pos_scale > limit {
+                            rem_pos[j] = w_u32;
                         }
-                    } else {
-                        sum
-                    };
+                        if avg * neg_scale > limit {
+                            rem_neg[j] = w_u32;
+                        }
+                        if rem_pos[j] != 0 {
+                            pos_row[j] = true;
+                            rem_pos[j] -= 1;
+                        }
+                        if rem_neg[j] != 0 {
+                            neg_row[j] = true;
+                            rem_neg[j] -= 1;
+                        }
+                    }
+                }
+            } else {
+                for i in 0..n_avg {
+                    let top = &cum[(i + w) * cols..(i + w + 1) * cols];
+                    let bot = &cum[i * cols..(i + 1) * cols];
+                    let pos_row = &mut pos[i * cols..(i + 1) * cols];
+                    let neg_row = &mut neg[i * cols..(i + 1) * cols];
+                    for j in 0..cols {
+                        let sum = top[j] - bot[j];
+                        let limit = this_threshold[j];
+                        if sum * pos_scale > limit {
+                            rem_pos[j] = w_u32;
+                        }
+                        if sum * neg_scale > limit {
+                            rem_neg[j] = w_u32;
+                        }
+                        if rem_pos[j] != 0 {
+                            pos_row[j] = true;
+                            rem_pos[j] -= 1;
+                        }
+                        if rem_neg[j] != 0 {
+                            neg_row[j] = true;
+                            rem_neg[j] -= 1;
+                        }
+                    }
                 }
             }
-            let rolling_scale = (1.0 / window as f64) as f32;
-            convolve_flags(
-                &avg,
-                n_avg,
-                cols,
-                rolling_scale,
-                &this_threshold,
-                &mut pos,
-                plen,
-                w,
-            );
-            convolve_flags(
-                &avg,
-                n_avg,
-                cols,
-                -rolling_scale,
-                &this_threshold,
-                &mut neg,
-                plen,
-                w,
-            );
+            for i in n_avg..plen {
+                let pos_row = &mut pos[i * cols..(i + 1) * cols];
+                let neg_row = &mut neg[i * cols..(i + 1) * cols];
+                for j in 0..cols {
+                    if rem_pos[j] != 0 {
+                        pos_row[j] = true;
+                        rem_pos[j] -= 1;
+                    }
+                    if rem_neg[j] != 0 {
+                        neg_row[j] = true;
+                        rem_neg[j] -= 1;
+                    }
+                }
+            }
         }
         let rel = c0 - p0;
         for i in 0..rows {
@@ -952,7 +1137,123 @@ fn sum_threshold_axis0(
     }
 }
 
-/// `_sum_threshold` on a `(n0, n1)` block along `axis` 0 or 1.
+#[cfg(test)]
+#[allow(clippy::too_many_arguments)]
+fn sum_threshold_axis0(
+    data: &[f32],
+    flags: &[bool],
+    out: &mut [bool],
+    n: usize,
+    cols: usize,
+    windows: &[i64],
+    outlier_nsigma: f64,
+    rho: f64,
+    chunks: &[usize],
+    missing: bool,
+) {
+    let mut scratch = StAxisScratch::default();
+    sum_threshold_axis0_into(
+        data,
+        flags,
+        out,
+        n,
+        cols,
+        windows,
+        outlier_nsigma,
+        rho,
+        chunks,
+        missing,
+        &mut scratch,
+    );
+}
+
+/// `_sum_threshold` on a `(n0, n1)` block along `axis` 0 or 1, writing into
+/// `out` using caller-owned scratch buffers.
+#[allow(clippy::too_many_arguments)]
+fn sum_threshold_into(
+    data: &[f32],
+    flags: &[bool],
+    n0: usize,
+    n1: usize,
+    axis: usize,
+    windows: &[i64],
+    outlier_nsigma: f64,
+    rho: f64,
+    chunks: Option<&[usize]>,
+    missing: bool,
+    out: &mut Vec<bool>,
+    scratch: &mut StScratch,
+) {
+    out.clear();
+    out.resize(n0 * n1, false);
+    match axis {
+        1 => {
+            let default = [0, n1];
+            let chunks = chunks.unwrap_or(&default);
+            // Each row is an independent one-column problem; groups of rows
+            // are transposed into the lanes of one axis-0 call, which keeps
+            // every lane's operations as in a one-column call (task P3).
+            let group_max = LANE_GROUP.min(n0);
+            let StScratch {
+                lane_data,
+                lane_flags,
+                lane_out,
+                axis: axis_scratch,
+            } = scratch;
+            lane_data.clear();
+            lane_data.resize(n1 * group_max, 0.0);
+            lane_flags.clear();
+            lane_flags.resize(n1 * group_max, false);
+            lane_out.clear();
+            lane_out.resize(n1 * group_max, false);
+            let full_cover = chunks.first() == Some(&0) && chunks.last() == Some(&n1);
+            for i0 in (0..n0).step_by(LANE_GROUP) {
+                let group = (n0 - i0).min(LANE_GROUP);
+                let len = n1 * group;
+                if !full_cover {
+                    lane_out[..len].fill(false);
+                }
+                let rows = i0 * n1..(i0 + group) * n1;
+                transpose(&data[rows.clone()], group, n1, &mut lane_data[..len]);
+                transpose(&flags[rows.clone()], group, n1, &mut lane_flags[..len]);
+                sum_threshold_axis0_into(
+                    &lane_data[..len],
+                    &lane_flags[..len],
+                    &mut lane_out[..len],
+                    n1,
+                    group,
+                    windows,
+                    outlier_nsigma,
+                    rho,
+                    chunks,
+                    missing,
+                    axis_scratch,
+                );
+                transpose(&lane_out[..len], n1, group, &mut out[rows]);
+            }
+        }
+        0 => {
+            let default = [0, n0];
+            let chunks = chunks.unwrap_or(&default);
+            sum_threshold_axis0_into(
+                data,
+                flags,
+                out,
+                n0,
+                n1,
+                windows,
+                outlier_nsigma,
+                rho,
+                chunks,
+                missing,
+                &mut scratch.axis,
+            );
+        }
+        _ => panic!("axis must be 0 or 1"),
+    }
+}
+
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 fn sum_threshold(
     data: &[f32],
@@ -966,63 +1267,29 @@ fn sum_threshold(
     chunks: Option<&[usize]>,
     missing: bool,
 ) -> Vec<bool> {
-    let mut out = vec![false; n0 * n1];
-    match axis {
-        1 => {
-            let default = [0, n1];
-            let chunks = chunks.unwrap_or(&default);
-            // Each row is an independent one-column problem; groups of rows
-            // are transposed into the lanes of one axis-0 call, which keeps
-            // every lane's operations as in a one-column call (task P3).
-            let group_max = LANE_GROUP.min(n0);
-            let mut lane_data = vec![0f32; n1 * group_max];
-            let mut lane_flags = vec![false; n1 * group_max];
-            let mut lane_out = vec![false; n1 * group_max];
-            for i0 in (0..n0).step_by(LANE_GROUP) {
-                let group = (n0 - i0).min(LANE_GROUP);
-                let len = n1 * group;
-                let rows = i0 * n1..(i0 + group) * n1;
-                transpose(&data[rows.clone()], group, n1, &mut lane_data);
-                transpose(&flags[rows.clone()], group, n1, &mut lane_flags);
-                sum_threshold_axis0(
-                    &lane_data[..len],
-                    &lane_flags[..len],
-                    &mut lane_out[..len],
-                    n1,
-                    group,
-                    windows,
-                    outlier_nsigma,
-                    rho,
-                    chunks,
-                    missing,
-                );
-                transpose(&lane_out[..len], n1, group, &mut out[rows]);
-            }
-        }
-        0 => {
-            let default = [0, n0];
-            let chunks = chunks.unwrap_or(&default);
-            sum_threshold_axis0(
-                data,
-                flags,
-                &mut out,
-                n0,
-                n1,
-                windows,
-                outlier_nsigma,
-                rho,
-                chunks,
-                missing,
-            );
-        }
-        _ => panic!("axis must be 0 or 1"),
-    }
+    let mut out = Vec::new();
+    let mut scratch = StScratch::default();
+    sum_threshold_into(
+        data,
+        flags,
+        n0,
+        n1,
+        axis,
+        windows,
+        outlier_nsigma,
+        rho,
+        chunks,
+        missing,
+        &mut out,
+        &mut scratch,
+    );
     out
 }
 
 /// `_combine_flags`: OR the spectral, time and frequency flags and smear in
 /// time with a box of `time_extend`.
-fn combine_flags(
+#[allow(clippy::too_many_arguments)]
+fn combine_flags_into(
     spec_flags: &[bool],
     time_flags: &[bool],
     freq_flags: &[bool],
@@ -1030,8 +1297,10 @@ fn combine_flags(
     nchan: usize,
     time_extend: usize,
     out: &mut [bool],
+    flag_sum: &mut Vec<u32>,
 ) {
-    let mut flag_sum = vec![0u32; (ntime + 1) * nchan];
+    flag_sum.clear();
+    flag_sum.resize((ntime + 1) * nchan, 0);
     for t in 0..ntime {
         for f in 0..nchan {
             let flag = spec_flags[f] || time_flags[t * nchan + f] || freq_flags[t * nchan + f];
@@ -1070,19 +1339,25 @@ fn window_magnitudes(window: &Window) -> Vec<f32> {
 }
 
 /// `_average_freq` for one correlation product from precomputed magnitudes
-/// `|V|`: magnitudes averaged over `factor` channels, flagged where nothing
-/// valid contributes.
-fn average_freq_mag(
+/// `|V|`, writing into caller-owned buffers: magnitudes averaged over `factor`
+/// channels, flagged where nothing valid contributes.
+#[allow(clippy::too_many_arguments)]
+fn average_freq_mag_into(
     mag: &[f32],
     flags: &[bool],
     ntime: usize,
     nchan: usize,
     factor: usize,
-) -> (Vec<f32>, Vec<bool>) {
+    avg: &mut Vec<f32>,
+    out_flags: &mut Vec<bool>,
+    weight: &mut Vec<u32>,
+) {
     if factor == 1 {
         let len = ntime * nchan;
-        let mut avg = vec![0f32; len];
-        let mut out_flags = vec![false; len];
+        avg.clear();
+        avg.resize(len, 0.0);
+        out_flags.clear();
+        out_flags.resize(len, false);
         for idx in 0..len {
             let value = mag[idx];
             if !flags[idx] && !value.is_nan() {
@@ -1091,11 +1366,14 @@ fn average_freq_mag(
                 out_flags[idx] = true;
             }
         }
-        return (avg, out_flags);
+        return;
     }
     let a_freq = nchan.div_ceil(factor);
-    let mut avg = vec![0f32; ntime * a_freq];
-    let mut weight = vec![0u32; ntime * a_freq];
+    let len = ntime * a_freq;
+    avg.clear();
+    avg.resize(len, 0.0);
+    weight.clear();
+    weight.resize(len, 0);
     for t in 0..ntime {
         for f in 0..nchan {
             let idx = t * nchan + f;
@@ -1106,8 +1384,9 @@ fn average_freq_mag(
             }
         }
     }
-    let mut out_flags = vec![false; ntime * a_freq];
-    for idx in 0..ntime * a_freq {
+    out_flags.clear();
+    out_flags.resize(len, false);
+    for idx in 0..len {
         if weight[idx] == 0 {
             avg[idx] = 0.0;
             out_flags[idx] = true;
@@ -1115,7 +1394,6 @@ fn average_freq_mag(
             avg[idx] /= weight[idx] as f32;
         }
     }
-    (avg, out_flags)
 }
 
 /// `_average_freq` from `(re, im)` directly: the pre-#544 path kept as the
@@ -1157,7 +1435,7 @@ fn average_freq(
 /// `_unaverage_freq`: replicate averaged flags, smear in frequency and apply
 /// the row and column fraction cuts.
 #[allow(clippy::too_many_arguments)]
-fn unaverage_freq(
+fn unaverage_freq_into(
     flags: &[bool],
     ntime: usize,
     a_freq: usize,
@@ -1167,10 +1445,14 @@ fn unaverage_freq(
     flag_all_freq_frac: f64,
     out: &mut [bool],
     nchan: usize,
+    flag_sum: &mut Vec<i32>,
+    flag_sum_time: &mut Vec<i32>,
 ) {
     let average_freq = average_freq.max(1);
-    let mut flag_sum = vec![0i32; nchan + 1];
-    let mut flag_sum_time = vec![0i32; nchan];
+    flag_sum.clear();
+    flag_sum.resize(nchan + 1, 0);
+    flag_sum_time.clear();
+    flag_sum_time.resize(nchan, 0);
     let lo = -((freq_extend / 2) as isize);
     let hi = lo + freq_extend as isize;
     for t in 0..ntime {
@@ -1200,11 +1482,10 @@ fn unaverage_freq(
     }
 }
 
-/// `_get_baseline_flags` for one correlation product after averaging.
+/// `_get_baseline_flags` for one correlation product after averaging, reusing
+/// every buffer in `scratch` (issue #179).
 #[allow(clippy::too_many_arguments)]
 fn baseline_flags(
-    data: &mut [f32],
-    flags: &mut [bool],
     ntime: usize,
     a_freq: usize,
     out: &mut [bool],
@@ -1215,24 +1496,39 @@ fn baseline_flags(
     chunk_ends: &[usize],
     scratch: &mut Scratch,
 ) {
-    let (mut spec_data, spec_flags) = time_median(data, flags, ntime, a_freq);
-    let spec_background = background_2d(
-        &spec_data,
-        &spec_flags,
+    time_median_into(
+        &scratch.avg_data,
+        &scratch.avg_flags,
+        ntime,
+        a_freq,
+        &mut scratch.spec_data,
+        &mut scratch.spec_flags,
+        &mut scratch.bg_med_vals,
+    );
+    background_2d_into(
+        &scratch.spec_data,
+        &scratch.spec_flags,
         1,
         a_freq,
         p.background_iterations,
         [0.0, p.spike_width_freq],
         p.background_reject,
         chunk_ends,
-        scratch,
+        &mut scratch.bg_flags,
+        &mut scratch.background,
+        &mut scratch.bg_med_vals,
+        &mut scratch.box_filter,
     );
-    for (v, b) in spec_data.iter_mut().zip(&spec_background) {
-        *v -= *b;
+    for (v, &b) in scratch
+        .spec_data
+        .iter_mut()
+        .zip(&scratch.background[..a_freq])
+    {
+        *v -= b;
     }
-    let spec_flags = sum_threshold(
-        &spec_data,
-        &spec_flags,
+    sum_threshold_into(
+        &scratch.spec_data,
+        &scratch.spec_flags,
         1,
         a_freq,
         1,
@@ -1241,29 +1537,38 @@ fn baseline_flags(
         p.rho,
         Some(chunk_ends),
         p.input_flags_missing,
+        &mut scratch.st_spec_flags,
+        &mut scratch.st,
     );
     for t in 0..ntime {
         for f in 0..a_freq {
-            flags[t * a_freq + f] |= spec_flags[f];
+            scratch.avg_flags[t * a_freq + f] |= scratch.st_spec_flags[f];
         }
     }
-    let background = background_2d(
-        data,
-        flags,
+    background_2d_into(
+        &scratch.avg_data,
+        &scratch.avg_flags,
         ntime,
         a_freq,
         p.background_iterations,
         [p.spike_width_time, p.spike_width_freq],
         p.background_reject,
         chunk_ends,
-        scratch,
+        &mut scratch.bg_flags,
+        &mut scratch.background,
+        &mut scratch.bg_med_vals,
+        &mut scratch.box_filter,
     );
-    for (v, b) in data.iter_mut().zip(&background) {
-        *v -= *b;
+    for (v, &b) in scratch
+        .avg_data
+        .iter_mut()
+        .zip(&scratch.background[..ntime * a_freq])
+    {
+        *v -= b;
     }
-    let time_flags = sum_threshold(
-        data,
-        flags,
+    sum_threshold_into(
+        &scratch.avg_data,
+        &scratch.avg_flags,
         ntime,
         a_freq,
         0,
@@ -1272,13 +1577,15 @@ fn baseline_flags(
         p.rho,
         None,
         p.input_flags_missing,
+        &mut scratch.time_flags,
+        &mut scratch.st,
     );
-    for (f, t) in flags.iter_mut().zip(&time_flags) {
-        *f |= *t;
+    for (f, &t) in scratch.avg_flags.iter_mut().zip(&scratch.time_flags) {
+        *f |= t;
     }
-    let freq_flags = sum_threshold(
-        data,
-        flags,
+    sum_threshold_into(
+        &scratch.avg_data,
+        &scratch.avg_flags,
         ntime,
         a_freq,
         1,
@@ -1287,18 +1594,21 @@ fn baseline_flags(
         p.rho,
         Some(chunk_ends),
         p.input_flags_missing,
+        &mut scratch.freq_flags,
+        &mut scratch.st,
     );
-    combine_flags(
-        &spec_flags,
-        &time_flags,
-        &freq_flags,
+    combine_flags_into(
+        &scratch.st_spec_flags,
+        &scratch.time_flags,
+        &scratch.freq_flags,
         ntime,
         a_freq,
         p.time_extend,
-        flags,
+        &mut scratch.avg_flags,
+        &mut scratch.comb_sum,
     );
-    unaverage_freq(
-        flags,
+    unaverage_freq_into(
+        &scratch.avg_flags,
         ntime,
         a_freq,
         p.freq_extend,
@@ -1307,6 +1617,8 @@ fn baseline_flags(
         p.flag_all_freq_frac,
         out,
         nchan,
+        &mut scratch.unavg_sum,
+        &mut scratch.unavg_time,
     );
 }
 
@@ -1375,10 +1687,17 @@ fn sum_threshold_flagger_with_mag(
             let im = &window.im[b * plane..(b + 1) * plane];
             let mag = &magnitudes[b * plane..(b + 1) * plane];
             for _ in 0..p.num_major_iterations {
-                let (mut data, mut a_flags) = average_freq_mag(mag, iter_b, ntime, nchan, factor);
+                average_freq_mag_into(
+                    mag,
+                    iter_b,
+                    ntime,
+                    nchan,
+                    factor,
+                    &mut scratch.avg_data,
+                    &mut scratch.avg_flags,
+                    &mut scratch.avg_weight,
+                );
                 baseline_flags(
-                    &mut data,
-                    &mut a_flags,
                     ntime,
                     a_freq,
                     out_b,
@@ -2009,7 +2328,7 @@ mod tests {
 
     #[test]
     fn lane_grouped_box_filter_equals_per_row_calls() {
-        let mut scratch = Scratch::default();
+        let mut scratch = BoxScratch::default();
         for &(rows, cols, sigma) in &[
             (1usize, 4096usize, [0.0, 10.0]),
             (14, 4096, [12.5, 10.0]),
@@ -2199,8 +2518,403 @@ mod tests {
         assert_eq!(out, [true, true, false, true]);
     }
 
-    /// Pre-#544 `sum_threshold_flagger`: recomputes `re.hypot(im)` on every
-    /// major iteration via `average_freq`.
+    fn masked_gaussian_filter_reference(
+        data: &[f32],
+        flags: &[bool],
+        rows: usize,
+        cols: usize,
+        sigma: [f64; 2],
+        out: &mut [f32],
+    ) {
+        let mut weight = vec![0.0f32; rows * cols];
+        for idx in 0..rows * cols {
+            weight[idx] = if flags[idx] { 0.0 } else { 1.0 };
+            out[idx] = if flags[idx] { 0.0 } else { data[idx] };
+        }
+        box_gaussian_filter_reference(&mut weight, rows, cols, sigma);
+        box_gaussian_filter_reference(out, rows, cols, sigma);
+        for idx in 0..rows * cols {
+            if weight[idx] == 0.0 {
+                out[idx] = f32::NAN;
+            } else {
+                out[idx] /= weight[idx];
+            }
+        }
+    }
+
+    /// Pre-#179 `background_2d`: overwrites `background` with residuals on
+    /// every pass and always runs the post-loop `masked_gaussian_filter`.
+    #[allow(clippy::too_many_arguments)]
+    fn background_2d_reference(
+        data: &[f32],
+        flags: &[bool],
+        rows: usize,
+        cols: usize,
+        iterations: i64,
+        spike_width: [f64; 2],
+        reject_threshold: f64,
+        chunk_ends: &[usize],
+    ) -> Vec<f32> {
+        let mut flags = flags[..rows * cols].to_vec();
+        let mut background = vec![0f32; rows * cols];
+        let mut residual_values = Vec::new();
+        let mut residual_flags = Vec::new();
+        let mut extend_factor = iterations;
+        while extend_factor > 0 {
+            let sigma = [
+                extend_factor as f64 * spike_width[0],
+                extend_factor as f64 * spike_width[1],
+            ];
+            masked_gaussian_filter_reference(data, &flags, rows, cols, sigma, &mut background);
+            for c in 0..chunk_ends.len().saturating_sub(1) {
+                let (lo, hi) = (chunk_ends[c], chunk_ends[c + 1]);
+                residual_values.clear();
+                residual_flags.clear();
+                for t in 0..rows {
+                    for f in lo..hi {
+                        let idx = t * cols + f;
+                        background[idx] = (data[idx] - background[idx]).abs();
+                        residual_values.push(background[idx]);
+                        residual_flags.push(flags[idx]);
+                    }
+                }
+                let mut threshold = median_abs(&residual_values, &residual_flags);
+                threshold *= MAD_NORMAL * reject_threshold;
+                for t in 0..rows {
+                    for f in lo..hi {
+                        let idx = t * cols + f;
+                        if background[idx] as f64 > threshold {
+                            flags[idx] = true;
+                        }
+                    }
+                }
+            }
+            extend_factor -= 1;
+        }
+        masked_gaussian_filter_reference(data, &flags, rows, cols, spike_width, &mut background);
+        for i in 0..rows {
+            interpolate_nans_1d(&mut background[i * cols..(i + 1) * cols]);
+        }
+        background
+    }
+
+    /// Pre-#179 `sum_threshold_axis0`: materialises `avg` and calls unfused
+    /// `convolve_flags` twice per window.
+    #[allow(clippy::too_many_arguments)]
+    fn sum_threshold_axis0_reference(
+        data: &[f32],
+        flags: &[bool],
+        out: &mut [bool],
+        n: usize,
+        cols: usize,
+        windows: &[i64],
+        outlier_nsigma: f64,
+        rho: f64,
+        chunks: &[usize],
+        missing: bool,
+    ) {
+        if cols == 0 {
+            return;
+        }
+        let max_window = windows
+            .iter()
+            .copied()
+            .filter(|&w| w >= 1 && (w as usize) <= n)
+            .max()
+            .unwrap_or(1) as usize;
+        let mut threshold = Vec::new();
+        let mut med_vals = Vec::new();
+        for ci in 0..chunks.len().saturating_sub(1) {
+            let (c0, c1) = (chunks[ci], chunks[ci + 1]);
+            let rows = c1 - c0;
+            median_abs_axis0_into(
+                &data[c0 * cols..c1 * cols],
+                &flags[c0 * cols..c1 * cols],
+                rows,
+                cols,
+                &mut threshold,
+                &mut med_vals,
+            );
+            let threshold_scale = outlier_nsigma * MAD_NORMAL;
+            for value in threshold.iter_mut() {
+                if value.is_nan() {
+                    *value = f32::INFINITY;
+                } else {
+                    *value = (*value as f64 * threshold_scale) as f32;
+                }
+            }
+            let p0 = c0.saturating_sub(max_window - 1);
+            let p1 = (c1 + max_window - 1).min(n);
+            let plen = p1 - p0;
+            let padded = &data[p0 * cols..p1 * cols];
+            let padded_flags = &flags[p0 * cols..p1 * cols];
+            let mut count = Vec::new();
+            if missing {
+                count.resize((plen + 1) * cols, 0u32);
+                for i in 0..plen {
+                    for j in 0..cols {
+                        let idx = i * cols + j;
+                        count[idx + cols] = count[idx] + (!padded_flags[idx]) as u32;
+                    }
+                }
+            }
+            let mut pos = vec![false; plen * cols];
+            let mut neg = vec![false; plen * cols];
+            let mut cum = vec![0f64; (plen + 1) * cols];
+            let mut avg = Vec::new();
+            for &window in windows {
+                if window < 1 || (window as usize) > plen {
+                    continue;
+                }
+                let w = window as usize;
+                let tf = rho.powf((window as f64).log2());
+                let this_threshold: Vec<f64> = threshold.iter().map(|&t| t as f64 / tf).collect();
+                cum[..cols].fill(0.0);
+                for i in 0..plen {
+                    for (j, &limit) in this_threshold.iter().enumerate() {
+                        let idx = i * cols + j;
+                        let mut clamped = padded[idx] as f64;
+                        if missing && padded_flags[idx] {
+                            clamped = 0.0;
+                        } else if pos[idx] && clamped > limit {
+                            clamped = limit;
+                        } else if neg[idx] && clamped < -limit {
+                            clamped = -limit;
+                        }
+                        cum[idx + cols] = cum[idx] + clamped;
+                    }
+                }
+                let n_avg = plen + 1 - w;
+                avg.clear();
+                avg.resize(n_avg * cols, 0.0);
+                for i in 0..n_avg {
+                    for j in 0..cols {
+                        let sum = cum[(i + w) * cols + j] - cum[i * cols + j];
+                        avg[i * cols + j] = if missing {
+                            let n_unflagged =
+                                (count[(i + w) * cols + j] - count[i * cols + j]) as usize;
+                            if n_unflagged == w {
+                                sum
+                            } else if n_unflagged == 0 {
+                                0.0
+                            } else {
+                                sum * w as f64 / n_unflagged as f64
+                            }
+                        } else {
+                            sum
+                        };
+                    }
+                }
+                let rolling_scale = (1.0 / window as f64) as f32;
+                convolve_flags(
+                    &avg,
+                    n_avg,
+                    cols,
+                    rolling_scale,
+                    &this_threshold,
+                    &mut pos,
+                    plen,
+                    w,
+                );
+                convolve_flags(
+                    &avg,
+                    n_avg,
+                    cols,
+                    -rolling_scale,
+                    &this_threshold,
+                    &mut neg,
+                    plen,
+                    w,
+                );
+            }
+            let rel = c0 - p0;
+            for i in 0..rows {
+                for j in 0..cols {
+                    out[(c0 + i) * cols + j] =
+                        pos[(rel + i) * cols + j] | neg[(rel + i) * cols + j];
+                }
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn sum_threshold_reference(
+        data: &[f32],
+        flags: &[bool],
+        n0: usize,
+        n1: usize,
+        axis: usize,
+        windows: &[i64],
+        outlier_nsigma: f64,
+        rho: f64,
+        chunks: Option<&[usize]>,
+        missing: bool,
+    ) -> Vec<bool> {
+        let mut out = vec![false; n0 * n1];
+        match axis {
+            1 => {
+                let default = [0, n1];
+                let chunks = chunks.unwrap_or(&default);
+                for i in 0..n0 {
+                    sum_threshold_axis0_reference(
+                        &data[i * n1..(i + 1) * n1],
+                        &flags[i * n1..(i + 1) * n1],
+                        &mut out[i * n1..(i + 1) * n1],
+                        n1,
+                        1,
+                        windows,
+                        outlier_nsigma,
+                        rho,
+                        chunks,
+                        missing,
+                    );
+                }
+            }
+            0 => {
+                let default = [0, n0];
+                let chunks = chunks.unwrap_or(&default);
+                sum_threshold_axis0_reference(
+                    data,
+                    flags,
+                    &mut out,
+                    n0,
+                    n1,
+                    windows,
+                    outlier_nsigma,
+                    rho,
+                    chunks,
+                    missing,
+                );
+            }
+            _ => panic!("axis must be 0 or 1"),
+        }
+        out
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn baseline_flags_reference(
+        data: &mut [f32],
+        flags: &mut [bool],
+        ntime: usize,
+        a_freq: usize,
+        out: &mut [bool],
+        nchan: usize,
+        p: &SumThresholdParams,
+        windows_time: &[i64],
+        windows_freq: &[i64],
+        chunk_ends: &[usize],
+    ) {
+        let (mut spec_data, mut spec_flags, mut med_vals) = (Vec::new(), Vec::new(), Vec::new());
+        time_median_into(
+            data,
+            flags,
+            ntime,
+            a_freq,
+            &mut spec_data,
+            &mut spec_flags,
+            &mut med_vals,
+        );
+        let spec_background = background_2d_reference(
+            &spec_data,
+            &spec_flags,
+            1,
+            a_freq,
+            p.background_iterations,
+            [0.0, p.spike_width_freq],
+            p.background_reject,
+            chunk_ends,
+        );
+        for (v, b) in spec_data.iter_mut().zip(&spec_background) {
+            *v -= *b;
+        }
+        let spec_flags = sum_threshold_reference(
+            &spec_data,
+            &spec_flags,
+            1,
+            a_freq,
+            1,
+            windows_freq,
+            p.outlier_nsigma,
+            p.rho,
+            Some(chunk_ends),
+            p.input_flags_missing,
+        );
+        for t in 0..ntime {
+            for f in 0..a_freq {
+                flags[t * a_freq + f] |= spec_flags[f];
+            }
+        }
+        let background = background_2d_reference(
+            data,
+            flags,
+            ntime,
+            a_freq,
+            p.background_iterations,
+            [p.spike_width_time, p.spike_width_freq],
+            p.background_reject,
+            chunk_ends,
+        );
+        for (v, b) in data.iter_mut().zip(&background) {
+            *v -= *b;
+        }
+        let time_flags = sum_threshold_reference(
+            data,
+            flags,
+            ntime,
+            a_freq,
+            0,
+            windows_time,
+            p.outlier_nsigma,
+            p.rho,
+            None,
+            p.input_flags_missing,
+        );
+        for (f, t) in flags.iter_mut().zip(&time_flags) {
+            *f |= *t;
+        }
+        let freq_flags = sum_threshold_reference(
+            data,
+            flags,
+            ntime,
+            a_freq,
+            1,
+            windows_freq,
+            p.outlier_nsigma,
+            p.rho,
+            Some(chunk_ends),
+            p.input_flags_missing,
+        );
+        let mut comb_sum = Vec::new();
+        combine_flags_into(
+            &spec_flags,
+            &time_flags,
+            &freq_flags,
+            ntime,
+            a_freq,
+            p.time_extend,
+            flags,
+            &mut comb_sum,
+        );
+        let (mut unavg_sum, mut unavg_time) = (Vec::new(), Vec::new());
+        unaverage_freq_into(
+            flags,
+            ntime,
+            a_freq,
+            p.freq_extend,
+            p.average_freq.max(1),
+            p.flag_all_time_frac,
+            p.flag_all_freq_frac,
+            out,
+            nchan,
+            &mut unavg_sum,
+            &mut unavg_time,
+        );
+    }
+
+    /// Pre-#544 / pre-#179 `sum_threshold_flagger`: recomputes `re.hypot(im)`
+    /// on every major iteration via `average_freq`, runs per-row box filters,
+    /// always runs the post-loop `background_2d` filter, and calls unfused
+    /// `convolve_flags` with fresh allocations.
     fn sum_threshold_flagger_reference(
         window: &Window,
         flags: &[bool],
@@ -2221,11 +2935,11 @@ mod tests {
             .windows_time
             .iter()
             .copied()
-            .filter(|&w| w <= ntime as i64)
+            .filter(|&w| (1..=ntime as i64).contains(&w))
             .collect();
         let windows_freq: Vec<i64> = windows_freq
             .into_iter()
-            .filter(|&w| w <= a_freq as i64)
+            .filter(|&w| (1..=a_freq as i64).contains(&w))
             .collect();
         let plane = ntime * nchan;
         let mut out = vec![false; nbl * plane];
@@ -2233,7 +2947,6 @@ mod tests {
             return out;
         }
         let mut iter_flags = flags[..nbl * plane].to_vec();
-        let mut scratch = Scratch::default();
         for b in 0..nbl {
             let re = &window.re[b * plane..(b + 1) * plane];
             let im = &window.im[b * plane..(b + 1) * plane];
@@ -2241,7 +2954,7 @@ mod tests {
             let iter_b = &mut iter_flags[b * plane..(b + 1) * plane];
             for _ in 0..p.num_major_iterations {
                 let (mut data, mut a_flags) = average_freq(re, im, iter_b, ntime, nchan, factor);
-                baseline_flags(
+                baseline_flags_reference(
                     &mut data,
                     &mut a_flags,
                     ntime,
@@ -2252,7 +2965,6 @@ mod tests {
                     &windows_time,
                     &windows_freq,
                     &chunk_ends,
-                    &mut scratch,
                 );
                 for idx in 0..plane {
                     out_b[idx] = out_b[idx] || re[idx].is_nan() || im[idx].is_nan();
@@ -2719,5 +3431,368 @@ mod tests {
             0,
         );
         assert_eq!(cf_out, vec![false; 4]);
+    }
+
+    /// Issue #179: fused streaming `sum_threshold_axis0_into` and 16-lane
+    /// `sum_threshold_into` produce identical flags to unfused `avg` +
+    /// `convolve_flags` across shapes, chunk counts, partial chunks, `missing`
+    /// rules, NaNs, all-flagged columns, and reused `StScratch`.
+    #[test]
+    fn fused_sum_threshold_equals_unfused_convolve_reference() {
+        let mut st_scratch = StScratch::default();
+        let mut out = Vec::new();
+        let windows_sets: &[&[i64]] = &[
+            &[1, 2, 4, 8, 16, 32],
+            &[1, 3, 5, 17],
+            &[4, 8],
+            &[1],
+            &[-2, 0, 2, 7, 999],
+        ];
+        for &(n0, n1) in &[
+            (1usize, 65usize),
+            (15, 129),
+            (16, 257),
+            (17, 97),
+            (33, 64),
+            (5, 5),
+        ] {
+            let (mut data, mut flags) = noise(n0 * n1, (n0 * 53 + n1 * 19) as u64);
+            // Add negative spikes so `neg` (`-rolling_scale`) is heavily exercised,
+            // plus NaN and a fully flagged column/row.
+            for k in (3..data.len()).step_by(37) {
+                data[k] = -35.0;
+            }
+            if data.len() > 11 {
+                data[7] = f32::NAN;
+                data[11] = f32::NEG_INFINITY;
+            }
+            for i in 0..n0 {
+                flags[i * n1] = true;
+            }
+            for &wset in windows_sets {
+                for &missing in &[false, true] {
+                    for &nchunks in &[1usize, 3, 7] {
+                        let chunks = linspace_int(n1, nchunks.min(n1));
+                        let want1 = sum_threshold_reference(
+                            &data,
+                            &flags,
+                            n0,
+                            n1,
+                            1,
+                            wset,
+                            3.5,
+                            1.3,
+                            Some(&chunks),
+                            missing,
+                        );
+                        sum_threshold_into(
+                            &data,
+                            &flags,
+                            n0,
+                            n1,
+                            1,
+                            wset,
+                            3.5,
+                            1.3,
+                            Some(&chunks),
+                            missing,
+                            &mut out,
+                            &mut st_scratch,
+                        );
+                        assert_eq!(
+                            out, want1,
+                            "axis 1 {n0}x{n1} w {wset:?} missing {missing} chunks {nchunks}"
+                        );
+
+                        let chunks0 = linspace_int(n0, nchunks.min(n0));
+                        let want0 = sum_threshold_reference(
+                            &data,
+                            &flags,
+                            n0,
+                            n1,
+                            0,
+                            wset,
+                            3.5,
+                            1.3,
+                            Some(&chunks0),
+                            missing,
+                        );
+                        sum_threshold_into(
+                            &data,
+                            &flags,
+                            n0,
+                            n1,
+                            0,
+                            wset,
+                            3.5,
+                            1.3,
+                            Some(&chunks0),
+                            missing,
+                            &mut out,
+                            &mut st_scratch,
+                        );
+                        assert_eq!(
+                            out, want0,
+                            "axis 0 {n0}x{n1} w {wset:?} missing {missing} chunks {nchunks}"
+                        );
+                    }
+                    // Partial chunk coverage must leave uncovered cells false even
+                    // when `StScratch` holds dirty buffers from earlier calls.
+                    if n1 >= 10 {
+                        let partial = [2usize, n1 - 3];
+                        let want_p = sum_threshold_reference(
+                            &data,
+                            &flags,
+                            n0,
+                            n1,
+                            1,
+                            wset,
+                            3.5,
+                            1.3,
+                            Some(&partial),
+                            missing,
+                        );
+                        sum_threshold_into(
+                            &data,
+                            &flags,
+                            n0,
+                            n1,
+                            1,
+                            wset,
+                            3.5,
+                            1.3,
+                            Some(&partial),
+                            missing,
+                            &mut out,
+                            &mut st_scratch,
+                        );
+                        assert_eq!(out, want_p, "partial {n0}x{n1} missing {missing}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// Issue #179: `background_2d_into` matches `background_2d_reference`
+    /// bit-for-bit (`f32::to_bits()`) both when `extend_factor == 1` adds new
+    /// flags (`skipped == false`) and when it adds none (`skipped == true`,
+    /// skipping the redundant post-loop 2-D Gaussian filter).
+    #[test]
+    fn background_2d_skip_final_filter_matches_unskipped_reference_bit_for_bit() {
+        let mut bg_flags = Vec::new();
+        let mut background = Vec::new();
+        let mut med_vals = Vec::new();
+        let mut box_scratch = BoxScratch::default();
+        let mut skipped_cases = 0usize;
+        let mut unskipped_cases = 0usize;
+        for &(rows, cols, nchunks) in &[
+            (1usize, 257usize, 5usize),
+            (15, 129, 4),
+            (16, 192, 6),
+            (35, 97, 3),
+        ] {
+            let (mut data, mut flags) = noise(rows * cols, (rows * 71 + cols * 23) as u64);
+            if cols >= 20 {
+                // Fully flagged gap to exercise NaN weights and `interpolate_nans_1d`.
+                for t in 0..rows {
+                    for f in 5..12 {
+                        flags[t * cols + f] = true;
+                    }
+                }
+            }
+            if data.len() > 3 {
+                data[3] = f32::NAN;
+                flags[3] = true;
+            }
+            let chunk_ends = linspace_int(cols, nchunks);
+            for &iterations in &[0i64, 1, 2, 3] {
+                // `reject = 2.0` flags spikes on `extend_factor == 1`;
+                // `reject = 6.0` on multi-pass data and `reject = 1000.0`
+                // leave `extend_factor == 1` with zero new flags.
+                for &reject in &[1.8f64, 4.5, 1000.0] {
+                    for &sw in &[[0.0, 10.0], [12.5, 10.0], [3.5, 4.2]] {
+                        let want = background_2d_reference(
+                            &data,
+                            &flags,
+                            rows,
+                            cols,
+                            iterations,
+                            sw,
+                            reject,
+                            &chunk_ends,
+                        );
+                        let skipped = background_2d_into(
+                            &data,
+                            &flags,
+                            rows,
+                            cols,
+                            iterations,
+                            sw,
+                            reject,
+                            &chunk_ends,
+                            &mut bg_flags,
+                            &mut background,
+                            &mut med_vals,
+                            &mut box_scratch,
+                        );
+                        if skipped {
+                            skipped_cases += 1;
+                        } else {
+                            unskipped_cases += 1;
+                        }
+                        assert_eq!(
+                            bits(&background),
+                            bits(&want),
+                            "{rows}x{cols} iter {iterations} reject {reject} sw {sw:?} skipped {skipped}"
+                        );
+                    }
+                }
+            }
+        }
+        assert!(
+            skipped_cases > 0 && unskipped_cases > 0,
+            "both branches must be exercised: skipped={skipped_cases} unskipped={unskipped_cases}"
+        );
+    }
+
+    fn scratch_capacities(s: &Scratch) -> [usize; 28] {
+        [
+            s.box_filter.padded.capacity(),
+            s.box_filter.acc.capacity(),
+            s.box_filter.lanes.capacity(),
+            s.box_filter.weight.capacity(),
+            s.st.lane_data.capacity(),
+            s.st.lane_flags.capacity(),
+            s.st.lane_out.capacity(),
+            s.st.axis.med_vals.capacity(),
+            s.st.axis.threshold.capacity(),
+            s.st.axis.this_threshold.capacity(),
+            s.st.axis.count.capacity(),
+            s.st.axis.pos.capacity(),
+            s.st.axis.neg.capacity(),
+            s.st.axis.cum.capacity(),
+            s.st.axis.rem_pos.capacity(),
+            s.st.axis.rem_neg.capacity(),
+            s.avg_data.capacity(),
+            s.avg_weight.capacity(),
+            s.avg_flags.capacity(),
+            s.spec_data.capacity(),
+            s.spec_flags.capacity(),
+            s.st_spec_flags.capacity(),
+            s.bg_flags.capacity(),
+            s.background.capacity(),
+            s.bg_med_vals.capacity(),
+            s.time_flags.capacity(),
+            s.freq_flags.capacity(),
+            s.comb_sum.capacity() + s.unavg_sum.capacity() + s.unavg_time.capacity(),
+        ]
+    }
+
+    /// Issue #179: on a single-worker pool, `Scratch` capacities stabilise on
+    /// baseline 0 and perform zero further heap grows across all remaining
+    /// baselines and major iterations while matching `sum_threshold_flagger_reference`.
+    #[test]
+    fn scratch_pool_stabilises_after_first_baseline_and_matches_reference() {
+        let (nbl, ntime, nchan) = (6usize, 20usize, 193usize);
+        let plane = ntime * nchan;
+        let (re, flags) = noise(nbl * plane, 17_901);
+        let (im, _) = noise(nbl * plane, 17_902);
+        let window = Window {
+            nbl,
+            ntime,
+            nchan,
+            re,
+            im,
+        };
+        for &(factor, missing) in &[(1usize, false), (3usize, true)] {
+            let p = SumThresholdParams {
+                average_freq: factor,
+                windows_freq: vec![
+                    factor as i64,
+                    2 * factor as i64,
+                    4 * factor as i64,
+                    8 * factor as i64,
+                ],
+                background_iterations: 2,
+                num_major_iterations: 4,
+                input_flags_missing: missing,
+                ..default_params()
+            };
+            let magnitudes = window_magnitudes(&window);
+            let a_freq = nchan.div_ceil(factor);
+            let chunk_ends = linspace_int(a_freq, p.freq_chunks);
+            let windows_time: Vec<i64> = p
+                .windows_time
+                .iter()
+                .copied()
+                .filter(|&w| (1..=ntime as i64).contains(&w))
+                .collect();
+            let mut windows_freq: Vec<i64> = p
+                .windows_freq
+                .iter()
+                .map(|&w| ((w as f32).ceil() / factor as f32) as i64)
+                .collect();
+            windows_freq.sort_unstable();
+            windows_freq.dedup();
+            windows_freq.retain(|&w| (1..=a_freq as i64).contains(&w));
+
+            let mut scratch = Scratch::default();
+            let mut out = vec![false; nbl * plane];
+            let mut iter_flags = flags.clone();
+            let mut caps_after_b0 = None;
+            for b in 0..nbl {
+                let re_b = &window.re[b * plane..(b + 1) * plane];
+                let im_b = &window.im[b * plane..(b + 1) * plane];
+                let mag_b = &magnitudes[b * plane..(b + 1) * plane];
+                let out_b = &mut out[b * plane..(b + 1) * plane];
+                let iter_b = &mut iter_flags[b * plane..(b + 1) * plane];
+                for _ in 0..p.num_major_iterations {
+                    average_freq_mag_into(
+                        mag_b,
+                        iter_b,
+                        ntime,
+                        nchan,
+                        factor,
+                        &mut scratch.avg_data,
+                        &mut scratch.avg_flags,
+                        &mut scratch.avg_weight,
+                    );
+                    baseline_flags(
+                        ntime,
+                        a_freq,
+                        out_b,
+                        nchan,
+                        &p,
+                        &windows_time,
+                        &windows_freq,
+                        &chunk_ends,
+                        &mut scratch,
+                    );
+                    for idx in 0..plane {
+                        out_b[idx] = out_b[idx] || re_b[idx].is_nan() || im_b[idx].is_nan();
+                    }
+                    for (i, o) in iter_b.iter_mut().zip(out_b.iter()) {
+                        *i |= *o;
+                    }
+                }
+                let caps = scratch_capacities(&scratch);
+                if b == 0 {
+                    caps_after_b0 = Some(caps);
+                } else {
+                    assert_eq!(
+                        Some(caps),
+                        caps_after_b0,
+                        "baseline {b} reallocated Scratch (factor {factor}, missing {missing})"
+                    );
+                }
+            }
+            let want = sum_threshold_flagger_reference(&window, &flags, &p);
+            assert_eq!(out, want, "factor {factor} missing {missing}");
+            assert_eq!(
+                sum_threshold_flagger(&window, &flags, &p),
+                want,
+                "par flagger factor {factor} missing {missing}"
+            );
+        }
     }
 }

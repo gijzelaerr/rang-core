@@ -147,6 +147,16 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Flagging, `sum_threshold` kernel tiling, fused flag convolution, scratch pooling, and `background_2d` skip (issue
+  #179, causes C and D): `core/src/sumthreshold.rs` tiles `box_gaussian_filter` and `sum_threshold` in 16-lane slabs
+  (`STEP = 16`, `LANE_GROUP = 16`) so every box-filter tile hits `box_filter_axis0_fixed::<1..=16>` in registers,
+  fuses `sum_threshold_axis0`'s window-average evaluation with both `convolve_flags` passes via per-column `u32`
+  countdowns (eliminating `avg` and two `u32` prefix arrays per window), skips `background_2d`'s post-loop 2-D
+  Gaussian filter whenever the `extend_factor == 1` pass adds no new flags, and pools every per-baseline buffer in the
+  per-worker `Scratch` struct (zero heap allocations after the first baseline per worker). Flags are byte-identical
+  (tested bit-for-bit against the unfused, unskipped, unpooled reference; gain-hash and output-hash references
+  unchanged; `research/results/sumthreshold-179/README.md`).
+
 - Flagging, `sum_threshold` frequency windows below `average_freq` (issue #549): `core_flag.encode_steps` and
   `rang-core config check` now refuse a `sum_threshold` step whose `average_freq` is not an integer `>= 1`, whose
   `windows_time` or `windows_freq` has an entry `< 1`, or whose `windows_freq` (which counts pre-averaged channels, as in
