@@ -160,6 +160,10 @@ the release notes are the section of this file for that version.
   - With both options, on simulated fields, GeMClean matches WSClean 3.7 `single` in model flux (0.000 %),
     per-point flux (±0.005 %) and model support (0-1 pixels).
   - Not measured on real data (#430 R0 is a host run).
+- Spectral-line memory (issue #547, research/line-memory-547.md): `line imcontsub` fits and writes the cube in
+  pixel blocks instead of holding float64 copies of it (peak 2075 to 816 MiB on a 128 MiB float32 cube), and
+  `line mask`'s spectral boxcar transposes at most 64 MiB of pixels at a time instead of a copy of the whole cube.
+  Output bytes are unchanged.
 - `rang-core split --chanbin` averages about 29 times faster (issue #538): on a 4,032-row × 4,096-channel synthetic MS,
   `--chanbin 8` went from 69.6 s to 2.4 s, and `--chanbin 4 --timebin 16` from 26.3 s to 9.1 s. The profile put 66 of
   the 70 s in `np.add.reduceat` over rows, which is the identity when every output row has one input row; that pass

@@ -143,33 +143,49 @@ fn smooth_xy(cube: &mut [f32], ny: usize, nx: usize, fwhm: f64) {
     });
 }
 
-/// The boxcar of `width` channels (odd) along z, through a pixel-major copy.
+/// Floats in one wave of `smooth_z`'s pixel-major buffer (64 MiB).
+const SMOOTH_Z_WAVE: usize = 16 << 20;
+
+/// The boxcar of `width` channels (odd) along z, through a pixel-major copy
+/// of one wave of pixels at a time (about `SMOOTH_Z_WAVE` floats, at least
+/// one spectrum), so the copy is bounded rather than the whole cube. Each
+/// spectrum is smoothed alone, so the bytes do not depend on the wave
+/// (#547).
 fn smooth_z(cube: &mut [f32], nz: usize, npix: usize, width: usize) {
+    smooth_z_waves(cube, nz, npix, width, (SMOOTH_Z_WAVE / nz.max(1)).max(1));
+}
+
+fn smooth_z_waves(cube: &mut [f32], nz: usize, npix: usize, width: usize, wave: usize) {
     let r = width / 2;
-    if r == 0 {
+    if r == 0 || nz == 0 || npix == 0 {
         return;
     }
-    let mut spectra = vec![0.0f32; cube.len()];
-    {
-        let src: &[f32] = cube;
-        spectra
-            .par_chunks_mut(nz)
+    let wave = wave.min(npix);
+    let mut spectra = vec![0.0f32; wave * nz];
+    for p0 in (0..npix).step_by(wave) {
+        let w = wave.min(npix - p0);
+        {
+            let src: &[f32] = cube;
+            spectra[..w * nz]
+                .par_chunks_mut(nz)
+                .enumerate()
+                .for_each(|(q, spec)| {
+                    let mut work = Vec::new();
+                    for z in 0..nz {
+                        spec[z] = src[z * npix + p0 + q];
+                    }
+                    boxcar_1d(spec, r, &mut work);
+                });
+        }
+        let spectra = &spectra;
+        cube.par_chunks_mut(npix)
             .enumerate()
-            .for_each(|(p, spec)| {
-                let mut work = Vec::new();
-                for z in 0..nz {
-                    spec[z] = src[z * npix + p];
+            .for_each(|(z, plane)| {
+                for (q, v) in plane[p0..p0 + w].iter_mut().enumerate() {
+                    *v = spectra[q * nz + z];
                 }
-                boxcar_1d(spec, r, &mut work);
             });
     }
-    cube.par_chunks_mut(npix)
-        .enumerate()
-        .for_each(|(z, plane)| {
-            for (p, v) in plane.iter_mut().enumerate() {
-                *v = spectra[p * nz + z];
-            }
-        });
 }
 
 /// Every `cadence`-th voxel for about `sample` voxels (all when `sample`
@@ -495,6 +511,39 @@ mod tests {
             }
             assert!((f64::from(*got) - s / 5.0).abs() < 1e-5, "{i}");
         }
+    }
+
+    #[test]
+    fn smooth_z_waves_are_byte_identical() {
+        let (nz, npix) = (13, 37);
+        let cube: Vec<f32> = (0..nz * npix)
+            .map(|i| {
+                if i % 29 == 3 {
+                    f32::NAN
+                } else {
+                    ((i * 7919) % 1009) as f32 / 97.0 - 5.0
+                }
+            })
+            .collect();
+        let mut whole = cube.clone();
+        smooth_z_waves(&mut whole, nz, npix, 5, npix);
+        for wave in [1, 2, 5, 36, 100] {
+            let mut got = cube.clone();
+            smooth_z_waves(&mut got, nz, npix, 5, wave);
+            let same = got
+                .iter()
+                .zip(&whole)
+                .all(|(a, b)| a.to_bits() == b.to_bits());
+            assert!(same, "wave {wave}");
+        }
+        let mut direct = cube.clone();
+        smooth_z(&mut direct, nz, npix, 5);
+        assert!(
+            direct
+                .iter()
+                .zip(&whole)
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+        );
     }
 
     #[test]
