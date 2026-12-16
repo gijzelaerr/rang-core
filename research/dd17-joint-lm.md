@@ -630,7 +630,7 @@ threads); S ran in one exclusive glacier hold, 21:00-23:41 SAST.
   - Holds.
   - LM's gains equal GS's at the reused cycle 2 and differ from cycle 3 on;
     at cycle 12 LM takes 175 iterations against GS's 500.
-- QPN12 on OB: reported in section 15 when its arms are in.
+- QPN12 on OB: section 15.
 
 **W, O-F with M₀ᶜ at cap 500: "unchanged".** d3 max |g| is 48.17 (LM)
 against 59.03 (GS), a ratio of 0.82; p99 is 14.10 against 13.58. The truth
@@ -647,3 +647,36 @@ error of d3 is 0.9996 for both.
 - What LM does show: equal accuracy, and 3.6-4.9× less wall time than J* to
   the global stop at equal fixed point. A different frozen rule would need a
   new note.
+
+## 15. QPN12 on OB (2026-12-17; reported beside A, not a clause)
+
+The LM arm of DD14's QPN12 ran on nash as section 13's addendum sets out
+(`dd14-lm`, head 536766f4, `DD17_SCORED_UPDATE=joint_lm`, LM solves cycles
+1-12). The GS arm is the rebuilt `dd14-20261127/loop/QPN12`. Receipts:
+`results/dd17-joint-lm/loops/dd14-20261127/` and `loops/dd14-lm/` (the
+13 `info.json` per arm), `nash/dd17-lm-QPN12.{log,time}`.
+
+- **The arm is LM.** Cycle 0 (the reused Q12 solve) is equal in both arms.
+  From cycle 1 on, the gains differ: d1-d3 truth errors 0.29719 / 0.45229 /
+  1.01382 (LM) against 0.29684 / 0.45015 / 1.01550 (GS).
+- **Truth error e_d at cycle 12, LM against GS:**
+  - d1: 0.13798 vs 0.13969 (0.988×)
+  - d2: 0.30703 vs 0.30811 (0.996×)
+  - d3: 1.13381 vs 1.13565 (0.998×)
+  - e/ê d1-d3: 20.69 / 8.70 / 24.31 (LM) against 20.94 / 8.74 / 24.05
+    (GS).
+  - Read with section 5's QP12 rule, every clause holds (≤ 1.05×).
+- **Neither converges on OB.** Both arms reach the cap (500 iterations) at
+  cycle 12. The fraction of intervals at the global stop is 0.204 (LM)
+  against 0.144 (GS). On O (QP12), LM stopped at 175 iterations with 0.99.
+  So OB's beam-corrupted truth gains do not give LM the early stop it had
+  on O, and the iteration saving does not carry over.
+- d3 |g|: max 3.44 (LM) against 3.33 (GS), p99 1.88 against 1.81; no cell
+  above 10 in either.
+- Cost: 5 h 17 min wall for 12 LM cycles on nash in a shared 8-slot hold
+  (17.4 GB peak), labelled shared host in `tool-timings.md`.
+
+**Outcome unchanged: No speed-up** (section 14). A reads "same accuracy"
+on O-X and QP12, and QPN12 on OB agrees (LM 0.2-1.2 % lower truth error
+in d1-d3). The branch is kept and not merged. The LM copies of the DD13
+and DD14 roots on nash were deleted after their receipts were copied.
