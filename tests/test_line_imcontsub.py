@@ -144,3 +144,26 @@ def test_local_basis_is_the_dense_basis_bit_for_bit(order, nchan, segments):
     want = line_imcontsub._bspline_basis_dense(x, knots, order)
     assert got.shape == want.shape
     assert np.array_equal(got.view(np.int64), want.view(np.int64))
+
+
+def test_boxcar_f64_off_leaves_the_line_stage_hash():
+    # #547: a key added at its default must not change a finished stage's hash.
+    from rang import core_config
+
+    config, errors = core_config.resolve({"version": 1})
+    assert not errors and config["line"]["mask"]["boxcar_f64"] is False
+    before = core_config.stage_hash(config, "line")
+    legacy = {
+        **config,
+        "line": {**config["line"], "mask": dict(config["line"]["mask"])},
+    }
+    del legacy["line"]["mask"]["boxcar_f64"]
+    assert core_config.stage_hash(legacy, "line") == before
+    on = {
+        **config,
+        "line": {
+            **config["line"],
+            "mask": {**config["line"]["mask"], "boxcar_f64": True},
+        },
+    }
+    assert core_config.stage_hash(on, "line") != before

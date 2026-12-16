@@ -3413,6 +3413,11 @@ def stage_hash(config, stage):
             # leaves the hash of calibrate and apply as before the key.
             model = {k: v for k, v in section["model"].items() if k != "extrapolate"}
             section = {**section, "model": model}
+        if name == "line" and section.get("mask", {}).get("boxcar_f64") is False:
+            # #547: line.mask.boxcar_f64 at its default (false) leaves the
+            # line stage's hash as before the key.
+            mask = {k: v for k, v in section["mask"].items() if k != "boxcar_f64"}
+            section = {**section, "mask": mask}
         if name == "flag" and "residual" in section:
             # flag.residual acts inside calibrate (issue #51), not the flag stage.
             section = {k: v for k, v in section.items() if k != "residual"}
