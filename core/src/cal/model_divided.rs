@@ -9,8 +9,9 @@
 //! are complex64 as eight `f32` values (`[re0, im0, ..., re3, im3]`),
 //! `weights` four `f32` values and `flag` four `u8` bytes (non-zero flagged).
 //! On the parallel hands (`0` and `3`), where a hand is unflagged and
-//! `|M|^2 = M_r^2 + M_i^2 > 0` in `f64`, `data` becomes `R / M` by NumPy's
-//! `CDOUBLE_divide` (Smith's formula in `f64`, cast back to `f32`), `model`
+//! `|M|^2 = M_r^2 + M_i^2 > 0` in `f64`, `data` becomes `R / M` by Smith's
+//! complex division formula in `f64` (CACM 5(8):435, matching NumPy's
+//! `complex128` division; cast back to `f32`), `model`
 //! becomes `1 + 0i` and `weights` is multiplied by `(|M|^2 as f32)`; every
 //! other parallel-hand cell gets `weights = +0.0` and `flag = 1`, leaving its
 //! `data` and `model` untouched. Cross hands (`1` and `2`) are untouched.
