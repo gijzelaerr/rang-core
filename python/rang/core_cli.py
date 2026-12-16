@@ -1160,6 +1160,8 @@ TOP_LEVEL = {
     "command and compare its outputs",
     "qa": "IMAGE [--racs F] [--nvss F] [--sumss F]: astrometry and flux scale against "
     "survey catalogues",
+    "stability": "K --out DIR [--amplitude A] -- GEMCLEAN ARGS: how far a clean moves "
+    "under input changes far below the noise",
     "polfromgain": "MS TABLE [--caltable OUT]: a calibrator's Q, U from a G table (CASA's polfromgain)",
     "spool": "submit | status | stop SPOOL: spool workers, local or by Slurm or PBS",
     "dask": "script CONFIG: the Dask executor's Slurm or PBS worker job script",
@@ -2368,6 +2370,10 @@ def dispatch(argv=None):
         from . import qa
 
         return qa.main(argv[1:], options, pinned)
+    if argv[0] == "stability":
+        from . import stability
+
+        return stability.main(argv[1:])
     if argv[0] == "polfromgain":
         from . import cal_pol
 

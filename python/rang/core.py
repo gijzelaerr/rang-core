@@ -247,6 +247,15 @@ ENVIRONMENT = (
         "core/src/wgridder.rs",
     ),
     _v(
+        "RANG_GEMCLEAN_PERTURB",
+        "unset",
+        "result",
+        "SEED,A: every visibility gemclean reads times 1 + A u (u uniform in the "
+        "complex unit square), for `rang-core stability`; unset, nothing changes",
+        "clean-stability-383",
+        "core/src/gemclean/input.rs",
+    ),
+    _v(
         "RANG_GEMCLEAN_TRACE",
         "unset",
         "output",
