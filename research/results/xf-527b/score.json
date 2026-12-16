@@ -1,0 +1,630 @@
+[
+ {
+  "block": "1674958555",
+  "source": "3C286",
+  "anchor": {
+   "ms_antennas": 32,
+   "ms_fields": [
+    "J1331+3030"
+   ],
+   "tables": {
+    "K": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J1939-6342"
+     ]
+    },
+    "G": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J1939-6342"
+     ]
+    },
+    "B": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J1939-6342"
+     ]
+    },
+    "Gpol": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      1
+     ],
+     "field_names": [
+      "J1331+3030"
+     ]
+    },
+    "Kcross": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      1
+     ],
+     "field_names": [
+      "J1331+3030"
+     ]
+    },
+    "Df": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J1939-6342"
+     ]
+    },
+    "Xf": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      1
+     ],
+     "field_names": [
+      "J1331+3030"
+     ]
+    }
+   },
+   "feed_receptor_angle_deg": [
+    -90.0
+   ],
+   "flag_fraction_after_preapply": 0.394,
+   "raw_flag_fraction": 0.1464,
+   "stored_flip_mhz": 701.98046875,
+   "new_flip_mhz": 701.98046875,
+   "flip_shift_mhz": 0.0,
+   "median_abs_dphase_vs_stored_deg": 0.018198048634729957,
+   "frac_vs_stored_gt90": 0.0,
+   "stored_lower_off_branch": 1.0,
+   "scored": true
+  },
+  "model_max_rel_diff_casa_vs_rang_per_corr": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "casa_interp": "linear",
+  "rang_interp": "linear",
+  "lower_window_mhz": [
+   602.0,
+   682.0
+  ],
+  "nrao_lower_off": 1.0,
+  "casa_lower_off": 1.0,
+  "casa_vs_rang": {
+   "nrao_calwt": {
+    "median_deg": 0.0183,
+    "p95_deg": 0.395,
+    "max_deg": 16.07,
+    "max_at_mhz": 700.4,
+    "channels": 875,
+    "flag_only_rang": 0,
+    "flag_only_casa": 0
+   },
+   "nrao": {
+    "median_deg": 0.1626,
+    "p95_deg": 1.76,
+    "max_deg": 39.79,
+    "max_at_mhz": 700.4,
+    "channels": 875,
+    "flag_only_rang": 0,
+    "flag_only_casa": 0
+   }
+  },
+  "rm_lower_off": 0.2052980132450331,
+  "chi0_lower_off": 1.0,
+  "chi0_removes_flip": false,
+  "angle_test": {
+   "lower_window": {
+    "per_scan": {
+     "1": {
+      "rms_deg": 6.49,
+      "limit_deg": 5.0,
+      "pass": false
+     }
+    },
+    "pass": false
+   },
+   "lower_band": {
+    "per_scan": {
+     "1": {
+      "rms_deg": 7.97,
+      "limit_deg": 5.0,
+      "pass": false
+     }
+    },
+    "pass": false
+   }
+  },
+  "verdict": {
+   "scored": true,
+   "reproduced": true,
+   "casa_agrees": true,
+   "h_rm": "partial"
+  }
+ },
+ {
+  "block": "1697172839",
+  "source": "3C138",
+  "anchor": {
+   "ms_antennas": 31,
+   "ms_fields": [
+    "J0521+1638"
+   ],
+   "tables": {
+    "K": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      0
+     ],
+     "field_names": [
+      "J0408-6545"
+     ]
+    },
+    "G": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      0
+     ],
+     "field_names": [
+      "J0408-6545"
+     ]
+    },
+    "B": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      0
+     ],
+     "field_names": [
+      "J0408-6545"
+     ]
+    },
+    "Gpol": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J0521+1638"
+     ]
+    },
+    "Kcross": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J0521+1638"
+     ]
+    },
+    "Df": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      0
+     ],
+     "field_names": [
+      "J0408-6545"
+     ]
+    },
+    "Xf": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J0521+1638"
+     ]
+    }
+   },
+   "feed_receptor_angle_deg": [
+    -90.0
+   ],
+   "flag_fraction_after_preapply": 0.2884,
+   "raw_flag_fraction": 0.1651,
+   "stored_flip_mhz": 848.40625,
+   "new_flip_mhz": 848.40625,
+   "flip_shift_mhz": 0.0,
+   "median_abs_dphase_vs_stored_deg": 0.00969104476932614,
+   "frac_vs_stored_gt90": 0.0,
+   "stored_lower_off_branch": 1.0,
+   "scored": true
+  },
+  "model_max_rel_diff_casa_vs_rang_per_corr": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "casa_interp": "linear",
+  "rang_interp": "linearvalid",
+  "lower_window_mhz": [
+   760.0,
+   828.0
+  ],
+  "nrao_lower_off": 1.0,
+  "casa_lower_off": 1.0,
+  "casa_vs_rang": {
+   "nrao_calwt": {
+    "median_deg": 0.0075,
+    "p95_deg": 0.083,
+    "max_deg": 0.61,
+    "max_at_mhz": 860.6,
+    "channels": 891,
+    "flag_only_rang": 0,
+    "flag_only_casa": 0
+   },
+   "nrao": {
+    "median_deg": 0.0904,
+    "p95_deg": 1.008,
+    "max_deg": 7.85,
+    "max_at_mhz": 861.2,
+    "channels": 891,
+    "flag_only_rang": 0,
+    "flag_only_casa": 0
+   }
+  },
+  "rm_lower_off": 0.0,
+  "chi0_lower_off": 1.0,
+  "chi0_removes_flip": false,
+  "angle_test": {
+   "lower_window": {
+    "per_scan": {
+     "1": {
+      "rms_deg": 0.71,
+      "limit_deg": 5.0,
+      "pass": true
+     }
+    },
+    "pass": true
+   },
+   "lower_band": {
+    "per_scan": {
+     "1": {
+      "rms_deg": 8.59,
+      "limit_deg": 5.0,
+      "pass": false
+     }
+    },
+    "pass": false
+   }
+  },
+  "verdict": {
+   "scored": true,
+   "reproduced": true,
+   "casa_agrees": true,
+   "h_rm": "supported on the lower-window reading only"
+  }
+ },
+ {
+  "block": "1698562253",
+  "source": "3C286",
+  "anchor": {
+   "ms_antennas": 32,
+   "ms_fields": [
+    "J1331+3030"
+   ],
+   "tables": {
+    "K": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J1939-6342"
+     ]
+    },
+    "G": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J1939-6342"
+     ]
+    },
+    "B": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J1939-6342"
+     ]
+    },
+    "Gpol": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      1
+     ],
+     "field_names": [
+      "J1331+3030"
+     ]
+    },
+    "Kcross": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      1
+     ],
+     "field_names": [
+      "J1331+3030"
+     ]
+    },
+    "Df": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J1939-6342"
+     ]
+    },
+    "Xf": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      1
+     ],
+     "field_names": [
+      "J1331+3030"
+     ]
+    }
+   },
+   "feed_receptor_angle_deg": [
+    -90.0
+   ],
+   "flag_fraction_after_preapply": 0.291,
+   "raw_flag_fraction": 0.1478,
+   "stored_flip_mhz": 731.19921875,
+   "new_flip_mhz": 731.19921875,
+   "flip_shift_mhz": 0.0,
+   "median_abs_dphase_vs_stored_deg": 0.006050300117266261,
+   "frac_vs_stored_gt90": 0.0,
+   "stored_lower_off_branch": 1.0,
+   "scored": true
+  },
+  "model_max_rel_diff_casa_vs_rang_per_corr": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "casa_interp": "linear",
+  "rang_interp": "linearvalid",
+  "lower_window_mhz": [
+   631.2,
+   711.2
+  ],
+  "nrao_lower_off": 1.0,
+  "casa_lower_off": 1.0,
+  "casa_vs_rang": {
+   "nrao_calwt": {
+    "median_deg": 0.0215,
+    "p95_deg": 0.536,
+    "max_deg": 49.44,
+    "max_at_mhz": 732.8,
+    "channels": 909,
+    "flag_only_rang": 1,
+    "flag_only_casa": 0
+   },
+   "nrao": {
+    "median_deg": 0.0995,
+    "p95_deg": 1.63,
+    "max_deg": 48.66,
+    "max_at_mhz": 732.8,
+    "channels": 909,
+    "flag_only_rang": 1,
+    "flag_only_casa": 0
+   }
+  },
+  "rm_lower_off": 0.0,
+  "chi0_lower_off": 0.0,
+  "chi0_removes_flip": true,
+  "angle_test": {
+   "lower_window": {
+    "per_scan": {
+     "1": {
+      "rms_deg": 18.28,
+      "limit_deg": 8.19,
+      "pass": false
+     },
+     "2": {
+      "rms_deg": 7.57,
+      "limit_deg": 6.69,
+      "pass": false
+     }
+    },
+    "pass": false
+   },
+   "lower_band": {
+    "per_scan": {
+     "1": {
+      "rms_deg": 26.78,
+      "limit_deg": 8.19,
+      "pass": false
+     },
+     "2": {
+      "rms_deg": 8.73,
+      "limit_deg": 6.69,
+      "pass": false
+     }
+    },
+    "pass": false
+   }
+  },
+  "verdict": {
+   "scored": true,
+   "reproduced": true,
+   "casa_agrees": true,
+   "h_rm": "not supported: off-branch met, angle extrapolation fails"
+  }
+ },
+ {
+  "block": "1700804152",
+  "source": "3C286",
+  "anchor": {
+   "ms_antennas": 30,
+   "ms_fields": [
+    "J1331+3030"
+   ],
+   "tables": {
+    "K": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J1939-6342"
+     ]
+    },
+    "G": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J1939-6342"
+     ]
+    },
+    "B": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J1939-6342"
+     ]
+    },
+    "Gpol": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      1
+     ],
+     "field_names": [
+      "J1331+3030"
+     ]
+    },
+    "Kcross": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      1
+     ],
+     "field_names": [
+      "J1331+3030"
+     ]
+    },
+    "Df": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      4
+     ],
+     "field_names": [
+      "J1939-6342"
+     ]
+    },
+    "Xf": {
+     "antennas_match_ms_order": true,
+     "field_ids": [
+      1
+     ],
+     "field_names": [
+      "J1331+3030"
+     ]
+    }
+   },
+   "feed_receptor_angle_deg": [
+    -90.0
+   ],
+   "flag_fraction_after_preapply": 0.2864,
+   "raw_flag_fraction": 0.1705,
+   "stored_flip_mhz": 746.60546875,
+   "new_flip_mhz": 792.82421875,
+   "flip_shift_mhz": 46.219,
+   "median_abs_dphase_vs_stored_deg": 0.0264079839252247,
+   "frac_vs_stored_gt90": 0.07517899761336516,
+   "stored_lower_off_branch": 1.0,
+   "scored": false
+  },
+  "model_max_rel_diff_casa_vs_rang_per_corr": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "casa_interp": "linear",
+  "rang_interp": "linear",
+  "lower_window_mhz": [
+   646.6,
+   726.6
+  ],
+  "nrao_lower_off": 1.0,
+  "casa_lower_off": 1.0,
+  "casa_vs_rang": {
+   "nrao_calwt": {
+    "median_deg": 0.0069,
+    "p95_deg": 0.063,
+    "max_deg": 1.61,
+    "max_at_mhz": 938.9,
+    "channels": 912,
+    "flag_only_rang": 0,
+    "flag_only_casa": 0
+   },
+   "nrao": {
+    "median_deg": 0.1078,
+    "p95_deg": 0.676,
+    "max_deg": 14.23,
+    "max_at_mhz": 795.5,
+    "channels": 912,
+    "flag_only_rang": 0,
+    "flag_only_casa": 0
+   }
+  },
+  "rm_lower_off": 0.0,
+  "chi0_lower_off": 1.0,
+  "chi0_removes_flip": false,
+  "angle_test": {
+   "lower_window": {
+    "per_scan": {
+     "1": {
+      "rms_deg": 5.18,
+      "limit_deg": 5.0,
+      "pass": false
+     },
+     "2": {
+      "rms_deg": 4.7,
+      "limit_deg": 5.0,
+      "pass": true
+     }
+    },
+    "pass": false
+   },
+   "lower_band": {
+    "per_scan": {
+     "1": {
+      "rms_deg": 10.54,
+      "limit_deg": 5.0,
+      "pass": false
+     },
+     "2": {
+      "rms_deg": 10.03,
+      "limit_deg": 5.0,
+      "pass": false
+     }
+    },
+    "pass": false
+   }
+  },
+  "verdict": {
+   "scored": false,
+   "reproduced": true,
+   "casa_agrees": true,
+   "h_rm": "not supported: off-branch met, angle extrapolation fails"
+  }
+ }
+]
