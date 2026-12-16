@@ -199,6 +199,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core line regrid` and `line doppler-factors` per-dump Doppler deduplication and 1-D channel gathers
+  (`rang.line_fit`, `rang.line_regrid`; `research/results/line-regrid-dedup/README.md`): `nearest_picks` and
+  `linear_picks` evaluate unique Doppler factors once per dump instead of per baseline row, `regrid` applies `(1, nout)`
+  specs over constant-factor baseline runs via `np.take(..., axis=1)` instead of 3-D `np.take_along_axis` and flushes
+  the output MS once at the end of the chunk loop, and `write_doppler_factors` reuses `row_factors` in `common_grid`
+  instead of computing astrometric Doppler factors twice (`1.36x-1.38x` faster end-to-end MS regrid on a `4,536 x 1,024`
+  cut on `glacier`). All output MS columns and sidecars are byte-identical.
 - `calibrate` pre-packed `cal_apply` tables, 2-D `SIGMA` `calwt` scaling, and
   fused `seen` time-averaging accumulation (`rang.cal_gain`, `rang.cal_pol`,
   `rang.cal_chunks`, `core/src/cal/average.rs`;

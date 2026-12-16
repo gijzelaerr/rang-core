@@ -203,13 +203,12 @@ def _array_centre(ms):
     return measures.array_centre(pos)
 
 
-def row_factors(ms, frame):
-    """f_frame / f_topo of every row of `ms` (TIME, the row's field)."""
+def _row_factors_and_fields(ms, frame):
     with core_ms.open_table(ms) as t:
         time = np.asarray(t.getcol("TIME"), float)
         field = np.asarray(t.getcol("FIELD_ID"), int)
     if frame.upper() == "TOPO":
-        return np.ones(time.shape)
+        return np.ones(time.shape), field
     dirs = _field_dirs(ms)
     centre = _array_centre(ms)
     out = np.empty(time.shape)
@@ -218,16 +217,24 @@ def row_factors(ms, frame):
         times, back = np.unique(time[rows], return_inverse=True)
         ra, dec = dirs[fid]
         out[rows] = frame_factors(times, ra, dec, centre, frame)[back]
-    return out
+    return out, field
 
 
-def first_row_factors(ms, factors):
+def row_factors(ms, frame):
+    """f_frame / f_topo of every row of `ms` (TIME, the row's field)."""
+    return _row_factors_and_fields(ms, frame)[0]
+
+
+def first_row_factors(ms, factors, *, _field=None):
     """Per row, the factor of the first row of that row's field: the frame
     factor CASA 6.7 mstransform puts in the weight's width ratio (gate L-1
     re-run, #204: with `field` selecting one field, CASA's ratio is that
     field's first row; it is the same row for a one-field MS)."""
-    with core_ms.open_table(ms) as t:
-        field = np.asarray(t.getcol("FIELD_ID"), int)
+    if _field is None:
+        with core_ms.open_table(ms) as t:
+            field = np.asarray(t.getcol("FIELD_ID"), int)
+    else:
+        field = np.asarray(_field, int)
     out = np.empty(len(factors))
     for fid in np.unique(field):
         rows = np.flatnonzero(field == fid)
@@ -235,7 +242,7 @@ def first_row_factors(ms, factors):
     return out
 
 
-def common_grid(ms, frame, fields=None):
+def common_grid(ms, frame, fields=None, *, _factors=None, _field_col=None):
     """CARACal's `changrid: auto` (mstransform doppler): the grid in `frame`
     that every row of `fields` (FIELD ids, default all) covers, one input
     channel narrower at each end for the Doppler shift's change during the
@@ -244,10 +251,16 @@ def common_grid(ms, frame, fields=None):
     _, freq, width, ref = _spw(ms)
     if ref != FRAME_CODES["TOPO"]:
         raise RegridError(f"{ms}: changrid auto needs TOPO input (frame code {ref})")
-    factors = row_factors(ms, frame)
+    if _factors is None:
+        factors, field_col = _row_factors_and_fields(ms, frame)
+    else:
+        factors = np.asarray(_factors, float)
+        field_col = _field_col
     if fields is not None:
-        with core_ms.open_table(ms) as t:
-            keep = np.isin(np.asarray(t.getcol("FIELD_ID"), int), list(fields))
+        if field_col is None:
+            with core_ms.open_table(ms) as t:
+                field_col = np.asarray(t.getcol("FIELD_ID"), int)
+        keep = np.isin(field_col, list(fields))
         if not keep.any():
             raise RegridError(f"{ms}: no rows of fields {sorted(fields)}")
         factors = factors[keep]
@@ -280,13 +293,16 @@ def write_doppler_factors(ms, out, frame="BARY", fields=None):
     frame = frame.upper()
     if frame not in ("BARY", "LSRK"):
         raise RegridError(f"frame {frame!r}: give BARY or LSRK")
-    factors = np.asarray(row_factors(ms, frame), "<f8")
+    raw_factors, field_col = _row_factors_and_fields(ms, frame)
+    factors = np.asarray(raw_factors, "<f8")
     with open(out, "wb") as f:
         f.write(DOPPLER_MAGIC)
         f.write(np.uint64(factors.size).astype("<u8").tobytes())
         f.write(frame.ljust(8).encode("ascii"))
         f.write(factors.tobytes())
-    nchan, start, width = common_grid(ms, frame, fields)
+    nchan, start, width = common_grid(
+        ms, frame, fields, _factors=raw_factors, _field_col=field_col
+    )
     n = int(nchan)
     start, width = _quantity(start)[0], _quantity(width)[0]
     if width < 0:
@@ -344,6 +360,63 @@ def _copy_subtables(ms, out, t):
                 shutil.rmtree(dst)
             shutil.copytree(src, dst)
             t.putkeyword(name, f"Table: {dst}")
+
+
+def _factor_runs(k, k_ref):
+    """`[(start, stop)]` of consecutive rows sharing `(k, k_ref)`."""
+    n = len(k)
+    if n <= 1:
+        return [(0, n)] if n else []
+    same = (k[1:] == k[:-1]) & (k_ref[1:] == k_ref[:-1])
+    if same.all():
+        return [(0, n)]
+    breaks = np.flatnonzero(~same) + 1
+    starts = np.concatenate(([0], breaks))
+    stops = np.concatenate((breaks, [n]))
+    return [(int(s), int(e)) for s, e in zip(starts, stops)]
+
+
+def _chunk_specs(
+    k, k_ref, freq_in, width_in, centres, widths, interpolation, need_ratio
+):
+    """`[(slice, spec)]` for one chunk: 1-row `(1, nout)` specs per constant-factor
+    dump run when runs average at least 4 rows, else one chunk-wide spec."""
+    n = len(k)
+    runs = _factor_runs(k, k_ref)
+
+    def make_spec(kf, krf):
+        if interpolation == "nearest":
+            picks, inside = line_fit.nearest_picks(freq_in, width_in, kf, centres)
+            r = (
+                line_fit.width_ratio(widths, width_in, krf, picks)
+                if need_ratio
+                else None
+            )
+            return (picks, inside, r)
+        a, b, tw, inside = line_fit.linear_picks(freq_in, kf, centres)
+        r = (
+            line_fit.width_ratio(widths, width_in, krf, a, b, tw)
+            if need_ratio
+            else None
+        )
+        return (a, b, tw, inside, r)
+
+    if len(runs) == 1:
+        return [(slice(None), make_spec(k[:1], k_ref[:1]))]
+    if len(runs) <= max(1, n // 4):
+        return [
+            (slice(s, e), make_spec(k[s : s + 1], k_ref[s : s + 1])) for s, e in runs
+        ]
+    return [(slice(None), make_spec(k, k_ref))]
+
+
+def _apply_runs(values, run_specs, n, nout, ncorr, dtype, fn):
+    if len(run_specs) == 1:
+        return fn(values, run_specs[0][1])
+    out = np.empty((n, nout, ncorr), dtype)
+    for sl, spec in run_specs:
+        out[sl] = fn(values[sl], spec)
+    return out
 
 
 def _write_spw(out, spw, centres, widths, frame):
@@ -439,8 +512,10 @@ def regrid(
     if prepare is not None and datacolumn == "all":
         raise RegridError("prepare takes one data column: corrected or data")
     spectra = [c for c in SPECTRA if c in incols]
-    factors = row_factors(ms, frame if ref == FRAME_CODES["TOPO"] else "TOPO")
-    ref_factors = first_row_factors(ms, factors)
+    factors, field_col = _row_factors_and_fields(
+        ms, frame if ref == FRAME_CODES["TOPO"] else "TOPO"
+    )
+    ref_factors = first_row_factors(ms, factors, _field=field_col)
     if nchan is None and start is None and width is None:
         centres = freq_in * factors[0]
         widths = width_in.copy()
@@ -469,16 +544,21 @@ def regrid(
         rows_per = chunk_rows or max(
             64, (64 << 20) // max(1, 8 * max(nout, len(freq_in)) * ncorr * 3)
         )
+        need_ratio = weights == "casa" and "WEIGHT_SPECTRUM" in spectra
         with core_ms.open_table(ms) as src:
             for lo, n in flagversions.spans(nrows, rows_per):
                 k = factors[lo : lo + n]
                 k_ref = ref_factors[lo : lo + n]
-                if interpolation == "nearest":
-                    picks, inside = line_fit.nearest_picks(
-                        freq_in, width_in, k, centres
-                    )
-                else:
-                    a, b, tw, inside = line_fit.linear_picks(freq_in, k, centres)
+                run_specs = _chunk_specs(
+                    k,
+                    k_ref,
+                    freq_in,
+                    width_in,
+                    centres,
+                    widths,
+                    interpolation,
+                    need_ratio,
+                )
                 given = prepare(src, lo, n) if prepare is not None else {}
                 flag = np.asarray(
                     given["FLAG"] if "FLAG" in given else src.getcol("FLAG", lo, n),
@@ -487,24 +567,83 @@ def regrid(
                 for name, column in data_map.items():
                     values = given["data"] if given else src.getcol(column, lo, n)
                     if interpolation == "nearest":
-                        new = line_fit.regrid_nearest(values, picks, inside, 0)
+                        new = _apply_runs(
+                            values,
+                            run_specs,
+                            n,
+                            nout,
+                            ncorr,
+                            values.dtype,
+                            lambda v, sp: line_fit.regrid_nearest(v, sp[0], sp[1], 0),
+                        )
                     else:
-                        new = line_fit.regrid_linear(values, a, b, tw, inside)
+                        new = _apply_runs(
+                            values,
+                            run_specs,
+                            n,
+                            nout,
+                            ncorr,
+                            values.dtype,
+                            lambda v, sp: line_fit.regrid_linear(
+                                v, sp[0], sp[1], sp[2], sp[3]
+                            ),
+                        )
                     t.putcol(name, new, lo)
                 if interpolation == "nearest":
-                    new_flag = line_fit.regrid_nearest(flag, picks, inside, True)
+                    new_flag = _apply_runs(
+                        flag,
+                        run_specs,
+                        n,
+                        nout,
+                        ncorr,
+                        bool,
+                        lambda v, sp: line_fit.regrid_nearest(v, sp[0], sp[1], True),
+                    )
                 else:
-                    new_flag = line_fit.regrid_linear_flag(flag, a, b, tw, inside)
+                    new_flag = _apply_runs(
+                        flag,
+                        run_specs,
+                        n,
+                        nout,
+                        ncorr,
+                        bool,
+                        lambda v, sp: line_fit.regrid_linear_flag(
+                            v, sp[0], sp[1], sp[2], sp[3]
+                        ),
+                    )
                 t.putcol("FLAG", new_flag, lo)
-                if weights == "casa" and "WEIGHT_SPECTRUM" in spectra:
+                if need_ratio:
                     w = src.getcol("WEIGHT_SPECTRUM", lo, n)
                     if interpolation == "nearest":
-                        new = line_fit.regrid_nearest(w, picks, inside, 0).astype(float)
-                        r = line_fit.width_ratio(widths, width_in, k_ref, picks)
+                        new_w = _apply_runs(
+                            w,
+                            run_specs,
+                            n,
+                            nout,
+                            ncorr,
+                            w.dtype,
+                            lambda v, sp: (
+                                line_fit.regrid_nearest(v, sp[0], sp[1], 0).astype(
+                                    float
+                                )
+                                * sp[2][:, :, None]
+                            ).astype(v.dtype),
+                        )
                     else:
-                        new = line_fit.regrid_linear_weight_casa(w, a, b, tw, inside)
-                        r = line_fit.width_ratio(widths, width_in, k_ref, a, b, tw)
-                    new_w = (new * r[:, :, None]).astype(w.dtype)
+                        new_w = _apply_runs(
+                            w,
+                            run_specs,
+                            n,
+                            nout,
+                            ncorr,
+                            w.dtype,
+                            lambda v, sp: (
+                                line_fit.regrid_linear_weight_casa(
+                                    v, sp[0], sp[1], sp[2], sp[3]
+                                )
+                                * sp[4][:, :, None]
+                            ).astype(v.dtype),
+                        )
                     t.putcol("WEIGHT_SPECTRUM", new_w, lo)
                     new_s = casa_sigma(new_w)
                     if "SIGMA_SPECTRUM" in spectra:
@@ -516,18 +655,53 @@ def regrid(
                     for name in spectra:
                         values = src.getcol(name, lo, n)
                         if interpolation == "nearest":
-                            new = line_fit.regrid_nearest(values, picks, inside, 0)
+                            new = _apply_runs(
+                                values,
+                                run_specs,
+                                n,
+                                nout,
+                                ncorr,
+                                values.dtype,
+                                lambda v, sp: line_fit.regrid_nearest(
+                                    v, sp[0], sp[1], 0
+                                ),
+                            )
                         elif name == "WEIGHT_SPECTRUM":
-                            new = line_fit.regrid_linear_weight(
-                                values, a, b, tw, inside
+                            new = _apply_runs(
+                                values,
+                                run_specs,
+                                n,
+                                nout,
+                                ncorr,
+                                values.dtype,
+                                lambda v, sp: line_fit.regrid_linear_weight(
+                                    v, sp[0], sp[1], sp[2], sp[3]
+                                ),
                             )
                         else:  # SIGMA_SPECTRUM from the propagated weight
-                            w = line_fit.regrid_linear_weight(
-                                1 / np.where(values > 0, values, np.inf) ** 2,
-                                a, b, tw, inside,
-                            )  # fmt: skip
-                            new = np.where(w > 0, 1 / np.sqrt(np.where(w > 0, w, 1)), 0)
-                            new = new.astype(values.dtype)
+
+                            def _prop_sigma(v, sp):
+                                ww = line_fit.regrid_linear_weight(
+                                    1 / np.where(v > 0, v, np.inf) ** 2,
+                                    sp[0],
+                                    sp[1],
+                                    sp[2],
+                                    sp[3],
+                                )
+                                res = np.where(
+                                    ww > 0, 1 / np.sqrt(np.where(ww > 0, ww, 1)), 0
+                                )
+                                return res.astype(v.dtype)
+
+                            new = _apply_runs(
+                                values,
+                                run_specs,
+                                n,
+                                nout,
+                                ncorr,
+                                values.dtype,
+                                _prop_sigma,
+                            )
                         t.putcol(name, new, lo)
                 for name in copied:
                     values = given.get(name)
@@ -540,7 +714,6 @@ def regrid(
                     elif name in row_cols:
                         values = row_cols[name].astype(np.asarray(values).dtype)
                     t.putcol(name, values, lo)
-                t.flush()
         t.putkeyword(
             "RANG_REGRID",
             {
