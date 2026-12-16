@@ -1230,6 +1230,11 @@ pub struct Settings {
     /// started ([`subminor_set`]). Off: every pixel (WSClean's
     /// `-no-fast-subminor`).
     pub subminor_set: bool,
+    /// `-radler-residual` (issue #541, research/dual-gap-541.md): the `dual`
+    /// mode's continued loop starts from radler's approximate residual
+    /// ([`radler_convolve`]) instead of the exact one, as WSClean 3.7 does.
+    /// For comparisons; off by default.
+    pub radler_residual: bool,
 }
 
 impl Default for Settings {
@@ -1256,6 +1261,7 @@ impl Default for Settings {
             lazy_bounds: true,
             stop_tolerance: 0.0,
             subminor_set: false,
+            radler_residual: false,
         }
     }
 }
@@ -1689,14 +1695,6 @@ fn effective_threshold(residual: &[f64], s: &Settings) -> f64 {
 }
 
 /// Make the working map exact: `r̃ = r_major − B (m − m_major)`.
-/// #541 dual-gap diagnostic (research only, not for merge): set
-/// `RANG_GEMCLEAN_RADLER_RESIDUAL=1` to start the dual mode's continued loop
-/// from radler's residual instead of the exact one; `window` keeps radler's
-/// `n × n` PSF window but does not wrap.
-pub(crate) fn radler_residual_diagnostic() -> bool {
-    std::env::var("RANG_GEMCLEAN_RADLER_RESIDUAL").is_ok_and(|v| v == "1" || v == "window")
-}
-
 /// radler 0.0.x `SubMinorLoop::CorrectResidualDirty` (WSClean 3.7): the
 /// residual at the cycle's start minus the minor loop's model convolved with
 /// the image-sized `n × n` PSF (offsets `-n/2 ..= n/2 - 1`), circularly on a
@@ -1718,10 +1716,6 @@ pub(crate) fn radler_convolve(delta: &[f64], beam: &Beam) -> Vec<f64> {
     let mut p = (1.1 * n as f64).ceil() as usize;
     if !p.is_multiple_of(2) {
         p += 1;
-    }
-    // `window`: the n × n PSF window alone, on a grid wide enough not to wrap.
-    if std::env::var("RANG_GEMCLEAN_RADLER_RESIDUAL").is_ok_and(|v| v == "window") {
-        p = 2 * n;
     }
     let off = (p - n) / 2;
     let half = (n / 2) as isize;
@@ -2164,8 +2158,8 @@ pub fn run_masked<M: Measurement>(
                         );
                         ct.resync += tr.elapsed().as_secs_f64();
                     }
-                    if radler_residual_diagnostic() {
-                        // #541 dual-gap diagnostic: radler's CorrectResidualDirty.
+                    if s.radler_residual {
+                        // `-radler-residual`: radler's CorrectResidualDirty.
                         work.r = radler_corrected_residual(&residual, &model, &model_major, beam);
                         work.refresh_all();
                         since.clear();

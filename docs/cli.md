@@ -2093,6 +2093,12 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             Off (-no-fast-subminor, the default): any pixel, WSClean's
                             -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold
                             (research/major-single-541.md, section 6)
+  -radler-residual          in dual mode, start the continued loop inside the automatic mask
+                            from WSClean 3.7's approximate residual (the minor loop's model
+                            convolved with the image-sized PSF, circularly on a 1.1x grid)
+                            instead of the exact one; for comparisons with WSClean. Needs
+                            -auto-mask or -abs-auto-mask; not with -multiscale or
+                            -major-iteration-mode single (research/dual-gap-541.md)
   -major-iteration-mode <m>  with -auto-mask or -abs-auto-mask: dual (radler's default: each
                             major iteration continues inside the automatic mask) or single
                             (WSClean 3.6's behaviour: one minor loop per major iteration;
@@ -2152,7 +2158,6 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_GEMCLEAN_SIMD` | unset (the best the CPU has) | speed | `scalar`, `avx2` or `avx512` caps gemclean's kernels; the gather sum agrees to rounding only | `research/gemclean.md` | `core/src/gemclean/kernels.rs` |
 | `RANG_WGRIDDER_SIMD` | unset (AVX-512 where available) | speed | `avx2` or `baseline` caps the w-gridder's instruction set | `research/df2-wgridder-speed.md` | `core/src/wgridder.rs` |
 | `RANG_WGRIDDER_PLANE_GROUP` | 1; 4 within 2 GiB of grids in gemclean | speed | w-planes gridded together; 1 takes the least memory | `research/gemclean.md` | `core/src/wgridder.rs` |
-| `RANG_GEMCLEAN_RADLER_RESIDUAL` | unset | result | 1 or window: the dual mode's continued loop starts from radler's approximate residual (diagnostic for #541, research only); unset, nothing changes | `research/dual-gap-541.md` | `core/src/gemclean.rs` |
 | `RANG_GEMCLEAN_PERTURB` | unset | result | SEED,A: every visibility gemclean reads times 1 + A u (u uniform in the complex unit square), for `rang-core stability`; unset, nothing changes | `research/clean-stability-383.md` | `core/src/gemclean/input.rs` |
 | `RANG_GEMCLEAN_TRACE` | unset | output | one line on stderr as each gemclean and w-gridder stage starts (seconds, stage, threads, resident set), to locate a crash | `research/gemclean-57.md` | `core/src/gemclean/memory.rs` |
 | `RANG_PROFILE` | unset (off) | output | `1` writes `profile/<stage>.json` in the run directory for every stage a run executes (wall, CPU of the process, its threads and its children, peak memory, bytes read and written, page faults; issue #443); `spy` also records the stage with py-spy when it is installed; results are equal either way | `research/profile-flag-image.md` | `python/rang/core_stage_profile.py` |

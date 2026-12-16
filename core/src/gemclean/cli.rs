@@ -296,6 +296,12 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             Off (-no-fast-subminor, the default): any pixel, WSClean's
                             -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold
                             (research/major-single-541.md, section 6)
+  -radler-residual          in dual mode, start the continued loop inside the automatic mask
+                            from WSClean 3.7's approximate residual (the minor loop's model
+                            convolved with the image-sized PSF, circularly on a 1.1x grid)
+                            instead of the exact one; for comparisons with WSClean. Needs
+                            -auto-mask or -abs-auto-mask; not with -multiscale or
+                            -major-iteration-mode single (research/dual-gap-541.md)
   -major-iteration-mode <m>  with -auto-mask or -abs-auto-mask: dual (radler's default: each
                             major iteration continues inside the automatic mask) or single
                             (WSClean 3.6's behaviour: one minor loop per major iteration;
@@ -433,6 +439,8 @@ struct Args {
     stop_tolerance: f64,
     /// `-fast-subminor` (issue #541): radler's sub-minor candidate set.
     fast_subminor: bool,
+    /// `-radler-residual` (issue #541): the dual continued loop from radler's residual.
+    radler_residual: bool,
     memory_report: bool,
     /// `-memory-limit` in GiB (research/gemclean-memlimit.md).
     memory_limit: Option<f64>,
@@ -620,6 +628,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         lazy_bounds: true,
         stop_tolerance: 0.0,
         fast_subminor: false,
+        radler_residual: false,
         memory_report: false,
         memory_limit: None,
         channels_out: 1,
@@ -903,6 +912,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-multiscale" => ms_on = true,
             "-fast-subminor" => a.fast_subminor = true,
             "-no-fast-subminor" => a.fast_subminor = false,
+            "-radler-residual" => a.radler_residual = true,
             "-multiscale-scales" => {
                 let v = value(&mut i)?;
                 ms.scales = v
@@ -1187,6 +1197,15 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     }
     if let Some(flag) = ms_option.filter(|_| !ms_on) {
         return Err(format!("{flag} needs -multiscale"));
+    }
+    if a.radler_residual
+        && (ms_on || a.auto_mask.is_none() || a.auto_mask.as_ref().is_some_and(|m| m.single))
+    {
+        return Err(
+            "-radler-residual needs -auto-mask or -abs-auto-mask in dual mode, without \
+             -multiscale (research/dual-gap-541.md)"
+                .into(),
+        );
     }
     if a.fast_subminor && ms_on {
         return Err(
@@ -1519,6 +1538,7 @@ fn deconvolve<T: Real + Send + Sync>(
         lazy_bounds: args.lazy_bounds,
         stop_tolerance: args.stop_tolerance,
         subminor_set: args.fast_subminor,
+        radler_residual: args.radler_residual,
     };
     let stop_bound = match keep {
         Some((uvw, wgt)) => {
@@ -3357,6 +3377,7 @@ fn deconvolve_channels<T: Real + Send + Sync>(
         lazy_bounds: args.lazy_bounds,
         stop_tolerance: args.stop_tolerance,
         subminor_set: args.fast_subminor,
+        radler_residual: args.radler_residual,
     };
     let beam_peak = beams.iter().map(|b| b.peak).collect();
     let beam_f = beams.iter().map(|b| b.f).collect();
@@ -3605,6 +3626,7 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
         lazy_bounds: args.lazy_bounds,
         stop_tolerance: args.stop_tolerance,
         subminor_set: args.fast_subminor,
+        radler_residual: args.radler_residual,
     };
     let masking = args.masking.is_active().then_some(&args.masking);
     let fit = args
@@ -4173,6 +4195,7 @@ fn clean_settings(args: &Args) -> Settings {
         lazy_bounds: args.lazy_bounds,
         stop_tolerance: args.stop_tolerance,
         subminor_set: args.fast_subminor,
+        radler_residual: args.radler_residual,
     }
 }
 
@@ -6491,6 +6514,29 @@ mod tests {
             }
             assert!(parse(&format!("-size 64 64 -scale 2asec {flag} 0.5 x.ms")).is_ok());
         }
+    }
+
+    #[test]
+    fn radler_residual_needs_dual_auto_mask_without_multiscale() {
+        // Issue #541, research/dual-gap-541.md amendment 1.
+        let refused = |line: &str| {
+            let raw: Vec<String> = line.split(' ').map(String::from).collect();
+            parse_args(&raw).err().unwrap()
+        };
+        let base = "-size 64 64 -scale 2asec -mgain 0.9";
+        for extra in [
+            "-radler-residual",
+            "-auto-mask 4 -major-iteration-mode single -radler-residual",
+            "-auto-mask 4 -multiscale -radler-residual",
+        ] {
+            let e = refused(&format!("{base} {extra} x.ms"));
+            assert!(e.contains("dual-gap-541"), "{extra}: {e}");
+        }
+        for mask in ["-auto-mask 4", "-abs-auto-mask 0.1"] {
+            let a = args_of(&format!("{base} {mask} -radler-residual x.ms"));
+            assert!(a.radler_residual);
+        }
+        assert!(!args_of(&format!("{base} -auto-mask 4 x.ms")).radler_residual);
     }
 
     #[test]

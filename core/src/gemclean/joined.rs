@@ -427,7 +427,7 @@ impl State<'_> {
         Ok(())
     }
 
-    /// #541 dual-gap diagnostic: [`Self::resync`] with radler's
+    /// `-radler-residual` (#541): [`Self::resync`] with radler's
     /// `CorrectResidualDirty` convolution ([`super::radler_convolve`]).
     fn resync_radler(
         &mut self,
@@ -974,7 +974,7 @@ fn joined<M: Measurement>(
                     if since[0].steps > 0 {
                         resync!();
                     }
-                    if super::radler_residual_diagnostic() {
+                    if s.radler_residual {
                         st.resync_radler(
                             &mut work, &mut maps, &mut since, &models, &touched, &residuals,
                         )?;

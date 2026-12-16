@@ -1,7 +1,7 @@
 # GeMClean against WSClean 3.7 in `dual` mode: the remaining gap (#541)
 
-2026-12-16. Diagnosis, engineering parity; research only. The code is a
-diagnostic switch and is not for merge.
+2026-12-16. Diagnosis, engineering parity. The diagnostic switch below became
+the opt-in `-radler-residual` (amendment 1).
 
 ## Question
 
@@ -96,3 +96,11 @@ option for comparisons; the default stays exact.
   note's table (2/3 and 0/1 support pixels, 4 cycles); unit tests for the
   convolution and the refusals. It is a comparison option, not proposed as a
   default.
+
+### Amendment 1 result (2026-12-16)
+
+`-radler-residual` built (Högbom and joined). Without it, P and J with
+`-fast-subminor` give every FITS file and `mask.json` byte for byte as main
+3fde2626 (`img-report.json` differs only in paths and timings). With it, P is
+2/3 support pixels from WSClean and J 0/1, both in 4 major cycles, as the table
+above. The `window` variant of the diagnostic is not kept.
