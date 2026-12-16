@@ -1203,18 +1203,50 @@ def complex_fields(config, info):
 
 def _groups(columns, rows):
     """{(field, ddid, scan): row indices} of the selected rows, in row order."""
-    keys = np.stack(
-        [
-            columns["FIELD_ID"][rows],
-            columns["DATA_DESC_ID"][rows],
-            columns["SCAN_NUMBER"][rows],
-        ],
-        axis=1,
+    rows = np.asarray(rows)
+    n = len(rows)
+    if n == 0:
+        return {}
+    f = columns["FIELD_ID"][rows]
+    d = columns["DATA_DESC_ID"][rows]
+    s = columns["SCAN_NUMBER"][rows]
+    cuts = np.flatnonzero((f[1:] != f[:-1]) | (d[1:] != d[:-1]) | (s[1:] != s[:-1])) + 1
+    n_runs = len(cuts) + 1
+    if n_runs <= 4096 or n_runs <= (n >> 2):
+        starts = np.empty(n_runs + 1, np.intp)
+        starts[0] = 0
+        starts[1:-1] = cuts
+        starts[-1] = n
+        fa = f[starts[:-1]].tolist()
+        da = d[starts[:-1]].tolist()
+        sa = s[starts[:-1]].tolist()
+        bounds = starts.tolist()
+        buckets = {}
+        for r in range(n_runs):
+            key = (int(fa[r]), int(da[r]), int(sa[r]))
+            buckets.setdefault(key, []).append(rows[bounds[r] : bounds[r + 1]])
+        return {
+            key: parts[0].copy() if len(parts) == 1 else np.concatenate(parts)
+            for key, parts in sorted(buckets.items())
+        }
+    order = np.lexsort((s, d, f))
+    fo, do, so = f[order], d[order], s[order]
+    ro = rows[order]
+    scuts = (
+        np.flatnonzero((fo[1:] != fo[:-1]) | (do[1:] != do[:-1]) | (so[1:] != so[:-1]))
+        + 1
     )
-    unique, inverse = np.unique(keys, axis=0, return_inverse=True)
-    inverse = inverse.reshape(-1)
+    starts = np.empty(len(scuts) + 2, np.intp)
+    starts[0] = 0
+    starts[1:-1] = scuts
+    starts[-1] = n
+    fk = fo[starts[:-1]].tolist()
+    dk = do[starts[:-1]].tolist()
+    sk = so[starts[:-1]].tolist()
+    bounds = starts.tolist()
     return {
-        tuple(int(v) for v in key): rows[inverse == i] for i, key in enumerate(unique)
+        (int(fk[i]), int(dk[i]), int(sk[i])): ro[bounds[i] : bounds[i + 1]].copy()
+        for i in range(len(fk))
     }
 
 
@@ -2218,11 +2250,11 @@ def _store_flags(store, data_group, rows_per_read):
         nrows = len(source.ti)
         step = max(1, int(rows_per_read))
         for start in range(0, nrows, step):
-            flag = source.getcol_rows(
-                "FLAG", np.arange(start, min(start + step, nrows))
+            flag = np.ascontiguousarray(
+                source.getcol_rows("FLAG", np.arange(start, min(start + step, nrows)))
             )
-            digest.update(np.ascontiguousarray(flag).tobytes())
-            flagged += int(flag.sum())
+            digest.update(memoryview(flag))
+            flagged += int(np.count_nonzero(flag))
             cells += int(flag.size)
             del flag
     return digest.hexdigest(), flagged, cells
@@ -2511,16 +2543,31 @@ def stage_flag(ctx):
         if by_map:
             groups[-1]["strategy"] = used[chosen[field]]["path"]
     # The whole FLAG in row order, read back: its hash and the fractions.
-    selected = np.zeros(info["nrows"], bool)
-    selected[rows] = True
+    all_selected = len(rows) == info["nrows"]
+    selected = None
+    if not all_selected:
+        selected = np.zeros(info["nrows"], bool)
+        selected[rows] = True
     digest = hashlib.sha256()
     total_after = unselected = 0
     with core_ms.open_table(ms) as t:
         for start, n in flagversions.spans(info["nrows"], plan.rows("rows")):
             part = np.ascontiguousarray(t.getcol("FLAG", start, n))
-            digest.update(part.tobytes())
-            total_after += int(part.sum())
-            unselected += int(part[~selected[start : start + n]].sum())
+            digest.update(memoryview(part))
+            if all_selected:
+                total_after += int(np.count_nonzero(part))
+            else:
+                sel_chunk = selected[start : start + n]
+                if sel_chunk.all():
+                    total_after += int(np.count_nonzero(part))
+                elif not sel_chunk.any():
+                    chunk_flagged = int(np.count_nonzero(part))
+                    total_after += chunk_flagged
+                    unselected += chunk_flagged
+                else:
+                    row_counts = np.count_nonzero(part.reshape(n, -1), axis=1)
+                    total_after += int(row_counts.sum())
+                    unselected += int(row_counts[~sel_chunk].sum())
             del part
     total_before = unselected + flagged_before
     total_cells = info["nrows"] * cells
@@ -3925,7 +3972,7 @@ def _solve_term(
                 "converged_fraction": solution.converged_fraction,
                 "valid_fraction": float(valid.mean()),
                 "gains_sha256": hashlib.sha256(
-                    np.ascontiguousarray(solution.gains).tobytes()
+                    memoryview(np.ascontiguousarray(solution.gains))
                 ).hexdigest(),
             }
         )
