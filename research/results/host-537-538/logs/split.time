@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/rang-data/outputs/20261216-host-537-538/venv/bin/rang-core split native.ms avg.ms --chanbin 8"
+	User time (seconds): 1317.76
+	System time (seconds): 1846.56
+	Percent of CPU this job got: 82%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:03:58
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1386672
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 44
+	Minor (reclaiming a frame) page faults: 647545909
+	Voluntary context switches: 51770
+	Involuntary context switches: 5486
+	Swaps: 0
+	File system inputs: 406777392
+	File system outputs: 51306040
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

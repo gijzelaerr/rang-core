@@ -1,0 +1,26 @@
+# #537 on the head (219feaa5): eso-count-399's di-avg.yaml cut to K0 and G0, calibrate
+# only, on the 8x split with the WEIGHT and SIGMA split wrote (no unitweights.py).
+# G0 pre-applies K0 with average_time: true, the case that flagged every solution.
+schema: rang-config
+version: 1
+fields:
+  fcal: [J1939-6342]
+  bpcal: [J1939-6342]
+  gcal: [J1939-6342]
+  target: [ESO137-001]
+data:
+  weights: uniform
+  scans: [9, 10, 11]
+  memory_limit_gb: 31.0
+calibrate:
+  model: {source: setjy, standard: Stevens-Reynolds 2016}
+  refant: auto
+  uvrange: ">150"
+  average_time: true
+  primary:
+    field: [fcal]
+    terms:
+      - {type: K, name: K0, solint: inf}
+      - {type: G, name: G0, solint: inf, calmode: ap, preapply: [K0], interp: [linear]}
+run:
+  stages: [calibrate]

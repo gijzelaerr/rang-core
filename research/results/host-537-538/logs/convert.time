@@ -1,0 +1,23 @@
+	Command being timed: "env PYTHONPATH=/home/gijs/Worktrees/rang/host-537-538 /home/gijs/rang-data/outputs/20261216-host-537-538/venv/bin/python /home/gijs/Worktrees/rang/host-537-538/research/results/e2-acceptance-scripts/e2_convert.py build /home/gijs/rang-data/outputs/20261216-host-537-538/native.ms /home/gijs/rang-data/e2-a/ESO137/ms1_primary.zarr:MAIN_4 /home/gijs/rang-data/e2-a/ESO137/ms1_target.zarr:MAIN_4 /home/gijs/rang-data/e2-a/ESO137/ms1_primary.zarr:MAIN_5"
+	User time (seconds): 722.91
+	System time (seconds): 571.09
+	Percent of CPU this job got: 36%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 58:29.25
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 594872
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 9
+	Minor (reclaiming a frame) page faults: 53805963
+	Voluntary context switches: 252994
+	Involuntary context switches: 20384
+	Swaps: 0
+	File system inputs: 351598456
+	File system outputs: 406918400
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,0 +1,207 @@
+{
+ "rows": 12000,
+ "full_rows": 1047614,
+ "columns": {
+  "ANTENNA1": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "afa191b0a594cf8a",
+   "full_eq_new": true
+  },
+  "ANTENNA2": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "0ee44f7af20244fc",
+   "full_eq_new": true
+  },
+  "ARRAY_ID": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "bb918147fe10391b",
+   "full_eq_new": true
+  },
+  "DATA": {
+   "shape": [
+    12000,
+    512,
+    4
+   ],
+   "old_eq_new": true,
+   "sha256_new": "9ccc8da9f09a3354",
+   "full_eq_new": true
+  },
+  "DATA_DESC_ID": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "bb918147fe10391b",
+   "full_eq_new": true
+  },
+  "EXPOSURE": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "0eccb3f37980ccb8",
+   "full_eq_new": true
+  },
+  "FEED1": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "bb918147fe10391b",
+   "full_eq_new": true
+  },
+  "FEED2": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "bb918147fe10391b",
+   "full_eq_new": true
+  },
+  "FIELD_ID": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "ea13d61b4bab4306",
+   "full_eq_new": true
+  },
+  "FLAG": {
+   "shape": [
+    12000,
+    512,
+    4
+   ],
+   "old_eq_new": true,
+   "sha256_new": "4c2565ad2747cdd7",
+   "full_eq_new": true
+  },
+  "FLAG_CATEGORY": {
+   "error": "Table DataManager error: Invalid operation: SSMIndColumn::getShape: no array in row 0 in column FLAG_CATEGORY of table /"
+  },
+  "FLAG_ROW": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "2473d79df25140a2",
+   "full_eq_new": true
+  },
+  "INTERVAL": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "4463b7d35f38e845",
+   "full_eq_new": true
+  },
+  "OBSERVATION_ID": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "bb918147fe10391b",
+   "full_eq_new": true
+  },
+  "PROCESSOR_ID": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "9e42cb47c8874f4f",
+   "full_eq_new": true
+  },
+  "SCAN_NUMBER": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "3c8e4c7521ed87e1",
+   "full_eq_new": true
+  },
+  "SIGMA": {
+   "shape": [
+    12000,
+    4
+   ],
+   "old_eq_new": true,
+   "sha256_new": "664142d6c4aa370f",
+   "full_eq_new": true
+  },
+  "STATE_ID": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "4a025541010770f1",
+   "full_eq_new": true
+  },
+  "TIME": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "0c55e2740e59cd61",
+   "full_eq_new": true
+  },
+  "TIME_CENTROID": {
+   "shape": [
+    12000
+   ],
+   "old_eq_new": true,
+   "sha256_new": "0c55e2740e59cd61",
+   "full_eq_new": true
+  },
+  "UVW": {
+   "shape": [
+    12000,
+    3
+   ],
+   "old_eq_new": true,
+   "sha256_new": "7a51ac556690a20f",
+   "full_eq_new": true
+  },
+  "WEIGHT": {
+   "shape": [
+    12000,
+    4
+   ],
+   "old_eq_new": true,
+   "sha256_new": "45151634d960ed3f",
+   "full_eq_new": true
+  },
+  "WEIGHT_SPECTRUM": {
+   "shape": [
+    12000,
+    512,
+    4
+   ],
+   "old_eq_new": true,
+   "sha256_new": "efad31c4aac4d285",
+   "full_eq_new": true
+  },
+  "SPECTRAL_WINDOW/CHAN_FREQ": {
+   "old_eq_new_eq_full": true
+  },
+  "SPECTRAL_WINDOW/CHAN_WIDTH": {
+   "old_eq_new_eq_full": true
+  },
+  "SPECTRAL_WINDOW/NUM_CHAN": {
+   "old_eq_new_eq_full": true
+  },
+  "SPECTRAL_WINDOW/TOTAL_BANDWIDTH": {
+   "old_eq_new_eq_full": true
+  }
+ },
+ "all_equal": true
+}
