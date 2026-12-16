@@ -161,6 +161,16 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core lightcurve` slab reads and direct wgridding (issue #565,
+  `research/results/lightcurve-read-565/README.md`): consecutive intervals on
+  `DATA_DESC_ID` 0 are read in bounded contiguous `getcol` slabs (~64 MB of
+  `DATA` per slab, bridging autocorrelation gaps up to 256 rows) with
+  cross-correlations selected in memory instead of six scattered `getcol_rows`
+  calls per interval, and `snapshot(..., gridder="wgrid")` passes `complex64`
+  visibilities and `float32` weights straight to the double-precision wgridder
+  without allocating `complex128`/`float64` copies (~198 MB per MeerKAT dump).
+  Snapshot images, light curves, dynamic spectra and candidate lists are
+  bit-identical.
 - gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
   options are off by default, and the outputs are byte-identical when they are off.
   - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.

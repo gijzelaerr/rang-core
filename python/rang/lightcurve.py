@@ -80,6 +80,12 @@ MAD_TO_SIGMA = 1.482602218505602
 # Rows expanded over the channels at a time by `outside_grid` (4 MB at 4,096
 # channels).
 OUTSIDE_GRID_ROWS = 64
+# Target complex64 cells per contiguous MS slab read across consecutive
+# intervals (issue #565: ~64 MB of DATA per slab, ~2,048-4,096 rows at 4,096
+# channels), and largest unselected row gap bridged inside one slab (bridges
+# the 64 autocorrelations of a MeerKAT dump without reading across scans).
+SLAB_CELLS = 2**23
+SLAB_MAX_GAP = 256
 # --weights (research/ts-p3.md 1a): "unit", the default since TS-P4
 # (research/ts-p4.md), weighs every correlation 1, flags still applied
 # (gemclean's -unit-weights); "ms" reads WEIGHT_SPECTRUM (else WEIGHT), the
@@ -436,23 +442,128 @@ def stokes(data, weights, flags, polarization="I"):
     return vis, weight
 
 
-def _residual(t, rows, column, model_column, weight_column, nchan, polarization="I"):
-    data = _read(t, column, rows)
-    if model_column is not None:
-        data = data - _read(t, model_column, rows)
-    if weight_column is None:  # --weights unit: every correlation weighs 1
+def _residual_from_arrays(
+    data, model, weights, flags, flag_row, uvw, nchan, polarization="I"
+):
+    if model is not None:
+        data = data - model
+    if weights is None:  # --weights unit: every correlation weighs 1
         weights = np.ones(data.shape, np.float32)
-    else:
-        weights = _read(t, weight_column, rows)
-    if weights.ndim == 2:  # WEIGHT: one value per correlation
+    elif weights.ndim == 2:  # WEIGHT: one value per correlation
         weights = np.broadcast_to(weights[:, None, :], data.shape)
-    flags = _read(t, "FLAG", rows)
     vis, weight = stokes(data, weights, flags, polarization)
-    weight[_read(t, "FLAG_ROW", rows).astype(bool)] = 0.0
-    uvw = np.ascontiguousarray(_read(t, "UVW", rows), np.float64)
+    weight[np.asarray(flag_row, dtype=bool)] = 0.0
+    uvw = np.ascontiguousarray(uvw, np.float64)
     if vis.shape[1] != nchan:
         raise LightcurveError("data column and SPECTRAL_WINDOW disagree on channels")
     return uvw, vis, weight
+
+
+def _residual(t, rows, column, model_column, weight_column, nchan, polarization="I"):
+    return _residual_from_arrays(
+        _read(t, column, rows),
+        None if model_column is None else _read(t, model_column, rows),
+        None if weight_column is None else _read(t, weight_column, rows),
+        _read(t, "FLAG", rows),
+        _read(t, "FLAG_ROW", rows),
+        _read(t, "UVW", rows),
+        nchan,
+        polarization,
+    )
+
+
+def _interval_batches(sels, bad_ddid_prefix, max_slab_rows):
+    """Group consecutive intervals' sorted row selections `sels` into
+    `("slab", start, count, [k, ...])` contiguous MS slabs (bridging
+    autocorrelation gaps `<= SLAB_MAX_GAP` where every row in `[start, stop)`
+    is on DATA_DESC_ID 0) or `("rows", k)` fallbacks (issue #565)."""
+    batches = []
+    i = 0
+    n = len(sels)
+    while i < n:
+        sel = sels[i]
+        if not len(sel):
+            batches.append(("rows", i))
+            i += 1
+            continue
+        start = int(sel[0])
+        stop = int(sel[-1]) + 1
+        internal_ok = (
+            stop - start <= max(max_slab_rows, len(sel) + SLAB_MAX_GAP)
+            and bad_ddid_prefix[stop] == bad_ddid_prefix[start]
+            and (len(sel) <= 1 or int(np.diff(sel).max()) <= SLAB_MAX_GAP)
+        )
+        if not internal_ok:
+            batches.append(("rows", i))
+            i += 1
+            continue
+        ks = [i]
+        j = i + 1
+        while j < n and len(sels[j]):
+            nxt = sels[j]
+            nxt_start = int(nxt[0])
+            nxt_stop = int(nxt[-1]) + 1
+            if (
+                nxt_start < stop
+                or nxt_start - stop > SLAB_MAX_GAP
+                or nxt_stop - start > max_slab_rows
+                or bad_ddid_prefix[nxt_stop] != bad_ddid_prefix[start]
+                or (len(nxt) > 1 and int(np.diff(nxt).max()) > SLAB_MAX_GAP)
+            ):
+                break
+            stop = nxt_stop
+            ks.append(j)
+            j += 1
+        batches.append(("slab", start, stop - start, ks))
+        i = j
+    return batches
+
+
+def _iter_interval_residuals(
+    t, sels, bad_ddid_prefix, column, model_column, weight_column, nchan, polarization
+):
+    """Yield `(k, read_seconds, uvw, vis, weight)` for every interval in
+    order, reading contiguous MS slabs and selecting cross-correlations in
+    memory (issue #565)."""
+    max_slab_rows = max(2080, SLAB_CELLS // max(1, nchan * 4))
+    for batch in _interval_batches(sels, bad_ddid_prefix, max_slab_rows):
+        if batch[0] == "rows":
+            k = batch[1]
+            t0 = time.perf_counter()
+            uvw, vis, weight = _residual(
+                t, sels[k], column, model_column, weight_column, nchan, polarization
+            )
+            yield k, time.perf_counter() - t0, uvw, vis, weight
+            continue
+        _, start, count, ks = batch
+        t0 = time.perf_counter()
+        slab_data = t.getcol(column, start, count)
+        slab_model = (
+            None if model_column is None else t.getcol(model_column, start, count)
+        )
+        slab_weights = (
+            None if weight_column is None else t.getcol(weight_column, start, count)
+        )
+        slab_flags = t.getcol("FLAG", start, count)
+        slab_flag_row = t.getcol("FLAG_ROW", start, count)
+        slab_uvw = t.getcol("UVW", start, count)
+        read_elapsed = time.perf_counter() - t0
+        for idx_in_batch, k in enumerate(ks):
+            t_form = time.perf_counter()
+            rel = sels[k] - start
+            uvw, vis, weight = _residual_from_arrays(
+                slab_data[rel],
+                None if slab_model is None else slab_model[rel],
+                None if slab_weights is None else slab_weights[rel],
+                slab_flags[rel],
+                slab_flag_row[rel],
+                slab_uvw[rel],
+                nchan,
+                polarization,
+            )
+            extra = read_elapsed if idx_in_batch == 0 else 0.0
+            yield k, extra + (time.perf_counter() - t_form), uvw, vis, weight
+        del slab_data, slab_model, slab_weights, slab_flags, slab_flag_row, slab_uvw
 
 
 def dft(uvw, freq, vis, weight, lm):
@@ -608,20 +719,24 @@ def snapshot(
     if gridder != "wgrid":
         raise LightcurveError(f"gridder must be wgrid or wstack, not {gridder!r}")
     pix = scale_arcsec * ARCSEC
-    dirty = core_wgridder.vis2dirty(
-        uvw=uvw,
-        freq=freq,
-        vis=np.ascontiguousarray(vis, np.complex128),
-        wgt=np.ascontiguousarray(weight, np.float64),
-        npix_x=size,
-        npix_y=size,
-        pixsize_x=pix,
-        pixsize_y=pix,
-        epsilon=epsilon,
-        flip_v=True,
-        flip_w=True,
+    # Issue #565: run the double-precision wgridder (`single=False`) directly
+    # on `vis` and `weight` in their native dtypes (`complex64`/`float32` from
+    # `_residual`), which `core/src/wgridder.rs` widens in registers to the
+    # exact IEEE-754 float64 values without copying 198 MB per MeerKAT dump.
+    images, _ = core_wgridder._gridding(
+        uvw,
+        freq,
+        vis,
+        weight,
+        None,
+        (size, size),
+        (pix, pix),
+        epsilon,
+        False,
+        ("dirty",),
+        {"flip_v": True, "flip_w": True},
     )
-    return dirty.T / wsum
+    return images["dirty"].T / wsum
 
 
 def pixel_of(east, north, size, scale_arcsec):
@@ -868,6 +983,10 @@ def light_curves(
             for g, (a, b, f) in enumerate(groups)
         ]
     with core_ms.open_table(ms) as t:
+        ddid_all = np.asarray(t.getcol("DATA_DESC_ID"))
+        bad_ddid_prefix = np.concatenate(
+            [[0], np.cumsum(ddid_all != 0, dtype=np.int64)]
+        )
         times = t.getcol_rows("TIME", rows)
         order = np.lexsort((rows, times))
         rows, times = rows[order], times[order]
@@ -893,15 +1012,24 @@ def light_curves(
             )
         seconds = {"read": 0.0, "dft": 0.0, "image": 0.0}
         found = []
+        sels = []
         lo = 0
-        for k, span in enumerate(spans):
+        for span in spans:
             hi = int(np.searchsorted(times, span[-1], side="right"))
-            sel = np.sort(rows[lo:hi])
+            sels.append(np.sort(rows[lo:hi]))
             lo = hi
-            t0 = time.perf_counter()
-            uvw, vis, weight = _residual(
-                t, sel, column, model_column, weight_column, len(freq), polarization
-            )
+        for k, read_dt, uvw, vis, weight in _iter_interval_residuals(
+            t,
+            sels,
+            bad_ddid_prefix,
+            column,
+            model_column,
+            weight_column,
+            len(freq),
+            polarization,
+        ):
+            span = spans[k]
+            sel = sels[k]
             t1 = time.perf_counter()
             if groups is None:
                 flux, wsum, samples = dft(uvw, freq, vis, weight, lm)
@@ -947,7 +1075,7 @@ def light_curves(
                 ]
                 if on_snapshot is not None:
                     on_snapshot(k, image, {**header, "DATE-OBS": _utc(span[0])})
-            seconds["read"] += t1 - t0
+            seconds["read"] += read_dt
             seconds["dft"] += t2 - t1
             seconds["image"] += time.perf_counter() - t2
             arrays["time_mjd_s"].append(float(np.mean(span)))
