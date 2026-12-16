@@ -33,7 +33,13 @@ the smooth spectrum with an exact DFT. `complex64` repeats Tricolour's NumPy
 complex64, a float32 backward one), for runs that must give Tricolour's
 cells exactly. It needs a channel count whose prime factors are 2, 3 and 5.
 Checked on synthetic windows only (`research/tricolour-exact-185.md`, issue
-#185).
+#185). In `complex64` the residual modulus is NumPy's complex64 `abs` as it
+runs on a CPU with FMA (AVX2/FMA3, the MeerKAT hosts): `L * sqrt(fma(r, r, 1))`
+in float32, `L = max(|re|, |im|)`, `r = min / L` (issue #548,
+`research/complex64-modulus-548.md`). rang computes it with an explicit fused
+multiply-add, so its flags do not depend on the CPU. Tricolour's do: on a CPU
+without FMA, NumPy takes `L * sqrt(1 + r*r)`, and Tricolour can flag other cells.
+`float64` keeps libm `hypotf`.
 
 Instead of a path, `flag.strategy` (and an `A` term's `strategy`) takes a name
 (issue #197):

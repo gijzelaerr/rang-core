@@ -142,9 +142,11 @@ learned stage that you can turn on:
   from the port's float64 transform against Tricolour's complex64 pocketfft,
   about 2 ulp at a threshold); accepted ({gh}`research/e2-acceptance.md`).
   `uvcontsub_flagger`'s `transform_precision: complex64` reproduces
-  Tricolour's transform bit for bit (issue #185, synthetic check only; the A1
-  read with it is not done). The S-band cells (S0 460, S1 46) are not
-  attributed yet.
+  Tricolour's transform bit for bit (issue #185), and since issue #548 its
+  residual modulus as NumPy's FMA kernel (Tricolour on an FMA CPU). The host
+  read with #185 alone left 460 of 530 A1 cells and 228 of 506 S-band cells,
+  all traced to the modulus; the re-read with #548 is not done. Tricolour's
+  own flags differ on CPUs without FMA.
 
 ## Calibration
 

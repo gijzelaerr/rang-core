@@ -11,6 +11,11 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- `uvcontsub_flagger` with `transform_precision: complex64` (issue #548, research/complex64-modulus-548.md): the
+  residual modulus is NumPy's complex64 `abs` with FMA, `L * sqrt(fma(r, r, 1))` in float32, as Tricolour runs on
+  MeerKAT hosts, instead of libm `hypotf` (they differ on 31 % of values). It is computed with an explicit fused
+  multiply-add, so it does not depend on the CPU. On the #185 host read every remaining A1 and S-band cell traced
+  to this modulus; the host re-read is not done. The default `float64` mode is unchanged.
 - Flagging, `antenna_outliers` on unflagged `NaN` visibilities (issue #186; `core/src/antenna_outliers.rs`): an
   unflagged sample whose real or imaginary part is `NaN` is now left out of the per-(baseline, channel) time median
   (treated as missing, the same rule as `sum_threshold`'s `average_freq` and `uvcontsub_flagger`). Before, `+NaN`
