@@ -1,0 +1,45 @@
+# #399 step 3: the showcase's DI chain (research/results/dev-img-eso/config-B.yaml) on the
+# 8x split of the natively flagged MS, with the workaround undone: K1 and G1 at 60 s
+# (E2-A's), and Tricolour already run on every field at the native resolution (step 1),
+# so no flag stage here. Attempt A's own file is not in the repository; this is the
+# reconstruction from research/eso137-showcase.md section 2. The A0 term keeps
+# firstpass-avg8.yaml (the showcase's, on the averaged calibrators). No image, no selfcal:
+# the 15 of 61 was read after apply.
+schema: rang-config
+version: 1
+fields:
+  fcal: [J1939-6342]
+  bpcal: [J1939-6342]
+  gcal: [J1939-6342]
+  target: [ESO137-001]
+data:
+  weights: uniform
+  scans: [9, 10, 11]
+  memory_limit_gb: 31.0
+calibrate:
+  model: {source: setjy, standard: Stevens-Reynolds 2016}
+  refant: auto
+  uvrange: ">150"
+  average_time: true
+  primary:
+    field: [fcal]
+    terms:
+      - {type: K, name: K0, solint: inf}
+      - {type: G, name: G0, solint: inf, calmode: ap, preapply: [K0], interp: [linear]}
+      - {type: B, name: B0, solint: inf, combine: scan, fillgaps: 9, solnorm: false,
+         preapply: [K0, G0], interp: [linear, linear]}
+      - {type: A, name: A0, strategy: firstpass-avg8.yaml}
+      - {type: K, name: K1, solint: 60s, preapply: [G0, B0], interp: [linear, linear]}
+      - {type: G, name: G1, solint: 60s, calmode: ap, preapply: [K1, B0],
+         interp: [linear, linear]}
+      - {type: B, name: B1, solint: inf, combine: scan, fillgaps: 9, solnorm: false,
+         preapply: [K1, G1], interp: [linear, linear]}
+apply:
+  calwt: false
+  targets:
+    - field: [fcal, target]
+      tables: [K1, G1, B1]
+      gainfield: [nearest, nearest, J1939-6342]
+      interp: [linear, linear, linear]
+run:
+  stages: [calibrate, apply]
