@@ -504,3 +504,134 @@ alone cannot tell scaling from new structure; ρ decides the pattern.
   proposal for a per-pixel tolerance band from `stability-std.fits` goes
   into 8.5 for the coordinator; nothing is adopted here. If the rule finds
   H3, or something else, that is reported and no band is proposed.
+
+### 8.4 Results (2026-12-16, nash; 8.1-8.3 unchanged)
+
+Run root `~/rang-data/outputs/20261216-h3-383` (driver `h3/run-h3.sh`),
+archive `research/results/clean-stability-383/h3/` (`cyc-all.json`, the
+1σ-only `cyc-c1.json`, `smoke.json`, `logs/`). σ = 17.77 µJy (seed 0's final
+MFS residual). Regions: B 53,051 px, S 391,403 px, O 22,648,597 px. Both
+arms ran (H3 arm included).
+
+**Controls.**
+
+- Pre-check: seed 0 `-nmiter 2` passed control (b) (model 3.4e-8, residual
+  4.5e-8 of max |value|).
+- (a): the per-cycle counts and totals match the section-6/7 logs in every
+  1σ run: 461,839, 454,714 and 455,118. Cycles 1-2 are 869 and 5,708 in
+  every run.
+- (b): passed in all six runs. The last-cycle dump equals the final MFS FITS
+  to 2.7-4.1e-8 (model) and 3.2-4.7e-8 (residual) of max |value|, after the
+  transpose found once (orientation `T`; every other orientation was off by
+  the full model peak). R_7 equals the final MFS restored image to
+  4.2e-4σ, with the beam's position angle taken with x sign −1 (+1 is off by
+  2,095σ).
+- (c): the 3σ arm's dumps are byte-identical to the 1σ arm's through cycle 5
+  and first differ at cycle 6 in all three seeds. c\* = 5 from the log
+  (thresholds 1.23e-3 ... 8.57e-5, then 1.93e-5 and 1.79e-5 Jy) and from
+  the dumps: the two agree.
+- No file in the hard-linked MS is newer than the run's start
+  (`ms-newer.txt` empty).
+
+**Per cycle, 1σ arm** (std over seeds 0, 1, 5 in σ; Δ for pairs 1 / 5).
+
+| k | std p99 | p99 < 5σ | std max | rms_B(Δ) | rms_O(Δ) | Δ at worst px | ρ_B | ρ_O |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 0 | 0 | 0 | 0 / 0 | 0 / 0 | 0 / 0 | – | – |
+| 2 | 0.004 | 0.003 | 0.85 | 0.08 / 0.08 | 0.002 / 0.002 | −0.2 / −0.2 | 0.01 / 0.01 | 0.00 / 0.00 |
+| 3 | 0.249 | 0.196 | 15.9 | 3.70 / 3.58 | 0.107 / 0.104 | −15.1 / −16.1 | 0.28 / 0.30 | 0.08 / 0.08 |
+| 4 | 0.269 | 0.201 | 16.0 | 3.69 / 3.67 | 0.101 / 0.100 | −33.3 / −34.7 | 0.59 / 0.60 | 0.18 / 0.19 |
+| 5 = c\* | 0.225 | 0.171 | 16.3 | 3.35 / 3.33 | 0.088 / 0.089 | −35.3 / −33.8 | 0.72 / 0.72 | 0.35 / 0.34 |
+| 6 | 0.265 | 0.206 | 17.1 | 3.36 / 3.34 | 0.110 / 0.112 | −36.8 / −35.5 | 0.92 / 0.91 | 0.88 / 0.88 |
+| 7 | 0.291 | 0.234 | 17.1 | 3.38 / 3.37 | 0.123 / 0.128 | −37.0 / −35.4 | 1 | 1 |
+
+The std maximum sits at section 6's worst pixel (2224, 2618) from cycle 4
+on. In cycles 6-7 the 1σ arm adds 285,539 components (seed 0) and the 3σ
+arm adds 87,184.
+
+**Rule 8.3.**
+
+- **Bright emission: (i) in both pairs.**
+  - Pair 1: ρ_B = 0.719, a = 0.992, worst-pixel Δ_5/Δ_7 = 0.954 (same sign).
+  - Pair 5: ρ_B = 0.724, a = 0.987, ratio 0.955.
+  - Reading: the near-tie / degeneracy explanation holds, set and sized by
+    cycle 5. H3 is not a main contributor on bright emission.
+  - Margin: ρ_B clears 0.7 by 0.02. Both pairs use seed 0 as reference, so
+    their agreement is weaker than two independent pairs would be.
+- **Expectation missed:** f_B = 0.442 / 0.457, against the expected ≥ 0.5.
+  With a ≈ 1 and ρ ≈ 0.72, ‖Δ_7 − Δ_5‖²_B is 0.56 / 0.54 of ‖Δ_7‖²_B.
+  Post hoc reading, not ruled: cycles 6-7 rearrange about half of the
+  bright-region difference power without changing its size. rms_B is
+  3.6-3.7σ at cycle 3, 3.3σ at 5 and 3.4σ at 7, while ρ_B climbs 0.28,
+  0.59, 0.72, 0.92.
+- **Off source:** ρ_O = 0.346 / 0.343 and f_O = −0.018 / −0.005 (a_O =
+  0.72 / 0.69). By the rule, the off-source part of the spread comes from
+  cycles 6-7 (H3 for that part). The pattern after cycle 5 is not the final
+  one, and that is also the expectation "f_O lower than f_B".
+- **H3 arm (3σ over 1σ, Δ_final, mean of the two pairs):**
+  - rms_B ratio 0.962 (0.958 / 0.966): in [0.67, 1.5], so the 1σ clean does
+    not carry the bright-region spread. This agrees with (i).
+  - rms_O ratio 0.710 (0.713 / 0.707): also in [0.67, 1.5] (0.04 above the
+    edge). By the frozen check, the 1σ depth does not carry half of the
+    off-source spread either.
+  - Max |Δ| ratio 0.97-0.99.
+- **Off source, the two readings differ:** ρ_O / f_O say cycles 6-7 build
+  the off-source pattern, and the H3 arm says the depth of those cycles (to
+  1σ rather than 3σ) adds about 29 % to its rms, not half or more. What the
+  data support is narrower than "H3 off source": the off-source difference is
+  rebuilt by whatever cleaning happens after cycle 5. The 3σ arm still
+  rebuilds it: its own ρ_O at cycle 5 is 0.64 / 0.65 and f_O 0.28 / 0.32,
+  reported, not ruled. Going to 1σ makes it larger by about a third. 8.3's
+  caveat applies: the 3σ images keep 1-3σ of uncleaned residual in the mask,
+  which the restored image carries.
+- **3σ arm, for comparison** (not ruled):
+  - final std p99 0.229σ (under 5σ: 0.173σ) and max 16.8σ, against the 1σ
+    arm's 0.291σ, 0.234σ and 17.1σ;
+  - rms_B(Δ_7) 3.23 / 3.26σ; ρ_B at cycle 5 0.88 / 0.89; f_B 0.74 / 0.77.
+- **Model difference** Σ|ΔM| (pair 1, Jy, final): 2.26 in S ∩ mask, 0.10 in
+  the mask off S, 3.09 outside the mask (1.12 of it inside S). Over cycles
+  6-7 the increment is 0.72, 0.09 and 2.38. The dump is the rendered MFS
+  model (`integrate` of the scale-convolved model images), so the flux of
+  large-scale components centred in the mask lands outside it. The
+  "outside the mask" split is therefore not cleaning outside the mask, and
+  it is not read further here.
+
+**Answer to 8's question.** On bright emission, the final spread is set
+where the runs part (cycle 2's minor loop, section 7) and grows to its full
+size by cycle 4. At the worst pixel it is −33σ of −37σ by cycle 4, and the
+std p99 is within 0.07σ of its final value by cycle 3. The 1σ clean in the
+mask (cycles 6-7) keeps the size and reshuffles part of the pattern. Off
+source, the smaller part of the spread (about a third of the std power in
+section 6) is rebuilt after cycle 5. Its size depends on the clean depth:
+p99 under 5σ is 0.234σ at a 1σ stop and 0.173σ at 3σ. H3 is a minor,
+depth-dependent contributor off source and is not the origin of the spread.
+
+### 8.5 Proposal for the coordinator (2026-12-16; nothing adopted)
+
+8.3 permits this because (i) holds. It is the owner's decision, per
+section 4 and 6.3.
+
+- **Form:** an image gate that compares a restored MFS image with its
+  reference reads it against a per-pixel band, |image − reference| ≤ k ×
+  std, with std the `stability-std.fits` of `rang-core stability K` run on
+  the gate's own field and command. Section 4's "2× the spread" gives k = 2.
+  This does not replace a per-image number. The spread rises with
+  brightness (section 6.2) and, on ESO 137-006, ranges from 0.17σ at p99
+  off source to 17σ on bright emission.
+- **What 8.4 adds:**
+  - On bright emission the band is fixed by the early cycles and does not
+    depend on the clean depth (3σ over 1σ: 0.96 in rms). It is a property
+    of the field and the multiscale settings.
+  - Off source it is built after cycle 5 and depends on the depth (0.71 in
+    rms). A band measured at one `-auto-threshold` (or mask setting) does
+    not transfer to another: it has to be remeasured when the gate's clean
+    command changes.
+- **Cost:** K + 1 cleans per gate field. On ESO 137-006 M0 that is about
+  30 min each at `-j 8` on nash. Section 6 used K = 8. Three seeds, as
+  here, are too few for a band.
+- **Limits:**
+  - One real field and three seeds, with two pairs that share a reference.
+  - ρ_B passed by a 0.02 margin.
+  - A regression smaller than the chaos spread passes such a band by
+    construction. Byte-identity stays the test for changes that should not
+    alter results.
