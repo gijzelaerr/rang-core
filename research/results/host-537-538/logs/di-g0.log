@@ -1,0 +1,7 @@
+rang-core: calibrate: running
+rang-core: calibrate: K K0 on fields [0]
+rang-core: calibrate: K K0: 24.2 s (read 16.9, prepare 6.5, solve 0.8, write 0.0)
+rang-core: calibrate: G G0 on fields [0]
+rang-core: calibrate: G G0: 10.9 s (read 3.3, prepare 7.2, solve 0.4, write 0.1)
+rang-core: calibrate: done in 111.7 s
+rang-core: receipt run-di-g0/receipts/run-20261216T204644Z.rang-receipt.json

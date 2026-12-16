@@ -1,7 +1,7 @@
 # host-537-538: the #538 split re-time and the #537 G0 re-read on nash
 
 Engineering checks, no science claim. Host nash, run root
-`~/rang-data/outputs/20261216-host-537-538` (deleted once recorded), code main
+`~/rang-data/outputs/20261216-host-537-538` (MSs deleted after recording; compact results here), code main
 219feaa5 (both merges in), driver `scripts/driver.sh`, every step
 `nice 19` / `ionice -c3` under a **shared** `heavy_lock.py` hold.
 
@@ -53,7 +53,23 @@ condition, from the split's own WEIGHT_SPECTRUM, with no `unitweights.py`.
 
 ## #537: K0 and G0 with `average_time: true` on the split's own weights
 
-PENDING (di-g0 queued).
+`scripts/di-g0.yaml`: eso-count-399's `di-avg.yaml` cut to K0 (solint inf)
+and G0 (solint inf, `calmode: ap`, `preapply: [K0]`, linear), calibrate only,
+`average_time: true`, `data.weights: uniform`, on `avg.ms` exactly as split
+wrote it (cross-hand SIGMA 0 on scans 9 and 11; no `unitweights.py`). The
+resolved config confirms `average_time: true` and the pre-apply.
+
+| Table | Scan 9 | Scan 11 |
+| --- | --- | --- |
+| K0 | m023 flagged, 60 of 61 solved | m023 flagged, 60 of 61 solved |
+| G0 | m023 flagged, 60 of 61 solved | m023 flagged, 60 of 61 solved |
+
+(`scripts/solutions.py`, `meas/solutions-di-g0.json`.) Before #537's fix the
+same run on #399's split stopped at G0 with every solution flagged; now G0
+matches the #399 controls with SIGMA = 1 or `average_time: false` (m023 only;
+m023 is fully flagged in the data). Calibrate 111.7 s (K0 24.2 s, G0 10.9 s),
+wall 117 s, peak RSS 26.3 GB, 8 slots / 40 GB shared (`logs/di-g0.*`).
+The re-read closes #537 on real data.
 
 ## Timings (`logs/*.time`)
 
@@ -66,3 +82,4 @@ PENDING (di-g0 queued).
 | split, subset, pre-#538 / head | 105.9 / 33.4 s | 1.07 / 1.23 GB | 1 slot |
 | split, full | 3,838 s | 1.39 GB | 1 slot / 16 GB |
 | compare / checksplit / ants / sigma | 15 / 3 / 11 / 11 s | <= 1.0 GB | 1 slot |
+| K0 + G0 (`rang-core run`, calibrate) | 117 s | 26.3 GB | 8 slots / 40 GB |
