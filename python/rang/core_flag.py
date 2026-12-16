@@ -12,6 +12,7 @@ outside this module. The kernel is called through the extension
 `rang._core` (research/core-j-packaging.md, research/p7-architecture.md).
 """
 
+import functools
 import math
 import re
 import time
@@ -81,14 +82,42 @@ def static_mask_files():
     ]
 
 
-def load_static_mask(path):
-    """Masked channel centre frequencies in Hz, as `tricolour.mask.load_mask`."""
-    mask = np.load(path, allow_pickle=False)
+@functools.lru_cache(maxsize=16)
+def _cached_static_mask(resolved_path, mtime_ns, size):
+    mask = np.load(resolved_path, allow_pickle=False)
     if mask.dtype[0] != bool or mask.dtype[1] != np.float64:
-        raise ValueError(f"{path} is not a static mask with dtype (bool, float64)")
+        raise ValueError(
+            f"{resolved_path} is not a static mask with dtype (bool, float64)"
+        )
     channels = mask["chans"][1]
     flags = mask["mask"][0]
-    return np.ascontiguousarray(channels[flags], dtype=np.float64)
+    out = np.ascontiguousarray(channels[flags], dtype=np.float64)
+    out.setflags(write=False)
+    return out
+
+
+def _mask_key(path):
+    p = Path(path).resolve()
+    st = p.stat()
+    return str(p), st.st_mtime_ns, st.st_size
+
+
+@functools.lru_cache(maxsize=4)
+def _default_packed_masks(keys):
+    loaded = [_cached_static_mask(*k) for k in keys]
+    freqs = (np.concatenate(loaded) if loaded else np.zeros(0, np.float64)).astype(
+        np.float64
+    )
+    offsets = np.zeros(len(loaded) + 1, dtype=np.uintp)
+    offsets[1:] = np.cumsum([m.size for m in loaded], dtype=np.uintp)
+    freqs.setflags(write=False)
+    offsets.setflags(write=False)
+    return len(loaded), freqs, offsets
+
+
+def load_static_mask(path):
+    """Masked channel centre frequencies in Hz, as `tricolour.mask.load_mask`."""
+    return _cached_static_mask(*_mask_key(path)).copy()
 
 
 def _scalar(text):
@@ -346,6 +375,18 @@ def subtract_calibrator_model(data, flags, antenna1, antenna2, chan_width, width
     return out
 
 
+def _unique_baselines_and_index(antenna1, antenna2):
+    """Unique `(a1, a2)` pairs sorted as 64-bit words (`unique_baselines`) and
+    each row's `uint32` baseline index, in one vectorised `np.unique` pass
+    (issue #564)."""
+    stacked = np.ascontiguousarray(
+        np.stack([antenna1, antenna2], axis=1), dtype=np.int32
+    )
+    words, inv = np.unique(stacked.view(np.int64).reshape(-1), return_inverse=True)
+    ubl = words.view(np.int32).reshape(-1, 2)
+    return ubl, np.ascontiguousarray(inv.reshape(-1), dtype=np.uint32)
+
+
 def unique_baselines(antenna1, antenna2):
     """Tricolour's baseline order: unique pairs sorted as 64-bit (a1, a2) words."""
     stacked = np.stack([antenna1, antenna2], axis=1).astype(np.int32)
@@ -398,12 +439,7 @@ def flag_rows(
             raise ValueError(f"{name} must have {nrow} entries, not {values.shape}")
     if np.shape(times) != (nrow,):
         raise ValueError(f"times must have {nrow} entries, not {np.shape(times)}")
-    ubl = unique_baselines(antenna1, antenna2)
-    lookup = {(int(a1), int(a2)): b for b, (a1, a2) in enumerate(ubl)}
-    baseline_index = np.array(
-        [lookup[(int(a1), int(a2))] for a1, a2 in zip(antenna1, antenna2)],
-        dtype=np.uint32,
-    )
+    ubl, baseline_index = _unique_baselines_and_index(antenna1, antenna2)
     times = np.asarray(times, dtype=np.float64)
     if time_grid is None:
         _, time_inv = np.unique(times, return_inverse=True)
@@ -428,13 +464,17 @@ def flag_rows(
     if corr_type.shape != (ncorr,):
         raise ValueError(f"corr_type must have {ncorr} entries, not {corr_type.shape}")
     if masks is None:
-        masks = [load_static_mask(path) for path in static_mask_files()]
-    masks = [np.require(m, np.float64, ["C", "A"]).reshape(-1) for m in masks]
-    mask_freqs = (np.concatenate(masks) if masks else np.zeros(0, np.float64)).astype(
-        np.float64
-    )
-    mask_offsets = np.zeros(len(masks) + 1, dtype=np.uintp)
-    mask_offsets[1:] = np.cumsum([m.size for m in masks], dtype=np.uintp)
+        n_masks, mask_freqs, mask_offsets = _default_packed_masks(
+            tuple(_mask_key(path) for path in static_mask_files())
+        )
+    else:
+        masks = [np.require(m, np.float64, ["C", "A"]).reshape(-1) for m in masks]
+        n_masks = len(masks)
+        mask_freqs = (
+            np.concatenate(masks) if masks else np.zeros(0, np.float64)
+        ).astype(np.float64)
+        mask_offsets = np.zeros(n_masks + 1, dtype=np.uintp)
+        mask_offsets[1:] = np.cumsum([m.size for m in masks], dtype=np.uintp)
     steps = encode_steps(strategies)
     exact = steps[:, 0] == TASK_CODES["uvcontsub_flagger"]
     if np.any(steps[exact, 5] != 0) and not _factors_2_3_5(nchan):
@@ -462,7 +502,7 @@ def flag_rows(
         nant,
         nbl,
         ntime,
-        len(masks),
+        n_masks,
         len(strategies),
         data.view(np.float32),
         flags.view(np.uint8),
