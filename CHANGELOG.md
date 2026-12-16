@@ -11,6 +11,14 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- `rang-core line qa` row selection and `WEIGHT_SPECTRUM` fallback in `line_qa` and `line` (`python/rang/line_qa.py`,
+  `python/rang/line_stage.py`, `python/rang/line.py`; issue #572): `line_qa.ms_channel_sums` now excludes
+  autocorrelation rows (`ANTENNA1 == ANTENNA2`), filters to `DATA_DESC_ID == data_desc` and to `FIELD_ID == field` when
+  `field` is given (passed by `line_stage`), and checks `WEIGHT_SPECTRUM` through `core_pipeline._weight_spectrum_state`
+  (#382), as do `line.uv_contsub` and `line.one_pass`. Before, `ms_channel_sums` summed weights and flag counts over
+  autocorrelations and other fields in the MS (under-predicting `1 / sqrt(wsum)`), and a declared but unwritten
+  `WEIGHT_SPECTRUM` column failed on read instead of falling back to `WEIGHT`. Single-field cross-correlation MSs with a
+  written `WEIGHT_SPECTRUM` (or no `WEIGHT_SPECTRUM` column) are byte-identical.
 - `rang-core run` `line` stage imaging column without Doppler regridding (`python/rang/line_stage.py`; issue #571):
   the `cube` step now images `CORRECTED_DATA` when present on `image_ms`, falling back to `DATA` when `CORRECTED_DATA`
   is absent (matching `gemclean`'s own default and CARACal 1.2.2's `line` worker). Before, `gemclean_args` hardcoded

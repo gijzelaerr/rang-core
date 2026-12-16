@@ -42,6 +42,19 @@ class LineError(Exception):
     """A line step refused to run: the message says why and what to do."""
 
 
+def _has_weight_spectrum(ms, table, ref_column):
+    from . import core_pipeline
+
+    if "WEIGHT_SPECTRUM" not in table.colnames() or not table.nrows:
+        return False
+    cell = tuple(table.getcol(ref_column, 0, 1).shape[1:])
+    ddid = np.asarray(table.getcol("DATA_DESC_ID"))
+    try:
+        return core_pipeline._weight_spectrum_state(ms, table, ddid, cell)
+    except core_pipeline.Refused as exc:
+        raise LineError(str(exc)) from None
+
+
 def _state(w, column, keyword):
     keywords = w.layout["descriptions"].get(column, {}).get("keywords", {})
     value = keywords.get(keyword)
@@ -320,7 +333,7 @@ def uv_contsub(
                 )
             start_row, resuming = int(state.get("rows_done", 0)), True
             say(f"resuming at row {start_row}")
-        spectrum = "WEIGHT_SPECTRUM" in w.colnames()
+        spectrum = _has_weight_spectrum(ms, w.table, column)
 
         def step(lo, m):
             data = w.read(column, lo, m)
@@ -390,7 +403,8 @@ def one_pass(
         raise LineError("the line steps never write DATA; use CORRECTED_DATA")
     with core_ms.open_table(ms) as t:
         names = set(t.columns)
-    source = column if column in names else "DATA"
+        source = column if column in names else "DATA"
+        spectrum = _has_weight_spectrum(ms, t, source)
     sub_state = subtraction_state(ms, column, KEYWORD)
     fit_state = subtraction_state(ms, column, CONTSUB_KEYWORD)
     steps = {}
@@ -440,7 +454,6 @@ def one_pass(
         else:
             steps["uvlin"] = {"skipped": "already subtracted"}
     do_sub = steps.get("subtract_model", {}).get("one_pass", False)
-    spectrum = "WEIGHT_SPECTRUM" in names
 
     def prepare(table, lo, n):
         data = table.getcol(source, lo, n)

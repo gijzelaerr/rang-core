@@ -257,7 +257,7 @@ def stage_line(ctx):
                 from . import line_qa
 
                 out = final.with_name(final.stem + "-qa.json")
-                record = line_qa.write(final, out, image_ms)
+                record = line_qa.write(final, out, image_ms, field=field)
                 step("qa", {"path": str(out), **record["summary"]})
     except (
         LineStageError,

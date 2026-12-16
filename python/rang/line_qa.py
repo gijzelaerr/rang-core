@@ -79,9 +79,21 @@ def stokes_i_weight(weight, flag, corr_type):
     raise QaError(f"correlations {corr}: no Stokes I or parallel hands")
 
 
-def ms_channel_sums(ms, chunk_rows=4096):
+def _has_weight_spectrum(ms, table, ddid, cell):
+    from . import core_pipeline
+
+    if "WEIGHT_SPECTRUM" not in table.colnames() or not table.nrows:
+        return False
+    try:
+        return core_pipeline._weight_spectrum_state(ms, table, ddid, cell)
+    except core_pipeline.Refused as exc:
+        raise QaError(str(exc)) from None
+
+
+def ms_channel_sums(ms, chunk_rows=4096, field=None, data_desc=0):
     """(CHAN_FREQ, sum of w_I per MS channel, flagged and total counts of
-    the parallel hands per channel) over every row of `ms`."""
+    the parallel hands per channel) over cross-correlation rows of `ms`
+    (on `data_desc` and, when given, `field`)."""
     from . import core_ms
     from .formats import flagversions
 
@@ -97,23 +109,33 @@ def ms_channel_sums(ms, chunk_rows=4096):
     nflag = np.zeros(freq.size)
     ntot = np.zeros(freq.size)
     with core_ms.open_table(ms) as t:
-        spectrum = "WEIGHT_SPECTRUM" in t.colnames()
+        ddid = np.asarray(t.getcol("DATA_DESC_ID")) if t.nrows else np.empty(0, int)
+        spectrum = _has_weight_spectrum(ms, t, ddid, (freq.size, len(corr)))
         for lo, n in flagversions.spans(t.nrows, chunk_rows):
-            flag = np.asarray(t.getcol("FLAG", lo, n), bool)
-            flag |= np.asarray(t.getcol("FLAG_ROW", lo, n), bool)[:, None, None]
+            keep = np.asarray(t.getcol("ANTENNA1", lo, n)) != np.asarray(
+                t.getcol("ANTENNA2", lo, n)
+            )
+            if data_desc is not None:
+                keep &= ddid[lo : lo + n] == int(data_desc)
+            if field is not None:
+                keep &= np.asarray(t.getcol("FIELD_ID", lo, n)) == int(field)
+            if not keep.any():
+                continue
+            flag = np.asarray(t.getcol("FLAG", lo, n), bool)[keep]
+            flag |= np.asarray(t.getcol("FLAG_ROW", lo, n), bool)[keep, None, None]
             if spectrum:
-                weight = t.getcol("WEIGHT_SPECTRUM", lo, n)
+                weight = t.getcol("WEIGHT_SPECTRUM", lo, n)[keep]
             else:
                 weight = np.broadcast_to(
-                    t.getcol("WEIGHT", lo, n)[:, None, :], flag.shape
+                    t.getcol("WEIGHT", lo, n)[keep, None, :], flag.shape
                 )
             wsum += stokes_i_weight(weight, flag, corr).sum(axis=0)
             nflag += flag[..., hands].sum(axis=(0, 2))
-            ntot += n * len(hands)
+            ntot += int(keep.sum()) * len(hands)
     return freq, wsum, nflag, ntot
 
 
-def channel_qa(cube, ms=None):
+def channel_qa(cube, ms=None, field=None):
     """The per-plane quality (module docstring) as a dict of lists."""
     planes, freq, width = cube_planes(cube)
     out = {
@@ -125,7 +147,7 @@ def channel_qa(cube, ms=None):
         ],
     }
     if ms is not None:
-        mfreq, wsum, nflag, ntot = ms_channel_sums(ms)
+        mfreq, wsum, nflag, ntot = ms_channel_sums(ms, field=field)
         plane_of = np.floor((mfreq - (freq[0] - width / 2)) / width).astype(int)
         if freq.size > 1 and freq[1] < freq[0]:
             plane_of = np.floor(((freq[0] + width / 2) - mfreq) / width).astype(int)
@@ -141,10 +163,10 @@ def channel_qa(cube, ms=None):
     return out
 
 
-def write(cube, out, ms=None):
+def write(cube, out, ms=None, field=None):
     """`channel_qa` written as JSON (schema `rang.line-qa`, version 1),
     with a summary: the median ratio and the worst plane."""
-    qa = channel_qa(cube, ms)
+    qa = channel_qa(cube, ms, field=field)
     summary = {"planes": len(qa["rms"])}
     if "ratio" in qa:
         r = np.asarray(qa["ratio"], float)
