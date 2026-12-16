@@ -41,9 +41,28 @@ class TransferError(Exception):
     pass
 
 
+_FREQ_UNITS = {"hz": 1.0, "khz": 1e3, "mhz": 1e6, "ghz": 1e9, "thz": 1e12}
+
+
+def _freq_scale_hz(unit, path):
+    key = unit.lower()
+    if key in _FREQ_UNITS:
+        return _FREQ_UNITS[key]
+    from astropy import units as u
+
+    try:
+        return float(u.Unit(unit).to(u.Hz))
+    except (ValueError, u.UnitConversionError) as exc:
+        raise TransferError(
+            f"{path}: CUNIT3 = {unit!r} is not a frequency unit"
+        ) from exc
+
+
 def model_frequencies(paths):
-    """CRVAL3 of each model image, in Hz; TransferError when an image has
-    no FREQ third axis."""
+    """Frequency of pixel 1 on each model image's FREQ third axis, in Hz
+    (CRVAL3, CRPIX3, CDELT3 in CUNIT3, Hz when absent; issue #575);
+    TransferError when an image has no FREQ third axis or a non-frequency
+    CUNIT3."""
     from astropy.io import fits
 
     out = []
@@ -55,7 +74,13 @@ def model_frequencies(paths):
             raise TransferError(
                 f"{p}: no FREQ axis (CTYPE3), cannot place it in frequency"
             )
-        out.append(float(h["CRVAL3"]))
+        unit = str(h.get("CUNIT3", "") or "").strip() or "Hz"
+        scale = _freq_scale_hz(unit, p)
+        crval = float(h["CRVAL3"])
+        crpix = float(h.get("CRPIX3", 1.0))
+        offset = 0.0 if crpix == 1.0 else (1.0 - crpix) * float(h.get("CDELT3", 0.0))
+        value = crval if offset == 0.0 else crval + offset
+        out.append(value if scale == 1.0 else value * scale)
     return np.asarray(out, float)
 
 
@@ -107,18 +132,26 @@ def zero_autocorrelations(ms, field, column, stage, data_desc=0):
             & (np.asarray(t.getcol("ANTENNA1")) == np.asarray(t.getcol("ANTENNA2")))
             & (np.asarray(t.getcol("DATA_DESC_ID")) == data_desc)
         )
-    if rows.size == 0:
+        if rows.size == 0:
+            return 0
+        sample = np.asarray(t.getcol_rows(column, rows[:1]))
+        row_bytes = max(8, int(sample.nbytes))
+        step = max(1, (64 << 20) // row_bytes)
+        dirty = np.zeros(rows.size, dtype=bool)
+        for a in range(0, rows.size, step):
+            b = min(a + step, rows.size)
+            vals = np.asarray(t.getcol_rows(column, rows[a:b]))
+            dirty[a:b] = np.any(vals, axis=tuple(range(1, vals.ndim)))
+    if not dirty.any():
         return 0
     done = 0
     with core_writeback.WriteBack(ms, stage=stage) as w:
         for start, n in w.chunks():
             lo = np.searchsorted(rows, start)
             hi = np.searchsorted(rows, start + n)
-            if lo == hi:
+            if lo == hi or not dirty[lo:hi].any():
                 continue
             values = np.array(w.read(column, start, n))
-            if not np.any(values[rows[lo:hi] - start]):
-                continue
             values[rows[lo:hi] - start] = 0
             w.write(column, start, values)
             done += hi - lo

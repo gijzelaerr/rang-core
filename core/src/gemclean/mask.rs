@@ -689,11 +689,22 @@ pub fn read_fits_mask(path: &Path, n: usize) -> Result<Vec<bool>, String> {
         }
     }
     let bitpix = num("BITPIX", 0.0)? as i64;
+    if ![8, 16, 32, 64, -32, -64].contains(&bitpix) {
+        return Err(format!(
+            "{}: BITPIX {bitpix} is not supported",
+            path.display()
+        ));
+    }
     let (bscale, bzero) = (num("BSCALE", 1.0)?, num("BZERO", 0.0)?);
     let size = (bitpix.unsigned_abs() / 8) as usize;
     let start = pos.div_ceil(2880) * 2880;
+    let end = n
+        .checked_mul(n)
+        .and_then(|px| px.checked_mul(size))
+        .and_then(|len| start.checked_add(len))
+        .ok_or_else(|| format!("{}: image dimensions overflow", path.display()))?;
     let raw = bytes
-        .get(start..start + n * n * size)
+        .get(start..end)
         .ok_or_else(|| format!("{}: truncated data", path.display()))?;
     let value = |c: &[u8]| -> f64 {
         let v = match bitpix {
@@ -706,12 +717,6 @@ pub fn read_fits_mask(path: &Path, n: usize) -> Result<Vec<bool>, String> {
         };
         v * bscale + bzero
     };
-    if ![8, 16, 32, 64, -32, -64].contains(&bitpix) {
-        return Err(format!(
-            "{}: BITPIX {bitpix} is not supported",
-            path.display()
-        ));
-    }
     // FITS order (x fast) to the gridder's order: grid[x * n + y] = fits[y * n + x].
     let mut mask = vec![false; n * n];
     for (k, c) in raw.chunks_exact(size).enumerate() {
@@ -932,6 +937,29 @@ mod tests {
         // A truncated file.
         std::fs::write(&path, &bytes[..2880]).unwrap();
         assert!(read_fits_mask(&path, n).is_err());
+        // Unsupported BITPIX (0 or 128) is refused before payload slicing or chunks_exact.
+        let header_end = ((0..bytes.len() / 80)
+            .map(|c| c * 80)
+            .find(|&o| bytes[o..o + 8].starts_with(b"END "))
+            .unwrap()
+            + 80)
+            .div_ceil(2880)
+            * 2880;
+        for bad_bp in [0i64, 128] {
+            let mut bad = bytes[..header_end].to_vec();
+            let at_bp = (0..bad.len() / 80)
+                .map(|c| c * 80)
+                .find(|&o| bad[o..o + 8].starts_with(b"BITPIX"))
+                .unwrap();
+            bad[at_bp..at_bp + 80]
+                .copy_from_slice(format!("{:<8}= {:>20}{:<50}", "BITPIX", bad_bp, "").as_bytes());
+            std::fs::write(&path, &bad).unwrap();
+            assert!(
+                read_fits_mask(&path, n)
+                    .unwrap_err()
+                    .contains(&format!("BITPIX {bad_bp} is not supported"))
+            );
+        }
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

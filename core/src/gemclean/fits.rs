@@ -117,17 +117,21 @@ pub fn write(
     while !header.len().is_multiple_of(2880) {
         header.push(' ');
     }
+    let elem = if bitpix == -32 { 4usize } else { 8usize };
+    let payload = data.len() * elem;
+    let padded = payload.div_ceil(2880) * 2880;
     let mut bytes = header.into_bytes();
-    for &v in data {
-        if bitpix == -32 {
+    bytes.reserve(padded);
+    if bitpix == -32 {
+        for &v in data {
             bytes.extend_from_slice(&(v as f32).to_be_bytes());
-        } else {
+        }
+    } else {
+        for &v in data {
             bytes.extend_from_slice(&v.to_be_bytes());
         }
     }
-    while !bytes.len().is_multiple_of(2880) {
-        bytes.push(0);
-    }
+    bytes.resize(bytes.len() + (padded - payload), 0);
     let mut file = std::fs::File::create(path).map_err(|e| format!("{}: {e}", path.display()))?;
     file.write_all(&bytes)
         .map_err(|e| format!("{}: {e}", path.display()))
@@ -273,11 +277,27 @@ pub fn read(path: &Path) -> Result<(RawCards, Vec<f64>), String> {
             .map_err(|e| format!("{k}: {e}"))
     };
     let bitpix = get("BITPIX")?;
-    let count = (get("NAXIS1")? * get("NAXIS2")?) as usize;
-    let size = if bitpix == -32 { 4 } else { 8 };
-    let raw = bytes
-        .get(data_start..data_start + count * size)
-        .ok_or("truncated data")?;
+    if bitpix != -32 && bitpix != -64 {
+        return Err(format!(
+            "{}: BITPIX {bitpix} is not supported (expected -32 or -64)",
+            path.display()
+        ));
+    }
+    let naxis = get("NAXIS")?;
+    if naxis < 2 {
+        return Err(format!("{}: NAXIS {naxis} is below 2", path.display()));
+    }
+    let (w, h) = (get("NAXIS1")?, get("NAXIS2")?);
+    let count = usize::try_from(w)
+        .ok()
+        .and_then(|wu| usize::try_from(h).ok().and_then(|hu| wu.checked_mul(hu)))
+        .ok_or_else(|| format!("{}: invalid axis dimensions ({w} × {h})", path.display()))?;
+    let size = if bitpix == -32 { 4usize } else { 8usize };
+    let end = count
+        .checked_mul(size)
+        .and_then(|len| data_start.checked_add(len))
+        .ok_or("image dimensions overflow")?;
+    let raw = bytes.get(data_start..end).ok_or("truncated data")?;
     let data = raw
         .chunks_exact(size)
         .map(|c| {
@@ -293,10 +313,18 @@ pub fn read(path: &Path) -> Result<(RawCards, Vec<f64>), String> {
 
 /// FITS order of a square gridder image: `fits[y * n + x] = grid[x * n + y]`.
 pub fn gridder_to_fits(n: usize, grid: &[f64]) -> Vec<f64> {
+    const TILE: usize = 32;
     let mut out = vec![0.0; n * n];
-    for y in 0..n {
-        for x in 0..n {
-            out[y * n + x] = grid[x * n + y];
+    for y0 in (0..n).step_by(TILE) {
+        let y1 = (y0 + TILE).min(n);
+        for x0 in (0..n).step_by(TILE) {
+            let x1 = (x0 + TILE).min(n);
+            for y in y0..y1 {
+                let dst = &mut out[y * n + x0..y * n + x1];
+                for (dx, x) in (x0..x1).enumerate() {
+                    dst[dx] = grid[x * n + y];
+                }
+            }
         }
     }
     out
@@ -545,5 +573,50 @@ mod tests {
         assert_eq!(back, vec![1.0; 16]);
         assert!(back_cards.iter().all(|(k, _)| k != "ORIGIN"));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn read_refuses_non_float_bitpix_and_bad_axes() {
+        let dir = std::env::temp_dir().join(format!("gemclean-fits-575-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.fits");
+        let cards = wcs_cards(1.0, -0.5, 4, 1e-5, &[1e9]);
+        write(&path, 4, 4, &[1.0; 16], -64, &cards).unwrap();
+        let orig = std::fs::read(&path).unwrap();
+
+        let mut int64_bytes = orig.clone();
+        let at_bp = card_offset(&int64_bytes, "BITPIX");
+        int64_bytes[at_bp..at_bp + 80]
+            .copy_from_slice(format!("{:<8}= {:>20}{:<50}", "BITPIX", 64, "").as_bytes());
+        std::fs::write(&path, &int64_bytes).unwrap();
+        assert!(read(&path).unwrap_err().contains("BITPIX 64"));
+
+        let mut neg_axis = orig;
+        let at_n1 = card_offset(&neg_axis, "NAXIS1");
+        neg_axis[at_n1..at_n1 + 80]
+            .copy_from_slice(format!("{:<8}= {:>20}{:<50}", "NAXIS1", -4, "").as_bytes());
+        std::fs::write(&path, &neg_axis).unwrap();
+        assert!(read(&path).unwrap_err().contains("invalid axis dimensions"));
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn tiled_gridder_to_fits_matches_naive_transpose_across_tile_boundaries() {
+        for n in [0usize, 1, 31, 32, 33, 64, 97] {
+            let grid: Vec<f64> = (0..n * n)
+                .map(|i| f64::from_bits(0x3ff0_0000_0000_0000 + i as u64))
+                .collect();
+            let got = gridder_to_fits(n, &grid);
+            let mut want = vec![0.0; n * n];
+            for y in 0..n {
+                for x in 0..n {
+                    want[y * n + x] = grid[x * n + y];
+                }
+            }
+            let got_bits: Vec<u64> = got.iter().map(|v| v.to_bits()).collect();
+            let want_bits: Vec<u64> = want.iter().map(|v| v.to_bits()).collect();
+            assert_eq!(got_bits, want_bits, "n = {n}");
+        }
     }
 }
