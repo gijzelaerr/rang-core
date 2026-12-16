@@ -72,3 +72,40 @@ def test_full_is_refused(ms):
         ms, ms.parent / "full" / "img", *MASK, "-major-iteration-mode", "full", expect=2
     )
     assert "-major-iteration-mode full is not implemented" in text
+
+
+@pytest.mark.parametrize("path", [[], sm.PATH[1:]])
+def test_fast_subminor_is_opt_in_and_changes_the_picks(ms, path):
+    """`-fast-subminor` (radler's sub-minor loop, research/major-single-541.md
+    sections 6-7): off and `-no-fast-subminor` are the default byte for
+    byte; on, the picks come from the sub-minor set (no lazy corrections are
+    gathered) and every pick lies inside the mask. On this small sky the
+    picks happen to be the same; the cut is the comparison."""
+    tag = "joined" if path else "plain"
+    runs = {}
+    for name, extra in (
+        ("default", []),
+        ("no", ["-no-fast-subminor"]),
+        ("fast", ["-fast-subminor"]),
+    ):
+        prefix = ms.parent / f"fsm-{tag}-{name}" / "img"
+        sm._run(ms, prefix, *path, *MASK, "-major-iteration-mode", "single", *extra)
+        runs[name] = prefix
+    assert _hashes(runs["default"]) == _hashes(runs["no"])
+
+    def run(name):
+        text = Path(f"{runs[name]}-report.json").read_text(encoding="utf-8")
+        return json.loads(text)["run"]
+
+    if not path:
+        assert run("default")["correction_terms"] > 0
+        assert run("fast")["correction_terms"] == 0
+    record = json.loads(Path(f"{runs['fast']}-mask.json").read_text(encoding="utf-8"))
+    assert record["auto"][0]["outside_picks"] == 0
+
+
+def test_fast_subminor_refusals(ms):
+    text = sm._run(
+        ms, ms.parent / "fsm-ms" / "img", "-multiscale", "-fast-subminor", expect=2
+    )
+    assert "-fast-subminor is for the Högbom loop" in text

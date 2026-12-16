@@ -147,13 +147,15 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
-- gemclean `-major-iteration-mode single` (issue #541, research/major-single-541.md): radler's `kNormal`, WSClean
-  3.6's behaviour. Every major iteration ends after its first minor loop, with no continued loop inside the
-  automatic mask. `dual` stays the default and is byte-identical; `full` is still refused. On simulated skies it
-  matches WSClean 3.7 `single` in switch-over iteration, major cycles and model flux (within 0.03 %). One or two
-  bright points per field miss the 2 % aperture bound because the imagers' phase-1 masks differ. Not measured on
-  real data (#430 R0 is a host run).
-
+- gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
+  options are off by default, and the outputs are byte-identical when they are off.
+  - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.
+  - `-fast-subminor` is radler's sub-minor loop for Högbom, plain and joined. Each minor loop picks among the
+    pixels above its first threshold at its start, takes the argmax there, and updates with the image-sized
+    PSF. GeMClean's default loop is WSClean's `-no-fast-subminor`.
+  - With both options, on simulated fields, GeMClean matches WSClean 3.7 `single` in model flux (0.000 %),
+    per-point flux (±0.005 %) and model support (0-1 pixels).
+  - Not measured on real data (#430 R0 is a host run).
 - `rang-core split --chanbin` averages about 29 times faster (issue #538): on a 4,032-row × 4,096-channel synthetic MS,
   `--chanbin 8` went from 69.6 s to 2.4 s, and `--chanbin 4 --timebin 16` from 26.3 s to 9.1 s. The profile put 66 of
   the 70 s in `np.add.reduceat` over rows, which is the identity when every output row has one input row; that pass

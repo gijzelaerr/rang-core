@@ -290,6 +290,12 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             them when <prefix>-masks.fits exists (same grid and scales, else
                             refused): the masked phase cleans inside the earlier masks and
                             what this run adds. One polarisation; channels joined or one
+  -fast-subminor            radler's sub-minor candidate set (WSClean's default Högbom): each
+                            minor loop picks only among the pixels at or above its first
+                            threshold, max(threshold, (1 - mgain) peak), at the loop's start.
+                            Off (-no-fast-subminor, the default): any pixel, WSClean's
+                            -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold
+                            (research/major-single-541.md, section 6)
   -major-iteration-mode <m>  with -auto-mask or -abs-auto-mask: dual (radler's default: each
                             major iteration continues inside the automatic mask) or single
                             (WSClean 3.6's behaviour: one minor loop per major iteration;
@@ -425,6 +431,8 @@ struct Args {
     beam_band: bool,
     lazy_bounds: bool,
     stop_tolerance: f64,
+    /// `-fast-subminor` (issue #541): radler's sub-minor candidate set.
+    fast_subminor: bool,
     memory_report: bool,
     /// `-memory-limit` in GiB (research/gemclean-memlimit.md).
     memory_limit: Option<f64>,
@@ -611,6 +619,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         beam_band: false,
         lazy_bounds: true,
         stop_tolerance: 0.0,
+        fast_subminor: false,
         memory_report: false,
         memory_limit: None,
         channels_out: 1,
@@ -892,6 +901,8 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                 };
             }
             "-multiscale" => ms_on = true,
+            "-fast-subminor" => a.fast_subminor = true,
+            "-no-fast-subminor" => a.fast_subminor = false,
             "-multiscale-scales" => {
                 let v = value(&mut i)?;
                 ms.scales = v
@@ -1176,6 +1187,16 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     }
     if let Some(flag) = ms_option.filter(|_| !ms_on) {
         return Err(format!("{flag} needs -multiscale"));
+    }
+    if a.fast_subminor && ms_on {
+        return Err("-fast-subminor is for the Högbom loop: -multiscale has its own sub-minor \
+             loop (-no-multiscale-fast-subminor)"
+            .into());
+    }
+    if a.fast_subminor && !matches!(a.cycle_stop, CycleStop::PeakFraction(_) | CycleStop::Threshold) {
+        return Err("-fast-subminor needs -mgain or -minor-to-threshold: radler's candidate set \
+             is defined on the peak fraction (research/major-single-541.md, section 6)"
+            .into());
     }
     if ms_on {
         if matches!(
@@ -1488,6 +1509,7 @@ fn deconvolve<T: Real + Send + Sync>(
         tile: args.tile,
         lazy_bounds: args.lazy_bounds,
         stop_tolerance: args.stop_tolerance,
+        subminor_set: args.fast_subminor,
     };
     let stop_bound = match keep {
         Some((uvw, wgt)) => {
@@ -3325,6 +3347,7 @@ fn deconvolve_channels<T: Real + Send + Sync>(
         tile: args.tile,
         lazy_bounds: args.lazy_bounds,
         stop_tolerance: args.stop_tolerance,
+        subminor_set: args.fast_subminor,
     };
     let beam_peak = beams.iter().map(|b| b.peak).collect();
     let beam_f = beams.iter().map(|b| b.f).collect();
@@ -3572,6 +3595,7 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
         tile: args.tile,
         lazy_bounds: args.lazy_bounds,
         stop_tolerance: args.stop_tolerance,
+        subminor_set: args.fast_subminor,
     };
     let masking = args.masking.is_active().then_some(&args.masking);
     let fit = args
@@ -4139,6 +4163,7 @@ fn clean_settings(args: &Args) -> Settings {
         tile: args.tile,
         lazy_bounds: args.lazy_bounds,
         stop_tolerance: args.stop_tolerance,
+        subminor_set: args.fast_subminor,
     }
 }
 
@@ -6457,6 +6482,31 @@ mod tests {
             }
             assert!(parse(&format!("-size 64 64 -scale 2asec {flag} 0.5 x.ms")).is_ok());
         }
+    }
+
+    #[test]
+    fn fast_subminor_flags() {
+        // research/major-single-541.md sections 6-7: off by default and with
+        // -no-fast-subminor; refused with -multiscale and without a
+        // peak-fraction rule.
+        let parse = |line: &str| {
+            let raw: Vec<String> = line.split(' ').map(String::from).collect();
+            parse_args(&raw)
+        };
+        let base = "-size 64 64 -scale 2asec -no-update-model-required";
+        assert!(!clean_settings(&parse(&format!("{base} -mgain 0.8 x.ms")).unwrap()).subminor_set);
+        let a = parse(&format!("{base} -mgain 0.8 -fast-subminor x.ms")).unwrap();
+        assert!(clean_settings(&a).subminor_set);
+        let a = parse(&format!("{base} -mgain 0.8 -fast-subminor -no-fast-subminor x.ms")).unwrap();
+        assert!(!clean_settings(&a).subminor_set);
+        let a = parse(&format!("{base} -minor-to-threshold -fast-subminor x.ms")).unwrap();
+        assert!(clean_settings(&a).subminor_set);
+        let e = parse(&format!("{base} -fast-subminor x.ms")).err().unwrap();
+        assert!(e.contains("needs -mgain"), "{e}");
+        let e = parse(&format!("{base} -mgain 0.8 -multiscale -fast-subminor x.ms"))
+            .err()
+            .unwrap();
+        assert!(e.contains("Högbom"), "{e}");
     }
 
     #[test]

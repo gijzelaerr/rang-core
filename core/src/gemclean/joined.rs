@@ -761,6 +761,17 @@ fn joined<M: Measurement>(
         let mut taken_before = steps.len();
         let cycle_taken = taken_before;
         let mut stop_rule = s.cycle_stop;
+        // The clean mask in force (the record of picks reads it, not the
+        // sub-minor set of `-fast-subminor`, issue #541).
+        let mut in_force = stage_mask.clone();
+        let mut sub: Option<super::SubMinor> = None;
+        if s.subminor_set {
+            let level = super::subminor_level(threshold, stop_rule, first_peak);
+            let set = super::subminor_set(&work.r, in_force.as_deref(), level);
+            let views: Vec<&[f64]> = maps.iter().map(Vec::as_slice).collect();
+            sub = Some(super::SubMinor::new(&set, &views, n));
+            work.set_mask(Some(&set));
+        }
         let mut stage = 0;
         let mut last_r: f64;
         let minor_start = Instant::now();
@@ -775,7 +786,14 @@ fn joined<M: Measurement>(
         }
         let minor_stop = 'stages: loop {
             let stage_stop = loop {
-                let (p, rt) = work.argmax();
+                // With the sub-minor set, the pick and its values are radler's.
+                let (p, rt, slot) = match &sub {
+                    Some(t) => t.argmax(&a),
+                    None => {
+                        let (p, rt) = work.argmax();
+                        (p, rt, usize::MAX)
+                    }
+                };
                 if p == usize::MAX {
                     last_r = 0.0;
                     break MinorStop::Threshold;
@@ -783,6 +801,11 @@ fn joined<M: Measurement>(
                 let tc = Instant::now();
                 let mut r = 0.0;
                 for k in 0..kc {
+                    if let Some(t) = &sub {
+                        exact[k] = t.value(k, slot);
+                        r += a[k] * exact[k];
+                        continue;
+                    }
                     let (beam, sk) = (channels[k].1, &since[k]);
                     let corr = if sk.keys.is_empty() || beam.f == 0.0 {
                         0.0
@@ -813,7 +836,9 @@ fn joined<M: Measurement>(
                 let mut e = 0.0;
                 for k in 0..kc {
                     let beam = channels[k].1;
-                    e += a[k] * (beam.f * beam.peak * since[k].abs_sum);
+                    if sub.is_none() {
+                        e += a[k] * (beam.f * beam.peak * since[k].abs_sum);
+                    }
                 }
                 let tau = r.abs() / (rt.abs() + e);
                 if tau < s.tau_min {
@@ -870,6 +895,9 @@ fn joined<M: Measurement>(
                     coef[k] = a[k] * c;
                     since[k].add(p, beam.key(p), c);
                 }
+                if let Some(t) = sub.as_mut() {
+                    t.subtract(p, &beams, &values);
+                }
                 // Every entry's patch in one pass per map (issue #487).
                 subtract_step(
                     level,
@@ -884,7 +912,7 @@ fn joined<M: Measurement>(
                 );
                 steps.push(CleanStep { pixel: p, peak: r });
                 if let Some(am) = auto.as_mut() {
-                    am.record_pick(work.mask.as_deref(), p);
+                    am.record_pick(in_force.as_deref(), p);
                 }
                 taus.push(tau);
                 tau_min = tau_min.min(tau);
@@ -925,10 +953,18 @@ fn joined<M: Measurement>(
                         auto_pixels = Some(mask::seeded(models.mask(), seed));
                     }
                     work.set_mask(auto_pixels.as_deref());
+                    in_force.clone_from(&auto_pixels);
                     let (p, rt) = work.argmax();
                     first_peak = if p == usize::MAX { 0.0 } else { rt.abs() };
                     threshold = k.threshold;
                     stop_rule = CycleStop::PeakFraction(k.gain);
+                    if s.subminor_set {
+                        let level = super::subminor_level(threshold, stop_rule, first_peak);
+                        let set = super::subminor_set(&work.r, in_force.as_deref(), level);
+                        let views: Vec<&[f64]> = maps.iter().map(Vec::as_slice).collect();
+                        sub = Some(super::SubMinor::new(&set, &views, n));
+                        work.set_mask(Some(&set));
+                    }
                     taken_before = steps.len();
                     continue 'stages;
                 }

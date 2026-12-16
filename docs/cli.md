@@ -2087,6 +2087,12 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             them when <prefix>-masks.fits exists (same grid and scales, else
                             refused): the masked phase cleans inside the earlier masks and
                             what this run adds. One polarisation; channels joined or one
+  -fast-subminor            radler's sub-minor candidate set (WSClean's default Högbom): each
+                            minor loop picks only among the pixels at or above its first
+                            threshold, max(threshold, (1 - mgain) peak), at the loop's start.
+                            Off (-no-fast-subminor, the default): any pixel, WSClean's
+                            -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold
+                            (research/major-single-541.md, section 6)
   -major-iteration-mode <m>  with -auto-mask or -abs-auto-mask: dual (radler's default: each
                             major iteration continues inside the automatic mask) or single
                             (WSClean 3.6's behaviour: one minor loop per major iteration;
