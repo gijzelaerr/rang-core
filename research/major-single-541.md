@@ -356,4 +356,92 @@ mode, a stray pixel picked once there joins the frozen Högbom mask, and phase 2
 - Dual's remaining gap. The likely cause is radler's residual after a minor loop: `CorrectResidualDirty`
   convolves the image-sized PSF on a 1.1× padded grid, circularly. Dual's continued loop starts from that
   residual, while GeMClean's is exact. This is not tested.
-- R0's 11 % (#430). It needs the host run.
+- R0's 11 % (#430). It needs the host run. Section 9 has the run: GeMClean single gives it.
+
+## 9. Host run on real data (2026-12-16, nash; reported, not gated)
+
+Section 4 asks the host for the R0 check and does not gate it, so there is no outcome number here and no
+quality claim. Run root `nash:~/rang-data/outputs/20261216-single-541` (images not kept). The scripts that
+ran are in [results/major-single-541/host](results/major-single-541/host/) (sha256 equal to the run root's
+`src-host/`). The small measures are in its `post/` folder. `post.tgz` holds every measure, including the
+per-source `final-*`, `flux-*`, `bdsf-*` and PyBDSF catalogues.
+
+- **Data and argv.** These are #430 R0's Q `run.ms` (a copy) and R0's WSClean argv as GeMClean flags: 4096²,
+  2″, Briggs 0, `-channels-out 3 -join-channels -fit-spectral-pol 2`, `-auto-mask 6 -auto-threshold 0.5`,
+  `-mgain 0.9`, `-padding 1.3` (`chain.sh`). The references are R0's runs, reused and read only: Ws is
+  `cause/Q37single` (WSClean 3.7 `single`), Wd is `Q/out/img-3` (WSClean 3.7 `dual`) and K is CARACal's
+  WSClean 3.6 `image_3`.
+- **Arms.** Hold 1 (`chain.sh`) built GeMClean at 277f0c7e and ran Gs (`-major-iteration-mode single`) and
+  Gd (default dual). Hold 2 (`chain2.sh`) built at 0c2a486e and ran Gsf and Gdf (the same two with
+  `-fast-subminor`), then Gs2 and Gd2 (the same as Gs and Gd, again). `-radler-residual` (merged
+  later, dce201bc) was not run: no arm beyond the frozen ones.
+- **Identity across builds.** All 23 FITS and JSON files of Gs and Gd were compared with Gs2 and Gd2. Every
+  FITS file and `mask.json` is byte-identical. `report.json` differs in its name and wall-time fields only
+  (`post/identity-277f-0c2a.txt`).
+
+### Model flux, single minus dual
+
+| measure | GeMClean | GeMClean `-fast-subminor` | WSClean 3.7 |
+| --- | ---: | ---: | ---: |
+| whole MFS model, single (Jy) | 4.3597 | 4.3545 | 4.3537 |
+| whole MFS model, dual (Jy) | 3.9114 | 3.9118 | 3.9118 |
+| single / dual − 1 | **+11.46 %** | **+11.32 %** | **+11.30 %** |
+| ΔG − ΔW, as a share of ΔW (E's measure) | +1.4 % | +0.2 % | |
+| model within 0.95°, single / dual − 1 | +10.11 % | +9.87 % | +9.90 % |
+| of which outside the dual model's support (Jy) | +0.715 | +0.699 | +0.710 |
+| of which inside it (Jy) | −0.443 | −0.432 | −0.443 |
+
+K's whole model is 4.3532 Jy, and 2.9635 Jy within 0.95°. Single mode in either imager lands on K within
+0.15 %. The first line uses imgdiff's `model_sum`, which sums the whole MFS model image. The 0.95° rows come
+from `diag.json` and `diag-fs.json` (diag.py names its arguments by position: in `diag-fs.json`, "Gs" and "Gd"
+are Gsf and Gdf). The mechanism is section 2's. Single adds model flux outside dual's support,
+1,479 pixels in GeMClean (1,440 with `-fast-subminor`) against WSClean's 1,454, and takes some back inside it.
+
+### Pairs (`score.py final`, `flux.py pair`, `imgdiff.py`, within 0.95°)
+
+| pair | model A/B | residual rms A/B | diff rms / resid B | restored flux A/B, median (scatter, n) | Theil-Sen b [95 %] | reading |
+| --- | ---: | ---: | ---: | --- | --- | --- |
+| Gs-Ws | 1.0014 | 0.9993 | 0.058 | 0.99997 (0.0044, 340) | +0.00018 [−0.00015, +0.00050] | H1 |
+| Gsf-Ws | 1.0002 | 1.0001 | 0.019 | 0.99993 (0.0017, 340) | +0.00001 [−0.00007, +0.00009] | H1 |
+| Gd-Wd | 0.9999 | 0.9999 | 0.031 | 1.00031 (0.0026, 323) | +0.00010 [−0.00012, +0.00032] | H2-additive |
+| Gdf-Wd | 1.0000 | 1.0002 | 0.017 | 0.99999 (0.0014, 323) | +0.00001 [−0.00006, +0.00011] | H1 |
+| Gs-K | 1.0015 | 0.9954 | 0.089 | 0.99909 (0.0103, 336) | −0.00035 [−0.00091, +0.00010] | H2-additive |
+| Gsf-K | 1.0003 | 0.9962 | 0.081 | 0.99871 (0.0090, 336) | −0.00053 [−0.00104, −0.00007] | H2-additive |
+| Gd-K | 0.8985 | 1.0401 | 0.267 | 1.05595 (0.0643, 336) | +0.00628 [+0.0036, +0.0100] | H2-scale |
+| Gdf-K | 0.8986 | 1.0405 | 0.270 | 1.05461 (0.0621, 336) | +0.00614 [+0.0036, +0.0099] | H2-scale |
+| Gs-Gd | 1.1146 | 0.9571 | 0.255 | 0.94443 (0.0541, 323) | −0.00826 [−0.0127, −0.0051] | H2-scale |
+| Gsf-Gdf | 1.1132 | 0.9575 | 0.255 | 0.94437 (0.0546, 323) | −0.00805 [−0.0123, −0.0051] | H2-scale |
+| Ws-Wd | 1.1130 | 0.9576 | 0.255 | 0.94632 (0.0538, 323) | −0.00819 [−0.0124, −0.0051] | H2-scale |
+
+The readings are `flux.py`'s ([flux-gap-65.md](flux-gap-65.md) section 6). Against K, single in GeMClean
+does not read H1. It reads H2-additive, with a small slope (Gsf-K's interval excludes zero) and a restored-
+flux scatter of about 1 %. This is the WSClean 3.6/3.7 difference that both single arms inherit, not
+GeMClean's: against WSClean 3.7 single, GeMClean single's restored-flux scatter is 0.0017-0.0044 (the first
+two rows).
+The dual arms against K reproduce R0's gap: model 0.90 and the restored source flux 5.5 % high, H2-scale.
+
+### Per source (`srcsplit.py`; model flux in a 14-pixel disc around each of R0's 409 sources, binned by K's PyBDSF flux)
+
+| K flux (mJy) | n | K model (Jy) | WSClean 3.7 s−d (Jy) | GeMClean s−d | `-fast-subminor` s−d | sources with no dual component |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| < 0.98 | 103 | 0.0642 | +0.0400 | +0.0402 | +0.0400 | 16 |
+| 0.98-1.63 | 102 | 0.1330 | +0.0442 | +0.0454 | +0.0441 | 6 |
+| 1.63-3.88 | 102 | 0.2210 | +0.0538 | +0.0544 | +0.0538 | 1 |
+| 3.88-14.5 | 61 | 0.4323 | +0.0471 | +0.0470 | +0.0471 | 0 |
+| ≥ 14.5 | 41 | 1.7746 | +0.0293 | +0.0317 | +0.0297 | 0 |
+| outside every disc | | | +0.0626 | +0.0636 | +0.0615 | |
+
+Single's extra flux is spread over all bins, about 0.03-0.05 Jy each. In WSClean it is 161 % of dual's disc flux below
+0.98 mJy and 1.7 % above 14.5 mJy. As many sources lack a model component in single as in dual (16/6/1 in
+WSClean), so single adds flux to sources dual has already found rather than finding new ones. The discs overlap: bins plus
+"outside" exceed the within-0.95° total by 0.119-0.129 Jy per image, because a pixel shared by two discs is
+counted twice. The "no dual component" count is WSClean's; GeMClean's arms agree within 2.
+
+### Reading
+
+- Section 1's question on real data: GeMClean `single` reproduces WSClean 3.7 `single` as closely as
+  GeMClean `dual` reproduces WSClean 3.7 `dual` (Gs-Ws model 1.0014, Gd-Wd 0.9999). With `-fast-subminor`,
+  both come within 0.0002 (Gsf-Ws, Gdf-Wd: H1, intervals across zero, diff rms 1.7-1.9 % of the residual rms).
+- R0's 11 % is the mode. GeMClean `single` (with or without `-fast-subminor`) closes it against K: model
+  1.0003-1.0015, median restored source flux 0.999. #430's arm R can follow K with
+  `-major-iteration-mode single`. Which mode is truer for faint sources stays #430's plant test.
