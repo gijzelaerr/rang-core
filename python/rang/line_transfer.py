@@ -132,18 +132,26 @@ def zero_autocorrelations(ms, field, column, stage, data_desc=0):
             & (np.asarray(t.getcol("ANTENNA1")) == np.asarray(t.getcol("ANTENNA2")))
             & (np.asarray(t.getcol("DATA_DESC_ID")) == data_desc)
         )
-    if rows.size == 0:
+        if rows.size == 0:
+            return 0
+        sample = np.asarray(t.getcol_rows(column, rows[:1]))
+        row_bytes = max(8, int(sample.nbytes))
+        step = max(1, (64 << 20) // row_bytes)
+        dirty = np.zeros(rows.size, dtype=bool)
+        for a in range(0, rows.size, step):
+            b = min(a + step, rows.size)
+            vals = np.asarray(t.getcol_rows(column, rows[a:b]))
+            dirty[a:b] = np.any(vals, axis=tuple(range(1, vals.ndim)))
+    if not dirty.any():
         return 0
     done = 0
     with core_writeback.WriteBack(ms, stage=stage) as w:
         for start, n in w.chunks():
             lo = np.searchsorted(rows, start)
             hi = np.searchsorted(rows, start + n)
-            if lo == hi:
+            if lo == hi or not dirty[lo:hi].any():
                 continue
             values = np.array(w.read(column, start, n))
-            if not np.any(values[rows[lo:hi] - start]):
-                continue
             values[rows[lo:hi] - start] = 0
             w.write(column, start, values)
             done += hi - lo

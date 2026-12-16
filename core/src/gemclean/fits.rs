@@ -117,17 +117,21 @@ pub fn write(
     while !header.len().is_multiple_of(2880) {
         header.push(' ');
     }
+    let elem = if bitpix == -32 { 4usize } else { 8usize };
+    let payload = data.len() * elem;
+    let padded = payload.div_ceil(2880) * 2880;
     let mut bytes = header.into_bytes();
-    for &v in data {
-        if bitpix == -32 {
+    bytes.reserve(padded);
+    if bitpix == -32 {
+        for &v in data {
             bytes.extend_from_slice(&(v as f32).to_be_bytes());
-        } else {
+        }
+    } else {
+        for &v in data {
             bytes.extend_from_slice(&v.to_be_bytes());
         }
     }
-    while !bytes.len().is_multiple_of(2880) {
-        bytes.push(0);
-    }
+    bytes.resize(bytes.len() + (padded - payload), 0);
     let mut file = std::fs::File::create(path).map_err(|e| format!("{}: {e}", path.display()))?;
     file.write_all(&bytes)
         .map_err(|e| format!("{}: {e}", path.display()))
@@ -309,10 +313,18 @@ pub fn read(path: &Path) -> Result<(RawCards, Vec<f64>), String> {
 
 /// FITS order of a square gridder image: `fits[y * n + x] = grid[x * n + y]`.
 pub fn gridder_to_fits(n: usize, grid: &[f64]) -> Vec<f64> {
+    const TILE: usize = 32;
     let mut out = vec![0.0; n * n];
-    for y in 0..n {
-        for x in 0..n {
-            out[y * n + x] = grid[x * n + y];
+    for y0 in (0..n).step_by(TILE) {
+        let y1 = (y0 + TILE).min(n);
+        for x0 in (0..n).step_by(TILE) {
+            let x1 = (x0 + TILE).min(n);
+            for y in y0..y1 {
+                let dst = &mut out[y * n + x0..y * n + x1];
+                for (dx, x) in (x0..x1).enumerate() {
+                    dst[dx] = grid[x * n + y];
+                }
+            }
         }
     }
     out
@@ -587,5 +599,24 @@ mod tests {
         assert!(read(&path).unwrap_err().contains("invalid axis dimensions"));
 
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn tiled_gridder_to_fits_matches_naive_transpose_across_tile_boundaries() {
+        for n in [0usize, 1, 31, 32, 33, 64, 97] {
+            let grid: Vec<f64> = (0..n * n)
+                .map(|i| f64::from_bits(0x3ff0_0000_0000_0000 + i as u64))
+                .collect();
+            let got = gridder_to_fits(n, &grid);
+            let mut want = vec![0.0; n * n];
+            for y in 0..n {
+                for x in 0..n {
+                    want[y * n + x] = grid[x * n + y];
+                }
+            }
+            let got_bits: Vec<u64> = got.iter().map(|v| v.to_bits()).collect();
+            let want_bits: Vec<u64> = want.iter().map(|v| v.to_bits()).collect();
+            assert_eq!(got_bits, want_bits, "n = {n}");
+        }
     }
 }

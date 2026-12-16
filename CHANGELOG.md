@@ -206,6 +206,19 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean FITS/model I/O and `line_transfer.zero_autocorrelations`
+  (`core/src/gemclean/fits.rs`, `core/src/gemclean/predict.rs`,
+  `rang.line_transfer`; `research/results/gemclean-fits-speed/README.md`):
+  `fits::gridder_to_fits` now transposes in `32 x 32` cache tiles (`103.7 -> 77.9 ms`,
+  `1.33x` on `4096^2` `f64` on `glacier`), `fits::write` reserves the padded
+  payload upfront and hoists the `BITPIX` branch (`80.9 -> 67.5 ms`, `1.20x` on
+  `4096^2` `BITPIX -32`), `predict::write_model_column_with` writes directly into
+  a reused byte buffer or `ColumnData.bytes` in place without allocating two
+  extra 64 MiB `complex_of`/`complex_bytes` buffers per chunk, and
+  `line_transfer.zero_autocorrelations` checks only the field's autocorrelation
+  rows via `getcol_rows` first, skipping `WriteBack` and 64 MiB cross-correlation
+  reads when autocorrelations are already zero (`150.1 -> 12.2 ms`, `12.3x` on an
+  `8,320`-row 64-antenna MeerKAT cut). All outputs are byte-identical.
 - `calibrate` pre-packed `cal_apply` tables, 2-D `SIGMA` `calwt` scaling, and
   fused `seen` time-averaging accumulation (`rang.cal_gain`, `rang.cal_pol`,
   `rang.cal_chunks`, `core/src/cal/average.rs`;
