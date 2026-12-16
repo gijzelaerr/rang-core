@@ -11,6 +11,13 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- `rang-core run` `line` stage rerun consistency, flag backups and fresh output directory (`python/rang/line_stage.py`,
+  `python/rang/line.py`; issue #573): `stage_line` now wipes stale products in `<run>/line/` (`fresh=True`), saves
+  `stage_version(ctx, "line")` as `uv_contsub`'s `flag_backup` (restoring it on reruns where `CORRECTED_DATA` has no
+  completed `RANG_UV_CONTSUB`), and refuses `--force line` when `CORRECTED_DATA`'s recorded `RANG_MODEL_SUBTRACTED` or
+  `RANG_UV_CONTSUB` keywords conflict with the requested `line.subtract_model`, `line.transfer_model` or `line.uvlin`
+  settings instead of silently skipping the subtractions on stale `CORRECTED_DATA`. Fresh runs and `--force line`
+  reruns with unchanged subtraction settings are byte-identical.
 - `rang-core line qa` row selection and `WEIGHT_SPECTRUM` fallback in `line_qa` and `line` (`python/rang/line_qa.py`,
   `python/rang/line_stage.py`, `python/rang/line.py`; issue #572): `line_qa.ms_channel_sums` now excludes
   autocorrelation rows (`ANTENNA1 == ANTENNA2`), filters to `DATA_DESC_ID == data_desc` and to `FIELD_ID == field` when

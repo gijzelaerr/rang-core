@@ -25,6 +25,7 @@ In order, on the run's MS and then on the regridded one:
 refuses it by CARACal key name; `rang-core line caracal FILE` prints both.
 """
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -105,6 +106,62 @@ def _channels(cube, nchan):
     return first, first + count
 
 
+def _transfer_signature(name, field, tm, core_pipeline):
+    from . import core_model
+
+    paths = core_model.model_paths(name, tm["channels_out"])
+    payload = {
+        "name": str(name),
+        "field": int(field),
+        "channels_out": int(tm["channels_out"]),
+        "spectral_pol": tm["spectral_pol"],
+        "files": [[Path(p).name, core_pipeline._input_digest(Path(p))] for p in paths],
+    }
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _check_recorded_subtractions(ms, cfg, tm_sig, line):
+    sub_state = line.subtraction_state(ms, keyword=line.KEYWORD)
+    fit_state = line.subtraction_state(ms, keyword=line.CONTSUB_KEYWORD)
+    if sub_state is not None and sub_state.get("state") == "subtracted":
+        if not cfg["subtract_model"]:
+            raise LineStageError(
+                f"CORRECTED_DATA already has {sub_state.get('model', 'MODEL_DATA')} "
+                f"subtracted ({line.KEYWORD}), so line.subtract_model: false cannot "
+                "run on it; add it back with rang-core line subtract --add or "
+                "regenerate CORRECTED_DATA (rang-core apply)"
+            )
+        if sub_state.get("transfer", "") != tm_sig:
+            raise LineStageError(
+                f"CORRECTED_DATA already has a different transfer_model subtracted "
+                f"({line.KEYWORD}); add the previous model back with rang-core line "
+                "subtract --add or regenerate CORRECTED_DATA (rang-core apply)"
+            )
+    if fit_state is not None and fit_state.get("state") == "subtracted":
+        uvlin = cfg["uvlin"]
+        if not uvlin["enable"]:
+            raise LineStageError(
+                f"CORRECTED_DATA already has a uv continuum fit subtracted "
+                f"({line.CONTSUB_KEYWORD}), so line.uvlin.enable: false cannot run on "
+                "it; regenerate CORRECTED_DATA (rang-core apply) first"
+            )
+        want = {
+            "order": int(uvlin["fitorder"]),
+            "fitspw": str(uvlin["fitspw"] or ""),
+            "exclude": "",
+        }
+        if {k: fit_state.get(k) for k in want} != want:
+            raise LineStageError(
+                f"CORRECTED_DATA already has {line.CONTSUB_KEYWORD} (order "
+                f"{fit_state.get('order')}, fitspw {fit_state.get('fitspw')!r}), "
+                f"which differs from line.uvlin (fitorder {want['order']}, fitspw "
+                f"{want['fitspw']!r}); regenerate CORRECTED_DATA (rang-core apply) "
+                "before rerunning line"
+            )
+    return sub_state, fit_state
+
+
 def stage_line(ctx):
     from . import (
         core_pipeline,
@@ -119,7 +176,6 @@ def stage_line(ctx):
     config, ms, run = ctx["config"], Path(ctx["ms"]), ctx["run"]
     log = ctx.get("log") or print
     cfg = config["line"]
-    out_dir = run.stage_dir("line")
     fields = core_pipeline.resolve_fields(
         cfg["field"], config, ctx["info"], "line.field"
     )
@@ -143,20 +199,42 @@ def stage_line(ctx):
 
     try:
         tm = cfg["transfer_model"]
-        if tm["name"]:
-            name = core_pipeline._resolve_path(tm["name"], ctx["config_path"])
-            step(
-                "transfer_model",
-                line_transfer.transfer(
-                    ms,
-                    name,
-                    field,
-                    channels_out=tm["channels_out"],
-                    spectral_pol=tm["spectral_pol"],
-                ),
-            )
+        tm_name = (
+            core_pipeline._resolve_path(tm["name"], ctx["config_path"])
+            if tm["name"]
+            else None
+        )
+        tm_sig = (
+            _transfer_signature(tm_name, field, tm, core_pipeline)
+            if tm_name is not None
+            else ""
+        )
+        sub_state, fit_state = _check_recorded_subtractions(ms, cfg, tm_sig, line)
+        out_dir = run.stage_dir("line", fresh=True)
         dop = cfg["doppler"]
         uvlin = cfg["uvlin"]
+        if not dop["one_pass"] and fit_state is None:
+            restored = core_pipeline.restore_before(ms, ctx["entry"])
+            if restored:
+                summary["restored_before"] = restored
+        if tm_name is not None:
+            if (
+                not dop["one_pass"]
+                and sub_state is not None
+                and sub_state.get("state") == "subtracted"
+            ):
+                step("transfer_model", {"skipped": "already subtracted"})
+            else:
+                step(
+                    "transfer_model",
+                    line_transfer.transfer(
+                        ms,
+                        tm_name,
+                        field,
+                        channels_out=tm["channels_out"],
+                        spectral_pol=tm["spectral_pol"],
+                    ),
+                )
         prepare = None
         if dop["one_pass"]:
             if not dop["enable"]:
@@ -178,18 +256,25 @@ def stage_line(ctx):
             for name, record in done.items():
                 step(name, record)
         elif cfg["subtract_model"]:
-            if line.subtraction_state(ms) is not None:
+            if sub_state is not None and sub_state.get("state") == "subtracted":
                 step("subtract_model", {"skipped": "already subtracted"})
             else:
-                step("subtract_model", line.subtract_model(ms))
+                meta = {"transfer": tm_sig} if tm_sig else None
+                step("subtract_model", line.subtract_model(ms, meta=meta))
         if uvlin["enable"] and prepare is None:
-            if line.subtraction_state(ms, keyword=line.CONTSUB_KEYWORD) is not None:
+            if fit_state is not None and fit_state.get("state") == "subtracted":
                 step("uvlin", {"skipped": "already subtracted"})
             else:
+                version = (
+                    ctx["entry"].get("flag_version") if fit_state is not None else None
+                ) or core_pipeline.stage_version(ctx, "line")
                 step(
                     "uvlin",
                     line.uv_contsub(
-                        ms, fitspw=uvlin["fitspw"] or None, order=uvlin["fitorder"]
+                        ms,
+                        fitspw=uvlin["fitspw"] or None,
+                        order=uvlin["fitorder"],
+                        flag_backup=version,
                     ),
                 )
         image_ms = ms
