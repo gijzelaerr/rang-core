@@ -1038,8 +1038,78 @@ fn combine_flags(
     }
 }
 
-/// `_average_freq` for one correlation product: magnitudes averaged over
-/// `factor` channels, flagged where nothing valid contributes.
+/// Visibility magnitudes `|V| = hypot(re, im)` of `window`, computed once per
+/// window instead of on every major iteration (issue #544, cause A). When
+/// `im == 0.0` (`rang_core_flag_rows` stores polarised intensity in `re` with
+/// `im = 0`) and `re` is not NaN, `re.abs()` has the exact IEEE-754 bits of
+/// `re.hypot(0.0)` without calling libm `hypotf`.
+fn window_magnitudes(window: &Window) -> Vec<f32> {
+    let len = window.len();
+    window.re[..len]
+        .par_iter()
+        .zip(&window.im[..len])
+        .map(|(&r, &i)| {
+            if i == 0.0 && !r.is_nan() {
+                r.abs()
+            } else {
+                r.hypot(i)
+            }
+        })
+        .collect()
+}
+
+/// `_average_freq` for one correlation product from precomputed magnitudes
+/// `|V|`: magnitudes averaged over `factor` channels, flagged where nothing
+/// valid contributes.
+fn average_freq_mag(
+    mag: &[f32],
+    flags: &[bool],
+    ntime: usize,
+    nchan: usize,
+    factor: usize,
+) -> (Vec<f32>, Vec<bool>) {
+    if factor == 1 {
+        let len = ntime * nchan;
+        let mut avg = vec![0f32; len];
+        let mut out_flags = vec![false; len];
+        for idx in 0..len {
+            let value = mag[idx];
+            if !flags[idx] && !value.is_nan() {
+                avg[idx] = value;
+            } else {
+                out_flags[idx] = true;
+            }
+        }
+        return (avg, out_flags);
+    }
+    let a_freq = nchan.div_ceil(factor);
+    let mut avg = vec![0f32; ntime * a_freq];
+    let mut weight = vec![0u32; ntime * a_freq];
+    for t in 0..ntime {
+        for f in 0..nchan {
+            let idx = t * nchan + f;
+            let value = mag[idx];
+            if !flags[idx] && !value.is_nan() {
+                avg[t * a_freq + f / factor] += value;
+                weight[t * a_freq + f / factor] += 1;
+            }
+        }
+    }
+    let mut out_flags = vec![false; ntime * a_freq];
+    for idx in 0..ntime * a_freq {
+        if weight[idx] == 0 {
+            avg[idx] = 0.0;
+            out_flags[idx] = true;
+        } else {
+            avg[idx] /= weight[idx] as f32;
+        }
+    }
+    (avg, out_flags)
+}
+
+/// `_average_freq` from `(re, im)` directly: the pre-#544 path kept as the
+/// reference of the bit-identity tests.
+#[cfg(test)]
 fn average_freq(
     re: &[f32],
     im: &[f32],
@@ -1241,6 +1311,20 @@ fn linspace_int(stop: usize, num: usize) -> Vec<usize> {
 /// `sum_threshold_flagger`: returns the flags of the last major iteration
 /// only, as Tricolour does; the executor ORs them with the running flags.
 pub fn sum_threshold_flagger(window: &Window, flags: &[bool], p: &SumThresholdParams) -> Vec<bool> {
+    let plane = window.ntime * window.nchan;
+    if plane == 0 || p.num_major_iterations == 0 {
+        return vec![false; window.nbl * plane];
+    }
+    let magnitudes = window_magnitudes(window);
+    sum_threshold_flagger_with_mag(window, &magnitudes, flags, p)
+}
+
+fn sum_threshold_flagger_with_mag(
+    window: &Window,
+    magnitudes: &[f32],
+    flags: &[bool],
+    p: &SumThresholdParams,
+) -> Vec<bool> {
     let (nbl, ntime, nchan) = (window.nbl, window.ntime, window.nchan);
     let factor = p.average_freq.max(1);
     let mut windows_freq: Vec<i64> = p
@@ -1277,8 +1361,9 @@ pub fn sum_threshold_flagger(window: &Window, flags: &[bool], p: &SumThresholdPa
         .for_each_init(Scratch::default, |scratch, (b, (out_b, iter_b))| {
             let re = &window.re[b * plane..(b + 1) * plane];
             let im = &window.im[b * plane..(b + 1) * plane];
+            let mag = &magnitudes[b * plane..(b + 1) * plane];
             for _ in 0..p.num_major_iterations {
-                let (mut data, mut a_flags) = average_freq(re, im, iter_b, ntime, nchan, factor);
+                let (mut data, mut a_flags) = average_freq_mag(mag, iter_b, ntime, nchan, factor);
                 baseline_flags(
                     &mut data,
                     &mut a_flags,
@@ -1303,17 +1388,29 @@ pub fn sum_threshold_flagger(window: &Window, flags: &[bool], p: &SumThresholdPa
     out
 }
 
-/// The truncated Fourier series of `uvcontsub_flagger`: the first `keep`
-/// bins of the forward transform, inverse-transformed, in double precision.
-fn lowpass_fit(re: &[f32], im: &[f32], keep: usize) -> (Vec<f32>, Vec<f32>) {
-    let n = re.len();
-    let keep = keep.min(n);
-    let twiddle: Vec<(f64, f64)> = (0..n)
+/// DFT twiddles `(cos(2 pi m / n), sin(2 pi m / n))` for `m in 0..n`, built
+/// once per `uvcontsub_flagger` call instead of per `(baseline, cycle)`
+/// (issue #544, cause B).
+fn lowpass_twiddles(n: usize) -> Vec<(f64, f64)> {
+    (0..n)
         .map(|m| {
             let angle = 2.0 * PI * m as f64 / n as f64;
             (angle.cos(), angle.sin())
         })
-        .collect();
+        .collect()
+}
+
+/// The truncated Fourier series of `uvcontsub_flagger`: the first `keep`
+/// bins of the forward transform, inverse-transformed, in double precision,
+/// using caller-built `twiddle` factors.
+fn lowpass_fit_with_twiddles(
+    re: &[f32],
+    im: &[f32],
+    keep: usize,
+    twiddle: &[(f64, f64)],
+) -> (Vec<f32>, Vec<f32>) {
+    let n = re.len();
+    let keep = keep.min(n);
     let mut spectrum = Vec::with_capacity(keep);
     for k in 0..keep {
         let (mut sr, mut si) = (0.0f64, 0.0f64);
@@ -1349,6 +1446,12 @@ fn lowpass_fit(re: &[f32], im: &[f32], keep: usize) -> (Vec<f32>, Vec<f32>) {
         out_im[j] = (si / n as f64) as f32;
     }
     (out_re, out_im)
+}
+
+#[cfg(test)]
+fn lowpass_fit(re: &[f32], im: &[f32], keep: usize) -> (Vec<f32>, Vec<f32>) {
+    let twiddle = lowpass_twiddles(re.len());
+    lowpass_fit_with_twiddles(re, im, keep, &twiddle)
 }
 
 /// The smooth fit of `uvcontsub_flagger` exactly as Tricolour 0.2.1 gets it
@@ -1431,6 +1534,11 @@ pub fn uvcontsub_flagger(
     )
 }
 
+enum UvContSubFit {
+    Twiddles(Vec<(f64, f64)>),
+    Numpy(NumpyFit),
+}
+
 /// `uvcontsub_flagger`, with `numpy_transform` (issue #185) the smooth fit
 /// of `NumpyFit`. Panics when `numpy_transform` is set and the channel
 /// count has a prime factor other than 2, 3 and 5 (`rang.core_flag`
@@ -1451,11 +1559,15 @@ pub fn uvcontsub_flagger_with(
     if plane == 0 {
         return result;
     }
-    let numpy = numpy_transform.then(|| {
-        NumpyFit::new(nchan).expect(
+    let fit = if numpy_transform {
+        UvContSubFit::Numpy(NumpyFit::new(nchan).expect(
             "transform_precision complex64 needs a channel count whose prime factors are 2, 3 and 5",
-        )
-    });
+        ))
+    } else if major_cycles > 0 {
+        UvContSubFit::Twiddles(lowpass_twiddles(nchan))
+    } else {
+        UvContSubFit::Twiddles(Vec::new())
+    };
     let sigma32 = sigma as f32;
     // No coupling between baselines in this flagger: a cycle reads and
     // writes only the baseline's own plane, so each baseline runs all its
@@ -1482,7 +1594,7 @@ pub fn uvcontsub_flagger_with(
                     nchan,
                     cycle >= or_original_from_cycle,
                     taylor_degrees,
-                    numpy.as_ref(),
+                    &fit,
                     sigma32,
                     (
                         &mut avg_re[..],
@@ -1507,7 +1619,7 @@ fn uvcontsub_cycle(
     nchan: usize,
     or_original: bool,
     taylor_degrees: usize,
-    numpy: Option<&NumpyFit>,
+    fit: &UvContSubFit,
     sigma32: f32,
     (avg_re, avg_im, residual, scratch): (&mut [f32], &mut [f32], &mut [f32], &mut [f32]),
 ) {
@@ -1539,9 +1651,11 @@ fn uvcontsub_cycle(
             avg_im[f] = (ti as f64 * scl) as f32;
         }
     }
-    let (fit_re, fit_im) = match numpy {
-        Some(fit) => fit.lowpass(avg_re, avg_im, taylor_degrees),
-        None => lowpass_fit(avg_re, avg_im, taylor_degrees),
+    let (fit_re, fit_im) = match fit {
+        UvContSubFit::Numpy(fit) => fit.lowpass(avg_re, avg_im, taylor_degrees),
+        UvContSubFit::Twiddles(twiddle) => {
+            lowpass_fit_with_twiddles(avg_re, avg_im, taylor_degrees, twiddle)
+        }
     };
     for t in 0..ntime {
         for f in 0..nchan {
@@ -1636,6 +1750,7 @@ pub fn apply_strategies(
 ) -> Vec<bool> {
     let plane = window.ntime * window.nchan;
     let mut flags = input_flags.to_vec();
+    let mut magnitudes: Option<Vec<f32>> = None;
     for (index, step) in steps.iter().enumerate() {
         match step {
             Step::FlagNansZeros => {
@@ -1658,7 +1773,12 @@ pub fn apply_strategies(
                 }
             }
             Step::SumThreshold(p) => {
-                let new = sum_threshold_flagger(window, &flags, p);
+                let new = if plane == 0 || p.num_major_iterations == 0 {
+                    vec![false; window.nbl * plane]
+                } else {
+                    let mag = magnitudes.get_or_insert_with(|| window_magnitudes(window));
+                    sum_threshold_flagger_with_mag(window, mag, &flags, p)
+                };
                 for (f, n) in flags.iter_mut().zip(&new) {
                     *f |= *n;
                 }
@@ -2065,5 +2185,394 @@ mod tests {
         });
         assert_eq!(seen, 3);
         assert_eq!(out, [true, true, false, true]);
+    }
+
+    /// Pre-#544 `sum_threshold_flagger`: recomputes `re.hypot(im)` on every
+    /// major iteration via `average_freq`.
+    fn sum_threshold_flagger_reference(
+        window: &Window,
+        flags: &[bool],
+        p: &SumThresholdParams,
+    ) -> Vec<bool> {
+        let (nbl, ntime, nchan) = (window.nbl, window.ntime, window.nchan);
+        let factor = p.average_freq.max(1);
+        let mut windows_freq: Vec<i64> = p
+            .windows_freq
+            .iter()
+            .map(|&w| ((w as f32).ceil() / factor as f32) as i64)
+            .collect();
+        windows_freq.sort_unstable();
+        windows_freq.dedup();
+        let a_freq = nchan.div_ceil(factor);
+        let chunk_ends = linspace_int(a_freq, p.freq_chunks);
+        let windows_time: Vec<i64> = p
+            .windows_time
+            .iter()
+            .copied()
+            .filter(|&w| w <= ntime as i64)
+            .collect();
+        let windows_freq: Vec<i64> = windows_freq
+            .into_iter()
+            .filter(|&w| w <= a_freq as i64)
+            .collect();
+        let plane = ntime * nchan;
+        let mut out = vec![false; nbl * plane];
+        if plane == 0 {
+            return out;
+        }
+        let mut iter_flags = flags[..nbl * plane].to_vec();
+        let mut scratch = Scratch::default();
+        for b in 0..nbl {
+            let re = &window.re[b * plane..(b + 1) * plane];
+            let im = &window.im[b * plane..(b + 1) * plane];
+            let out_b = &mut out[b * plane..(b + 1) * plane];
+            let iter_b = &mut iter_flags[b * plane..(b + 1) * plane];
+            for _ in 0..p.num_major_iterations {
+                let (mut data, mut a_flags) = average_freq(re, im, iter_b, ntime, nchan, factor);
+                baseline_flags(
+                    &mut data,
+                    &mut a_flags,
+                    ntime,
+                    a_freq,
+                    out_b,
+                    nchan,
+                    p,
+                    &windows_time,
+                    &windows_freq,
+                    &chunk_ends,
+                    &mut scratch,
+                );
+                for idx in 0..plane {
+                    out_b[idx] = out_b[idx] || re[idx].is_nan() || im[idx].is_nan();
+                }
+                for (i, o) in iter_b.iter_mut().zip(out_b.iter()) {
+                    *i |= *o;
+                }
+            }
+        }
+        out
+    }
+
+    /// Pre-#544 `uvcontsub_flagger_with`: recomputes `lowpass_fit` twiddles on
+    /// every `(baseline, cycle)`.
+    fn uvcontsub_flagger_reference(
+        window: &Window,
+        flags: &[bool],
+        major_cycles: usize,
+        or_original_from_cycle: usize,
+        taylor_degrees: usize,
+        sigma: f64,
+        numpy_transform: bool,
+    ) -> Vec<bool> {
+        let (nbl, ntime, nchan) = (window.nbl, window.ntime, window.nchan);
+        let plane = ntime * nchan;
+        let mut result = flags[..nbl * plane].to_vec();
+        if plane == 0 {
+            return result;
+        }
+        let numpy =
+            numpy_transform.then(|| NumpyFit::new(nchan).expect("2-3-5 smooth channel count"));
+        let sigma32 = sigma as f32;
+        let mut avg_re = vec![0f32; nchan];
+        let mut avg_im = vec![0f32; nchan];
+        let mut residual = vec![0f32; plane];
+        let mut scratch = vec![0f32; plane];
+        for b in 0..nbl {
+            let re = &window.re[b * plane..(b + 1) * plane];
+            let im = &window.im[b * plane..(b + 1) * plane];
+            let current = &mut result[b * plane..(b + 1) * plane];
+            for cycle in 0..major_cycles {
+                if current.iter().all(|&f| f) {
+                    continue;
+                }
+                for f in 0..nchan {
+                    let (mut tr, mut ti, mut count) = (0.0f32, 0.0f32, 0usize);
+                    for t in 0..ntime {
+                        let idx = t * nchan + f;
+                        let nan = current[idx] || re[idx].is_nan() || im[idx].is_nan();
+                        if !nan {
+                            tr += re[idx];
+                            ti += im[idx];
+                            count += 1;
+                        }
+                    }
+                    if count == 0 {
+                        avg_re[f] = 0.0;
+                        avg_im[f] = 0.0;
+                    } else {
+                        let scl = 1.0 / count as f64;
+                        avg_re[f] = (tr as f64 * scl) as f32;
+                        avg_im[f] = (ti as f64 * scl) as f32;
+                    }
+                }
+                let (fit_re, fit_im) = match &numpy {
+                    Some(fit) => fit.lowpass(&avg_re, &avg_im, taylor_degrees),
+                    None => lowpass_fit(&avg_re, &avg_im, taylor_degrees),
+                };
+                for t in 0..ntime {
+                    for f in 0..nchan {
+                        let idx = t * nchan + f;
+                        residual[idx] = (re[idx] - fit_re[f]).hypot(im[idx] - fit_im[f]);
+                    }
+                }
+                for idx in 0..plane {
+                    scratch[idx] = if current[idx] {
+                        f32::NAN
+                    } else {
+                        residual[idx]
+                    };
+                }
+                let median = nanmedian_f32(&scratch);
+                for value in scratch.iter_mut() {
+                    *value = (value.abs() - median).abs();
+                }
+                let mad = nanmedian_f32(&scratch);
+                let threshold = sigma32 * mad;
+                let or_original = cycle >= or_original_from_cycle;
+                for idx in 0..plane {
+                    let new = residual[idx] > threshold;
+                    if or_original {
+                        current[idx] |= new;
+                    } else {
+                        current[idx] = new;
+                    }
+                }
+            }
+        }
+        result
+    }
+
+    #[test]
+    fn window_magnitudes_matches_hypot_bit_for_bit() {
+        let specials = [
+            0.0f32,
+            -0.0,
+            f32::from_bits(1),
+            f32::from_bits(0x8000_0001),
+            f32::MIN_POSITIVE,
+            -f32::MIN_POSITIVE,
+            1.0,
+            -1.0,
+            123.456,
+            -789.012,
+            f32::MAX,
+            f32::MIN,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            f32::NAN,
+            f32::from_bits(0x7fc0_1234),
+            f32::from_bits(0xffc0_5678),
+        ];
+        let mut re = Vec::new();
+        let mut im = Vec::new();
+        for &r in &specials {
+            for &i in &specials {
+                re.push(r);
+                im.push(i);
+            }
+        }
+        let (rnd_re, _) = noise(512, 91);
+        let (rnd_im, _) = noise(512, 92);
+        for (&r, &i) in rnd_re.iter().zip(&rnd_im) {
+            re.push(r);
+            im.push(0.0);
+            re.push(r);
+            im.push(-0.0);
+            re.push(r);
+            im.push(i);
+        }
+        let window = Window {
+            nbl: 1,
+            ntime: 1,
+            nchan: re.len(),
+            re,
+            im,
+        };
+        let got = window_magnitudes(&window);
+        for idx in 0..window.len() {
+            let want = window.re[idx].hypot(window.im[idx]);
+            assert_eq!(
+                got[idx].to_bits(),
+                want.to_bits(),
+                "idx {idx}: ({:?}, {:?})",
+                window.re[idx],
+                window.im[idx]
+            );
+        }
+    }
+
+    #[test]
+    fn hoisted_magnitudes_and_twiddles_equal_reference_across_windows_and_settings() {
+        let shapes = [
+            (1usize, 1usize, 16usize),
+            (5, 14, 129),
+            (6, 18, 256),
+            (4, 15, 300),
+        ];
+        for &(nbl, ntime, nchan) in &shapes {
+            let len = nbl * ntime * nchan;
+            let (mut re, mut flags) = noise(len, (nbl * 97 + ntime * 13 + nchan) as u64);
+            let (mut im, _) = noise(len, (nbl * 131 + ntime * 17 + nchan) as u64);
+            // Inject NaNs and zeros, and test both complex visibilities and
+            // `rang_core_flag_rows`'s polarised-intensity layout (`im = 0`).
+            if len > 17 {
+                re[5] = f32::NAN;
+                im[11] = f32::NAN;
+                re[17] = 0.0;
+                im[17] = 0.0;
+            }
+            if nbl >= 3 {
+                flags[ntime * nchan..2 * ntime * nchan].fill(true);
+            }
+            let polarised = Window {
+                nbl,
+                ntime,
+                nchan,
+                re: re.iter().map(|v| v.abs()).collect(),
+                im: vec![0.0; len],
+            };
+            let complex = Window {
+                nbl,
+                ntime,
+                nchan,
+                re,
+                im,
+            };
+            for (w_idx, window) in [&polarised, &complex].into_iter().enumerate() {
+                for &factor in &[1usize, 2, 4, 7] {
+                    for &major in &[0usize, 1, 4] {
+                        for &missing in &[false, true] {
+                            let mut p = default_params();
+                            p.average_freq = factor;
+                            let f64_step = factor as i64;
+                            p.windows_freq =
+                                vec![f64_step, 2 * f64_step, 4 * f64_step, 8 * f64_step];
+                            p.num_major_iterations = major;
+                            p.background_iterations = if major == 4 { 3 } else { 1 };
+                            p.input_flags_missing = missing;
+                            let want = sum_threshold_flagger_reference(window, &flags, &p);
+                            let got = sum_threshold_flagger(window, &flags, &p);
+                            assert_eq!(
+                                got, want,
+                                "st shape {nbl}x{ntime}x{nchan} w {w_idx} factor {factor} major {major} missing {missing}"
+                            );
+                        }
+                    }
+                }
+                let smooth_235 = {
+                    let mut m = nchan;
+                    for d in [2, 3, 5] {
+                        while m % d == 0 {
+                            m /= d;
+                        }
+                    }
+                    m == 1
+                };
+                for &(cycles, or_from, deg, np_tf) in &[
+                    (0usize, 1usize, 5usize, false),
+                    (1, 0, 7, false),
+                    (5, 1, 20, false),
+                    (4, 2, 12, true),
+                ] {
+                    if np_tf && !smooth_235 {
+                        continue;
+                    }
+                    let want = uvcontsub_flagger_reference(
+                        window, &flags, cycles, or_from, deg, 4.5, np_tf,
+                    );
+                    let got =
+                        uvcontsub_flagger_with(window, &flags, cycles, or_from, deg, 4.5, np_tf);
+                    assert_eq!(
+                        got, want,
+                        "uv shape {nbl}x{ntime}x{nchan} w {w_idx} cycles {cycles} or {or_from} deg {deg} np {np_tf}"
+                    );
+                }
+            }
+
+            // Multi-step strategy sharing `window_magnitudes` across several
+            // `Step::SumThreshold` passes of differing `average_freq` and
+            // windows, interleaved with `Step::UvContSub`.
+            let mut p1 = default_params();
+            p1.num_major_iterations = 3;
+            p1.background_iterations = 2;
+            let mut p2 = default_params();
+            p2.windows_freq = vec![8, 16, 32];
+            p2.spike_width_freq = 16.0;
+            p2.average_freq = 2;
+            p2.num_major_iterations = 3;
+            p2.input_flags_missing = true;
+            let steps = [
+                Step::FlagNansZeros,
+                Step::SumThreshold(p1.clone()),
+                Step::UvContSub {
+                    major_cycles: 4,
+                    or_original_from_cycle: 1,
+                    taylor_degrees: 10,
+                    sigma: 4.5,
+                    numpy_transform: false,
+                },
+                Step::SumThreshold(p2.clone()),
+                Step::CombineWithInputFlags,
+            ];
+            let baselines: Vec<(usize, usize)> = (0..nbl).map(|b| (0, b + 1)).collect();
+            let positions = vec![0.0f64; (nbl + 2) * 3];
+            let chan_freq: Vec<f64> = (0..nchan).map(|c| 1.0e9 + c as f64 * 1.0e6).collect();
+            let chan_width = vec![1.0e6f64; nchan];
+            let ctx = Context {
+                baselines: &baselines,
+                antenna_position: &positions,
+                chan_freq: &chan_freq,
+                chan_width: &chan_width,
+                masks: &[],
+            };
+            let mut stages_got = Vec::new();
+            let final_got = apply_strategies(&ctx, &complex, &flags, &steps, |idx, st| {
+                stages_got.push((idx, st.to_vec()));
+            });
+            // Step-by-step reference using the unhoisted pre-#544 kernels.
+            let mut ref_flags = flags.clone();
+            let mut stages_want = Vec::new();
+            for (idx, step) in steps.iter().enumerate() {
+                match step {
+                    Step::FlagNansZeros => {
+                        for (f, n) in ref_flags.iter_mut().zip(flag_nans_zeros(&complex)) {
+                            *f |= n;
+                        }
+                    }
+                    Step::SumThreshold(p) => {
+                        let new = sum_threshold_flagger_reference(&complex, &ref_flags, p);
+                        for (f, n) in ref_flags.iter_mut().zip(&new) {
+                            *f |= *n;
+                        }
+                    }
+                    Step::UvContSub {
+                        major_cycles,
+                        or_original_from_cycle,
+                        taylor_degrees,
+                        sigma,
+                        numpy_transform,
+                    } => {
+                        ref_flags = uvcontsub_flagger_reference(
+                            &complex,
+                            &ref_flags,
+                            *major_cycles,
+                            *or_original_from_cycle,
+                            *taylor_degrees,
+                            *sigma,
+                            *numpy_transform,
+                        );
+                    }
+                    Step::CombineWithInputFlags => {
+                        for (f, o) in ref_flags.iter_mut().zip(&flags) {
+                            *f |= *o;
+                        }
+                    }
+                    _ => unreachable!(),
+                }
+                stages_want.push((idx, ref_flags.clone()));
+            }
+            assert_eq!(stages_got, stages_want, "stages {nbl}x{ntime}x{nchan}");
+            assert_eq!(final_got, ref_flags, "final {nbl}x{ntime}x{nchan}");
+        }
     }
 }

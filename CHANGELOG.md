@@ -147,6 +147,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Flagging, `sum_threshold` and `uvcontsub_flagger` (issue #544): `core/src/sumthreshold.rs` computes visibility
+  magnitudes `|V|` once per window (shared across major iterations and across every `sum_threshold` step of a
+  strategy, using exact `|re|` where `im == 0.0` and skipping the `weight = 1` division when `average_freq == 1`) and
+  builds `uvcontsub_flagger`'s DFT twiddle table once per call instead of once per baseline and cycle. Output and
+  per-step flags are byte-identical (`core/src/sumthreshold.rs` reference tests; gain-hash and output-hash references
+  unchanged; `research/results/sumthreshold-544/README.md`).
+
 - `rang-core split --chanbin` averages about 29 times faster (issue #538): on a 4,032-row × 4,096-channel synthetic MS,
   `--chanbin 8` went from 69.6 s to 2.4 s, and `--chanbin 4 --timebin 16` from 26.3 s to 9.1 s. The profile put 66 of
   the 70 s in `np.add.reduceat` over rows, which is the identity when every output row has one input row; that pass
