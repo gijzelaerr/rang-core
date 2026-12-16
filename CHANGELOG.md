@@ -151,6 +151,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Runtime AVX2 dispatch in distributable x86-64 wheels (issue #552, `research/results/wheel-avx2-552/README.md`):
+  distributable wheels compile at the SSE2 baseline (`-C target-cpu=x86-64`), so hot calibration, multiscale CLEAN
+  and MeasurementSet writer loops that lacked runtime feature dispatch ran as SSE2 even on AVX2/AVX-512 hosts.
+  `cal::apply`, `cal::diag`, `cal::delay_offset`, `cal::crosshand`, `gemclean::multiscale` and `ms_write` now select
+  `#[target_feature(enable = "avx2")]` wrappers at run time via `is_x86_feature_detected!("avx2")` (cached per process,
+  with no FMA contraction so every IEEE-754 product and sum rounds identically to SSE2, and explicit 256-bit byte-swap
+  and boolean bit-packing intrinsics in `ms_write`) and report their levels in `rang._core.simd_dispatch()`. Outputs
+  are byte-identical across SSE2 and AVX2.
 - gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
   options are off by default, and the outputs are byte-identical when they are off.
   - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.

@@ -36,7 +36,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def baseline_cpu():
-    """The distributable baseline of the host target (research/wheel.md)."""
+    """The distributable baseline of the host target (research/wheel.md).
+
+    On x86-64 the crate baseline stays SSE2 (`x86-64`) so distributable wheels
+    run on every x86-64 CPU; hot kernels select AVX2 (without FMA contraction,
+    issue #552) or AVX-512 at run time via `is_x86_feature_detected!` and
+    report their choices in `rang._core.simd_dispatch()`.
+    """
     machine = platform.machine().lower()
     if machine in ("x86_64", "amd64"):
         return "x86-64"
@@ -62,7 +68,7 @@ def main():
         sys.exit(f"{out} exists")
     (out / "dist").mkdir(parents=True)
     toolchain = os.environ.get("RUST_VERSION", "1.100.1")
-    maturin_version = os.environ.get("MATURIN_VERSION", "1.16.0")
+    maturin_version = os.environ.get("MATURIN_VERSION", "1.16.0").lstrip("v")
     env = dict(os.environ)
     env["RUSTUP_TOOLCHAIN"] = toolchain
     env["RUSTFLAGS"] = f"-C target-cpu={args.target_cpu or baseline_cpu()}"
