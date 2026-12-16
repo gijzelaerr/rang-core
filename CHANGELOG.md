@@ -264,6 +264,11 @@ the release notes are the section of this file for that version.
   `write_output=False` (`selfcal.apply_in_imager`) broadcasts a 1-D per-row
   bad-gain lookup across channels when `nfreq == 1` (`Sp`/`Sa` full-band).
   All output columns and summaries are byte-identical.
+- gemclean `-radler-residual` (issue #541, research/dual-gap-541.md), off by default, for comparisons with WSClean: in
+  `dual` mode the continued loop inside the automatic mask starts from WSClean 3.7's approximate residual (the minor
+  loop's model convolved with the image-sized PSF, circularly on a 1.1x grid) instead of the exact one. This was the
+  cause of the remaining dual-mode gap: with `-fast-subminor` and this option GeMClean matches WSClean 3.7 `dual` to
+  0-3 pixels of model support and in major cycles on simulated fields. Without it outputs are byte-identical.
 - gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
   options are off by default, and the outputs are byte-identical when they are off.
   - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.

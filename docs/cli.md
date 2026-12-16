@@ -2093,6 +2093,12 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             Off (-no-fast-subminor, the default): any pixel, WSClean's
                             -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold
                             (research/major-single-541.md, section 6)
+  -radler-residual          in dual mode, start the continued loop inside the automatic mask
+                            from WSClean 3.7's approximate residual (the minor loop's model
+                            convolved with the image-sized PSF, circularly on a 1.1x grid)
+                            instead of the exact one; for comparisons with WSClean. Needs
+                            -auto-mask or -abs-auto-mask; not with -multiscale or
+                            -major-iteration-mode single (research/dual-gap-541.md)
   -major-iteration-mode <m>  with -auto-mask or -abs-auto-mask: dual (radler's default: each
                             major iteration continues inside the automatic mask) or single
                             (WSClean 3.6's behaviour: one minor loop per major iteration;

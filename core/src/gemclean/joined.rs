@@ -426,6 +426,31 @@ impl State<'_> {
         work.refresh_all();
         Ok(())
     }
+
+    /// `-radler-residual` (#541): [`Self::resync`] with radler's
+    /// `CorrectResidualDirty` convolution ([`super::radler_convolve`]).
+    fn resync_radler(
+        &mut self,
+        work: &mut Working,
+        maps: &mut [Vec<f64>],
+        since: &mut [Since],
+        models: &Models,
+        touched: &Touched,
+        residuals: &[Image],
+    ) -> Result<(), String> {
+        let [delta, _] = &mut self.buffers;
+        for k in 0..maps.len() {
+            delta.resize(models.slot.len(), 0.0);
+            touched.delta_into(k, models, delta);
+            let conv = super::radler_convolve(delta, self.beams[k]);
+            touched.clear(delta);
+            residuals[k].minus_into(&conv, &mut maps[k])?;
+            since[k].clear();
+        }
+        work.r = integrate(maps, &self.a);
+        work.refresh_all();
+        Ok(())
+    }
 }
 
 /// Release entry `k`'s parked arrays after its residual, unless entry
@@ -948,6 +973,11 @@ fn joined<M: Measurement>(
                 if let Some(k) = cont {
                     if since[0].steps > 0 {
                         resync!();
+                    }
+                    if s.radler_residual {
+                        st.resync_radler(
+                            &mut work, &mut maps, &mut since, &models, &touched, &residuals,
+                        )?;
                     }
                     if auto_pixels.is_none() {
                         auto_pixels = Some(mask::seeded(models.mask(), seed));
