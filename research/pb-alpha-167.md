@@ -199,3 +199,54 @@ source, `score.json` for arm G); scripts `w167.sh` (arm W) and
 - WSClean (`-j 4`, shared 4-slot holds) took 22-26 s per image against
   gemclean's 48-177 s in this host's runs (lock waits included for gemclean;
   not a timing comparison).
+
+## 8. The beam against holography (rule written 2026-12-16, before the holography read)
+
+Post hoc to sections 1-4; diagnostic, no change to rang. Section 7 left open
+which beam fits MeerKAT. This read measures the half-power width of the
+de Villiers (2023) L-band holography array average (DOI 10.48479/wdb0-h061,
+CC BY-NC 4.0; the B1-0 product, `beam-model-61.md` section 1) and of the two
+models, and the α error each model implies. Script and compact archive:
+[results/holo-167/](results/holo-167/) (widths and errors only, no maps).
+
+Known before this rule: EveryBeam 0.9.1's half-power radius (0.391 deg at
+1658.5 MHz, section 7) and its source (`circularsymmetric/meerkatcoefficients.h`,
+`voltagepattern.cc`, tag v0.9.1, `dd80f46b`), which already suggests the
+cause below. The holography has not been read at these frequencies in this
+work.
+
+- **Frequencies:** the eight channel centres of section 3 (909.5, 1016.5, ...,
+  1658.5 MHz), which are holography channels 64, 192, ..., 960 exactly. 1658.5
+  MHz is above the paper's usable range (channels 0-899) and above katbeam's
+  table (it holds 1650 MHz there, section 2 of `mosaic.py`'s docstring); so
+  1284 MHz (channel 512) and 1605.0 MHz (channel 896) are also reported, and
+  channel 960's smoothness is checked against channels 900-1023 (FWHM × ν
+  and `beam_compact.channel_noise`).
+- **Quantities:** holography Stokes I = ½ Σ |J|² over the four Jones terms,
+  HH = |J_HH|², VV = |J_VV|², each divided by its value at (0, 0)
+  (`beam_compact.load_average` convention, x = margin[col], y = margin[row]).
+  katbeam 0.1 `JimBeam('MKAT-AA-L-JIM-2020')` `I`, `HH`, `VV` (|·|²) with
+  the same x, y. EveryBeam 0.9.1: rang's own evaluation of the code path
+  read above (no EveryBeam code copied), checked against WSClean's
+  `-beam-0.fits` from section 7 at all eight channels.
+- **Method:** the map on its 128² grid at 0.0625 deg is interpolated with a
+  bicubic spline; along each line through (0, 0) at position angles 0, 15,
+  ..., 165 deg the two half-power crossings are found by root finding and
+  the cut FWHM is their separation. The azimuthal FWHM is twice the
+  half-power radius of the profile averaged over 360 angles. Centre: (0, 0),
+  the pointing centre (squint shows as unequal half-widths, reported). The
+  method floor: katbeam sampled on the same grid and run through the same
+  code, against katbeam evaluated directly.
+- **α error:** per radius 0.1-0.7 deg (section 3's gated set) and position
+  angle, the weighted slope against ln ν of −ln(B_model / B_holo) over the
+  eight channels, weights (B_holo (ν/ν0)^−0.7)² (section 2's (S/σ)² with
+  equal σ), ν0 = 1284 MHz: the α offset a source there gets when the model
+  corrects a sky seen through the holography beam. Reported as the median
+  and range over position angle; models are azimuthally symmetric.
+- **Tolerance (frozen here):** a model matches the holography when its
+  azimuthal-average Stokes I FWHM is within 2 % of the holography's at
+  1658.5 MHz, 1605.0 MHz and 1284 MHz, and its median α error is at most 0.05
+  (section 3's median tolerance) at every radius up to 0.7 deg.
+- **Cause:** a mismatch is attributed only when rang's evaluation of the
+  model's code reproduces its output, and the cause is a named parameter
+  of that code.
