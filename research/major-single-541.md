@@ -282,3 +282,36 @@ GeMClean's Högbom has no such set. It picks over the whole image, or the whole 
 - Same criteria and outcome rule as section 4: X1, X3, F1, F2, E, and A (the default byte-identical to main;
   section 5's hashes).
 - Also reported: iteration 1's Högbom mask agreement (`-nmiter 1`, dual), and GeMClean's pixels outside S.
+
+## 7. Amendment 2 (2026-12-16, frozen before the final runs; informed by post hoc diagnostics)
+
+Section 6's runs were scored first (`score-fs.json`). J then passed every criterion. P single still failed F2 on
+one aperture: (654, 342), G 46.12 mJy against W 44.43 mJy. Three diagnostic runs, all post hoc, found two more
+departures from radler's sub-minor loop.
+
+1. **Weak-greedy picks.** GeMClean's pick is the argmax of its lazy working map, which is updated only within
+   ±64 pixels. It is taken when its weak-greedy certificate τ is at least 0.5. radler picks the argmax of its
+   residual on S, updated after every component. GeMClean with `-fast-subminor -resync-every 1 -drift 0`
+   makes every pick exact (153 s for phase 1 instead of 17 s). With that, P single passes F2 (0 of 201) and
+   the 2×2 core of (654, 342) matches WSClean to 1 µJy.
+2. **radler's PSF window.** radler's sub-minor loop updates S with the PSF image, which is the image's size
+   and centred at n/2 (`psfX = x_j − x + width/2` must lie in [0, width)). Offsets outside [−n/2, n − n/2)
+   are not subtracted inside the loop. The major cycle corrects them. GeMClean's beam covers every offset.
+   - The test: an exact-pick sub-minor loop on S using the full beam (`-fs2`) left phase-1 masks 33/20
+     pixels apart on J and 33/21 on P.
+   - With radler's window (`-fs3`), the final models' support differs by 0 and 1 pixels on J and 0 and 0
+     on P.
+   - So the far-sidelobe updates that radler leaves out decide the threshold-edge picks.
+
+### Change (replaces section 6's pick rule)
+
+With `-fast-subminor`, each minor loop keeps the residual of every channel map on S. After each component it
+updates that residual with the beam inside radler's window. Each pick is the first argmax of
+`|Σ a_k r_k|` over S in row-major order, as radler's `GetMaxComponent`. The component is taken from those
+values. The lazy working map stays exact beside it and is resynced as before, so the end of each cycle is
+exact. Off, nothing changes.
+
+### Protocol
+
+Section 6's: J and P with GeMClean `-fast-subminor` in both modes (tag `-fsr`), the criteria and outcome
+rule of section 4, and A again on J, P and M.
