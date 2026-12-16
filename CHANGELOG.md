@@ -164,6 +164,14 @@ the release notes are the section of this file for that version.
   pixel blocks instead of holding float64 copies of it (peak 2075 to 816 MiB on a 128 MiB float32 cube), and
   `line mask`'s spectral boxcar transposes at most 64 MiB of pixels at a time instead of a copy of the whole cube.
   Output bytes are unchanged.
+- Calibrate, `calwt` weight scaling (issue #543): `_PolField.calwt_factor` (`calibrate.xf_calwt`, on by default since
+  #458) and `solve_calwt` (`_Field` and `_PolField`, `calibrate.{k,g,gpol,kcross,df}_calwt`) now evaluate the
+  per-(unique `TIME`, antenna, hand) weight factors once per field solve instead of once per read block and channel
+  chunk (`180 -> 1` full-band `cal_apply` / `calwt_scale` calls on a time-averaged channel-chunked `Xf` or `Df` solve,
+  `34 -> 1` on channel-chunked `Xf`, `40 -> 1` on averaged `G`, `K` and `KCROSS`). Prepared arrays and written
+  calibration tables are byte-identical (`tests/test_calwt_memo_543.py`; gain-hash and output-hash references
+  unchanged; `research/results/xf-calwt-memo-543/README.md`).
+
 - `rang-core split --chanbin` averages about 29 times faster (issue #538): on a 4,032-row × 4,096-channel synthetic MS,
   `--chanbin 8` went from 69.6 s to 2.4 s, and `--chanbin 4 --timebin 16` from 26.3 s to 9.1 s. The profile put 66 of
   the 70 s in `np.add.reduceat` over rows, which is the identity when every output row has one input row; that pass
