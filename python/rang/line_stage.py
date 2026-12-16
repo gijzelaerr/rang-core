@@ -35,7 +35,16 @@ class LineStageError(Exception):
     pass
 
 
-def gemclean_args(cube, field_id):
+def _image_data_column(ms):
+    """`CORRECTED_DATA` when `ms` has it, else `DATA`, matching `gemclean`'s
+    own default (`core/src/gemclean/cli.rs`) and CARACal 1.2.2's line worker."""
+    from . import core_ms
+
+    with core_ms.open_table(ms) as t:
+        return "CORRECTED_DATA" if "CORRECTED_DATA" in t.columns else "DATA"
+
+
+def gemclean_args(cube, field_id, data_column=None):
     """The gemclean options of `line.cube` (everything but the channels,
     name and mask, which `line_image.run` sets)."""
     nx, ny = cube["npix"]
@@ -49,9 +58,10 @@ def gemclean_args(cube, field_id):
         "-auto-threshold", cube["auto_threshold"],
         "-pol", "I",
         "-field", field_id,
-        "-data-column", "DATA",
         "-no-update-model-required",
     ]  # fmt: skip
+    if data_column is not None:
+        args += ["-data-column", data_column]
     if cube["weight"] == "briggs":
         args += ["-weight", "briggs", cube["robust"]]
     else:
@@ -270,7 +280,10 @@ def stage_line(ctx):
 def _cube_loop(ms, field, cfg, rest_hz, out_dir, log, line_cube, line_image, line_mask):
     cube, mcfg = cfg["cube"], cfg["mask"]
     channels = _channels(cube, line_image.ms_channels(ms))
-    args = gemclean_args(cube, field)
+    data_column = (
+        None if "-data-column" in cube["extra_args"] else _image_data_column(ms)
+    )
+    args = gemclean_args(cube, field, data_column=data_column)
     runs, rms, mask = [], [], None
     iterations = max(1, int(cube["mask_iterations"]))
     specsys = line_cube.specsys_of_ms(ms)

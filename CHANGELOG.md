@@ -11,6 +11,12 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- `rang-core run` `line` stage imaging column without Doppler regridding (`python/rang/line_stage.py`; issue #571):
+  the `cube` step now images `CORRECTED_DATA` when present on `image_ms`, falling back to `DATA` when `CORRECTED_DATA`
+  is absent (matching `gemclean`'s own default and CARACal 1.2.2's `line` worker). Before, `gemclean_args` hardcoded
+  `-data-column DATA`, so runs with `line.doppler.enable: false` imaged raw `DATA` instead of the calibrated and
+  continuum-subtracted `CORRECTED_DATA` written by `subtract_model` and `uvlin`. Runs with `line.doppler.enable: true`
+  (the default, where `<ms>.mst` holds only `DATA`) are byte-identical.
 - GeMClean `-fits-mask` on an all-zero mask plane (`core/src/gemclean/mask.rs`, `core/src/gemclean/cli.rs`; issue
   #570): an all-zero `-fits-mask` is now accepted and cleans zero components (leaving `model` zero and `dirty`,
   `residual` and `image` equal, with `fits_mask_pixels: 0, picks: 0` in `<name>-mask.json`), matching WSClean 3.7 /
