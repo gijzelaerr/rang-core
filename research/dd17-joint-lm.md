@@ -576,3 +576,74 @@ arm starts).**
   must differ from the GS arm's.
 - The comparison is the truth error per direction at cycle 12, LM against GS.
   d1 must be ≤ 1.05 × GS's, and d2 and d3 must not exceed 1.05 × GS's.
+
+## 14. Readings (2026-12-15/16; inputs of section 13, code at head 536766f4)
+
+Receipts are in `results/dd17-joint-lm/` (points, `S/`, `loops/`, `inputs/`,
+scripts, glacier `times.log`). Glacier points ran in shared holds (8
+threads); S ran in one exclusive glacier hold, 21:00-23:41 SAST.
+
+**Gates.**
+- **K1 passes.** J's gains, flags and second-solve gains and flags at
+  cap 500 are bitwise equal between head and main 404cae3f on O-X, O-F and
+  the real subset with RM. M₁₂ was not rebuilt (section 6 is not reached, see
+  below), so the M₁₂ point was not taken. `tests` is green on the head
+  (run 49589018104).
+- **K2 passes.** Rust LM against numpy LM on O-X at iterations 1/5/20/100:
+  max relative gain difference 9.7e-13, 3.3e-14, 3.5e-14 and 2.6e-14. Flags,
+  iteration counts and accept sequences are identical.
+- **K3 passes.** On O-X at cap 2000 with no stop, 109 of 113 intervals have
+  identical flags (0.015 % of cells differ). Gain products agree to median
+  ≤ 1.5e-9 and p99 ≤ 1.8e-8 in d0-d3.
+
+**S, speed (frozen rule): "No".**
+
+| set | median N_conv J / GS / LM (numpy, cap 2000, no stop) | median wall to the stop, J / GS / LM (s) | J* | LM / J* wall |
+| --- | --- | --- | --- | --- |
+| O-X | 1094 / 144 / 166 | 488.1 (2000 it, cap; 82 % converged) / 675.8 (855 it) / 99.9 (172 it) | J | 0.205 |
+| B-X | 97 / 92 / 103 | 215.3 (887 it) / 1511.6 (1922 it) / 59.3 (104 it) | J | 0.275 |
+
+- The wall clause holds on both sets.
+- The iteration clause fails on B-X (103 > 0.5 × 97) and holds on O-X
+  (166 ≤ 0.5 × 1094).
+- So it is not "fewer iterations only" either. Repeat spread is ≤ 2 %
+  (16 threads, three interleaved repeats).
+- On O-X, J stops at the cap without reaching the stop, so its wall is
+  time to the cap.
+- Every LM step was accepted on O-X (172 of 172 in every interval).
+- LM's per-interval N_conv equals I3r's (the relaxed joint update g+u/2) on
+  both sets, so on these sets LM coincides with I3r.
+- The wall gain against J* is real: 4.9× on O-X and 3.6× on B-X to the
+  global stop. But the frozen rule reads iterations per interval, and there
+  LM is no better than J or GS on B-X.
+
+**A, accuracy.**
+- O-X at cap 500, e/ê for LM against GS:
+  - d1: 1.2046 vs 1.2046
+  - d2: 1.0750 vs 1.0751
+  - d3: 1.0825 vs 1.0824
+  - Holds (≤ 1.0001×).
+- QP12 on O at 12 cycles, truth error e_d, LM against GS:
+  - d1: 0.11596 vs 0.11593 (1.0003×; DD13's archived value 0.116)
+  - d2: 0.31129 vs 0.31150
+  - d3: 0.31685 vs 0.31673 (1.0004×)
+  - Holds.
+  - LM's gains equal GS's at the reused cycle 2 and differ from cycle 3 on;
+    at cycle 12 LM takes 175 iterations against GS's 500.
+- QPN12 on OB: reported in section 15 when its arms are in.
+
+**W, O-F with M₀ᶜ at cap 500: "unchanged".** d3 max |g| is 48.17 (LM)
+against 59.03 (GS), a ratio of 0.82; p99 is 14.10 against 13.58. The truth
+error of d3 is 0.9996 for both.
+
+**Outcome (section 7, first matching row): No speed-up.**
+- The inputs differ from the record only as amendment 2 sets out, and
+  K1-K3 pass.
+- S reads "no", so this is a null result. The branch is kept and not
+  merged.
+- Section 6 (the real-field reading against QuartiCal) follows only from
+  "Faster on simulation", so it was not taken. DD16's M₁₂, the QuartiCal O
+  and the RW arms were not rebuilt.
+- What LM does show: equal accuracy, and 3.6-4.9× less wall time than J* to
+  the global stop at equal fixed point. A different frozen rule would need a
+  new note.

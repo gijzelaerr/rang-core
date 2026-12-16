@@ -1,0 +1,40 @@
+{
+ "seconds_numpy": 105.30800740000268,
+ "it1": {
+  "iterations_rust": 1,
+  "iterations_numpy": 1,
+  "gains_max_rel": 9.720583794283906e-13,
+  "flags_identical": true,
+  "accepted_identical": true,
+  "accepted_differing_intervals": 0,
+  "pass": true
+ },
+ "it5": {
+  "iterations_rust": 5,
+  "iterations_numpy": 5,
+  "gains_max_rel": 3.280085468107327e-14,
+  "flags_identical": true,
+  "accepted_identical": true,
+  "accepted_differing_intervals": 0,
+  "pass": true
+ },
+ "it20": {
+  "iterations_rust": 20,
+  "iterations_numpy": 20,
+  "gains_max_rel": 3.4517110089900094e-14,
+  "flags_identical": true,
+  "accepted_identical": true,
+  "accepted_differing_intervals": 0,
+  "pass": true
+ },
+ "it100": {
+  "iterations_rust": 100,
+  "iterations_numpy": 100,
+  "gains_max_rel": 2.5894228488536592e-14,
+  "flags_identical": true,
+  "accepted_identical": true,
+  "accepted_differing_intervals": 0,
+  "pass": true
+ },
+ "K2_O-X_pass": true
+}

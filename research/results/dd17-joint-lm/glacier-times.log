@@ -1,0 +1,109 @@
+dd4-catalogue start 2026-12-15T09:35:09+02:00 slots=1 mem=2 tools/oracles/dd4/catalogue.py research/results/dd4-eso137/catalogue D:\rang\outputs\dd4-20261123\catalogue.json
+dd4-catalogue end 2026-12-15T09:35:10+02:00 rc=0 wall=1s
+dd4-setup start 2026-12-15T09:35:10+02:00 slots=4 mem=24 tools/oracles/dd4/dd4.py setup D:\rang\outputs\dd4-20261123\sub.ms D:\rang\outputs\dd4-20261123\catalogue.json D:/rang/outputs/dd4-20261123/run-02
+dd4-setup end 2026-12-15T09:35:54+02:00 rc=0 wall=44s
+dd4-DI0 start 2026-12-15T09:35:54+02:00 slots=8 mem=24 tools/oracles/dd4/dd4.py rang D:/rang/outputs/dd4-20261123/run-02 --di0
+dd4-DI0 end 2026-12-15T09:48:38+02:00 rc=0 wall=764s
+STAGE-DONE dd4 2026-12-15T09:48:38+02:00
+dd5-noise start 2026-12-15T09:48:38+02:00 slots=4 mem=24 tools/oracles/dd5/dd5.py noise D:/rang/outputs/dd5-20261124/noise.json
+dd5-noise end 2026-12-15T09:49:49+02:00 rc=0 wall=71s
+dd5-sim-a start 2026-12-15T09:49:50+02:00 slots=4 mem=24 tools/oracles/dd5/dd5.py sim a D:/rang/outputs/dd5-20261124/a --k D:/rang/outputs/dd5-20261124/noise.json
+dd5-sim-a end 2026-12-15T09:50:57+02:00 rc=0 wall=67s
+dd5-sim-b start 2026-12-15T09:50:57+02:00 slots=4 mem=24 tools/oracles/dd5/dd5.py sim b D:/rang/outputs/dd5-20261124/b --k D:/rang/outputs/dd5-20261124/noise.json
+dd5-sim-b end 2026-12-15T09:53:24+02:00 rc=0 wall=147s
+STAGE-DONE dd5 2026-12-15T09:53:24+02:00
+dd7-setup start 2026-12-15T09:53:24+02:00 slots=2 mem=10 tools/oracles/dd7/dd7.py setup D:/rang/outputs/dd7-20261125
+dd7-setup end 2026-12-15T09:53:31+02:00 rc=0 wall=7s
+dd7-deep start 2026-12-15T09:53:31+02:00 slots=8 mem=16 tools/oracles/dd6/dd6.py deep D:/rang/outputs/dd7-20261125/real D:/rang/outputs/dd7-20261125/deep-real 8
+dd7-deep end 2026-12-15T09:55:05+02:00 rc=0 wall=94s
+dd7-compose start 2026-12-15T09:55:05+02:00 slots=1 mem=4 tools/oracles/dd7/dd7.py compose D:/rang/outputs/dd7-20261125
+dd7-compose end 2026-12-15T09:55:08+02:00 rc=1 wall=3s
+STAGE-FAILED dd7-compose
+dd7-setup start 2026-12-15T10:46:03+02:00 slots=2 mem=10 wt=C:/Users/gijsm/Worktrees/rang/dd17-b-cd901174 py=C:/Users/gijsm/Worktrees/rang/dd17-b-cd901174/.venv/Scripts/python.exe tools/oracles/dd7/dd7.py setup D:/rang/outputs/dd7-20261125
+dd7-setup end 2026-12-15T10:46:17+02:00 rc=0 wall=14s
+dd7-deep start 2026-12-15T10:46:17+02:00 slots=8 mem=16 wt=C:/Users/gijsm/Worktrees/rang/dd17-b-cd901174 py=C:/Users/gijsm/Worktrees/rang/dd17-b-cd901174/.venv/Scripts/python.exe tools/oracles/dd6/dd6.py deep D:/rang/outputs/dd7-20261125/real D:/rang/outputs/dd7-20261125/deep-real 8
+dd7-deep end 2026-12-15T10:52:48+02:00 rc=0 wall=391s
+dd7-compose start 2026-12-15T10:52:48+02:00 slots=1 mem=4 wt=C:/Users/gijsm/Worktrees/rang/dd17-b-cd901174 py=C:/Users/gijsm/Worktrees/rang/dd17-b-cd901174/.venv/Scripts/python.exe tools/oracles/dd7/dd7.py compose D:/rang/outputs/dd7-20261125
+dd7-compose end 2026-12-15T10:52:51+02:00 rc=0 wall=3s
+STAGE-DONE dd7 2026-12-15T10:52:51+02:00
+dd8-gates start 2026-12-15T10:52:51+02:00 slots=1 mem=4 wt=C:/Users/gijsm/Worktrees/rang/dd17-b-ea683d50 py=C:/Users/gijsm/Worktrees/rang/dd17-b-cd901174/.venv/Scripts/python.exe tools/oracles/dd8/dd8.py gates D:/rang/outputs/dd8-20261125
+dd8-gates end 2026-12-15T10:52:53+02:00 rc=0 wall=2s
+dd8-insert start 2026-12-15T10:52:53+02:00 slots=4 mem=15 wt=C:/Users/gijsm/Worktrees/rang/dd17-b-ea683d50 py=C:/Users/gijsm/Worktrees/rang/dd17-b-cd901174/.venv/Scripts/python.exe tools/oracles/dd8/dd8.py insert D:/rang/outputs/dd8-20261125
+dd8-insert end 2026-12-15T10:54:53+02:00 rc=0 wall=120s
+dd8-draw start 2026-12-15T10:54:53+02:00 slots=2 mem=6 wt=C:/Users/gijsm/Worktrees/rang/dd17-b-ea683d50 py=C:/Users/gijsm/Worktrees/rang/dd17-b-cd901174/.venv/Scripts/python.exe tools/oracles/dd8/dd8.py draw D:/rang/outputs/dd8-20261125
+dd8-draw end 2026-12-15T10:54:55+02:00 rc=0 wall=2s
+STAGE-DONE dd8 2026-12-15T10:54:55+02:00
+dd9-insertO start 2026-12-15T10:54:55+02:00 slots=2 mem=10 wt=C:/Users/gijsm/Worktrees/rang/dd17-b-fb32a6f9 py=C:/Users/gijsm/Worktrees/rang/dd17-b-fb32a6f9/.venv/Scripts/python.exe tools/oracles/dd8/dd8.py insert D:/rang/outputs/dd9-20261126
+dd9-insertO end 2026-12-15T10:58:22+02:00 rc=0 wall=207s
+dd9-sums-O-skyO start 2026-12-15T10:58:22+02:00 slots=4 mem=12 wt=C:/Users/gijsm/Worktrees/rang/dd17-b-fb32a6f9 py=C:/Users/gijsm/Worktrees/rang/dd17-b-fb32a6f9/.venv/Scripts/python.exe tools/oracles/dd9/dd9.py sums D:/rang/outputs/dd9-20261126/O D:/rang/outputs/dd9-20261126/O/sky.npy D:/rang/outputs/dd9-20261126/sums/O-skyO.npz
+dd9-sums-O-M0c start 2026-12-15T10:58:22+02:00 slots=4 mem=12 wt=C:/Users/gijsm/Worktrees/rang/dd17-b-fb32a6f9 py=C:/Users/gijsm/Worktrees/rang/dd17-b-fb32a6f9/.venv/Scripts/python.exe tools/oracles/dd9/dd9.py sums D:/rang/outputs/dd9-20261126/O D:/rang/outputs/dd7-20261125/b/sky.npy D:/rang/outputs/dd9-20261126/sums/O-M0c.npz
+dd9-sums-B-M0c start 2026-12-15T10:58:22+02:00 slots=4 mem=12 wt=C:/Users/gijsm/Worktrees/rang/dd17-b-fb32a6f9 py=C:/Users/gijsm/Worktrees/rang/dd17-b-fb32a6f9/.venv/Scripts/python.exe tools/oracles/dd9/dd9.py sums D:/rang/outputs/dd7-20261125/b D:/rang/outputs/dd7-20261125/b/sky.npy D:/rang/outputs/dd9-20261126/sums/B-M0c.npz
+dd9-sums-O-M0c end 2026-12-15T10:59:40+02:00 rc=0 wall=78s
+dd9-sums-O-skyO end 2026-12-15T10:59:43+02:00 rc=0 wall=81s
+dd9-sums-B-M0c end 2026-12-15T10:59:43+02:00 rc=0 wall=81s
+STAGE-DONE dd9 2026-12-15T10:59:43+02:00
+r-K1-OX-head start 2026-12-15T11:00:42+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings K1-OX-head O D:/rang/outputs/dd9-20261126/O/sky.npy jacobi --cap 500
+r-A-OX-J start 2026-12-15T11:00:42+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings A-OX-J O D:/rang/outputs/dd9-20261126/O/sky.npy jacobi --cap 500
+r-K1-OX-head end 2026-12-15T11:09:51+02:00 rc=0 wall=549s
+r-K1-OX-main start 2026-12-15T11:09:51+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd17-k1-main/.venv/Scripts/python.exe C:/Users/gijsm/Worktrees/rang/dd-lm-420/tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings K1-OX-main O D:/rang/outputs/dd9-20261126/O/sky.npy jacobi --cap 500
+r-A-OX-J end 2026-12-15T11:10:00+02:00 rc=0 wall=558s
+r-A-OX-GS start 2026-12-15T11:10:00+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings A-OX-GS O D:/rang/outputs/dd9-20261126/O/sky.npy gauss-seidel --cap 500
+r-K1-OX-main end 2026-12-15T11:17:16+02:00 rc=0 wall=445s
+r-K1-OX-same start 2026-12-15T11:17:16+02:00 slots=1 mem=2 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py same D:/rang/outputs/20261215-dd17-420/readings/K1-OX-head.npz D:/rang/outputs/20261215-dd17-420/readings/K1-OX-main.npz D:/rang/outputs/20261215-dd17-420/readings/K1-OX.json
+r-A-OX-GS end 2026-12-15T11:40:10+02:00 rc=0 wall=1810s
+r-A-OX-LM start 2026-12-15T11:40:10+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings A-OX-LM O D:/rang/outputs/dd9-20261126/O/sky.npy joint_lm --cap 500
+r-K1-OX-same end 2026-12-15T11:40:19+02:00 rc=0 wall=1383s
+r-K1-OF-head start 2026-12-15T11:40:19+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings K1-OF-head O D:/rang/outputs/dd7-20261125/b/sky.npy jacobi --cap 500
+r-A-OX-LM end 2026-12-15T11:49:07+02:00 rc=0 wall=537s
+r-W-OF-LM start 2026-12-15T11:49:08+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings W-OF-LM O D:/rang/outputs/dd7-20261125/b/sky.npy joint_lm --cap 500
+r-K1-OF-head end 2026-12-15T11:57:20+02:00 rc=0 wall=1021s
+r-K1-OF-main start 2026-12-15T11:57:20+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd17-k1-main/.venv/Scripts/python.exe C:/Users/gijsm/Worktrees/rang/dd-lm-420/tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings K1-OF-main O D:/rang/outputs/dd7-20261125/b/sky.npy jacobi --cap 500
+g-dd10-insertO start 2026-12-15T12:03:30+02:00 slots=2 mem=10 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd8/dd8.py insert D:/rang/outputs/dd10-20261126
+r-K1-OF-main end 2026-12-15T12:05:32+02:00 rc=0 wall=492s
+r-K1-OF-same start 2026-12-15T12:05:32+02:00 slots=1 mem=2 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py same D:/rang/outputs/20261215-dd17-420/readings/K1-OF-head.npz D:/rang/outputs/20261215-dd17-420/readings/K1-OF-main.npz D:/rang/outputs/20261215-dd17-420/readings/K1-OF.json
+r-K1-OF-same end 2026-12-15T12:05:43+02:00 rc=0 wall=11s
+r-K1-real-head start 2026-12-15T12:05:43+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings K1-real-head real D:/rang/outputs/dd7-20261125/models/RM.npy jacobi --cap 500
+g-dd10-insertO end 2026-12-15T12:09:24+02:00 rc=0 wall=354s
+g-dd10-psf-O start 2026-12-15T12:09:24+02:00 slots=4 mem=10 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd10/dd10.py psf D:/rang/outputs/dd10-20261126 O
+r-W-OF-LM end 2026-12-15T12:12:44+02:00 rc=0 wall=1416s
+r-W-OF-GS start 2026-12-15T12:12:44+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings W-OF-GS O D:/rang/outputs/dd7-20261125/b/sky.npy gauss-seidel --cap 500
+g-dd10-psf-O end 2026-12-15T12:13:24+02:00 rc=0 wall=240s
+g-dd10-psf-real start 2026-12-15T12:13:24+02:00 slots=4 mem=10 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd10/dd10.py psf D:/rang/outputs/dd10-20261126 real
+r-K1-real-head end 2026-12-15T12:17:39+02:00 rc=0 wall=716s
+r-K1-real-main start 2026-12-15T12:17:39+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd17-k1-main/.venv/Scripts/python.exe C:/Users/gijsm/Worktrees/rang/dd-lm-420/tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings K1-real-main real D:/rang/outputs/dd7-20261125/models/RM.npy jacobi --cap 500
+g-dd10-psf-real end 2026-12-15T12:18:25+02:00 rc=0 wall=301s
+g-dd11-reuse start 2026-12-15T12:18:25+02:00 slots=1 mem=2 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd11/dd11.py reuse D:/rang/outputs/dd11-20261126
+r-W-OF-GS end 2026-12-15T12:36:31+02:00 rc=0 wall=1427s
+r-K3-lm start 2026-12-15T12:36:31+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings K3-OX-lm O D:/rang/outputs/dd9-20261126/O/sky.npy joint_lm --cap 2000 --stop 2.0
+r-K1-real-main end 2026-12-15T12:43:51+02:00 rc=0 wall=1572s
+r-K1-real-same start 2026-12-15T12:43:51+02:00 slots=1 mem=2 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py same D:/rang/outputs/20261215-dd17-420/readings/K1-real-head.npz D:/rang/outputs/20261215-dd17-420/readings/K1-real-main.npz D:/rang/outputs/20261215-dd17-420/readings/K1-real.json
+r-K1-real-same end 2026-12-15T12:58:53+02:00 rc=0 wall=902s
+r-K2-lm-1 start 2026-12-15T12:58:53+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings K2-OX-lm-1 O D:/rang/outputs/dd9-20261126/O/sky.npy joint_lm --cap 1 --stop 0.99
+r-K2-lm-1 end 2026-12-15T13:00:22+02:00 rc=0 wall=89s
+r-K2-lm-5 start 2026-12-15T13:00:22+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings K2-OX-lm-5 O D:/rang/outputs/dd9-20261126/O/sky.npy joint_lm --cap 5 --stop 0.99
+r-K2-lm-5 end 2026-12-15T13:01:43+02:00 rc=0 wall=81s
+r-K2-lm-20 start 2026-12-15T13:01:43+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings K2-OX-lm-20 O D:/rang/outputs/dd9-20261126/O/sky.npy joint_lm --cap 20 --stop 0.99
+r-K2-lm-20 end 2026-12-15T13:03:13+02:00 rc=0 wall=90s
+r-K2-lm-100 start 2026-12-15T13:03:13+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings K2-OX-lm-100 O D:/rang/outputs/dd9-20261126/O/sky.npy joint_lm --cap 100 --stop 0.99
+r-K2-lm-100 end 2026-12-15T13:07:39+02:00 rc=0 wall=266s
+r-K2 start 2026-12-15T13:07:39+02:00 slots=4 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py k2 D:/rang/outputs/20261215-dd17-420/readings
+r-K2 end 2026-12-15T13:09:25+02:00 rc=0 wall=106s
+r-K3-lm end 2026-12-15T13:44:15+02:00 rc=0 wall=4064s
+r-K3-gs start 2026-12-15T13:44:15+02:00 slots=8 mem=20 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py point D:/rang/outputs/20261215-dd17-420/readings K3-OX-gs O D:/rang/outputs/dd9-20261126/O/sky.npy gauss-seidel --cap 2000 --stop 2.0
+r-K3-gs end 2026-12-15T15:09:43+02:00 rc=0 wall=5128s
+r-K3 start 2026-12-15T15:09:43+02:00 slots=2 mem=8 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py k3 D:/rang/outputs/20261215-dd17-420/readings
+r-K3 end 2026-12-15T15:20:44+02:00 rc=0 wall=661s
+r-nconv-O start 2026-12-15T15:20:44+02:00 slots=8 mem=24 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py nconv D:/rang/outputs/20261215-dd17-420/readings/nconv-OX O-X
+r-nconv-O end 2026-12-15T17:00:26+02:00 rc=0 wall=5982s
+r-nconv-B start 2026-12-15T17:00:26+02:00 slots=8 mem=24 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd17/dd17.py nconv D:/rang/outputs/20261215-dd17-420/readings/nconv-BX B-X
+PULLED-DD10
+g-dd11-reuse start 2026-12-15T17:23:55+02:00 slots=1 mem=2 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd11/dd11.py reuse D:/rang/outputs/dd11-20261126
+g-dd11-reuse end 2026-12-15T17:27:07+02:00 rc=1 wall=192s
+STAGE-FAILED reuse
+PULLED-DD10-ALL
+g-dd11-reuse start 2026-12-15T18:05:30+02:00 slots=1 mem=2 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd11/dd11.py reuse D:/rang/outputs/dd11-20261126
+r-nconv-B end 2026-12-15T18:20:13+02:00 rc=0 wall=4787s
+g-dd11-reuse end 2026-12-15T18:23:02+02:00 rc=0 wall=1052s
+g-dd11-insertO start 2026-12-15T18:23:02+02:00 slots=2 mem=10 wt=C:/Users/gijsm/Worktrees/rang/dd-lm-420 py=C:/Users/gijsm/Worktrees/rang/dd-lm-420/.venv/Scripts/python.exe tools/oracles/dd8/dd8.py insert D:/rang/outputs/dd11-20261126
+S-timing start 2026-12-15T21:00:01+02:00 exclusive
+S-timing end 2026-12-15T23:41:08+02:00 rc=0 wall=9667s
