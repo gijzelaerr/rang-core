@@ -713,7 +713,8 @@ def flag_writes():
 
 def add_flag_writes(n):
     """Count `n` chunks of FLAG written for this process by a child process
-    (issue #82, the calibrate stage's secondary block)."""
+    (issue #82, the calibrate stage's secondary block) or by an MSv4 store's
+    write session (`msv4_flags.WriteSession.mark_flag_write`, issue #555)."""
     global _flag_puts
     _flag_puts += int(n)
 

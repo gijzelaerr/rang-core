@@ -28,6 +28,10 @@ the release notes are the section of this file for that version.
   checks it (#382): a declared but unwritten `WEIGHT_SPECTRUM` falls back to `WEIGHT` instead of failing on read, and a
   partially written or wrong-shape column is refused (exit 2). Runs with a current `image` stage and a written
   `WEIGHT_SPECTRUM` (or `--weights unit`, the default) are byte-identical.
+- MSv4 stores (issue #555): the flag stage's FLAG writes on a store are now counted, as on a Measurement Set, so a
+  flag stage that finishes without restoring anything (its first run on a store where apply already ran) drops the
+  later stages' saved flag versions. Before, apply was only marked stale, and its rerun restored the flags saved
+  before the flag stage, erasing what flag wrote. Fresh in-order runs and MSv2 runs are byte-identical.
 - `rang-core mosaic` across RA 0h, or across l = 180 deg in `--frame galactic` (issue #545): the output grid was
   centred on the arithmetic midpoint of the edge longitudes, about 180 deg away from the field, so the grid
   spanned half the sky around the wrong centre. Edge longitudes are now taken within 180 deg of the first pointing.
