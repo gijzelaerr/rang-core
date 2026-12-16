@@ -1189,14 +1189,23 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         return Err(format!("{flag} needs -multiscale"));
     }
     if a.fast_subminor && ms_on {
-        return Err("-fast-subminor is for the Högbom loop: -multiscale has its own sub-minor \
+        return Err(
+            "-fast-subminor is for the Högbom loop: -multiscale has its own sub-minor \
              loop (-no-multiscale-fast-subminor)"
-            .into());
+                .into(),
+        );
     }
-    if a.fast_subminor && !matches!(a.cycle_stop, CycleStop::PeakFraction(_) | CycleStop::Threshold) {
-        return Err("-fast-subminor needs -mgain or -minor-to-threshold: radler's candidate set \
+    if a.fast_subminor
+        && !matches!(
+            a.cycle_stop,
+            CycleStop::PeakFraction(_) | CycleStop::Threshold
+        )
+    {
+        return Err(
+            "-fast-subminor needs -mgain or -minor-to-threshold: radler's candidate set \
              is defined on the peak fraction (research/major-single-541.md, section 6)"
-            .into());
+                .into(),
+        );
     }
     if ms_on {
         if matches!(
@@ -6497,15 +6506,20 @@ mod tests {
         assert!(!clean_settings(&parse(&format!("{base} -mgain 0.8 x.ms")).unwrap()).subminor_set);
         let a = parse(&format!("{base} -mgain 0.8 -fast-subminor x.ms")).unwrap();
         assert!(clean_settings(&a).subminor_set);
-        let a = parse(&format!("{base} -mgain 0.8 -fast-subminor -no-fast-subminor x.ms")).unwrap();
+        let a = parse(&format!(
+            "{base} -mgain 0.8 -fast-subminor -no-fast-subminor x.ms"
+        ))
+        .unwrap();
         assert!(!clean_settings(&a).subminor_set);
         let a = parse(&format!("{base} -minor-to-threshold -fast-subminor x.ms")).unwrap();
         assert!(clean_settings(&a).subminor_set);
         let e = parse(&format!("{base} -fast-subminor x.ms")).err().unwrap();
         assert!(e.contains("needs -mgain"), "{e}");
-        let e = parse(&format!("{base} -mgain 0.8 -multiscale -fast-subminor x.ms"))
-            .err()
-            .unwrap();
+        let e = parse(&format!(
+            "{base} -mgain 0.8 -multiscale -fast-subminor x.ms"
+        ))
+        .err()
+        .unwrap();
         assert!(e.contains("Högbom"), "{e}");
     }
 

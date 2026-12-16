@@ -1330,14 +1330,16 @@ impl SubMinor {
             // radler's PSF is the image's size, centred at n/2: offsets in
             // [-n/2, n - n/2) only (the major cycle corrects the rest).
             let (lo, hi) = (-((n / 2) as isize), (n - n / 2) as isize);
-            rk.par_iter_mut().zip(pixels.par_iter()).for_each(|(v, &j)| {
-                let (jx, jy) = ((j % n) as isize, (j / n) as isize);
-                let (dx, dy) = (jx - px_, jy - py_);
-                if dx < lo || dx >= hi || dy < lo || dy >= hi {
-                    return;
-                }
-                *v -= c * beam.at(dx, dy);
-            });
+            rk.par_iter_mut()
+                .zip(pixels.par_iter())
+                .for_each(|(v, &j)| {
+                    let (jx, jy) = ((j % n) as isize, (j / n) as isize);
+                    let (dx, dy) = (jx - px_, jy - py_);
+                    if dx < lo || dx >= hi || dy < lo || dy >= hi {
+                        return;
+                    }
+                    *v -= c * beam.at(dx, dy);
+                });
         }
     }
 }
@@ -3192,14 +3194,23 @@ mod tests {
         let r = [0.5, -2.0, 1.0, 2.0];
         assert_eq!(subminor_set(&r, None, 1.0), vec![false, true, true, true]);
         let m = [true, true, false, true];
-        assert_eq!(subminor_set(&r, Some(&m), 1.0), vec![false, true, false, true]);
-        assert_eq!(subminor_level(0.1, CycleStop::PeakFraction(0.75), -2.0), 0.5);
+        assert_eq!(
+            subminor_set(&r, Some(&m), 1.0),
+            vec![false, true, false, true]
+        );
+        assert_eq!(
+            subminor_level(0.1, CycleStop::PeakFraction(0.75), -2.0),
+            0.5
+        );
         assert_eq!(subminor_level(0.5, CycleStop::PeakFraction(0.8), 2.0), 0.5);
         assert_eq!(subminor_level(0.1, CycleStop::Threshold, 2.0), 0.1);
         let n = 8;
         let psf: Vec<f64> = (0..4 * n * n)
             .map(|i| {
-                let (x, y) = ((i % (2 * n)) as f64 - n as f64, (i / (2 * n)) as f64 - n as f64);
+                let (x, y) = (
+                    (i % (2 * n)) as f64 - n as f64,
+                    (i / (2 * n)) as f64 - n as f64,
+                );
                 1.0 / (1.0 + x * x + y * y)
             })
             .collect();
