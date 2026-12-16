@@ -1,0 +1,20 @@
+# #399 step 1: flag ESO 137-006 scans 9-11 at the native resolution (4,096 x 209 kHz),
+# before any averaging. E2-A's flag section (Tricolour, CARACal's L-band calibrator
+# first pass, on every field) plus the showcase's known_rfi: meerkat_l.
+schema: rang-config
+version: 1
+fields:
+  fcal: [J1939-6342]
+  bpcal: [J1939-6342]
+  gcal: [J1939-6342]
+  target: [ESO137-001]
+data:
+  weights: uniform
+  scans: [9, 10, 11]
+  memory_limit_gb: 31.0
+flag:
+  strategy: mk_rfi_flagging_calibrator_fields_firstpass.yaml
+  fields: [fcal, target]
+  known_rfi: meerkat_l
+run:
+  stages: [flag]

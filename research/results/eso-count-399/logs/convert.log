@@ -1,0 +1,4 @@
+MAIN_4: 98332 rows, 227 s
+MAIN_4: 850950 rows, 2119 s
+MAIN_5: 98332 rows, 2301 s
+{"nrow": 1047614, "chan": [0, 4096], "fields": ["J1939-6342", "ESO137-001"], "antennas": 61, "seconds": 2301.166933774948}

@@ -1,0 +1,15 @@
+{
+ "rows": [
+  1047614,
+  1047614
+ ],
+ "shape": [
+  512,
+  4
+ ],
+ "scan10_rows": 850950,
+ "sample_rows": 4000,
+ "flag_cells_compared": 8192000,
+ "flag_cells_differing": 0,
+ "cross_hand_flagged_fraction": 0.591662109375
+}

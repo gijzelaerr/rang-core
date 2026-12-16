@@ -1,0 +1,204 @@
+{
+ "config_path": "/home/gijs/rang-data/outputs/20261215-eso-count-399/di-avg.yaml",
+ "created": "2026-12-16T00:31:49+00:00",
+ "ms": "/home/gijs/rang-data/outputs/20261215-eso-count-399/avg.ms",
+ "schema": "rang.run-state",
+ "stages": {
+  "apply": {
+   "attempts": 1,
+   "code": {
+    "extension_sha256": "65da2acd353ae9f72dd6d93e46aa2d90f9edae76ea1c62d77ba23eec18ff6045",
+    "git": null,
+    "rang_core": "0.6.0"
+   },
+   "config_sha256": "e2f4a0a225b2b542326ff6ded8aec06efc46b22d18bc4b7deb9da4017473d265",
+   "finished": "2026-12-16T00:36:40+00:00",
+   "flag_version": "rang_apply_20261216T003522Z",
+   "host": "nash",
+   "inputs": {},
+   "ms_fingerprint": {
+    "at_ns": 1797381400747321580,
+    "files": {
+     "table.dat": [
+      8012,
+      1797381400740157879
+     ],
+     "table.f0": [
+      293,
+      1797377353175333295
+     ],
+     "table.f0_TSM0": [
+      17164140544,
+      1797377353175333295
+     ],
+     "table.f1": [
+      303,
+      1797377353175333295
+     ],
+     "table.f1_TSM0": [
+      8582070272,
+      1797377353175333295
+     ],
+     "table.f2": [
+      289,
+      1797377353176333299
+     ],
+     "table.f2_TSM0": [
+      268206080,
+      1797381399020151973
+     ],
+     "table.f3": [
+      130568096,
+      1797378310296662506
+     ],
+     "table.f3i": [
+      50285488,
+      1797378316578693276
+     ],
+     "table.f4": [
+      488,
+      1797377900807699342
+     ],
+     "table.f4_TSM1": [
+      17164140544,
+      1797381134789930163
+     ],
+     "table.f5": [
+      492,
+      1797381172220112658
+     ],
+     "table.f5_TSM1": [
+      17164140544,
+      1797381398670150773
+     ],
+     "table.info": [
+      104,
+      1797377353417334224
+     ]
+    }
+   },
+   "pid": 2616919,
+   "previous": null,
+   "seconds": 77.84372101305053,
+   "sections": [
+    "fields",
+    "data",
+    "calibrate",
+    "apply"
+   ],
+   "started": "2026-12-16T00:35:22+00:00",
+   "status": "done",
+   "summary": {
+    "applymode": "calflag",
+    "calwt": false,
+    "calwt_note": "a complex (general Jones) term does not scale weights, as CASA; of the CASA tables only G, B and T do (rang.applycal)",
+    "column": "CORRECTED_DATA",
+    "flag_version": "rang_apply_20261216T003522Z",
+    "parang": false,
+    "parang_flags": null,
+    "rang_original_saved_now": false,
+    "restored_before": null
+   }
+  },
+  "calibrate": {
+   "attempts": 1,
+   "code": {
+    "extension_sha256": "65da2acd353ae9f72dd6d93e46aa2d90f9edae76ea1c62d77ba23eec18ff6045",
+    "git": null,
+    "rang_core": "0.6.0"
+   },
+   "config_sha256": "b0bc88cbc478aef4a881401b742e58e99af6b2b1317744f2735fa32d453061da",
+   "finished": "2026-12-16T00:35:22+00:00",
+   "flag_version": "rang_calibrate_20261216T003149Z",
+   "host": "nash",
+   "inputs": {
+    "calibrate.primary.terms[3].strategy": {
+     "path": "/home/gijs/rang-data/outputs/20261215-eso-count-399/firstpass-avg8.yaml",
+     "sha256": "40e5b5f065c1bc95189c8300c074736fa056f832ce0873c0f01281552e41e97c"
+    }
+   },
+   "ms_fingerprint": {
+    "at_ns": 1797381322899564372,
+    "files": {
+     "table.dat": [
+      8012,
+      1797381317556822151
+     ],
+     "table.f0": [
+      293,
+      1797377353175333295
+     ],
+     "table.f0_TSM0": [
+      17164140544,
+      1797377353175333295
+     ],
+     "table.f1": [
+      303,
+      1797377353175333295
+     ],
+     "table.f1_TSM0": [
+      8582070272,
+      1797377353175333295
+     ],
+     "table.f2": [
+      289,
+      1797377353176333299
+     ],
+     "table.f2_TSM0": [
+      268206080,
+      1797381317555822146
+     ],
+     "table.f3": [
+      130568096,
+      1797378310296662506
+     ],
+     "table.f3i": [
+      50285488,
+      1797378316578693276
+     ],
+     "table.f4": [
+      488,
+      1797377900807699342
+     ],
+     "table.f4_TSM1": [
+      17164140544,
+      1797381134789930163
+     ],
+     "table.f5": [
+      492,
+      1797381172220112658
+     ],
+     "table.f5_TSM1": [
+      17164140544,
+      1797381247050477795
+     ],
+     "table.info": [
+      104,
+      1797377353417334224
+     ]
+    }
+   },
+   "pid": 2616919,
+   "previous": null,
+   "seconds": 213.49896325916052,
+   "sections": [
+    "fields",
+    "data",
+    "calibrate"
+   ],
+   "started": "2026-12-16T00:31:49+00:00",
+   "status": "done",
+   "summary": {
+    "flag_version": "rang_calibrate_20261216T003149Z",
+    "k_offsets": "rang's K table holds the delays only and its phase offsets are left for G (research/c2c-bandpass.md, decision 2)",
+    "model": "setjy",
+    "restored_before": null,
+    "weight_column": "unit",
+    "weights": "uniform"
+   }
+  }
+ },
+ "telescope": "MeerKAT",
+ "updated": "2026-12-16T00:36:40+00:00",
+ "version": 1
+}

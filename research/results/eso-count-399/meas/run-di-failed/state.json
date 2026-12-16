@@ -1,0 +1,40 @@
+{
+ "config_path": "/home/gijs/rang-data/outputs/20261215-eso-count-399/di-avg.yaml",
+ "created": "2026-12-15T23:38:10+00:00",
+ "ms": "/home/gijs/rang-data/outputs/20261215-eso-count-399/avg.ms",
+ "schema": "rang.run-state",
+ "stages": {
+  "calibrate": {
+   "attempts": 1,
+   "code": {
+    "extension_sha256": "65da2acd353ae9f72dd6d93e46aa2d90f9edae76ea1c62d77ba23eec18ff6045",
+    "git": null,
+    "rang_core": "0.6.0"
+   },
+   "config_sha256": "b0bc88cbc478aef4a881401b742e58e99af6b2b1317744f2735fa32d453061da",
+   "error": "NoSolutions: gaincal wrote no solutions for field 0 (every solution flagged)",
+   "finished": "2026-12-15T23:40:04+00:00",
+   "flag_version": "rang_calibrate_20261215T233816Z",
+   "host": "nash",
+   "inputs": {
+    "calibrate.primary.terms[3].strategy": {
+     "path": "/home/gijs/rang-data/outputs/20261215-eso-count-399/firstpass-avg8.yaml",
+     "sha256": "40e5b5f065c1bc95189c8300c074736fa056f832ce0873c0f01281552e41e97c"
+    }
+   },
+   "pid": 2584797,
+   "previous": null,
+   "seconds": 114.25838387291878,
+   "sections": [
+    "fields",
+    "data",
+    "calibrate"
+   ],
+   "started": "2026-12-15T23:38:10+00:00",
+   "status": "failed"
+  }
+ },
+ "telescope": "MeerKAT",
+ "updated": "2026-12-15T23:40:04+00:00",
+ "version": 1
+}
