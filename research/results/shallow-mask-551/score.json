@@ -1,0 +1,98 @@
+{
+ "554": {
+  "A": {
+   "negative_model_jy": -0.0026319500930441393,
+   "positive_model_jy": 0.38154558068922595,
+   "ring_rms_jy": 2.967608989921414e-05,
+   "recovered": 164,
+   "bright_points": 183,
+   "extended_error_pct": 4.001660593200518
+  },
+  "B": {
+   "negative_model_jy": -0.010065382320751673,
+   "positive_model_jy": 0.3783419936023628,
+   "ring_rms_jy": 2.9617492205729656e-05,
+   "recovered": 165,
+   "bright_points": 183,
+   "extended_error_pct": 1.632082368585829
+  },
+  "C": {
+   "negative_model_jy": -0.01247935550355346,
+   "positive_model_jy": 0.3829251601408856,
+   "ring_rms_jy": 2.9425493168234264e-05,
+   "recovered": 164,
+   "bright_points": 183,
+   "extended_error_pct": 1.5739738417124456
+  },
+  "pass": {
+   "negative": false,
+   "ring": true,
+   "recovered": true,
+   "extended": true
+  }
+ },
+ "555": {
+  "A": {
+   "negative_model_jy": -0.002852097444515598,
+   "positive_model_jy": 0.4078601738049027,
+   "ring_rms_jy": 2.959093994587891e-05,
+   "recovered": 162,
+   "bright_points": 178,
+   "extended_error_pct": 3.6121572582408947
+  },
+  "B": {
+   "negative_model_jy": -0.011975626160258254,
+   "positive_model_jy": 0.40559938116044525,
+   "ring_rms_jy": 2.9494142218835456e-05,
+   "recovered": 162,
+   "bright_points": 178,
+   "extended_error_pct": 1.3417548218718232
+  },
+  "C": {
+   "negative_model_jy": -0.014147831585994542,
+   "positive_model_jy": 0.4104935518985526,
+   "ring_rms_jy": 2.9320983934397988e-05,
+   "recovered": 162,
+   "bright_points": 178,
+   "extended_error_pct": 1.3384791495258912
+  },
+  "pass": {
+   "negative": false,
+   "ring": true,
+   "recovered": true,
+   "extended": true
+  }
+ },
+ "556": {
+  "A": {
+   "negative_model_jy": -0.0016058842431226526,
+   "positive_model_jy": 0.3496934795481301,
+   "ring_rms_jy": 2.96100665707674e-05,
+   "recovered": 162,
+   "bright_points": 171,
+   "extended_error_pct": 3.329100580980205
+  },
+  "B": {
+   "negative_model_jy": -0.011175913095894646,
+   "positive_model_jy": 0.34848205559757195,
+   "ring_rms_jy": 2.954469017954727e-05,
+   "recovered": 162,
+   "bright_points": 171,
+   "extended_error_pct": 1.9440452374811095
+  },
+  "C": {
+   "negative_model_jy": -0.012149193492875146,
+   "positive_model_jy": 0.3526122697636243,
+   "ring_rms_jy": 2.9388508522725255e-05,
+   "recovered": 161,
+   "bright_points": 171,
+   "extended_error_pct": 1.8640058013256593
+  },
+  "pass": {
+   "negative": false,
+   "ring": true,
+   "recovered": true,
+   "extended": true
+  }
+ }
+}
