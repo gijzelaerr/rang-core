@@ -398,3 +398,109 @@ final difference, the cycle-2 divergence or the 1σ clean in the mask in
 cycles 6-7 (H3); the diag stopped at cycle 3. No change to the clean
 follows from this note; the per-pixel band of 6.3 remains the form a
 tolerance would need.
+
+## 8. Which cycles build the final spread; H3 (2026-12-16, written before its runs)
+
+Diagnosis only: no code change on main, no gate change. 8.1-8.3 are not
+edited after this commit; results go in 8.4.
+
+### 8.1 Test
+
+- **Build:** the branch's code with `results/clean-stability-383/h3/diag-cycles.diff`
+  (section 7's `diag.diff` plus one hook, not for main). With
+  `RANG_DIAG_CYCLES=DIR` set, after every major cycle k the multiscale loop
+  writes the channel-weighted (MFS) model and residual as f64 in gridder order
+  (`cycle-k-model.f64`, `cycle-k-residual.f64`; the same weights as
+  `integrate`) and the automatic masks (`cycle-k-mask.u8`, bit 0 scale 0,
+  bit 1 any scale; zero before the masks are in use).
+- **Runs** on nash, run root `~/rang-data/outputs/20261216-h3-383`, M0 of
+  section 6 (arm B's final clean, `-auto-mask 4 -auto-threshold 1`) on the
+  same hard-linked `eso137-lband-B.ms`, seeds 0, 1 and 5 at A = 7.6e-7
+  (section 7's three branches), `-j 8`, each its own shared 8-slot hold.
+  **H3 arm** (cheap, optional): the same three seeds with
+  `-auto-threshold 3`, so the in-mask clean stops at 3σ instead of 1σ.
+  In section 6's logs cycles 1-5 stop at 4.8σ or above (cycle 5 threshold
+  8.57e-5 Jy, σ = 17.8 µJy) and cycles 6-7 are the 1σ clean in the mask
+  (1.93e-5 and 1.79e-5 Jy), so the H3 arm should change nothing before
+  cycle 6.
+- **Restored image after cycle k:** R_k = M_k ⊛ G + r_k, with M_k and r_k
+  the dumped MFS model and residual and G the run's MFS restoring beam (peak
+  1) from the final MFS restored image's header (`cyc383.py`).
+- **Controls** (`cyc383.py`, before any measure is read):
+  (a) each 1σ run's per-cycle components and total equal its section-6/7
+  log (461,839, 454,714, 455,118);
+  (b) the last cycle's dumped model and residual equal the final MFS model
+  and residual FITS (orientation found once, max |diff| under 1e-6 of the
+  image's max |value|, FITS being f32), and R_7 equals the final MFS
+  restored image within 0.01σ at every pixel; a failed control is reported
+  and the measures that depend on it are not read;
+  (c) reported, not a control: the first cycle whose H3-arm dumps differ
+  from the 1σ run of the same seed. The auto-threshold enters only once
+  phase 1 of the auto-mask has finished (`AutoState::begin`/`end_stage`:
+  `final_threshold` is used from the cycle after phase 1 ends, or in the
+  continuation of the cycle where it ends); the logs above point to cycle 6.
+- **Cut c\*:** the last cycle before the 1σ threshold is used: the last
+  cycle whose logged threshold (which shows a continuation's threshold) is
+  at least 3σ in seed 0's 1σ log, and, when the H3 arm ran, the last cycle
+  whose dumps are byte-identical between the arms for all three seeds (the
+  latter wins if they disagree). Expected c\* = 5. Below, "5" stands for c\*.
+- **Pre-check** (reads no measure): seed 0 with `-nmiter 2` and the hook,
+  control (b) on its final images, before the six cleans.
+
+### 8.2 Per-cycle quantities (k = 1-7, σ = 1.4826 MAD of seed 0's final MFS residual)
+
+- Restored std over seeds {0, 1, 5} (ddof 0, as `rang.stability`): p99 over
+  all pixels and over pixels under 5σ, and max, in σ.
+- Restored difference Δ_k = R_k(s) − R_k(0), s = 1 and 5: rms on B (seed 0's
+  final restored ≥ 100σ), on S (≥ 5σ grown by 3 px, section 6.2's source
+  region) and on O (outside S); max |Δ_k|; Δ_k at the worst std pixel of
+  section 6 (y, x) = (2224, 2618).
+- Pattern: ρ_k, the correlation of Δ_k with Δ_7 on B and on O.
+- Model difference ΔM_k = M_k(s) − M_k(0), Σ|ΔM_k| split into S ∩ mask,
+  (mask \ S) (cleaned off source inside the mask) and outside the mask, the
+  mask being seed 0's cycle-k union mask; the same split for the increment
+  ΔM_7 − ΔM_5.
+- The shares built before the 1σ cycles: f_X = 1 − ‖Δ_7 − Δ_5‖²_X / ‖Δ_7‖²_X
+  on X = B and X = O (1: Δ_7 already present after cycle 5; 0 or below:
+  cycles 6-7 build it, or replace it), and |Δ_5| / |Δ_7| at the worst pixel.
+- H3 arm: the same std and Δ measures on its final images, against the 1σ
+  arm's.
+
+### 8.3 Decision rule (read per pair s = 1, 5; the pairs must agree)
+
+Three readings on B, a pattern, an amplitude and a share: ρ = ρ_B at c\*,
+a = rms_B(Δ_c\*) / rms_B(Δ_7), and f_B. A pure rescaling of the c\* pattern
+by g in cycles 6-7 gives ρ = 1, a = 1/g and f_B = 1 − (g − 1)²/g², so f
+alone cannot tell scaling from new structure; ρ decides the pattern.
+
+- **(i) Near-tie / degeneracy explanation holds, set and sized by c\*:**
+  ρ ≥ 0.7, a ≥ 0.5, and at the worst pixel Δ_c\* has the sign of Δ_7 and at
+  least half its size. H3 is not a main contributor on bright emission.
+- **(ii) Near-tie explanation holds, amplified in cycles 6-7:** ρ ≥ 0.7 and
+  a < 0.5. The pattern (where the runs part, and which way) is set by c\*;
+  the 1σ clean multiplies it by about 1/a. H3 is then a contributor to the
+  size, not to the origin, and that is reported as such.
+- **(iii) H3 a main contributor, new structure:** ρ < 0.4 and f_B < 0.25
+  (most of the final bright-region difference is built in cycles 6-7 and is
+  not the c\* pattern).
+- **Otherwise** (any other combination, or the pairs disagree): not ruled;
+  the per-cycle split is reported.
+- **Off source**, read separately with ρ_O and f_O: ρ_O < 0.4 and
+  f_O < 0.25 mean the off-source part of the spread (34 % of the std power
+  in section 6) comes from cycles 6-7 (H3 for that part); ρ_O ≥ 0.7 and
+  f_O ≥ 0.5 mean it too is set by c\*; otherwise not ruled.
+- **H3 arm**, if run, read on rms_B and rms_O of Δ_final, 3σ arm over 1σ
+  arm, mean of the two pairs: ≤ 0.5, the 1σ clean carries at least half of
+  that part of the spread (H3 supported); in [0.67, 1.5], it does not; else
+  inconclusive. Its final images keep 1-3σ of uncleaned residual, which the
+  restored image carries, so this arm checks the f reading, it does not
+  replace it.
+- **Expected before the run:** (i) or (ii), f_B ≥ 0.5 (the D1 divergence by cycle 3 and
+  the D2 result point to placement within bright emission, set early), and
+  f_O lower than f_B. Three seeds give two pairs; the std over three seeds
+  is noisier than section 6's nine, so std values are compared across
+  cycles of the same runs, not with section 6's 17.8σ.
+- **What follows:** only if the near-tie explanation holds ((i) or (ii)), a dated
+  proposal for a per-pixel tolerance band from `stability-std.fits` goes
+  into 8.5 for the coordinator; nothing is adopted here. If the rule finds
+  H3, or something else, that is reported and no band is proposed.
