@@ -48,6 +48,9 @@ def robust_rms(plane):
     return float(1.4826 * np.median(np.abs(v - np.median(v))))
 
 
+_FITS_DTYPES = {8: ">u1", 16: ">i2", 32: ">i4", 64: ">i8", -32: ">f4", -64: ">f8"}
+
+
 def cube_planes(path):
     """(planes (nchan, ny, nx) as float64, centre frequencies, |width|)."""
     from astropy.io import fits
@@ -61,6 +64,43 @@ def cube_planes(path):
     n = data.shape[0]
     freq = h["CRVAL3"] + (np.arange(n) + 1 - h["CRPIX3"]) * h["CDELT3"]
     return data, freq, abs(float(h["CDELT3"]))
+
+
+def _stream_cube_planes(path):
+    """(freq, |width|, iterator yielding each (ny, nx) plane as float64)."""
+    from astropy.io import fits
+
+    with open(path, "rb") as fh:
+        h = fits.Header.fromfile(fh)
+        offset = fh.tell()
+    if h.get("CTYPE3") != "FREQ":
+        raise QaError(f"{path}: axis 3 is {h.get('CTYPE3')!r}; line qa takes FREQ")
+    naxis = int(h.get("NAXIS", 0))
+    bitpix = int(h.get("BITPIX", 0))
+    can_raw = (
+        bitpix in _FITS_DTYPES
+        and h.get("BSCALE", 1) == 1
+        and h.get("BZERO", 0) == 0
+        and naxis in (3, 4)
+        and (naxis == 3 or int(h.get("NAXIS4", 1)) == 1)
+    )
+    if not can_raw:
+        planes, freq, width = cube_planes(path)
+        return freq, width, iter(planes)
+    nx, ny, n = int(h["NAXIS1"]), int(h["NAXIS2"]), int(h["NAXIS3"])
+    freq = h["CRVAL3"] + (np.arange(n) + 1 - h["CRPIX3"]) * h["CDELT3"]
+    width = abs(float(h["CDELT3"]))
+    dt = np.dtype(_FITS_DTYPES[bitpix])
+    plane_bytes = nx * ny * dt.itemsize
+
+    def gen():
+        with open(path, "rb") as fh:
+            fh.seek(offset)
+            for _ in range(n):
+                raw = fh.read(plane_bytes)
+                yield np.frombuffer(raw, dtype=dt).reshape(ny, nx).astype(float)
+
+    return freq, width, gen()
 
 
 def stokes_i_weight(weight, flag, corr_type):
@@ -137,14 +177,15 @@ def ms_channel_sums(ms, chunk_rows=4096, field=None, data_desc=0):
 
 def channel_qa(cube, ms=None, field=None):
     """The per-plane quality (module docstring) as a dict of lists."""
-    planes, freq, width = cube_planes(cube)
+    freq, width, planes = _stream_cube_planes(cube)
+    rms, mean = [], []
+    for p in planes:
+        rms.append(robust_rms(p))
+        mean.append(float(np.nanmean(p)) if np.isfinite(p).any() else float("nan"))
     out = {
         "freq_hz": freq.tolist(),
-        "rms": [robust_rms(p) for p in planes],
-        "mean": [
-            float(np.nanmean(p)) if np.isfinite(p).any() else float("nan")
-            for p in planes
-        ],
+        "rms": rms,
+        "mean": mean,
     }
     if ms is not None:
         mfreq, wsum, nflag, ntot = ms_channel_sums(ms, field=field)

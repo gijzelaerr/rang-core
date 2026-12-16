@@ -79,21 +79,168 @@ def gemclean_args(cube, field_id, data_column=None):
     return [str(a) for a in args] + [str(a) for a in cube["extra_args"]]
 
 
-def cube_rms(path, mask=None):
-    """sqrt(mean x²) over the finite voxels of the FITS cube `path`
-    (outside `mask`, a cube of the same shape, when given)."""
+_FITS_RAW_DTYPES = {8: ">u1", 16: ">i2", 32: ">i4", 64: ">i8", -32: ">f4", -64: ">f8"}
+_RMS_LEAF_ELEMS = 1 << 20  # 8 MiB float64 leaves (>= 128, divisible by 8)
+
+
+def _iter_fits_chunks(path, step_elems=1 << 20):
+    """Return `(total_elems, make_iter)` yielding flat 1-D chunks of up to
+    `step_elems` voxels from the primary HDU of `path`."""
     from astropy.io import fits
 
-    with fits.open(path, memmap=False) as h:
-        data = np.asarray(h[0].data, np.float64)
-    keep = np.isfinite(data)
+    with open(path, "rb") as fh:
+        h = fits.Header.fromfile(fh)
+        offset = fh.tell()
+    bitpix = int(h.get("BITPIX", 0))
+    naxis = int(h.get("NAXIS", 0))
+    if (
+        bitpix not in _FITS_RAW_DTYPES
+        or h.get("BSCALE", 1) != 1
+        or h.get("BZERO", 0) != 0
+    ):
+        with fits.open(path, memmap=False) as hdul:
+            arr = np.asarray(hdul[0].data).ravel()
+
+        def make_fallback():
+            for lo in range(0, arr.size, step_elems):
+                yield arr[lo : lo + step_elems]
+
+        return int(arr.size), make_fallback
+    total = 1 if naxis > 0 else 0
+    for ax in range(1, naxis + 1):
+        total *= int(h[f"NAXIS{ax}"])
+    dt = np.dtype(_FITS_RAW_DTYPES[bitpix])
+
+    def make_iter():
+        with open(path, "rb") as fh:
+            fh.seek(offset)
+            rem = total
+            while rem > 0:
+                take = min(rem, step_elems)
+                raw = fh.read(take * dt.itemsize)
+                yield np.frombuffer(raw, dtype=dt)
+                rem -= take
+
+    return total, make_iter
+
+
+def _count_kept(make_data, make_mask):
+    """Count finite (and unmasked) voxels without float64 promotion."""
+    total = 0
+    it_d = make_data()
+    it_m = make_mask() if make_mask is not None else None
+    try:
+        if it_m is None:
+            for d in it_d:
+                total += int(np.count_nonzero(np.isfinite(d)))
+        else:
+            for d, m in zip(it_d, it_m):
+                total += int(np.count_nonzero((m == 0) & np.isfinite(d)))
+    finally:
+        it_d.close()
+        if it_m is not None:
+            it_m.close()
+    return total
+
+
+def _iter_kept_squares(make_data, make_mask):
+    """Yield 1-D float64 arrays of `x**2` for finite (and unmasked) voxels,
+    always closing underlying file iterators on exit."""
+    it_d = make_data()
+    it_m = make_mask() if make_mask is not None else None
+    try:
+        if it_m is None:
+            for d in it_d:
+                keep = np.isfinite(d)
+                if keep.all():
+                    v = np.array(d, dtype=np.float64, copy=True)
+                    np.square(v, out=v)
+                    yield v
+                elif keep.any():
+                    v = np.asarray(d[keep], dtype=np.float64)
+                    np.square(v, out=v)
+                    yield v
+        else:
+            for d, m in zip(it_d, it_m):
+                keep = (m == 0) & np.isfinite(d)
+                if keep.all():
+                    v = np.array(d, dtype=np.float64, copy=True)
+                    np.square(v, out=v)
+                    yield v
+                elif keep.any():
+                    v = np.asarray(d[keep], dtype=np.float64)
+                    np.square(v, out=v)
+                    yield v
+    finally:
+        it_d.close()
+        if it_m is not None:
+            it_m.close()
+
+
+def cube_rms(path, mask=None):
+    """sqrt(mean x²) over the finite voxels of the FITS cube `path`
+    (outside `mask`, a cube of the same shape, when given), streamed in
+    bounded memory while matching NumPy's float64 pairwise-sum tree bit for
+    bit."""
+    step = 1 << 20
+    n_data, make_data = _iter_fits_chunks(path, step)
+    make_mask = None
     if mask is not None:
-        with fits.open(mask, memmap=False) as h:
-            m = np.asarray(h[0].data).reshape(data.shape)
-        keep &= m == 0
-    if not keep.any():
+        n_mask, make_mask = _iter_fits_chunks(mask, step)
+        if n_mask != n_data:
+            raise ValueError(
+                f"cannot reshape array of size {n_mask} into cube of size {n_data}"
+            )
+    if n_data == 0:
         return float("nan")
-    return float(np.sqrt(np.mean(data[keep] ** 2)))
+
+    # Small cubes (`n_data <= _RMS_LEAF_ELEMS`) always fit in a single leaf pass.
+    if n_data <= _RMS_LEAF_ELEMS:
+        parts = list(_iter_kept_squares(make_data, make_mask))
+        if not parts:
+            return float("nan")
+        flat = parts[0] if len(parts) == 1 else np.concatenate(parts)
+        return float(np.sqrt(flat.mean()))
+
+    n_kept = _count_kept(make_data, make_mask)
+    if n_kept == 0:
+        return float("nan")
+
+    stream = _iter_kept_squares(make_data, make_mask)
+    leaf_buf = np.empty(min(n_kept, _RMS_LEAF_ELEMS), np.float64)
+    stash = [np.empty(0, np.float64), 0]  # [current chunk, offset]
+
+    def pull(m):
+        cur, off = stash
+        avail = cur.size - off
+        if avail >= m:
+            stash[1] = off + m
+            return cur[off : off + m]
+        out = leaf_buf[:m]
+        pos = 0
+        while pos < m:
+            cur, off = stash
+            avail = cur.size - off
+            if avail == 0:
+                cur = next(stream)
+                off = 0
+                avail = cur.size
+            take = min(m - pos, avail)
+            out[pos : pos + take] = cur[off : off + take]
+            pos += take
+            stash[0], stash[1] = cur, off + take
+        return out
+
+    def pairwise_tree(n):
+        if n <= _RMS_LEAF_ELEMS:
+            return float(pull(n).sum())
+        mid = (n // 2) - ((n // 2) % 8)
+        return pairwise_tree(mid) + pairwise_tree(n - mid)
+
+    try:
+        return float(np.sqrt(pairwise_tree(n_kept) / n_kept))
+    finally:
+        stream.close()
 
 
 def _channels(cube, nchan):

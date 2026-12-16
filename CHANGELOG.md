@@ -238,6 +238,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Spectral-line FITS cube streaming (`python/rang/line_cube.py`, `python/rang/line_stage.py`,
+  `python/rang/line_qa.py`; `research/results/line-cube-stream/README.md`): `line_cube.assemble`,
+  `line_stage.cube_rms` and `line_qa.channel_qa` now stream channel planes instead of holding whole cubes in memory
+  (`3x` cube in `assemble`, up to `6x` in float64 `cube_rms`, `2x` in float64 `channel_qa`), keeping peak memory
+  proportional to one plane while producing byte-identical FITS cubes, JSON records and float64 RMS values.
 - `calibrate` pre-packed `cal_apply` tables, 2-D `SIGMA` `calwt` scaling, and
   fused `seen` time-averaging accumulation (`rang.cal_gain`, `rang.cal_pol`,
   `rang.cal_chunks`, `core/src/cal/average.rs`;
