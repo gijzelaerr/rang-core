@@ -38,5 +38,6 @@ res.update(
     flag_cells_differing=diff,
     cross_hand_flagged_fraction=cross_flag / cross_cells,
 )
-json.dump(res, open(out, "w"), indent=1)
+with open(out, "w") as fh:
+    json.dump(res, fh, indent=1)
 print(json.dumps(res))

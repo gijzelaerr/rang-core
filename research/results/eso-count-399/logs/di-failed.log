@@ -1,0 +1,10 @@
+heavy_lock: waiting for head 01797377166550839297-linux-2576506.json (no room to backfill)
+heavy_lock: waiting for head 01797377166550839297-linux-2576506.json, which fits
+heavy_lock: waiting for shared jobs to fit
+rang-core: calibrate: running
+rang-core: calibrate: K K0 on fields [0]
+rang-core: calibrate: K K0: 17.4 s (read 14.5, prepare 2.0, solve 0.8, write 0.0)
+rang-core: calibrate: G G0 on fields [0]
+rang-core: calibrate: G G0: 5.9 s (read 3.3, prepare 2.5, solve 0.1, write 0.0)
+rang-core: receipt run-di/receipts/run-20261215T233806Z.rang-receipt.json
+rang-core run: failed: calibrate: gaincal wrote no solutions for field 0 (every solution flagged). A solution is flagged when its data are all flagged, too few baselines remain (minblperant) or its SNR is under minsnr: check calibrate.refant and the flags of that field

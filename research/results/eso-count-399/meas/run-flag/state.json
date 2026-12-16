@@ -1,0 +1,98 @@
+{
+ "config_path": "/home/gijs/rang-data/outputs/20261215-eso-count-399/flag-native.yaml",
+ "created": "2026-12-15T20:01:50+00:00",
+ "ms": "/home/gijs/rang-data/outputs/20261215-eso-count-399/native.ms",
+ "schema": "rang.run-state",
+ "stages": {
+  "flag": {
+   "attempts": 1,
+   "code": {
+    "extension_sha256": "65da2acd353ae9f72dd6d93e46aa2d90f9edae76ea1c62d77ba23eec18ff6045",
+    "git": null,
+    "rang_core": "0.6.0"
+   },
+   "config_sha256": "2440f85335c50f716b3c5f20db2a722bb020376331c33f63b73484b980ec7d51",
+   "finished": "2026-12-15T20:51:32+00:00",
+   "flag_version": "rang_flag_20261215T200230Z",
+   "host": "nash",
+   "inputs": {
+    "flag.strategy": {
+     "path": "/home/gijs/rang-data/outputs/20261215-eso-count-399/mk_rfi_flagging_calibrator_fields_firstpass.yaml",
+     "sha256": "ce9ac66aba75c62e778eabbc951e8f9760447f7824f8fd37b26b91974ec71774"
+    }
+   },
+   "ms_fingerprint": {
+    "at_ns": 1797367892731772089,
+    "files": {
+     "table.dat": [
+      7438,
+      1797367800045530261
+     ],
+     "table.f0": [
+      293,
+      1797364902129382757
+     ],
+     "table.f0_TSM0": [
+      137312862208,
+      1797364902114382678
+     ],
+     "table.f1": [
+      304,
+      1797364902129382757
+     ],
+     "table.f1_TSM0": [
+      68656431104,
+      1797364902129382757
+     ],
+     "table.f2": [
+      289,
+      1797364902129382757
+     ],
+     "table.f2_TSM0": [
+      2145517568,
+      1797367799953529715
+     ],
+     "table.f3": [
+      130301972,
+      1797364902335383831
+     ],
+     "table.f3i": [
+      50285488,
+      1797364902343383873
+     ],
+     "table.info": [
+      104,
+      1797364902344383878
+     ]
+    }
+   },
+   "pid": 2448677,
+   "previous": null,
+   "seconds": 2982.544768495951,
+   "sections": [
+    "fields",
+    "data",
+    "flag"
+   ],
+   "started": "2026-12-15T20:01:50+00:00",
+   "status": "done",
+   "summary": {
+    "column": "DATA",
+    "flag_sha256": "24e747993428d75c89a66cd725181f500a5e8854025b56bed8d61187c0bf87e5",
+    "flag_version": "rang_flag_20261215T200230Z",
+    "flagged_after": 0.6606997912152938,
+    "flagged_before": 0.6135360976190598,
+    "rang_original_saved_now": true,
+    "restored_before": null,
+    "rows_flagged": 1047614,
+    "steps": 12,
+    "strategy": "/home/gijs/rang-data/outputs/20261215-eso-count-399/mk_rfi_flagging_calibrator_fields_firstpass.yaml",
+    "strategy_sha256": "ce9ac66aba75c62e778eabbc951e8f9760447f7824f8fd37b26b91974ec71774",
+    "write": "replace"
+   }
+  }
+ },
+ "telescope": "MeerKAT",
+ "updated": "2026-12-15T20:51:32+00:00",
+ "version": 1
+}

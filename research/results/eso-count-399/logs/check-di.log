@@ -1,0 +1,3 @@
+rang-core config check: warning: calibrate.primary.terms[0] (K0, solint inf, no combine): field J1939-6342 has 2 scans (9, 11), so it is solved per scan, one solution each, interpolated in time into the target; combine: scan gives one solution over them, as CASA's bandpass oracle does (docs/howto/calibrate.md)
+di-avg.yaml: valid for calibrate, apply
+exit 0

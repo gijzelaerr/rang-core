@@ -1,0 +1,28 @@
+heavy_lock: waiting for head 01797377941976621289-linux-2585657.json (no room to backfill)
+heavy_lock: waiting for head 01797377941976621289-linux-2585657.json, which fits
+heavy_lock: waiting for head 01797378104694481544-linux-2587680.json (no room to backfill)
+heavy_lock: waiting for head 01797378104694481544-linux-2587680.json, which fits
+heavy_lock: waiting for head 01797378104699121210-linux-2587681.json (no room to backfill)
+heavy_lock: waiting for head 01797378104699121210-linux-2587681.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for shared jobs to fit
+rang-core: calibrate: running
+rang-core: calibrate: K K0 on fields [0]
+rang-core: calibrate: K K0: 20.8 s (read 17.6, prepare 2.2, solve 0.9, write 0.0)
+rang-core: calibrate: G G0 on fields [0]
+rang-core: calibrate: G G0: 8.0 s (read 3.9, prepare 3.6, solve 0.5, write 0.0)
+rang-core: calibrate: B B0 on fields [0]
+rang-core: calibrate: B B0: 7.0 s (read 2.8, prepare 3.6, solve 0.6, write 0.0)
+rang-core: calibrate: A A0 on fields [0]
+rang-core: calibrate: A A0: 108.8 s (read 27.4, prepare 24.9, solve 24.9, write 31.6)
+rang-core: calibrate: K K1 on fields [0]
+/home/gijs/rang-data/outputs/20261215-eso-count-399/venv/lib/python3.12/site-packages/rang/cal_chain.py:223: HalfPeriodDelay: gaincal K field 0: 2 delay(s) within a quarter period of +-1/(2 dnu) (m053 interval 7 (scan 11); +235.27 ns, +195.52 ns): the data may alternate in sign channel to channel, and interpolating this K across intervals is then wrong; check the scans with research/results/k-ambiguity/ka_scan.py (research/k-ambiguity.md)
+  return cal_delay.gaincal(
+rang-core: calibrate: K K1: 20.2 s (read 2.6, prepare 7.2, solve 10.3, write 0.1)
+rang-core: calibrate: G G1 on fields [0]
+rang-core: calibrate: G G1: 11.3 s (read 2.7, prepare 6.0, solve 2.5, write 0.1)
+rang-core: calibrate: B B1 on fields [0]
+rang-core: calibrate: B B1: 6.0 s (read 2.5, prepare 3.1, solve 0.4, write 0.0)
+rang-core: calibrate: done in 213.5 s
+rang-core: apply: running
+rang-core: apply: done in 77.8 s
+rang-core: receipt run-di/receipts/run-20261216T003145Z.rang-receipt.json

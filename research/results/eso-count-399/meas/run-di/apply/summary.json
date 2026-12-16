@@ -1,0 +1,94 @@
+{
+ "applied": [
+  {
+   "applymode": "calflag",
+   "cells_flagged_after": 1309678916,
+   "cells_flagged_before": 1309678916,
+   "column": "CORRECTED_DATA",
+   "column_added": false,
+   "fields": [
+    "J1939-6342",
+    "ESO137-001"
+   ],
+   "ms": "/home/gijs/rang-data/outputs/20261215-eso-count-399/avg.ms",
+   "parang": false,
+   "parang_flags": null,
+   "rows": 1047614,
+   "scans": [
+    9,
+    10,
+    11
+   ],
+   "tables": [
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "ESO137-001": 0,
+      "J1939-6342": 0
+     },
+     "gainfield": "nearest",
+     "interp": "linear",
+     "kind": "K"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "ESO137-001": 0,
+      "J1939-6342": 0
+     },
+     "gainfield": "nearest",
+     "interp": "linear",
+     "kind": "G"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "ESO137-001": 0,
+      "J1939-6342": 0
+     },
+     "gainfield": "J1939-6342",
+     "interp": "linear",
+     "kind": "B"
+    }
+   ],
+   "tables_applied": [
+    "K1",
+    "G1",
+    "B1"
+   ],
+   "uncovered": [],
+   "weights_written": false
+  }
+ ],
+ "applymode": "calflag",
+ "calwt": false,
+ "calwt_note": "a complex (general Jones) term does not scale weights, as CASA; of the CASA tables only G, B and T do (rang.applycal)",
+ "chunking": {
+  "chunk_gb": 30.218893349170685,
+  "chunk_rows": null,
+  "executor": "local",
+  "fixed_gb": 0.7811066508293152,
+  "memory_limit_gb": 31.0,
+  "processes": 1,
+  "rows": {
+   "apply": 247553,
+   "calibrate": 247553,
+   "chain": 165035,
+   "flag": 495106,
+   "model": 247553,
+   "rows": 660141,
+   "selfcal": 352075
+  },
+  "threads_per_process": null
+ },
+ "column": "CORRECTED_DATA",
+ "flag_version": "rang_apply_20261216T003522Z",
+ "parang": false,
+ "parang_flags": null,
+ "rang_original_saved_now": false,
+ "restored_before": null,
+ "warnings": []
+}
