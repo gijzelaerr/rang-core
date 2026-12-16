@@ -207,3 +207,67 @@ source. The spread depends strongly on the field and on brightness, so one
 number per image cannot serve as a tolerance. A per-pixel band from
 `stability-std.fits` is the form the data support. Whether to adopt it is
 the owner's decision.
+
+## 7. Post hoc diagnostic (2026-12-16, written before its runs)
+
+Diagnosis only: no code change and no fix follow from it. It runs the two
+tests 6.2 proposed, on ESO 137-006's M0 command, on nash. Results go in
+7.3; 7.1 and 7.2 are not edited after this commit.
+
+### 7.1 D1: the first decision where two seeds part
+
+- **Build:** the branch's code with `results/clean-stability-383/diag/diag.diff`
+  (not for main). With `RANG_DIAG_PICKS=FILE` set, the multiscale loop writes
+  up to cycle `RANG_DIAG_MAXCYCLE` one line per sub-minor loop (`L`: scale,
+  position count, threshold, every scale's biased value and active flag), per
+  pick (`P`: scale, pixel, value, and the best other position and its value),
+  per loop end (`E`: last value, threshold, components, closest approach to
+  the threshold), per minor-loop exit (`X`) and per auto-mask stage end (`S`).
+- **Runs:** full M0 (no `-nmiter` cap), `RANG_DIAG_MAXCYCLE=3`, seeds 0, 1
+  and 5, one per cycle-3 branch of section 6 (cycle-3 peaks 2.1341, 2.1347,
+  2.1343e-3), and seed 0 again at another thread count.
+- **Controls:** each run's per-cycle component counts and total equal its
+  section-6 log (run 0: 869, 5,708, 31,347 ... 461,839; run 1: ... 31,433 ...
+  454,714; run 5: ... 31,280 ...). Seed 0's two diag files are byte-identical.
+- **Read:** the first line where runs 0 and 1 (and 0 and 5) differ in any
+  discrete field (scale chosen, position count, pixel picked, components in
+  the loop, exit, stage outcome); there both runs' values, the margin
+  between the two candidates (relative), and the inter-seed difference of
+  the same quantity at the previous decision. Then the number of decisions
+  in cycles 1-3 with a relative margin under 1e-5, by kind and by scale.
+- **What each outcome means:**
+  - Seed 0's files differ between thread counts: the clean is not
+    deterministic, which contradicts C1; that is then the first thing to fix.
+  - First difference a near tie (margin of the order of the inter-seed
+    difference) at an argmax or a threshold: the trigger is an ordinary
+    greedy decision flipped by a sub-noise change, not float order or
+    threading. On the 414 px scale it points at H2 as the trigger; on a
+    scale up to 207 px, H2 is not the trigger.
+  - D1 locates the trigger only. One flipped pick is not a root cause: the
+    cause is why runs that part there end 17.8σ apart on bright emission.
+    D1 cannot reject H3 (the 1σ clean in cycles 6-7) as a contributor to
+    the final spread, only as the origin.
+
+### 7.2 D2: the seed set with the scales capped at 207 px
+
+- **Runs:** M0 with `-multiscale-max-scales 6` (scales 0-207 px, the same
+  kernels and biases; 414, 827 and 1,654 px dropped), seeds 0-8 at
+  A = 7.6e-7, the release build without the diag variables, each clean as
+  its own 8-slot job, the report from `rang.stability.summarise`, then
+  `host/analyse383.py` and `host/where383.py`.
+- **Confounds:** the minor-loop countdown is `max(8, 1.5 × scales)`, 13
+  uncapped and 9 capped; the capped seeds are a new draw; an sd from nine
+  runs is good to about ±25 %, and the std map's maximum is heavy-tailed.
+- **Measures**, capped over uncapped, in the uncapped σ (17.8 µJy): net
+  model flux sd (0.077 Jy), std p99 (0.31σ), and the std map's median on
+  pixels at 100-1000σ (1.1σ) and above 1000σ (1.8σ).
+- **Rule:** all four ratios ≤ 0.5: the 414 px scale drives the spread (H2
+  supported). All four in [0.67, 1.5]: it does not (H2 rejected as the
+  driver; H1 and H3 stay open). Otherwise inconclusive. The std maximum
+  (17.8σ) and the residual tails are reported, not ruled on.
+- **Expected before the run:** H2 rejected for the restored image. The 20
+  largest std values sit in groups of a few pixels, and a 414 px component
+  cannot make a feature a few pixels wide; removing the 414 px flux lowered
+  the net-flux sd only from 0.077 to 0.066 Jy.
+
+### 7.3 Results
