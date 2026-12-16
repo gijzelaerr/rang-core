@@ -18,6 +18,45 @@ the release notes are the section of this file for that version.
   longer panics in `chunks_exact(0)`), and `line_transfer.model_frequencies` and `predict::read_model` convert the `FREQ`
   third axis at pixel 1 using `CUNIT3` (Hz when absent, as #559) and `(CRVAL3, CRPIX3, CDELT3)`. GeMClean and WSClean
   model images (`BITPIX = -32` or `-64`, `CUNIT3 = 'Hz'`, `CRPIX3 = 1`) are byte-identical.
+- Spectral-line 1-channel, all-`NaN` and zero-RMS cube edge cases (`python/rang/line_imcontsub.py`,
+  `python/rang/line_cube.py`, `python/rang/line_stage.py`; issue #577): `line_imcontsub.knot_layout` and `subtract` now
+  refuse cubes with fewer than 2 channels (or fewer than `order + 1` channels) with `ImContSubError` instead of raising
+  `IndexError`; `line_cube.assemble` now treats all-`NaN` planes as empty consistently across `blank_empty` and the
+  restoring-beam check; and `line_stage`'s mask loop stops cleanly without `ZeroDivisionError` when a cube's RMS is
+  `0.0` or non-finite. Multi-channel cubes with finite non-zero planes are byte-identical.
+- `rang-core line image` on descending-frequency Measurement Sets and 3-D masks (`python/rang/line_image.py`; issue
+  #574): empty-channel `CRVAL3` offsets now sort `CHAN_FREQ` ascending to match `gemclean -channel-range`'s channel
+  ordering (`core/src/gemclean/spectral.rs`), and `--mask` cubes whose spectral axis runs in descending frequency
+  (`FREQ` with `CDELT3 < 0`, or velocity with `CDELT3 > 0`) are reversed along the spectral axis so each mask plane
+  matches its true channel frequency. Ascending-frequency Measurement Sets and masks are byte-identical.
+- `rang-core run` `line` stage rerun consistency, flag backups and fresh output directory (`python/rang/line_stage.py`,
+  `python/rang/line.py`; issue #573): `stage_line` now wipes stale products in `<run>/line/` (`fresh=True`), saves
+  `stage_version(ctx, "line")` as `uv_contsub`'s `flag_backup` (restoring it on reruns where `CORRECTED_DATA` has no
+  completed `RANG_UV_CONTSUB`), and refuses `--force line` when `CORRECTED_DATA`'s recorded `RANG_MODEL_SUBTRACTED` or
+  `RANG_UV_CONTSUB` keywords conflict with the requested `line.subtract_model`, `line.transfer_model` or `line.uvlin`
+  settings instead of silently skipping the subtractions on stale `CORRECTED_DATA`. Fresh runs and `--force line`
+  reruns with unchanged subtraction settings are byte-identical.
+- `rang-core line qa` row selection and `WEIGHT_SPECTRUM` fallback in `line_qa` and `line` (`python/rang/line_qa.py`,
+  `python/rang/line_stage.py`, `python/rang/line.py`; issue #572): `line_qa.ms_channel_sums` now excludes
+  autocorrelation rows (`ANTENNA1 == ANTENNA2`), filters to `DATA_DESC_ID == data_desc` and to `FIELD_ID == field` when
+  `field` is given (passed by `line_stage`), and checks `WEIGHT_SPECTRUM` through `core_pipeline._weight_spectrum_state`
+  (#382), as do `line.uv_contsub` and `line.one_pass`. Before, `ms_channel_sums` summed weights and flag counts over
+  autocorrelations and other fields in the MS (under-predicting `1 / sqrt(wsum)`), and a declared but unwritten
+  `WEIGHT_SPECTRUM` column failed on read instead of falling back to `WEIGHT`. Single-field cross-correlation MSs with a
+  written `WEIGHT_SPECTRUM` (or no `WEIGHT_SPECTRUM` column) are byte-identical.
+- `rang-core run` `line` stage imaging column without Doppler regridding (`python/rang/line_stage.py`; issue #571):
+  the `cube` step now images `CORRECTED_DATA` when present on `image_ms`, falling back to `DATA` when `CORRECTED_DATA`
+  is absent (matching `gemclean`'s own default and CARACal 1.2.2's `line` worker). Before, `gemclean_args` hardcoded
+  `-data-column DATA`, so runs with `line.doppler.enable: false` imaged raw `DATA` instead of the calibrated and
+  continuum-subtracted `CORRECTED_DATA` written by `subtract_model` and `uvlin`. Runs with `line.doppler.enable: true`
+  (the default, where `<ms>.mst` holds only `DATA`) are byte-identical.
+- GeMClean `-fits-mask` on an all-zero mask plane (`core/src/gemclean/mask.rs`, `core/src/gemclean/cli.rs`; issue
+  #570): an all-zero `-fits-mask` is now accepted and cleans zero components (leaving `model` zero and `dirty`,
+  `residual` and `image` equal, with `fits_mask_pixels: 0, picks: 0` in `<name>-mask.json`), matching WSClean 3.7 /
+  Radler (`external/radler/cpp/radler.cc` `Radler::ReadMask`, `external/radler/cpp/algorithms/generic_clean.cc:70`).
+  Before, `read_fits_mask` refused an all-zero mask with `the mask holds no pixel`, causing `line` stage mask
+  iterations (`mask_iterations >= 2`) and `rang-core line image --mask` to fail on the first line-free channel. Masks
+  with at least one non-zero pixel are byte-identical.
 - `uvcontsub_flagger` with `transform_precision: complex64` (issue #548, research/complex64-modulus-548.md): the
   residual modulus is NumPy's complex64 `abs` with FMA, `L * sqrt(fma(r, r, 1))` in float32, as Tricolour runs on
   MeerKAT hosts, instead of libm `hypotf` (they differ on 31 % of values). It is computed with an explicit fused
@@ -273,6 +312,11 @@ the release notes are the section of this file for that version.
   rows via `getcol_rows` first, skipping `WriteBack` and 64 MiB cross-correlation
   reads when autocorrelations are already zero (`150.1 -> 12.2 ms`, `12.3x` on an
   `8,320`-row 64-antenna MeerKAT cut). All outputs are byte-identical.
+- Spectral-line FITS cube streaming (`python/rang/line_cube.py`, `python/rang/line_stage.py`,
+  `python/rang/line_qa.py`; `research/results/line-cube-stream/README.md`): `line_cube.assemble`,
+  `line_stage.cube_rms` and `line_qa.channel_qa` now stream channel planes instead of holding whole cubes in memory
+  (`3x` cube in `assemble`, up to `6x` in float64 `cube_rms`, `2x` in float64 `channel_qa`), keeping peak memory
+  proportional to one plane while producing byte-identical FITS cubes, JSON records and float64 RMS values.
 - `calibrate` pre-packed `cal_apply` tables, 2-D `SIGMA` `calwt` scaling, and
   fused `seen` time-averaging accumulation (`rang.cal_gain`, `rang.cal_pol`,
   `rang.cal_chunks`, `core/src/cal/average.rs`;

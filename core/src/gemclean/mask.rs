@@ -723,9 +723,6 @@ pub fn read_fits_mask(path: &Path, n: usize) -> Result<Vec<bool>, String> {
         let (y, x) = (k / n, k % n);
         mask[x * n + y] = value(c) != 0.0;
     }
-    if !mask.iter().any(|&m| m) {
-        return Err(format!("{}: the mask holds no pixel", path.display()));
-    }
     Ok(mask)
 }
 
@@ -921,10 +918,10 @@ mod tests {
                 .unwrap_err()
                 .contains("same dimensions")
         );
-        // An empty mask is refused.
+        // An all-zero mask reads as all-false, as WSClean 3.7 / Radler ReadMask (#570).
         let empty = dir.join("e.fits");
         fits::write(&empty, n, n, &[0.0; 16], -32, &cards).unwrap();
-        assert!(read_fits_mask(&empty, n).unwrap_err().contains("no pixel"));
+        assert_eq!(read_fits_mask(&empty, n).unwrap(), vec![false; n * n]);
         // A non-ASCII byte at a card's value indicator.
         let mut bytes = std::fs::read(&path).unwrap();
         let at = (0..bytes.len() / 80)

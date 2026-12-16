@@ -1538,7 +1538,7 @@ fn deconvolve<T: Real + Send + Sync>(
         major_fraction: args.mgain_misfit,
         threshold: args.threshold,
         auto_threshold: args.auto_threshold,
-        max_components: args.niter,
+        max_components: effective_niter(args),
         max_major: args.nmiter,
         theta: args.theta,
         drift: args.drift,
@@ -3378,7 +3378,7 @@ fn deconvolve_channels<T: Real + Send + Sync>(
         major_fraction: args.mgain_misfit,
         threshold: args.threshold,
         auto_threshold: args.auto_threshold,
-        max_components: args.niter,
+        max_components: effective_niter(args),
         max_major: args.nmiter,
         theta: args.theta,
         drift: args.drift,
@@ -3627,7 +3627,7 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
         major_fraction: args.mgain_misfit,
         threshold: args.threshold,
         auto_threshold: args.auto_threshold,
-        max_components: args.niter,
+        max_components: effective_niter(args),
         max_major: args.nmiter,
         theta: args.theta,
         drift: args.drift,
@@ -4189,6 +4189,25 @@ struct PolImages {
     t_psf: f64,
 }
 
+/// Component budget taking an all-zero `-fits-mask` into account (#570):
+/// in WSClean 3.7 / Radler (`radler.cc` `ReadMask`, `generic_clean.cc:70`), an
+/// all-zero mask is accepted and `FindWithMask` returns `None`, cleaning zero
+/// components without running minor or major cycles (unless
+/// `-fits-mask-after-auto` runs phase 1 unmasked).
+fn effective_niter(args: &Args) -> usize {
+    if !args.fits_after_auto
+        && args
+            .masking
+            .fits
+            .as_ref()
+            .is_some_and(|m| !m.iter().any(|&v| v))
+    {
+        0
+    } else {
+        args.niter
+    }
+}
+
 fn clean_settings(args: &Args) -> Settings {
     Settings {
         gain: args.gain,
@@ -4196,7 +4215,7 @@ fn clean_settings(args: &Args) -> Settings {
         major_fraction: args.mgain_misfit,
         threshold: args.threshold,
         auto_threshold: args.auto_threshold,
-        max_components: args.niter,
+        max_components: effective_niter(args),
         max_major: args.nmiter,
         theta: args.theta,
         drift: args.drift,

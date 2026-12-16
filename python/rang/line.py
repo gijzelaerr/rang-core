@@ -42,6 +42,19 @@ class LineError(Exception):
     """A line step refused to run: the message says why and what to do."""
 
 
+def _has_weight_spectrum(ms, table, ref_column):
+    from . import core_pipeline
+
+    if "WEIGHT_SPECTRUM" not in table.colnames() or not table.nrows:
+        return False
+    cell = tuple(table.getcol(ref_column, 0, 1).shape[1:])
+    ddid = np.asarray(table.getcol("DATA_DESC_ID"))
+    try:
+        return core_pipeline._weight_spectrum_state(ms, table, ddid, cell)
+    except core_pipeline.Refused as exc:
+        raise LineError(str(exc)) from None
+
+
 def _state(w, column, keyword):
     keywords = w.layout["descriptions"].get(column, {}).get("keywords", {})
     value = keywords.get(keyword)
@@ -129,6 +142,7 @@ def subtract_model(
     chunk_rows=None,
     log=None,
     on_chunk=None,
+    meta=None,
 ):
     """`column` -= `model` over every row (`add`: `column` += `model`, which
     undoes a recorded subtraction). Returns {"direction", "rows",
@@ -195,12 +209,13 @@ def subtract_model(
             return {column: values}, {column: data}
 
         resuming = state is not None and state.get("state") == direction + "ing"
+        base = {**(meta or {}), "model": model}
         _rewrite(
             w,
             ms,
             column,
             KEYWORD,
-            {"model": model, "state": direction + "ing"},
+            {**base, "state": direction + "ing"},
             start_row,
             resuming,
             step,
@@ -214,7 +229,7 @@ def subtract_model(
                 w,
                 column,
                 KEYWORD,
-                {"model": model, "state": "subtracted", "rows_done": int(nrows)},
+                {**base, "state": "subtracted", "rows_done": int(nrows)},
             )
     say(f"{model} {'added to' if add else 'subtracted from'} {column} on {nrows} rows")
     return {"direction": direction, "rows": int(nrows), "resumed_from": start_row}
@@ -250,6 +265,7 @@ def uv_contsub(
     chunk_rows=None,
     log=None,
     on_chunk=None,
+    flag_backup=None,
 ):
     """Step L7 (#206): subtract from `column`, per row (integration and
     baseline) and correlation, a polynomial continuum of `order` fitted by
@@ -295,7 +311,11 @@ def uv_contsub(
     prior = wb.read_journal(ms) or {}
     again = "continue" if prior.get("stage") == "line-uvcontsub" else "refuse"
     with wb.WriteBack(
-        ms, stage="line-uvcontsub", chunk_rows=chunk_rows, on_interrupted=again
+        ms,
+        stage="line-uvcontsub",
+        chunk_rows=chunk_rows,
+        on_interrupted=again,
+        **({"flag_backup": flag_backup} if flag_backup is not None else {}),
     ) as w:
         if column == "CORRECTED_DATA":
             w.ensure_column(column)
@@ -320,7 +340,7 @@ def uv_contsub(
                 )
             start_row, resuming = int(state.get("rows_done", 0)), True
             say(f"resuming at row {start_row}")
-        spectrum = "WEIGHT_SPECTRUM" in w.colnames()
+        spectrum = _has_weight_spectrum(ms, w.table, column)
 
         def step(lo, m):
             data = w.read(column, lo, m)
@@ -390,7 +410,8 @@ def one_pass(
         raise LineError("the line steps never write DATA; use CORRECTED_DATA")
     with core_ms.open_table(ms) as t:
         names = set(t.columns)
-    source = column if column in names else "DATA"
+        source = column if column in names else "DATA"
+        spectrum = _has_weight_spectrum(ms, t, source)
     sub_state = subtraction_state(ms, column, KEYWORD)
     fit_state = subtraction_state(ms, column, CONTSUB_KEYWORD)
     steps = {}
@@ -409,10 +430,21 @@ def one_pass(
             )
         else:
             steps["subtract_model"] = {"skipped": "already subtracted"}
+    elif sub_state is not None:
+        raise LineError(
+            f"{column} already has {sub_state.get('model', model)} subtracted "
+            f"(keyword {KEYWORD}); add it back (rang-core line subtract --add) or "
+            f"regenerate {column}"
+        )
     fit = None
     if uvlin is not None:
+        want_fit = {
+            "order": int(uvlin.get("order", 1)),
+            "fitspw": str(uvlin.get("fitspw") or ""),
+            "exclude": str(uvlin.get("exclude") or ""),
+        }
         if fit_state is None:
-            order = int(uvlin.get("order", 1))
+            order = want_fit["order"]
             if order < 0:
                 raise LineError(f"fit order {order}: give 0 or more")
             _, freq, _ = spectral_window(ms)
@@ -437,10 +469,21 @@ def one_pass(
                 f"{column} records an interrupted uv continuum fit ({fit_state}); "
                 "finish it step by step (rang-core line uvcontsub) first"
             )
+        elif {k: fit_state.get(k) for k in want_fit} != want_fit:
+            raise LineError(
+                f"{column} already has {CONTSUB_KEYWORD} (order "
+                f"{fit_state.get('order')}, fitspw {fit_state.get('fitspw')!r}), "
+                f"which differs from {want_fit}; regenerate {column} (rang-core apply)"
+            )
         else:
             steps["uvlin"] = {"skipped": "already subtracted"}
+    elif fit_state is not None:
+        raise LineError(
+            f"{column} already has a uv continuum fit subtracted (keyword "
+            f"{CONTSUB_KEYWORD}); regenerate {column} (rang-core apply) before "
+            "running without uvlin"
+        )
     do_sub = steps.get("subtract_model", {}).get("one_pass", False)
-    spectrum = "WEIGHT_SPECTRUM" in names
 
     def prepare(table, lo, n):
         data = table.getcol(source, lo, n)

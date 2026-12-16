@@ -48,6 +48,9 @@ def robust_rms(plane):
     return float(1.4826 * np.median(np.abs(v - np.median(v))))
 
 
+_FITS_DTYPES = {8: ">u1", 16: ">i2", 32: ">i4", 64: ">i8", -32: ">f4", -64: ">f8"}
+
+
 def cube_planes(path):
     """(planes (nchan, ny, nx) as float64, centre frequencies, |width|)."""
     from astropy.io import fits
@@ -61,6 +64,43 @@ def cube_planes(path):
     n = data.shape[0]
     freq = h["CRVAL3"] + (np.arange(n) + 1 - h["CRPIX3"]) * h["CDELT3"]
     return data, freq, abs(float(h["CDELT3"]))
+
+
+def _stream_cube_planes(path):
+    """(freq, |width|, iterator yielding each (ny, nx) plane as float64)."""
+    from astropy.io import fits
+
+    with open(path, "rb") as fh:
+        h = fits.Header.fromfile(fh)
+        offset = fh.tell()
+    if h.get("CTYPE3") != "FREQ":
+        raise QaError(f"{path}: axis 3 is {h.get('CTYPE3')!r}; line qa takes FREQ")
+    naxis = int(h.get("NAXIS", 0))
+    bitpix = int(h.get("BITPIX", 0))
+    can_raw = (
+        bitpix in _FITS_DTYPES
+        and h.get("BSCALE", 1) == 1
+        and h.get("BZERO", 0) == 0
+        and naxis in (3, 4)
+        and (naxis == 3 or int(h.get("NAXIS4", 1)) == 1)
+    )
+    if not can_raw:
+        planes, freq, width = cube_planes(path)
+        return freq, width, iter(planes)
+    nx, ny, n = int(h["NAXIS1"]), int(h["NAXIS2"]), int(h["NAXIS3"])
+    freq = h["CRVAL3"] + (np.arange(n) + 1 - h["CRPIX3"]) * h["CDELT3"]
+    width = abs(float(h["CDELT3"]))
+    dt = np.dtype(_FITS_DTYPES[bitpix])
+    plane_bytes = nx * ny * dt.itemsize
+
+    def gen():
+        with open(path, "rb") as fh:
+            fh.seek(offset)
+            for _ in range(n):
+                raw = fh.read(plane_bytes)
+                yield np.frombuffer(raw, dtype=dt).reshape(ny, nx).astype(float)
+
+    return freq, width, gen()
 
 
 def stokes_i_weight(weight, flag, corr_type):
@@ -79,9 +119,21 @@ def stokes_i_weight(weight, flag, corr_type):
     raise QaError(f"correlations {corr}: no Stokes I or parallel hands")
 
 
-def ms_channel_sums(ms, chunk_rows=4096):
+def _has_weight_spectrum(ms, table, ddid, cell):
+    from . import core_pipeline
+
+    if "WEIGHT_SPECTRUM" not in table.colnames() or not table.nrows:
+        return False
+    try:
+        return core_pipeline._weight_spectrum_state(ms, table, ddid, cell)
+    except core_pipeline.Refused as exc:
+        raise QaError(str(exc)) from None
+
+
+def ms_channel_sums(ms, chunk_rows=4096, field=None, data_desc=0):
     """(CHAN_FREQ, sum of w_I per MS channel, flagged and total counts of
-    the parallel hands per channel) over every row of `ms`."""
+    the parallel hands per channel) over cross-correlation rows of `ms`
+    (on `data_desc` and, when given, `field`)."""
     from . import core_ms
     from .formats import flagversions
 
@@ -97,35 +149,46 @@ def ms_channel_sums(ms, chunk_rows=4096):
     nflag = np.zeros(freq.size)
     ntot = np.zeros(freq.size)
     with core_ms.open_table(ms) as t:
-        spectrum = "WEIGHT_SPECTRUM" in t.colnames()
+        ddid = np.asarray(t.getcol("DATA_DESC_ID")) if t.nrows else np.empty(0, int)
+        spectrum = _has_weight_spectrum(ms, t, ddid, (freq.size, len(corr)))
         for lo, n in flagversions.spans(t.nrows, chunk_rows):
-            flag = np.asarray(t.getcol("FLAG", lo, n), bool)
-            flag |= np.asarray(t.getcol("FLAG_ROW", lo, n), bool)[:, None, None]
+            keep = np.asarray(t.getcol("ANTENNA1", lo, n)) != np.asarray(
+                t.getcol("ANTENNA2", lo, n)
+            )
+            if data_desc is not None:
+                keep &= ddid[lo : lo + n] == int(data_desc)
+            if field is not None:
+                keep &= np.asarray(t.getcol("FIELD_ID", lo, n)) == int(field)
+            if not keep.any():
+                continue
+            flag = np.asarray(t.getcol("FLAG", lo, n), bool)[keep]
+            flag |= np.asarray(t.getcol("FLAG_ROW", lo, n), bool)[keep, None, None]
             if spectrum:
-                weight = t.getcol("WEIGHT_SPECTRUM", lo, n)
+                weight = t.getcol("WEIGHT_SPECTRUM", lo, n)[keep]
             else:
                 weight = np.broadcast_to(
-                    t.getcol("WEIGHT", lo, n)[:, None, :], flag.shape
+                    t.getcol("WEIGHT", lo, n)[keep, None, :], flag.shape
                 )
             wsum += stokes_i_weight(weight, flag, corr).sum(axis=0)
             nflag += flag[..., hands].sum(axis=(0, 2))
-            ntot += n * len(hands)
+            ntot += int(keep.sum()) * len(hands)
     return freq, wsum, nflag, ntot
 
 
-def channel_qa(cube, ms=None):
+def channel_qa(cube, ms=None, field=None):
     """The per-plane quality (module docstring) as a dict of lists."""
-    planes, freq, width = cube_planes(cube)
+    freq, width, planes = _stream_cube_planes(cube)
+    rms, mean = [], []
+    for p in planes:
+        rms.append(robust_rms(p))
+        mean.append(float(np.nanmean(p)) if np.isfinite(p).any() else float("nan"))
     out = {
         "freq_hz": freq.tolist(),
-        "rms": [robust_rms(p) for p in planes],
-        "mean": [
-            float(np.nanmean(p)) if np.isfinite(p).any() else float("nan")
-            for p in planes
-        ],
+        "rms": rms,
+        "mean": mean,
     }
     if ms is not None:
-        mfreq, wsum, nflag, ntot = ms_channel_sums(ms)
+        mfreq, wsum, nflag, ntot = ms_channel_sums(ms, field=field)
         plane_of = np.floor((mfreq - (freq[0] - width / 2)) / width).astype(int)
         if freq.size > 1 and freq[1] < freq[0]:
             plane_of = np.floor(((freq[0] + width / 2) - mfreq) / width).astype(int)
@@ -141,10 +204,10 @@ def channel_qa(cube, ms=None):
     return out
 
 
-def write(cube, out, ms=None):
+def write(cube, out, ms=None, field=None):
     """`channel_qa` written as JSON (schema `rang.line-qa`, version 1),
     with a summary: the median ratio and the worst plane."""
-    qa = channel_qa(cube, ms)
+    qa = channel_qa(cube, ms, field=field)
     summary = {"planes": len(qa["rms"])}
     if "ratio" in qa:
         r = np.asarray(qa["ratio"], float)

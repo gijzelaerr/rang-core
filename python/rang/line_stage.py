@@ -25,6 +25,7 @@ In order, on the run's MS and then on the regridded one:
 refuses it by CARACal key name; `rang-core line caracal FILE` prints both.
 """
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -35,7 +36,16 @@ class LineStageError(Exception):
     pass
 
 
-def gemclean_args(cube, field_id):
+def _image_data_column(ms):
+    """`CORRECTED_DATA` when `ms` has it, else `DATA`, matching `gemclean`'s
+    own default (`core/src/gemclean/cli.rs`) and CARACal 1.2.2's line worker."""
+    from . import core_ms
+
+    with core_ms.open_table(ms) as t:
+        return "CORRECTED_DATA" if "CORRECTED_DATA" in t.columns else "DATA"
+
+
+def gemclean_args(cube, field_id, data_column=None):
     """The gemclean options of `line.cube` (everything but the channels,
     name and mask, which `line_image.run` sets)."""
     nx, ny = cube["npix"]
@@ -49,9 +59,10 @@ def gemclean_args(cube, field_id):
         "-auto-threshold", cube["auto_threshold"],
         "-pol", "I",
         "-field", field_id,
-        "-data-column", "DATA",
         "-no-update-model-required",
     ]  # fmt: skip
+    if data_column is not None:
+        args += ["-data-column", data_column]
     if cube["weight"] == "briggs":
         args += ["-weight", "briggs", cube["robust"]]
     else:
@@ -68,21 +79,168 @@ def gemclean_args(cube, field_id):
     return [str(a) for a in args] + [str(a) for a in cube["extra_args"]]
 
 
-def cube_rms(path, mask=None):
-    """sqrt(mean x²) over the finite voxels of the FITS cube `path`
-    (outside `mask`, a cube of the same shape, when given)."""
+_FITS_RAW_DTYPES = {8: ">u1", 16: ">i2", 32: ">i4", 64: ">i8", -32: ">f4", -64: ">f8"}
+_RMS_LEAF_ELEMS = 1 << 20  # 8 MiB float64 leaves (>= 128, divisible by 8)
+
+
+def _iter_fits_chunks(path, step_elems=1 << 20):
+    """Return `(total_elems, make_iter)` yielding flat 1-D chunks of up to
+    `step_elems` voxels from the primary HDU of `path`."""
     from astropy.io import fits
 
-    with fits.open(path, memmap=False) as h:
-        data = np.asarray(h[0].data, np.float64)
-    keep = np.isfinite(data)
+    with open(path, "rb") as fh:
+        h = fits.Header.fromfile(fh)
+        offset = fh.tell()
+    bitpix = int(h.get("BITPIX", 0))
+    naxis = int(h.get("NAXIS", 0))
+    if (
+        bitpix not in _FITS_RAW_DTYPES
+        or h.get("BSCALE", 1) != 1
+        or h.get("BZERO", 0) != 0
+    ):
+        with fits.open(path, memmap=False) as hdul:
+            arr = np.asarray(hdul[0].data).ravel()
+
+        def make_fallback():
+            for lo in range(0, arr.size, step_elems):
+                yield arr[lo : lo + step_elems]
+
+        return int(arr.size), make_fallback
+    total = 1 if naxis > 0 else 0
+    for ax in range(1, naxis + 1):
+        total *= int(h[f"NAXIS{ax}"])
+    dt = np.dtype(_FITS_RAW_DTYPES[bitpix])
+
+    def make_iter():
+        with open(path, "rb") as fh:
+            fh.seek(offset)
+            rem = total
+            while rem > 0:
+                take = min(rem, step_elems)
+                raw = fh.read(take * dt.itemsize)
+                yield np.frombuffer(raw, dtype=dt)
+                rem -= take
+
+    return total, make_iter
+
+
+def _count_kept(make_data, make_mask):
+    """Count finite (and unmasked) voxels without float64 promotion."""
+    total = 0
+    it_d = make_data()
+    it_m = make_mask() if make_mask is not None else None
+    try:
+        if it_m is None:
+            for d in it_d:
+                total += int(np.count_nonzero(np.isfinite(d)))
+        else:
+            for d, m in zip(it_d, it_m):
+                total += int(np.count_nonzero((m == 0) & np.isfinite(d)))
+    finally:
+        it_d.close()
+        if it_m is not None:
+            it_m.close()
+    return total
+
+
+def _iter_kept_squares(make_data, make_mask):
+    """Yield 1-D float64 arrays of `x**2` for finite (and unmasked) voxels,
+    always closing underlying file iterators on exit."""
+    it_d = make_data()
+    it_m = make_mask() if make_mask is not None else None
+    try:
+        if it_m is None:
+            for d in it_d:
+                keep = np.isfinite(d)
+                if keep.all():
+                    v = np.array(d, dtype=np.float64, copy=True)
+                    np.square(v, out=v)
+                    yield v
+                elif keep.any():
+                    v = np.asarray(d[keep], dtype=np.float64)
+                    np.square(v, out=v)
+                    yield v
+        else:
+            for d, m in zip(it_d, it_m):
+                keep = (m == 0) & np.isfinite(d)
+                if keep.all():
+                    v = np.array(d, dtype=np.float64, copy=True)
+                    np.square(v, out=v)
+                    yield v
+                elif keep.any():
+                    v = np.asarray(d[keep], dtype=np.float64)
+                    np.square(v, out=v)
+                    yield v
+    finally:
+        it_d.close()
+        if it_m is not None:
+            it_m.close()
+
+
+def cube_rms(path, mask=None):
+    """sqrt(mean x²) over the finite voxels of the FITS cube `path`
+    (outside `mask`, a cube of the same shape, when given), streamed in
+    bounded memory while matching NumPy's float64 pairwise-sum tree bit for
+    bit."""
+    step = 1 << 20
+    n_data, make_data = _iter_fits_chunks(path, step)
+    make_mask = None
     if mask is not None:
-        with fits.open(mask, memmap=False) as h:
-            m = np.asarray(h[0].data).reshape(data.shape)
-        keep &= m == 0
-    if not keep.any():
+        n_mask, make_mask = _iter_fits_chunks(mask, step)
+        if n_mask != n_data:
+            raise ValueError(
+                f"cannot reshape array of size {n_mask} into cube of size {n_data}"
+            )
+    if n_data == 0:
         return float("nan")
-    return float(np.sqrt(np.mean(data[keep] ** 2)))
+
+    # Small cubes (`n_data <= _RMS_LEAF_ELEMS`) always fit in a single leaf pass.
+    if n_data <= _RMS_LEAF_ELEMS:
+        parts = list(_iter_kept_squares(make_data, make_mask))
+        if not parts:
+            return float("nan")
+        flat = parts[0] if len(parts) == 1 else np.concatenate(parts)
+        return float(np.sqrt(flat.mean()))
+
+    n_kept = _count_kept(make_data, make_mask)
+    if n_kept == 0:
+        return float("nan")
+
+    stream = _iter_kept_squares(make_data, make_mask)
+    leaf_buf = np.empty(min(n_kept, _RMS_LEAF_ELEMS), np.float64)
+    stash = [np.empty(0, np.float64), 0]  # [current chunk, offset]
+
+    def pull(m):
+        cur, off = stash
+        avail = cur.size - off
+        if avail >= m:
+            stash[1] = off + m
+            return cur[off : off + m]
+        out = leaf_buf[:m]
+        pos = 0
+        while pos < m:
+            cur, off = stash
+            avail = cur.size - off
+            if avail == 0:
+                cur = next(stream)
+                off = 0
+                avail = cur.size
+            take = min(m - pos, avail)
+            out[pos : pos + take] = cur[off : off + take]
+            pos += take
+            stash[0], stash[1] = cur, off + take
+        return out
+
+    def pairwise_tree(n):
+        if n <= _RMS_LEAF_ELEMS:
+            return float(pull(n).sum())
+        mid = (n // 2) - ((n // 2) % 8)
+        return pairwise_tree(mid) + pairwise_tree(n - mid)
+
+    try:
+        return float(np.sqrt(pairwise_tree(n_kept) / n_kept))
+    finally:
+        stream.close()
 
 
 def _channels(cube, nchan):
@@ -93,6 +251,62 @@ def _channels(cube, nchan):
             f"line.cube: channels {first}~{first + count - 1}; the MS has 0~{nchan - 1}"
         )
     return first, first + count
+
+
+def _transfer_signature(name, field, tm, core_pipeline):
+    from . import core_model
+
+    paths = core_model.model_paths(name, tm["channels_out"])
+    payload = {
+        "name": str(name),
+        "field": int(field),
+        "channels_out": int(tm["channels_out"]),
+        "spectral_pol": tm["spectral_pol"],
+        "files": [[Path(p).name, core_pipeline._input_digest(Path(p))] for p in paths],
+    }
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _check_recorded_subtractions(ms, cfg, tm_sig, line):
+    sub_state = line.subtraction_state(ms, keyword=line.KEYWORD)
+    fit_state = line.subtraction_state(ms, keyword=line.CONTSUB_KEYWORD)
+    if sub_state is not None and sub_state.get("state") == "subtracted":
+        if not cfg["subtract_model"]:
+            raise LineStageError(
+                f"CORRECTED_DATA already has {sub_state.get('model', 'MODEL_DATA')} "
+                f"subtracted ({line.KEYWORD}), so line.subtract_model: false cannot "
+                "run on it; add it back with rang-core line subtract --add or "
+                "regenerate CORRECTED_DATA (rang-core apply)"
+            )
+        if sub_state.get("transfer", "") != tm_sig:
+            raise LineStageError(
+                f"CORRECTED_DATA already has a different transfer_model subtracted "
+                f"({line.KEYWORD}); add the previous model back with rang-core line "
+                "subtract --add or regenerate CORRECTED_DATA (rang-core apply)"
+            )
+    if fit_state is not None and fit_state.get("state") == "subtracted":
+        uvlin = cfg["uvlin"]
+        if not uvlin["enable"]:
+            raise LineStageError(
+                f"CORRECTED_DATA already has a uv continuum fit subtracted "
+                f"({line.CONTSUB_KEYWORD}), so line.uvlin.enable: false cannot run on "
+                "it; regenerate CORRECTED_DATA (rang-core apply) first"
+            )
+        want = {
+            "order": int(uvlin["fitorder"]),
+            "fitspw": str(uvlin["fitspw"] or ""),
+            "exclude": "",
+        }
+        if {k: fit_state.get(k) for k in want} != want:
+            raise LineStageError(
+                f"CORRECTED_DATA already has {line.CONTSUB_KEYWORD} (order "
+                f"{fit_state.get('order')}, fitspw {fit_state.get('fitspw')!r}), "
+                f"which differs from line.uvlin (fitorder {want['order']}, fitspw "
+                f"{want['fitspw']!r}); regenerate CORRECTED_DATA (rang-core apply) "
+                "before rerunning line"
+            )
+    return sub_state, fit_state
 
 
 def stage_line(ctx):
@@ -109,7 +323,6 @@ def stage_line(ctx):
     config, ms, run = ctx["config"], Path(ctx["ms"]), ctx["run"]
     log = ctx.get("log") or print
     cfg = config["line"]
-    out_dir = run.stage_dir("line")
     fields = core_pipeline.resolve_fields(
         cfg["field"], config, ctx["info"], "line.field"
     )
@@ -133,20 +346,42 @@ def stage_line(ctx):
 
     try:
         tm = cfg["transfer_model"]
-        if tm["name"]:
-            name = core_pipeline._resolve_path(tm["name"], ctx["config_path"])
-            step(
-                "transfer_model",
-                line_transfer.transfer(
-                    ms,
-                    name,
-                    field,
-                    channels_out=tm["channels_out"],
-                    spectral_pol=tm["spectral_pol"],
-                ),
-            )
+        tm_name = (
+            core_pipeline._resolve_path(tm["name"], ctx["config_path"])
+            if tm["name"]
+            else None
+        )
+        tm_sig = (
+            _transfer_signature(tm_name, field, tm, core_pipeline)
+            if tm_name is not None
+            else ""
+        )
+        sub_state, fit_state = _check_recorded_subtractions(ms, cfg, tm_sig, line)
+        out_dir = run.stage_dir("line", fresh=True)
         dop = cfg["doppler"]
         uvlin = cfg["uvlin"]
+        if not dop["one_pass"] and fit_state is None:
+            restored = core_pipeline.restore_before(ms, ctx["entry"])
+            if restored:
+                summary["restored_before"] = restored
+        if tm_name is not None:
+            if (
+                not dop["one_pass"]
+                and sub_state is not None
+                and sub_state.get("state") == "subtracted"
+            ):
+                step("transfer_model", {"skipped": "already subtracted"})
+            else:
+                step(
+                    "transfer_model",
+                    line_transfer.transfer(
+                        ms,
+                        tm_name,
+                        field,
+                        channels_out=tm["channels_out"],
+                        spectral_pol=tm["spectral_pol"],
+                    ),
+                )
         prepare = None
         if dop["one_pass"]:
             if not dop["enable"]:
@@ -168,18 +403,25 @@ def stage_line(ctx):
             for name, record in done.items():
                 step(name, record)
         elif cfg["subtract_model"]:
-            if line.subtraction_state(ms) is not None:
+            if sub_state is not None and sub_state.get("state") == "subtracted":
                 step("subtract_model", {"skipped": "already subtracted"})
             else:
-                step("subtract_model", line.subtract_model(ms))
+                meta = {"transfer": tm_sig} if tm_sig else None
+                step("subtract_model", line.subtract_model(ms, meta=meta))
         if uvlin["enable"] and prepare is None:
-            if line.subtraction_state(ms, keyword=line.CONTSUB_KEYWORD) is not None:
+            if fit_state is not None and fit_state.get("state") == "subtracted":
                 step("uvlin", {"skipped": "already subtracted"})
             else:
+                version = (
+                    ctx["entry"].get("flag_version") if fit_state is not None else None
+                ) or core_pipeline.stage_version(ctx, "line")
                 step(
                     "uvlin",
                     line.uv_contsub(
-                        ms, fitspw=uvlin["fitspw"] or None, order=uvlin["fitorder"]
+                        ms,
+                        fitspw=uvlin["fitspw"] or None,
+                        order=uvlin["fitorder"],
+                        flag_backup=version,
                     ),
                 )
         image_ms = ms
@@ -247,7 +489,7 @@ def stage_line(ctx):
                 from . import line_qa
 
                 out = final.with_name(final.stem + "-qa.json")
-                record = line_qa.write(final, out, image_ms)
+                record = line_qa.write(final, out, image_ms, field=field)
                 step("qa", {"path": str(out), **record["summary"]})
     except (
         LineStageError,
@@ -270,7 +512,10 @@ def stage_line(ctx):
 def _cube_loop(ms, field, cfg, rest_hz, out_dir, log, line_cube, line_image, line_mask):
     cube, mcfg = cfg["cube"], cfg["mask"]
     channels = _channels(cube, line_image.ms_channels(ms))
-    args = gemclean_args(cube, field)
+    data_column = (
+        None if "-data-column" in cube["extra_args"] else _image_data_column(ms)
+    )
+    args = gemclean_args(cube, field, data_column=data_column)
     runs, rms, mask = [], [], None
     iterations = max(1, int(cube["mask_iterations"]))
     specsys = line_cube.specsys_of_ms(ms)
@@ -293,7 +538,11 @@ def _cube_loop(ms, field, cfg, rest_hz, out_dir, log, line_cube, line_image, lin
         rms.append(cube_rms(path))
         runs.append({"cube": str(path), "rms": rms[-1], "mask": mask and str(mask)})
         final, final_mask = path, mask
-        if len(rms) > 1 and rms[-2] / rms[-1] <= cube["mask_converge"]:
+        if len(rms) > 1 and (
+            not np.isfinite(rms[-1])
+            or rms[-1] == 0.0
+            or rms[-2] / rms[-1] <= cube["mask_converge"]
+        ):
             break
         if j + 1 < iterations:
             mask = out_dir / f"{cfg['line_name']}_{j}.mask.fits"

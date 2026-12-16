@@ -73,8 +73,9 @@ def ms_channels(ms):
 def _chan_freq(ms):
     from . import core_ms
 
+    # gemclean sorts CHAN_FREQ ascending before slicing -channel-range.
     with core_ms.open_table(Path(ms) / "SPECTRAL_WINDOW") as sw:
-        return np.asarray(sw.getcol("CHAN_FREQ")[0], float)
+        return np.sort(np.asarray(sw.getcol("CHAN_FREQ")[0], float))
 
 
 def _write_empty(template, path, df_hz):
@@ -117,6 +118,16 @@ def _gemclean(args, log):
     log(last[0])
 
 
+def _is_descending_frequency(header):
+    ctype = str(header.get("CTYPE3", "")).strip().upper()
+    cdelt = float(header.get("CDELT3", 0.0) or 0.0)
+    if ctype.startswith("FREQ"):
+        return cdelt < 0.0
+    if ctype.startswith(("VRAD", "VELO", "VOPT")):
+        return cdelt > 0.0
+    return False
+
+
 def _mask_planes(mask, count):
     from astropy.io import fits
 
@@ -131,6 +142,8 @@ def _mask_planes(mask, count):
             f"{mask}: {data.shape[0] if data.ndim == 3 else 1} planes, "
             f"{count} channels selected; give one mask plane per channel"
         )
+    if _is_descending_frequency(header):
+        data = data[::-1]
     return header, data
 
 
