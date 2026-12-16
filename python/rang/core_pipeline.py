@@ -5462,6 +5462,19 @@ def execute(
                     seconds=time.perf_counter() - started,
                     error=f"{type(exc).__name__}: {exc}",
                 )
+                # Issue #556: the failed attempt may already have restored
+                # the flags saved before it, wiped its stage directory or
+                # written FLAG or a data column, so what later stages were
+                # made from is gone: they are stale, as after a success, and
+                # a later stage's flag version is dropped when the flags
+                # changed.
+                _later_stale(
+                    state,
+                    stage,
+                    bool(attempt.get("saved_before_restore"))
+                    or core_writeback.flag_writes() != flag_writes,
+                    f"{stage} failed {attempt['finished']}",
+                )
                 run.save()
                 if isinstance(exc, (StageFailed, Refused)):
                     raise StageFailed(f"{stage}: {exc}") from exc
@@ -5507,21 +5520,27 @@ def execute(
             flags_changed = bool(summary.get("restored_before")) or (
                 core_writeback.flag_writes() != flag_writes
             )
-            later = core_config.STAGES[core_config.STAGES.index(stage) + 1 :]
-            for other in later:
-                later_entry = state["stages"].get(other)
-                if not later_entry:
-                    continue
-                # A rerun must then start from the flags this stage left, not
-                # restore those saved before its own last attempt.
-                if flags_changed:
-                    later_entry.pop("flag_version", None)
-                if later_entry.get("status") == "done":
-                    later_entry["status"] = "stale"
-                    later_entry["stale_since"] = f"{stage} {attempt['finished']}"
+            _later_stale(state, stage, flags_changed, f"{stage} {attempt['finished']}")
             run.save()
             log(f"rang-core: {stage}: done in {attempt['seconds']:.1f} s")
         return state
+
+
+def _later_stale(state, stage, flags_changed, since):
+    """Mark the stages after `stage` that are done as stale (`stale_since`
+    `since`), and drop their `flag_version` when `flags_changed`: a rerun
+    must then start from the flags `stage` left, not restore those saved
+    before its own last attempt."""
+    later = core_config.STAGES[core_config.STAGES.index(stage) + 1 :]
+    for other in later:
+        later_entry = state["stages"].get(other)
+        if not later_entry:
+            continue
+        if flags_changed:
+            later_entry.pop("flag_version", None)
+        if later_entry.get("status") == "done":
+            later_entry["status"] = "stale"
+            later_entry["stale_since"] = since
 
 
 def learned_observation(info):
