@@ -31,6 +31,9 @@ estimator (its solvers average the VisBuffers of a solution interval before solv
   `sum(w d)`, `sum(w m)`, `sum(w)` over unflagged cells. Data and model become the weighted means (complex64),
   the weight `sum(w)`; a cell with `sum(w) = 0` (no unflagged sample of positive weight) is flagged, data and
   model 0. Weights are `prepare`'s: `1/SIGMA^2` when tables are pre-applied, else `data.weights`.
+  *Amended 2026-12-16 (issue #537, [zero-weight-537.md](zero-weight-537.md)):* a cell with `sum(w) = 0` is
+  flagged only when no unflagged sample reached it; zero-weight unflagged samples leave it unflagged at weight 0,
+  as CASA 6.7.6's gaincal pre-averaging does (measured).
   P rotates the model, not the data, in every rang term (`cal_pol.prepare`, `gpol`), so the model is
   rotated before it is averaged and the data/model ratio does not decorrelate.
 - The solution times and scans are those of the unaveraged rows (each source row's weight sum, as now), so

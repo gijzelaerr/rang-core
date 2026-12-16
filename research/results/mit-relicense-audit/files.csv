@@ -884,3 +884,4 @@ tests/test_clean_stability_383.py,42,a,-,-,-,0,-,-
 tests/test_tile_cache_242.py,52,a,-,-,-,0,-,-
 core/src/gemclean/doppler.rs,299,a,-,-,-,0,-,-
 tests/test_gridder_doppler_226.py,205,a,-,-,-,0,-,-
+tests/test_zero_weight_537.py,76,a,-,-,-,0,-,-

@@ -1096,8 +1096,9 @@ def frequency_averaged(data, model, weights, flag):
     `calibrate.average_freq`): `(row, chan, corr)` data and model become one
     channel, the weighted means over each row's and correlation's unflagged
     channels (weights the solve's), the weight their sum; a cell with no
-    unflagged weight is flagged, data and model 0. Returns `(data, model,
-    weights, flag)` of shape `(row, 1, corr)`.
+    unflagged weight has data and model 0, and is flagged only when every
+    channel is (issue #537). Returns `(data, model, weights, flag)` of
+    shape `(row, 1, corr)`.
 
     Issue #513: computed in blocks of rows of `FREQUENCY_AVERAGE_CELLS`
     cells. A row's sums do not depend on the other rows, so the result is
@@ -1126,17 +1127,21 @@ def frequency_averaged(data, model, weights, flag):
 def _frequency_averaged(data, model, weights, flag):
     """`frequency_averaged` of the whole arrays at once (the reference of
     the tests)."""
-    w = np.where(np.asarray(flag, bool), 0.0, np.asarray(weights, np.float64))
+    flag = np.broadcast_to(np.asarray(flag, bool), np.shape(data))
+    w = np.where(flag, 0.0, np.asarray(weights, np.float64))
     w = np.broadcast_to(w, np.shape(data))
     sw = w.sum(axis=1, keepdims=True)
     with np.errstate(invalid="ignore", divide="ignore"):
         d = np.where(sw > 0, (w * data).sum(axis=1, keepdims=True) / sw, 0)
         mdl = np.where(sw > 0, (w * model).sum(axis=1, keepdims=True) / sw, 0)
+    # Issue #537: flagged only where every channel is; a cell whose
+    # unflagged channels all weigh 0 stays unflagged at weight 0, as CASA's
+    # G-type pre-averaging keeps it (and as the unaveraged solve sees it).
     return (
         d.astype(np.complex64),
         mdl.astype(np.complex64),
         sw.astype(np.float32),
-        sw <= 0,
+        flag.all(axis=1, keepdims=True),
     )
 
 

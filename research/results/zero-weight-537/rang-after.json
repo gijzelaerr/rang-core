@@ -1,0 +1,22 @@
+{
+ "tool": "rang",
+ "K": "/home/user/r537/casa.K",
+ "G": {
+  "avg": {
+   "solutions": 28,
+   "flagged": 0
+  },
+  "noavg": {
+   "solutions": 28,
+   "flagged": 0
+  },
+  "int_freqavg": {
+   "solutions": 168,
+   "flagged": 0
+  },
+  "avg_freqavg": {
+   "solutions": 28,
+   "flagged": 0
+  }
+ }
+}

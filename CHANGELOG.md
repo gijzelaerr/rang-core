@@ -11,6 +11,11 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Pre-averaged calibration solves (`calibrate.average_time`, `average_freq`; issue #537, research/zero-weight-537.md):
+  an averaged cell whose samples are unflagged but all weigh 0 is no longer flagged; it stays unflagged at weight 0,
+  as CASA 6.7.6's gaincal keeps it. Before, zero-weight cross hands (an archive's WEIGHT_SPECTRUM after `split`)
+  were flagged and, through the any-correlation cell flag, flagged every G solution. Results change only where such
+  cells exist; on a synthetic MS the averaged G now equals CASA's within 4.9e-6.
 - `calibrate.xf_calwt` is on by default (issue #458, research/xf-calwt-458.md): every Xf solve weights its cells as
   CASA's `calwt` scales them by the pre-applied tables, as CASA 6.7.6's polcal does. On the UHF held-out run the Xf
   step against CASA on the same tables at 873-877 MHz goes from 24.9° to 0.91° (median 0.005°); on the 3C 286
