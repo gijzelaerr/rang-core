@@ -217,6 +217,10 @@ the release notes are the section of this file for that version.
   when apply starts. The apply stage records the file's digest, so an edit after a finished apply is refused as a
   changed input until `--force apply`. A finished stage whose recorded inputs lack a file that is now tracked adopts
   the file as it is now. Outputs are unchanged.
+- Selfcal FITS masks given by a `{field}` template in `selfcal.cleanmask_method` (issue #554) are now stage inputs,
+  one per field selfcal images, with `{field}` filled in by its name as the stage does. An edit to one after a
+  finished selfcal is refused as a changed input until `--force selfcal`, and a missing one is refused before the
+  run starts (and by `rang-core config check` with `--ms`), not when gemclean reaches it. Outputs are unchanged.
 - gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
   options are off by default, and the outputs are byte-identical when they are off.
   - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.
