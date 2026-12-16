@@ -225,6 +225,11 @@ the release notes are the section of this file for that version.
   one per field selfcal images, with `{field}` filled in by its name as the stage does. An edit to one after a
   finished selfcal is refused as a changed input until `--force selfcal`, and a missing one is refused before the
   run starts (and by `rang-core config check` with `--ms`), not when gemclean reaches it. Outputs are unchanged.
+- Run state (issue #556): a stage that fails now marks the later finished stages `stale`, as a success already did,
+  and drops their saved flag version when the failed attempt put earlier flags back or wrote FLAG. Before, they
+  stayed `done`, so a standalone `rang-core image` (or another later stage) skipped after a failed `flag --force`, and
+  a later forced stage could restore flags saved before the failed stage changed them. `rang-core run` already
+  recovered (the failed stage reruns first). Outputs of runs whose stages succeed are byte-identical.
 - gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
   options are off by default, and the outputs are byte-identical when they are off.
   - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.
