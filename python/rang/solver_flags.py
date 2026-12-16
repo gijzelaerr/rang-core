@@ -118,13 +118,9 @@ def _excluded_numpy(arr, fld, pos):
     return flag
 
 
-def residual_cells(arr, fld, pos, gains, gflags, fb):
-    """The residual `(n, nchan, 2)` complex64 and the excluded cells of field
-    rows `pos` from their prepared arrays `arr` (`fld.prepare` of the
-    undivided data: `data`, `model`, `weights`, `flag`); `gains` and `gflags`
-    are one interval's `(1, nfreq, nant, 2)` solutions."""
-    gains = np.ascontiguousarray(gains, np.complex128)
-    gflags = np.ascontiguousarray(gflags, np.uint8)
+def _residual_cells_with_bins(
+    arr, fld, pos, time_bin, gains_f64, gflags_u8, ntime, nfreq, fb
+):
     data = np.ascontiguousarray(arr["data"], np.complex64)
     nrow, nchan = data.shape[:2]
     model = np.ascontiguousarray(
@@ -137,39 +133,37 @@ def residual_cells(arr, fld, pos, gains, gflags, fb):
         nchan,
         np.ascontiguousarray(fld.meta["ANTENNA1"][pos], np.uint32),
         np.ascontiguousarray(fld.meta["ANTENNA2"][pos], np.uint32),
-        np.zeros(nrow, np.uint32),
+        time_bin,
         fb,
-        gains.reshape(-1).view(np.float64),
-        gflags.reshape(-1),
-        1,
-        gains.shape[1],
+        gains_f64,
+        gflags_u8,
+        ntime,
+        nfreq,
         fld.nant,
     )
     excl = _excluded(arr, fld, pos) | bad.reshape(nrow, nchan).astype(bool)
     return res.view(np.complex64).reshape(nrow, nchan, 2), excl
 
 
-def _interval_residual(reader, fld, pos, sol, t, fb, block_rows):
-    """The residual `(n, nchan, 2)` complex64 and the excluded cells of the
-    field rows `pos` (one interval `t`)."""
-    gains = sol.gains[t : t + 1]
-    gflags = sol.flags[t : t + 1]
-    res_parts, flag_parts = [], []
-    divided = fld.model_divided
-    fld.model_divided = False  # the residual of the undivided data
-    try:
-        for s in range(0, len(pos), block_rows):
-            p = pos[s : s + block_rows]
-            cols = {n: core_chunks.read_rows(reader, n, fld.rows[p]) for n in fld.cells}
-            arr = fld.prepare(p, cols)
-            del cols
-            res, excl = residual_cells(arr, fld, p, gains, gflags, fb)
-            res_parts.append(res)
-            flag_parts.append(excl)
-            del arr
-    finally:
-        fld.model_divided = divided
-    return np.concatenate(res_parts), np.concatenate(flag_parts)
+def residual_cells(arr, fld, pos, gains, gflags, fb):
+    """The residual `(n, nchan, 2)` complex64 and the excluded cells of field
+    rows `pos` from their prepared arrays `arr` (`fld.prepare` of the
+    undivided data: `data`, `model`, `weights`, `flag`); `gains` and `gflags`
+    are one interval's `(1, nfreq, nant, 2)` solutions."""
+    gains = np.ascontiguousarray(gains, np.complex128)
+    gflags = np.ascontiguousarray(gflags, np.uint8)
+    nrow = np.asarray(arr["data"]).shape[0]
+    return _residual_cells_with_bins(
+        arr,
+        fld,
+        pos,
+        np.zeros(nrow, np.uint32),
+        gains.reshape(-1).view(np.float64),
+        gflags.reshape(-1),
+        1,
+        gains.shape[1],
+        fb,
+    )
 
 
 def interval_flags(fld, pos, res, excl, s):
@@ -202,38 +196,115 @@ def interval_flags(fld, pos, res, excl, s):
 
 def flag_pass(fld, tb, sol, cfg, write=None):
     """One pass over every solution interval of `sol` on field `fld` (rows'
-    interval index `tb`). `cfg` is `calibrate.solver_flags`; `write(rows, new)`
-    (MS row indices, `(row, chan)` bool) is called per interval with flags to
-    add, after the pass has read everything. Returns the pass's record:
+    interval index `tb`), reading the MS in one sequential `block_rows` sweep
+    and writing added flags in one `WriteBack` pass (issue #564). `cfg` is
+    `calibrate.solver_flags`; `write(rows, new)` (MS row indices, `(row, chan)`
+    bool) is called after the pass has read everything (`write.many(pending)`
+    when offered by `or_writer`, else per interval). Returns the pass's record:
     totals and the per-interval counts."""
     s = settings(cfg)
     nchan = len(fld.freq)
     fb = _freq_bins(sol, nchan)
     block_rows = max(1, BLOCK_CELLS // max(1, nchan * 4))
-    tb = np.asarray(tb, np.int64)
+    tb = np.asarray(tb, np.int64).reshape(-1)
+    ntime = int(sol.gains.shape[0])
+    nfreq = int(sol.gains.shape[1])
+    valid_pos = np.flatnonzero((tb >= 0) & (tb < ntime))
+    if not len(valid_pos):
+        return {"cells": 0, "input_flagged": 0, "added": 0, "intervals": []}
+
+    valid_tb = tb[valid_pos]
+    order = np.argsort(valid_tb, kind="stable")
+    sorted_tb = valid_tb[order]
+    sorted_pos = valid_pos[order]
+    cuts = np.flatnonzero(np.diff(sorted_tb) != 0) + 1
+    pos_of = {
+        int(g[0]): p
+        for g, p in zip(np.split(sorted_tb, cuts), np.split(sorted_pos, cuts))
+    }
+    total_of = {t: len(p) for t, p in pos_of.items()}
+
+    gains_c128 = np.ascontiguousarray(sol.gains, np.complex128)
+    gflags_u8 = np.ascontiguousarray(
+        np.broadcast_to(np.asarray(sol.flags, np.uint8), gains_c128.shape), np.uint8
+    )
+    gains_f64 = gains_c128.reshape(-1).view(np.float64)
+    gflags_flat = gflags_u8.reshape(-1)
+
+    parts = {}
+    seen = {}
+    done = {}
+    from . import core_ms
+
+    divided = fld.model_divided
+    fld.model_divided = False  # the residual of the undivided data
+    try:
+        with core_ms.open_table(fld.ms) as reader:
+            for s0 in range(0, len(valid_pos), block_rows):
+                p = valid_pos[s0 : s0 + block_rows]
+                cols = {
+                    n: core_chunks.read_rows(reader, n, fld.rows[p]) for n in fld.cells
+                }
+                arr = fld.prepare(p, cols)
+                del cols
+                tb_p = np.ascontiguousarray(tb[p], np.uint32)
+                res_blk, excl_blk = _residual_cells_with_bins(
+                    arr,
+                    fld,
+                    p,
+                    tb_p,
+                    gains_f64,
+                    gflags_flat,
+                    ntime,
+                    nfreq,
+                    fb,
+                )
+                del arr
+                blk_cuts = np.flatnonzero(np.diff(tb_p) != 0) + 1
+                starts = [0, *blk_cuts.tolist()]
+                ends = [*blk_cuts.tolist(), len(p)]
+                for a, b in zip(starts, ends):
+                    t = int(tb_p[a])
+                    seg_len = b - a
+                    if seg_len == total_of[t]:
+                        res_t = res_blk[a:b]
+                        excl_t = excl_blk[a:b]
+                    else:
+                        entry = parts.setdefault(t, ([], []))
+                        entry[0].append(res_blk[a:b].copy())
+                        entry[1].append(excl_blk[a:b].copy())
+                        now = seen.get(t, 0) + seg_len
+                        seen[t] = now
+                        if now < total_of[t]:
+                            continue
+                        res_list, excl_list = parts.pop(t)
+                        res_t = np.concatenate(res_list, axis=0)
+                        excl_t = np.concatenate(excl_list, axis=0)
+                    new, counts = interval_flags(fld, pos_of[t], res_t, excl_t, s)
+                    done[t] = (new if counts["added"] else None, counts)
+                del res_blk, excl_blk
+    finally:
+        fld.model_divided = divided
+
     intervals = []
     totals = {"cells": 0, "input_flagged": 0, "added": 0}
     pending = []
-    from . import core_ms
-
-    with core_ms.open_table(fld.ms) as reader:
-        for t in range(sol.gains.shape[0]):
-            pos = np.flatnonzero(tb == t)
-            if not len(pos):
-                continue
-            res, excl = _interval_residual(reader, fld, pos, sol, t, fb, block_rows)
-            new, counts = interval_flags(fld, pos, res, excl, s)
-            del res
-            if counts["added"]:
-                pending.append((fld.rows[pos], new))
-            intervals.append({"interval": int(t), **counts})
-            for k in totals:
-                totals[k] += counts[k]
+    for t in sorted(done):
+        new, counts = done[t]
+        if new is not None:
+            pending.append((fld.rows[pos_of[t]], new))
+        intervals.append({"interval": int(t), **counts})
+        for k in totals:
+            totals[k] += counts[k]
     # Written after the reader is closed: a second table object in this
     # process would drop the writer's lock (`core_writeback.WriteBack.read`).
-    if write is not None:
-        for rows, new in pending:
-            write(rows, new)
+    if write is not None and pending:
+        many = getattr(write, "many", None)
+        if many is not None:
+            many(pending)
+        else:
+            for rows, new in pending:
+                write(rows, new)
     return {**totals, "intervals": intervals}
 
 
@@ -280,12 +351,22 @@ def rounds(fld, tb, sol, cfg, write, resolve, extra=None):
 
 def or_writer(ms, *, flag_backup, stage, chunk_rows=None):
     """`write(rows, new)` that ORs `new` into FLAG through one
-    `core_writeback.WriteBack` session per call, contiguous row runs at a
-    time."""
+    `core_writeback.WriteBack` session per call (and `write.many(pending)` for
+    one session across every interval of `flag_pass`, issue #564), contiguous
+    row runs at a time."""
     from . import core_writeback
 
-    def write(rows, new):
-        rows = np.asarray(rows, np.int64)
+    def write_many(items):
+        if not items:
+            return
+        if len(items) == 1:
+            rows = np.asarray(items[0][0], np.int64)
+            new = np.asarray(items[0][1], bool)
+        else:
+            rows = np.concatenate([np.asarray(r, np.int64) for r, _ in items])
+            new = np.concatenate([np.asarray(n, bool) for _, n in items], axis=0)
+        if not len(rows):
+            return
         order = np.argsort(rows, kind="stable")
         rows, new = rows[order], new[order]
         cuts = np.flatnonzero(np.diff(rows) != 1) + 1
@@ -298,4 +379,8 @@ def or_writer(ms, *, flag_backup, stage, chunk_rows=None):
                 flag |= n[..., None]
                 w.write_flags(start, flag)
 
+    def write(rows, new):
+        write_many([(rows, new)])
+
+    write.many = write_many
     return write

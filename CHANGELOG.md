@@ -151,6 +151,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Flagging and `calibrate.solver_flags` Python overhead and MS I/O (issue #564; `rang.core_flag`,
+  `rang.solver_flags`): `core_flag.flag_rows` now obtains `baseline_index` from `np.unique(..., return_inverse=True)`
+  instead of a per-row Python tuple dictionary and caches the shipped `.staticmask` arrays across calls;
+  `solver_flags.flag_pass` now reads the field's MS columns in one sequential `block_rows` sweep (passing per-row
+  `time_bin` indices to `flag_residual_diag`) and writes added flags across all intervals in one `WriteBack` session.
+  Outputs are byte-identical (`research/results/flag-rows-564/README.md`).
 - gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
   options are off by default, and the outputs are byte-identical when they are off.
   - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.
