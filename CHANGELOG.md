@@ -11,6 +11,11 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- `rang-core mosaic` and `pbcor` (`rang.mosaic.read_image`, issue #559) read the FREQ axis in its `CUNITn` (Hz when
+  absent, the FITS default) at the plane's pixel (CRVAL, CRPIX, CDELT). Before, CRVAL was taken as Hz whatever its
+  unit, so an image from another tool with `CUNIT3 = 'GHz'` got a beam at a frequency 10^9 too low. An image with
+  more than one channel or Stokes plane is refused with a message naming the file, not a bare `ValueError`.
+  GeMClean's and WSClean's images (Hz, one plane, CRPIX 1) are byte-identical.
 - `rang-core mosaic` across RA 0h, or across l = 180 deg in `--frame galactic` (issue #545): the output grid was
   centred on the arithmetic midpoint of the edge longitudes, about 180 deg away from the field, so the grid
   spanned half the sky around the wrong centre. Edge longitudes are now taken within 180 deg of the first pointing.
