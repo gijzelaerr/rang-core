@@ -1593,6 +1593,12 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
             if not (required or refused):
                 raise
             skipped = "the MS; it needs the refusals above fixed first"
+    if average_on(config) and not any(s != "flag" for s in stages):
+        # research/flag-then-average-399.md
+        warnings.append(
+            "average is set, but no stage after flag is checked, so `rang-core run` "
+            "would not average (average applies between flag and the stages after it)"
+        )
     if required or refused:
         raise core_config.ConfigError(
             required, refused, source=source, problems=problems, skipped=skipped
@@ -5241,6 +5247,105 @@ def _last_fingerprint(state):
         if fp["at_ns"] > at:
             best, at = (stage, entry.get("finished", ""), fp["files"]), fp["at_ns"]
     return best
+
+
+AVERAGE_RECORD = "rang-average.json"
+
+
+def average_on(config):
+    """Whether `average` asks for an averaged copy after flag (#399)."""
+    avg = config.get("average") or {}
+    return int(avg.get("chanbin", 1)) > 1 or float(avg.get("timebin", 0.0)) > 0
+
+
+def average_out(config, ms):
+    """The averaged MS of `average` (research/flag-then-average-399.md)."""
+    avg = config["average"]
+    if avg.get("out"):
+        return Path(avg["out"]).resolve()
+    ms = Path(ms).resolve()
+    stem = ms.name.removesuffix(".ms")
+    tag = f"avg{int(avg['chanbin'])}"
+    if float(avg["timebin"]) > 0:
+        tag += f"t{float(avg['timebin']):g}"
+    return ms.with_name(f"{stem}-{tag}.ms")
+
+
+def average(config, ms, force=False, log=print, run_state=None):
+    """Write (or reuse) `average_out`: `split.split` of `ms`'s DATA with its
+    flags, `average.chanbin` and `average.timebin`, recorded in
+    `<out>/rang-average.json` with the source's fingerprint. A matching
+    record is reused; an `out` without one, or with another, is refused
+    (rang never deletes an MS) unless `force`. When only the source's
+    fingerprint differs and `run_state` (the source's run directory state)
+    shows that a rang-core stage made the source as it is now, `out` is
+    written again: the flags it was averaged from were replaced by rang
+    itself. Returns (out, summary)."""
+    from . import split as split_module
+
+    ms = Path(ms).resolve()
+    out = average_out(config, ms)
+    if out == ms:
+        raise Refused(f"average.out is the MS itself ({ms})")
+    want = {
+        "source": str(ms),
+        "source_fingerprint": ms_fingerprint(ms),
+        "chanbin": int(config["average"]["chanbin"]),
+        "timebin_s": float(config["average"]["timebin"]),
+        "datacolumn": "data",
+    }
+    record_path = out / AVERAGE_RECORD
+    if out.exists() and not force:
+        try:
+            have = json.loads(record_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise Refused(
+                f"{out} exists but was not written by rang-core run's average step "
+                f"(no readable {AVERAGE_RECORD}); move it aside, set average.out, "
+                "or run with --force average"
+            ) from None
+        changed = [k for k in want if have.get(k) != want[k]]
+        if not changed:
+            log(f"rang-core: average: {out.name} is up to date, reused")
+            return out, have.get("summary")
+        last = _last_fingerprint(run_state) if run_state else None
+        ours = last is not None and last[2] == want["source_fingerprint"]
+        if changed == ["source_fingerprint"] and ours:
+            log(
+                f"rang-core: average: {ms.name} changed since {out.name} was "
+                f"written ({last[0]} finished {last[1]}); writing it again"
+            )
+            force = True
+        else:
+            raise Refused(
+                f"{out} was averaged from other input ({', '.join(changed)} differ, "
+                "for example the MS changed outside rang-core after it was "
+                "written); run with --force average to write it again"
+            )
+    if out.exists():
+        # The run directory and flag versions of the old `out` describe an
+        # MS that is about to be replaced: kept, renamed aside, so that the
+        # stages start afresh on the new one.
+        stamp = time.strftime("%Y%m%dT%H%M%S")
+        for side in (default_run_dir(out), out.with_name(out.name + ".flagversions")):
+            if side.exists():
+                aside = side.with_name(f"{side.name}.replaced-{stamp}")
+                side.rename(aside)
+                log(f"rang-core: average: {side.name} kept as {aside.name}")
+    log(f"rang-core: average: {ms.name} -> {out.name}")
+    try:
+        summary = split_module.split(
+            ms,
+            out,
+            datacolumn="data",
+            chanbin=want["chanbin"],
+            timebin=want["timebin_s"],
+            overwrite=bool(force and out.exists()),
+        )
+    except split_module.SplitError as exc:
+        raise Refused(f"average: {exc}") from None
+    _write_json(record_path, {**want, "written": _iso(), "summary": summary})
+    return out, summary
 
 
 def execute(

@@ -1420,9 +1420,10 @@ def _configure_pipeline(name):
                 action="append",
                 default=[],
                 metavar="STAGE",
-                choices=[*CONFIG_STAGES, "all"],
+                choices=[*CONFIG_STAGES, "average", "all"],
                 help="run a finished stage of run.stages again (repeatable; "
-                "all: every stage of run.stages)",
+                "all: every stage of run.stages; average: write average.out "
+                "again)",
             )
         else:
             p.add_argument(
@@ -1498,7 +1499,9 @@ def _pipeline(argv, options, pinned):
         if name == "run":
             stages = list(config["run"]["stages"]) if not errors else []
             force = args.force
-            outside = [s for s in force if s != "all" and s not in stages]
+            outside = [
+                s for s in force if s not in ("all", "average") and s not in stages
+            ]
             if stages and outside:
                 raise core_pipeline.Refused(
                     f"--force {', '.join(outside)}: not in run.stages "
@@ -1510,17 +1513,40 @@ def _pipeline(argv, options, pinned):
         if core_pipeline.is_store(ms):  # before the stages' keys are checked
             core_pipeline.refuse_store_stages(ms, stages)
         config = core_config.validate(raw, stages, source=Path(args.config))
-        state = core_pipeline.execute(
-            config,
-            args.config,
-            ms,
-            stages,
-            run_dir=run_dir,
-            force=force,
-            log=log,
-            keep_stale_code=args.keep_stale_code,
-            strict_inputs=args.strict_inputs,
-        )
+        common = {
+            "force": [s for s in force if s != "average"],
+            "log": log,
+            "keep_stale_code": args.keep_stale_code,
+            "strict_inputs": args.strict_inputs,
+        }
+        if name == "run" and core_pipeline.average_on(config):
+            # research/flag-then-average-399.md: flag at the MS's own
+            # resolution, average, then the later stages on the average.
+            before = [s for s in stages if s == "flag"]
+            after = [s for s in stages if s != "flag"]
+            state = None
+            if before:
+                state = core_pipeline.execute(
+                    config, args.config, ms, before, run_dir=run_dir, **common
+                )
+            if after:
+                if state is None:
+                    state = core_pipeline.RunDir(run_dir, ms).load()
+                out, _ = core_pipeline.average(
+                    config,
+                    ms,
+                    force="average" in force or "all" in force,
+                    log=log,
+                    run_state=state,
+                )
+                log(f"rang-core run: {', '.join(after)} on {out}")
+                state = core_pipeline.execute(
+                    config, args.config, out, after, run_dir=None, **common
+                )
+        else:
+            state = core_pipeline.execute(
+                config, args.config, ms, stages, run_dir=run_dir, **common
+            )
     except (core_config.ConfigError, core_pipeline.Refused) as exc:
         finish(2)
         print(f"rang-core {name}: refused\n{exc}", file=sys.stderr)

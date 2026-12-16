@@ -348,7 +348,8 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
                      beside the MS)
   --force STAGE      run a finished stage of run.stages again (repeatable;
-                     all: every stage of run.stages)
+                     all: every stage of run.stages; average: write
+                     average.out again)
   --keep-stale-code  keep a finished stage made by a rang-core version before
                      a release that changed its outputs, instead of running it
                      again (issue #272)
@@ -664,6 +665,10 @@ line:
     segments: 1000.0  # knot spacing in km/s
     fit_tol: 0.0  # per cent of masked channels allowed
   qa: true  # per-channel noise and flags as JSON (L13)
+average:
+  chanbin: 1  # channels averaged after flag (1: no averaging)
+  timebin: 0.0  # seconds averaged after flag, within scans (0: none)
+  out: null  # the averaged MS (default <ms stem>-avg<chanbin>[t<timebin>].ms beside the MS)
 run:
   stages: ["flag", "calibrate", "apply", "image"]  # stages of rang-core run, executed in the order flag, calibrate, apply, image, selfcal, line (default without selfcal: add it to self-calibrate; line only when listed)
 # A calibration term (calibrate.*.terms, selfcal.terms):

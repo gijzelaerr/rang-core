@@ -888,3 +888,4 @@ tests/test_zero_weight_537.py,76,a,-,-,-,0,-,-
 tests/test_split_speed_538.py,77,a,-,-,-,0,-,-
 tests/test_major_single_541.py,111,a,-,-,-,0,-,-
 tests/test_mosaic_ra0_545.py,54,a,-,-,-,0,-,-
+tests/test_flag_then_average_399.py,167,a,-,-,-,0,-,-

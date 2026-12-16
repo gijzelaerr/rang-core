@@ -95,6 +95,24 @@ $ rang-core run config.yaml avg.ms              # calibrate, apply, image
 `split` flags an averaged cell when every native cell in it is flagged, so the
 averaged flags are the native flags expanded to the averaged grid.
 
+One `rang-core run` does the same with an `average` section
+(research/flag-then-average-399.md):
+
+```yaml
+run: {stages: [flag, calibrate, apply, image]}
+average: {chanbin: 8}        # timebin: seconds; out: the averaged MS
+```
+
+`run` flags `raw.ms`, writes `raw-avg8.ms` beside it (from DATA, with the
+flags), and runs calibrate, apply and image on `raw-avg8.ms`, each MS in its
+own run directory. A later `run` reuses `raw-avg8.ms` while `raw.ms` is as the
+flag stage left it; when a rerun of flag changes it, `raw-avg8.ms` is written
+again and its old run directory and flag versions are kept, renamed
+`.replaced-<time>`. An `out` that rang did not write, or one averaged from an
+MS changed outside rang-core, is refused; `--force average` writes it again.
+`config from-caracal` writes `average` from a CARACal `transform` that
+averages before the first `flag` worker.
+
 `config check` and `run` warn when the MS's channels are more than twice as
 wide as the ones the strategy was written for. rang knows this for the names
 above and for byte-identical copies of their files (by SHA-256); any other
