@@ -151,6 +151,16 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `applycal` cached compact tables and `apply_complex` deferred column writes
+  (issue #566, `research/results/applycal-566/README.md`): `ApplyContext`
+  caches compact `(table, spw, table_field)` slices, packed kernel term arrays
+  and single-slot `B` per-antenna weight scales across chunks instead of
+  re-converting column lists and re-stacking `CPARAM`/`FPARAM` and `FLAG` on
+  every chunk in `_correct` and `_weight_scale`; `apply_complex` defers
+  new-column initialisation (`init="deferred"`, as #85) so selected chunks are
+  written once instead of twice and chunks with no selected rows are skipped
+  when the output column already exists. All output columns and summaries are
+  byte-identical.
 - gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
   options are off by default, and the outputs are byte-identical when they are off.
   - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.
