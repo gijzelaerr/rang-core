@@ -121,6 +121,20 @@ def _ascending(freq_hz):
     return freq[order], order
 
 
+def _unique_factors(factor):
+    """`(unique_k, inverse_or_None)` when repeated positive finite Doppler
+    factors can be evaluated once and indexed back."""
+    k = np.asarray(factor, float)
+    if k.ndim != 1 or k.size <= 1 or not np.isfinite(k).all() or np.any(k == 0):
+        return k, None
+    if (k == k[0]).all():
+        return k[:1], np.zeros(k.size, np.intp)
+    uk, inv = np.unique(k, return_inverse=True)
+    if uk.size == k.size:
+        return k, None
+    return uk, inv.ravel()
+
+
 def nearest_picks(freq_in_hz, width_in_hz, factor, freq_out_hz):
     """For each row (`factor`: f_out_frame / f_topo per row) and output
     channel centre `freq_out_hz`, the input channel whose frame frequency is
@@ -129,7 +143,8 @@ def nearest_picks(freq_in_hz, width_in_hz, factor, freq_out_hz):
     (picks, inside), both (rows, nout)."""
     fs, order = _ascending(freq_in_hz)
     half = np.abs(np.asarray(width_in_hz, float))[order] / 2
-    k = np.asarray(factor, float)[:, None]
+    uk, inv = _unique_factors(factor)
+    k = uk[:, None]
     # |f_i k - F| is least where |f_i - F/k| is: search in the input frame.
     p = np.asarray(freq_out_hz, float)[None, :] / k
     hi = np.clip(np.searchsorted(fs, p), 1, fs.size - 1) if fs.size > 1 else None
@@ -138,8 +153,11 @@ def nearest_picks(freq_in_hz, width_in_hz, factor, freq_out_hz):
     else:
         lo = hi - 1
         idx = np.where(np.abs(fs[hi] - p) < np.abs(p - fs[lo]), hi, lo)
+    picks = order[idx]
     inside = (p >= fs[0] - half[0]) & (p <= fs[-1] + half[-1])
-    return order[idx], inside
+    if inv is not None:
+        return picks[inv], inside[inv]
+    return picks, inside
 
 
 def linear_picks(freq_in_hz, factor, freq_out_hz):
@@ -148,21 +166,32 @@ def linear_picks(freq_in_hz, factor, freq_out_hz):
     x_a + t x_b) and whether the centre lies between the first and last
     input channel centres. Returns (a, b, t, inside), each (rows, nout)."""
     fs, order = _ascending(freq_in_hz)
-    k = np.asarray(factor, float)[:, None]
-    p = np.asarray(freq_out_hz, float)[None, :] / k
     if fs.size < 2:
         raise ValueError("linear interpolation needs two input channels or more")
+    uk, inv = _unique_factors(factor)
+    k = uk[:, None]
+    p = np.asarray(freq_out_hz, float)[None, :] / k
     hi = np.clip(np.searchsorted(fs, p, side="right"), 1, fs.size - 1)
     lo = hi - 1
     t = (p - fs[lo]) / (fs[hi] - fs[lo])
     inside = (p >= fs[0]) & (p <= fs[-1])
     t = np.where(inside, t, 0.0)
-    return order[lo], order[hi], t, inside
+    a, b = order[lo], order[hi]
+    if inv is not None:
+        return a[inv], b[inv], t[inv], inside[inv]
+    return a, b, t, inside
 
 
 def take_channels(values, picks):
-    """values (rows, nchan, ncorr) at picks (rows, nout): (rows, nout, ncorr)."""
-    return np.take_along_axis(np.asarray(values), picks[:, :, None], axis=1)
+    """values (rows, nchan, ncorr) at picks (rows, nout) or (1, nout):
+    (rows, nout, ncorr)."""
+    v = np.asarray(values)
+    p = np.asarray(picks)
+    if p.ndim == 1:
+        return np.take(v, p, axis=1)
+    if p.shape[0] == 1:
+        return np.take(v, p[0], axis=1)
+    return np.take_along_axis(v, p[:, :, None], axis=1)
 
 
 def regrid_nearest(values, picks, inside, fill):
