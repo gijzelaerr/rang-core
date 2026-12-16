@@ -1234,6 +1234,7 @@ mod tests {
                 sigma: Some(sigma),
                 absolute: None,
                 nmiter: 2,
+                single: false,
             }),
         }
     }

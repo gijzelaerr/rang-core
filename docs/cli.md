@@ -2087,10 +2087,13 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             them when <prefix>-masks.fits exists (same grid and scales, else
                             refused): the masked phase cleans inside the earlier masks and
                             what this run adds. One polarisation; channels joined or one
-  -major-iteration-mode dual  radler's default (the only mode implemented)
+  -major-iteration-mode <m>  with -auto-mask or -abs-auto-mask: dual (radler's default: each
+                            major iteration continues inside the automatic mask) or single
+                            (WSClean 3.6's behaviour: one minor loop per major iteration;
+                            research/major-single-541.md)
 
 WSClean options not implemented (refused, with this reason;
--major-iteration-mode takes only dual):
+-major-iteration-mode takes dual or single):
   -link-polarizations
                             not implemented (research/g9-stokes.md)
   -fit-spectral-log-pol

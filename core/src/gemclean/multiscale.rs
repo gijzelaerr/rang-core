@@ -3618,6 +3618,7 @@ mod tests {
             sigma: None,
             absolute: Some(0.02),
             nmiter: 2,
+            single: false,
         };
         let channels = [(&m, &beam, &psf[..]), (&m, &beam, &psf[..])];
         for (k, auto) in [(1, None), (2, None), (1, Some(auto)), (2, Some(auto))] {
@@ -3773,6 +3774,7 @@ mod tests {
                 sigma: None,
                 absolute: Some(0.1),
                 nmiter: 2,
+                single: false,
             }),
         };
         let settings = Settings {
@@ -3842,6 +3844,7 @@ mod tests {
                 sigma: None,
                 absolute: Some(0.05),
                 nmiter: 2,
+                single: false,
             }),
         };
         for masking in [None, Some(&auto)] {
@@ -4174,6 +4177,7 @@ mod tests {
                     sigma: None,
                     absolute: Some(0.05),
                     nmiter: 2,
+                    single: false,
                 }),
                 seed: None,
             }),

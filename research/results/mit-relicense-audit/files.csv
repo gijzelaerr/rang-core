@@ -886,3 +886,4 @@ core/src/gemclean/doppler.rs,299,a,-,-,-,0,-,-
 tests/test_gridder_doppler_226.py,205,a,-,-,-,0,-,-
 tests/test_zero_weight_537.py,76,a,-,-,-,0,-,-
 tests/test_split_speed_538.py,77,a,-,-,-,0,-,-
+tests/test_major_single_541.py,74,a,-,-,-,0,-,-

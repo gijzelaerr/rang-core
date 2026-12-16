@@ -290,7 +290,10 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             them when <prefix>-masks.fits exists (same grid and scales, else
                             refused): the masked phase cleans inside the earlier masks and
                             what this run adds. One polarisation; channels joined or one
-  -major-iteration-mode dual  radler's default (the only mode implemented)";
+  -major-iteration-mode <m>  with -auto-mask or -abs-auto-mask: dual (radler's default: each
+                            major iteration continues inside the automatic mask) or single
+                            (WSClean 3.6's behaviour: one minor loop per major iteration;
+                            research/major-single-541.md)";
 
 /// WSClean options gemclean refuses, each group with what follows "<flag>
 /// is not implemented" in its error (issue #164): the parser's refusals and
@@ -363,7 +366,7 @@ fn wrapped(text: &str, indent: &str) -> String {
 fn usage() -> String {
     let mut out = format!(
         "{USAGE}\n\nWSClean options not implemented (refused, with this reason;\n\
-         -major-iteration-mode takes only dual):"
+         -major-iteration-mode takes dual or single):"
     );
     for (flags, why) in NOT_IMPLEMENTED {
         out.push('\n');
@@ -646,6 +649,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         obs_cards: Vec::new(),
     };
     let (mut am_sigma, mut am_abs, mut am_nmiter) = (None::<f64>, None::<f64>, 2usize);
+    let mut major_single = false;
     // f32 transforms in the minor loop unless -multiscale-double
     // (research/speed-research-2.md, 4e).
     let mut ms = MultiscaleSettings {
@@ -875,13 +879,17 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-abs-auto-mask" => am_abs = Some(non_negative(flag, value(&mut i)?)?),
             "-auto-mask-nmiter" => am_nmiter = number(flag, value(&mut i)?)?,
             "-major-iteration-mode" => {
-                let v = value(&mut i)?;
-                if v != "dual" {
-                    return Err(format!(
-                        "-major-iteration-mode {v} is not implemented: only radler's default, \
-                         dual (research/g4-masks.md)"
-                    ));
-                }
+                major_single = match value(&mut i)?.as_str() {
+                    "dual" => false,
+                    "single" => true,
+                    v => {
+                        return Err(format!(
+                            "-major-iteration-mode {v} is not implemented: radler's dual \
+                             (the default) and single only (research/g4-masks.md, \
+                             research/major-single-541.md)"
+                        ));
+                    }
+                };
             }
             "-multiscale" => ms_on = true,
             "-multiscale-scales" => {
@@ -1113,6 +1121,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             sigma: am_sigma,
             absolute: am_abs,
             nmiter: am_nmiter,
+            single: major_single,
         });
     }
     if a.save_masks {
