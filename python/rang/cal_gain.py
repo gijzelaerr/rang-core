@@ -1379,22 +1379,28 @@ def model_divided(data, model, weights, flag):
     a flagged cross hand would drop the whole cell). Returns new `(data,
     model, weights, flag)` arrays of the data's shape.
 
-    Issue #517: computed in blocks of rows of `ROW_BLOCK_CELLS` cells a
-    hand, so the double-precision temporaries stay in the cache. Every
-    value is an element-wise expression of its own cell, so the result is
-    that of the whole arrays at once (`_model_divided`), bit for bit."""
+    Issue #569 (after #517): computed in place on the copied C-contiguous
+    arrays by `rang._core.cal_model_divided`, matching `_model_divided` bit
+    for bit at every thread count."""
     shape = np.shape(data)
-    data = np.array(data, np.complex64)
-    model = np.array(np.broadcast_to(model, shape), np.complex64)
-    weights = np.array(np.broadcast_to(weights, shape), np.float32)
-    flag = np.array(np.broadcast_to(flag, shape), bool)
-    if len(shape) != 3:
+    data = np.array(data, np.complex64, order="C", copy=True)
+    model = np.array(np.broadcast_to(model, shape), np.complex64, order="C", copy=True)
+    weights = np.array(
+        np.broadcast_to(weights, shape), np.float32, order="C", copy=True
+    )
+    flag = np.array(np.broadcast_to(flag, shape), bool, order="C", copy=True)
+    if not shape or shape[-1] != 4:
         _divide_hands(data, model, weights, flag)
         return data, model, weights, flag
-    step = max(1, ROW_BLOCK_CELLS // max(1, shape[1]))
-    for b in range(0, shape[0], step):
-        s = slice(b, b + step)
-        _divide_hands(data[s], model[s], weights[s], flag[s])
+    ncell = data.size // 4
+    if ncell:
+        _extension().cal_model_divided(
+            ncell,
+            data.view(np.float32).reshape(-1),
+            model.view(np.float32).reshape(-1),
+            weights.reshape(-1),
+            flag.view(np.uint8).reshape(-1),
+        )
     return data, model, weights, flag
 
 

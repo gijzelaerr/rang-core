@@ -199,6 +199,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Rayon in-place `cal_model_divided` kernel (issue #569, `rang.cal_gain.model_divided`, `core/src/cal/model_divided.rs`,
+  `research/results/model-divided-569/README.md`): `cal_gain.model_divided` (`calibrate.casa_phase_weights`) now divides
+  parallel hands `0` and `3` in place on the copied C-contiguous output buffers via `rang._core.cal_model_divided`
+  (16,384-cell Rayon blocks with runtime AVX2 dispatch and NumPy's `CDOUBLE_divide` `f64` Smith arithmetic, no FMA)
+  instead of looping in Python over 4-row slices and dispatching 28 strided NumPy operations per slice (`4.9x` faster
+  end-to-end on `(2016, 4096, 4)` and `(4032, 1024, 4)` small cuts on `glacier`, `18x` faster in-place). Outputs are
+  byte-identical across thread counts.
 - `calibrate` pre-packed `cal_apply` tables, 2-D `SIGMA` `calwt` scaling, and
   fused `seen` time-averaging accumulation (`rang.cal_gain`, `rang.cal_pol`,
   `rang.cal_chunks`, `core/src/cal/average.rs`;

@@ -470,3 +470,30 @@ pub fn cal_gain_solve_dd(
     flags.copy_from_slice(&solution.flags);
     Ok((solution.iterations, solution.converged_fraction))
 }
+
+/// Divide parallel hands `0` and `3` of `ncell` four-correlation cells by
+/// `model` in place (`rang.cal_gain.model_divided`, issue #569): `data` and
+/// `model` are complex64 viewed as float32 (`8 * ncell`), `weights` float32
+/// (`4 * ncell`) and `flag` uint8 (`4 * ncell`).
+#[pyfunction]
+pub fn cal_model_divided(
+    py: Python<'_>,
+    ncell: usize,
+    mut data: Rw<'_, f32>,
+    mut model: Rw<'_, f32>,
+    mut weights: Rw<'_, f32>,
+    mut flag: Rw<'_, u8>,
+) -> PyResult<()> {
+    let want_c = ncell
+        .checked_mul(8)
+        .ok_or_else(|| PyValueError::new_err("ncell * 8 overflows"))?;
+    let want_r = ncell * 4;
+    let d = exact_mut(&mut data, "data", want_c)?;
+    let m = exact_mut(&mut model, "model", want_c)?;
+    let w = exact_mut(&mut weights, "weights", want_r)?;
+    let f = exact_mut(&mut flag, "flag", want_r)?;
+    detach(py, || {
+        rang_core::cal::model_divided::model_divided(ncell, d, m, w, f)
+    })
+    .map_err(PyValueError::new_err)
+}

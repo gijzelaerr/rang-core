@@ -16,7 +16,8 @@
 //! `diag_dd` solves the direction-dependent `diag_complex` term, one gain
 //! per facet direction (task DD1, `research/dd1-facet-gains.md`).
 //! `average` holds the weighted sums of the time pre-averaging
-//! (`research/run-speed.md` H2).
+//! (`research/run-speed.md` H2). `model_divided` divides the parallel hands
+//! by the model in place (`calibrate.casa_phase_weights`, issue #569).
 
 pub mod apply;
 pub mod average;
@@ -30,5 +31,6 @@ pub mod diag_stream;
 pub mod ffi_apply;
 pub mod fluxscale;
 pub mod leakage;
+pub mod model_divided;
 pub mod parang;
 pub mod reference;
