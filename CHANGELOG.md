@@ -150,6 +150,11 @@ the release notes are the section of this file for that version.
   spread and a per-pixel std map of the restored image in units of the residual rms. On simulated L-band fields
   the spread at A = 7.6e-7 is about 1e-5 of the model flux (plain) and 3e-8 (multiscale with a mask), far from
   #68's 13 % on dev-smoke; the real-field spreads are host runs.
+- Tiled reads of rows out of order (issue #242, research/tile-cache-242.md): the tile cache now holds twice the tiles
+  one row band of the read region spans (at least 64, at most 512 MiB) and drops other bands' tiles before clearing,
+  so each tile is read once; on 128 channel tiles per band, 8,192 tile reads become 1,024. Ascending reads (every
+  stage's) already bypass the cache since #439 and are unchanged. `_core.tile_reads()` counts the tiles read. Values
+  are byte-identical.
 - Selfcal Sd terms take `start` (issue #535, off by default, byte-identical off; research/sd-start-535.md). From
   Sd's zero start, while an offset is beyond ±90° the delay step has the wrong sign, and the delay can end on the
   delay response's first sidelobe (1.43/bandwidth, 1.67 ns at L band), a local minimum, even without noise.

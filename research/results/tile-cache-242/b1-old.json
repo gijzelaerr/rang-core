@@ -1,0 +1,19 @@
+{
+ "tiles": 1024,
+ "whole": {
+  "tile_reads": 0,
+  "median_s": 0.0028549169999223523
+ },
+ "chan100-3999": {
+  "tile_reads": 0,
+  "median_s": 0.002146905000017796
+ },
+ "reversed-whole": {
+  "tile_reads": 8192,
+  "median_s": 0.008221606999995856
+ },
+ "reversed-chan100-3999": {
+  "tile_reads": 7808,
+  "median_s": 0.007414250000010725
+ }
+}

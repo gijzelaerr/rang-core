@@ -26,8 +26,28 @@ use std::path::{Path, PathBuf};
 pub const MAGIC: u32 = 0xbebe_bebe;
 /// Buckets of StandardStMan and IncrementalStMan files start after a header.
 pub const BUCKET_START: u64 = 512;
-/// Tiles kept in memory during one column read (DATA tiles are 1 MiB here).
+/// Tiles kept in memory during one column read (DATA tiles are 1 MiB here):
+/// at least this many, or twice the tiles a row band of the read region
+/// spans when that is more, up to [`TILE_CACHE_BYTES`] (issue #242).
 const TILE_CACHE: usize = 64;
+/// The byte cap on a larger tile cache (issue #242).
+const TILE_CACHE_BYTES: usize = 512 << 20;
+
+/// Tiles read from disk by the tiled readers since the process started
+/// (issue #242): a diagnostic of read amplification.
+static TILE_READS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// The number of tiles the tiled readers have read so far (issue #242).
+pub fn tile_reads() -> u64 {
+    TILE_READS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// The tile cache's capacity for a read region that spans `band_tiles`
+/// tiles per row band of `bucket_size`-byte tiles (issue #242).
+fn tile_cache_capacity(band_tiles: usize, bucket_size: usize) -> usize {
+    let by_bytes = TILE_CACHE_BYTES / bucket_size.max(1);
+    TILE_CACHE.max((2 * band_tiles).min(by_bytes))
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MsError(pub String);
@@ -1696,6 +1716,7 @@ impl Tsm {
         // The buffers of evicted tiles, read into again: once the cache has
         // filled, a tile is neither allocated nor zero-filled (#439).
         let mut spare: Vec<Vec<u8>> = Vec::new();
+        let mut capacity = TILE_CACHE;
         let mut handles: HashMap<usize, File> = HashMap::new();
         let last = self.nrdim - 1;
         let native = dtype.native_size();
@@ -1784,6 +1805,10 @@ impl Tsm {
                 t_lo.extend((0..last).map(|i| lo[i] / cube.tile[i]));
                 t_hi.clear();
                 t_hi.extend((0..last).map(|i| (lo[i] + len[i] - 1) / cube.tile[i]));
+                let band_tiles = (0..last)
+                    .map(|i| (t_hi[i] - t_lo[i] + 1) as usize)
+                    .product::<usize>();
+                capacity = tile_cache_capacity(band_tiles, cube.bucket_size);
                 geometry_of = Some(cube_index);
             }
             let tile_last = (pos / cube.tile[last]) as usize;
@@ -1806,12 +1831,26 @@ impl Tsm {
                         .sum::<usize>();
                 let key = (cube_index, tile_nr);
                 if !cache.contains_key(&key) {
-                    if cache.len() >= TILE_CACHE {
-                        spare.extend(cache.drain().map(|(_, tile)| tile));
+                    if cache.len() >= capacity {
+                        // Issue #242: drop the tiles of other row bands
+                        // first; only when the current band alone fills the
+                        // cache, all of them (the old rule).
+                        let band = grid_stride[last] as usize;
+                        let keys: Vec<_> = cache
+                            .keys()
+                            .filter(|&&(c, t)| c != cube_index || t / band != tile_last)
+                            .copied()
+                            .collect();
+                        if keys.is_empty() {
+                            spare.extend(cache.drain().map(|(_, tile)| tile));
+                        } else {
+                            spare.extend(keys.iter().filter_map(|k| cache.remove(k)));
+                        }
                     }
                     let at = cube.file_offset + tile_nr as u64 * cube.bucket_size as u64;
                     let mut tile = spare.pop().unwrap_or_default();
                     read_at_into(file, at, cube.bucket_size, &mut tile)?;
+                    TILE_READS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     cache.insert(key, tile);
                 }
                 let tile = &cache[&key][column_at..];

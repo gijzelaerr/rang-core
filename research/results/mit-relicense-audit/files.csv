@@ -881,3 +881,4 @@ tests/test_tricolour_exact_185.py,118,a,-,-,-,0,-,-
 tests/test_pb_alpha_167.py,91,a,-,-,-,0,-,-
 python/rang/stability.py,169,a,-,-,-,0,-,-
 tests/test_clean_stability_383.py,42,a,-,-,-,0,-,-
+tests/test_tile_cache_242.py,52,a,-,-,-,0,-,-
