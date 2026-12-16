@@ -162,6 +162,7 @@ pub fn multiscale_image<'py>(
         seed: None,
         fits: Some(mask.iter().map(|&v| v != 0).collect()),
         auto: None,
+        fits_after_auto: false,
     };
     let out = detach(py, || -> Result<_, String> {
         let beam = Beam::from_double(n, psf2n, patch)?;

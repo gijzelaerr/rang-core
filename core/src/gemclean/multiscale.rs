@@ -1168,6 +1168,12 @@ struct Run<'a> {
     masks: Vec<Vec<bool>>,
     track: bool,
     use_masks: bool,
+    /// `-fits-mask-after-auto` (#551): phase 1 without the FITS mask, phase
+    /// 2 inside `deep`, each scale's automatic mask OR its FITS mask.
+    after_auto: bool,
+    deep: Vec<Vec<bool>>,
+    /// The `masks_generation` `deep` was made from.
+    deep_generation: Option<u64>,
     split: Split,
     /// Per scale ([`ScaleWork`]).
     work: Vec<ScaleWork>,
@@ -1316,6 +1322,28 @@ impl Run<'_> {
         Ok(out)
     }
 
+    /// `-fits-mask-after-auto` (#551): make `deep` from the automatic masks
+    /// as they stand, once per `masks_generation`.
+    fn refresh_deep(&mut self) {
+        if !self.after_auto || self.deep_generation == Some(self.masks_generation) {
+            return;
+        }
+        self.deep = (0..self.masks.len())
+            .map(|s| {
+                let fits = if self.clean_scales.is_empty() {
+                    self.clean.as_deref()
+                } else {
+                    Some(&self.clean_scales[s][..])
+                };
+                match fits {
+                    Some(f) => super::mask::union(&self.masks[s], f),
+                    None => self.masks[s].clone(),
+                }
+            })
+            .collect();
+        self.deep_generation = Some(self.masks_generation);
+    }
+
     /// Give [`Run::convolve_maps`]' images back for the next loop.
     fn recycle(&mut self, images: Vec<Vec<f64>>) {
         self.spare = images;
@@ -1324,8 +1352,12 @@ impl Run<'_> {
     /// The mask scale `s` may clean in (task G4): its own automatic mask when
     /// those are used, else the FITS mask, else none.
     fn mask_of(&self, s: usize) -> Option<&[bool]> {
-        if self.use_masks {
+        if self.use_masks && self.after_auto {
+            Some(&self.deep[s])
+        } else if self.use_masks {
             Some(&self.masks[s])
+        } else if self.after_auto {
+            None
         } else if !self.clean_scales.is_empty() {
             Some(&self.clean_scales[s])
         } else {
@@ -1337,6 +1369,8 @@ impl Run<'_> {
     fn mask_key(&self) -> Option<MaskKey> {
         if self.use_masks {
             Some(MaskKey::Auto(self.masks_generation))
+        } else if self.after_auto {
+            None
         } else if !self.clean_scales.is_empty() {
             Some(MaskKey::FitsScale)
         } else {
@@ -2094,6 +2128,9 @@ pub fn run_multiscale_masked<M: Measurement>(
         masks: Vec::new(),
         track: false,
         use_masks: false,
+        after_auto: masking.is_some_and(|m| m.fits_after_auto && m.auto.is_some()),
+        deep: Vec::new(),
+        deep_generation: None,
         split: Split::default(),
         work: vec![ScaleWork::default(); count],
         shape2n: Cache::new(count, capacities.2),
@@ -2206,6 +2243,9 @@ pub fn run_multiscale_masked<M: Measurement>(
                 // Phase 1 tracks the scale masks, phase 2 cleans inside them.
                 run.use_masks = c.use_auto;
                 run.track = !c.use_auto;
+                if run.use_masks {
+                    run.refresh_deep();
+                }
                 for sc in &mut run.scales {
                     sc.gain = gain / sc.psf_peak;
                 }
@@ -2622,6 +2662,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                 if let Some(k) = cont {
                     run.use_masks = true;
                     run.track = false;
+                    run.refresh_deep();
                     for sc in &mut run.scales {
                         sc.active = true;
                     }
@@ -3785,6 +3826,7 @@ mod tests {
             seed: None,
             fits: Some(fits.clone()),
             auto: None,
+            fits_after_auto: false,
         };
         let settings = Settings {
             threshold: 1e-3,
@@ -3886,6 +3928,7 @@ mod tests {
                 seed: None,
                 fits: Some(fits.clone()),
                 auto,
+                fits_after_auto: false,
             };
             let out = run_multiscale_masked(
                 &channels[..k],
@@ -3985,6 +4028,7 @@ mod tests {
                 seed: None,
                 fits: Some(fits.clone()),
                 auto: None,
+                fits_after_auto: false,
             };
             let out = run_multiscale_masked(
                 &[(&m, &beam, &psf[..])],
@@ -4036,6 +4080,7 @@ mod tests {
                 nmiter: 2,
                 single: false,
             }),
+            fits_after_auto: false,
         };
         let settings = Settings {
             threshold: 1e-3,
@@ -4059,6 +4104,96 @@ mod tests {
         assert_eq!(far, 0);
         assert!(h.cycles.len() <= fin + 2);
         assert!((h.model.iter().sum::<f64>() - 1.0).abs() < 0.01);
+    }
+
+    /// `-fits-mask-after-auto` (#551) with multiscale: a point outside the
+    /// FITS mask above the auto-mask threshold is cleaned in the unmasked
+    /// phase 1; a faint point inside the FITS mask, below that threshold, is
+    /// cleaned in phase 2, which the automatic masks alone never reach.
+    #[test]
+    fn fits_mask_after_auto_multiscale() {
+        use crate::gemclean::mask::{AutoMask, Masking};
+        let n = 64;
+        let (p1, p2, p3) = (20 * n + 40, 44 * n + 18, 24 * n + 30);
+        let mut sky = vec![0.0; n * n];
+        sky[p1] = 1.0;
+        sky[p2] = 0.3;
+        sky[p3] = 0.03;
+        let m = measurement(n, &sky);
+        let psf2n = m.psf_image(2 * n).unwrap();
+        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
+        let mut psf = vec![0.0; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
+            }
+        }
+        let mut fits = vec![false; n * n];
+        for y in 14..30 {
+            for x in 24..48 {
+                fits[y * n + x] = true; // p1 and p3, not p2
+            }
+        }
+        let settings = Settings {
+            threshold: 1e-3,
+            max_components: 20_000,
+            cycle_stop: CycleStop::PeakFraction(0.8),
+            ..Settings::default()
+        };
+        let ms = MultiscaleSettings {
+            scales: vec![0.0, 4.0],
+            ..MultiscaleSettings::default()
+        };
+        let run = |fits_on: bool, after: bool| {
+            let masking = Masking {
+                seed: None,
+                fits: fits_on.then(|| fits.clone()),
+                auto: Some(AutoMask {
+                    sigma: None,
+                    absolute: Some(0.1),
+                    nmiter: 2,
+                    single: false,
+                }),
+                fits_after_auto: after,
+            };
+            let out = run_multiscale_masked(
+                &[(&m, &beam, &psf[..])],
+                &[1.0],
+                None,
+                &settings,
+                &ms,
+                1.0,
+                Some(&masking),
+            )
+            .unwrap();
+            out.joined.model[0].clone()
+        };
+        let near = |model: &[f64], p: usize| {
+            let (x0, y0) = ((p % n) as isize, (p / n) as isize);
+            (0..n * n)
+                .filter(|q| ((q % n) as isize - x0).abs() < 3 && ((q / n) as isize - y0).abs() < 3)
+                .map(|q| model[q])
+                .sum::<f64>()
+        };
+        let before = run(true, false);
+        let after = run(true, true);
+        let auto_only = run(false, false);
+        assert_eq!(
+            near(&before, p2),
+            0.0,
+            "phase 1 inside the FITS mask misses p2"
+        );
+        assert!(near(&after, p2) > 0.1, "the unmasked phase 1 cleans p2");
+        assert_eq!(
+            near(&auto_only, p3),
+            0.0,
+            "the automatic masks alone miss p3"
+        );
+        assert!(
+            near(&after, p3) > 0.01,
+            "phase 2 cleans inside the FITS mask"
+        );
+        assert_eq!(run(false, true), auto_only, "no FITS mask: no change");
     }
 
     /// research/p10-fourier-minor.md: a joined two-channel multiscale run with
@@ -4106,6 +4241,7 @@ mod tests {
                 nmiter: 2,
                 single: false,
             }),
+            fits_after_auto: false,
         };
         for masking in [None, Some(&auto)] {
             let run = |fourier: bool| {
@@ -4430,6 +4566,7 @@ mod tests {
                 fits: Some(fits.clone()),
                 auto: None,
                 seed: None,
+                fits_after_auto: false,
             }),
             Some(Masking {
                 fits: None,
@@ -4440,11 +4577,13 @@ mod tests {
                     single: false,
                 }),
                 seed: None,
+                fits_after_auto: false,
             }),
             Some(Masking {
                 fits: Some(fits),
                 auto: None,
                 seed: None,
+                fits_after_auto: false,
             }),
         ];
         let settings = Settings {

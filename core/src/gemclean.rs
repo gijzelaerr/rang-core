@@ -1882,6 +1882,8 @@ pub fn run_masked<M: Measurement>(
     let mut resync_buffers = [Vec::new(), Vec::new()];
     let mut audit_max: Option<f64> = s.audit.then_some(0.0);
     let fits_mask = masking.and_then(|m| m.fits.clone());
+    // #551: phase 1 unmasked, phase 2 inside the automatic mask OR the FITS mask.
+    let after_auto = masking.is_some_and(|m| m.fits_after_auto && m.auto.is_some());
     let mut auto = match masking.and_then(|m| m.auto) {
         Some(a) => Some(mask::AutoState::new(
             a,
@@ -1914,9 +1916,15 @@ pub fn run_masked<M: Measurement>(
                 }
                 if c.use_auto {
                     if auto_pixels.is_none() {
-                        auto_pixels = Some(mask::seeded(mask::from_models(&[&model]), seed));
+                        let found = mask::seeded(mask::from_models(&[&model]), seed);
+                        auto_pixels = Some(match (&fits_mask, after_auto) {
+                            (Some(f), true) => mask::union(&found, f),
+                            _ => found,
+                        });
                     }
                     (c.threshold, auto_pixels.clone())
+                } else if after_auto {
+                    (c.threshold, None)
                 } else {
                     (c.threshold, fits_mask.clone())
                 }
@@ -2165,7 +2173,11 @@ pub fn run_masked<M: Measurement>(
                         since.clear();
                     }
                     if auto_pixels.is_none() {
-                        auto_pixels = Some(mask::seeded(mask::from_models(&[&model]), seed));
+                        let found = mask::seeded(mask::from_models(&[&model]), seed);
+                        auto_pixels = Some(match (&fits_mask, after_auto) {
+                            (Some(f), true) => mask::union(&found, f),
+                            _ => found,
+                        });
                     }
                     work.set_mask(auto_pixels.as_deref());
                     in_force.clone_from(&auto_pixels);

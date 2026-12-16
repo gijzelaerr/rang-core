@@ -4282,6 +4282,9 @@ def gemclean_arguments(
     ):
         if img.get(key) is not None:
             args += [flag, str(img[key])]
+    # Issue #551: selfcal.cleanmask_shallow, never set on the image section.
+    if img.get("fits_mask_after_auto"):
+        args.append("-fits-mask-after-auto")
     if img["multiscale"]:
         args.append("-multiscale")
         if img["multiscale_scales"] is not None:

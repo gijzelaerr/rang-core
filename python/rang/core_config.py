@@ -1061,6 +1061,17 @@ SCHEMA = {
             "and the mask threshold where it is breizorro (there 6.5 when not given), "
             "the last repeating (CARACal's cleanmask_thr)",
         ),
+        # Issue #551 (research/shallow-mask-551.md): a shallow clean without
+        # the breizorro mask first, then the deep clean inside it.
+        "cleanmask_shallow": _k(
+            [],
+            "floats",
+            "per image, where cleanmask_method is breizorro: clean to this many "
+            "sigma without the mask first (gemclean -auto-mask with "
+            "-fits-mask-after-auto), then inside the automatic mask or the "
+            "breizorro mask; the last repeating; []: the breizorro mask from the "
+            "first component",
+        ),
         "cleanmask_boxsize": _k(
             50, "int", "breizorro masks: the side of the noise map's box in pixels"
         ),
@@ -2148,7 +2159,10 @@ def selfcal_image_settings(config, k, field=None):
         elif method == "breizorro":
             # The stage makes the mask from the image before and sets
             # fits_mask (core_pipeline._selfcal_image).
-            pass
+            shallow = selfcal_image_index(sc.get("cleanmask_shallow") or [], k)
+            if shallow is not None:
+                img["auto_mask"] = float(shallow)
+                img["fits_mask_after_auto"] = True
         elif method not in CLEANMASK_METHODS:
             img["fits_mask"] = (
                 method if field is None else method.replace("{field}", field)
@@ -2748,7 +2762,12 @@ def _selfcal_image_refusals(config, stages=()):
     when the lists are empty, so C5's configurations refuse as before."""
     sc = config["selfcal"]
     out = []
-    if not (sc["clean_cutoff"] or sc["cleanmask_method"] or sc["cleanmask_thr"]):
+    if not (
+        sc["clean_cutoff"]
+        or sc["cleanmask_method"]
+        or sc["cleanmask_thr"]
+        or sc["cleanmask_shallow"]
+    ):
         return out
     if not _is_int(sc["rounds"]) or sc["rounds"] < 1:
         return out
@@ -2774,6 +2793,14 @@ def _selfcal_image_refusals(config, stages=()):
                 "unless the image stage runs before selfcal in the same run (add "
                 "image to run.stages); else give it wsclean, none or a FITS mask "
                 "(rang-core mask makes one)",
+            )
+        )
+    if sc["cleanmask_shallow"] and "breizorro" not in sc["cleanmask_method"]:
+        out.append(
+            Refusal(
+                "selfcal.cleanmask_shallow",
+                "",
+                "read only where cleanmask_method is breizorro",
             )
         )
     if sc["cleanmask_thr"] and not {"wsclean", "breizorro"} & set(
@@ -3335,6 +3362,7 @@ HASH_DEFAULTS = {
     "selfcal": {
         "average_time": False,
         "write_model": False,
+        "cleanmask_shallow": [],
         "apply_in_imager": False,
         # research/selfcal-madflags.md: the flag pass off, as it runs
         # (stage_hash resolves `auto`, issue #436).
