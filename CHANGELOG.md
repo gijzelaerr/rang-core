@@ -171,6 +171,32 @@ the release notes are the section of this file for that version.
   `34 -> 1` on channel-chunked `Xf`, `40 -> 1` on averaged `G`, `K` and `KCROSS`). Prepared arrays and written
   calibration tables are byte-identical (`tests/test_calwt_memo_543.py`; gain-hash and output-hash references
   unchanged; `research/results/xf-calwt-memo-543/README.md`).
+- Flagging, `sum_threshold` kernel tiling, fused flag convolution, scratch pooling, and `background_2d` skip (issue
+  #179, causes C and D): `core/src/sumthreshold.rs` tiles `box_gaussian_filter` and `sum_threshold` in 16-lane slabs
+  (`STEP = 16`, `LANE_GROUP = 16`) so every box-filter tile hits `box_filter_axis0_fixed::<1..=16>` in registers,
+  fuses `sum_threshold_axis0`'s window-average evaluation with both `convolve_flags` passes via per-column `u32`
+  countdowns (eliminating `avg` and two `u32` prefix arrays per window), skips `background_2d`'s post-loop 2-D
+  Gaussian filter whenever the `extend_factor == 1` pass adds no new flags, and pools every per-baseline buffer in the
+  per-worker `Scratch` struct (zero heap allocations after the first baseline per worker). Flags are byte-identical
+  (tested bit-for-bit against the unfused, unskipped, unpooled reference; gain-hash and output-hash references
+  unchanged; `research/results/sumthreshold-179/README.md`).
+
+- Flagging, `sum_threshold` frequency windows below `average_freq` (issue #549): `core_flag.encode_steps` and
+  `rang-core config check` now refuse a `sum_threshold` step whose `average_freq` is not an integer `>= 1`, whose
+  `windows_time` or `windows_freq` has an entry `< 1`, or whose `windows_freq` (which counts pre-averaged channels, as in
+  Tricolour 0.2.1 where `w < average_freq` divides by zero; AOFlagger's `downsample` + `sumthreshold` runs windows
+  `>= 1` in averaged bins) has an entry below `average_freq` that would truncate to `0` averaged bins. Direct Rust calls
+  to `sum_threshold_flagger` and `sum_threshold` drop windows outside `1..=len` instead of underflowing `usize` in
+  `convolve_flags`. Shipped and valid strategies are byte-identical (`core/src/sumthreshold.rs`,
+  `tests/test_sumthreshold_window_549.py`; gain-hash and output-hash references unchanged;
+  `research/results/sumthreshold-window-549/README.md`).
+
+- Flagging, `sum_threshold` and `uvcontsub_flagger` (issue #544): `core/src/sumthreshold.rs` computes visibility
+  magnitudes `|V|` once per window (shared across major iterations and across every `sum_threshold` step of a
+  strategy, using exact `|re|` where `im == 0.0` and skipping the `weight = 1` division when `average_freq == 1`) and
+  builds `uvcontsub_flagger`'s DFT twiddle table once per call instead of once per baseline and cycle. Output and
+  per-step flags are byte-identical (`core/src/sumthreshold.rs` reference tests; gain-hash and output-hash references
+  unchanged; `research/results/sumthreshold-544/README.md`).
 
 - `rang-core split --chanbin` averages about 29 times faster (issue #538): on a 4,032-row × 4,096-channel synthetic MS,
   `--chanbin 8` went from 69.6 s to 2.4 s, and `--chanbin 4 --timebin 16` from 26.3 s to 9.1 s. The profile put 66 of
