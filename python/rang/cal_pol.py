@@ -526,6 +526,7 @@ class _PolField:
         if len(chan_freq) != 1:
             raise ValueError("one spectral window only (task C6)")
         self.freq = np.asarray(chan_freq[0], float)
+        self._freq_f64 = np.ascontiguousarray(self.freq, np.float64)
         with core_ms.open_table(ms) as t:
             fields = t.getcol("FIELD_ID")
             sigma_column = (
@@ -569,6 +570,7 @@ class _PolField:
             raise ValueError("give calwt (Xf, task xf-gap) or solve_calwt, not both")
         self._calwt_memo = None
         self._solve_calwt_memo = None
+        self._pre_packed = None
         tb, keys = cal_gain.solint_bins(
             m["TIME"], m["SCAN_NUMBER"], m["FIELD_ID"], solint, combine
         )
@@ -609,24 +611,36 @@ class _PolField:
             angles = table_angles(self.table, m["TIME"][pos], a1, a2)
             mdl = rotate(mdl, *angles)
         if self.tables:
-            data, mdl, flag = cal_gain._pre_apply(
+            data, mdl, flag = cal_gain._pre_apply_packed(
                 data,
                 mdl,
                 flag,
                 m["TIME"][pos],
                 a1,
                 a2,
-                self.freq,
-                self.tables,
-                self.interp,
+                self._freq_f64,
                 len(self.names),
-                self.field_id,
-                solved=self.solved,
+                self._pre_packed_terms(),
                 channels=chans,
             )
-            weights, per_row = cal_gain.sigma_weights_rows(
-                c[self.sigma_column], data.shape
-            )
+            weights, per_row = cal_gain._sigma_per_row(c[self.sigma_column])
+            # Issue #517: `per_row`, the weights of a row when every channel
+            # has the same (`cal_gain.row_weights`); for a 2-D SIGMA, scale
+            # `per_row` by the float32 calwt factor before `over_channels`.
+            if self.calwt:
+                f = self.calwt_factor(m["TIME"][pos], a1, a2).astype(np.float32)
+                if per_row is not None:
+                    per_row = per_row * f
+                else:
+                    weights = weights * f[:, None, :]
+            elif self.solve_calwt:
+                f = self._solve_calwt_rows(pos, a1, a2).astype(np.float32)
+                if per_row is not None:
+                    per_row = per_row * f
+                else:
+                    weights = weights * f[:, None, :]
+            if weights is None:
+                weights = cal_gain.over_channels(per_row, data.shape)
         elif self.weight_column is None:
             weights = np.ones(data.shape, np.float32)
             per_row = np.ones((data.shape[0], data.shape[2]), np.float32)
@@ -636,20 +650,14 @@ class _PolField:
             if weights.ndim == 2:  # WEIGHT, repeated over channels (C2e's rule)
                 per_row = weights
                 weights = np.broadcast_to(weights[:, None, :], data.shape)
-        # Issue #517: `per_row`, the weights of a row when every channel
-        # has the same (`cal_gain.row_weights`); the factors below are the
-        # same float32 products per row.
-        if self.calwt and self.tables:
-            f = self.calwt_factor(m["TIME"][pos], a1, a2)
-            weights = weights * f[:, None, :].astype(np.float32)
-            if per_row is not None:
-                per_row = per_row * f.astype(np.float32)
-        elif self.solve_calwt and self.tables:
-            f = self._solve_calwt_rows(pos, a1, a2)
-            weights = weights * f[:, None, :].astype(np.float32)
-            if per_row is not None:
-                per_row = per_row * f.astype(np.float32)
-        weights = np.ascontiguousarray(np.broadcast_to(weights, data.shape), np.float32)
+        if (
+            weights.shape != data.shape
+            or weights.dtype != np.float32
+            or not weights.flags.c_contiguous
+        ):
+            weights = np.ascontiguousarray(
+                np.broadcast_to(weights, data.shape), np.float32
+            )
         flag = np.ascontiguousarray(flag, bool)
         return {
             "data": np.ascontiguousarray(data, np.complex64),
@@ -661,6 +669,13 @@ class _PolField:
             ),
             "angles": angles,
         }
+
+    def _pre_packed_terms(self):
+        if self._pre_packed is None:
+            self._pre_packed = cal_gain._pack_pre_apply(
+                self.tables, self.interp, len(self.names), self.field_id, self.solved
+            )
+        return self._pre_packed
 
     def _solve_calwt_rows(self, pos, a1, a2):
         if self._solve_calwt_memo is None:
