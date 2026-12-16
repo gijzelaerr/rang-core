@@ -151,6 +151,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `apply.target_flag.strategy` (issue #553) is now checked by `rang-core config check` and before a run starts, as
+  `flag.strategy` is: a missing file or a strategy that does not parse is refused before flag and calibrate run, not
+  when apply starts. The apply stage records the file's digest, so an edit after a finished apply is refused as a
+  changed input until `--force apply`. A finished stage whose recorded inputs lack a file that is now tracked adopts
+  the file as it is now. Outputs are unchanged.
 - gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
   options are off by default, and the outputs are byte-identical when they are off.
   - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.

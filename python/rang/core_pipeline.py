@@ -1767,8 +1767,9 @@ def _code_text(code):
 
 def _strategy_keys(config, stages):
     """[(key, value)] of every Tricolour strategy a run of `stages` reads:
-    `flag.strategy` for flag, and for calibrate each A term's `strategy`
-    (else `flag.strategy`, as `_calibrate_plan` falls back)."""
+    `flag.strategy` for flag, for calibrate each A term's `strategy`
+    (else `flag.strategy`, as `_calibrate_plan` falls back), and for apply
+    `apply.target_flag.strategy` (issue #553; read by `target_flag_plan`)."""
     out = []
     value = config["flag"]["strategy"]
     if "flag" in stages and isinstance(value, dict):  # issue #199
@@ -1783,6 +1784,10 @@ def _strategy_keys(config, stages):
                 value = term["strategy"] or config["flag"]["strategy"]
                 if value and not isinstance(value, dict):
                     out.append((f"calibrate.{section}.terms[{i}].strategy", value))
+    if "apply" in stages:
+        value = config["apply"]["target_flag"]["strategy"]
+        if value:
+            out.append(("apply.target_flag.strategy", value))
     return out
 
 
@@ -5397,6 +5402,13 @@ def execute(
                     # A stage finished before issue #274 adopts the files now
                     # there, so that a later edit is seen.
                     entry["inputs"] = inputs[stage]
+                    entry["inputs_adopted"] = _iso()
+                    run.save()
+                elif "inputs" in entry and set(inputs[stage]) - set(entry["inputs"]):
+                    # Likewise a file a later release tracks that the stage
+                    # did not record (issue #553: apply.target_flag.strategy).
+                    for key in set(inputs[stage]) - set(entry["inputs"]):
+                        entry["inputs"][key] = inputs[stage][key]
                     entry["inputs_adopted"] = _iso()
                     run.save()
                 log(f"rang-core: {stage}: done {entry.get('finished')}, skipped")
