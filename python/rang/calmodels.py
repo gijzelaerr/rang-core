@@ -786,16 +786,40 @@ def set_model(
     try:
         if own:
             w.begin()
-        init = "default" if column in wb.DEFAULT_INIT else "unity"
-        receipt["column_added"] = bool(w.ensure_column(column, init=init))
+        use_deferred = (
+            column not in wb.SPECTRUM_COMMENTS
+            and wb.DEFAULT_INIT.get(column, "unity") == "unity"
+        )
+        if use_deferred:
+            had_column = column in set(w.colnames())
+            must_init = bool(w.ensure_column(column, init="deferred"))
+            receipt["column_added"] = not had_column
+        else:
+            must_init = False
+            init = "default" if column in wb.DEFAULT_INIT else "unity"
+            receipt["column_added"] = bool(w.ensure_column(column, init=init))
+        nchan, ncorr = w.layout["cell"]
+        parallel = np.array([c in wb.PARALLEL for c in w.layout["corr_type"]], bool)
+        unity_buf = None
         rows_written = dict.fromkeys(fields, 0)
         for start, n in w.chunks(chunk_rows):
             fid = np.asarray(w.read("FIELD_ID", start, n))
             did = np.asarray(w.read("DATA_DESC_ID", start, n))
             sel = np.isin(fid, fields) & np.isin(did, ddids)
             if not sel.any():
+                if must_init:
+                    if unity_buf is None or unity_buf.shape[0] < n:
+                        unity_buf = np.zeros((n, nchan, ncorr), np.complex64)
+                        unity_buf[:, :, parallel] = 1
+                    w.write(column, start, unity_buf[:n])
                 continue
-            values = w.read(column, start, n)
+            if sel.all():
+                values = np.empty((n, nchan, ncorr), np.complex64)
+            elif must_init:
+                values = np.zeros((n, nchan, ncorr), np.complex64)
+                values[:, :, parallel] = 1
+            else:
+                values = w.read(column, start, n)
             uvw = w.read("UVW", start, n) if sky_args is not None else None
             for f in fields:
                 for d in ddids:
@@ -818,6 +842,8 @@ def set_model(
                         )
                     rows_written[f] += int(rows.sum())
             w.write(column, start, values)
+        if must_init:
+            w.initialised(column)
     except BaseException as exc:
         error = exc
         raise

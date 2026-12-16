@@ -199,6 +199,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `calmodels.set_model` deferred `MODEL_DATA` initialisation and full-chunk read elision (`rang.calmodels`;
+  `research/results/setjy-deferred/README.md`): `set_model` (`rang-core setjy` and `calibrate.model.source` `setjy`,
+  `manual`, `lsm`) now initialises unity-default model columns (`MODEL_DATA` and custom model columns) with
+  `WriteBack.ensure_column(..., init="deferred")`, writing each chunk once without reading `MODEL_DATA` back from disk
+  (`1.50x` faster on an `8,192 x 1,024` fresh-column cut on `glacier`), and skips reading existing model columns on
+  chunks whose rows are all selected. Written columns, receipts, and write-back journals are byte-identical.
 - `calibrate` pre-packed `cal_apply` tables, 2-D `SIGMA` `calwt` scaling, and
   fused `seen` time-averaging accumulation (`rang.cal_gain`, `rang.cal_pol`,
   `rang.cal_chunks`, `core/src/cal/average.rs`;
