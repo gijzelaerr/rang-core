@@ -252,7 +252,12 @@ def test_plant_positions_are_reproducible_and_frozen(tmp_path):
     plant.positions(cat, tmp_path / "p.json")
     got = json.loads((tmp_path / "p.json").read_text())["sources"]
     frozen = json.loads((HERE / "R0s/plant-positions.json").read_text())["sources"]
-    assert got == frozen
+    # Whole-pixel offsets and fluxes exactly; sky positions to 1e-9 deg (the trig of
+    # astropy's WCS and libm differ in the last bits between Windows and Linux).
+    key = ("id", "dx", "dy", "flux_jy")
+    assert [[p[k] for k in key] for p in got] == [[p[k] for k in key] for p in frozen]
+    for a, b in zip(got, frozen):
+        assert abs(a["ra"] - b["ra"]) < 1e-9 and abs(a["dec"] - b["dec"]) < 1e-9
     assert sorted(p["flux_jy"] for p in got) == sorted(np.repeat(plant.LEVELS_JY, 8))
 
 
