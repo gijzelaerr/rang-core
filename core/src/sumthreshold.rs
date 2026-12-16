@@ -1940,6 +1940,29 @@ pub fn uvcontsub_flagger_with(
     result
 }
 
+/// `|re + i im|` as NumPy's complex64 `abs` computes it with FMA (AVX2/FMA3
+/// and AVX-512 dispatch; NumPy 2.0.2 and 2.5.5, issue #548,
+/// research/complex64-modulus-548.md): `L * sqrt(fma(r, r, 1))` in float32,
+/// `L = max(|re|, |im|)`, `r = min / L`. The fused multiply-add is explicit
+/// (`f32::mul_add`), so the result does not depend on the CPU; NumPy on a CPU
+/// without FMA computes `L * sqrt(1 + r * r)` instead. Infinite parts give
+/// inf, then NaN parts NaN, and zero gives zero, as NumPy does.
+pub fn numpy_abs_c64(re: f32, im: f32) -> f32 {
+    let (a, b) = (re.abs(), im.abs());
+    if a.is_infinite() || b.is_infinite() {
+        return f32::INFINITY;
+    }
+    if a.is_nan() || b.is_nan() {
+        return f32::NAN;
+    }
+    let (large, small) = if a >= b { (a, b) } else { (b, a) };
+    if large == 0.0 {
+        return 0.0;
+    }
+    let r = small / large;
+    large * r.mul_add(r, 1.0).sqrt()
+}
+
 /// One cycle of `uvcontsub_flagger` on one baseline's plane, in place.
 #[allow(clippy::too_many_arguments)]
 fn uvcontsub_cycle(
@@ -1988,10 +2011,16 @@ fn uvcontsub_cycle(
             lowpass_fit_with_twiddles(avg_re, avg_im, taylor_degrees, twiddle)
         }
     };
+    // Issue #548: the complex64 mode takes the modulus as Tricolour's NumPy
+    // does on an FMA host; the float64 mode keeps libm `hypotf`.
+    let modulus: fn(f32, f32) -> f32 = match fit {
+        UvContSubFit::Numpy(_) => numpy_abs_c64,
+        UvContSubFit::Twiddles(_) => f32::hypot,
+    };
     for t in 0..ntime {
         for f in 0..nchan {
             let idx = t * nchan + f;
-            residual[idx] = (re[idx] - fit_re[f]).hypot(im[idx] - fit_im[f]);
+            residual[idx] = modulus(re[idx] - fit_re[f], im[idx] - fit_im[f]);
         }
     }
     for idx in 0..plane {
@@ -2160,6 +2189,53 @@ pub fn apply_strategies(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Issue #548 T1: `numpy_abs_c64` is NumPy 2.0.2's complex64 `abs` (the
+    /// FMA kernel) bit for bit: (re, im, np.abs, hypotf) bits. The first six
+    /// differ from both `hypotf` and the plain kernel, the next six from
+    /// `hypotf` only, the last four from the plain kernel only.
+    #[test]
+    fn numpy_abs_c64_is_numpys_fma_kernel() {
+        let table: [(u32, u32, u32, u32); 16] = [
+            (0x401f51e8, 0x416e1400, 0x41716309, 0x4171630a),
+            (0x43f3a264, 0x4417324a, 0x44422a12, 0x44422a11),
+            (0x3e04cc90, 0x3db4374a, 0x3e207bd8, 0x3e207bd9),
+            (0x3e107fff, 0x3dd3456d, 0x3e32fea8, 0x3e32fea9),
+            (0x4003e20c, 0xc02a1ecc, 0x405740e0, 0x405740e1),
+            (0x3f61bac4, 0x3fc7bf26, 0x3fe56d90, 0x3fe56d8f),
+            (0x3d097f36, 0xbb1ebf32, 0x3d09dabb, 0x3d09dabc),
+            (0x3de1328b, 0x3c9ac5ff, 0x3de47f56, 0x3de47f55),
+            (0x3e04c040, 0x412339fd, 0x41233d5c, 0x41233d5d),
+            (0x3e80d2ec, 0xc185d86e, 0x4185dc4d, 0x4185dc4e),
+            (0x4172b02f, 0xc0202219, 0x4175f7cb, 0x4175f7cc),
+            (0xbe18e508, 0xbe34c928, 0x3e6cc540, 0x3e6cc53f),
+            (0x402db6ee, 0x401c72b5, 0x4069c77f, 0x4069c77f),
+            (0x40932a8e, 0x405e1660, 0x40b85c28, 0x40b85c28),
+            (0x42314312, 0xc104c24a, 0x423457a6, 0x423457a6),
+            (0xc3120119, 0x42b033c5, 0x432a869d, 0x432a869d),
+        ];
+        for (k, &(re, im, numpy, hypot)) in table.iter().enumerate() {
+            let (re, im) = (f32::from_bits(re), f32::from_bits(im));
+            assert_eq!(numpy_abs_c64(re, im).to_bits(), numpy, "row {k}");
+            assert_eq!(numpy_abs_c64(im, re).to_bits(), numpy, "row {k}, swapped");
+            if k < 12 {
+                assert_ne!(re.hypot(im).to_bits(), numpy, "row {k}");
+            }
+            let _ = hypot;
+        }
+        let (inf, nan) = (f32::INFINITY, f32::NAN);
+        assert_eq!(numpy_abs_c64(inf, nan), inf);
+        assert_eq!(numpy_abs_c64(nan, -inf), inf);
+        assert!(numpy_abs_c64(nan, 1.0).is_nan() && numpy_abs_c64(1.0, nan).is_nan());
+        assert_eq!(numpy_abs_c64(0.0, -0.0).to_bits(), 0);
+        assert_eq!(numpy_abs_c64(0.0, 5.0), 5.0);
+        assert_eq!(numpy_abs_c64(3e38, 3e38), inf);
+        assert_eq!(numpy_abs_c64(1e-45, 1e-45), 1e-45);
+        assert_eq!(
+            numpy_abs_c64(1e-40, 3e-41).to_bits(),
+            1.04402e-40f32.to_bits()
+        );
+    }
 
     #[test]
     fn median_rounds_the_midpoint_sum_in_float32() {
