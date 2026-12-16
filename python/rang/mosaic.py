@@ -21,12 +21,15 @@ Pixels where the beam is below `cutoff` are blanked. The mosaic weights
 every pointing by its beam squared (equal noise per pointing assumed):
 M = sum(B_i I_i) / sum(B_i^2), with I_i the uncorrected image. Noise
 weighting and a common restoring beam (#140) are not done; the restoring
-beam recorded is the widest input's.
+beam recorded is the widest input's, and inputs whose beam areas differ by
+more than BEAM_AREA_TOLERANCE get a MosaicWarning and a header COMMENT
+(issue #561): integrated flux densities are then biased.
 """
 
 import argparse
 import json
 import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -39,6 +42,15 @@ from scipy.ndimage import map_coordinates
 
 class MosaicError(ValueError):
     """An input or beam this module cannot use (exit 2 on the command line)."""
+
+
+class MosaicWarning(UserWarning):
+    """A mosaic that was made, with a caveat (printed by the command)."""
+
+
+# Issue #561: input restoring-beam areas (BMAJ x BMIN) that differ by more
+# than this fraction bias integrated flux densities on the mosaic.
+BEAM_AREA_TOLERANCE = 0.05
 
 
 # --- the beam -------------------------------------------------------------
@@ -145,6 +157,19 @@ def separation_deg(wcs, centre, rows, cols):
 def restoring_beam(header):
     keys = ("BMAJ", "BMIN", "BPA")
     return {k: header[k] for k in keys if k in header}
+
+
+def beam_area_spread(beams):
+    """max/min - 1 of the restoring-beam areas BMAJ x BMIN of `beams` (the
+    `restoring_beam` records that have both), or None for fewer than two."""
+    areas = [
+        float(b["BMAJ"]) * float(b["BMIN"])
+        for b in beams
+        if "BMAJ" in b and "BMIN" in b
+    ]
+    if len(areas) < 2 or min(areas) <= 0:
+        return None
+    return max(areas) / min(areas) - 1.0
 
 
 # --- pbcor ----------------------------------------------------------------
@@ -278,6 +303,22 @@ def mosaic(
         widest = max(beams, key=lambda b: b["BMAJ"])
         header.update(widest)
         header["COMMENT"] = "BMAJ/BMIN/BPA: the widest input restoring beam"
+    spread = beam_area_spread(beams)
+    if spread is not None and spread > BEAM_AREA_TOLERANCE:
+        # Issue #561: the planes are combined at their own resolutions (no
+        # common beam, #140), so sum(pixels) / header beam area is biased
+        # where the inputs' beam areas differ; peak brightness of an
+        # unresolved source is kept.
+        text = (
+            f"input restoring-beam areas differ by up to {100 * spread:.1f} % "
+            f"(more than {100 * BEAM_AREA_TOLERANCE:.0f} %); the inputs are "
+            "combined at their own resolutions, so integrated flux densities "
+            "measured on the mosaic with its header beam are biased by up to that "
+            "much (peak brightness of unresolved sources is not); convolve the "
+            "inputs to a common beam first"
+        )
+        header["COMMENT"] = "issue #561: " + text
+        warnings.warn(text, MosaicWarning, stacklevel=2)
     header["BUNIT"] = "JY/BEAM"
     header["HISTORY"] = (
         f"rang mosaic: {len(inputs)} pointings, {beam_name} beam, "
@@ -522,23 +563,33 @@ def mosaic_main(argv):
     m.add_argument("--band", choices=["L", "UHF", "S"], default=None, help=BAND_HELP)
     args = m.parse_args(argv)
     try:
-        _, den, _ = mosaic(
-            args.out,
-            args.images,
-            args.beam,
-            args.cutoff,
-            args.frame,
-            args.pixel_arcsec,
-            band=args.band,
-        )
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", MosaicWarning)
+            _, den, _ = mosaic(
+                args.out,
+                args.images,
+                args.beam,
+                args.cutoff,
+                args.frame,
+                args.pixel_arcsec,
+                band=args.band,
+            )
     except (MosaicError, OSError) as exc:
         print(f"rang-core mosaic: refused\n{exc}", file=sys.stderr)
         raise SystemExit(2) from None
+    said = []
+    for w in caught:
+        if issubclass(w.category, MosaicWarning):
+            said.append(str(w.message))
+            print(f"rang-core mosaic: warning: {w.message}", file=sys.stderr)
+        else:
+            warnings.showwarning(w.message, w.category, w.filename, w.lineno)
     record = {
         "out": str(args.out),
         "weight": str(args.out.with_name(args.out.stem + "-weight.fits")),
         "shape": [int(den.shape[0]), int(den.shape[1])],
         "pixels_with_data": int(np.count_nonzero(den)),
+        **({"warnings": said} if said else {}),
     }
     print(json.dumps(record))
     return record
