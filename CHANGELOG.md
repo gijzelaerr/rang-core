@@ -194,15 +194,18 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
-- `calibrate` pre-packed `cal_apply` tables and 2-D `SIGMA` `calwt` scaling
-  (`rang.cal_gain`, `rang.cal_pol`; `research/results/calib-prepack/README.md`):
-  `_Field` and `_PolField` now pre-pack lower and upper `cal_apply` table arrays
-  once per field solve instead of re-converting table column lists and
-  re-stacking `CPARAM`/`FPARAM` and `FLAG` on every read block and channel
-  chunk, and scale 2-D per-row `SIGMA` weights by `calwt` / `solve_calwt` before
-  copying over channels once with `over_channels` instead of allocating and
-  multiplying a second 3-D `(row, chan, 4)` weight array. All solved tables and
-  pipeline outputs are byte-identical.
+- `calibrate` pre-packed `cal_apply` tables, 2-D `SIGMA` `calwt` scaling, and
+  fused `seen` time-averaging accumulation (`rang.cal_gain`, `rang.cal_pol`,
+  `rang.cal_chunks`, `core/src/cal/average.rs`;
+  `research/results/calib-prepack/README.md`): `_Field` and `_PolField` now
+  pre-pack lower and upper `cal_apply` table arrays once per field solve
+  instead of re-converting table column lists and re-stacking `CPARAM`/`FPARAM`
+  and `FLAG` on every read block and channel chunk, scale 2-D per-row `SIGMA`
+  weights by `calwt` / `solve_calwt` before copying over channels once with
+  `over_channels`, and track `#537`'s unflagged-sample `seen` mask inside
+  `rang._core.cal_average_accumulate`'s per-target Rayon pass instead of a
+  separate single-threaded `np.logical_or.at` pass per block. All solved tables
+  and pipeline outputs are byte-identical.
 - Runtime AVX2 dispatch in distributable x86-64 wheels (issue #552, `research/results/wheel-avx2-552/README.md`):
   distributable wheels compile at the SSE2 baseline (`-C target-cpu=x86-64`), so hot calibration, multiscale CLEAN
   and MeasurementSet writer loops that lacked runtime feature dispatch ran as SSE2 even on AVX2/AVX-512 hosts.

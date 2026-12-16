@@ -49,6 +49,9 @@ pub struct Sums<'a> {
     pub swd: Option<&'a mut [f64]>,
     /// complex128 as f64 pairs, `2 ntarget ncell`.
     pub swm: &'a mut [f64],
+    /// `ntarget ncell` 0/1 bytes marking cells with at least one unflagged,
+    /// unskipped sample, whatever its weight (issue #537); None when untracked.
+    pub seen: Option<&'a mut [u8]>,
 }
 
 fn check(b: &Block, s: &Sums) -> Result<(), String> {
@@ -82,6 +85,11 @@ fn check(b: &Block, s: &Sums) -> Result<(), String> {
     if s.swm.len() != 2 * out {
         return bad("swm", s.swm.len(), 2 * out);
     }
+    if let Some(seen) = &s.seen
+        && seen.len() != out
+    {
+        return bad("seen", seen.len(), out);
+    }
     match (&s.swd, b.data) {
         (Some(d), Some(_)) if d.len() != 2 * out => return bad("swd", d.len(), 2 * out),
         (Some(_), None) | (None, Some(_)) => {
@@ -95,10 +103,14 @@ fn check(b: &Block, s: &Sums) -> Result<(), String> {
     Ok(())
 }
 
-/// Add block `b`'s weighted sums to `s` (see the module notes).
+/// Add block `b`'s weighted sums (and, when `s.seen` is given, its unflagged
+/// sample mask) to `s` (see the module notes).
 pub fn accumulate(b: &Block, s: &mut Sums) -> Result<(), String> {
     check(b, s)?;
     let nc = b.ncell;
+    if nc == 0 || s.ntarget == 0 || b.nrow == 0 {
+        return Ok(());
+    }
     let (count, rows) = rows_by_target(b.target, s.ntarget);
     let with_data = b.data.is_some();
     let empty: &mut [f64] = &mut [];
@@ -111,11 +123,23 @@ pub fn accumulate(b: &Block, s: &mut Sums) -> Result<(), String> {
     } else {
         (0..s.ntarget).map(|_| &mut [][..]).collect()
     };
+    let with_seen = s.seen.is_some();
+    let empty_seen: &mut [u8] = &mut [];
+    let seen_buf: &mut [u8] = match s.seen.as_deref_mut() {
+        Some(sn) => sn,
+        None => empty_seen,
+    };
+    let mut seen_chunks: Vec<&mut [u8]> = if with_seen {
+        seen_buf.chunks_mut(nc).collect()
+    } else {
+        (0..s.ntarget).map(|_| &mut [][..]).collect()
+    };
     s.sw.par_chunks_mut(nc)
         .zip(s.swm.par_chunks_mut(2 * nc))
         .zip(swd_chunks.par_iter_mut())
+        .zip(seen_chunks.par_iter_mut())
         .enumerate()
-        .for_each(|(t, ((sw, swm), swd))| {
+        .for_each(|(t, (((sw, swm), swd), seen))| {
             // This target's rows in block order, each added to the running
             // sums in turn.
             for &r in &rows[count[t]..count[t + 1]] {
@@ -124,6 +148,9 @@ pub fn accumulate(b: &Block, s: &mut Sums) -> Result<(), String> {
                 for j in 0..nc {
                     let i = base + j;
                     let used = !skip && b.flag[i] == 0;
+                    if with_seen && used {
+                        seen[j] = 1;
+                    }
                     let wv = if used { b.weights[i] as f64 } else { 0.0 };
                     let (re, im) = if used {
                         (b.model[2 * i] as f64, b.model[2 * i + 1] as f64)
@@ -180,7 +207,7 @@ fn rows_by_target(target: &[i64], ntarget: usize) -> (Vec<usize>, Vec<usize>) {
 /// NumPy's `np.add.at`.
 pub fn accumulate_gauge(b: &Block, s: &mut Sums) -> Result<(), String> {
     check(b, s)?;
-    if b.data.is_some() || s.swd.is_some() {
+    if b.data.is_some() || s.swd.is_some() || s.seen.is_some() {
         return Err("the gauge sums take no data".into());
     }
     if !b.ncell.is_multiple_of(4) {
@@ -246,12 +273,14 @@ mod tests {
             skip: &skip,
             target: &target,
         };
-        let (mut sw, mut swd, mut swm) = (vec![0.0; 4], vec![0.0; 8], vec![0.0; 8]);
+        let (mut sw, mut swd, mut swm, mut seen) =
+            (vec![0.0; 4], vec![0.0; 8], vec![0.0; 8], vec![0u8; 4]);
         let mut s = Sums {
             ntarget: 2,
             sw: &mut sw,
             swd: Some(&mut swd),
             swm: &mut swm,
+            seen: Some(&mut seen),
         };
         accumulate(&b, &mut s).unwrap();
         // Target 1: rows 0 and 3 (row 2 skipped); cell 0 weights 1 + 7.
@@ -259,6 +288,7 @@ mod tests {
         assert_eq!(sw[3], 0.0 + 8.0); // row 0 cell 1 flagged
         assert_eq!(sw[0], 3.0);
         assert_eq!(swd[0], 3.0 * (data[4] as f64));
+        assert_eq!(seen, vec![1, 1, 1, 1]);
     }
 
     /// Pseudo-random f32 in [-1, 1) (a 64-bit LCG), for the block test.
@@ -287,6 +317,7 @@ mod tests {
         let (data, model, weights, flag, skip, target) = cols;
         let out = ntarget * ncell;
         let (mut sw, mut swd, mut swm) = (vec![0.0; out], vec![0.0; 2 * out], vec![0.0; 2 * out]);
+        let mut seen = vec![0u8; out];
         let mut r0 = 0;
         while r0 < nrow {
             let r1 = (r0 + step).min(nrow);
@@ -306,6 +337,7 @@ mod tests {
                 sw: &mut sw,
                 swd: (with_data && !gauge).then_some(&mut swd[..]),
                 swm: &mut swm,
+                seen: (!gauge).then_some(&mut seen[..]),
             };
             if gauge {
                 accumulate_gauge(&b, &mut s).unwrap();
@@ -318,6 +350,7 @@ mod tests {
             .chain(&swd)
             .chain(&swm)
             .map(|v| v.to_bits())
+            .chain(seen.into_iter().map(u64::from))
             .collect()
     }
 
@@ -359,5 +392,50 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn seen_tracks_zero_weight_unflagged_cells_and_ignores_skipped_or_flagged() {
+        // Cell 0: weight 0 unflagged -> seen = 1, sw = 0.
+        // Cell 1: flagged in every unskipped row, unflagged in skipped row -> seen = 0.
+        // Cell 2: unflagged in row 1 only -> seen = 1.
+        let (nrow, ncell, ntarget) = (3, 3, 2);
+        let data = vec![1.0f32; 2 * nrow * ncell];
+        let model = vec![1.0f32; 2 * nrow * ncell];
+        let weights = vec![
+            0.0, 5.0, 0.0, // row 0 -> target 0 (unskipped)
+            0.0, 5.0, 2.0, // row 1 -> target 0 (unskipped)
+            4.0, 4.0, 4.0, // row 2 -> target 0 (skipped)
+        ];
+        let flag = vec![
+            0, 1, 1, // row 0
+            1, 1, 0, // row 1
+            0, 0, 0, // row 2 (skipped: must not mark cell 1 or target 1)
+        ];
+        let skip = vec![0, 0, 1];
+        let target = vec![0, 0, 0];
+        let b = Block {
+            nrow,
+            ncell,
+            data: Some(&data),
+            model: &model,
+            weights: &weights,
+            flag: &flag,
+            skip: &skip,
+            target: &target,
+        };
+        let out = ntarget * ncell;
+        let (mut sw, mut swd, mut swm) = (vec![0.0; out], vec![0.0; 2 * out], vec![0.0; 2 * out]);
+        let mut seen = vec![0u8; out];
+        let mut s = Sums {
+            ntarget,
+            sw: &mut sw,
+            swd: Some(&mut swd),
+            swm: &mut swm,
+            seen: Some(&mut seen),
+        };
+        accumulate(&b, &mut s).unwrap();
+        assert_eq!(sw, vec![0.0, 0.0, 2.0, 0.0, 0.0, 0.0]);
+        assert_eq!(seen, vec![1, 0, 1, 0, 0, 0]);
     }
 }

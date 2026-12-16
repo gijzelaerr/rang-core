@@ -524,3 +524,147 @@ def test_multi_chunk_solves_pack_tables_once_per_field_and_match_reference(
         **kw1,
     )[0]
     _same_table(got_xf, want_xf)
+
+
+@pytest.mark.parametrize("with_data", [True, False])
+def test_accumulate_seen_in_core_matches_numpy_across_blocks_and_zero_weights(
+    with_data,
+):
+    from rang import cal_chunks
+
+    rng = np.random.default_rng(20261217)
+    ntarget, nchan = 19, 7
+    shape = (ntarget, nchan, 4)
+    sw_core = np.zeros(shape)
+    swd_core = np.zeros(shape, np.complex128) if with_data else None
+    swm_core = np.zeros(shape, np.complex128)
+    seen_core = np.zeros(shape, bool)
+
+    sw_ref = np.zeros(shape)
+    swd_ref = np.zeros(shape, np.complex128) if with_data else None
+    swm_ref = np.zeros(shape, np.complex128)
+    seen_ref = np.zeros(shape, bool)
+
+    for k in range(5):
+        nrow = 120 + 13 * k
+        bshape = (nrow, nchan, 4)
+        data = (
+            (rng.normal(size=bshape) + 1j * rng.normal(size=bshape)).astype(
+                np.complex64
+            )
+            if with_data
+            else None
+        )
+        model = (rng.normal(size=bshape) + 1j * rng.normal(size=bshape)).astype(
+            np.complex64
+        )
+        weights = rng.uniform(0.0, 2.0, bshape).astype(np.float32)
+        # Force zero-weight unflagged samples (#537).
+        weights[rng.random(bshape) < 0.25] = 0.0
+        flag = rng.random(bshape) < 0.55
+        skip = rng.random(nrow) < 0.2
+        here = rng.integers(0, ntarget, nrow, dtype=np.int64)
+
+        cal_chunks.accumulate(
+            sw_core,
+            swd_core,
+            swm_core,
+            data,
+            model,
+            weights,
+            flag,
+            skip,
+            here,
+            seen=seen_core,
+        )
+        cal_chunks.accumulate_numpy(
+            sw_ref, swd_ref, swm_ref, data, model, weights, flag, skip, here
+        )
+        cal_chunks.accumulate_seen(seen_ref, flag, skip, here)
+
+    _same_bytes(sw_core, sw_ref)
+    if with_data:
+        _same_bytes(swd_core, swd_ref)
+    _same_bytes(swm_core, swm_ref)
+    _same_bytes(seen_core, seen_ref)
+
+
+@pytest.mark.skipif(
+    not core_ms_write.has_creator(), reason="extension built without the table writer"
+)
+def test_averaged_solves_whole_and_sliced_skip_python_accumulate_seen(
+    pol_ms,  # noqa: F811
+    monkeypatch,
+):
+    from rang import cal_chunks
+
+    kw0 = {
+        "field_id": 0,
+        "refant": 0,
+        "model": unit(pol_ms, 0),
+        "weight_column": "WEIGHT",
+    }
+    k = cal_delay.gaincal(pol_ms, **kw0)[0]
+    tiny = budget(1_200, nrows=5)
+    seen_calls = []
+    orig_seen = cal_chunks.accumulate_seen
+
+    def spy_seen(*args, **kw):
+        seen_calls.append(1)
+        return orig_seen(*args, **kw)
+
+    # Whole-band time-averaged solve (`_load_averaged`) and channel-sliced
+    # time-averaged bandpass (`_load_averaged_sliced`): zero Python
+    # `accumulate_seen` calls when the Rust extension runs.
+    with monkeypatch.context() as m:
+        m.setattr(cal_chunks, "accumulate_seen", spy_seen)
+        got_g = cal_gain.gaincal(
+            pol_ms,
+            combine="scan",
+            minblperant=2,
+            average_time=True,
+            gaintable=[k],
+            budget=tiny,
+            **kw0,
+        )[0]
+        got_b = cal_bandpass.bandpass(
+            pol_ms,
+            combine="scan",
+            minblperant=2,
+            average_time=True,
+            gaintable=[k, got_g],
+            budget=tiny,
+            **kw0,
+        )[0]
+    assert seen_calls == []
+
+    # Compare against the NumPy fallback (`accumulate_numpy` + `accumulate_seen`).
+    def numpy_only(sw, swd, swm, data, model, weights, flag, skip, here, *, seen=None):
+        cal_chunks.accumulate_numpy(
+            sw, swd, swm, data, model, weights, flag, skip, here
+        )
+        if seen is not None:
+            orig_seen(seen, flag, skip, here)
+
+    with monkeypatch.context() as m:
+        m.setattr(cal_chunks, "accumulate", numpy_only)
+        want_g = cal_gain.gaincal(
+            pol_ms,
+            combine="scan",
+            minblperant=2,
+            average_time=True,
+            gaintable=[k],
+            budget=tiny,
+            **kw0,
+        )[0]
+        want_b = cal_bandpass.bandpass(
+            pol_ms,
+            combine="scan",
+            minblperant=2,
+            average_time=True,
+            gaintable=[k, want_g],
+            budget=tiny,
+            **kw0,
+        )[0]
+    _same_table(got_g, want_g)
+    _same_table(got_b, want_b)
