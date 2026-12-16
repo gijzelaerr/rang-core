@@ -391,7 +391,11 @@ def _cube_loop(ms, field, cfg, rest_hz, out_dir, log, line_cube, line_image, lin
         rms.append(cube_rms(path))
         runs.append({"cube": str(path), "rms": rms[-1], "mask": mask and str(mask)})
         final, final_mask = path, mask
-        if len(rms) > 1 and rms[-2] / rms[-1] <= cube["mask_converge"]:
+        if len(rms) > 1 and (
+            not np.isfinite(rms[-1])
+            or rms[-1] == 0.0
+            or rms[-2] / rms[-1] <= cube["mask_converge"]
+        ):
             break
         if j + 1 < iterations:
             mask = out_dir / f"{cfg['line_name']}_{j}.mask.fits"

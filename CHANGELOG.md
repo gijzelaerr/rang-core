@@ -11,6 +11,12 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Spectral-line 1-channel, all-`NaN` and zero-RMS cube edge cases (`python/rang/line_imcontsub.py`,
+  `python/rang/line_cube.py`, `python/rang/line_stage.py`; issue #577): `line_imcontsub.knot_layout` and `subtract` now
+  refuse cubes with fewer than 2 channels (or fewer than `order + 1` channels) with `ImContSubError` instead of raising
+  `IndexError`; `line_cube.assemble` now treats all-`NaN` planes as empty consistently across `blank_empty` and the
+  restoring-beam check; and `line_stage`'s mask loop stops cleanly without `ZeroDivisionError` when a cube's RMS is
+  `0.0` or non-finite. Multi-channel cubes with finite non-zero planes are byte-identical.
 - `rang-core line image` on descending-frequency Measurement Sets and 3-D masks (`python/rang/line_image.py`; issue
   #574): empty-channel `CRVAL3` offsets now sort `CHAN_FREQ` ascending to match `gemclean -channel-range`'s channel
   ordering (`core/src/gemclean/spectral.rs`), and `--mask` cubes whose spectral axis runs in descending frequency

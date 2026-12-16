@@ -43,6 +43,10 @@ def knot_layout(freq_hz, segments_kms):
     knots at linspace(0, nchan, imax)[1:-1], jitter (nchan // imax) // 8."""
     x = np.asarray(freq_hz, float)
     nchan = x.size
+    if nchan < 2:
+        raise ImContSubError(
+            f"need at least 2 channels to measure channel velocity width (got {nchan})"
+        )
     hi, lo = np.sort(x)[-2:], np.sort(x)[:2]
     dvl = abs(hi[1] - hi[0]) / hi.mean() * KM_S
     dvh = abs(lo[1] - lo[0]) / lo.mean() * KM_S
@@ -243,6 +247,11 @@ def subtract(
     with fits.open(cube, memmap=False) as hdul:
         header, data = hdul[0].header, hdul[0].data
     freq = _spectral_axis(header)
+    if freq.size < int(order) + 1:
+        raise ImContSubError(
+            f"cube has {freq.size} channels; spline order {int(order)} needs at least "
+            f"{int(order) + 1}"
+        )
     stokes = data.ndim == 4
     if stokes and data.shape[0] != 1:
         raise ImContSubError("one Stokes plane expected")

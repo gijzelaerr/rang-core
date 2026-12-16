@@ -133,11 +133,14 @@ def assemble(
     else:
         width = float(first.get("CDELT3", 1.0))
     cube = np.stack(planes)  # (nchan, ny, nx), each plane's own bytes
+    # An empty plane (all zero or all NaN; `line image` writes no-visibility
+    # planes without a beam) is blanked to NaN and excluded from the beam check.
+    empty_plane = [not np.any(np.nan_to_num(p, nan=0.0) != 0) for p in planes]
     blanked = []
     if blank_empty:
-        empty = ~np.any(cube != 0, axis=(1, 2))
-        blanked = np.flatnonzero(empty).tolist()
-        cube[empty] = np.nan
+        blanked = [i for i, e in enumerate(empty_plane) if e]
+        for i in blanked:
+            cube[i] = np.nan
     header = first.copy()
     nchan = len(planes)
     header["NAXIS3"] = nchan
@@ -160,9 +163,6 @@ def assemble(
         header["NAXIS"] = 3
     else:
         data = cube[None]
-    # An empty plane (no weighted visibilities; `line image` writes it
-    # without a beam) takes no part in the beam check.
-    empty_plane = [not np.any(np.nan_to_num(p) != 0) for p in planes]
     known = [b for b in beams if b is not None]
     hdus = []
     kind = None
