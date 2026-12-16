@@ -62,7 +62,10 @@ subtraction; `--add` puts the model back); `rang-core line uvcontsub MS
 correlation over the line-free channels, before the regrid as CARACal runs
 it; `rang-core line regrid MS OUT --outframe BARY --nchan N --start F --width
 W` writes a new MS Doppler-regridded per row to BARY or LSRK (nearest or
-linear), as CASA `mstransform` regridms; `rang-core line cube NAME` stacks
+linear), as CASA `mstransform` regridms; `rang-core line doppler-factors MS
+OUT` writes every row's frame factor for gemclean's `-doppler-factors` (each
+visibility gridded at its own frame frequency, no resampled MS; equal to a
+nearest regrid at the input width, issue #226); `rang-core line cube NAME` stacks
 gemclean's per-channel files into one FITS cube with per-plane beams, and
 `rang-core line imcontsub CUBE --mask MASK` subtracts contsub's per-pixel
 B-spline continuum; `rang-core line qa CUBE --ms MS` writes the per-channel
@@ -926,6 +929,7 @@ spectral-line steps:
   subtract   MS [--add]: CORRECTED_DATA -= MODEL_DATA, guarded against a second subtraction (L5, CARACal subtractmodelcol)
   uvcontsub  MS [--fitspw SEL] [--exclude SEL] [--fitorder N]: subtract a polynomial continuum per row and correlation fitted over line-free channels (L7, CASA uvcontsub)
   regrid     MS OUT [--outframe BARY] [--nchan N --start F --width W]: Doppler-regrid to BARY or LSRK on one grid, into a new MS (L6, CASA mstransform regridms)
+  doppler-factors MS OUT [--outframe BARY]: the frame factor of every row, for gemclean -doppler-factors (Doppler correction in the gridder, no resampled MS; #226), and the common grid as -doppler-grid
   cube       NAME [--kind image] [--ms MS] [--velocity] [--drop-stokes]: one FITS cube from gemclean's per-channel files, per-plane beams in a BEAMS table (L10)
   imcontsub  CUBE [--mask MASK] [--segments KMS]: image-plane continuum subtraction, contsub's per-pixel B-spline (L12, CARACal imcontsub)
   qa         CUBE [--ms MS]: per-channel rms against the predicted natural noise, flag fraction and continuum residual, as JSON (L13)
@@ -1013,6 +1017,28 @@ options:
                         width); propagated: the inverse of the propagated
                         variance (casa)
   --overwrite           replace OUT if it exists
+```
+
+```text
+$ rang-core line doppler-factors -h
+usage: rang-core line doppler-factors [-h] [--outframe {BARY,LSRK}]
+                                      [--field FIELD]
+                                      ms out
+
+the frame factor of every row, for gemclean -doppler-factors (Doppler
+correction in the gridder, no resampled MS; #226), and the common grid as
+-doppler-grid
+
+positional arguments:
+  ms                    the Measurement Set (read only)
+  out                   the factor file to write
+
+options:
+  -h, --help            show this help message and exit
+  --outframe {BARY,LSRK}
+                        (BARY)
+  --field FIELD         FIELD_ID whose rows set the common grid (repeat;
+                        default every field)
 ```
 
 ```text
@@ -1968,6 +1994,15 @@ Channels (research/g3-spectral.md; WSClean's options):
   -average-channels-max-loss <f>  average fewer channels when needed: the largest factor up
                             to -average-channels whose predicted peak loss at the image
                             half-width (natural weights) is at most f (rang's own)
+  -doppler-factors <file>   grid each visibility at its own barycentric or LSRK frequency
+                            (issue #226): the frame factor of every MS row, as
+                            `rang-core line doppler-factors` writes it; needs -doppler-grid
+                            and -no-update-model-required (rang's own, off by default)
+  -doppler-grid <start> <width> <n>  the output channels in the frame: n channels
+                            centred at start + j * width (Hz)
+  -doppler-mode <bin|split> bin (default): a visibility goes whole to the channel
+                            nearest its frame frequency (tclean's channel map); split:
+                            its weight is shared between the two channels around it
   -mf-weighting             one weight grid for all output channels (the default
                             with -join-channels)
   -no-mf-weighting          weights per output channel (the default without it)

@@ -81,7 +81,10 @@ subtraction; `--add` puts the model back); `rang-core line uvcontsub MS
 correlation over the line-free channels, before the regrid as CARACal runs
 it; `rang-core line regrid MS OUT --outframe BARY --nchan N --start F --width
 W` writes a new MS Doppler-regridded per row to BARY or LSRK (nearest or
-linear), as CASA `mstransform` regridms; `rang-core line cube NAME` stacks
+linear), as CASA `mstransform` regridms; `rang-core line doppler-factors MS
+OUT` writes every row's frame factor for gemclean's `-doppler-factors` (each
+visibility gridded at its own frame frequency, no resampled MS; equal to a
+nearest regrid at the input width, issue #226); `rang-core line cube NAME` stacks
 gemclean's per-channel files into one FITS cube with per-plane beams, and
 `rang-core line imcontsub CUBE --mask MASK` subtracts contsub's per-pixel
 B-spline continuum; `rang-core line qa CUBE --ms MS` writes the per-channel

@@ -273,6 +273,19 @@ propagated variance instead. On an MS with several fields CASA Doppler-corrects
 every row with one direction (not each row's field); rang uses each row's
 field, so compare one field at a time.
 
+`gemclean -doppler-factors` (issue #226, off unless given) grids each
+visibility at its own frame frequency instead of regridding the MS. It takes
+one MS, Stokes I and no `-channel-range`, `-average-channels`,
+`-channels-out`, `-start-model` or model column update, and holds one entry
+(uvw, value, weight) per visibility, about three times the Stokes I read. On
+a simulated track its `bin` mode equals a nearest regrid at the input
+channel width (and `split` a linear one); output channels wider than the
+input channels behave as regridding first, then averaging
+({gh}`research/gridder-doppler-226.md`). Nearest regridding onto CARACal's
+`changrid: auto` grid shifts a line by half the track's Doppler drift (0.33
+km/s at 26 kHz channels in the simulation) unless the drift spans a whole
+channel.
+
 Differences from CARACal's defaults: `line.qa` is on (CARACal's
 `predict_noise` is off), and the stage images the run's MS (one field,
 `line.field`), not a split target MS. The convergence rms is the rms of the

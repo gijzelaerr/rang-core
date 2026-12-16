@@ -267,6 +267,41 @@ def common_grid(ms, frame, fields=None):
     return str(nchan), f"{first:.3f}Hz", f"{sign * step:.3f}Hz"
 
 
+DOPPLER_MAGIC = b"RANGDPF1"
+
+
+def write_doppler_factors(ms, out, frame="BARY", fields=None):
+    """The sidecar `gemclean -doppler-factors` reads (issue #226,
+    research/gridder-doppler-226.md): the magic, the row count (u64), the
+    frame name in 8 bytes and `row_factors` (f64, one per MS row), little
+    endian. Returns a summary with the common grid in the frame
+    (`common_grid`) as gemclean's `-doppler-grid START WIDTH N`, channels
+    ascending."""
+    frame = frame.upper()
+    if frame not in ("BARY", "LSRK"):
+        raise RegridError(f"frame {frame!r}: give BARY or LSRK")
+    factors = np.asarray(row_factors(ms, frame), "<f8")
+    with open(out, "wb") as f:
+        f.write(DOPPLER_MAGIC)
+        f.write(np.uint64(factors.size).astype("<u8").tobytes())
+        f.write(frame.ljust(8).encode("ascii"))
+        f.write(factors.tobytes())
+    nchan, start, width = common_grid(ms, frame, fields)
+    n = int(nchan)
+    start, width = _quantity(start)[0], _quantity(width)[0]
+    if width < 0:
+        start, width = start + (n - 1) * width, -width
+    return {
+        "factors": str(out),
+        "frame": frame,
+        "rows": int(factors.size),
+        "factor_min": float(factors.min()) if factors.size else None,
+        "factor_max": float(factors.max()) if factors.size else None,
+        "grid": {"start_hz": start, "width_hz": width, "nchan": n},
+        "gemclean": f"-doppler-factors {out} -doppler-grid {start:.3f} {width:.3f} {n}",
+    }
+
+
 def _main_layout(ms, nout, ncorr, data_columns, spectra):
     desc, dminfo = [], {}
     tile_rows = max(1, 32768 // max(1, nout * ncorr))

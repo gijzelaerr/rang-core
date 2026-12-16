@@ -142,6 +142,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `gemclean -doppler-factors FILE -doppler-grid START WIDTH N [-doppler-mode bin|split]` (issue #226,
+  research/gridder-doppler-226.md): each visibility is gridded at its own barycentric or LSRK frequency, from the
+  per-row frame factors `rang-core line doppler-factors MS OUT` writes, so no Doppler-regridded MS is written. Off
+  unless given; without it gemclean is unchanged. On a simulated 8 h HI track `bin` equals L6's nearest regrid and
+  `split` its linear one when the channel widths match, and wider output channels equal regridding at the input
+  width, then averaging; no quality claim. Unmeasured on real data.
 - Selfcal Sd terms take `start` (issue #535, off by default, byte-identical off; research/sd-start-535.md). From
   Sd's zero start, while an offset is beyond ±90° the delay step has the wrong sign, and the delay can end on the
   delay response's first sidelobe (1.43/bandwidth, 1.67 ns at L band), a local minimum, even without noise.

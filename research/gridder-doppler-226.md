@@ -126,3 +126,85 @@ no 4k case. The numbers are the frozen ones and are kept. Outcome 1's "at
 least one 32k case" was written for the narrow channels and is read as "at
 least one 3.265 kHz case"; the scope note's "gain may be below the noise at
 26 kHz channels" is the 26.123 kHz cases.
+
+**Run** (2026-12-16, cloud container, 4 cores; branch `gridder-doppler-226`,
+extension built from it): `research/results/gridder-doppler-226/sim226.py`;
+per case `case-*.json` (truth, spectra at the source pixel, noise numbers),
+scores in `score.json` (frozen protocol) and `score-aligned.json` (post hoc,
+below), P0 in `p0.json`. 16 antennas (m000-m015), 481 dumps, 57 720 rows;
+the barycentric factor spans 1.0000359-1.0000382 over the track, a drift of
+3.3 kHz (0.69 km/s): about one 3.265 kHz channel and 0.13 of a 26.123 kHz
+channel. The source sits on pixel (106, 22), 42 px from the centre on each
+axis as placed.
+
+**P0: pass.** `bin` and `split` with unit factors equal plain
+`-channels-out 96` exactly (difference 0 of the peak).
+
+**Frozen protocol: outcome 1 by the rule** (B, `bin`). Noiseless, per case
+(E_prof; centroid error, km/s; noise: mean rms, adjacent correlation):
+
+| case | A nearest | B bin | C split | A_lin |
+| --- | --- | --- | --- | --- |
+| 26.1 kHz, FWHM 3, ratio 1 | 0.0186; 0.336 | = A | 0.0076; 0.010 | = C |
+| 26.1 kHz, FWHM 10, ratio 1 | 0.0056; 0.335 | = A | 0.0007; 0.001 | = C |
+| 3.27 kHz, FWHM 3, ratio 1 | 0.0099; 0.002 | = A | 0.0200; 0.001 | = C |
+| 3.27 kHz, FWHM 10, ratio 1 | 0.0009; 0.001 | = A | 0.0019; 0.000 | = C |
+| 26.1 kHz, FWHM 3, ratio 2 | 0.1333; 4.80 | 0.0093; 0.336 | 0.0168; 0.014 | - |
+| 26.1 kHz, FWHM 10, ratio 2 | 0.0402; 4.82 | 0.0028; 0.335 | 0.0016; 0.001 | - |
+| 3.27 kHz, FWHM 3, ratio 2 | 0.0717; 0.324 | 0.0025; 0.002 | 0.0146; 0.002 | - |
+| 3.27 kHz, FWHM 10, ratio 2 | 0.0217; 0.326 | 0.0003; 0.001 | 0.0014; 0.000 | - |
+
+"= A" and "= C": spectra equal within 1.4e-5 of the peak (B against A;
+C against A_lin), the noise numbers to four digits. B's mean noise is
+within 2 % of A's in every case (ratio 2: 0.00205 against 0.00201 at
+26.1 kHz, equal at 3.27 kHz), adjacent-channel correlation −0.04 to −0.01;
+C and A_lin correlate adjacent channels by 0.05-0.28 and lower the
+per-channel noise by 6-21 % (the smoothing of linear interpolation).
+B writes nothing; A writes a 52-96 MB MS per run. Wall time (one run,
+4 cores, reported only): A 3.0-5.7 s, B 4.1-5.6 s, C 6.8-10.2 s.
+
+**Why, and why this is not a gain of the gridder.**
+
+1. *Ratio 1: B is A and C is A_lin.* When the output channels are as wide
+   as the input channels' frame width, giving each input channel to the
+   output channel nearest its frame frequency (tclean's map, `bin`) and
+   giving each output channel the input channel nearest its centre
+   (CARACal's nearest) are the same one-to-one map, apart from the band
+   edges; sharing a visibility's weight (1 − t, t) between two channels
+   (`split`) is then the same weighted mean as linear interpolation with
+   the same t. Equal results are the expected ones.
+2. *The centroid bias of nearest (0.33 km/s at 26.1 kHz).* A nearest (or
+   `bin`) channel holds samples offset from its centre by the frame offset
+   of their row. `common_grid` (CARACal's `changrid: auto`) aligns the grid
+   to the row with the highest factor, so every row's offset lies in
+   [−drift, 0] and the profile moves by the track mean, half the drift
+   (0.34 km/s). The bias averages out only where the drift spans a whole
+   channel (3.27 kHz, ratio 1: 0.002 km/s). Linear interpolation has no
+   such bias.
+3. *Ratio 2.* Arm A as frozen averages pairs of topocentric channels and
+   then regrids nearest. With the grid the script chose (the common grid
+   of the original MS shifted by half an input channel) the averaged
+   channels sit an input channel off the output centres, so nearest picks a
+   pair half an output channel away: A's 4.8 km/s at 26.1 kHz is that
+   misalignment, a mis-specified arm. Post hoc (`aligned`, labelled as
+   such): A on the grid `changrid: auto` gives the pair-averaged MS. Then at
+   26.1 kHz A = B (bias 0.335 km/s both, item 2), and at 3.27 kHz A keeps a
+   0.305 km/s bias (its pairs drift by half an output channel, one-sided)
+   while B has 0.001-0.002 km/s: B's input channels are half the output
+   width, so their offsets fill the output channel. A last post hoc arm,
+   A_rg_avg (regrid nearest at the input width first, then average pairs
+   of output channels), equals B in every ratio-2 case within 6.3e-5 of the
+   peak. B's advantage at ratio 2 is the order of the two steps, which a
+   regrid-then-average chain has as well, not gridding at the exact
+   frequency.
+
+**Reading.** By the frozen rule outcome 1, but the cause is known and it is
+not the gridder: wherever the chain regrids at the native width before it
+averages, B gives the same spectra and noise. Read honestly this is
+outcome 2 (parity): no science claim for gridding at the exact frequency.
+The option stays off by default as an engineering path (no resampled MS
+written, the regrid-then-average order built in); no batch-list row, as no
+batch run images a line cube with it. Two findings for the line chain,
+filed separately: CARACal's grid alignment gives nearest a centroid bias of
+half the track's Doppler drift, and averaging before a nearest regrid keeps
+it where regridding first would not.

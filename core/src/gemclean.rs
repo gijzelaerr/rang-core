@@ -47,6 +47,7 @@
 //! visibility-space misfit, whose departure the major cycle measures.
 
 pub mod cli;
+pub mod doppler;
 pub mod fits;
 pub mod host;
 pub mod input;
