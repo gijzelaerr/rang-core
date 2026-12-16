@@ -128,3 +128,19 @@ def test_command_line_and_velocity_axis_refused(tmp_path):
         core_cli.dispatch(
             ["line", "imcontsub", str(tmp_path / "c.fits"), "--overwrite"]
         )
+
+
+@pytest.mark.parametrize("order", [1, 2, 3, 5])
+@pytest.mark.parametrize("nchan,segments", [(64, 1000.0), (512, 1000.0), (700, 300.0)])
+def test_local_basis_is_the_dense_basis_bit_for_bit(order, nchan, segments):
+    # #547 (research/line-precision-547.md): the order + 1 non-zero
+    # functions per channel, scattered, equal the full recursion's bits.
+    x = 1.4e9 + 1e5 * np.arange(nchan)
+    _, interior, half = line_imcontsub.knot_layout(x, segments)
+    rng = np.random.default_rng(order * nchan)
+    shift = rng.integers(-half, half, size=(37, interior.size)) if half else 0
+    knots = line_imcontsub._full_knots(x, x[interior[None, :] + shift], order)
+    got = line_imcontsub.bspline_basis(x, knots, order)
+    want = line_imcontsub._bspline_basis_dense(x, knots, order)
+    assert got.shape == want.shape
+    assert np.array_equal(got.view(np.int64), want.view(np.int64))
