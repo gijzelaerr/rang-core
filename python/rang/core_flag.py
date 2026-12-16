@@ -200,6 +200,44 @@ def encode_steps(strategies):
             windows_freq = list(params["windows_freq"])
             if len(windows_time) > 8 or len(windows_freq) > 8:
                 raise ValueError("at most eight windows per axis")
+            raw_avg = params["average_freq"]
+            if (
+                isinstance(raw_avg, bool)
+                or not isinstance(raw_avg, (int, np.integer))
+                or int(raw_avg) < 1
+            ):
+                raise ValueError(
+                    "sum_threshold: average_freq must be an integer >= 1, "
+                    f"got {raw_avg!r}"
+                )
+            average_freq = int(raw_avg)
+            for w in windows_time:
+                if (
+                    isinstance(w, bool)
+                    or not isinstance(w, (int, float, np.number))
+                    or not math.isfinite(float(w))
+                    or w < 1
+                ):
+                    raise ValueError(
+                        f"sum_threshold: windows_time entries must be >= 1, got {w!r}"
+                    )
+            for w in windows_freq:
+                if (
+                    isinstance(w, bool)
+                    or not isinstance(w, (int, float, np.number))
+                    or not math.isfinite(float(w))
+                    or w < 1
+                ):
+                    raise ValueError(
+                        f"sum_threshold: windows_freq entries must be >= 1, got {w!r}"
+                    )
+                if int(np.float32(math.ceil(float(w))) / np.float32(average_freq)) < 1:
+                    raise ValueError(
+                        f"sum_threshold: windows_freq entry {w!r} < average_freq "
+                        f"({average_freq}) averages to 0 frequency bins "
+                        "(windows_freq counts pre-averaged channels; every entry "
+                        f"must be >= {average_freq})"
+                    )
             row[1] = params["outlier_nsigma"]
             row[2] = len(windows_time)
             row[3 : 3 + len(windows_time)] = windows_time

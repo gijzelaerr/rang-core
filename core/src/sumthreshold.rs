@@ -795,6 +795,9 @@ fn convolve_flags(
     n_out: usize,
     window: usize,
 ) {
+    if window == 0 || n_in == 0 || n_out == 0 || cols == 0 {
+        return;
+    }
     let cum_size = n_in + 2 * window - 1;
     let mut cum = vec![0u32; cum_size * cols];
     for i in 0..n_in {
@@ -829,7 +832,12 @@ fn sum_threshold_axis0(
     chunks: &[usize],
     missing: bool,
 ) {
-    let max_window = windows.iter().copied().max().unwrap_or(1).max(1) as usize;
+    let max_window = windows
+        .iter()
+        .copied()
+        .filter(|&w| w >= 1 && (w as usize) <= n)
+        .max()
+        .unwrap_or(1) as usize;
     for ci in 0..chunks.len() - 1 {
         let (c0, c1) = (chunks[ci], chunks[ci + 1]);
         let rows = c1 - c0;
@@ -869,6 +877,9 @@ fn sum_threshold_axis0(
         let mut cum = vec![0f64; (plen + 1) * cols];
         let mut avg = Vec::new();
         for &window in windows {
+            if window < 1 || (window as usize) > plen {
+                continue;
+            }
             let w = window as usize;
             let tf = rho.powf((window as f64).log2());
             let this_threshold: Vec<f64> = threshold.iter().map(|&t| t as f64 / tf).collect();
@@ -1157,6 +1168,7 @@ fn unaverage_freq(
     out: &mut [bool],
     nchan: usize,
 ) {
+    let average_freq = average_freq.max(1);
     let mut flag_sum = vec![0i32; nchan + 1];
     let mut flag_sum_time = vec![0i32; nchan];
     let lo = -((freq_extend / 2) as isize);
@@ -1290,7 +1302,7 @@ fn baseline_flags(
         ntime,
         a_freq,
         p.freq_extend,
-        p.average_freq,
+        p.average_freq.max(1),
         p.flag_all_time_frac,
         p.flag_all_freq_frac,
         out,
@@ -1340,11 +1352,11 @@ fn sum_threshold_flagger_with_mag(
         .windows_time
         .iter()
         .copied()
-        .filter(|&w| w <= ntime as i64)
+        .filter(|&w| (1..=ntime as i64).contains(&w))
         .collect();
     let windows_freq: Vec<i64> = windows_freq
         .into_iter()
-        .filter(|&w| w <= a_freq as i64)
+        .filter(|&w| (1..=a_freq as i64).contains(&w))
         .collect();
     let plane = ntime * nchan;
     let mut out = vec![false; nbl * plane];
@@ -2574,5 +2586,138 @@ mod tests {
             assert_eq!(stages_got, stages_want, "stages {nbl}x{ntime}x{nchan}");
             assert_eq!(final_got, ref_flags, "final {nbl}x{ntime}x{nchan}");
         }
+    }
+
+    #[test]
+    fn average_freq_above_frequency_window_drops_sub_bin_windows_without_underflow() {
+        // Issue #549: direct Rust callers passing `w < average_freq` (or
+        // non-positive / oversized windows) must never underflow `usize` in
+        // `convolve_flags` or `sum_threshold_axis0`; sub-bin windows (`0`
+        // averaged bins) are dropped, matching the valid `>= average_freq`
+        // windows bit-for-bit, and default parameters stay byte-identical.
+        let (nbl, ntime, nchan) = (2usize, 12usize, 32usize);
+        let len = nbl * ntime * nchan;
+        let mut s = 0x0549_2026_1216_u64;
+        let mut next = || -> f32 {
+            s = s.wrapping_mul(6364136223846793005).wrapping_add(1);
+            ((s >> 40) as f32 / (1u32 << 24) as f32) - 0.5
+        };
+        let mut re = Vec::with_capacity(len);
+        let mut im = Vec::with_capacity(len);
+        let mut flags = Vec::with_capacity(len);
+        for k in 0..len {
+            let spike = if k % 71 == 5 { 25.0 } else { 0.0 };
+            re.push(next() + spike);
+            im.push(next());
+            flags.push(k % 29 == 0);
+        }
+        let win = Window {
+            nbl,
+            ntime,
+            nchan,
+            re,
+            im,
+        };
+
+        // 1. Default parameters stay byte-identical to pre-#544 reference.
+        let def = default_params();
+        assert_eq!(
+            sum_threshold_flagger(&win, &flags, &def),
+            sum_threshold_flagger_reference(&win, &flags, &def)
+        );
+
+        // 2. Mixed sub-bin + valid frequency windows (`[1, 2, 4, 8]` at
+        // `average_freq = 4`) drops `[1, 2]` (`0` bins) and matches `[4, 8]`.
+        let mixed = SumThresholdParams {
+            average_freq: 4,
+            windows_freq: vec![1, 2, 4, 8],
+            ..default_params()
+        };
+        let valid_only = SumThresholdParams {
+            average_freq: 4,
+            windows_freq: vec![4, 8],
+            ..default_params()
+        };
+        assert_eq!(
+            sum_threshold_flagger(&win, &flags, &mixed),
+            sum_threshold_flagger(&win, &flags, &valid_only)
+        );
+        assert_eq!(
+            sum_threshold_flagger(&win, &flags, &valid_only),
+            sum_threshold_flagger_reference(&win, &flags, &valid_only)
+        );
+
+        // 3. All frequency windows `< average_freq` (and `average_freq = 0` or
+        // non-positive `windows_time`) never panics and matches empty `windows_freq`.
+        let all_sub_bin = SumThresholdParams {
+            average_freq: 8,
+            windows_freq: vec![-2, 0, 1, 2, 4],
+            windows_time: vec![-1, 0, 1, 2, 4, 999],
+            ..default_params()
+        };
+        let time_only = SumThresholdParams {
+            average_freq: 8,
+            windows_freq: vec![],
+            windows_time: vec![1, 2, 4],
+            ..default_params()
+        };
+        assert_eq!(
+            sum_threshold_flagger(&win, &flags, &all_sub_bin),
+            sum_threshold_flagger(&win, &flags, &time_only)
+        );
+        let zero_avg = SumThresholdParams {
+            average_freq: 0,
+            ..default_params()
+        };
+        assert_eq!(
+            sum_threshold_flagger(&win, &flags, &zero_avg),
+            sum_threshold_flagger(&win, &flags, &def)
+        );
+
+        // 4. Direct `sum_threshold` (both axes) and `convolve_flags` guard
+        // non-positive and oversized windows without panicking.
+        let plane = ntime * nchan;
+        let data_2d = &win.re[..plane];
+        let flags_2d = &flags[..plane];
+        let chunks = [0usize, nchan / 2, nchan];
+        for (axis, ch) in [(0usize, None), (1usize, Some(&chunks[..]))] {
+            let out_guarded = sum_threshold(
+                data_2d,
+                flags_2d,
+                ntime,
+                nchan,
+                axis,
+                &[-3, 0, 1, 2, 999],
+                4.5,
+                1.3,
+                ch,
+                false,
+            );
+            let out_clean = sum_threshold(
+                data_2d,
+                flags_2d,
+                ntime,
+                nchan,
+                axis,
+                &[1, 2],
+                4.5,
+                1.3,
+                ch,
+                false,
+            );
+            assert_eq!(out_guarded, out_clean, "axis {axis}");
+        }
+        let mut cf_out = vec![false; 4];
+        convolve_flags(
+            &[1.0, 2.0, 3.0, 4.0],
+            2,
+            2,
+            1.0,
+            &[0.5, 0.5],
+            &mut cf_out,
+            2,
+            0,
+        );
+        assert_eq!(cf_out, vec![false; 4]);
     }
 }

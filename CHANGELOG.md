@@ -147,6 +147,16 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Flagging, `sum_threshold` frequency windows below `average_freq` (issue #549): `core_flag.encode_steps` and
+  `rang-core config check` now refuse a `sum_threshold` step whose `average_freq` is not an integer `>= 1`, whose
+  `windows_time` or `windows_freq` has an entry `< 1`, or whose `windows_freq` (which counts pre-averaged channels, as in
+  Tricolour 0.2.1 where `w < average_freq` divides by zero; AOFlagger's `downsample` + `sumthreshold` runs windows
+  `>= 1` in averaged bins) has an entry below `average_freq` that would truncate to `0` averaged bins. Direct Rust calls
+  to `sum_threshold_flagger` and `sum_threshold` drop windows outside `1..=len` instead of underflowing `usize` in
+  `convolve_flags`. Shipped and valid strategies are byte-identical (`core/src/sumthreshold.rs`,
+  `tests/test_sumthreshold_window_549.py`; gain-hash and output-hash references unchanged;
+  `research/results/sumthreshold-window-549/README.md`).
+
 - Flagging, `sum_threshold` and `uvcontsub_flagger` (issue #544): `core/src/sumthreshold.rs` computes visibility
   magnitudes `|V|` once per window (shared across major iterations and across every `sum_threshold` step of a
   strategy, using exact `|re|` where `im == 0.0` and skipping the `weight = 1` division when `average_freq == 1`) and
