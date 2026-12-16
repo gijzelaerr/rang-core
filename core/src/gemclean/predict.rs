@@ -89,6 +89,49 @@ fn float(cards: &fits::RawCards, key: &str, path: &Path) -> Result<f64, String> 
         .map_err(|_| format!("{}: {key} = {text:?} is not a number", path.display()))
 }
 
+fn freq_axis_hz(cards: &fits::RawCards, path: &Path) -> Result<Option<f64>, String> {
+    if !card(cards, "CTYPE3")
+        .map(str::trim)
+        .is_some_and(|t| t.to_ascii_uppercase().starts_with("FREQ"))
+    {
+        return Ok(None);
+    }
+    let Ok(crval) = float(cards, "CRVAL3", path) else {
+        return Ok(None);
+    };
+    let unit = card(cards, "CUNIT3").map(str::trim).unwrap_or("");
+    let scale = match unit.to_ascii_lowercase().as_str() {
+        "" | "hz" => 1.0,
+        "khz" => 1e3,
+        "mhz" => 1e6,
+        "ghz" => 1e9,
+        "thz" => 1e12,
+        _ => {
+            return Err(format!(
+                "{}: CUNIT3 = {unit:?} is not a frequency unit",
+                path.display()
+            ));
+        }
+    };
+    let crpix = if card(cards, "CRPIX3").is_some() {
+        float(cards, "CRPIX3", path)?
+    } else {
+        1.0
+    };
+    let cdelt = if card(cards, "CDELT3").is_some() {
+        float(cards, "CDELT3", path)?
+    } else {
+        0.0
+    };
+    let offset = if crpix == 1.0 {
+        0.0
+    } else {
+        (1.0 - crpix) * cdelt
+    };
+    let value = if offset == 0.0 { crval } else { crval + offset };
+    Ok(Some(if scale == 1.0 { value } else { value * scale }))
+}
+
 /// Read a model image written by gemclean or WSClean (a square SIN image of
 /// one frequency and one Stokes plane, BITPIX −32 or −64).
 pub fn read_model(path: &Path) -> Result<ModelImage, String> {
@@ -145,10 +188,7 @@ pub fn read_model(path: &Path) -> Result<ModelImage, String> {
             data.len()
         ));
     }
-    let frequency = match card(&cards, "CTYPE3").map(str::trim) {
-        Some(t) if t.starts_with("FREQ") => float(&cards, "CRVAL3", path).ok(),
-        _ => None,
-    };
+    let frequency = freq_axis_hz(&cards, path)?;
     // `fits::gridder_to_fits` is a transpose, its own inverse.
     let pixels = fits::gridder_to_fits(n, &data);
     Ok(ModelImage {

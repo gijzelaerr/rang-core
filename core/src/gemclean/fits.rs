@@ -273,11 +273,27 @@ pub fn read(path: &Path) -> Result<(RawCards, Vec<f64>), String> {
             .map_err(|e| format!("{k}: {e}"))
     };
     let bitpix = get("BITPIX")?;
-    let count = (get("NAXIS1")? * get("NAXIS2")?) as usize;
-    let size = if bitpix == -32 { 4 } else { 8 };
-    let raw = bytes
-        .get(data_start..data_start + count * size)
-        .ok_or("truncated data")?;
+    if bitpix != -32 && bitpix != -64 {
+        return Err(format!(
+            "{}: BITPIX {bitpix} is not supported (expected -32 or -64)",
+            path.display()
+        ));
+    }
+    let naxis = get("NAXIS")?;
+    if naxis < 2 {
+        return Err(format!("{}: NAXIS {naxis} is below 2", path.display()));
+    }
+    let (w, h) = (get("NAXIS1")?, get("NAXIS2")?);
+    let count = usize::try_from(w)
+        .ok()
+        .and_then(|wu| usize::try_from(h).ok().and_then(|hu| wu.checked_mul(hu)))
+        .ok_or_else(|| format!("{}: invalid axis dimensions ({w} × {h})", path.display()))?;
+    let size = if bitpix == -32 { 4usize } else { 8usize };
+    let end = count
+        .checked_mul(size)
+        .and_then(|len| data_start.checked_add(len))
+        .ok_or("image dimensions overflow")?;
+    let raw = bytes.get(data_start..end).ok_or("truncated data")?;
     let data = raw
         .chunks_exact(size)
         .map(|c| {
@@ -544,6 +560,32 @@ mod tests {
         let (back_cards, back) = read(&path).unwrap();
         assert_eq!(back, vec![1.0; 16]);
         assert!(back_cards.iter().all(|(k, _)| k != "ORIGIN"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn read_refuses_non_float_bitpix_and_bad_axes() {
+        let dir = std::env::temp_dir().join(format!("gemclean-fits-575-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.fits");
+        let cards = wcs_cards(1.0, -0.5, 4, 1e-5, &[1e9]);
+        write(&path, 4, 4, &[1.0; 16], -64, &cards).unwrap();
+        let orig = std::fs::read(&path).unwrap();
+
+        let mut int64_bytes = orig.clone();
+        let at_bp = card_offset(&int64_bytes, "BITPIX");
+        int64_bytes[at_bp..at_bp + 80]
+            .copy_from_slice(format!("{:<8}= {:>20}{:<50}", "BITPIX", 64, "").as_bytes());
+        std::fs::write(&path, &int64_bytes).unwrap();
+        assert!(read(&path).unwrap_err().contains("BITPIX 64"));
+
+        let mut neg_axis = orig;
+        let at_n1 = card_offset(&neg_axis, "NAXIS1");
+        neg_axis[at_n1..at_n1 + 80]
+            .copy_from_slice(format!("{:<8}= {:>20}{:<50}", "NAXIS1", -4, "").as_bytes());
+        std::fs::write(&path, &neg_axis).unwrap();
+        assert!(read(&path).unwrap_err().contains("invalid axis dimensions"));
+
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

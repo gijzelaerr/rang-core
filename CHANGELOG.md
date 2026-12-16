@@ -11,6 +11,13 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- GeMClean model FITS readers and `rang-core line transfer-model` (`core/src/gemclean/fits.rs`,
+  `core/src/gemclean/mask.rs`, `core/src/gemclean/predict.rs`, `rang.line_transfer.model_frequencies`; issue #575):
+  `gemclean::fits::read` now refuses integer or unsupported `BITPIX` (accepting `-32` and `-64` only) and checks axis
+  bounds before slicing, `read_fits_mask` checks `BITPIX` before computing element byte size or slicing (`BITPIX = 0` no
+  longer panics in `chunks_exact(0)`), and `line_transfer.model_frequencies` and `predict::read_model` convert the `FREQ`
+  third axis at pixel 1 using `CUNIT3` (Hz when absent, as #559) and `(CRVAL3, CRPIX3, CDELT3)`. GeMClean and WSClean
+  model images (`BITPIX = -32` or `-64`, `CUNIT3 = 'Hz'`, `CRPIX3 = 1`) are byte-identical.
 - `uvcontsub_flagger` with `transform_precision: complex64` (issue #548, research/complex64-modulus-548.md): the
   residual modulus is NumPy's complex64 `abs` with FMA, `L * sqrt(fma(r, r, 1))` in float32, as Tricolour runs on
   MeerKAT hosts, instead of libm `hypotf` (they differ on 31 % of values). It is computed with an explicit fused
