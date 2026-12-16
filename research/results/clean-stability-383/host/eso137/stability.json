@@ -1,0 +1,104 @@
+{
+ "runs": [
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/eso/run-0",
+   "model_flux": 66.19167174391417,
+   "restored_peak": 0.24097995460033417
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/eso/run-1",
+   "model_flux": 66.16167497179867,
+   "restored_peak": 0.24104882776737213
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/eso/run-2",
+   "model_flux": 66.14616997957165,
+   "restored_peak": 0.24099187552928925
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/eso/run-3",
+   "model_flux": 66.38263860716069,
+   "restored_peak": 0.24104948341846466
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/eso/run-4",
+   "model_flux": 66.13051428480526,
+   "restored_peak": 0.24097901582717896
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/eso/run-5",
+   "model_flux": 66.18405408752227,
+   "restored_peak": 0.24101078510284424
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/eso/run-6",
+   "model_flux": 66.19850809072223,
+   "restored_peak": 0.24097952246665955
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/eso/run-7",
+   "model_flux": 66.25872027008218,
+   "restored_peak": 0.24102972447872162
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/eso/run-8",
+   "model_flux": 66.29345705548909,
+   "restored_peak": 0.24099200963974
+  }
+ ],
+ "model_flux": {
+  "base": 66.19167174391417,
+  "mean": 66.21637878789625,
+  "std_fraction": 0.0011554615324927946,
+  "max_abs_change_fraction": 0.0028850587727310808
+ },
+ "restored": {
+  "residual_rms": 1.777060693302701e-05,
+  "std_max_sigma": 17.78838170353191,
+  "std_p99_sigma": 0.3064930964832813,
+  "identical": false
+ },
+ "ratio": 0.0013117702663376495,
+ "k": 8,
+ "amplitude": 7.6e-07,
+ "gemclean_args": [
+  "-size",
+  "4800",
+  "4800",
+  "-scale",
+  "1.5asec",
+  "-weight",
+  "briggs",
+  "-0.5",
+  "-niter",
+  "3000000",
+  "-mgain",
+  "0.8",
+  "-nmiter",
+  "25",
+  "-auto-threshold",
+  "1.0",
+  "-wgridder-accuracy",
+  "0.0001",
+  "-channels-out",
+  "6",
+  "-join-channels",
+  "-fit-spectral-pol",
+  "3",
+  "-auto-mask",
+  "4.0",
+  "-multiscale",
+  "-data-column",
+  "CORRECTED_DATA",
+  "-field",
+  "1",
+  "-scans",
+  "9,10,11",
+  "-unit-weights",
+  "-no-update-model-required",
+  "-memory-limit",
+  "31",
+  "/home/gijs/rang-data/outputs/20261216-stability-383/eso137-lband-B.ms"
+ ],
+ "issue": 383
+}

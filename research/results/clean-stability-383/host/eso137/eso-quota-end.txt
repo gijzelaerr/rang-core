@@ -1,0 +1,4 @@
+Disk quotas for user gijs (uid 1069): 
+     Filesystem   space   quota   limit   grace   files   quota   limit   grace
+/dev/mapper/vg--home-lv--home
+                  9426G  10240G  10240G           1141k       0       0        

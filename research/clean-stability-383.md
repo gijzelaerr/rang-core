@@ -99,3 +99,111 @@ runs). The gate proposal in section 4 waits for those numbers.
 **Ships:** `RANG_GEMCLEAN_PERTURB` (unset: byte-identical) and
 `rang-core stability`, as research tools. No default changes and no batch-list
 row.
+
+## 6. Host runs (2026-12-16, nash; post hoc to section 5, nothing above edited)
+
+Build: release wheel of 3aa92642 into a run-root venv (`host/build.sh`).
+Run root `nash:~/rang-data/outputs/20261216-stability-383`, each driver
+under one shared 8-slot `heavy_lock` hold, nice 19 / ionice -c3, K = 8,
+A = 7.6e-7 (the default). Scripts, reports and log excerpts:
+[results/clean-stability-383/host/](results/clean-stability-383/host/)
+(`stability.json`, `analysis.json` from `analyse383.py`, `where.json` from
+`where383.py`, per field). FITS products were not kept.
+
+- **dev-smoke:** `tools/dev_bench.py dev-smoke --keep --threads 8` on the
+  branch build, then `rang-core stability` on the selfcal final clean
+  (`selfcal/summary.json` `fields[0].final_image.argv` less `-name`: 1536² at
+  6″, 2 channels joined, multiscale, `-auto-mask 5 -auto-threshold 3`) on
+  the bench's kept MS. **Control:** run 0's MFS model and restored images
+  equal the bench's own final images (SHA-256, `smoke-control.sha256`).
+- **ESO 137-006:** M0 of `results/dev-img-eso/fullsize.sh` (arm B's final
+  clean: 4800² at 1.5″, 6 channels joined, `-fit-spectral-pol 3`,
+  multiscale, `-auto-mask 4 -auto-threshold 1`, scans 9-11) on
+  `dev-img-eso-src/eso137-lband-B.ms`, hard-linked into the run root and only
+  read (no file of it newer than the start). **Control:** run 0 has 461,839
+  components in 7 major cycles, dev-img-eso's recorded M0.
+
+| field | components (base; seeds) | S (Jy) | \|S\|/A | S std / \|base\| | S max change | std max (σ) | std p99 (σ) | per-seed restored max \|diff\| (σ) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| dev-smoke | 26,266; 23,752-26,723 | −0.524 | 0.0085 | 15.2 % | 29.8 % | 0.51 | 0.093 | 1.09-1.28 |
+| ESO 137-006 | 461,839; 442,105-461,112 | 66.19 | 0.80 | 0.12 % | 0.29 % | 17.8 | 0.31 | 15.6-38.9 |
+
+σ is 1.4826 MAD of the base MFS residual: 6.25 mJy (dev-smoke), 17.8 µJy
+(ESO). Wall: dev-smoke 387 s for the nine cleans; ESO 4 h 46 min (about
+32 min a clean), 21.5 GiB peak RSS.
+
+### 6.1 dev-smoke: #68's cause, reproduced
+
+- The base restored image has **no pixel above 5σ** (peak 4.8σ). The model
+  is +30.45 Jy and −30.98 Jy of two-sign structure at the 11 and 21 px
+  scales; its net is 0.85 % of its absolute sum. The dirty image has 147
+  pixels above +5σ and 96 below −5σ, against 0.68 expected each for Gaussian
+  noise.
+- The seeds differ already in cycle 1 (21,823-25,398 components against
+  24,974).
+- This is selfcal-sensitivity's finding (section 7; `dev-smoke-source.md`):
+  the target holds no field source and the clean models artefacts and noise,
+  so the net flux is a small difference of large sums and its relative spread
+  (15 %, there 31 % sd for V and G) means nothing. The restored image moves
+  by at most 1.3σ per seed (#68: 0.95σ). Nothing new to explain.
+
+### 6.2 ESO 137-006: a real field, where the spread sits
+
+- **Net flux** moves by 0.12 % sd (0.077 Jy). The summed restored flux of the
+  source region (base restored above 5σ, grown by 3 px; 391,403 px) moves
+  by 0.022 % sd.
+- **Restored image:** the std map is small almost everywhere (median 0.055σ
+  and p99 0.23σ on the 22.8 M pixels under 5σ), but **rises with the
+  brightness**: median 1.1σ on pixels at 100-1000σ, 1.8σ above 1000σ, max
+  17.8σ (0.32 mJy) at a pixel of 1,141σ, 280 px from the 0.241 Jy peak. The
+  20 largest values all lie on extended emission at 1,000-8,600σ. 47 % of
+  the std power is on the 0.2 % of pixels above 100σ; 34 % is outside the
+  source region. std max over the peak: 1.3e-3.
+- **Where the runs part:** cycles 1 and 2 are identical in every seed (869
+  and 5,708 components, cycle-2 peak 1.0271e-2). The cycle-3 peak takes
+  three values (2.1341, 2.1343, 2.1347e-3), so the branches are set in
+  cycle 2's minor loop, at a threshold of 2.84e-4 Jy (16 final σ), on bright
+  emission, not at the noise floor. The component counts spread most in
+  cycle 6, the 1σ clean inside the mask (357,555-391,363).
+- **Per scale** (`per-scale.txt`): flux trades between the large scales.
+  52, 103 and 207 px move by 0.03-0.06 Jy sd each, partly anti-correlated;
+  the 414 px scale (PSF peak 2e-4, scale gain 1,021) ranges from 0.003 to
+  0.252 Jy, a factor of 90, while each scale up to 207 px stays within 1 %.
+  Removing the 414 px flux lowers the net-flux sd from 0.077 to 0.066 Jy.
+- The base residual has 132 pixels above +5σ and 48 below −5σ, against 6.6
+  expected each (min −7.5σ, max 8.0σ).
+
+**Root cause: not established. Leading hypotheses, in order:**
+
+1. **A degenerate multiscale split of bright extended emission.** Many
+   combinations of 13-414 px components fit the same emission within the
+   noise. A sub-ulp change flips one pick in cycle 2, and the runs go on
+   along different, equally good splits. The restored image differs where
+   the split differs, because model ⊛ clean beam differs from the residual
+   the PSF left. Evidence: the split happens at 16σ on bright emission, std
+   rises with brightness, the scales trade flux with partial cancellation,
+   and the region's summed flux holds to 0.02 %.
+2. **An unconstrained largest scale.** At 414 px the PSF peak is 2e-4. The
+   data barely constrain that scale, and its per-component gain of 1,021
+   amplifies small residual changes; its flux changes 90-fold between
+   seeds. This is part of 1, but it can be tested on its own.
+3. **#68's H4 off source:** the 1σ stop inside the 4σ mask cleans into
+   noise and residual artefacts (180 pixels beyond ±5σ against 13 expected),
+   which gives the cycle-6 count spread, 34 % of the std power outside the
+   source region, and 38-59 % of each seed's model |difference|.
+
+Not tuned around. Tests that would decide between them (proposed, not run):
+the first differing pick in cycle 2 (scale, position, the gap between the
+two candidates; #68's `RANG_DIAG_PICKS` diagnostic diff), and the same
+stability run with the scale list capped below 414 px, read only as a
+diagnostic.
+
+### 6.3 For section 4 (owner)
+
+A gate that reads an image within 2× this spread would accept, on ESO
+137-006, 0.6σ at p99 and about 36σ (0.6 mJy) at the worst bright pixel.
+On dev-smoke it would accept any deconvolved model, because there is no
+source. The spread depends strongly on the field and on brightness, so one
+number per image cannot serve as a tolerance. A per-pixel band from
+`stability-std.fits` is the form the data support. Whether to adopt it is
+the owner's decision.

@@ -1,0 +1,100 @@
+{
+ "runs": [
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/smoke/run-0",
+   "model_flux": -0.5236156217373977,
+   "restored_peak": 0.03014563024044037
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/smoke/run-1",
+   "model_flux": -0.5744495967274984,
+   "restored_peak": 0.030981790274381638
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/smoke/run-2",
+   "model_flux": -0.5102712378585895,
+   "restored_peak": 0.030512405559420586
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/smoke/run-3",
+   "model_flux": -0.42905360913596075,
+   "restored_peak": 0.029819758608937263
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/smoke/run-4",
+   "model_flux": -0.4522058163087329,
+   "restored_peak": 0.03015802428126335
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/smoke/run-5",
+   "model_flux": -0.5665706210003428,
+   "restored_peak": 0.031045900657773018
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/smoke/run-6",
+   "model_flux": -0.6015707700795445,
+   "restored_peak": 0.030456287786364555
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/smoke/run-7",
+   "model_flux": -0.6798935087196346,
+   "restored_peak": 0.0303686261177063
+  },
+  {
+   "prefix": "/home/gijs/rang-data/outputs/20261216-stability-383/smoke/run-8",
+   "model_flux": -0.4316861040284975,
+   "restored_peak": 0.030301852151751518
+  }
+ ],
+ "model_flux": {
+  "base": -0.5236156217373977,
+  "mean": -0.5299240983995777,
+  "std_fraction": 0.15230733421320722,
+  "max_abs_change_fraction": 0.2984591759575365
+ },
+ "restored": {
+  "residual_rms": 0.006250637737522493,
+  "std_max_sigma": 0.508501555611906,
+  "std_p99_sigma": 0.09315155073009192,
+  "identical": false
+ },
+ "ratio": 0.10543680751556386,
+ "k": 8,
+ "amplitude": 7.6e-07,
+ "gemclean_args": [
+  "-size",
+  "1536",
+  "1536",
+  "-scale",
+  "6asec",
+  "-weight",
+  "briggs",
+  "0.5",
+  "-niter",
+  "1000000",
+  "-mgain",
+  "0.9",
+  "-auto-threshold",
+  "3.0",
+  "-wgridder-accuracy",
+  "0.0001",
+  "-channels-out",
+  "2",
+  "-join-channels",
+  "-fit-spectral-pol",
+  "2",
+  "-auto-mask",
+  "5.0",
+  "-multiscale",
+  "-data-column",
+  "CORRECTED_DATA",
+  "-field",
+  "3",
+  "-unit-weights",
+  "-no-update-model-required",
+  "-memory-limit",
+  "8",
+  "/home/gijs/rang-data/outputs/20261216-stability-383/bench/dev-smoke.ms"
+ ],
+ "issue": 383
+}
