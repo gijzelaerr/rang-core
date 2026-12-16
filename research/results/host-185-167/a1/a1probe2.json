@@ -1,0 +1,2812 @@
+{
+ "numpy": "2.0.2",
+ "baselines": {
+  "13:24-55": {
+   "rows": 15,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "13:8-42": {
+   "rows": 15,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": false,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 5,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     }
+    }
+   }
+  },
+  "14:14-44": {
+   "rows": 30,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": false,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 36,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     }
+    }
+   }
+  },
+  "14:17-43": {
+   "rows": 30,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 6,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 6
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 6
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 6
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 6,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 6
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 6,
+      "vs_rang_f64": 6
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": false,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 2,
+     "out_f64_vs_tri": 0,
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "14:17-63": {
+   "rows": 30,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": false,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     }
+    }
+   }
+  },
+  "14:31-43": {
+   "rows": 30,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": false,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     }
+    }
+   }
+  },
+  "15:12-56": {
+   "rows": 15,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "15:25-55": {
+   "rows": 15,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "17:2-55": {
+   "rows": 15,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 1,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 1
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "17:2-61": {
+   "rows": 15,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 1,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 1
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "18:33-36": {
+   "rows": 32,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "18:41-59": {
+   "rows": 32,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "19:28-50": {
+   "rows": 15,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "19:29-55": {
+   "rows": 15,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "19:37-61": {
+   "rows": 15,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 21,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 21
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 21
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 21
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 21,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 21
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 21,
+      "vs_rang_f64": 21
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "1:14-53": {
+   "rows": 32,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 1,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 1
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": false,
+     "input_equal_f64_tri": false,
+     "out_c64_vs_tri": 413,
+     "out_f64_vs_tri": 413
+    }
+   }
+  },
+  "1:45-53": {
+   "rows": 32,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 1,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 1
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "1:61-62": {
+   "rows": 32,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 19,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 19
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 19
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 19
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 19,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 19
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 19,
+      "vs_rang_f64": 19
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "22:20-55": {
+   "rows": 30,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 3,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 3,
+      "vs_rang_c64": 3
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 3,
+      "vs_rang_c64": 3
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 3
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 3
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 3,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 3
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 3,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "22:21-32": {
+   "rows": 30,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 1,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 1
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "23:16-47": {
+   "rows": 32,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "23:31-54": {
+   "rows": 32,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 36,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 36,
+      "vs_rang_c64": 36
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 36,
+      "vs_rang_c64": 36
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 36
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 36
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 36,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 36
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 36,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "23:40-58": {
+   "rows": 32,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "2:30-54": {
+   "rows": 30,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "2:45-60": {
+   "rows": 30,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "2:6-53": {
+   "rows": 30,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "5:14-44": {
+   "rows": 15,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": false,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     }
+    }
+   }
+  },
+  "5:6-56": {
+   "rows": 15,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  },
+  "8:11-58": {
+   "rows": 30,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": false,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 15,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     }
+    }
+   }
+  },
+  "8:13-51": {
+   "rows": 30,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 1
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": false,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     }
+    }
+   }
+  },
+  "8:32-38": {
+   "rows": 30,
+   "steps": {
+    "03": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 0,
+     "out_f64_vs_tri": 0,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 0
+     }
+    },
+    "09": {
+     "input_equal_c64_tri": true,
+     "input_equal_f64_tri": true,
+     "out_c64_vs_tri": 1,
+     "out_f64_vs_tri": 1,
+     "c64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 1
+     },
+     "c64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_c64": 1
+     },
+     "c64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "c64-input port+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "c64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_c64": 0
+     },
+     "f64-input numpy+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input port+numpy": {
+      "vs_tricolour": 0,
+      "vs_rang_f64": 1
+     },
+     "f64-input fp64+numpy": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input port+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     },
+     "f64-input fp64+hypotf": {
+      "vs_tricolour": 1,
+      "vs_rang_f64": 0
+     }
+    }
+   }
+  }
+ }
+}

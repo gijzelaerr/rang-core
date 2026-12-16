@@ -1,0 +1,179 @@
+{
+ "tricolour_ms": "/t/a1-full-m32.ms",
+ "rows": 1124928,
+ "arms": {
+  "float64": {
+   "cells": 287981568,
+   "cells_differ": 530,
+   "rang_only": 362,
+   "tricolour_only": 168,
+   "corr_partial": 0,
+   "rang_flagged": 88770397,
+   "tricolour_flagged": 88770203,
+   "by_scan_baseline": {
+    "1 14-53": {
+     "rang_only": 329,
+     "tricolour_only": 84
+    },
+    "14 14-44": {
+     "rang_only": 14,
+     "tricolour_only": 22
+    },
+    "23 31-54": {
+     "rang_only": 0,
+     "tricolour_only": 36
+    },
+    "8 11-58": {
+     "rang_only": 0,
+     "tricolour_only": 15
+    },
+    "13 8-42": {
+     "rang_only": 5,
+     "tricolour_only": 0
+    },
+    "22 20-55": {
+     "rang_only": 3,
+     "tricolour_only": 0
+    },
+    "1 45-53": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    },
+    "2 6-53": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    },
+    "2 45-60": {
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "2 30-54": {
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "5 14-44": {
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "5 6-56": {
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "8 13-51": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    },
+    "8 32-38": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    },
+    "13 24-55": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    },
+    "14 31-43": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    },
+    "14 17-63": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    },
+    "15 25-55": {
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "15 12-56": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    },
+    "17 2-61": {
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "17 2-55": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    },
+    "18 41-59": {
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "18 33-36": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    },
+    "19 28-50": {
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "19 29-55": {
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "22 21-32": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    },
+    "23 40-58": {
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "23 16-47": {
+     "rang_only": 0,
+     "tricolour_only": 1
+    }
+   },
+   "exact": false
+  },
+  "complex64": {
+   "cells": 287981568,
+   "cells_differ": 460,
+   "rang_only": 358,
+   "tricolour_only": 102,
+   "corr_partial": 0,
+   "rang_flagged": 88770459,
+   "tricolour_flagged": 88770203,
+   "by_scan_baseline": {
+    "1 14-53": {
+     "rang_only": 329,
+     "tricolour_only": 84
+    },
+    "19 37-61": {
+     "rang_only": 6,
+     "tricolour_only": 15
+    },
+    "1 61-62": {
+     "rang_only": 19,
+     "tricolour_only": 0
+    },
+    "14 17-43": {
+     "rang_only": 0,
+     "tricolour_only": 2
+    },
+    "1 45-53": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    },
+    "8 32-38": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    },
+    "17 2-61": {
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "17 2-55": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    },
+    "22 21-32": {
+     "rang_only": 1,
+     "tricolour_only": 0
+    }
+   },
+   "exact": false
+  }
+ },
+ "tricolour_flagged": 88770203
+}

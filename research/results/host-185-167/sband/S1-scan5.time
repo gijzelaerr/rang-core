@@ -1,0 +1,23 @@
+	Command being timed: "apptainer exec --containall -B /home/gijs/rang-data/outputs/20261216-host185-sband:/r -B /home/gijs/rang-data/outputs/sband-gate-20261127/1680455600/dev:/in:ro --env PYTHONPATH=/r/rangpkg,NUMBA_CACHE_DIR=/tmp/numba,RAYON_NUM_THREADS=8,OMP_NUM_THREADS=1,OPENBLAS_NUM_THREADS=1 /home/gijs/rang-data/oracle-images/rang-tricolour_0.2.1-e1.sif python /r/sband185.py /in/1680455600-dev.ms 5 /r/strategy.yaml /r/out/S1-scan5.json --block 512 --threads 8"
+	User time (seconds): 2417.49
+	System time (seconds): 92.68
+	Percent of CPU this job got: 460%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 9:05.18
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3673968
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1220
+	Minor (reclaiming a frame) page faults: 32405460
+	Voluntary context switches: 2106929
+	Involuntary context switches: 80367
+	Swaps: 0
+	File system inputs: 7467016
+	File system outputs: 112
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
