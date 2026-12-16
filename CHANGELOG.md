@@ -151,6 +151,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `cal_selfcal.apply` zero-copy chunk views and single-band flag broadcast
+  (issue #567, `research/results/selfcal-apply-567/README.md`): chunks whose
+  rows are all selected use `slice(None)` views instead of 1-D fancy-index
+  copies and skip copying `got` onto itself (`out[sel] = got`), and
+  `write_output=False` (`selfcal.apply_in_imager`) broadcasts a 1-D per-row
+  bad-gain lookup across channels when `nfreq == 1` (`Sp`/`Sa` full-band).
+  All output columns and summaries are byte-identical.
 - gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
   options are off by default, and the outputs are byte-identical when they are off.
   - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.
