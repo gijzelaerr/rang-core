@@ -207,4 +207,4 @@ written, the regrid-then-average order built in); no batch-list row, as no
 batch run images a line cube with it. Two findings for the line chain,
 filed separately: CARACal's grid alignment gives nearest a centroid bias of
 half the track's Doppler drift, and averaging before a nearest regrid keeps
-it where regridding first would not.
+it where regridding first would not (#539).
