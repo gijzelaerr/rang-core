@@ -1689,6 +1689,90 @@ fn effective_threshold(residual: &[f64], s: &Settings) -> f64 {
 }
 
 /// Make the working map exact: `r̃ = r_major − B (m − m_major)`.
+/// #541 dual-gap diagnostic (research only, not for merge): set
+/// `RANG_GEMCLEAN_RADLER_RESIDUAL=1` to start the dual mode's continued loop
+/// from radler's residual instead of the exact one; `window` keeps radler's
+/// `n × n` PSF window but does not wrap.
+pub(crate) fn radler_residual_diagnostic() -> bool {
+    std::env::var("RANG_GEMCLEAN_RADLER_RESIDUAL").is_ok_and(|v| v == "1" || v == "window")
+}
+
+/// radler 0.0.x `SubMinorLoop::CorrectResidualDirty` (WSClean 3.7): the
+/// residual at the cycle's start minus the minor loop's model convolved with
+/// the image-sized `n × n` PSF (offsets `-n/2 ..= n/2 - 1`), circularly on a
+/// `ceil(1.1 n)` (even) grid, model and PSF placed in its centre, then trimmed.
+fn radler_corrected_residual(
+    r_major: &[f64],
+    model: &[f64],
+    model_major: &[f64],
+    beam: &Beam,
+) -> Vec<f64> {
+    let delta: Vec<f64> = model.iter().zip(model_major).map(|(a, b)| a - b).collect();
+    let conv = radler_convolve(&delta, beam);
+    r_major.iter().zip(&conv).map(|(r, c)| r - c).collect()
+}
+
+/// `delta` (`n × n`) convolved as radler's `CorrectResidualDirty` does it.
+pub(crate) fn radler_convolve(delta: &[f64], beam: &Beam) -> Vec<f64> {
+    let n = beam.n;
+    let mut p = (1.1 * n as f64).ceil() as usize;
+    if !p.is_multiple_of(2) {
+        p += 1;
+    }
+    // `window`: the n × n PSF window alone, on a grid wide enough not to wrap.
+    if std::env::var("RANG_GEMCLEAN_RADLER_RESIDUAL").is_ok_and(|v| v == "window") {
+        p = 2 * n;
+    }
+    let off = (p - n) / 2;
+    let half = (n / 2) as isize;
+    let pi = p as isize;
+    let mut kernel = vec![Complex::new(0.0f64, 0.0); p * p];
+    for dy in -half..half {
+        for dx in -half..half {
+            let (ky, kx) = (dy.rem_euclid(pi) as usize, dx.rem_euclid(pi) as usize);
+            kernel[ky * p + kx] = Complex::new(beam.at(dx, dy), 0.0);
+        }
+    }
+    let mut img = vec![Complex::new(0.0f64, 0.0); p * p];
+    for y in 0..n {
+        for x in 0..n {
+            img[(y + off) * p + x + off] = Complex::new(delta[y * n + x], 0.0);
+        }
+    }
+    let mut planner = FftPlanner::<f64>::new();
+    let fwd = planner.plan_fft_forward(p);
+    let inv = planner.plan_fft_inverse(p);
+    let fft2 = |a: &mut Vec<Complex<f64>>, f: &Arc<dyn Fft<f64>>| {
+        for row in a.chunks_exact_mut(p) {
+            f.process(row);
+        }
+        let mut col = vec![Complex::new(0.0, 0.0); p];
+        for x in 0..p {
+            for y in 0..p {
+                col[y] = a[y * p + x];
+            }
+            f.process(&mut col);
+            for y in 0..p {
+                a[y * p + x] = col[y];
+            }
+        }
+    };
+    fft2(&mut kernel, &fwd);
+    fft2(&mut img, &fwd);
+    for (a, k) in img.iter_mut().zip(&kernel) {
+        *a *= *k;
+    }
+    fft2(&mut img, &inv);
+    let scale = 1.0 / (p * p) as f64;
+    let mut out = vec![0.0; n * n];
+    for y in 0..n {
+        for x in 0..n {
+            out[y * n + x] = img[(y + off) * p + x + off].re * scale;
+        }
+    }
+    out
+}
+
 fn resync(
     work: &mut Working,
     since: &mut Since,
@@ -2079,6 +2163,12 @@ pub fn run_masked<M: Measurement>(
                             &mut resync_buffers,
                         );
                         ct.resync += tr.elapsed().as_secs_f64();
+                    }
+                    if radler_residual_diagnostic() {
+                        // #541 dual-gap diagnostic: radler's CorrectResidualDirty.
+                        work.r = radler_corrected_residual(&residual, &model, &model_major, beam);
+                        work.refresh_all();
+                        since.clear();
                     }
                     if auto_pixels.is_none() {
                         auto_pixels = Some(mask::seeded(mask::from_models(&[&model]), seed));
@@ -2557,6 +2647,54 @@ pub fn kernel_benchmark(
 
 #[cfg(test)]
 mod tests {
+    /// #541 dual-gap diagnostic: radler's convolution is the `n × n` PSF window
+    /// taken circularly on a `ceil(1.1 n)` (even) grid.
+    #[test]
+    fn radler_convolve_is_the_windowed_circular_sum() {
+        let n = 20;
+        let psf: Vec<f64> = (0..4 * n * n)
+            .map(|i| {
+                let (x, y) = (
+                    (i % (2 * n)) as f64 - n as f64,
+                    (i / (2 * n)) as f64 - n as f64,
+                );
+                1.0 / (1.0 + 0.3 * x * x + 0.2 * y * y + 0.1 * x * y)
+            })
+            .collect();
+        let beam = Beam::from_double(n, &psf, 3).unwrap();
+        let mut delta = vec![0.0; n * n];
+        delta[17 * n + 18] = 1.5; // near a corner: its sidelobes wrap
+        delta[2 * n + 5] = -0.4;
+        delta[10 * n + 10] = 0.7;
+        let got = radler_convolve(&delta, &beam);
+        let p = 22isize; // ceil(1.1 * 20) = 22
+        let half = (n / 2) as isize;
+        let wrap = |d: isize| {
+            let r = d.rem_euclid(p);
+            if r >= p / 2 { r - p } else { r }
+        };
+        let mut wrapped = false;
+        for qy in 0..n as isize {
+            for qx in 0..n as isize {
+                let mut want = 0.0;
+                for (i, &m) in delta.iter().enumerate() {
+                    if m == 0.0 {
+                        continue;
+                    }
+                    let (px, py) = ((i % n) as isize, (i / n) as isize);
+                    let (dx, dy) = (wrap(qx - px), wrap(qy - py));
+                    if (-half..half).contains(&dx) && (-half..half).contains(&dy) {
+                        want += m * beam.at(dx, dy);
+                        wrapped |= dx != qx - px || dy != qy - py;
+                    }
+                }
+                let g = got[qy as usize * n + qx as usize];
+                assert!((g - want).abs() < 1e-12, "{qx} {qy}: {g} against {want}");
+            }
+        }
+        assert!(wrapped, "the case has wrapped terms");
+    }
+
     use super::*;
     use crate::clean::{self, Grid, Psf, Sampling, Vis};
     use crate::clean_certified::DftMeasurement;
