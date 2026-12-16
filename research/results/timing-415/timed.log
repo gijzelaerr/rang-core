@@ -1,0 +1,16 @@
+heavy_lock: waiting for head 01797383970755542120-linux-2645840.json (exclusive tickets do not backfill)
+heavy_lock: waiting for head 01797383970755542120-linux-2645840.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01797383970755542120-linux-2645840.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for shared jobs to fit
+2026-12-16T07:41:43+02:00
+36
+ 07:41:43 up 38 days, 11:37, 16 users,  load average: 5.58, 7.42, 7.78
+pair 8 threads direct: 222.4 s
+pair 8 threads recurrence: 25.6 s
+pair 32 threads direct: 57.0 s
+pair 32 threads recurrence: 7.7 s
+full repeat 0: 952.6 s wall, 29116 s CPU, 30.6 cores
+full repeat 1: 941.1 s wall, 28833 s CPU, 30.6 cores
+full repeat 2: 940.0 s wall, 28838 s CPU, 30.7 cores
+2026-12-16T08:34:11+02:00
+ 08:34:11 up 38 days, 12:29, 19 users,  load average: 29.52, 31.19, 30.25
