@@ -219,6 +219,20 @@ the release notes are the section of this file for that version.
   `WriteBack.ensure_column(..., init="deferred")`, writing each chunk once without reading `MODEL_DATA` back from disk
   (`1.50x` faster on an `8,192 x 1,024` fresh-column cut on `glacier`), and skips reading existing model columns on
   chunks whose rows are all selected. Written columns, receipts, and write-back journals are byte-identical.
+- `rang-core split` and core MS reader `StandardStMan` / `IncrementalStMan`
+  `read_rows` (`core/src/ms.rs`, `rang.split`;
+  `research/results/split-speed/README.md`): `Table::read_rows` now batches all
+  `(start, count)` runs into `Ssm::read_runs` and `Ism::read_runs` with a single
+  data-file open per call, a 64-entry bucket (and ISM interval) cache, upfront
+  output reservation, and lazy `StringBuckets` opening on `SsmKind::Direct`
+  (eliminating two file opens per row on non-ascending `UVW`/`WEIGHT`/`SIGMA`
+  reads); `split._block` reads contiguous slabs via `getcol` and gapped
+  non-ascending selections in sorted ascending order so `TiledStMan` stays on
+  `read_ascending`, and `split._weights` avoids copying 2-D `WEIGHT` broadcasts
+  to 3-D `float64`. `split.plan` semantics and all output MS bytes are
+  unchanged (`4.74x`–`5.25x` faster end-to-end time+channel-averaging `split`
+  and `458x` faster non-ascending SSM/ISM `getcol_rows` on a `4,872`-row x
+  `1,024`-channel cut on `glacier`).
 - `calibrate` pre-packed `cal_apply` tables, 2-D `SIGMA` `calwt` scaling, and
   fused `seen` time-averaging accumulation (`rang.cal_gain`, `rang.cal_pol`,
   `rang.cal_chunks`, `core/src/cal/average.rs`;

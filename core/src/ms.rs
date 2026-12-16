@@ -752,112 +752,155 @@ impl Ssm {
         )
     }
 
-    /// The raw per-row slots of column `col` for rows `start..start+count`,
-    /// as (bucket bytes, byte offset of the slot run, first row of the run,
-    /// number of rows) chunks, visited in row order.
-    fn visit_rows(
+    /// The raw per-row slots of column `col` for each `(start, count)` run in
+    /// `runs`, reusing one opened data file and up to 64 cached buckets, as
+    /// `(bucket bytes, byte offset of the slot run, first slot in bucket,
+    /// number of rows, first table row)` chunks.
+    fn visit_runs(
         &self,
         file: &mut File,
+        cache: &mut std::collections::HashMap<u32, Vec<u8>>,
         col: usize,
-        start: u64,
-        count: u64,
-        mut f: impl FnMut(&[u8], usize, usize, usize) -> Result<()>,
+        runs: &[(u64, u64)],
+        mut f: impl FnMut(&[u8], usize, usize, usize, u64) -> Result<()>,
     ) -> Result<()> {
         let index = &self.indices[self.col_index[col] as usize];
         let offset = self.col_offset[col] as usize;
         let bits = self.columns[col].external_bits;
-        let mut row = start;
-        let mut bytes = Vec::new();
-        while row < start + count {
-            let (entry, first) = index.find(row)?;
-            let last = index.last_row[entry].min(start + count - 1);
-            self.bucket_into(file, index.bucket[entry], &mut bytes)?;
-            let in_bucket = (row - first) as usize;
-            f(&bytes, offset, in_bucket, (last - row + 1) as usize).map_err(|e| {
-                MsError(format!(
-                    "{e} (bits per row {bits}, bucket {})",
-                    index.bucket[entry]
-                ))
-            })?;
-            row = last + 1;
+        for &(start, count) in runs {
+            let mut row = start;
+            while row < start + count {
+                let (entry, first) = index.find(row)?;
+                let last = index.last_row[entry].min(start + count - 1);
+                let bno = index.bucket[entry];
+                if !cache.contains_key(&bno) {
+                    if cache.len() >= 64 {
+                        cache.clear();
+                    }
+                    let mut buf = Vec::new();
+                    self.bucket_into(file, bno, &mut buf)?;
+                    cache.insert(bno, buf);
+                }
+                let bytes = cache.get(&bno).unwrap();
+                let in_bucket = (row - first) as usize;
+                f(bytes, offset, in_bucket, (last - row + 1) as usize, row)
+                    .map_err(|e| MsError(format!("{e} (bits per row {bits}, bucket {bno})")))?;
+                row = last + 1;
+            }
         }
         Ok(())
     }
 
     fn read(&self, desc: &ColumnDesc, col: usize, start: u64, count: u64) -> Result<ColumnData> {
+        self.read_runs(desc, col, &[(start, count)])
+    }
+
+    fn read_runs(&self, desc: &ColumnDesc, col: usize, runs: &[(u64, u64)]) -> Result<ColumnData> {
         let mut file = open_data(&self.data_file)?;
+        let mut cache = std::collections::HashMap::new();
         let column = &self.columns[col];
         let big = self.big;
+        let total: u64 = runs.iter().map(|&(_, c)| c).sum();
         let mut data = ColumnData {
             dtype: Some(column.dtype),
-            nrows: count,
+            nrows: total,
             ..Default::default()
         };
         match &column.kind {
             SsmKind::Scalar => {
                 let dtype = column.dtype;
-                self.visit_rows(&mut file, col, start, count, |bucket, offset, first, n| {
-                    if dtype == DataType::Bool {
-                        bits_into(&mut data.bytes, &bucket[offset..], first, n)
-                    } else {
-                        convert_into(
-                            &mut data.bytes,
-                            &bucket[offset + first * dtype.size()..],
-                            dtype,
-                            n,
-                            big,
-                        )
-                    }
-                })?;
+                data.bytes
+                    .reserve_exact(total as usize * dtype.native_size());
+                self.visit_runs(
+                    &mut file,
+                    &mut cache,
+                    col,
+                    runs,
+                    |bucket, offset, first, n, _| {
+                        if dtype == DataType::Bool {
+                            bits_into(&mut data.bytes, &bucket[offset..], first, n)
+                        } else {
+                            convert_into(
+                                &mut data.bytes,
+                                &bucket[offset + first * dtype.size()..],
+                                dtype,
+                                n,
+                                big,
+                            )
+                        }
+                    },
+                )?;
             }
             SsmKind::FixedString(len) => {
                 let len = *len;
-                self.visit_rows(&mut file, col, start, count, |bucket, offset, first, n| {
-                    for i in 0..n {
-                        let slot =
-                            &bucket[offset + (first + i) * len..offset + (first + i + 1) * len];
-                        let end = slot.iter().position(|&b| b == 0).unwrap_or(len);
-                        data.strings
-                            .push(String::from_utf8_lossy(&slot[..end]).into_owned());
-                    }
-                    Ok(())
-                })?;
+                data.strings.reserve(total as usize);
+                self.visit_runs(
+                    &mut file,
+                    &mut cache,
+                    col,
+                    runs,
+                    |bucket, offset, first, n, _| {
+                        for i in 0..n {
+                            let slot =
+                                &bucket[offset + (first + i) * len..offset + (first + i + 1) * len];
+                            let end = slot.iter().position(|&b| b == 0).unwrap_or(len);
+                            data.strings
+                                .push(String::from_utf8_lossy(&slot[..end]).into_owned());
+                        }
+                        Ok(())
+                    },
+                )?;
             }
             SsmKind::IndirectString => {
                 let mut handler = StringBuckets::new(self)?;
-                self.visit_rows(&mut file, col, start, count, |bucket, offset, first, n| {
-                    for i in 0..n {
-                        let at = offset + (first + i) * 12;
-                        let (b, o, l) = (
-                            read_i32(bucket, at, big)?,
-                            read_i32(bucket, at + 4, big)?,
-                            read_i32(bucket, at + 8, big)?,
-                        );
-                        let text = if l <= 8 {
-                            bucket[at..at + l.max(0) as usize].to_vec()
-                        } else {
-                            handler.chars(b, o as usize, l as usize)?
-                        };
-                        data.strings
-                            .push(String::from_utf8_lossy(&text).into_owned());
-                    }
-                    Ok(())
-                })?;
+                data.strings.reserve(total as usize);
+                self.visit_runs(
+                    &mut file,
+                    &mut cache,
+                    col,
+                    runs,
+                    |bucket, offset, first, n, _| {
+                        for i in 0..n {
+                            let at = offset + (first + i) * 12;
+                            let (b, o, l) = (
+                                read_i32(bucket, at, big)?,
+                                read_i32(bucket, at + 4, big)?,
+                                read_i32(bucket, at + 8, big)?,
+                            );
+                            let text = if l <= 8 {
+                                bucket[at..at + l.max(0) as usize].to_vec()
+                            } else {
+                                handler.chars(b, o as usize, l as usize)?
+                            };
+                            data.strings
+                                .push(String::from_utf8_lossy(&text).into_owned());
+                        }
+                        Ok(())
+                    },
+                )?;
             }
             SsmKind::Direct(nelem) => {
                 let (nelem, dtype) = (*nelem, column.dtype);
                 data.shape = desc.shape.clone();
-                let mut handler = StringBuckets::new(self)?;
-                self.visit_rows(
+                let mut handler = if dtype == DataType::Str {
+                    data.strings.reserve(total as usize * nelem);
+                    Some(StringBuckets::new(self)?)
+                } else {
+                    data.bytes
+                        .reserve_exact(total as usize * nelem * dtype.native_size());
+                    None
+                };
+                self.visit_runs(
                     &mut file,
+                    &mut cache,
                     col,
-                    start,
-                    count,
-                    |bucket, offset, first, n| match dtype {
+                    runs,
+                    |bucket, offset, first, n, _| match dtype {
                         DataType::Bool => {
                             bits_into(&mut data.bytes, &bucket[offset..], first * nelem, n * nelem)
                         }
                         DataType::Str => {
+                            let h = handler.as_mut().unwrap();
                             for i in 0..n {
                                 let at = offset + (first + i) * 12;
                                 let (b, o, l) = (
@@ -865,8 +908,7 @@ impl Ssm {
                                     read_i32(bucket, at + 4, big)?,
                                     read_i32(bucket, at + 8, big)?,
                                 );
-                                data.strings
-                                    .extend(handler.strings(b, o as usize, l, nelem)?);
+                                data.strings.extend(h.strings(b, o as usize, l, nelem)?);
                             }
                             Ok(())
                         }
@@ -882,81 +924,95 @@ impl Ssm {
             }
             SsmKind::IndirectStringArray(fixed) => {
                 let mut handler = StringBuckets::new(self)?;
-                let mut row = start;
+                let mut have_shape = false;
                 let name = &desc.name;
-                self.visit_rows(&mut file, col, start, count, |bucket, offset, first, n| {
-                    for i in 0..n {
-                        let at = offset + (first + i) * 12;
-                        let (b, o, l) = (
-                            read_i32(bucket, at, big)?,
-                            read_i32(bucket, at + 4, big)?,
-                            read_i32(bucket, at + 8, big)?,
-                        );
-                        // As SSMStringHandler::get: an empty slot is an
-                        // undefined cell (variable shape) or empty strings.
-                        let (shape, filled) = match (fixed, l > 0) {
-                            (Some(shape), true) => {
-                                handler.seek(b, o as usize)?;
-                                (shape.clone(), true)
+                self.visit_runs(
+                    &mut file,
+                    &mut cache,
+                    col,
+                    runs,
+                    |bucket, offset, first, n, row0| {
+                        for i in 0..n {
+                            let row = row0 + i as u64;
+                            let at = offset + (first + i) * 12;
+                            let (b, o, l) = (
+                                read_i32(bucket, at, big)?,
+                                read_i32(bucket, at + 4, big)?,
+                                read_i32(bucket, at + 8, big)?,
+                            );
+                            // As SSMStringHandler::get: an empty slot is an
+                            // undefined cell (variable shape) or empty strings.
+                            let (shape, filled) = match (fixed, l > 0) {
+                                (Some(shape), true) => {
+                                    handler.seek(b, o as usize)?;
+                                    (shape.clone(), true)
+                                }
+                                (Some(shape), false) => (shape.clone(), false),
+                                (None, true) => {
+                                    let shape = handler.shape(b, o as usize)?;
+                                    (shape, handler.int()? != 0)
+                                }
+                                (None, false) => {
+                                    return err(format!("row {row} of {name} has no array"));
+                                }
+                            };
+                            let nelem = product(&shape);
+                            let head = if fixed.is_some() {
+                                0
+                            } else {
+                                4 * (shape.len() + 2)
+                            };
+                            if filled && head + 4 * nelem > l as usize {
+                                return err(format!(
+                                    "row {row} of {name}: {nelem} strings do not fit in {l} bytes"
+                                ));
                             }
-                            (Some(shape), false) => (shape.clone(), false),
-                            (None, true) => {
-                                let shape = handler.shape(b, o as usize)?;
-                                (shape, handler.int()? != 0)
+                            if !have_shape {
+                                data.shape = shape.clone();
+                                have_shape = true;
+                            } else if shape != data.shape {
+                                return err(format!(
+                                    "rows of {name} differ in shape; read fewer rows at once"
+                                ));
                             }
-                            (None, false) => {
-                                return err(format!("row {row} of {name} has no array"));
+                            if filled {
+                                data.strings.extend(handler.next_strings(nelem)?);
+                            } else {
+                                data.strings
+                                    .extend(std::iter::repeat_n(String::new(), nelem));
                             }
-                        };
-                        let nelem = product(&shape);
-                        let head = if fixed.is_some() {
-                            0
-                        } else {
-                            4 * (shape.len() + 2)
-                        };
-                        if filled && head + 4 * nelem > l as usize {
-                            return err(format!(
-                                "row {row} of {name}: {nelem} strings do not fit in {l} bytes"
-                            ));
                         }
-                        if row == start {
-                            data.shape = shape.clone();
-                        } else if shape != data.shape {
-                            return err(format!(
-                                "rows of {name} differ in shape; read fewer rows at once"
-                            ));
-                        }
-                        if filled {
-                            data.strings.extend(handler.next_strings(nelem)?);
-                        } else {
-                            data.strings
-                                .extend(std::iter::repeat_n(String::new(), nelem));
-                        }
-                        row += 1;
-                    }
-                    Ok(())
-                })?;
+                        Ok(())
+                    },
+                )?;
             }
             SsmKind::Indirect => {
-                let mut offsets = Vec::with_capacity(count as usize);
-                self.visit_rows(&mut file, col, start, count, |bucket, offset, first, n| {
-                    for i in 0..n {
-                        offsets.push(read_u64(bucket, offset + (first + i) * 8, big)?);
-                    }
-                    Ok(())
-                })?;
+                let mut offsets = Vec::with_capacity(total as usize);
+                self.visit_runs(
+                    &mut file,
+                    &mut cache,
+                    col,
+                    runs,
+                    |bucket, offset, first, n, row0| {
+                        for i in 0..n {
+                            offsets.push((
+                                row0 + i as u64,
+                                read_u64(bucket, offset + (first + i) * 8, big)?,
+                            ));
+                        }
+                        Ok(())
+                    },
+                )?;
                 let mut ind = IndirectFile::open(&self.data_file, big)?;
-                for (i, &offset) in offsets.iter().enumerate() {
+                let mut have_shape = false;
+                for &(row, offset) in &offsets {
                     if offset == 0 {
-                        return err(format!(
-                            "row {} of {} has no array",
-                            start + i as u64,
-                            desc.name
-                        ));
+                        return err(format!("row {row} of {} has no array", desc.name));
                     }
                     let shape = ind.shape(offset)?;
-                    if i == 0 {
+                    if !have_shape {
                         data.shape = shape.clone();
+                        have_shape = true;
                     } else if shape != data.shape {
                         return err(format!(
                             "rows of {} differ in shape; read fewer rows at once",
@@ -1283,104 +1339,127 @@ impl Ism {
     }
 
     fn read(&self, desc: &ColumnDesc, col: usize, start: u64, count: u64) -> Result<ColumnData> {
+        self.read_runs(desc, col, &[(start, count)])
+    }
+
+    fn read_runs(&self, desc: &ColumnDesc, col: usize, runs: &[(u64, u64)]) -> Result<ColumnData> {
         let form = &self.columns[col];
         if let IsmValue::Unsupported(reason) = form {
             return err(reason.clone());
         }
         let mut file = open_data(&self.data_file)?;
+        let total: u64 = runs.iter().map(|&(_, c)| c).sum();
         let mut data = ColumnData {
             dtype: Some(desc.dtype),
-            nrows: count,
+            nrows: total,
             ..Default::default()
         };
+        if let IsmValue::Values(dt, nelem) = form {
+            data.bytes
+                .reserve_exact(total as usize * nelem * dt.native_size());
+        }
         if desc.is_array && !matches!(form, IsmValue::Indirect(_)) {
             data.shape = desc.shape.clone();
         }
         // The array file of the indirect columns, opened at their first read.
         let mut ind: Option<IndirectFile> = None;
-        let mut row = start;
-        let mut bytes = Vec::new();
-        while row < start + count {
-            let i = self.rows.partition_point(|&r| r <= row).saturating_sub(1);
-            if i + 1 >= self.rows.len() {
-                return err(format!("row {row} beyond the IncrementalStMan index"));
-            }
-            let (bucket_start, bucket_end) = (self.rows[i], self.rows[i + 1]);
-            read_at_into(
-                &mut file,
-                BUCKET_START + u64::from(self.buckets[i]) * self.bucket_size as u64,
-                self.bucket_size,
-                &mut bytes,
-            )?;
-            let intervals = self.intervals(&bytes, col)?;
-            let last = (bucket_end - 1).min(start + count - 1);
-            while row <= last {
-                let local = row - bucket_start;
-                let k = intervals
-                    .partition_point(|&(r, _)| r <= local)
-                    .saturating_sub(1);
-                let (_, offset) = intervals[k];
-                let until = intervals
-                    .get(k + 1)
-                    .map_or(bucket_end - bucket_start, |&(r, _)| r);
-                let n = (until.min(last - bucket_start + 1) - local) as usize;
-                let value_at = 4 + offset as usize;
-                match form {
-                    IsmValue::Values(DataType::Bool, 1) => {
-                        let bit = (bytes.get(value_at).copied().unwrap_or(0)) & 1;
-                        data.bytes.extend(std::iter::repeat_n(bit, n));
-                    }
-                    IsmValue::Values(DataType::Bool, nelem) => {
-                        let mut one = Vec::with_capacity(*nelem);
-                        let src = bytes.get(value_at..).unwrap_or(&[]);
-                        bits_into(&mut one, src, 0, *nelem)?;
-                        for _ in 0..n {
-                            data.bytes.extend_from_slice(&one);
-                        }
-                    }
-                    IsmValue::Values(dt, nelem) => {
-                        let mut one = Vec::with_capacity(dt.size() * nelem);
-                        let src = bytes.get(value_at..).unwrap_or(&[]);
-                        convert_into(&mut one, src, *dt, *nelem, self.big)?;
-                        for _ in 0..n {
-                            data.bytes.extend_from_slice(&one);
-                        }
-                    }
-                    IsmValue::Strings(nelem) => {
-                        let src = bytes.get(value_at..).unwrap_or(&[]);
-                        let one = ism_strings(src, *nelem, self.big)?;
-                        for _ in 0..n {
-                            data.strings.extend(one.iter().cloned());
-                        }
-                    }
-                    IsmValue::Indirect(dt) => {
-                        let at = read_u64(&bytes, value_at, self.big)?;
-                        if at == 0 {
-                            return err(format!("row {row} of {} has no array", desc.name));
-                        }
-                        if ind.is_none() {
-                            ind = Some(IndirectFile::open(&self.data_file, self.big)?);
-                        }
-                        let array = ind.as_mut().unwrap();
-                        let shape = array.shape(at)?;
-                        if row == start {
-                            data.shape = shape.clone();
-                        } else if shape != data.shape {
-                            return err(format!(
-                                "rows of {} differ in shape; read fewer rows at once",
-                                desc.name
-                            ));
-                        }
-                        let mut one = ColumnData::default();
-                        array.values(*dt, &shape, &mut one)?;
-                        for _ in 0..n {
-                            data.bytes.extend_from_slice(&one.bytes);
-                            data.strings.extend(one.strings.iter().cloned());
-                        }
-                    }
-                    IsmValue::Unsupported(_) => unreachable!("refused above"),
+        let mut have_shape = false;
+        #[allow(clippy::type_complexity)]
+        let mut cache: std::collections::HashMap<usize, (Vec<u8>, Vec<(u64, u32)>)> =
+            std::collections::HashMap::new();
+        for &(start, count) in runs {
+            let mut row = start;
+            while row < start + count {
+                let i = self.rows.partition_point(|&r| r <= row).saturating_sub(1);
+                if i + 1 >= self.rows.len() {
+                    return err(format!("row {row} beyond the IncrementalStMan index"));
                 }
-                row += n as u64;
+                let (bucket_start, bucket_end) = (self.rows[i], self.rows[i + 1]);
+                if !cache.contains_key(&i) {
+                    if cache.len() >= 64 {
+                        cache.clear();
+                    }
+                    let mut bytes = Vec::new();
+                    read_at_into(
+                        &mut file,
+                        BUCKET_START + u64::from(self.buckets[i]) * self.bucket_size as u64,
+                        self.bucket_size,
+                        &mut bytes,
+                    )?;
+                    let intervals = self.intervals(&bytes, col)?;
+                    cache.insert(i, (bytes, intervals));
+                }
+                let (bytes, intervals) = cache.get(&i).unwrap();
+                let last = (bucket_end - 1).min(start + count - 1);
+                while row <= last {
+                    let local = row - bucket_start;
+                    let k = intervals
+                        .partition_point(|&(r, _)| r <= local)
+                        .saturating_sub(1);
+                    let (_, offset) = intervals[k];
+                    let until = intervals
+                        .get(k + 1)
+                        .map_or(bucket_end - bucket_start, |&(r, _)| r);
+                    let n = (until.min(last - bucket_start + 1) - local) as usize;
+                    let value_at = 4 + offset as usize;
+                    match form {
+                        IsmValue::Values(DataType::Bool, 1) => {
+                            let bit = (bytes.get(value_at).copied().unwrap_or(0)) & 1;
+                            data.bytes.extend(std::iter::repeat_n(bit, n));
+                        }
+                        IsmValue::Values(DataType::Bool, nelem) => {
+                            let mut one = Vec::with_capacity(*nelem);
+                            let src = bytes.get(value_at..).unwrap_or(&[]);
+                            bits_into(&mut one, src, 0, *nelem)?;
+                            for _ in 0..n {
+                                data.bytes.extend_from_slice(&one);
+                            }
+                        }
+                        IsmValue::Values(dt, nelem) => {
+                            let mut one = Vec::with_capacity(dt.size() * nelem);
+                            let src = bytes.get(value_at..).unwrap_or(&[]);
+                            convert_into(&mut one, src, *dt, *nelem, self.big)?;
+                            for _ in 0..n {
+                                data.bytes.extend_from_slice(&one);
+                            }
+                        }
+                        IsmValue::Strings(nelem) => {
+                            let src = bytes.get(value_at..).unwrap_or(&[]);
+                            let one = ism_strings(src, *nelem, self.big)?;
+                            for _ in 0..n {
+                                data.strings.extend(one.iter().cloned());
+                            }
+                        }
+                        IsmValue::Indirect(dt) => {
+                            let at = read_u64(bytes, value_at, self.big)?;
+                            if at == 0 {
+                                return err(format!("row {row} of {} has no array", desc.name));
+                            }
+                            if ind.is_none() {
+                                ind = Some(IndirectFile::open(&self.data_file, self.big)?);
+                            }
+                            let array = ind.as_mut().unwrap();
+                            let shape = array.shape(at)?;
+                            if !have_shape {
+                                data.shape = shape.clone();
+                                have_shape = true;
+                            } else if shape != data.shape {
+                                return err(format!(
+                                    "rows of {} differ in shape; read fewer rows at once",
+                                    desc.name
+                                ));
+                            }
+                            let mut one = ColumnData::default();
+                            array.values(*dt, &shape, &mut one)?;
+                            for _ in 0..n {
+                                data.bytes.extend_from_slice(&one.bytes);
+                                data.strings.extend(one.strings.iter().cloned());
+                            }
+                        }
+                        IsmValue::Unsupported(_) => unreachable!("refused above"),
+                    }
+                    row += n as u64;
+                }
             }
         }
         Ok(data)
@@ -2933,37 +3012,27 @@ impl Table {
                 .read(desc, col, rows.iter().copied(), rows.len() as u64, slice)
                 .map_err(|e| MsError(format!("{}: {e}", desc.name)));
         }
-        let mut out: Option<ColumnData> = None;
+        let mut runs = Vec::new();
         let mut at = 0;
         while at < rows.len() {
             let mut n = 1;
             while at + n < rows.len() && rows[at + n] == rows[at] + n as u64 {
                 n += 1;
             }
-            let mut part = self.read_column_slice(name, rows[at], n as u64, slice)?;
-            match &mut out {
-                None => {
-                    // Room for every row at the first run's row size, so the
-                    // runs that follow append without reallocating (#439).
-                    let per_row = part.bytes.len() / (part.nrows.max(1) as usize);
-                    part.bytes.reserve_exact(per_row * (rows.len() - n));
-                    out = Some(part)
-                }
-                Some(o) => {
-                    if o.shape != part.shape {
-                        return err(format!(
-                            "rows of {} differ in shape; read fewer rows at once",
-                            desc.name
-                        ));
-                    }
-                    o.nrows += part.nrows;
-                    o.bytes.extend_from_slice(&part.bytes);
-                    o.strings.extend(part.strings);
-                }
-            }
+            runs.push((rows[at], n as u64));
             at += n;
         }
-        Ok(out.unwrap())
+        let cut = |d: ColumnData| match slice {
+            Some(s) if d.nrows > 0 => cut_cells(d, s),
+            _ => Ok(d),
+        };
+        match &self.managers[slot].manager {
+            Manager::Ssm(ssm) => ssm.read_runs(desc, col, &runs).and_then(cut),
+            Manager::Ism(ism) => ism.read_runs(desc, col, &runs).and_then(cut),
+            Manager::Unsupported(reason) => err(reason.clone()),
+            Manager::Tsm(_) => unreachable!("handled above"),
+        }
+        .map_err(|e| MsError(format!("{}: {e}", desc.name)))
     }
 
     /// JSON description of the table for the Python layer.

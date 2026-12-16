@@ -185,11 +185,37 @@ def plan(ms, field=None, scan=None, timebin=0.0):
     }
 
 
-def _weights(t, rows, shape, has_ws):
+def _block_reader(t, rows):
+    """`name -> values` for block `rows`: contiguous `getcol` when `rows` (or
+    sorted unique `rows`) forms a consecutive slab, else ascending `getcol_rows`
+    so tiled columns take `read_ascending`."""
+    rows = np.asarray(rows)
+    m = len(rows)
+    if m == 0:
+        return lambda name: t.getcol_rows(name, rows)
+    if m == 1 or (rows[-1] - rows[0] == m - 1 and (rows[1:] == rows[:-1] + 1).all()):
+        r0 = int(rows[0])
+        return lambda name: t.getcol(name, r0, m)
+    if (rows[1:] > rows[:-1]).all():
+        return lambda name: t.getcol_rows(name, rows)
+    order = np.argsort(rows)
+    srows = rows[order]
+    if not (srows[1:] > srows[:-1]).all():
+        return lambda name: t.getcol_rows(name, rows)
+    inv = np.empty(m, np.intp)
+    inv[order] = np.arange(m)
+    if srows[-1] - srows[0] == m - 1:
+        r0 = int(srows[0])
+        return lambda name: t.getcol(name, r0, m)[inv]
+    return lambda name: t.getcol_rows(name, srows)[inv]
+
+
+def _weights(t, rows, shape, has_ws, *, _read=None):
+    read_col = _read if _read is not None else (lambda name: t.getcol_rows(name, rows))
     if has_ws:
-        return t.getcol_rows("WEIGHT_SPECTRUM", rows).astype(np.float64)
-    w = t.getcol_rows("WEIGHT", rows).astype(np.float64)  # (n, ncorr)
-    return np.broadcast_to(w[:, None, :], shape).copy()
+        return read_col("WEIGHT_SPECTRUM").astype(np.float64)
+    w = read_col("WEIGHT").astype(np.float64)  # (n, ncorr)
+    return np.broadcast_to(w[:, None, :], shape)
 
 
 def average(data, flag, weight, row_starts, chan_starts):
@@ -424,23 +450,28 @@ def split(
 
 def _block(t, w, rows, row_starts, out0, column, chan_starts, has_ws, with_ws, avg):
     n = len(row_starts)
-    data = t.getcol_rows(column, rows)
-    flag = t.getcol_rows("FLAG", rows)
-    scal = {c: t.getcol_rows(c, rows) for c in (*INT_COLUMNS, "TIME", "INTERVAL")}
-    for c in ("EXPOSURE", "TIME_CENTROID", "UVW", "FLAG_ROW"):
-        scal[c] = t.getcol_rows(c, rows)
-    put = {c: scal[c][row_starts] for c in INT_COLUMNS}
+    read_col = _block_reader(t, rows)
+    read_starts = (
+        read_col if len(row_starts) == len(rows) else _block_reader(t, rows[row_starts])
+    )
+    data = read_col(column)
+    flag = read_col("FLAG")
+    put = {c: read_starts(c) for c in INT_COLUMNS}
+    scal = {
+        c: read_col(c)
+        for c in ("TIME", "INTERVAL", "EXPOSURE", "TIME_CENTROID", "UVW", "FLAG_ROW")
+    }
     if not avg:
         put.update({c: scal[c] for c in ("TIME", "INTERVAL", "EXPOSURE",
                                           "TIME_CENTROID", "UVW", "FLAG_ROW")})  # fmt: skip
         put["DATA"] = data
         put["FLAG"] = flag
-        put["WEIGHT"] = t.getcol_rows("WEIGHT", rows)
-        put["SIGMA"] = t.getcol_rows("SIGMA", rows)
+        put["WEIGHT"] = read_col("WEIGHT")
+        put["SIGMA"] = read_col("SIGMA")
         if has_ws:
-            put["WEIGHT_SPECTRUM"] = t.getcol_rows("WEIGHT_SPECTRUM", rows)
+            put["WEIGHT_SPECTRUM"] = read_col("WEIGHT_SPECTRUM")
     else:
-        weight = _weights(t, rows, flag.shape, has_ws)
+        weight = _weights(t, rows, flag.shape, has_ws, _read=read_col)
         d, f, ws = average(
             data.astype(np.complex128), flag, weight, row_starts, chan_starts
         )
