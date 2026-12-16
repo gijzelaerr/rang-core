@@ -87,6 +87,97 @@
    ]
   }
  },
+ "R0s": {
+  "kind": "selfcal",
+  "band": "UHF",
+  "source_ms": "/home/gijs/rang-data/outputs/20261205-selfcal-caracal-65/base.ms",
+  "source_check": "#65's base.ms (cubical-oracle's copy in 20261209-cubical/ was removed); verify_base.py against its base.ms.manifest.json, as the smoke's base.verified.json (2026-12-14)",
+  "fields": {
+   "target": [
+    "ILTJ153010"
+   ]
+  },
+  "rang_field_id": 3,
+  "img_npix": 4096,
+  "deviations": {
+   "obsconf.target": [
+    [
+     "ILTJ153010"
+    ],
+    "the split-shaped cut has only the target (native-oracles.md 8)"
+   ],
+   "obsconf.fcal": [
+    [
+     "ILTJ153010"
+    ],
+    "obsconf refuses an MS without calibrator roles; only target workers run (native-oracles.md 8)"
+   ],
+   "obsconf.bpcal": [
+    [
+     "ILTJ153010"
+    ],
+    "as fcal"
+   ],
+   "obsconf.gcal": [
+    [
+     "ILTJ153010"
+    ],
+    "as fcal"
+   ],
+   "transform.enable": [
+    false,
+    "R0 starts from the 1GC-corrected cut"
+   ],
+   "prep.enable": [
+    false,
+    "as transform"
+   ],
+   "flag.enable": [
+    false,
+    "as transform"
+   ],
+   "crosscal.enable": [
+    false,
+    "as transform"
+   ],
+   "inspect.enable": [
+    false,
+    "as transform"
+   ],
+   "transform__2.enable": [
+    false,
+    "the cut is already the split target (label corr)"
+   ],
+   "prep__2.enable": [
+    false,
+    "#65's cut keeps its WEIGHT_SPECTRUM (#65 deviation 3)"
+   ],
+   "flag__2.flag_spw.enable": [
+    false,
+    "D4: the shipped L-band ranges are not flagged on UHF"
+   ],
+   "selfcal.img_cell": [
+    2.0,
+    "UHF beam (cubical-oracle.md 9.1)"
+   ],
+   "selfcal.ncpu": [
+    16,
+    "threads"
+   ],
+   "selfcal.cal_timeslots_chunk": [
+    120,
+    "CubiCal memory on nash's lock: chunk 120 equals the solution interval (cubical-oracle.md 3, deviation of 2026-12-09)"
+   ],
+   "selfcal.cal_cubical.dist_max_chunks": [
+    1,
+    "as cal_timeslots_chunk"
+   ]
+  },
+  "q_major_iteration_mode": [
+   "single",
+   "amendment 7 (2026-12-16): arm Q images with WSClean 3.7 -major-iteration-mode single, as CARACal's WSClean 3.6 (K) behaves; R0's K and R run directories are reused"
+  ]
+ },
  "S0": {
   "kind": "selfcal",
   "band": "UHF",
@@ -273,7 +364,11 @@
     1,
     "as cal_timeslots_chunk"
    ]
-  }
+  },
+  "q_major_iteration_mode": [
+   "single",
+   "amendment 7 (2026-12-16), as R0s"
+  ]
  },
  "R2": {
   "kind": "full",
@@ -332,7 +427,11 @@
     1,
     "as cal_timeslots_chunk"
    ]
-  }
+  },
+  "q_major_iteration_mode": [
+   "single",
+   "amendment 7 (2026-12-16), as R0s"
+  ]
  },
  "X0": {
   "kind": "full",

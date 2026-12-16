@@ -23,6 +23,7 @@ nash, CARACal, CubiCal or a real MS. Step 3's smoke (the note's section 6) is th
 | `post.sh` | `kq` stage after K and Q (sources, Q1 of K and Q, the Q-K pair, `bounds.py freeze`); `r` stage after R (Q1 of R, R-K and R-Q pairs, `bounds.py read`) |
 | `bounds.py` | each bound = the row's K-Q difference, at least the floor (D3); the reading against K and Q |
 | `timed.sh` | one arm under #65's `measure.py`; tier 1 with `PIN` in an exclusive hold |
+| `plant.py`, `plant-img.sh`, `R0s/` | amendment 7: the planted-source test (positions, injection, sign check, measures, the frozen rule) and its images; row R0s's chain (Q in single mode) and R's calibration diagnostic (`R0s/diag.sh`) |
 | `common.sh`, `row.py` | shared paths (nash), the `step` runner (skips steps that finished), a reader for rows.json |
 
 ## Order for one row (on nash, each inside `tools/heavy_lock.py`)

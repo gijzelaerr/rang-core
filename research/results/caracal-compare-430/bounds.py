@@ -3,6 +3,7 @@
 
     python bounds.py freeze KQ_POST_DIR OUT.json [--floor FLOOR.json]
     python bounds.py read BOUNDS.json R_POST_DIR COMPARATOR OUT.json
+    python bounds.py report BOUNDS.json DIR ARM COMPARATOR OUT.json   # reported, never gated
 
 `freeze` runs after K and Q, before anything of R exists: it reads the K-Q pair's
 scorer outputs (measures()), and each bound is that row's K-Q difference, never less
@@ -91,6 +92,24 @@ def read(bounds, post, comp, out):
     print(json.dumps(res))
 
 
+def report(bounds, post, a, comp, out):
+    """Amendment 7: a diagnostic image (ARM) against COMPARATOR, the image measures only
+    (q1_f is left out when DIR has no F-ARM.json). Reported, not gated."""
+    b = json.loads(Path(bounds).read_text())["bounds"]
+    p = Path(post)
+    j = lambda name: json.loads((p / name).read_text())
+    m = {
+        "q2": j(f"final-{a}-{comp}.json")["q2_ratio"],
+        "flux_m1": j(f"flux-{a}-{comp}.json")["M1_median_ratio"],
+        "flux_bdsf": j(f"bdsf-{a}-{comp}.json")["median_ratio"],
+        "imgdiff": j(f"diff-{a}-{comp}.json")["diff_rms_over_resid_b"],
+    }
+    res = read_against(m, {k: b[k] for k in m}, comp)
+    res.update({"arm": a, "comparator": comp, "gated": False})
+    Path(out).write_text(json.dumps(res, indent=1))
+    print(json.dumps(res))
+
+
 if __name__ == "__main__":
     verb, *args = sys.argv[1:]
-    {"freeze": freeze, "read": read}[verb](*args)
+    {"freeze": freeze, "read": read, "report": report}[verb](*args)

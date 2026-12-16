@@ -223,3 +223,46 @@ def test_model_flux_is_floor_bound_and_not_gated_against_k():
     r = {"q1_f": 1.0, "q2": 1.0, "flux_m1": 1.2, "flux_bdsf": 1.0, "imgdiff": 0.05}
     assert bounds.read_against(r, b, "K")["comparable"]
     assert bounds.read_against(r, b, "Q")["missed"] == ["flux_m1"]
+
+
+# --- plant.py (amendment 7) -----------------------------------------------------------
+
+plant = _load("plant")
+
+
+def test_plant_sum_matches_the_catalog_predictor():
+    from rang.core_catalog import point_catalog_predict
+
+    rng = np.random.default_rng(1)
+    uvw = rng.uniform(-8000, 8000, (50, 3))
+    freq = np.linspace(5.4e8, 1.09e9, 16)
+    pos = {"sources": [{"ra": 232.2, "dec": 28.4}, {"ra": 233.0, "dec": 29.6}]}
+    flux = np.array([0.002, 0.016])
+    ra0, dec0 = np.radians(plant.CENTRE)
+    got = plant._plant(uvw, freq, plant._lmn(pos, ra0, dec0), flux)
+    radec = np.radians([[p["ra"], p["dec"]] for p in pos["sources"]])
+    want = point_catalog_predict(
+        uvw, radec, (ra0, dec0), freq, flux, np.zeros((2, 0)), np.full(2, 1e9)
+    )
+    assert np.allclose(got, want, rtol=0, atol=1e-9)
+
+
+def test_plant_positions_are_reproducible_and_frozen(tmp_path):
+    cat = HERE / "R0/post/cat-K.json"
+    plant.positions(cat, tmp_path / "p.json")
+    got = json.loads((tmp_path / "p.json").read_text())["sources"]
+    frozen = json.loads((HERE / "R0s/plant-positions.json").read_text())["sources"]
+    assert got == frozen
+    assert sorted(p["flux_jy"] for p in got) == sorted(np.repeat(plant.LEVELS_JY, 8))
+
+
+def test_plant_read_and_discriminate(tmp_path):
+    rows = [{"flux_jy": 0.001, "aperture": 1.08}, {"flux_jy": 0.016, "aperture": 1.0}]
+    m = {"matched": 39, "median": {"bdsf": 1.01, "aperture": 1.01}, "rows": rows}
+    (tmp_path / "d.json").write_text(json.dumps(m))
+    plant.read(tmp_path / "d.json", tmp_path / "r.json")
+    assert json.loads((tmp_path / "r.json").read_text())["recovers"]
+    s = dict(m, rows=[dict(r, aperture=1.0) for r in rows])
+    (tmp_path / "s.json").write_text(json.dumps(s))
+    plant.discriminate(tmp_path / "d.json", tmp_path / "s.json", tmp_path / "x.json")
+    assert json.loads((tmp_path / "x.json").read_text())["discriminates"]

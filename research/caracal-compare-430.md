@@ -427,3 +427,102 @@ check is recorded in `results/caracal-compare-430/R3/`.
 script's own rule still applies: `fetch.done` is written only when a pass at least an hour
 after the previous one finds the identical lost list. The 202 chunks listed above are the
 only loss accepted. A different list, or any failed chunk, stops the conversion.
+
+## Amendment 7 (2026-12-16, post hoc: after R0's tier-2 read and the flux-cause study; before anything it describes is run)
+
+**Owner decision** (Gijs, 2026-12-16, option a of
+[flux-cause.md](results/caracal-compare-430/R0/flux-cause.md)): arm Q images with
+`-major-iteration-mode single`, so the gate measures calibration and not the imager version;
+and a planted-source test checks that the arms recover known point sources. **Post hoc:**
+the single-mode image of Q's data has already been read once (flux-cause.md, Q37single:
+PyBDSF/K 0.9993, image difference 0.080σ, model 4.3537 Jy). The full single-mode Q arm, its
+bounds and the plant test below have not run.
+
+### 7.1 Arm Q in single mode (R0s, R1, R2, R3)
+
+- Every WSClean call of arm Q (all three images, so the selfcal models too, as K's WSClean
+  3.6 behaves in all three) adds `-major-iteration-mode single`. Nothing else in `q.sh`'s
+  argv changes. The mode is a row key (`rows.json` `q_major_iteration_mode`), set for R0s,
+  R1, R2 and later R3; R0's row is unchanged and its run stays the record.
+- K is unchanged. R is unchanged: GeMClean implements only `dual` (`core/src/gemclean/cli.rs`);
+  a `single` mode is issue #541, not part of this comparison.
+
+### 7.2 Row R0s: R0 read again with Q in single mode
+
+- Run root `nash:~/rang-data/outputs/20261216-caracal-compare-R0s/runs/`. `K` and `R` are
+  R0's run directories (symlinks; neither arm is rerun). Q is rerun (`timed.sh R0s Q`), then
+  `post.sh R0s kq` freezes `R0s/post/bounds.json` with the default floor as on R0. That file
+  is committed before `post.sh R0s r` reads R as run against it.
+- R0's bounds (`R0/post/bounds.json`) and R0's reading stay in the record, superseded.
+  **R0s's `bounds.json` is the FLOOR for R1-R3**, in place of R0's. Amendment 2's handling of
+  M1 is unchanged.
+- Expected from flux-cause.md (stated before the run; it decides nothing): K-Q about 0.1 %
+  in PyBDSF flux and 0.08σ in image difference, so the bounds near the floors (0.002 and
+  0.10σ); R as run (dual) about 1.03 and 0.27σ from K. R is then expected to miss against K,
+  and against Q on PyBDSF flux, image difference and M1. Such a miss is the imager mode
+  (#541), not R's calibration; 7.3 separates the two.
+
+### 7.3 R's calibration diagnostic (reported, never gated)
+
+R's final selfcal-corrected data (`CORRECTED_DATA`) imaged with WSClean 3.7 `single`
+(`plant-img.sh wsc37s`, the flux-cause argv). The image measures of section 4 against K and
+against Q (Q2, M1, PyBDSF flux, image difference; Q1 is not re-measured), set beside the
+row's bounds by `bounds.py report`. On R0s here, and on R2 and R3 in the same way. Control:
+GeMClean rerun on R's unplanted data against R's own final image (image difference).
+
+### 7.4 Planted-source test (R0s), frozen here
+
+- **Where:** into each arm's final selfcal-corrected visibilities, on a copy
+  (`plant.py inject`: DATA of the copy = the arm's `CORRECTED_DATA` plus the sources; FLAG and
+  weights unchanged; `CORRECTED_DATA` and `MODEL_DATA` dropped from the copy). **Limitation:**
+  this tests each arm's final imaging and the flux measurement, not selfcal's response to
+  the sources. A plant before selfcal would rerun K's CubiCal (about 4 h at 143 GB per row)
+  and is not done.
+- **Sources:** 40 points, `plant.py positions` with seed 430 from K's PyBDSF catalogue
+  (`R0/post/cat-K.json`): whole-pixel offsets on K's grid (4,096 px of 2", SIN about R0's
+  phase centre 232.545708°, +29.015944°), within 0.8° of the centre (0.22-0.79° drawn), at
+  least 300" from each other, 120" from every K catalogue source and 600" from every one of
+  50 mJy or more. Fluxes 1, 2, 4, 8 and 16 mJy, eight each (14-230 times K's residual rms of
+  69 µJy, all above the 6σ auto-mask). The list is
+  [R0s/plant-positions.json](results/caracal-compare-430/R0s/plant-positions.json),
+  SHA-256 `b8370d2ce4e23766ba57b46a671c1aa5862336e84675e6bc7b5971fb6567c9e5`.
+  Flat spectrum, Stokes I (XX and YY += S), apparent flux (no primary beam), added by a
+  direct Fourier sum with `rang.core_catalog`'s sign convention (a unit test checks the sum
+  against it).
+- **Sign check, before any planted image is read:** a dirty image of K's planted copy; the
+  median value at the 16 sources of 8 and 16 mJy must be at least 0.5 S and at least five
+  times the value at the mirrored positions. If it fails, nothing is imaged and the cause is
+  found.
+- **Routes**, each imaging the arm's unplanted data (source `CORRECTED_DATA`) and the
+  planted copy with the same argv (`plant-img.sh`):
+  - gated: **K** = WSClean 3.6 (CARACal's `stimela_wsclean_1.8.0.sif`) on K's data;
+    **Q** = WSClean 3.7 `single` on R0s's Q data; **R** = GeMClean (rang 7973a34c, R's
+    final-image argv from its selfcal receipt) on R's data;
+  - reported: WSClean 3.7 `dual` on R0s's Q data (the control) and WSClean 3.7 `single` on
+    R's data.
+- **Measures** per planted source (`plant.py measure`), each divided by the planted flux:
+  (A) PyBDSF total flux in the planted image (flux.py's settings), matched within one
+  restoring-beam bmaj; (B) the sum of (planted − unplanted) restored image within 1.5 bmaj,
+  over the clean-beam area; (C) the same for the model; (P) the difference image at the
+  planted pixel. (C) and (P) are reported.
+- **Rule** (`plant.py read`): a route recovers the planted sources when (i) at least 38 of
+  40 are matched, (ii) |median A − 1| ≤ 0.03 and (iii) |median B − 1| ≤ 0.02. Basis: at
+  69 µJy a point source's PyBDSF flux scatters by about √2·rms/S, 10 % at 1 mJy to 0.6 % at
+  16 mJy, and the median of 40 by about 1 %, so 0.03 is about three times that. B has no
+  thermal noise (the same noise is in both images); 0.02 allows for deconvolution
+  differences. A source that leaves a fraction f of its flux in the residual reads about
+  1 + 0.30 f in B (flux-cause.md: the PSF sums to 1.30 clean-beam areas in the aperture).
+- **Discrimination** (`plant.py discriminate`): median B over the 16 sources of 1 and 2 mJy,
+  the dual control minus the single route, on the same Q data. If the difference is under
+  0.02 in size, the test does not tell the two modes apart, and no mode is called truer.
+  Otherwise the mode whose route meets the rule is the one that recovers planted flux.
+  Expected (not a rule): dual reads high at the faint end.
+- **What it decides:** the plant reading is recorded beside R0s's gated reading and does not
+  change it. If K's route fails the rule, K's image is not a sound flux reference on this
+  row; that goes to the owner, and no rule changes automatically.
+
+### 7.5 Disk
+
+R0's `post/score-K.ms`, `score-Q.ms` and `score-R.ms` (3 × 48 G; post.sh makes them again
+from K's flagged target) are deleted before R0s. R3's `mvf/` chunks (651 G; the MS is
+converted and hashed) may be deleted when R2 needs the space (owner, 2026-12-16).

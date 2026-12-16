@@ -10,6 +10,7 @@ r=$1; root=$(realpath "$2"); run=$root/Q; out=$run/out; steps=$out/steps.tsv
 mkdir -p "$out"
 size=$(row "$r" img_npix); cell=$(row "$r" dev.selfcal.img_cell); cell=${cell:-1.3}asec
 solint=$(row "$r" solint)
+mim=$(row "$r" q_major_iteration_mode)   # amendment 7: "single" from R0s on; empty keeps WSClean's default
 ms=$run/run.ms
 [ -d "$ms" ] || "$PY" "$S65/prep.py" arm "$root/K/target-flagged.ms" "$ms" > "$out/prep.json"
 export NUMBA_CACHE_DIR=$run/numba-cache; mkdir -p "$NUMBA_CACHE_DIR"
@@ -19,7 +20,7 @@ image() {  # k column automask; CARACal's argv as #65's oracle_arm.sh, field 0 (
       -scale "$cell" -niter 1000000 -gain 0.1 -mgain 0.9 -pol I \
       -channels-out 3 -join-channels -auto-threshold 0.5 -auto-mask "$3" \
       -fit-spectral-pol 2 -save-source-list -no-mfs-weighting \
-      -nwlayers-factor 3 -j 16 -abs-mem 100 -parallel-gridding 1 "$ms" )
+      -nwlayers-factor 3 -j 16 -abs-mem 100 -parallel-gridding 1 ${mim:+-major-iteration-mode "$mim"} "$ms" )
 }
 solve() {  # k
   ( cd "$out" && apptainer exec "$FMT" /opt/qc/bin/goquartical \
@@ -35,7 +36,7 @@ solve() {  # k
       input_ms.time_chunk="$solint" dask.threads=2 solver.threads=8 )
 }
 export -f image solve
-export out ms size cell solint CASA FMT
+export out ms size cell solint mim CASA FMT
 step image-1 bash -c 'image 1 DATA 10'
 step solve-1 bash -c 'solve 1'
 step image-2 bash -c 'image 2 CORRECTED_DATA 6'
