@@ -232,3 +232,53 @@ Mechanism note for #430 (reported):
 
 Wall times are in `seconds.txt` (shared container, no timing claim). On P,
 GeMClean takes 22-26 s and WSClean 3.7 50-52 s.
+
+## 6. Amendment 1 (2026-12-16, frozen before its code and runs): the sub-minor candidate set
+
+Gijs, on the hand-back (09:12 UTC), said "don't take shortcut, understand what the problem is, fix it if you
+can". The coordinator read that as: fix the stray picks before any merge.
+
+### Reading
+
+The reading is radler `algorithms/generic_clean.cc` `ExecuteMajorIteration` and `algorithms/subminor_loop.cc`,
+both from the same tarball. WSClean's default Högbom is radler's `GenericClean` with the sub-minor optimisation.
+Each minor loop, including a continued one, works like this:
+
+- It computes `firstThreshold = max(threshold, (1 − mgain) · |initial peak|)`. The initial peak is taken over
+  the clean mask, if one is set.
+- It fixes the candidate set S. That is every pixel inside the clean mask and the clean border whose
+  integrated residual has `|r| ≥ firstThreshold` at the loop's start (`findPeakPositions`).
+- It picks only inside S. The pick is the exact argmax of |r| over S, and S is updated with the full PSF.
+- It stops when the largest |r| on S is at or below the threshold.
+- A pixel outside S cannot be picked in that loop, even if cleaning pushes it over the threshold.
+
+GeMClean's Högbom has no such set. It picks over the whole image, or the whole mask. That makes it WSClean's
+`-no-fast-subminor` (classic Högbom), not WSClean's default.
+
+### Evidence, post hoc (section 5's runs plus three more)
+
+- **8 of GeMClean's 567 dual Högbom-mask pixels on P lie outside S of iteration 1.** S is computed from
+  WSClean's dirty image at WSClean's printed 5.38 mJy. Those pixels were below the loop threshold at its
+  start. WSClean has none outside S, which is true by construction.
+- **WSClean 3.7 with `-no-fast-subminor` agrees with GeMClean.** On P single, F2 passes with 0 of 201
+  apertures failing, against 1 of 200 with WSClean's default. The aperture spread narrows to p5/p95
+  −0.06 %/+0.04 %. Iteration 1's mask then differs by 22 pixels instead of 33.
+
+### Change
+
+- A GeMClean option, `-fast-subminor`, off by default, byte-identical when off. It applies to Högbom, plain
+  and joined. It is refused with `-multiscale`, whose loop is radler's own multiscale sub-minor loop.
+- With the option, each minor loop, the first and every continued one, restricts its candidates to S as
+  above. `firstThreshold` comes from the loop's own threshold and peak-fraction gain. With
+  `-minor-to-threshold` it is the threshold. Other cycle rules are refused with the option.
+- S is computed on the exact working map at the loop's start: the residual, or the integrated residual
+  when channels are joined, inside the mask in force.
+- `-no-fast-subminor` is accepted and changes nothing (GeMClean's default).
+
+### Protocol
+
+- Re-run section 4's J and P with GeMClean `-fast-subminor` in both modes. WSClean's runs are unchanged.
+  M is not re-run, because multiscale does not take the option.
+- Same criteria and outcome rule as section 4: X1, X3, F1, F2, E, and A (the default byte-identical to main;
+  section 5's hashes).
+- Also reported: iteration 1's Högbom mask agreement (`-nmiter 1`, dual), and GeMClean's pixels outside S.
