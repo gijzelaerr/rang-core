@@ -1,0 +1,186 @@
+{
+ "J": {
+  "single": {
+   "sigma": 4.221219413171866e-05,
+   "omega_px": 25.421670627692578,
+   "X1": {
+    "gem": 2,
+    "wsc": 2,
+    "pass": true
+   },
+   "X2_rel": [
+    8.48501549188807e-06,
+    2.2455108670937918e-05
+   ],
+   "X3": {
+    "gem": 4,
+    "wsc": 4,
+    "pass": true
+   },
+   "F1": {
+    "gem": 5.667776224752743,
+    "wsc": 5.667796731871931,
+    "rel": -3.6181818365843554e-06,
+    "pass": true
+   },
+   "F2": {
+    "apertures": 200,
+    "failed": [],
+    "aperture_flux_gem": 4.917887510440778,
+    "aperture_flux_wsc": 4.9178932544382405,
+    "pass": true
+   },
+   "model_flux": {
+    "gem": 5.667776224752743,
+    "wsc": 5.667796731871931
+   }
+  },
+  "dual": {
+   "sigma": 4.007456458292608e-05,
+   "omega_px": 25.421670627692578,
+   "X1": {
+    "gem": 3,
+    "wsc": 3,
+    "pass": true
+   },
+   "X2_rel": [
+    8.48501549188807e-06,
+    0.0026153620559951074,
+    0.0005932771371364165
+   ],
+   "X3": {
+    "gem": 5,
+    "wsc": 4,
+    "pass": true
+   },
+   "F1": {
+    "gem": 5.59692811763307,
+    "wsc": 5.596890429769701,
+    "rel": 6.73371470139017e-06,
+    "pass": true
+   },
+   "F2": {
+    "apertures": 204,
+    "failed": [],
+    "aperture_flux_gem": 4.900259400268624,
+    "aperture_flux_wsc": 4.900533496887874,
+    "pass": true
+   },
+   "model_flux": {
+    "gem": 5.59692811763307,
+    "wsc": 5.596890429769701
+   }
+  },
+  "E": {
+   "dW": 0.07090630210223026,
+   "dG": 0.07084810711967293,
+   "dW_rel": 0.012668874438756502,
+   "gated": true,
+   "pass": true
+  },
+  "mechanism": {
+   "gem": {
+    "support_single_px": 1388,
+    "support_dual_px": 2417,
+    "single_flux_outside_dual_support": 0.02372620112146251
+   },
+   "wsc": {
+    "support_single_px": 1389,
+    "support_dual_px": 2428,
+    "single_flux_outside_dual_support": 0.025598214528145036
+   }
+  }
+ },
+ "P": {
+  "single": {
+   "sigma": 4.228470853431645e-05,
+   "omega_px": 25.421671379301806,
+   "X1": {
+    "gem": 2,
+    "wsc": 2,
+    "pass": true
+   },
+   "X2_rel": [
+    8.48501549188807e-06,
+    2.558183926781865e-05
+   ],
+   "X3": {
+    "gem": 4,
+    "wsc": 4,
+    "pass": true
+   },
+   "F1": {
+    "gem": 5.666559116216376,
+    "wsc": 5.666568370354071,
+    "rel": -1.6331114511825007e-06,
+    "pass": true
+   },
+   "F2": {
+    "apertures": 200,
+    "failed": [],
+    "aperture_flux_gem": 4.9166496080797515,
+    "aperture_flux_wsc": 4.916370593680767,
+    "pass": true
+   },
+   "model_flux": {
+    "gem": 5.666559116216376,
+    "wsc": 5.666568370354071
+   }
+  },
+  "dual": {
+   "sigma": 4.014480875721347e-05,
+   "omega_px": 25.421671379301806,
+   "X1": {
+    "gem": 3,
+    "wsc": 3,
+    "pass": true
+   },
+   "X2_rel": [
+    8.48501549188807e-06,
+    0.0020330279445484045,
+    0.0009407255336608689
+   ],
+   "X3": {
+    "gem": 5,
+    "wsc": 4,
+    "pass": true
+   },
+   "F1": {
+    "gem": 5.5978958908035565,
+    "wsc": 5.597862830820304,
+    "rel": 5.905822320295684e-06,
+    "pass": true
+   },
+   "F2": {
+    "apertures": 203,
+    "failed": [],
+    "aperture_flux_gem": 4.89242427195677,
+    "aperture_flux_wsc": 4.892619826987357,
+    "pass": true
+   },
+   "model_flux": {
+    "gem": 5.5978958908035565,
+    "wsc": 5.597862830820304
+   }
+  },
+  "E": {
+   "dW": 0.06870553953376657,
+   "dG": 0.06866322541281988,
+   "dW_rel": 0.012273530382969126,
+   "gated": true,
+   "pass": true
+  },
+  "mechanism": {
+   "gem": {
+    "support_single_px": 1391,
+    "support_dual_px": 2421,
+    "single_flux_outside_dual_support": 0.025254813459469005
+   },
+   "wsc": {
+    "support_single_px": 1391,
+    "support_dual_px": 2432,
+    "single_flux_outside_dual_support": 0.027290300866297912
+   }
+  }
+ }
+}

@@ -315,3 +315,45 @@ exact. Off, nothing changes.
 
 Section 6's: J and P with GeMClean `-fast-subminor` in both modes (tag `-fsr`), the criteria and outcome
 rule of section 4, and A again on J, P and M.
+
+## 8. Results of amendments 1 and 2 (2026-12-16)
+
+Scores: [score-fs.json](results/major-single-541/score-fs.json) (amendment 1's candidate set alone),
+[score-fs2.json](results/major-single-541/score-fs2.json) (exact picks with the full beam, a diagnostic) and
+[score-fsr.json](results/major-single-541/score-fsr.json) (amendment 2, the code as committed). WSClean's runs
+are section 5's.
+
+### Outcome by the frozen rule: 1 (with `-fast-subminor`)
+
+| run | mode | X1 G / W | X3 G / W | F1 G/W − 1 | F2 failed / apertures | E: ΔG against ΔW |
+| --- | --- | --- | --- | ---: | --- | --- |
+| J | single | 2 / 2 | 4 / 4 | −0.000 % | 0 / 200 | +0.07085 against +0.07091 Jy |
+| J | dual | 3 / 3 | 5 / 4 | +0.000 % | 0 / 204 | |
+| P | single | 2 / 2 | 4 / 4 | −0.000 % | 0 / 200 | +0.06866 against +0.06871 Jy |
+| P | dual | 3 / 3 | 5 / 4 | +0.000 % | 0 / 203 | |
+
+- A passes again: without the option, J, P and M are byte-identical to main.
+- In single mode, the final models' support differs from WSClean's by 0/1 pixel on J and 0/0 on P. Without
+  the option it differs by 58/33 and 60/34. The per-aperture G/W − 1 has p5/p95 of −0.003 %/+0.005 % on J
+  and −0.005 %/+0.003 % on P. Without the option those are −0.76 %/+0.20 % and −0.78 %/+0.22 %.
+- Dual is closer too, but not equal: support 50/61 and 55/66 pixels apart, aperture p5/p95 about ±0.13 %,
+  and one more major cycle (5 against 4, inside X3).
+
+### Cause of the stray picks: three departures of GeMClean's Högbom from radler's sub-minor loop
+
+1. **The candidate set** (section 6). radler only picks among pixels at or above the loop's first
+   threshold when the loop starts. GeMClean picked anywhere.
+2. **Weak-greedy picks** (section 7). GeMClean's lazy working map is exact only within ±64 pixels, and
+   its pick is accepted at a certificate τ ≥ 0.5. radler picks the argmax of its residual on S.
+3. **radler's PSF window** (section 7). Inside a loop, radler does not subtract offsets outside the
+   image-sized PSF. GeMClean's beam covers them all.
+
+Each departure changes which pixels sit within a step of the threshold at the end of phase 1. In single
+mode, a stray pixel picked once there joins the frozen Högbom mask, and phase 2 then loads it with mJy.
+
+### Not explained here
+
+- Dual's remaining gap. The likely cause is radler's residual after a minor loop: `CorrectResidualDirty`
+  convolves the image-sized PSF on a 1.1× padded grid, circularly. Dual's continued loop starts from that
+  residual, while GeMClean's is exact. This is not tested.
+- R0's 11 % (#430). It needs the host run.

@@ -4,14 +4,15 @@ the runs named SUFFIX (e.g. "" or "-fm"); G4's M2 bound."""
 import json, sys, numpy as np
 from astropy.io import fits
 sfx = sys.argv[1] if len(sys.argv) > 1 else ""
+WT = sys.argv[3] if len(sys.argv) > 3 else ""
 cat = json.load(open("H6.json"))["components"]
 n = 1024; yy, xx = np.mgrid[0:n, 0:n]
-for mode in ("single", "dual"):
+for mode in sys.argv[2].split(",") if len(sys.argv) > 2 else ("single", "dual"):
     g = fits.getdata(f"out/P-gem-{mode}{sfx}/img-model.fits").squeeze().astype(float)
-    w = fits.getdata(f"out/P-wsc-{mode}{sfx}/img-model.fits").squeeze().astype(float)
-    r = fits.getdata(f"out/P-wsc-{mode}{sfx}/img-residual.fits").squeeze().astype(float)
+    w = fits.getdata(f"out/P-wsc-{mode}{sfx}{WT}/img-model.fits").squeeze().astype(float)
+    r = fits.getdata(f"out/P-wsc-{mode}{sfx}{WT}/img-residual.fits").squeeze().astype(float)
     inner = r[n//6:n-n//6, n//6:n-n//6]; s = 1.4826*np.median(np.abs(inner-np.median(inner)))
-    h = fits.getheader(f"out/P-wsc-{mode}{sfx}/img-image.fits"); pix = abs(h["CDELT1"])
+    h = fits.getheader(f"out/P-wsc-{mode}{sfx}{WT}/img-image.fits"); pix = abs(h["CDELT1"])
     om = np.pi*h["BMAJ"]*h["BMIN"]/(4*np.log(2)*pix*pix)
     fails = []; k = 0; d = []
     for c in cat:

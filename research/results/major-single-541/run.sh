@@ -10,11 +10,11 @@ case $run in
   M) ms=H4.ms; opts=(-weight briggs 0.5 -mgain 0.8 -multiscale -auto-mask 6 -auto-threshold 1);;
 esac
 m=(); [ "$mode" != none ] && m=(-major-iteration-mode "$mode"); [ -n "${FMASK:-}" ] && m+=(-fits-mask "$FMASK")
-out=out/$run-$imager-$mode${NMITER:+-n$NMITER}${FMASK:+-fm}; rm -rf "$out"; mkdir -p "$out"
+out=out/$run-$imager-$mode${NMITER:+-n$NMITER}${FMASK:+-fm}${WTAG:-}; rm -rf "$out"; mkdir -p "$out"
 case $imager in
-  gem) bin=${GEM:-/home/user/541-target/release/gemclean}; extra=(-wgridder-accuracy 1e-6);;
+  gem) bin=${GEM:-/home/user/541-target/release/gemclean}; extra=(-wgridder-accuracy 1e-6 ${GEXTRA:-});;
   gemmain) bin=/home/user/541-main-target/release/gemclean; extra=(-wgridder-accuracy 1e-6);;
-  wsc) bin=/home/user/wsc/src37/wsclean-v3.7/build2/wsclean; extra=(-gridder wgridder -no-min-grid-resolution -wgridder-accuracy 1e-6);;
+  wsc) bin=/home/user/wsc/src37/wsclean-v3.7/build2/wsclean; extra=(-gridder wgridder -no-min-grid-resolution -wgridder-accuracy 1e-6 ${WEXTRA:-});;
 esac
 SECONDS=0
 OPENBLAS_NUM_THREADS=1 LD_LIBRARY_PATH=/home/user/wsc/env/lib "$bin" -name "$out/img" "${common[@]}" "${opts[@]}" "${m[@]}" "${extra[@]}" "$ms" > "$out/log.txt" 2>&1

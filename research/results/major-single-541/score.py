@@ -11,6 +11,9 @@ from pathlib import Path
 import numpy as np
 from astropy.io import fits
 
+import os
+GS = os.environ.get("GSFX", "")
+RUNS = os.environ.get("RUNS", "JPM")
 SKY = {"J": "H6", "P": "H6", "M": "H4"}
 
 
@@ -49,7 +52,7 @@ def gem_stages(d):
 
 
 def score_pair(run, mode, cat):
-    g = Path(f"out/{run}-gem-{mode}")
+    g = Path(f"out/{run}-gem-{mode}{GS}")
     w = Path(f"out/{run}-wsc-{mode}")
     mg, mw = img(model_path(g, run)), img(model_path(w, run))
     rw = img(resid_path(w, run))
@@ -96,8 +99,8 @@ def mechanism(run):
     flux outside the dual model's support (the dual mask is a subset of it)."""
     out = {}
     for who in ("gem", "wsc"):
-        s = img(model_path(Path(f"out/{run}-{who}-single"), run))
-        d = img(model_path(Path(f"out/{run}-{who}-dual"), run))
+        s = img(model_path(Path(f"out/{run}-{who}-single{GS if who == 'gem' else ''}"), run))
+        d = img(model_path(Path(f"out/{run}-{who}-dual{GS if who == 'gem' else ''}"), run))
         out[who] = {
             "support_single_px": int((s != 0).sum()),
             "support_dual_px": int((d != 0).sum()),
@@ -108,7 +111,7 @@ def mechanism(run):
 
 def main():
     res = {}
-    for run in ("J", "P", "M"):
+    for run in RUNS:
         cat = json.loads(Path(f"{SKY[run]}.json").read_text())["components"]
         r = {mode: score_pair(run, mode, cat) for mode in ("single", "dual")}
         dw = r["single"]["model_flux"]["wsc"] - r["dual"]["model_flux"]["wsc"]
