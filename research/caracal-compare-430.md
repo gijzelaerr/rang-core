@@ -620,3 +620,45 @@ visibilities recovers. The shortfall is therefore in GeMClean's deconvolution of
 image, not in R's calibrated data. K's route recovers, so K's image is a sound flux reference
 on this row. Per 7.4, this reading sits beside R0s's gated reading and does not change it.
 Q's routes and the discrimination come with chain b (`post-r`, `diag`, Q `single` and `dual`).
+
+## R0s read for arm R, diagnostic and discrimination (2026-12-17, nash, as frozen)
+
+Chain b (`post.sh R0s r`, `R0s/diag.sh`, Q's plant routes, `plant.py discriminate`), all
+rc 0. Receipts in [R0s/post-r/](results/caracal-compare-430/R0s/post-r/),
+[R0s/diag/](results/caracal-compare-430/R0s/diag/) and
+[R0s/plant/](results/caracal-compare-430/R0s/plant/). Bounds are R0s's frozen
+`post/bounds.json`.
+
+**Gated reading: R is not comparable on R0s**, against either comparator:
+
+| Measure (bound) | R / K | R / Q |
+| --- | --- | --- |
+| Q1 F (0.001) | 1.0346 | 1.0347 |
+| Q2 (0.015) | 1.0402 | 1.0438 |
+| Flux M1 (0.002; gated only against Q) | 0.7253 | 0.7249 |
+| Flux PyBDSF (0.002) | 1.0303 | 1.0328 |
+| Image difference (0.10σ) | 0.268σ | 0.266σ |
+
+**Diagnostic 7.3 (reported, never gated).** WSClean 3.7 `single` imaging R's final
+calibrated data passes every bound against both comparators:
+
+| Measure | against K | against Q |
+| --- | --- | --- |
+| Q2 | 0.9962 | 0.9997 |
+| M1 | 1.0003 | 1.0003 |
+| PyBDSF | 0.9994 | 1.0001 |
+| Image difference | 0.081σ | 0.063σ |
+
+A rerun of GeMClean with R's final argv reproduces R's final image exactly (difference 0).
+
+**Plant routes on Q's data:** WSClean 3.7 `single` recovers (A 1.0070, B 0.9992, C 0.9959).
+`dual` does not (A 1.0147, B 1.0292, C 0.8790). The discrimination reads faint B 1.0875 for
+dual against 1.0082 for single, a difference of 0.079 against a bound of 0.02, so the test
+tells the modes apart: single is the mode that recovers planted flux.
+
+**Reading.**
+- R's calibration matches K and Q within R0s's floors. The miss is in R's final imaging.
+- GeMClean's plant numbers (B 1.0284, C 0.8797) are the same as WSClean `dual`'s (B 1.0292,
+  C 0.8790). GeMClean behaves as the mode that leaves faint flux in the residual.
+- This is a reading, not a cause. The cause in GeMClean is not established here and goes to
+  the owner and an issue.

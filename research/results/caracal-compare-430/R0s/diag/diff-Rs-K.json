@@ -1,0 +1,18 @@
+{
+ "a": "/home/gijs/rang-data/outputs/20261216-caracal-compare-R0s/runs/plant/R-wsc37s-u/img",
+ "b": "/home/gijs/rang-data/outputs/20261216-caracal-compare-R0s/runs/K/output/continuum/image_3/mypipelinerun_ILTJ153010_3",
+ "radius_deg": 0.95,
+ "resid_rrms_a": 6.906270459498956e-05,
+ "resid_rrms_b": 6.932568801776142e-05,
+ "resid_rrms_ratio": 0.9962065515641981,
+ "diff_rms": 5.613618319264253e-06,
+ "diff_rrms": 3.7472558055014814e-06,
+ "diff_max_abs": 0.0003985762596130371,
+ "peak_a": 0.17650653421878815,
+ "peak_b": 0.17639051377773285,
+ "model_sum_a": 4.353791535379742,
+ "model_sum_b": 4.3532120140500865,
+ "diff_rms_over_resid_b": 0.08097457781920649,
+ "peak_ratio": 1.0006577476224232,
+ "model_sum_ratio": 1.000133124995471
+}
