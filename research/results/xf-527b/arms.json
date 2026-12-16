@@ -1,0 +1,846 @@
+{
+ "1674958555": {
+  "block": "1674958555",
+  "source": "3C286",
+  "flip_tables_mhz": 702.0,
+  "scans": [
+   1
+  ],
+  "rows": 7920,
+  "corr_types": [
+   9,
+   10,
+   11,
+   12
+  ],
+  "upper_line": {
+   "a_deg": 179.2862387478181,
+   "b_deg_per_mhz": -0.18360000000005994,
+   "coherence": 0.9968880012032734
+  },
+  "anchor": {
+   "stored_flip_mhz": 701.98046875,
+   "new_flip_mhz": 701.98046875,
+   "flip_shift_mhz": 0.0,
+   "median_abs_dphase_vs_stored_deg": 0.018198048634729957,
+   "frac_vs_stored_gt90": 0.0,
+   "stored_lower_off_branch": 1.0
+  },
+  "per_scan": {
+   "1": {
+    "lower_off_branch": 1.0,
+    "re_s_sign_changes_mhz_600_950": [
+     689.23046875,
+     699.32421875,
+     706.76171875
+    ],
+    "n_sign_changes": 3
+   }
+  },
+  "stokes_fit_wall_s": 1.1,
+  "chi_fit": {
+   "1": {
+    "chi0_deg": 30.64717413189782,
+    "rm_rad_m2": -1.3744451102005477,
+    "rms_deg": 0.30322068010292336,
+    "bins": 37,
+    "cov": [
+     [
+      0.0615421977379957,
+      -0.5120539415086132
+     ],
+     [
+      -0.5120539415086132,
+      4.4504468609632974
+     ]
+    ],
+    "lam2_range": [
+     0.08034440072623691,
+     0.16134975724234757
+    ],
+    "lower_window_resid_rms_deg": 6.490004151108317,
+    "lower_window_pred_sigma_deg": 0.2230105051593831,
+    "lower_band_resid_rms_deg": 7.972954546608463,
+    "p_upper_median": 0.07233590187616926,
+    "p_lower_median": 0.02852076085021959,
+    "v_over_i_median": 0.0004814267384130548
+   }
+  },
+  "chi_fit_full": {
+   "1": {
+    "chi0_deg": 37.13843958554756,
+    "rm_rad_m2": -2.3591332164554237,
+    "rms_deg": 1.5414030675313592,
+    "bins": 59
+   }
+  },
+  "arms": {
+   "nrao": {
+    "arm": "nrao",
+    "wall_s": 2.0,
+    "flagged_fraction": 0.1455078125,
+    "lower_off_branch": 1.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 701.98046875,
+    "snr_min": 20.49,
+    "default_check_warnings": [
+     "Xf field 0: 14 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 699.86-706.76 MHz (issue #527)"
+    ],
+    "continuous_moves": 14,
+    "continuous_lower_off_branch": 1.0
+   },
+   "nrao_calwt": {
+    "arm": "nrao_calwt",
+    "wall_s": 0.9,
+    "flagged_fraction": 0.1455078125,
+    "lower_off_branch": 1.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 701.98046875,
+    "snr_min": 7.64,
+    "default_check_warnings": [
+     "Xf field 0: 13 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 699.86-699.86 MHz; interval 0 700.92-706.76 MHz (issue #527)"
+    ],
+    "continuous_moves": 14,
+    "continuous_lower_off_branch": 1.0
+   },
+   "scan1": {
+    "arm": "scan1",
+    "wall_s": 0.8,
+    "flagged_fraction": 0.1455078125,
+    "lower_off_branch": 1.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 701.98046875,
+    "snr_min": 20.49,
+    "default_check_warnings": [
+     "Xf field 0: 14 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 699.86-706.76 MHz (issue #527)"
+    ],
+    "continuous_moves": 14,
+    "continuous_lower_off_branch": 1.0
+   },
+   "rm": {
+    "arm": "rm",
+    "wall_s": 0.9,
+    "flagged_fraction": 0.1455078125,
+    "lower_off_branch": 0.2052980132450331,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 702.51171875,
+    "snr_min": 18.26,
+    "default_check_warnings": [
+     "Xf field 0: 78 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 665.32-665.86 MHz; interval 0 666.92-706.76 MHz (issue #527)"
+    ],
+    "continuous_moves": 78,
+    "continuous_lower_off_branch": 0.0
+   },
+   "chi0": {
+    "arm": "chi0",
+    "wall_s": 0.8,
+    "flagged_fraction": 0.1455078125,
+    "lower_off_branch": 1.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 701.98046875,
+    "snr_min": 20.45,
+    "default_check_warnings": [
+     "Xf field 0: 14 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 699.86-706.76 MHz (issue #527)"
+    ],
+    "continuous_moves": 14,
+    "continuous_lower_off_branch": 1.0
+   },
+   "rm_full": {
+    "arm": "rm_full",
+    "wall_s": 1.0,
+    "flagged_fraction": 0.1455078125,
+    "lower_off_branch": 0.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 697.73046875,
+    "snr_min": 22.54,
+    "default_check_warnings": [
+     "Xf field 0: 296 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 571.29-699.32 MHz; interval 0 707.29-735.45 MHz (issue #527)"
+    ],
+    "continuous_moves": 296,
+    "continuous_lower_off_branch": 1.0
+   },
+   "chi_data": {
+    "arm": "chi_data",
+    "wall_s": 0.9,
+    "flagged_fraction": 0.1455078125,
+    "lower_off_branch": 0.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 697.19921875,
+    "snr_min": 21.62,
+    "default_check_warnings": [
+     "Xf field 0: 241 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 571.29-698.79 MHz (issue #527)"
+    ],
+    "continuous_moves": 241,
+    "continuous_lower_off_branch": 1.0
+   }
+  },
+  "transition": {
+   "channels_30_150_deg_off_line": 65,
+   "width_mhz": 45.15625,
+   "max_adjacent_step_deg": 107.67243750709093,
+   "steps_over_90": 1
+  },
+  "wall_s": 9.7
+ },
+ "1697172839": {
+  "block": "1697172839",
+  "source": "3C138",
+  "flip_tables_mhz": 848.4,
+  "scans": [
+   1
+  ],
+  "rows": 9424,
+  "corr_types": [
+   9,
+   10,
+   11,
+   12
+  ],
+  "upper_line": {
+   "a_deg": 179.68990319684613,
+   "b_deg_per_mhz": 0.48239999999992444,
+   "coherence": 0.9978633425065361
+  },
+  "anchor": {
+   "stored_flip_mhz": 848.40625,
+   "new_flip_mhz": 848.40625,
+   "flip_shift_mhz": 0.0,
+   "median_abs_dphase_vs_stored_deg": 0.00969104476932614,
+   "frac_vs_stored_gt90": 0.0,
+   "stored_lower_off_branch": 1.0
+  },
+  "per_scan": {
+   "1": {
+    "lower_off_branch": 1.0,
+    "re_s_sign_changes_mhz_600_950": [
+     845.75,
+     860.09375,
+     867.53125
+    ],
+    "n_sign_changes": 3
+   }
+  },
+  "stokes_fit_wall_s": 1.4,
+  "chi_fit": {
+   "1": {
+    "chi0_deg": -0.9950953190449809,
+    "rm_rad_m2": -5.893368076839486,
+    "rms_deg": 0.858079337783185,
+    "bins": 21,
+    "cov": [
+     [
+      3.5123121722385497,
+      -36.689310658520206
+     ],
+     [
+      -36.68931065852021,
+      387.52913370237235
+     ]
+    ],
+    "lam2_range": [
+     0.08021340304861763,
+     0.11276299479064816
+    ],
+    "lower_window_resid_rms_deg": 0.7087725224937053,
+    "lower_window_pred_sigma_deg": 0.9468652923407626,
+    "lower_band_resid_rms_deg": 8.585938097606972,
+    "p_upper_median": 0.05476536079715536,
+    "p_lower_median": 0.04605637428538151,
+    "v_over_i_median": -0.001183290640252472
+   }
+  },
+  "chi_fit_full": {
+   "1": {
+    "chi0_deg": -11.322151126557486,
+    "rm_rad_m2": -4.2974514538077,
+    "rms_deg": 2.1954051830165953,
+    "bins": 60
+   }
+  },
+  "arms": {
+   "nrao": {
+    "arm": "nrao",
+    "wall_s": 1.1,
+    "flagged_fraction": 0.1298828125,
+    "lower_off_branch": 1.0,
+    "lower_channels": 128,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 848.40625,
+    "snr_min": 28.37,
+    "default_check_warnings": [
+     "Xf field 0: 544 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 572.16-860.62 MHz (issue #527)"
+    ],
+    "continuous_moves": 544,
+    "continuous_lower_off_branch": 0.0
+   },
+   "nrao_calwt": {
+    "arm": "nrao_calwt",
+    "wall_s": 1.1,
+    "flagged_fraction": 0.1298828125,
+    "lower_off_branch": 1.0,
+    "lower_channels": 128,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 848.40625,
+    "snr_min": 12.03,
+    "default_check_warnings": [
+     "Xf field 0: 544 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 572.16-860.62 MHz (issue #527)"
+    ],
+    "continuous_moves": 544,
+    "continuous_lower_off_branch": 0.0
+   },
+   "scan1": {
+    "arm": "scan1",
+    "wall_s": 1.1,
+    "flagged_fraction": 0.1298828125,
+    "lower_off_branch": 1.0,
+    "lower_channels": 128,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 848.40625,
+    "snr_min": 28.37,
+    "default_check_warnings": [
+     "Xf field 0: 544 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 572.16-860.62 MHz (issue #527)"
+    ],
+    "continuous_moves": 544,
+    "continuous_lower_off_branch": 0.0
+   },
+   "rm": {
+    "arm": "rm",
+    "wall_s": 0.9,
+    "flagged_fraction": 0.1298828125,
+    "lower_off_branch": 0.0,
+    "lower_channels": 128,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 861.6875,
+    "snr_min": 24.95,
+    "default_check_warnings": [
+     "Xf field 0: 5 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 858.50-858.50 MHz; interval 0 861.16-862.22 MHz; interval 0 864.34-864.34 MHz (issue #527)"
+    ],
+    "continuous_moves": 5,
+    "continuous_lower_off_branch": 0.0
+   },
+   "chi0": {
+    "arm": "chi0",
+    "wall_s": 1.0,
+    "flagged_fraction": 0.1298828125,
+    "lower_off_branch": 1.0,
+    "lower_channels": 128,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 848.40625,
+    "snr_min": 28.37,
+    "default_check_warnings": [
+     "Xf field 0: 544 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 572.16-860.62 MHz (issue #527)"
+    ],
+    "continuous_moves": 544,
+    "continuous_lower_off_branch": 0.0
+   },
+   "rm_full": {
+    "arm": "rm_full",
+    "wall_s": 0.9,
+    "flagged_fraction": 0.1298828125,
+    "lower_off_branch": 0.0,
+    "lower_channels": 128,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 848.40625,
+    "snr_min": 20.53,
+    "default_check_warnings": [
+     "Xf field 0: 533 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 572.16-844.16 MHz; interval 0 845.22-845.75 MHz; interval 0 847.34-847.88 MHz; interval 0 849.47-851.06 MHz; interval 0 853.19-853.19 MHz; interval 0 854.78-855.84 MHz; ... (issue #527)"
+    ],
+    "continuous_moves": 533,
+    "continuous_lower_off_branch": 1.0
+   },
+   "chi_data": {
+    "arm": "chi_data",
+    "wall_s": 1.0,
+    "flagged_fraction": 0.1298828125,
+    "lower_off_branch": 0.0,
+    "lower_channels": 128,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 863.28125,
+    "snr_min": 22.9,
+    "default_check_warnings": [
+     "Xf field 0: 547 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 572.16-855.31 MHz; interval 0 856.38-856.38 MHz; interval 0 857.44-857.44 MHz; interval 0 858.50-858.50 MHz; interval 0 860.62-860.62 MHz; interval 0 863.28-863.81 MHz; ... (issue #527)"
+    ],
+    "continuous_moves": 548,
+    "continuous_lower_off_branch": 1.0
+   }
+  },
+  "transition": {
+   "channels_30_150_deg_off_line": 35,
+   "width_mhz": 36.65625,
+   "max_adjacent_step_deg": 59.01735733590937,
+   "steps_over_90": 0
+  },
+  "wall_s": 9.8
+ },
+ "1698562253": {
+  "block": "1698562253",
+  "source": "3C286",
+  "flip_tables_mhz": 731.2,
+  "scans": [
+   1,
+   2
+  ],
+  "rows": 15840,
+  "corr_types": [
+   9,
+   10,
+   11,
+   12
+  ],
+  "upper_line": {
+   "a_deg": 67.07177087347888,
+   "b_deg_per_mhz": -0.3006000000000586,
+   "coherence": 0.9933230433256494
+  },
+  "anchor": {
+   "stored_flip_mhz": 731.19921875,
+   "new_flip_mhz": 731.19921875,
+   "flip_shift_mhz": 0.0,
+   "median_abs_dphase_vs_stored_deg": 0.006050300117266261,
+   "frac_vs_stored_gt90": 0.0,
+   "stored_lower_off_branch": 1.0
+  },
+  "per_scan": {
+   "1": {
+    "lower_off_branch": 0.0,
+    "re_s_sign_changes_mhz_600_950": [
+     947.94921875
+    ],
+    "n_sign_changes": 1
+   },
+   "2": {
+    "lower_off_branch": 1.0,
+    "re_s_sign_changes_mhz_600_950": [
+     735.44921875
+    ],
+    "n_sign_changes": 1
+   }
+  },
+  "stokes_fit_wall_s": 2.4,
+  "chi_fit": {
+   "1": {
+    "chi0_deg": 17.27205428412964,
+    "rm_rad_m2": -1.679472366409584,
+    "rms_deg": 5.258080719481865,
+    "bins": 36,
+    "cov": [
+     [
+      24.913446200964945,
+      -219.22428497926668
+     ],
+     [
+      -219.22428497926668,
+      1994.137543915173
+     ]
+    ],
+    "lam2_range": [
+     0.08062762644869333,
+     0.14942123776969235
+    ],
+    "lower_window_resid_rms_deg": 18.28415013843016,
+    "lower_window_pred_sigma_deg": 4.094845841097151,
+    "lower_band_resid_rms_deg": 26.778267280483497,
+    "p_upper_median": 0.07388799367382672,
+    "p_lower_median": 0.02401714062780954,
+    "v_over_i_median": 0.013303394625467313
+   },
+   "2": {
+    "chi0_deg": 42.57769060758139,
+    "rm_rad_m2": -8.208184314552316,
+    "rms_deg": 4.298568812338931,
+    "bins": 36,
+    "cov": [
+     [
+      16.6422872332783,
+      -146.45331719361505
+     ],
+     [
+      -146.45331719361505,
+      1332.3067522710421
+     ]
+    ],
+    "lam2_range": [
+     0.08062762644869333,
+     0.14942123776969235
+    ],
+    "lower_window_resid_rms_deg": 7.574692511170186,
+    "lower_window_pred_sigma_deg": 3.347423880459575,
+    "lower_band_resid_rms_deg": 8.725781077867298,
+    "p_upper_median": 0.07897762182112837,
+    "p_lower_median": 0.03253329601683569,
+    "v_over_i_median": 0.0008697470172407996
+   }
+  },
+  "chi_fit_full": {
+   "1": {
+    "chi0_deg": 40.98032079809299,
+    "rm_rad_m2": -5.353132044293675,
+    "rms_deg": 6.65402160144195,
+    "bins": 61
+   },
+   "2": {
+    "chi0_deg": 41.95194528190277,
+    "rm_rad_m2": -7.968561004176763,
+    "rms_deg": 5.590498766898642,
+    "bins": 61
+   }
+  },
+  "arms": {
+   "nrao": {
+    "arm": "nrao",
+    "wall_s": 2.0,
+    "flagged_fraction": 0.111328125,
+    "lower_off_branch": 1.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 731.19921875,
+    "snr_min": 25.9,
+    "default_check_warnings": [],
+    "continuous_moves": 0,
+    "continuous_lower_off_branch": 1.0
+   },
+   "nrao_calwt": {
+    "arm": "nrao_calwt",
+    "wall_s": 1.9,
+    "flagged_fraction": 0.111328125,
+    "lower_off_branch": 1.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 730.66796875,
+    "snr_min": 9.83,
+    "default_check_warnings": [
+     "Xf field 0: 305 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 571.29-732.26 MHz; interval 0 733.32-733.32 MHz (issue #527)"
+    ],
+    "continuous_moves": 305,
+    "continuous_lower_off_branch": 0.0
+   },
+   "scan1": {
+    "arm": "scan1",
+    "wall_s": 0.9,
+    "flagged_fraction": 0.1171875,
+    "lower_off_branch": 0.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.007590132827324478,
+    "snr_min_mhz": 748.19921875,
+    "snr_min": 1254.9,
+    "default_check_warnings": [
+     "Xf field 0: 4 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 947.95-947.95 MHz; interval 0 955.92-955.92 MHz; interval 0 956.98-956.98 MHz; interval 0 1021.26-1021.26 MHz (issue #527)"
+    ],
+    "continuous_moves": 4,
+    "continuous_lower_off_branch": 0.0
+   },
+   "scan2": {
+    "arm": "scan2",
+    "wall_s": 0.9,
+    "flagged_fraction": 0.111328125,
+    "lower_off_branch": 1.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 734.38671875,
+    "snr_min": 41.0,
+    "default_check_warnings": [],
+    "continuous_moves": 0,
+    "continuous_lower_off_branch": 1.0
+   },
+   "rm": {
+    "arm": "rm",
+    "wall_s": 1.8,
+    "flagged_fraction": 0.111328125,
+    "lower_off_branch": 0.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 640.35546875,
+    "snr_min": 1757.13,
+    "default_check_warnings": [],
+    "continuous_moves": 0,
+    "continuous_lower_off_branch": 0.0
+   },
+   "chi0": {
+    "arm": "chi0",
+    "wall_s": 1.7,
+    "flagged_fraction": 0.111328125,
+    "lower_off_branch": 0.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 640.35546875,
+    "snr_min": 360.93,
+    "default_check_warnings": [
+     "Xf field 0: 15 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 604.76-611.67 MHz; interval 0 612.73-612.73 MHz (issue #527)"
+    ],
+    "continuous_moves": 15,
+    "continuous_lower_off_branch": 0.0
+   },
+   "rm_full": {
+    "arm": "rm_full",
+    "wall_s": 1.7,
+    "flagged_fraction": 0.111328125,
+    "lower_off_branch": 0.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 640.35546875,
+    "snr_min": 1756.67,
+    "default_check_warnings": [],
+    "continuous_moves": 0,
+    "continuous_lower_off_branch": 0.0
+   },
+   "chi_data": {
+    "arm": "chi_data",
+    "wall_s": 1.6,
+    "flagged_fraction": 0.111328125,
+    "lower_off_branch": 0.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 640.35546875,
+    "snr_min": 1755.83,
+    "default_check_warnings": [],
+    "continuous_moves": 0,
+    "continuous_lower_off_branch": 0.0
+   }
+  },
+  "transition": {
+   "channels_30_150_deg_off_line": 100,
+   "width_mhz": 72.78125,
+   "max_adjacent_step_deg": 50.97987419418098,
+   "steps_over_90": 0
+  },
+  "wall_s": 16.6
+ },
+ "1700804152": {
+  "block": "1700804152",
+  "source": "3C286",
+  "flip_tables_mhz": 746.6,
+  "scans": [
+   1,
+   2
+  ],
+  "rows": 16740,
+  "corr_types": [
+   9,
+   10,
+   11,
+   12
+  ],
+  "upper_line": {
+   "a_deg": -94.58069278639107,
+   "b_deg_per_mhz": -0.5328000000000535,
+   "coherence": 0.9993447947039223
+  },
+  "anchor": {
+   "stored_flip_mhz": 746.60546875,
+   "new_flip_mhz": 792.82421875,
+   "flip_shift_mhz": 46.219,
+   "median_abs_dphase_vs_stored_deg": 0.0264079839252247,
+   "frac_vs_stored_gt90": 0.07517899761336516,
+   "stored_lower_off_branch": 1.0
+  },
+  "per_scan": {
+   "1": {
+    "lower_off_branch": 1.0,
+    "re_s_sign_changes_mhz_600_950": [],
+    "n_sign_changes": 0
+   },
+   "2": {
+    "lower_off_branch": 1.0,
+    "re_s_sign_changes_mhz_600_950": [
+     749.26171875
+    ],
+    "n_sign_changes": 1
+   }
+  },
+  "stokes_fit_wall_s": 2.4,
+  "chi_fit": {
+   "1": {
+    "chi0_deg": 30.910119385999142,
+    "rm_rad_m2": -4.0318825970012035,
+    "rms_deg": 0.672344987782079,
+    "bins": 35,
+    "cov": [
+     [
+      0.4556907838448913,
+      -4.129303802903226
+     ],
+     [
+      -4.129303802903226,
+      38.57792849146822
+     ]
+    ],
+    "lam2_range": [
+     0.08002252044785976,
+     0.14365713184458828
+    ],
+    "lower_window_resid_rms_deg": 5.1825225591511135,
+    "lower_window_pred_sigma_deg": 0.5316596048533208,
+    "lower_band_resid_rms_deg": 10.542986284651807,
+    "p_upper_median": 0.07820627598015355,
+    "p_lower_median": 0.040803651372585896,
+    "v_over_i_median": -0.0030491406142089082
+   },
+   "2": {
+    "chi0_deg": 27.74619131370319,
+    "rm_rad_m2": -6.94639282017612,
+    "rms_deg": 1.011532087079228,
+    "bins": 35,
+    "cov": [
+     [
+      1.0312428720409563,
+      -9.34546158641468
+     ],
+     [
+      -9.34546158641468,
+      87.31696710077429
+     ]
+    ],
+    "lam2_range": [
+     0.08002252044785976,
+     0.14365713184458828
+    ],
+    "lower_window_resid_rms_deg": 4.696730115075157,
+    "lower_window_pred_sigma_deg": 0.7999403205035207,
+    "lower_band_resid_rms_deg": 10.02961492412785,
+    "p_upper_median": 0.07868767050909518,
+    "p_lower_median": 0.04173272659529166,
+    "v_over_i_median": -0.0003173505208198833
+   }
+  },
+  "chi_fit_full": {
+   "1": {
+    "chi0_deg": 40.614235371501,
+    "rm_rad_m2": -5.5379229484522225,
+    "rms_deg": 2.280492869161111,
+    "bins": 61
+   },
+   "2": {
+    "chi0_deg": 37.5477269344113,
+    "rm_rad_m2": -8.437469510035559,
+    "rms_deg": 1.9765112133961824,
+    "bins": 61
+   }
+  },
+  "arms": {
+   "nrao": {
+    "arm": "nrao",
+    "wall_s": 1.9,
+    "flagged_fraction": 0.109375,
+    "lower_off_branch": 1.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.03162055335968379,
+    "snr_min_mhz": 792.82421875,
+    "snr_min": 57.59,
+    "default_check_warnings": [
+     "Xf field 0: 398 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 571.29-766.79 MHz; interval 0 779.54-794.42 MHz (issue #527)"
+    ],
+    "continuous_moves": 398,
+    "continuous_lower_off_branch": 0.0
+   },
+   "nrao_calwt": {
+    "arm": "nrao_calwt",
+    "wall_s": 1.9,
+    "flagged_fraction": 0.109375,
+    "lower_off_branch": 1.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.03162055335968379,
+    "snr_min_mhz": 792.82421875,
+    "snr_min": 22.25,
+    "default_check_warnings": [
+     "Xf field 0: 398 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 571.29-766.79 MHz; interval 0 779.54-794.42 MHz (issue #527)"
+    ],
+    "continuous_moves": 398,
+    "continuous_lower_off_branch": 0.0
+   },
+   "scan1": {
+    "arm": "scan1",
+    "wall_s": 0.9,
+    "flagged_fraction": 0.1220703125,
+    "lower_off_branch": 1.0,
+    "lower_channels": 151,
+    "upper_off_branch": 1.0,
+    "snr_min_mhz": 813.01171875,
+    "snr_min": 814.12,
+    "default_check_warnings": [],
+    "continuous_moves": 0,
+    "continuous_lower_off_branch": 1.0
+   },
+   "scan2": {
+    "arm": "scan2",
+    "wall_s": 0.9,
+    "flagged_fraction": 0.109375,
+    "lower_off_branch": 1.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 746.60546875,
+    "snr_min": 64.17,
+    "default_check_warnings": [],
+    "continuous_moves": 0,
+    "continuous_lower_off_branch": 1.0
+   },
+   "rm": {
+    "arm": "rm",
+    "wall_s": 1.7,
+    "flagged_fraction": 0.109375,
+    "lower_off_branch": 0.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 769.44921875,
+    "snr_min": 1204.36,
+    "default_check_warnings": [],
+    "continuous_moves": 0,
+    "continuous_lower_off_branch": 0.0
+   },
+   "chi0": {
+    "arm": "chi0",
+    "wall_s": 1.7,
+    "flagged_fraction": 0.109375,
+    "lower_off_branch": 1.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 762.54296875,
+    "snr_min": 88.04,
+    "default_check_warnings": [
+     "Xf field 0: 366 channel(s) sit on the other 180-degree branch from their neighbours; applied to a target they flip the sign of U and V there (set the Xf term's branch: continuous if the instrument's cross-hand phase is smooth): interval 0 571.29-765.20 MHz (issue #527)"
+    ],
+    "continuous_moves": 366,
+    "continuous_lower_off_branch": 0.0
+   },
+   "rm_full": {
+    "arm": "rm_full",
+    "wall_s": 1.7,
+    "flagged_fraction": 0.109375,
+    "lower_off_branch": 0.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 769.44921875,
+    "snr_min": 1180.98,
+    "default_check_warnings": [],
+    "continuous_moves": 0,
+    "continuous_lower_off_branch": 0.0
+   },
+   "chi_data": {
+    "arm": "chi_data",
+    "wall_s": 1.8,
+    "flagged_fraction": 0.109375,
+    "lower_off_branch": 0.0,
+    "lower_channels": 151,
+    "upper_off_branch": 0.0,
+    "snr_min_mhz": 769.44921875,
+    "snr_min": 1204.46,
+    "default_check_warnings": [],
+    "continuous_moves": 0,
+    "continuous_lower_off_branch": 0.0
+   }
+  },
+  "transition": {
+   "channels_30_150_deg_off_line": 6,
+   "width_mhz": 29.21875,
+   "max_adjacent_step_deg": 121.39978878287405,
+   "steps_over_90": 2
+  },
+  "wall_s": 16.7
+ }
+}
