@@ -20,6 +20,7 @@
 //! `-report.json`.
 
 use crate::clean_certified::{Complex, Measurement, misfit_floor};
+use crate::gemclean::doppler;
 use crate::gemclean::fits::{self, Card, Value, card};
 use crate::gemclean::input::{self, Selection};
 use crate::gemclean::joined::{
@@ -197,6 +198,15 @@ Channels (research/g3-spectral.md; WSClean's options):
   -average-channels-max-loss <f>  average fewer channels when needed: the largest factor up
                             to -average-channels whose predicted peak loss at the image
                             half-width (natural weights) is at most f (rang's own)
+  -doppler-factors <file>   grid each visibility at its own barycentric or LSRK frequency
+                            (issue #226): the frame factor of every MS row, as
+                            `rang-core line doppler-factors` writes it; needs -doppler-grid
+                            and -no-update-model-required (rang's own, off by default)
+  -doppler-grid <start> <width> <n>  the output channels in the frame: n channels
+                            centred at start + j * width (Hz)
+  -doppler-mode <bin|split> bin (default): a visibility goes whole to the channel
+                            nearest its frame frequency (tclean's channel map); split:
+                            its weight is shared between the two channels around it
   -mf-weighting             one weight grid for all output channels (the default
                             with -join-channels)
   -no-mf-weighting          weights per output channel (the default without it)
@@ -416,6 +426,14 @@ struct Args {
     /// `-memory-limit` in GiB (research/gemclean-memlimit.md).
     memory_limit: Option<f64>,
     channels_out: usize,
+    /// `-doppler-factors`, `-doppler-grid`, `-doppler-mode` (issue #226):
+    /// the factor file and grid as given, the spec once the file is read,
+    /// and the MS row numbers of the rows read.
+    doppler_factors: Option<PathBuf>,
+    doppler_grid: Option<(f64, f64, usize)>,
+    doppler_mode: Option<doppler::Mode>,
+    doppler: Option<doppler::Spec>,
+    doppler_rows: Vec<u64>,
     join_channels: bool,
     fit_spectral_pol: Option<usize>,
     channel_range: Option<(usize, usize)>,
@@ -497,6 +515,45 @@ fn parse_angle(s: &str) -> Result<f64, String> {
     Ok((v * factor).to_radians())
 }
 
+/// `-doppler-*` (issue #226): both or neither of the factors and the grid,
+/// the refused combinations, and `-channels-out` set to the grid's channels.
+fn doppler_options(a: &mut Args) -> Result<(), String> {
+    let Some((start, width, n)) = a.doppler_grid else {
+        if a.doppler_factors.is_some() || a.doppler_mode.is_some() {
+            return Err("-doppler-factors and -doppler-mode need -doppler-grid".into());
+        }
+        return Ok(());
+    };
+    if a.doppler_factors.is_none() {
+        return Err("-doppler-grid needs -doppler-factors".into());
+    }
+    if !(start > 0.0 && start.is_finite() && width > 0.0 && width.is_finite()) || n < 2 {
+        return Err("-doppler-grid: start and width must be positive (Hz) and n at least 2".into());
+    }
+    let refused = [
+        (a.ms_list.len() > 1, "several MS"),
+        (a.pols != [Pol::I], "a -pol other than I"),
+        (a.channel_range.is_some(), "-channel-range"),
+        (a.average_channels > 1, "-average-channels"),
+        (a.channels_out != 1, "-channels-out (the grid sets it)"),
+        (a.start_model.is_some(), "-start-model"),
+        (a.predict, "-predict"),
+        (a.replay, "-replay"),
+        (a.replay_dump.is_some(), "-replay-dump"),
+        (
+            a.update_model,
+            "the model column update (add -no-update-model-required)",
+        ),
+    ];
+    if let Some((_, what)) = refused.iter().find(|(on, _)| *on) {
+        return Err(format!(
+            "-doppler-factors does not take {what} (issue #226)"
+        ));
+    }
+    a.channels_out = n;
+    Ok(())
+}
+
 fn parse_args(raw: &[String]) -> Result<Args, String> {
     // -single or -double; otherwise single precision for an accuracy of 1e-5
     // or coarser (task G7, research/g7-defaults.md).
@@ -554,6 +611,11 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         memory_report: false,
         memory_limit: None,
         channels_out: 1,
+        doppler_factors: None,
+        doppler_grid: None,
+        doppler_mode: None,
+        doppler: None,
+        doppler_rows: Vec::new(),
         join_channels: false,
         fit_spectral_pol: None,
         channel_range: None,
@@ -727,6 +789,20 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-beam-no-w" => a.beam_no_w = true,
             "-beam-band" => a.beam_band = true,
             "-channels-out" => a.channels_out = number(flag, value(&mut i)?)?,
+            "-doppler-factors" => a.doppler_factors = Some(PathBuf::from(value(&mut i)?)),
+            "-doppler-grid" => {
+                let start: f64 = number(flag, value(&mut i)?)?;
+                let width: f64 = number(flag, value(&mut i)?)?;
+                let n: usize = number(flag, value(&mut i)?)?;
+                a.doppler_grid = Some((start, width, n));
+            }
+            "-doppler-mode" => {
+                a.doppler_mode = Some(match value(&mut i)?.as_str() {
+                    "bin" => doppler::Mode::Bin,
+                    "split" => doppler::Mode::Split,
+                    other => return Err(format!("-doppler-mode: {other} is not bin or split")),
+                })
+            }
             "-join-channels" => a.join_channels = true,
             "-fit-spectral-pol" => a.fit_spectral_pol = Some(number(flag, value(&mut i)?)?),
             "-channel-range" => {
@@ -933,6 +1009,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     {
         return Err("-scale must be positive".into());
     }
+    doppler_options(&mut a)?;
     if a.channels_out == 0 || a.average_channels == 0 {
         return Err("-channels-out and -average-channels must be at least 1".into());
     }
@@ -1858,6 +1935,29 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         return Err(e);
     }
     args.obs_cards = observation_cards(&args);
+    if let (Some(path), Some((start, width, n))) = (&args.doppler_factors, args.doppler_grid) {
+        if input::is_source(&args.ms) {
+            return Err(format!(
+                "{}: -doppler-factors reads an MS, not a store",
+                args.ms.display()
+            ));
+        }
+        let spec = doppler::Spec {
+            factors: doppler::read_factors(path)?,
+            start,
+            width,
+            n,
+            mode: args.doppler_mode.unwrap_or(doppler::Mode::Bin),
+        };
+        // The frequency axis is the frame's (issue #525's card replaced).
+        args.obs_cards.retain(|(k, _, _)| k != "SPECSYS");
+        args.obs_cards.push(card(
+            "SPECSYS",
+            Value::Str(spec.factors.specsys().into()),
+            "gemclean -doppler-factors",
+        ));
+        args.doppler = Some(spec);
+    }
     let gains = match &args.apply_gains {
         Some(p) => Some(std::sync::Arc::new(input::read_row_gains(p)?)),
         None => None,
@@ -1884,6 +1984,9 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         return run_polarizations(&args, raw, &selection, &column, wall);
     }
     let mut data = input::read_ms(&args.ms, &selection)?;
+    if args.doppler.is_some() {
+        args.doppler_rows = input::selected_rows(&args.ms, &selection)?;
+    }
     if let Some(w) = input::nonfinite_warning(&args.ms, &data.nonfinite) {
         println!("warning: {w}");
     }
@@ -2821,6 +2924,96 @@ impl ChannelData {
     }
 }
 
+/// [`split_channels`] for `-doppler-factors` (issue #226): every
+/// visibility placed on the frame grid ([`doppler::place`]), the imaging
+/// weights formed on these entries (one grid for all with MF weighting, one
+/// per output channel otherwise), and each output channel at its own centre
+/// frequency, its band edges the grid's.
+fn split_doppler(
+    data: &input::StokesI,
+    spec: &doppler::Spec,
+    args: &Args,
+    mf: bool,
+) -> Result<Vec<ChannelData>, String> {
+    let e = doppler::place(data, &args.doppler_rows, spec)?;
+    let f_ref = e.data.freq[0];
+    let imaging = if mf {
+        Some(
+            input::imaging_weights_of(
+                &e.data,
+                args.weight,
+                args.size,
+                args.scale,
+                &args.tapers,
+                args.padding,
+                args.grid_options,
+            )?
+            .0,
+        )
+    } else {
+        None
+    };
+    let mut out = Vec::with_capacity(spec.n);
+    for (j, idx) in doppler::by_channel(&e, spec.n).into_iter().enumerate() {
+        let gridding: Vec<f64> = match &imaging {
+            Some(im) => idx
+                .iter()
+                .map(|&i| input::gridding_weight(e.data.weight[i], im[i]))
+                .collect(),
+            None => {
+                let sub = doppler::subset(&e, &idx);
+                input::gridding_weights_tapered(
+                    &sub,
+                    args.weight,
+                    args.size,
+                    args.scale,
+                    &args.tapers,
+                    args.padding,
+                    args.grid_options,
+                )?
+                .weights
+            }
+        };
+        let f_j = spec.centre(j);
+        let s = f_ref / f_j;
+        let (mut count, mut total, mut vsum) = (0u64, 0.0, 0.0);
+        let (mut uvw, mut vis, mut wgt) = (Vec::new(), Vec::new(), Vec::new());
+        let mut channels = Vec::new();
+        for (&i, &g) in idx.iter().zip(&gridding) {
+            if g == 0.0 {
+                continue;
+            }
+            count += 1;
+            total += g;
+            vsum += f64::from(e.data.weight[i]);
+            let u = &e.data.uvw[3 * i..3 * i + 3];
+            uvw.extend_from_slice(&[u[0] * s, u[1] * s, u[2] * s]);
+            vis.push(e.data.vis[i]);
+            wgt.push(g);
+            channels.push(e.input[i] as usize);
+        }
+        if total <= 0.0 {
+            return Err(format!("output channel {j} has no weighted visibilities"));
+        }
+        channels.sort_unstable();
+        channels.dedup();
+        out.push(ChannelData {
+            channels,
+            freq: vec![f_j],
+            low: f_j - 0.5 * spec.width,
+            high: f_j + 0.5 * spec.width,
+            rows: wgt.len(),
+            uvw,
+            vis,
+            wgt,
+            count,
+            total,
+            visibility_weight_sum: vsum,
+        });
+    }
+    Ok(out)
+}
+
 /// Split `data` into the output channels, with MF weights (one weight grid
 /// for all) or weights per output channel, and keep in each the rows with
 /// weight there.
@@ -3545,7 +3738,14 @@ fn run_channels(
     let nchan_read = data.freq.len();
     memory::mark("read");
     let t = Instant::now();
-    let chans = split_channels(data, widths, args, mf)?;
+    let chans = match &args.doppler {
+        Some(spec) => {
+            let chans = split_doppler(&data, spec, args, mf)?;
+            drop(data);
+            chans
+        }
+        None => split_channels(data, widths, args, mf)?,
+    };
     let t_weights = t.elapsed().as_secs_f64();
     memory::mark("weights");
     let averaging_imaging = averaging.map(|a| {
@@ -3855,6 +4055,20 @@ fn run_channels(
     // Only with -start-model, so that other reports are unchanged.
     if let Some(p) = &args.start_model {
         fields.push(("start_model", start_json(args, p, Some(&weights))));
+    }
+    // Only with -doppler-factors, likewise (issue #226).
+    if let Some(d) = &args.doppler {
+        fields.push((
+            "doppler",
+            obj(&[
+                ("factors", text(&d.factors.path.display().to_string())),
+                ("frame", text(&d.factors.frame)),
+                ("mode", text(d.mode.name())),
+                ("start_hz", num(d.start)),
+                ("width_hz", num(d.width)),
+                ("channels", d.n.to_string()),
+            ]),
+        ));
     }
     let report = obj(&fields);
     std::fs::write(format!("{prefix}-report.json"), report + "\n").map_err(|e| e.to_string())?;

@@ -23,6 +23,7 @@ the float32 subtraction was exact; it is not a bitwise undo.
 """
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -554,6 +555,20 @@ def _configure_regrid(p):
     p.add_argument("--overwrite", action="store_true", help="replace OUT if it exists")
 
 
+def _configure_doppler_factors(p):
+    p.add_argument("ms", help="the Measurement Set (read only)")
+    p.add_argument("out", help="the factor file to write")
+    p.add_argument(
+        "--outframe", default="BARY", choices=["BARY", "LSRK"], help="(BARY)"
+    )
+    p.add_argument(
+        "--field",
+        type=int,
+        action="append",
+        help="FIELD_ID whose rows set the common grid (repeat; default every field)",
+    )
+
+
 def _configure_cube(p):
     p.add_argument("name", help="gemclean's -name: reads <name>-NNNN-<kind>.fits")
     p.add_argument("-o", "--out", help="the cube (default <name>-<kind>-cube.fits)")
@@ -737,6 +752,14 @@ VERBS = {
         ),
         _configure_regrid,
     ),
+    "doppler-factors": (
+        (
+            "MS OUT [--outframe BARY]: the frame factor of every row, for gemclean "
+            "-doppler-factors (Doppler correction in the gridder, no resampled MS; "
+            "#226), and the common grid as -doppler-grid"
+        ),
+        _configure_doppler_factors,
+    ),
     "cube": (
         (
             "NAME [--kind image] [--ms MS] [--velocity] [--drop-stokes]: one FITS "
@@ -900,6 +923,17 @@ def main(argv):
                 )
             except line_regrid.RegridError as exc:
                 raise LineError(str(exc)) from None
+        if verb == "doppler-factors":
+            from . import line_regrid
+
+            try:
+                summary = line_regrid.write_doppler_factors(
+                    args.ms, args.out, frame=args.outframe, fields=args.field
+                )
+            except line_regrid.RegridError as exc:
+                raise LineError(str(exc)) from None
+            print(json.dumps(summary, indent=2))
+            return 0
         if verb == "cube":
             return _cube_command(args, log)
         if verb == "image":

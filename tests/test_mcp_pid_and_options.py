@@ -85,6 +85,9 @@ def test_windows_calls_are_typed_and_system_is_alive():
 REFUSED = {
     "-name": "the tool's `name` argument gives the prefix",
     "-apply-diagonal-gains": "a pipeline sidecar file, not checked against the roots",
+    "-doppler-factors": "a sidecar file, not checked against the roots (#226)",
+    "-doppler-grid": "only with -doppler-factors",
+    "-doppler-mode": "only with -doppler-factors",
     "-gram-operator": "prototype",
     "-floor-iterations": "audit",
     "-audit": "audit",
