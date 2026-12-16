@@ -49,6 +49,11 @@ the release notes are the section of this file for that version.
   unit, so an image from another tool with `CUNIT3 = 'GHz'` got a beam at a frequency 10^9 too low. An image with
   more than one channel or Stokes plane is refused with a message naming the file, not a bare `ValueError`.
   GeMClean's and WSClean's images (Hz, one plane, CRPIX 1) are byte-identical.
+- `rang-core mosaic --frame galactic` (issue #560): when a galactic pole lies inside a pointing's cutoff disc, the
+  output grid is now a SIN projection (`GLON-SIN`/`GLAT-SIN`) that holds the pole. Before, the CAR grid was built
+  from the disc's edge points, which miss the pole, and spanned the whole longitude circle: for a pointing at
+  b = 89.5 deg, a 365 x 126,010 pixel strip without the pole. Mosaics away from the galactic poles, and every
+  `--frame icrs` mosaic (already SIN, which held the celestial pole), are byte-identical.
 - `rang-core mosaic` across RA 0h, or across l = 180 deg in `--frame galactic` (issue #545): the output grid was
   centred on the arithmetic midpoint of the edge longitudes, about 180 deg away from the field, so the grid
   spanned half the sky around the wrong centre. Edge longitudes are now taken within 180 deg of the first pointing.

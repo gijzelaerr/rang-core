@@ -205,18 +205,33 @@ def pbcor(
 # --- mosaic ---------------------------------------------------------------
 
 
+def _pole_inside(centres, radii):
+    """True when a galactic pole lies inside (or on) a pointing's cutoff
+    disc (issue #560)."""
+    for b in (90.0, -90.0):
+        pole = SkyCoord(0.0 * u.deg, b * u.deg, frame="galactic")
+        if any(c.separation(pole).deg <= r for c, r in zip(centres, radii)):
+            return True
+    return False
+
+
 def output_wcs(inputs, frame, pixel_deg, radii):
-    """A grid covering every input out to its cutoff radius."""
+    """A grid covering every input out to its cutoff radius: in the
+    galactic frame a CAR grid (latitude 0 at the reference), or a SIN grid
+    when a galactic pole lies inside a pointing's cutoff disc (issue #560:
+    the disc's edge points then miss the pole, its longitudes cover 360 deg
+    and a CAR grid is a strip of the whole circle); in icrs a SIN grid."""
     centres = [pointing_centre(w) for _, w, _, _ in inputs]
     ring = np.linspace(0.0, 2.0 * np.pi, 73)
     edge = []
     for c, r in zip(centres, radii):
         pts = c.directional_offset_by(ring * u.rad, r * u.deg)
         edge.append(pts.galactic if frame == "galactic" else pts.icrs)
+    polar = frame == "galactic" and _pole_inside(centres, radii)
     if frame == "galactic":
         lon = np.concatenate([e.l.wrap_at(180 * u.deg).deg for e in edge])
         lat = np.concatenate([e.b.deg for e in edge])
-        ctype = ["GLON-CAR", "GLAT-CAR"]
+        ctype = ["GLON-SIN", "GLAT-SIN"] if polar else ["GLON-CAR", "GLAT-CAR"]
     else:
         lon = np.concatenate([e.ra.deg for e in edge])
         lat = np.concatenate([e.dec.deg for e in edge])
@@ -232,7 +247,7 @@ def output_wcs(inputs, frame, pixel_deg, radii):
     lon0, lat0 = 0.5 * (lon.min() + lon.max()), 0.5 * (lat.min() + lat.max())
     wcs = WCS(naxis=2)
     wcs.wcs.ctype = ctype
-    wcs.wcs.crval = [lon0 % 360.0, 0.0 if frame == "galactic" else lat0]
+    wcs.wcs.crval = [lon0 % 360.0, 0.0 if frame == "galactic" and not polar else lat0]
     wcs.wcs.cdelt = [-pixel_deg, pixel_deg]
     wcs.wcs.crpix = [1.0, 1.0]
     # place every edge point at a positive pixel, with a 2-pixel margin
