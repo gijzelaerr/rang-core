@@ -159,6 +159,11 @@ the release notes are the section of this file for that version.
   with no FMA contraction so every IEEE-754 product and sum rounds identically to SSE2, and explicit 256-bit byte-swap
   and boolean bit-packing intrinsics in `ms_write`) and report their levels in `rang._core.simd_dispatch()`. Outputs
   are byte-identical across SSE2 and AVX2.
+- SIGPROC filterbank reader (`rang.filterbank`, `core/src/filterbank.rs`; issue #563): header sample-size, file-offset,
+  and read-buffer arithmetic now uses checked `u64` / `usize` operations (`Header::checked_bytes_per_sample`,
+  multiplying by `nbits / 8` so valid large dimensions do not overflow `u64` early), returning an error (`ValueError`
+  in Python) instead of overflowing or dividing by zero on malformed headers; `unpack` also refuses trailing
+  non-multiple bytes for 16- and 32-bit inputs. Valid filterbank files are byte-identical.
 - gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
   options are off by default, and the outputs are byte-identical when they are off.
   - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.
