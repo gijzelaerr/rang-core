@@ -1,0 +1,150 @@
+diff --git a/core/src/gemclean/multiscale.rs b/core/src/gemclean/multiscale.rs
+index fc551790..293a86d6 100644
+--- a/core/src/gemclean/multiscale.rs
++++ b/core/src/gemclean/multiscale.rs
+@@ -1926,6 +1926,14 @@ pub fn run_multiscale_masked<M: Measurement>(
+     let mut cycles: Vec<Cycle> = Vec::new();
+     let mut end = MultiscaleEnd::Normal;
+     let mut sub_minor_loops = 0usize;
++    // Diagnostic of research/clean-stability-383.md section 7, not for main:
++    // every sub-minor loop (L) and pick (P) up to RANG_DIAG_MAXCYCLE.
++    let diag_max_cycle: usize = std::env::var("RANG_DIAG_MAXCYCLE")
++        .ok()
++        .map_or(usize::MAX, |v| v.parse().unwrap());
++    let mut diag = std::env::var("RANG_DIAG_PICKS")
++        .ok()
++        .map(|f| std::io::BufWriter::new(std::fs::File::create(f).unwrap()));
+     let mut values_ch = vec![0.0; kc];
+     // Per scale the cycle's components (pixels, then per pixel one value per
+     // channel) for the Fourier resync's model at the cycle's end.
+@@ -2018,6 +2026,12 @@ pub fn run_multiscale_masked<M: Measurement>(
+                 }
+                 let below = sc_peak <= level_now;
+                 if below || countdown == 0 || diverging {
++                    if index <= diag_max_cycle {
++                        if let Some(w) = diag.as_mut() {
++                            use std::io::Write;
++                            writeln!(w, "X {index} {stage} {sel} {sc_peak:e} {level_now:e} {threshold:e} {countdown} {below} {diverging}").unwrap();
++                        }
++                    }
+                     minor_stop = if below && level_now <= threshold {
+                         MinorStop::Threshold
+                     } else {
+@@ -2086,6 +2100,22 @@ pub fn run_multiscale_masked<M: Measurement>(
+                 run.work[sel].positions_seconds += seconds;
+                 run.work[sel].loops += 1;
+                 run.work[sel].positions += np;
++                if index <= diag_max_cycle {
++                    if let Some(w) = diag.as_mut() {
++                        use std::io::Write;
++                        let sv: Vec<String> = run
++                            .scales
++                            .iter()
++                            .map(|q| format!("{:e}:{}", q.value * q.bias, q.active as u8))
++                            .collect();
++                        writeln!(
++                            w,
++                            "L {index} {stage} {sub_minor_loops} {sel} {np} {thr:e} {level_now:e} {loop_peak:e} {}",
++                            sv.join(" ")
++                        )
++                        .unwrap();
++                    }
++                }
+                 let mut vals: Vec<Vec<f64>> = (0..kc)
+                     .map(|k| positions.iter().map(|&p| conv[k][p]).collect())
+                     .collect();
+@@ -2108,6 +2138,8 @@ pub fn run_multiscale_masked<M: Measurement>(
+                     .iter()
+                     .map(|&p| ((p % n) as isize, (p / n) as isize))
+                     .collect();
++                let mut diag_min_rel = f64::INFINITY;
++                let diag_steps = steps.len();
+                 while maxv.abs() > thr && steps.len() < s.max_components && !diverging {
+                     for k in 0..kc {
+                         values_ch[k] = vals[k][mc] * gain_s;
+@@ -2132,6 +2164,20 @@ pub fn run_multiscale_masked<M: Measurement>(
+                         peak: maxv,
+                     });
+                     step_scales.push(sel as u32);
++                    if index <= diag_max_cycle {
++                        if let Some(w) = diag.as_mut() {
++                            use std::io::Write;
++                            let mut r = (f64::NEG_INFINITY, usize::MAX);
++                            for (i, &v) in scratch.iter().enumerate() {
++                                let v = if negative { v.abs() } else { v };
++                                if i != mc && v > r.0 {
++                                    r = (v, i);
++                                }
++                            }
++                            let rp = positions.get(r.1).copied().unwrap_or(usize::MAX);
++                            writeln!(w, "P {index} {stage} {sub_minor_loops} {sel} {} {maxv:e} {rp} {:e}", positions[mc], r.0).unwrap();
++                        }
++                    }
+                     if let Some(am) = auto.as_mut() {
+                         am.record_pick(run.mask_of(sel), positions[mc]);
+                     }
+@@ -2173,6 +2219,13 @@ pub fn run_multiscale_masked<M: Measurement>(
+                     if ms.divergence_limit != 0.0 {
+                         diverging = maxv.abs() > start_value * ms.divergence_limit;
+                     }
++                    diag_min_rel = diag_min_rel.min((maxv.abs() / thr - 1.0).abs());
++                }
++                if index <= diag_max_cycle {
++                    if let Some(w) = diag.as_mut() {
++                        use std::io::Write;
++                        writeln!(w, "E {index} {stage} {sub_minor_loops} {sel} {maxv:e} {thr:e} {} {diag_min_rel:e}", steps.len() - diag_steps).unwrap();
++                    }
+                 }
+                 if let Some(t) = twice {
+                     run.put_twice(sel, t);
+@@ -2359,6 +2412,16 @@ pub fn run_multiscale_masked<M: Measurement>(
+                     steps.len() < s.max_components,
+                 );
+                 another_prev = another;
++                if index <= diag_max_cycle {
++                    if let Some(w) = diag.as_mut() {
++                        use std::io::Write;
++                        match &cont {
++                            Some(k) => writeln!(w, "S {index} {another} {:e} {:e}", k.threshold, k.gain),
++                            None => writeln!(w, "S {index} {another} none none"),
++                        }
++                        .unwrap();
++                    }
++                }
+                 if let Some(k) = cont {
+                     run.use_masks = true;
+                     run.track = false;
+@@ -2454,6 +2517,33 @@ pub fn run_multiscale_masked<M: Measurement>(
+         }
+         ct.major = tm.elapsed().as_secs_f64();
+         let next_int = integrate(&next, &a);
++        // Diagnostic of research/clean-stability-383.md section 8, not for
++        // main: after every major cycle the weighted model and residual (f64,
++        // little endian, gridder order) and the masks (bit 0 scale 0, bit 1
++        // any scale) to RANG_DIAG_CYCLES/cycle-<k>-{model,residual,mask}.
++        if let Ok(dir) = std::env::var("RANG_DIAG_CYCLES") {
++            let k = cycles.len() + 1;
++            let put = |name: &str, v: &[f64]| {
++                let mut b = Vec::with_capacity(v.len() * 8);
++                for x in v {
++                    b.extend_from_slice(&x.to_le_bytes());
++                }
++                std::fs::write(format!("{dir}/cycle-{k}-{name}.f64"), b).unwrap();
++            };
++            put("model", &integrate(&models, &a));
++            put("residual", &next_int);
++            let mut mk = vec![0u8; n * n];
++            if run.use_masks {
++                for (s, m) in run.masks.iter().enumerate() {
++                    for (i, &b) in m.iter().enumerate() {
++                        if b {
++                            mk[i] |= if s == 0 { 3 } else { 2 };
++                        }
++                    }
++                }
++            }
++            std::fs::write(format!("{dir}/cycle-{k}-mask.u8"), mk).unwrap();
++        }
+         let q_next = weighted(&qs);
+         let stale_linf = next_int
+             .par_iter()

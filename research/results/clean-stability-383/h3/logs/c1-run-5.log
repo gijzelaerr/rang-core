@@ -1,0 +1,35 @@
+heavy_lock: waiting for head 01797443407869143813-linux-3334454.json, past its 15 min drain limit (draining; no room it cannot use)
+heavy_lock: waiting for head 01797443407869143813-linux-3334454.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for head 01797443558161133945-linux-3336031.json, past its 15 min drain limit (draining; no room it cannot use)
+heavy_lock: filling past head 01797443558161133945-linux-3336031.json during its drain (room the head cannot use: 28 slots, 304 GB)
+gemclean: visibilities perturbed by 1 + 0.00000076 u, seed 5 (RANG_GEMCLEAN_PERTURB, issue #383)
+/home/gijs/rang-data/outputs/20261216-h3-383/eso137-lband-B.ms: 823500 rows (CORRECTED_DATA, field 1), 512 channels into 6 output channels, MF weighting, joined, 10.03 s read, 7.25 s weights
+memory estimate: 29.57 GiB (multiscale cycles, x1.03 margin) against -memory-limit 31 GiB; GiB by phase: read and weights 11.66, psfs and beams 12.12, multiscale cycles 28.71, images written 7.62; caches up to 9.88 GiB, 6 of 6 channels at once
+multiscale memory: 6 of 6 channels at once (lane 0.52 GiB each; caches up to 9.88 GiB; budget 14.36 GiB)
+gemclean cycle 1: peak 5.2305e-2, threshold 1.2288e-3, 869 components so far, 181.5 s
+gemclean cycle 2: peak 1.0271e-2, threshold 2.8366e-4, 5708 components so far, 369.9 s
+gemclean cycle 3: peak 2.1343e-3, threshold 1.2781e-4, 31280 components so far, 547.3 s
+gemclean cycle 4: peak 4.7090e-4, threshold 9.3956e-5, 110527 components so far, 783.9 s
+gemclean cycle 5: peak 1.2070e-4, threshold 8.5789e-5, 178185 components so far, 971.9 s
+gemclean cycle 6: peak 7.9270e-5, threshold 1.9215e-5, 376377 components so far, 1254.4 s
+gemclean cycle 7: peak 5.5935e-5, threshold 1.7959e-5, 455118 components so far, 1613.4 s
+multiscale: theoretic beam 4.8464" (3.2310 pixels), 9 scales, 800 sub-minor loops, end Normal
+multiscale: scale 0 px, bias factor 1.0000, psf peak 1.000000, gain 0.200000, kernel peak 4.973707e-2, 378221 components, 3.501168 Jy
+multiscale: scale 13 px, bias factor 1.6667, psf peak 0.178389, gain 1.121146, kernel peak 1.836315e-2, 16230 components, 2.311965 Jy
+multiscale: scale 26 px, bias factor 2.7778, psf peak 0.057627, gain 3.470617, kernel peak 5.861829e-3, 16748 components, 7.793773 Jy
+multiscale: scale 52 px, bias factor 4.6296, psf peak 0.015283, gain 13.086298, kernel peak 1.567976e-3, 12938 components, 16.933981 Jy
+multiscale: scale 103 px, bias factor 7.7160, psf peak 0.003863, gain 51.770932, kernel peak 4.059158e-4, 18918 components, 21.802962 Jy
+multiscale: scale 207 px, bias factor 12.8601, psf peak 0.000917, gain 218.187057, kernel peak 1.032943e-4, 10633 components, 13.837454 Jy
+multiscale: scale 414 px, bias factor 21.4335, psf peak 0.000196, gain 1020.685282, kernel peak 2.629177e-5, 1430 components, 0.002805 Jy
+multiscale: scale 827 px, bias factor 35.7225, psf peak 0.000030, gain 6716.514711, kernel peak 6.603984e-6, 0 components, 0.000000 Jy
+multiscale: scale 1654 px, bias factor 59.5374, psf peak 0.000002, gain 106938.631573, kernel peak 1.657467e-6, 0 components, 0.000000 Jy
+auto-mask: major iteration 1, sigma 3.072078e-4 Jy, threshold 1.228831e-3 Jy; continued in the mask at gain 0.8000, threshold 1.228831e-3 Jy
+auto-mask: major iteration 2, sigma 7.091623e-5 Jy, threshold 2.836649e-4 Jy; continued in the mask at gain 0.8000, threshold 2.836649e-4 Jy
+auto-mask: major iteration 3, sigma 3.195165e-5 Jy, threshold 1.278066e-4 Jy; continued in the mask at gain 0.8000, threshold 1.278066e-4 Jy
+auto-mask: major iteration 4, sigma 2.348901e-5 Jy, threshold 9.395605e-5 Jy; continued in the mask at gain 0.8000, threshold 9.395605e-5 Jy
+auto-mask: major iteration 5, sigma 2.144715e-5 Jy, threshold 8.578859e-5 Jy; continued in the mask at gain 0.8000, threshold 8.578859e-5 Jy
+auto-mask: major iteration 6, sigma 1.921483e-5 Jy, threshold 7.685932e-5 Jy; continued in the mask at gain 0.5989, threshold 1.921483e-5 Jy
+auto-mask: major iteration 7, sigma 1.795930e-5 Jy, threshold 1.795930e-5 Jy, in the mask
+auto-mask: threshold reached in major iteration 6
+joined: 455118 components, 7 major cycles, 0 resyncs, stop Threshold; Q/Q0 8.1556e-3
+wall 1830.77 s
