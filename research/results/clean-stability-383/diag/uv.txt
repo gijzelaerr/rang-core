@@ -1,0 +1,50 @@
+run-1 - run-0: residual difference rms 0.615 sigma in the 5-sigma region, 0.121 outside
+ all:
+  sum|DG|^2 / sum|DT|^2 = 1.16; sum|dmodel| 5.450e+00 Jy, |sum dmodel| 3.000e-02 Jy
+   |T|/G in [0, 0.01): uv cells 0.0682, share of |DG|^2 0.038, of |DT|^2 0.000
+   |T|/G in [0.01, 0.1): uv cells 0.2214, share of |DG|^2 0.181, of |DT|^2 0.000
+   |T|/G in [0.1, 0.5): uv cells 0.1304, share of |DG|^2 0.089, of |DT|^2 0.009
+   |T|/G in [0.5, inf): uv cells 0.2808, share of |DG|^2 0.692, of |DT|^2 0.990
+ model where restored >= 5 sigma (grown 5 px):
+  sum|DG|^2 / sum|DT|^2 = 0.99; sum|dmodel| 3.444e+00 Jy, |sum dmodel| 1.126e-02 Jy
+   |T|/G in [0, 0.01): uv cells 0.0682, share of |DG|^2 0.055, of |DT|^2 0.000
+   |T|/G in [0.01, 0.1): uv cells 0.2214, share of |DG|^2 0.223, of |DT|^2 0.000
+   |T|/G in [0.1, 0.5): uv cells 0.1304, share of |DG|^2 0.062, of |DT|^2 0.004
+   |T|/G in [0.5, inf): uv cells 0.2808, share of |DG|^2 0.661, of |DT|^2 0.995
+ model where restored >= 100 sigma (grown 5 px):
+  sum|DG|^2 / sum|DT|^2 = 0.98; sum|dmodel| 2.717e+00 Jy, |sum dmodel| 8.539e-03 Jy
+   |T|/G in [0, 0.01): uv cells 0.0682, share of |DG|^2 0.061, of |DT|^2 0.000
+   |T|/G in [0.01, 0.1): uv cells 0.2214, share of |DG|^2 0.247, of |DT|^2 0.000
+   |T|/G in [0.1, 0.5): uv cells 0.1304, share of |DG|^2 0.065, of |DT|^2 0.005
+   |T|/G in [0.5, inf): uv cells 0.2808, share of |DG|^2 0.628, of |DT|^2 0.995
+ model outside the 5-sigma region:
+  sum|DG|^2 / sum|DT|^2 = 1.71; sum|dmodel| 2.006e+00 Jy, |sum dmodel| 4.126e-02 Jy
+   |T|/G in [0, 0.01): uv cells 0.0682, share of |DG|^2 0.001, of |DT|^2 0.000
+   |T|/G in [0.01, 0.1): uv cells 0.2214, share of |DG|^2 0.084, of |DT|^2 0.001
+   |T|/G in [0.1, 0.5): uv cells 0.1304, share of |DG|^2 0.138, of |DT|^2 0.025
+   |T|/G in [0.5, inf): uv cells 0.2808, share of |DG|^2 0.778, of |DT|^2 0.974
+run-5 - run-0: residual difference rms 0.608 sigma in the 5-sigma region, 0.123 outside
+ all:
+  sum|DG|^2 / sum|DT|^2 = 1.18; sum|dmodel| 5.593e+00 Jy, |sum dmodel| 7.618e-03 Jy
+   |T|/G in [0, 0.01): uv cells 0.0682, share of |DG|^2 0.038, of |DT|^2 0.000
+   |T|/G in [0.01, 0.1): uv cells 0.2214, share of |DG|^2 0.181, of |DT|^2 0.000
+   |T|/G in [0.1, 0.5): uv cells 0.1304, share of |DG|^2 0.093, of |DT|^2 0.011
+   |T|/G in [0.5, inf): uv cells 0.2808, share of |DG|^2 0.689, of |DT|^2 0.989
+ model where restored >= 5 sigma (grown 5 px):
+  sum|DG|^2 / sum|DT|^2 = 1.01; sum|dmodel| 3.468e+00 Jy, |sum dmodel| 6.192e-02 Jy
+   |T|/G in [0, 0.01): uv cells 0.0682, share of |DG|^2 0.056, of |DT|^2 0.000
+   |T|/G in [0.01, 0.1): uv cells 0.2214, share of |DG|^2 0.227, of |DT|^2 0.000
+   |T|/G in [0.1, 0.5): uv cells 0.1304, share of |DG|^2 0.063, of |DT|^2 0.005
+   |T|/G in [0.5, inf): uv cells 0.2808, share of |DG|^2 0.654, of |DT|^2 0.995
+ model where restored >= 100 sigma (grown 5 px):
+  sum|DG|^2 / sum|DT|^2 = 1.00; sum|dmodel| 2.721e+00 Jy, |sum dmodel| 1.977e-02 Jy
+   |T|/G in [0, 0.01): uv cells 0.0682, share of |DG|^2 0.062, of |DT|^2 0.000
+   |T|/G in [0.01, 0.1): uv cells 0.2214, share of |DG|^2 0.251, of |DT|^2 0.000
+   |T|/G in [0.1, 0.5): uv cells 0.1304, share of |DG|^2 0.065, of |DT|^2 0.005
+   |T|/G in [0.5, inf): uv cells 0.2808, share of |DG|^2 0.622, of |DT|^2 0.995
+ model outside the 5-sigma region:
+  sum|DG|^2 / sum|DT|^2 = 1.69; sum|dmodel| 2.125e+00 Jy, |sum dmodel| 6.954e-02 Jy
+   |T|/G in [0, 0.01): uv cells 0.0682, share of |DG|^2 0.001, of |DT|^2 0.000
+   |T|/G in [0.01, 0.1): uv cells 0.2214, share of |DG|^2 0.072, of |DT|^2 0.001
+   |T|/G in [0.1, 0.5): uv cells 0.1304, share of |DG|^2 0.142, of |DT|^2 0.027
+   |T|/G in [0.5, inf): uv cells 0.2808, share of |DG|^2 0.785, of |DT|^2 0.973

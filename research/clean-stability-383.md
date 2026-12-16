@@ -276,12 +276,15 @@ Run root `nash:~/rang-data/outputs/20261216-diag-383` (`diag/run-diag.sh`),
 one release wheel of 5adad1f3 with `diag.diff` (the D2 runs leave its
 variables unset). Archive: [results/clean-stability-383/diag/](results/clean-stability-383/diag/).
 
-**D1** (`d1.json` from `picks383.py`, `flip.txt` from `flip383.py`):
+**D1** (`d1/d1.json` from `picks383.py`, `d1/flip.txt` from `flip383.py`):
 
 - **Controls pass.** Runs 0, 1 and 5 repeat their section-6 per-cycle
   counts and totals exactly (461,839, 454,714, 455,118). Seed 0 at `-j 8`
   and at `-j 4` writes byte-identical diag files (31,860 lines, 31,347
-  picks in cycles 1-3), so threads and float order play no part.
+  picks in cycles 1-3) and byte-identical final MFS model and restored
+  images (SHA-256, all 7 cycles), so threads and float order play no part.
+  No file of the hard-linked MS is newer than the runs' start
+  (`logs/ms-newer.txt` empty). Log excerpts: `d1/run-logs-excerpt.txt`.
 - **The first decision where runs part** is the same for seeds 1 and 5:
   pick 2,464, in cycle 2's in-mask stage, sub-minor loop 100, on the 26 px
   scale, at 2.754e-3 Jy (about 155 final σ, on bright extended emission).
@@ -294,7 +297,8 @@ variables unset). Archive: [results/clean-stability-383/diag/](results/clean-sta
   a scale choice, and not the 414 px scale.
 - **What the flip does.** Both runs make the same picks in a different
   order (the same multiset again after 51 of the loop's 101 picks), and
-  cycle 2 ends with the same 4,839 picks on the same pixels. But a greedy
+  cycle 2 ends with 4,839 picks on the same set of pixels in both runs,
+  though not in the same loops (loop 135 below). But a greedy
   pick takes the residual as it stands, so the order moves flux between the
   loop's 67 positions: up to 6.9 % of a pixel's model and 9.3e-4 of the
   loop's sum, against 5.6e-8 before the flip. The following loops then
@@ -302,14 +306,21 @@ variables unset). Archive: [results/clean-stability-383/diag/](results/clean-sta
   enough to flip more decisions: loop 129 (26 px, 7.0e-4), loop 135 (0 px)
   ends one component early at the threshold (6.0e-3 of the loop, the first
   non-pick difference), loop 147 (13 px, 5.1e-2). Cycle 2's model differs
-  by 1.7e-4 of its sum overall, and cycle 3 starts with a 1.9e-4 different
-  peak. Seeds 1 and 5 make the same first flip and part later.
+  by 1.7e-4 of its sum overall, and cycle 3's first sub-minor loop starts
+  1.9e-4 higher in seed 1 (1.06755e-2 against 1.06735e-2, biased; the log's
+  cycle-3 "peak", 2.1341 against 2.1347e-3, is a different quantity and
+  moves by 2.8e-4). Seeds 1 and 5 make the same first flip and part from
+  each other later (`d1/d1-1v5.json`): in cycle 3, sub-minor loop 174, scale 0,
+  again a near tie of two picks (margins 6.2e-7 and 6.2e-8, against an
+  inter-seed difference up to 2.4e-6 by then), this time 37 px apart.
 - **Near ties in run 0, cycles 1-3** (picks whose best other position is
   within the given fraction): below 1e-6, 6 of 869 picks in cycle 1, 4 of
   4,839 in cycle 2, 84 of 25,639 in cycle 3; below 1e-7, 0, 2 and 10. No
   scale selection was within 1e-5 of its runner-up, and 2 of 252 loop ends
-  came within 1e-5 of their threshold. The 414 px scale took no component in
-  cycles 1-3 (its 1,579 come in cycles 4-7).
+  came within 1e-5 of their threshold. The 414 px scale (index 6) took no
+  component in cycles 1-3: run 0's picks by scale index 0-5 are 224, 113,
+  143, 247, 113, 29 (cycle 1), 2,102, 978, 1,144, 490, 70, 55 (cycle 2) and
+  18,518, 4,143, 2,136, 680, 137, 25 (cycle 3); its 1,579 come in cycles 4-7.
 - **Reading (7.1):** the trigger is a sub-noise change flipping a near tie
   between neighbouring positions in a smooth emission region; H2 is not the
   trigger and H3 is not the origin. What makes the clean chaotic is that
@@ -347,17 +358,43 @@ variables unset). Archive: [results/clean-stability-383/diag/](results/clean-sta
   Jy in the source region (1.4 % range) and 1.781-1.784e-5 outside (0.15 %),
   while their restored images differ by up to 32σ.
 
-**Cause (D1 and D2 together).** The mechanism is now located, with no
-defect in it: deterministic (thread count changes nothing), triggered by a
-near tie between neighbouring positions on bright smooth emission (2.2e-8
-apart against a 5e-7 inter-seed difference), amplified by the greedy loop's
-order dependence (a swap of two picks moves up to 7 % of a pixel's model),
-and ending in models that fit the data equally well but differ on bright
-extended emission, where model ⊛ clean beam is not the residual the PSF
-left. That is H1, a degenerate split of bright extended emission, at the
-level of positions as well as scales. H2 (the 414 px scale) is not the
-trigger (it takes no component before cycle 4) and not the driver of the
-image spread. H3 is not the origin; its share of the off-source spread
-(about a third of the std power) was not measured by these tests. No change
-to the clean follows from this note; the per-pixel band of 6.3 stands as
-the form a tolerance would need.
+**Where the final difference sits** (post hoc, after D2; `split.txt`
+from the uncapped D1 runs, `uv.txt` from `uv383.py`, `uvpix.txt` from
+`uvpix383.py`; seeds 1 and 5 against 0, which agree to a few per cent):
+
+- At the worst pixel (2224, 2618) the restored image differs by −37.0σ
+  (seed 1), of which −37.2σ is model ⊛ clean beam and +0.2σ residual. On
+  pixels above 1000σ the rms difference is 4.2σ, all model ⊛ beam; the
+  residuals differ by 0.6σ rms in the 5σ source region and 0.12σ outside.
+- Around that pixel the models differ locally with little net flux:
+  Σ|Δmodel| over |ΣΔmodel| is 11 in a 5 px box, 57 in 11 px, 360 in 21 px
+  (seed 1), so the runs place the same flux at different nearby positions,
+  not on different scales.
+- In spatial frequency, the restored difference of the bright-region model
+  (restored ≥ 100σ) has the same power as its residual difference
+  (Σ|DG|² / Σ|DT|² = 0.98-1.00, D the model difference, G the clean beam, T
+  the PSF), but 31 % of the restored power, against under 0.1 % of the
+  residual power, lies where the PSF's response is below a tenth of the
+  clean beam's (29 % of the uv cells). At the worst pixel that part gives
+  −18.5σ of the −37.2σ (seed 5: −18.8σ of −35.6σ), and 2.3σ of the 4.2σ rms
+  above 1000σ.
+
+**Cause (D1, D2 and the split).** Established: the spread is
+deterministic (thread count changes nothing, no defect found); it starts at
+a near tie of neighbouring positions on bright smooth emission (2.2e-8
+apart against a 5e-7 inter-seed difference); the greedy loop's order
+dependence amplifies it (a swap of two picks moves up to 7 % of a pixel's
+model); and the seeds end with models that fit the data equally well
+(residual rms within 1.4 % in the source region) but place flux at
+different nearby positions. The restored image shows those differences
+through the clean beam, about half of them at spatial frequencies the data
+barely sample, which the residual does not see. That is H1 in a narrower
+form than written in 6.2: a degenerate placement of flux within bright
+extended emission, between positions rather than between scales. H2 is
+rejected as the trigger (no 414 px component before cycle 4) and, on the
+image measures, as the driver (D2; the frozen rule reads inconclusive
+because of the net-flux ratio). Not established: which cycles build the
+final difference, the cycle-2 divergence or the 1σ clean in the mask in
+cycles 6-7 (H3); the diag stopped at cycle 3. No change to the clean
+follows from this note; the per-pixel band of 6.3 remains the form a
+tolerance would need.
