@@ -255,36 +255,63 @@ def _finite_or_null(value):
     return value
 
 
-def _columns(ms, column, model_column):
+def _columns(ms, column, model_column, weights="ms"):
+    from . import core_pipeline
+
     with core_ms.open_table(ms) as t:
         names = t.colnames()
-    if column is None:
-        column = "CORRECTED_DATA" if "CORRECTED_DATA" in names else "DATA"
-    if column not in names:
-        raise LightcurveError(f"column {column} not in the MS")
-    if model_column is not None and model_column not in names:
-        raise LightcurveError(
-            f"column {model_column} not in the MS: run rang-core image with "
-            "image.write_model: true first, or pass --no-model"
-        )
-    weight = "WEIGHT_SPECTRUM" if "WEIGHT_SPECTRUM" in names else "WEIGHT"
+        if column is None:
+            column = "CORRECTED_DATA" if "CORRECTED_DATA" in names else "DATA"
+        if column not in names:
+            raise LightcurveError(f"column {column} not in the MS")
+        if model_column is not None and model_column not in names:
+            raise LightcurveError(
+                f"column {model_column} not in the MS: run rang-core image with "
+                "image.write_model: true first, or pass --no-model"
+            )
+        if weights != "ms":
+            return column, model_column, None
+        has_ws = False
+        if "WEIGHT_SPECTRUM" in names and t.nrows:
+            ref_col = "DATA" if "DATA" in names else column
+            cell = tuple(t.getcol(ref_col, 0, 1).shape[1:])
+            ddid = np.asarray(t.getcol("DATA_DESC_ID"))
+            try:
+                has_ws = core_pipeline._weight_spectrum_state(ms, t, ddid, cell)
+            except core_pipeline.Refused as exc:
+                raise LightcurveError(str(exc)) from None
+        if has_ws:
+            weight = "WEIGHT_SPECTRUM"
+        elif "WEIGHT" in names:
+            weight = "WEIGHT"
+        else:
+            raise LightcurveError(
+                f"{ms}: neither WEIGHT_SPECTRUM nor WEIGHT in the MS; "
+                "pass --weights unit"
+            )
     return column, model_column, weight
 
 
-# Issue #213: the run stages that change the data a model was imaged from.
-DATA_STAGES = ("calibrate", "apply", "selfcal")
+# Issue #213 / #562: the run stages that change the data, flags or model a
+# model was imaged from.
+DATA_STAGES = ("flag", "calibrate", "apply", "selfcal", "line")
+
+
+def _stage_time(entry):
+    return entry.get("finished") or entry.get("started") or ""
 
 
 def model_provenance(ms, field_id, model_column):
-    """Issue #213: what wrote `model_column` of `field_id`, read from the run
-    directory next to the MS (`<ms>.rang-run/state.json`, rang-core run's
-    default): a dict with `status` current (the image stage's model, written
-    after every stage that changes the data), stale (with `why`), or
-    unknown (no run directory, no imaging stage, or a column rang-core
-    run does not track). A column written outside the run (gemclean or
-    WSClean on their own) is not seen. Only MODEL_DATA is tracked: the image stage
-    writes it with `image.write_model`; the selfcal stage's final image
-    writes no model, so after selfcal the column holds an earlier model."""
+    """Issue #213 / #562: what wrote `model_column` of `field_id`, read from
+    the run directory next to the MS (`<ms>.rang-run/state.json`, rang-core
+    run's default): a dict with `status` current (the image stage's model,
+    finished cleanly after every stage attempt that changes the data, flags or
+    model), stale (with `why`), or unknown (no run directory, no imaging stage
+    has ever started, or a column rang-core run does not track). A column
+    written outside the run (gemclean or WSClean on their own) is not seen.
+    Only MODEL_DATA is tracked: the image stage writes it with
+    `image.write_model`; the selfcal stage's final image writes no model, so
+    after selfcal the column holds an earlier model."""
     run = Path(str(Path(ms).resolve()) + ".rang-run")
     out = {"column": model_column, "run_state": None, "status": "unknown"}
     path = run / "state.json"
@@ -294,24 +321,48 @@ def model_provenance(ms, field_id, model_column):
     if model_column != "MODEL_DATA":
         out["why"] = f"rang-core run does not track {model_column}"
         return out
-    stages = json.loads(path.read_text(encoding="utf-8")).get("stages", {})
-    done = {
-        k: v["finished"]
-        for k, v in stages.items()
-        if v.get("status") == "done" and v.get("finished")
+    raw_stages = json.loads(path.read_text(encoding="utf-8")).get("stages", {})
+    stages = {
+        k: v for k, v in raw_stages.items() if isinstance(v, dict) and v.get("status")
     }
-    imaging = [k for k in ("image", "selfcal") if k in done]
+    imaging = [k for k in ("image", "selfcal") if k in stages]
     if not imaging:
         out["why"] = "no image or selfcal stage has run"
         return out
-    last = max(imaging, key=lambda k: (done[k], k == "selfcal"))
+    last = max(imaging, key=lambda k: (_stage_time(stages[k]), k == "selfcal"))
     out["imaged_by"] = last
     if last == "selfcal":
+        st = stages["selfcal"].get("status")
+        out["status"] = "stale"
+        if st in ("done", "stale"):
+            out["why"] = (
+                "the selfcal stage's final image wrote no model, so MODEL_DATA "
+                "holds a model from before it (calibrate's, or a selfcal round's "
+                "with selfcal.write_model)"
+            )
+        else:
+            out["why"] = (
+                f"the selfcal stage is {st} (and selfcal's final image writes no "
+                "model), so MODEL_DATA does not hold a current model"
+            )
+        return out
+    img_entry = stages["image"]
+    img_status = img_entry.get("status")
+    img_finished = img_entry.get("finished")
+    if img_status == "stale":
+        out["status"] = "stale"
+        since = img_entry.get("stale_since")
+        where = f" (since {since})" if since else ""
+        out["why"] = (
+            f"the image stage is stale{where}, so MODEL_DATA no longer matches "
+            "the current data"
+        )
+        return out
+    if img_status != "done" or not img_finished:
         out["status"] = "stale"
         out["why"] = (
-            "the selfcal stage's final image wrote no model, so MODEL_DATA "
-            "holds a model from before it (calibrate's, or a selfcal round's "
-            "with selfcal.write_model)"
+            f"the image stage is {img_status}, so MODEL_DATA does not hold a "
+            "finished image model"
         )
         return out
     summary = run / "image" / "summary.json"
@@ -326,17 +377,24 @@ def model_provenance(ms, field_id, model_column):
             "false), so MODEL_DATA does not hold its image's model"
         )
         return out
-    later = [k for k in DATA_STAGES if k in done and done[k] > done["image"]]
+    later = [
+        k if stages[k].get("status") == "done" else f"{k} ({stages[k].get('status')})"
+        for k in DATA_STAGES
+        if k in stages and _stage_time(stages[k]) > img_finished
+    ]
     if later:
         out["status"] = "stale"
         out["why"] = (
-            f"{', '.join(later)} changed the data after the image stage wrote its model"
+            f"{', '.join(later)} changed or ran on the MS after the image stage "
+            "wrote its model"
+            if any("(" in item for item in later)
+            else f"{', '.join(later)} changed the data after the image stage wrote its model"
         )
         return out
     argv = record.get("argv", [])
     out["status"] = "current"
     out["written_by"] = "image"
-    out["finished"] = done["image"]
+    out["finished"] = img_finished
     if "-name" in argv:
         out["image_prefix"] = argv[argv.index("-name") + 1]
     out["model_files"] = {
@@ -714,7 +772,7 @@ def light_curves(
         raise LightcurveError("position names must differ")
     field_id, field_name = _field_id(ms, field)
     _one_data_description(ms, field_id, field_name)
-    column, model_column, weight_column = _columns(ms, column, model_column)
+    column, model_column, weight_column = _columns(ms, column, model_column, weights)
     provenance = model_provenance(ms, field_id, model_column)
     if provenance["status"] == "stale":
         text = (

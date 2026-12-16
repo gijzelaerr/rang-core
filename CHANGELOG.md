@@ -11,6 +11,16 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- `rang-core lightcurve`, model provenance and `--weights ms` (issue #562, after #213 and #382): with a
+  `<ms>.rang-run` directory next to the MS, subtracting `MODEL_DATA` is now also refused (exit 2;
+  `--allow-stale-model` overrides, `--no-model` subtracts none) when `image` or `selfcal` in `state.json` is `stale`,
+  `failed` or `running`, or when `flag`, `calibrate`, `apply`, `selfcal` or `line` finished, failed or started after
+  `image` finished. Before, `model_provenance` inspected `done` stages only, so a `stale` or `failed` `image` stage
+  reported `status: "unknown"` (skipping #213's refusal) and a failed later stage or finished `line` stage reported a
+  false `status: "current"`. With `--weights ms`, `WEIGHT_SPECTRUM` is now checked across sampled rows as `inspect_ms`
+  checks it (#382): a declared but unwritten `WEIGHT_SPECTRUM` falls back to `WEIGHT` instead of failing on read, and a
+  partially written or wrong-shape column is refused (exit 2). Runs with a current `image` stage and a written
+  `WEIGHT_SPECTRUM` (or `--weights unit`, the default) are byte-identical.
 - `rang-core mosaic` across RA 0h, or across l = 180 deg in `--frame galactic` (issue #545): the output grid was
   centred on the arithmetic midpoint of the edge longitudes, about 180 deg away from the field, so the grid
   spanned half the sky around the wrong centre. Edge longitudes are now taken within 180 deg of the first pointing.
