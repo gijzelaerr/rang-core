@@ -666,6 +666,11 @@ def _configure_mask(p):
         help="spectral: divide each channel by its own noise first (SoFiA-2 "
         "scaleNoise, CARACal's default)",
     )  # fmt: skip
+    p.add_argument(
+        "--boxcar-f64", action="store_true",
+        help="keep the boxcars' running sums in float64 (default float32; "
+        "research/line-precision-547.md)",
+    )  # fmt: skip
     p.add_argument("--overwrite", action="store_true")
 
 
@@ -1010,7 +1015,7 @@ def main(argv):
                     link=not args.no_link, radius=args.radius,
                     min_xy=args.min_xy, min_z=args.min_z,
                     keep_negative=args.keep_negative, scale_noise=args.scale_noise,
-                    overwrite=args.overwrite,
+                    overwrite=args.overwrite, boxcar_f64=args.boxcar_f64,
                 )  # fmt: skip
             except line_mask.MaskError as exc:
                 raise LineError(str(exc)) from None

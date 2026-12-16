@@ -60,7 +60,54 @@ def knot_layout(freq_hz, segments_kms):
 def bspline_basis(x, knots, order):
     """B-spline basis of `order` on the full knot vectors `knots` (P, m),
     evaluated at `x` (C,): (P, C, m - order - 1). The last interval is
-    closed on the right, as FITPACK evaluates it."""
+    closed on the right, as FITPACK evaluates it.
+
+    Only the order + 1 functions that are non-zero at a channel are
+    computed: the recursion of `_bspline_basis_dense` on a window around the
+    channel's knot interval, padded with zeros, so every value comes from
+    the same operations and the array equals the dense one (#547,
+    research/line-precision-547.md)."""
+    x = np.asarray(x, float)
+    t = np.asarray(knots, float)
+    if t.ndim == 1:
+        t = t[None]
+    p, m = t.shape
+    nb = m - order - 1
+    # The interval [t_j, t_j+1) holding x: the number of knots at or below
+    # x, less one (knot j is at or below channel c from searchsorted on);
+    # at the last knot, the last non-empty interval.
+    rows = np.arange(p)
+    count = np.zeros((p, x.size + 1), np.int64)
+    np.add.at(count, (np.repeat(rows, m), np.searchsorted(x, t, "left").ravel()), 1)
+    mu = np.cumsum(count, axis=1)[:, : x.size] - 1
+    last = np.argmax(np.where(t[:, 1:] > t[:, :-1], np.arange(m - 1), -1), axis=1)
+    mu = np.where(x[None, :] == t[:, -1:], last[:, None], mu)
+    xr = x[None, :, None]
+    vals = np.ones(mu.shape + (1,))
+    zero = np.zeros(mu.shape + (1,))
+    for k in range(1, order + 1):
+        # Per interval u, the window's functions j = u - k .. u: their
+        # knots and the guarded denominators, on (P, m) and then gathered
+        # once per channel; the same values the dense recursion uses.
+        j = np.arange(m)[:, None] - k + np.arange(k + 1)
+        t0, tk = t[:, np.clip(j, 0, m - 1)], t[:, np.clip(j + k, 0, m - 1)]
+        t1, tk1 = t[:, np.clip(j + 1, 0, m - 1)], t[:, np.clip(j + k + 1, 0, m - 1)]
+        table = np.stack([t0, tk - t0, tk1, tk1 - t1, tk > t0, tk1 > t1], axis=2)
+        g = table[rows[:, None], mu]  # (P, C, 6, k + 1)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            a = np.where(g[:, :, 4] != 0, (xr - g[:, :, 0]) / g[:, :, 1], 0.0)
+            c = np.where(g[:, :, 5] != 0, (g[:, :, 2] - xr) / g[:, :, 3], 0.0)
+        padded = np.concatenate([zero, vals, zero], axis=2)
+        vals = a * padded[..., :-1] + c * padded[..., 1:]
+    b = np.zeros((p, x.size, nb))
+    idx = mu[..., None] - order + np.arange(order + 1)
+    np.put_along_axis(b, idx, vals, axis=2)
+    return b
+
+
+def _bspline_basis_dense(x, knots, order):
+    """`bspline_basis` over every knot interval (the reference: the
+    computation before #547)."""
     x = np.asarray(x, float)
     t = np.asarray(knots, float)
     if t.ndim == 1:

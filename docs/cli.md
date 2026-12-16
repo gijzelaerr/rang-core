@@ -658,6 +658,7 @@ line:
     radius_z: 3  # linker merge radius, channels
     min_xy: 2  # linker minimum size, pixels
     min_z: 2  # linker minimum size, channels
+    boxcar_f64: false  # boxcar running sums in float64 (line-precision-547)
   imcontsub:
     enable: false  # image-plane continuum subtraction (L12)
     order: 3  # B-spline order
@@ -1126,7 +1127,7 @@ usage: rang-core line mask [-h] [-o OUT] [--kernels-xy KERNELS_XY]
                            [--flux-range {negative,positive,full}] [--no-link]
                            [--min-xy MIN_XY] [--min-z MIN_Z] [--radius RADIUS]
                            [--keep-negative] [--scale-noise {none,spectral}]
-                           [--overwrite]
+                           [--boxcar-f64] [--overwrite]
                            cube
 
 a 3-D clean mask by smooth+clip and a linker (L9, SoFiA-2's algorithm,
@@ -1159,6 +1160,8 @@ options:
   --scale-noise {none,spectral}
                         spectral: divide each channel by its own noise first
                         (SoFiA-2 scaleNoise, CARACal's default)
+  --boxcar-f64          keep the boxcars' running sums in float64 (default
+                        float32; research/line-precision-547.md)
   --overwrite
 ```
 
