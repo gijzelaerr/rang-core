@@ -554,3 +554,49 @@ MS that `rows.json` R2 `source_ms` left as "TBD".
   `r` = R and `post.sh R2 r` run. `CLEARCAL` is not set: it was needed on UHF D (X0), and
   is not assumed on L band. If K's crosscal fails, the cause is found and any rerun with it
   is a dated deviation.
+
+## Finding (2026-12-16, R2 arm K's crosscal; reported, changes no rule)
+
+K's crosscal on R2 wholly flags 42 of 62 antennas; K's target leaves `flag__2` 95.8 %
+flagged (31.5 % on input), and under 3.2 and D2 every gated arm starts selfcal from those
+target flags. Cause, read from K's logs, caltables and saved flag versions (nothing rerun;
+scripts and logs in [R2/k-crosscal/](results/caracal-compare-430/R2/k-crosscal/), run on
+nash under shared 1-slot holds, about a minute each):
+
+1. **Calibrators enter crosscal 77.2 % flagged** (flag worker, CARACal 1.2.2 defaults:
+   `flag_spw` 9.3 %, the static `meerkat.rfimask.npy` on baselines 0-1,000 m (443 of 1,024
+   channels), AOFlagger `firstpass`). Baselines under 1 km lose the most: core antennas
+   0.83 flagged, outer 0.56-0.75.
+2. **The reference antenna is m000** (CARACal's default `refant: "0"`), at the array centre,
+   so its baselines to the other core antennas are all under 1 km.
+3. **Round 0 is fine:** K0, G0 and B0 (solint inf) flag only m001 and m029, the two antennas
+   whose baseline to m000 has no unflagged sample on J1939-6342 (0.000).
+4. **The primary's `tfcrop` step** (`auto_flagging`, CASA 5.8 flagdata on CORRECTED_DATA,
+   timecutoff 4, freqcutoff 3, flagdata's defaults `extendflags`, growtime and growfreq 50)
+   takes J1939-6342 from 78.3 % to 85.5 % flagged (applycal In/Out). It is the only
+   flag-writing step between round 0 and K1.
+5. **K1 (delay, solint 60 s) has no data for 42 antennas**: SNR 0 and delay 0 in all 10
+   intervals, with no SNR or minblperant message in the log. CASA's K solve uses only
+   baselines to the reference antenna. The 42 are exactly the antennas within 1 km of m000.
+   On the flags entering crosscal, with B0 and G0's flags applied as K1 pre-applies them,
+   their baseline to m000 is 0.000-0.168 unflagged; the 19 kept, all beyond 1 km, are
+   0.263-0.440, a clean split.
+6. **The loss propagates:** G1 and B1 pre-apply K1, and the secondary's K0, G0, K1 and F0
+   pre-apply B1; all inherit the 42. `applycal` with `applymode="calflag"` then flags those antennas on every
+   calibrator (J1939-6342 85.5 % to 96.9 %) and on the target, which `transform` and `flag__2`
+   carry into K's `*-corr.ms`.
+
+Not established: which samples `tfcrop` removed on the short m000 baselines, and why. No flag
+version is saved between `tfcrop` and K1, and a growfreq-only model on the incoming flags
+predicts the wrong set (46-49 antennas, m000 among them;
+`k-crosscal-diag2.log`). A rerun of that one step would settle it; none was made.
+
+**For the frozen plan.** No rule in sections 1-5 or the amendments stops a row or makes it
+invalid on flag fraction, so R2 kq continues and its bounds freeze as written. What the row
+then measures: every gated arm images K's set, 20 antennas (m000 plus the 19 beyond 1 km),
+190 of 1,891 baselines (185 with any unflagged J1939-6342 sample) and about 4 % of the
+target data, with no core antenna but m000.
+R2 then compares calibration, selfcal and imaging on that sub-array, which is what CARACal
+as shipped gives on this block; it does not answer section 1's question for a normal L-band
+observation. The difference shows in R's own run from raw (D2, reported beside the row) and
+in R-F. The owner decides before R2's `r` is run whether R2 stays gated as it is.
