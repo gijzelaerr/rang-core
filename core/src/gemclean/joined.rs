@@ -689,6 +689,8 @@ fn joined<M: Measurement>(
     let mut coef = vec![0.0; kc];
     let beams: Vec<&Beam> = channels.iter().map(|c| c.1).collect();
     let fits_mask = masking.and_then(|m| m.fits.clone());
+    // #551: phase 1 unmasked, phase 2 inside the automatic mask OR the FITS mask.
+    let after_auto = masking.is_some_and(|m| m.fits_after_auto && m.auto.is_some());
     let mut auto = match masking.and_then(|m| m.auto) {
         Some(am) => Some(mask::AutoState::new(
             am,
@@ -719,9 +721,15 @@ fn joined<M: Measurement>(
                 }
                 if c.use_auto {
                     if auto_pixels.is_none() {
-                        auto_pixels = Some(mask::seeded(models.mask(), seed));
+                        let found = mask::seeded(models.mask(), seed);
+                        auto_pixels = Some(match (&fits_mask, after_auto) {
+                            (Some(f), true) => mask::union(&found, f),
+                            _ => found,
+                        });
                     }
                     (c.threshold, auto_pixels.clone())
+                } else if after_auto {
+                    (c.threshold, None)
                 } else {
                     (c.threshold, fits_mask.clone())
                 }
@@ -950,7 +958,11 @@ fn joined<M: Measurement>(
                         resync!();
                     }
                     if auto_pixels.is_none() {
-                        auto_pixels = Some(mask::seeded(models.mask(), seed));
+                        let found = mask::seeded(models.mask(), seed);
+                        auto_pixels = Some(match (&fits_mask, after_auto) {
+                            (Some(f), true) => mask::union(&found, f),
+                            _ => found,
+                        });
                     }
                     work.set_mask(auto_pixels.as_deref());
                     in_force.clone_from(&auto_pixels);
@@ -1272,6 +1284,7 @@ mod tests {
                 nmiter: 2,
                 single: false,
             }),
+            fits_after_auto: false,
         }
     }
 
@@ -1340,6 +1353,52 @@ mod tests {
                     .all(|st| j.auto_mask.as_ref().unwrap()[st.pixel])
             );
         }
+    }
+
+    /// `-fits-mask-after-auto` (#551, research/shallow-mask-551.md): phase 1
+    /// cleans unmasked, so a source outside the FITS mask above the
+    /// auto-mask threshold is cleaned; phase 2 cleans inside the automatic
+    /// mask OR the FITS mask, so a faint source inside the FITS mask that
+    /// phase 1 never reached is cleaned too. The Högbom route equals the
+    /// joined one bit for bit, as without the flag.
+    #[test]
+    fn fits_mask_after_auto_unmasked_then_union() {
+        let n = 32;
+        let (p1, p2, p3) = (10 * n + 12, 21 * n + 22, 12 * n + 8);
+        let m = measurement(5, 1.2e9, n, &[(p1, 1.0), (p2, 0.4), (p3, 0.03)]);
+        let beam = Beam::from_double(n, &m.psf_image(2 * n).unwrap(), 8).unwrap();
+        let s = masked_settings();
+        let mut fits = vec![false; n * n];
+        for y in 6..16 {
+            for x in 5..16 {
+                fits[y * n + x] = true; // p1 and p3, not p2
+            }
+        }
+        let with = |after: bool, fits_on: bool| super::super::mask::Masking {
+            fits: fits_on.then(|| fits.clone()),
+            fits_after_auto: after,
+            ..masking(5.0)
+        };
+        let run = |mk: &super::super::mask::Masking| {
+            let (single, _) =
+                super::super::run_masked(&m, &beam, &s, None, None, Some(mk)).unwrap();
+            let j = run_joined_masked(&[(&m, &beam)], 1, &[2.5], 1.0, None, &s, Some(mk)).unwrap();
+            assert_eq!(single.model, j.model[0]);
+            assert_eq!(single.residual, j.residual[0]);
+            single.model
+        };
+        let before = run(&with(false, true));
+        let after = run(&with(true, true));
+        let auto_only = run(&with(false, false));
+        assert_eq!(before[p2], 0.0, "phase 1 inside the FITS mask misses p2");
+        assert!(after[p2] > 0.0, "the unmasked phase 1 cleans p2");
+        assert!(after[p3] != 0.0, "phase 2 cleans inside the FITS mask too");
+        assert_eq!(
+            auto_only[p3], 0.0,
+            "the automatic mask alone never reaches p3"
+        );
+        // Without the flag nothing changes from the masks as they were.
+        assert_eq!(run(&with(true, false)), auto_only);
     }
 
     /// Pools of 1, 2 and 8 threads (issue #487's bit-for-bit tests).

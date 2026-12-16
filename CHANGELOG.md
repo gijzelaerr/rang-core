@@ -164,6 +164,11 @@ the release notes are the section of this file for that version.
   pixel blocks instead of holding float64 copies of it (peak 2075 to 816 MiB on a 128 MiB float32 cube), and
   `line mask`'s spectral boxcar transposes at most 64 MiB of pixels at a time instead of a copy of the whole cube.
   Output bytes are unchanged.
+- Shallow clean before a breizorro mask (issue #551, research/shallow-mask-551.md), off by default: gemclean
+  `-fits-mask-after-auto` (with `-fits-mask` and `-auto-mask`/`-abs-auto-mask`) cleans without the FITS mask to the
+  auto-mask threshold, then inside the automatic mask OR the FITS mask (Högbom, `-join-polarizations`,
+  `-multiscale`); `selfcal.cleanmask_shallow` (per image, empty by default) adds it with `-auto-mask s` to breizorro
+  images. Without them argv, images and stage hashes are unchanged. The synthetic cut is in the note.
 - `rang-core split --chanbin` averages about 29 times faster (issue #538): on a 4,032-row × 4,096-channel synthetic MS,
   `--chanbin 8` went from 69.6 s to 2.4 s, and `--chanbin 4 --timebin 16` from 26.3 s to 9.1 s. The profile put 66 of
   the 70 s in `np.add.reduceat` over rows, which is the identity when every output row has one input row; that pass

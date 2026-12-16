@@ -593,6 +593,7 @@ selfcal:
   clean_cutoff: []  # per image, the auto_threshold (sigma) of image 1, 2, ..., the final image, the last repeating (CARACal's clean_cutoff); []: image.auto_threshold
   cleanmask_method: []  # per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), breizorro (rang.mask on the image before, above cleanmask_thr times its noise map; for image 1 the image stage's image of the same run), none, or a FITS mask path (relative to this file; {field} is the field name); the last repeating (CARACal's cleanmask_method); []: image's mask settings
   cleanmask_thr: []  # per image, the automatic mask's sigma where cleanmask_method is wsclean and the mask threshold where it is breizorro (there 6.5 when not given), the last repeating (CARACal's cleanmask_thr)
+  cleanmask_shallow: []  # per image, where cleanmask_method is breizorro: clean to this many sigma without the mask first (gemclean -auto-mask with -fits-mask-after-auto), then inside the automatic mask or the breizorro mask; the last repeating; []: the breizorro mask from the first component
   cleanmask_boxsize: 50  # breizorro masks: the side of the noise map's box in pixels
   cleanmask_dilate: 0  # breizorro masks: grow the mask by a disc of this radius in pixels
   cleanmask_fill_holes: false  # breizorro masks: fill the closed holes of the mask
@@ -2073,6 +2074,10 @@ Selection and masks (research/g4-masks.md; WSClean's options):
   -fits-mask <file>         clean only where the FITS image (same size, one plane) is nonzero
                             (with -multiscale: the component centres, at every scale; their
                             scale shapes reach outside the mask, as in WSClean)
+  -fits-mask-after-auto     with -fits-mask and -auto-mask: clean unmasked to the auto-mask
+                            threshold, then inside the automatic mask OR the FITS mask
+                            (#551; without it the FITS mask bounds phase 1 and phase 2
+                            uses the automatic mask alone)
   -auto-mask <sigma>        radler's automatic mask: clean to sigma times the noise, then
                             on inside the mask of what was found, to the final threshold;
                             takes -mgain or -minor-to-threshold; with

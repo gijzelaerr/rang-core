@@ -276,6 +276,10 @@ Selection and masks (research/g4-masks.md; WSClean's options):
   -fits-mask <file>         clean only where the FITS image (same size, one plane) is nonzero
                             (with -multiscale: the component centres, at every scale; their
                             scale shapes reach outside the mask, as in WSClean)
+  -fits-mask-after-auto     with -fits-mask and -auto-mask: clean unmasked to the auto-mask
+                            threshold, then inside the automatic mask OR the FITS mask
+                            (#551; without it the FITS mask bounds phase 1 and phase 2
+                            uses the automatic mask alone)
   -auto-mask <sigma>        radler's automatic mask: clean to sigma times the noise, then
                             on inside the mask of what was found, to the final threshold;
                             takes -mgain or -minor-to-threshold; with
@@ -482,6 +486,7 @@ struct Args {
     min_uvw_m: f64,
     max_uvw_m: f64,
     fits_mask: Option<PathBuf>,
+    fits_after_auto: bool,
     auto_mask: Option<AutoMask>,
     masking: Masking,
     /// The header cards from the MS and the command line
@@ -653,6 +658,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         min_uvw_m: 0.0,
         max_uvw_m: 0.0,
         fits_mask: None,
+        fits_after_auto: false,
         auto_mask: None,
         masking: Masking::default(),
         obs_cards: Vec::new(),
@@ -884,6 +890,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-minuvw-m" => a.min_uvw_m = non_negative(flag, value(&mut i)?)?,
             "-maxuvw-m" => a.max_uvw_m = non_negative(flag, value(&mut i)?)?,
             "-fits-mask" => a.fits_mask = Some(PathBuf::from(value(&mut i)?)),
+            "-fits-mask-after-auto" => a.fits_after_auto = true,
             "-auto-mask" => am_sigma = Some(non_negative(flag, value(&mut i)?)?),
             "-abs-auto-mask" => am_abs = Some(non_negative(flag, value(&mut i)?)?),
             "-auto-mask-nmiter" => am_nmiter = number(flag, value(&mut i)?)?,
@@ -1205,6 +1212,11 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-fast-subminor needs -mgain or -minor-to-threshold: radler's candidate set \
              is defined on the peak fraction (research/major-single-541.md, section 6)"
                 .into(),
+        );
+    }
+    if a.fits_after_auto && (a.fits_mask.is_none() || a.auto_mask.is_none()) {
+        return Err(
+            "-fits-mask-after-auto needs -fits-mask and -auto-mask or -abs-auto-mask (#551)".into(),
         );
     }
     if ms_on {
@@ -1838,6 +1850,7 @@ fn run(raw: &[String]) -> Result<(), String> {
         args.masking.fits = Some(mask::read_fits_mask(p, args.size)?);
     }
     args.masking.auto = args.auto_mask;
+    args.masking.fits_after_auto = args.fits_after_auto;
     // Every run, with or without -j, in a pool of WORKER_STACK stacks (#57).
     if worker_pool(args.threads).build_global().is_err() {
         // The global pool exists already (a second run in one process,
@@ -6179,6 +6192,31 @@ mod tests {
     fn args_of(line: &str) -> Args {
         let raw: Vec<String> = line.split(' ').map(String::from).collect();
         parse_args(&raw).unwrap()
+    }
+
+    #[test]
+    fn fits_mask_after_auto_needs_both_masks() {
+        // Issue #551: the flag orders the FITS mask after the automatic one.
+        let refused = |line: &str| {
+            let raw: Vec<String> = line.split(' ').map(String::from).collect();
+            parse_args(&raw).err().unwrap()
+        };
+        let base = "-size 64 64 -scale 2asec -mgain 0.9";
+        for extra in [
+            "-fits-mask-after-auto",
+            "-fits-mask m.fits -fits-mask-after-auto",
+            "-auto-mask 4 -fits-mask-after-auto",
+        ] {
+            assert!(refused(&format!("{base} {extra} x.ms")).contains("(#551)"));
+        }
+        for mask in ["-auto-mask 4", "-abs-auto-mask 0.1"] {
+            let a = args_of(&format!(
+                "{base} {mask} -fits-mask m.fits -fits-mask-after-auto x.ms"
+            ));
+            assert!(a.masking.fits_after_auto || a.fits_after_auto);
+        }
+        let a = args_of(&format!("{base} -auto-mask 4 -fits-mask m.fits x.ms"));
+        assert!(!a.fits_after_auto);
     }
 
     #[test]

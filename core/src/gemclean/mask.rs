@@ -65,6 +65,15 @@ pub struct Masking {
     /// The automatic masks of an earlier run, which this run's continue
     /// (`-start-model` with `<prefix>-masks.fits`); read with `auto` only.
     pub seed: Option<MaskSeed>,
+    /// `-fits-mask-after-auto` (#551, research/shallow-mask-551.md): with
+    /// `fits` and `auto`, phase 1 runs without the FITS mask and phase 2
+    /// cleans inside the automatic mask OR the FITS mask.
+    pub fits_after_auto: bool,
+}
+
+/// `a` OR `b`, pixel by pixel.
+pub fn union(a: &[bool], b: &[bool]) -> Vec<bool> {
+    a.iter().zip(b).map(|(x, y)| *x || *y).collect()
 }
 
 impl Masking {
