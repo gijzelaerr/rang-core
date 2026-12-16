@@ -119,4 +119,10 @@ L6 + WSClean cube is left to a host.
 
 ## 5. Results
 
-(none yet)
+**Erratum, 2026-12-16, before any run.** Section 3 labels the two channel
+widths wrongly: 26.123 kHz is MeerKAT's 32k wide L-band channel (856 MHz /
+32768) and 3.265 kHz the 32k narrow-band channel (107 MHz / 32768); there is
+no 4k case. The numbers are the frozen ones and are kept. Outcome 1's "at
+least one 32k case" was written for the narrow channels and is read as "at
+least one 3.265 kHz case"; the scope note's "gain may be below the noise at
+26 kHz channels" is the 26.123 kHz cases.
