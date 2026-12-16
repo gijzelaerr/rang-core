@@ -247,6 +247,16 @@ ENVIRONMENT = (
         "core/src/wgridder.rs",
     ),
     _v(
+        "RANG_GEMCLEAN_RADLER_RESIDUAL",
+        "unset",
+        "result",
+        "1 or window: the dual mode's continued loop starts from radler's "
+        "approximate residual (diagnostic for #541, research only); unset, "
+        "nothing changes",
+        "dual-gap-541",
+        "core/src/gemclean.rs",
+    ),
+    _v(
         "RANG_GEMCLEAN_PERTURB",
         "unset",
         "result",
