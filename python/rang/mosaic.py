@@ -192,6 +192,14 @@ def output_wcs(inputs, frame, pixel_deg, radii):
         lon = np.concatenate([e.ra.deg for e in edge])
         lat = np.concatenate([e.dec.deg for e in edge])
         ctype = ["RA---SIN", "DEC--SIN"]
+    # Longitude is circular: a field across the wrap (RA 0h, or l = 180 deg
+    # in galactic) takes its edge points within 180 deg of the first
+    # pointing, so that the midpoint is the field's (issue #545). Points
+    # already within 180 deg keep their values bit for bit.
+    first = centres[0].galactic if frame == "galactic" else centres[0]
+    ref = first.l.wrap_at(180 * u.deg).deg if frame == "galactic" else first.ra.deg
+    lon = np.where(lon - ref > 180.0, lon - 360.0, lon)
+    lon = np.where(lon - ref < -180.0, lon + 360.0, lon)
     lon0, lat0 = 0.5 * (lon.min() + lon.max()), 0.5 * (lat.min() + lat.max())
     wcs = WCS(naxis=2)
     wcs.wcs.ctype = ctype

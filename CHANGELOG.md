@@ -11,6 +11,10 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- `rang-core mosaic` across RA 0h, or across l = 180 deg in `--frame galactic` (issue #545): the output grid was
+  centred on the arithmetic midpoint of the edge longitudes, about 180 deg away from the field, so the grid
+  spanned half the sky around the wrong centre. Edge longitudes are now taken within 180 deg of the first pointing.
+  Mosaics that do not cross the wrap are byte-identical.
 - Pre-averaged calibration solves (`calibrate.average_time`, `average_freq`; issue #537, research/zero-weight-537.md):
   an averaged cell whose samples are unflagged but all weigh 0 is no longer flagged; it stays unflagged at weight 0,
   as CASA 6.7.6's gaincal keeps it. Before, zero-weight cross hands (an archive's WEIGHT_SPECTRUM after `split`)
