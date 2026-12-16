@@ -11,6 +11,13 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Flagging, `antenna_outliers` on unflagged `NaN` visibilities (issue #186; `core/src/antenna_outliers.rs`): an
+  unflagged sample whose real or imaginary part is `NaN` is now left out of the per-(baseline, channel) time median
+  (treated as missing, the same rule as `sum_threshold`'s `average_freq` and `uvcontsub_flagger`). Before, `+NaN`
+  entered `col` and sorted above `+inf` under `f64::total_cmp`, shifting the median upward when fewer than half the
+  unflagged dumps were `NaN`. **Reachable only in custom strategies** that run `antenna_outliers` before
+  `flag_nans_zeros` or after `unflag` (or direct Rust calls); every shipped strategy runs `flag_nans_zeros` first and is
+  byte-identical.
 - `rang-core mosaic` across RA 0h, or across l = 180 deg in `--frame galactic` (issue #545): the output grid was
   centred on the arithmetic midpoint of the edge longitudes, about 180 deg away from the field, so the grid
   spanned half the sky around the wrong centre. Edge longitudes are now taken within 180 deg of the first pointing.
@@ -164,6 +171,11 @@ the release notes are the section of this file for that version.
   multiplying by `nbits / 8` so valid large dimensions do not overflow `u64` early), returning an error (`ValueError`
   in Python) instead of overflowing or dividing by zero on malformed headers; `unpack` also refuses trailing
   non-multiple bytes for 16- and 32-bit inputs. Valid filterbank files are byte-identical.
+- Flagging, `antenna_outliers` (issue #186; `core/src/antenna_outliers.rs`): parallelised across cross baselines,
+  channels and antennas with Rayon, tiled channel sweeps (`32` channels) so time rows stream sequentially in L1/L2
+  cache, avoided `libm::hypot` where `im == 0.0` (`core_flag` polarised-intensity windows), and transposed `r` to
+  `[nchan, ncross]` so per-channel baseline medians and per-antenna `z` medians read contiguous slices. Flags are
+  byte-identical.
 - gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
   options are off by default, and the outputs are byte-identical when they are off.
   - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.
