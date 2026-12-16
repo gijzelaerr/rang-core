@@ -164,8 +164,9 @@ REASONS = {
     "general": "rang takes the MS and the run directory on the command line",
     "getdata": "rang takes the MS on the command line",
     "obsconf.obsinfo": "listobs and plots: run `rang-core listobs MS`",
-    "transform": "rang works in place on one MS; there are no split copies "
-    "(`rang-core split` is issue #363)",
+    "transform": "rang works in place on one MS; a transform before the first "
+    "flag with chan_avg or time_avg maps to `average` (rang flags first, then "
+    "averages), other split copies have no rang equivalent",
     "inspect": "plots have no rang equivalent",
     "mask": "rang makes masks inside selfcal (selfcal.cleanmask_method)",
     "ddcal": "direction-dependent calibration is not in rang yet",
@@ -541,6 +542,32 @@ def convert(caracal, ms=None):
                 f"{strategies[0]} is used, not {', '.join(strategies[1:])}"
             )
 
+    # transform before the first flag -> average (#399 follow-on,
+    # research/flag-then-average-399.md): CARACal then flags the averaged
+    # copy; rang flags the MS first and averages after, on purpose.
+    order = list(caracal)
+    first_flag = next(
+        (i for i, k in enumerate(order) if k.split("__")[0] == "flag"), len(order)
+    )
+    for name in order[:first_flag]:
+        if name.split("__")[0] != "transform":
+            continue
+        tr = caracal[name] or {}
+        sf = tr.get("split_field") or {}
+        if not (_enabled(tr) and _enabled(sf)):
+            continue
+        chanbin = _chan_avg(sf.get("chan_avg"))
+        timebin = _time_avg(sf.get("time_avg"))
+        if chanbin > 1 or timebin > 0:
+            r.use(f"{name}.split_field.chan_avg", f"{name}.split_field.time_avg")
+            cfg["average"] = {"chanbin": chanbin, "timebin": timebin}
+            out.notes.append(
+                f"average: {name} averages before CARACal flags; rang flags the "
+                "MS at its own resolution first and averages after "
+                "(research/flag-then-average-399.md)"
+            )
+            break
+
     # crosscal -> calibrate, apply
     cc = _worker(caracal, "crosscal")
     r.use("crosscal.enable")
@@ -594,6 +621,31 @@ def convert(caracal, ms=None):
     out.unmapped = _unmapped(caracal, r.used)
     out.notes = list(dict.fromkeys(out.notes))
     return out
+
+
+def _chan_avg(value):
+    """CARACal's split_field.chan_avg: '', 0 and 1 are no averaging."""
+    if value in (None, ""):
+        return 1
+    try:
+        return max(1, int(value))
+    except (TypeError, ValueError):
+        raise CaracalError(
+            f"transform split_field.chan_avg {value!r}: a whole number"
+        ) from None
+
+
+def _time_avg(value):
+    """CARACal's split_field.time_avg in seconds: '' and '0s' are none."""
+    text = str(value if value is not None else "").strip().lower()
+    if text in ("", "0", "0s"):
+        return 0.0
+    try:
+        return float(text.removesuffix("s"))
+    except ValueError:
+        raise CaracalError(
+            f"transform split_field.time_avg {value!r}: seconds, such as '8s'"
+        ) from None
 
 
 def _model(cc, fields, out, r):

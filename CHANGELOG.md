@@ -327,6 +327,11 @@ the release notes are the section of this file for that version.
   (`tests/test_msv4_isel_550.py`; gain-hash and output-hash references unchanged;
   `research/results/msv4-isel-550/README.md`).
 
+- `rang-core run` can flag at native resolution, average, then calibrate (#399 follow-on,
+  research/flag-then-average-399.md): a new config section `average` (`chanbin`, `timebin`, `out`; off by default)
+  runs flag on the given MS, writes the averaged MS with `split`, and runs the later stages on it, equal byte for
+  byte to the flag, split, run recipe by hand. `run --force average` rewrites it; `config from-caracal` maps a
+  `transform` that averages before the first `flag` worker to `average`.
 - `rang-core split --chanbin` averages about 29 times faster (issue #538): on a 4,032-row × 4,096-channel synthetic MS,
   `--chanbin 8` went from 69.6 s to 2.4 s, and `--chanbin 4 --timebin 16` from 26.3 s to 9.1 s. The profile put 66 of
   the 70 s in `np.add.reduceat` over rows, which is the identity when every output row has one input row; that pass

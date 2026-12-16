@@ -1230,6 +1230,20 @@ SCHEMA = {
         },
         "qa": _k(True, "bool", "per-channel noise and flags as JSON (L13)"),
     },
+    "average": {
+        # research/flag-then-average-399.md: `rang-core run` flags the MS at
+        # its own resolution, averages it into `out`, and runs the stages
+        # after flag on `out` (#399). Off (chanbin 1, timebin 0) by default.
+        "chanbin": _k(1, "int", "channels averaged after flag (1: no averaging)"),
+        "timebin": _k(
+            0.0, "float", "seconds averaged after flag, within scans (0: none)"
+        ),
+        "out": _k(
+            None,
+            "path?",
+            "the averaged MS (default <ms stem>-avg<chanbin>[t<timebin>].ms beside the MS)",
+        ),
+    },
     "run": {
         # Owner decision E5-28 (research/e5-prereview.md): the chain, so that
         # `rang-core run` never images uncalibrated DATA by default; without
@@ -2452,6 +2466,11 @@ def refusals(config, stages):
                             "solution bins; use a G term to interpolate",
                         )
                     )
+    avg = config["average"]  # research/flag-then-average-399.md
+    if avg["chanbin"] < 1:
+        out.append(Refusal("average.chanbin", "", "must be at least 1"))
+    if not avg["timebin"] >= 0:
+        out.append(Refusal("average.timebin", "", "must be 0 or more seconds"))
     if "image" in stages or "selfcal" in stages:  # selfcal images too (C5)
         img = config["image"]
         for key in ("channels_out", "average_channels"):
