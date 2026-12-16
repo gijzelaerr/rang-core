@@ -526,3 +526,31 @@ GeMClean rerun on R's unplanted data against R's own final image (image differen
 R0's `post/score-K.ms`, `score-Q.ms` and `score-R.ms` (3 × 48 G; post.sh makes them again
 from K's flagged target) are deleted before R0s. R3's `mvf/` chunks (651 G; the MS is
 converted and hashed) may be deleted when R2 needs the space (owner, 2026-12-16).
+
+## Amendment 8 (2026-12-16): R2's source MS (decision D6), staged and checked; before any R2 arm
+
+Filled in from the staging receipts, before K starts on R2. It changes no rule: it names the
+MS that `rows.json` R2 `source_ms` left as "TBD".
+
+- **Source MS:** `nash:~/rang-data/outputs/20261216-caracal-compare-R2/runs/ms/1735268787.ms`,
+  a `cp -a` of E2-N's converted MS `~/rang-data/outputs/e2n-20261116/e2n.ms` (1735268787,
+  `--chanbin 4`, 1,024 channels) and its `.flagversions`, with its native flags restored
+  from the flag version `rang_original` (CASA `flagmanager`, `merge='replace'`). 105 G,
+  2,229,489 rows, fields J0408-6545, J1331+3030, J1744-5144, ASKAPJ1745 and J1939-6342.
+  Roles as `rows.json` R2 (E2-N's configuration: fcal and bpcal J1939-6342, gcal
+  J1744-5144, target ASKAPJ1745); J0408-6545 and J1331+3030 have no role in any arm.
+- **Checks** (`R2/stage.sh`, rc 0, 43:41 wall in a shared 2-slot hold;
+  [R2/stage/](results/caracal-compare-430/R2/stage/), `check.json` `"pass": true`):
+  - rows 2,229,489, FLAG SHA-256 `50c7ea35…9194e` and FLAG_ROW SHA-256 `f2809997…2ec9`,
+    each equal to E2-N gate 2a's reference ([results/e2n/flaghash-input.json](results/e2n/flaghash-input.json));
+  - the DATA-state probe equal to `results/e2n/datastate.json` on J1939-6342, J1331+3030
+    and J1744-5144;
+  - DATA SHA-256 `a0e4bfeb20a6b45a0516976b51aaefe86e5f8eeec1d366f46126c1d5a9a5e233`
+    (recorded; no earlier reference exists);
+  - `rang-core config check` of `rang-r2.yaml` on the copy: valid for calibrate, apply.
+- **How R2 runs** (`R2/chain.sh`, tier 2, shared 16-slot holds, nice 19): `kq` = K
+  (CARACal 1.2.2 end to end), Q (WSClean 3.7 `single`, amendment 7), then `post.sh R2 kq`
+  with `FLOOR` = R0s's frozen `post/bounds.json`; R2's `bounds.json` is committed before
+  `r` = R and `post.sh R2 r` run. `CLEARCAL` is not set: it was needed on UHF D (X0), and
+  is not assumed on L band. If K's crosscal fails, the cause is found and any rerun with it
+  is a dated deviation.

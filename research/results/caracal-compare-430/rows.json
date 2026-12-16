@@ -373,8 +373,8 @@
  "R2": {
   "kind": "full",
   "band": "L",
-  "source_ms": "TBD (decision D6: E2-N's converted MS, path and hash recorded by a dated amendment)",
-  "source_check": "E2-N's conversion receipt (e2n-native.md)",
+  "source_ms": "/home/gijs/rang-data/outputs/20261216-caracal-compare-R2/runs/ms/1735268787.ms",
+  "source_check": "R2/stage.sh: copy of e2n-20261116/e2n.ms, flags restored from rang_original; FLAG/FLAG_ROW SHA-256 equal to results/e2n/flaghash-input.json, DATA-state probe equal to results/e2n/datastate.json, DATA SHA-256 a0e4bfeb...e233 (amendment 8, 2026-12-16)",
   "fields": {
    "fcal": [
     "J1939-6342"
