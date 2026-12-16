@@ -30,7 +30,9 @@ specification, no code used):
 - MAIN: SCAN_NUMBER counts written scans from 1; INTERVAL and EXPOSURE are
   the dump period; TIME_CENTROID = TIME; WEIGHT the channel mean of
   WEIGHT_SPECTRUM, SIGMA_SPECTRUM = WEIGHT_SPECTRUM**-0.5 and SIGMA =
-  WEIGHT**-0.5; FLAG_ROW false; PROCESSOR_ID -1.
+  WEIGHT**-0.5, so both are +inf where the weight is zero (kept: the one
+  value CASA's initweights(wtmode="sigma") maps back to weight 0,
+  research/zero-weight-sigma-546.md); FLAG_ROW false; PROCESSOR_ID -1.
 
 Known differences from an mvftoms MS (checked by
 `tests/test_ingest_262.py` when python-casacore is installed):
