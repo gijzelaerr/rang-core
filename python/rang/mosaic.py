@@ -21,12 +21,15 @@ Pixels where the beam is below `cutoff` are blanked. The mosaic weights
 every pointing by its beam squared (equal noise per pointing assumed):
 M = sum(B_i I_i) / sum(B_i^2), with I_i the uncorrected image. Noise
 weighting and a common restoring beam (#140) are not done; the restoring
-beam recorded is the widest input's.
+beam recorded is the widest input's, and inputs whose beam areas differ by
+more than BEAM_AREA_TOLERANCE get a MosaicWarning and a header COMMENT
+(issue #561): integrated flux densities are then biased.
 """
 
 import argparse
 import json
 import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -39,6 +42,15 @@ from scipy.ndimage import map_coordinates
 
 class MosaicError(ValueError):
     """An input or beam this module cannot use (exit 2 on the command line)."""
+
+
+class MosaicWarning(UserWarning):
+    """A mosaic that was made, with a caveat (printed by the command)."""
+
+
+# Issue #561: input restoring-beam areas (BMAJ x BMIN) that differ by more
+# than this fraction bias integrated flux densities on the mosaic.
+BEAM_AREA_TOLERANCE = 0.05
 
 
 # --- the beam -------------------------------------------------------------
@@ -113,20 +125,49 @@ def cutoff_radius(beam, freq_mhz, cutoff):
 # --- FITS -----------------------------------------------------------------
 
 
+def _axis_mhz(header, axis, path):
+    """The frequency in MHz of the one pixel of FREQ axis `axis`: CRVAL at
+    pixel 1 (CRPIX, CDELT), in the axis's CUNIT (Hz when absent or empty,
+    the FITS default for FREQ; issue #559)."""
+    unit = str(header.get(f"CUNIT{axis}", "") or "").strip() or "Hz"
+    try:
+        scale = u.Unit(unit).to(u.MHz)
+    except (ValueError, u.UnitConversionError) as err:
+        raise MosaicError(
+            f"{path}: CUNIT{axis} = {unit!r} is not a frequency unit"
+        ) from err
+    offset = (1.0 - float(header.get(f"CRPIX{axis}", 1.0))) * float(
+        header.get(f"CDELT{axis}", 0.0)
+    )
+    value = float(header[f"CRVAL{axis}"]) + offset
+    return value / 1e6 if unit == "Hz" else value * scale
+
+
 def read_image(path):
-    """The 2-D plane, its celestial WCS, header and frequency in MHz."""
+    """The 2-D plane, its celestial WCS, header and frequency in MHz. An
+    image with more than one plane (channels or Stokes) is refused: pass
+    one plane per file (issue #559)."""
     with fits.open(path) as hdul:
         header = hdul[0].header
         data = np.asarray(hdul[0].data, dtype=np.float64)
-    plane = data.reshape(data.shape[-2:]) if data.ndim > 2 else data
-    wcs = WCS(header).celestial
+    if data.ndim < 2:
+        raise MosaicError(f"{path}: no 2-D image in the primary HDU")
+    if data.ndim > 2:
+        extra = data.shape[:-2]
+        if int(np.prod(extra)) != 1:
+            raise MosaicError(
+                f"{path}: {data.ndim - 2} axes beyond the image with shape "
+                f"{extra}: one plane per file (one channel, one Stokes)"
+            )
+        data = data.reshape(data.shape[-2:])
     freq = None
     for axis in range(1, header.get("NAXIS", 0) + 1):
         if str(header.get(f"CTYPE{axis}", "")).upper().startswith("FREQ"):
-            freq = float(header[f"CRVAL{axis}"]) / 1e6
+            freq = _axis_mhz(header, axis, path)
     if freq is None and "RESTFRQ" in header:
-        freq = float(header["RESTFRQ"]) / 1e6
-    return plane, wcs, header, freq
+        freq = float(header["RESTFRQ"]) / 1e6  # Hz by the FITS standard
+    wcs = WCS(header).celestial
+    return data, wcs, header, freq
 
 
 def pointing_centre(wcs):
@@ -145,6 +186,19 @@ def separation_deg(wcs, centre, rows, cols):
 def restoring_beam(header):
     keys = ("BMAJ", "BMIN", "BPA")
     return {k: header[k] for k in keys if k in header}
+
+
+def beam_area_spread(beams):
+    """max/min - 1 of the restoring-beam areas BMAJ x BMIN of `beams` (the
+    `restoring_beam` records that have both), or None for fewer than two."""
+    areas = [
+        float(b["BMAJ"]) * float(b["BMIN"])
+        for b in beams
+        if "BMAJ" in b and "BMIN" in b
+    ]
+    if len(areas) < 2 or min(areas) <= 0:
+        return None
+    return max(areas) / min(areas) - 1.0
 
 
 # --- pbcor ----------------------------------------------------------------
@@ -176,26 +230,49 @@ def pbcor(
 # --- mosaic ---------------------------------------------------------------
 
 
+def _pole_inside(centres, radii):
+    """True when a galactic pole lies inside (or on) a pointing's cutoff
+    disc (issue #560)."""
+    for b in (90.0, -90.0):
+        pole = SkyCoord(0.0 * u.deg, b * u.deg, frame="galactic")
+        if any(c.separation(pole).deg <= r for c, r in zip(centres, radii)):
+            return True
+    return False
+
+
 def output_wcs(inputs, frame, pixel_deg, radii):
-    """A grid covering every input out to its cutoff radius."""
+    """A grid covering every input out to its cutoff radius: in the
+    galactic frame a CAR grid (latitude 0 at the reference), or a SIN grid
+    when a galactic pole lies inside a pointing's cutoff disc (issue #560:
+    the disc's edge points then miss the pole, its longitudes cover 360 deg
+    and a CAR grid is a strip of the whole circle); in icrs a SIN grid."""
     centres = [pointing_centre(w) for _, w, _, _ in inputs]
     ring = np.linspace(0.0, 2.0 * np.pi, 73)
     edge = []
     for c, r in zip(centres, radii):
         pts = c.directional_offset_by(ring * u.rad, r * u.deg)
         edge.append(pts.galactic if frame == "galactic" else pts.icrs)
+    polar = frame == "galactic" and _pole_inside(centres, radii)
     if frame == "galactic":
         lon = np.concatenate([e.l.wrap_at(180 * u.deg).deg for e in edge])
         lat = np.concatenate([e.b.deg for e in edge])
-        ctype = ["GLON-CAR", "GLAT-CAR"]
+        ctype = ["GLON-SIN", "GLAT-SIN"] if polar else ["GLON-CAR", "GLAT-CAR"]
     else:
         lon = np.concatenate([e.ra.deg for e in edge])
         lat = np.concatenate([e.dec.deg for e in edge])
         ctype = ["RA---SIN", "DEC--SIN"]
+    # Longitude is circular: a field across the wrap (RA 0h, or l = 180 deg
+    # in galactic) takes its edge points within 180 deg of the first
+    # pointing, so that the midpoint is the field's (issue #545). Points
+    # already within 180 deg keep their values bit for bit.
+    first = centres[0].galactic if frame == "galactic" else centres[0]
+    ref = first.l.wrap_at(180 * u.deg).deg if frame == "galactic" else first.ra.deg
+    lon = np.where(lon - ref > 180.0, lon - 360.0, lon)
+    lon = np.where(lon - ref < -180.0, lon + 360.0, lon)
     lon0, lat0 = 0.5 * (lon.min() + lon.max()), 0.5 * (lat.min() + lat.max())
     wcs = WCS(naxis=2)
     wcs.wcs.ctype = ctype
-    wcs.wcs.crval = [lon0 % 360.0, 0.0 if frame == "galactic" else lat0]
+    wcs.wcs.crval = [lon0 % 360.0, 0.0 if frame == "galactic" and not polar else lat0]
     wcs.wcs.cdelt = [-pixel_deg, pixel_deg]
     wcs.wcs.crpix = [1.0, 1.0]
     # place every edge point at a positive pixel, with a 2-pixel margin
@@ -270,6 +347,22 @@ def mosaic(
         widest = max(beams, key=lambda b: b["BMAJ"])
         header.update(widest)
         header["COMMENT"] = "BMAJ/BMIN/BPA: the widest input restoring beam"
+    spread = beam_area_spread(beams)
+    if spread is not None and spread > BEAM_AREA_TOLERANCE:
+        # Issue #561: the planes are combined at their own resolutions (no
+        # common beam, #140), so sum(pixels) / header beam area is biased
+        # where the inputs' beam areas differ; peak brightness of an
+        # unresolved source is kept.
+        text = (
+            f"input restoring-beam areas differ by up to {100 * spread:.1f} % "
+            f"(more than {100 * BEAM_AREA_TOLERANCE:.0f} %); the inputs are "
+            "combined at their own resolutions, so integrated flux densities "
+            "measured on the mosaic with its header beam are biased by up to that "
+            "much (peak brightness of unresolved sources is not); convolve the "
+            "inputs to a common beam first"
+        )
+        header["COMMENT"] = "issue #561: " + text
+        warnings.warn(text, MosaicWarning, stacklevel=2)
     header["BUNIT"] = "JY/BEAM"
     header["HISTORY"] = (
         f"rang mosaic: {len(inputs)} pointings, {beam_name} beam, "
@@ -514,23 +607,33 @@ def mosaic_main(argv):
     m.add_argument("--band", choices=["L", "UHF", "S"], default=None, help=BAND_HELP)
     args = m.parse_args(argv)
     try:
-        _, den, _ = mosaic(
-            args.out,
-            args.images,
-            args.beam,
-            args.cutoff,
-            args.frame,
-            args.pixel_arcsec,
-            band=args.band,
-        )
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", MosaicWarning)
+            _, den, _ = mosaic(
+                args.out,
+                args.images,
+                args.beam,
+                args.cutoff,
+                args.frame,
+                args.pixel_arcsec,
+                band=args.band,
+            )
     except (MosaicError, OSError) as exc:
         print(f"rang-core mosaic: refused\n{exc}", file=sys.stderr)
         raise SystemExit(2) from None
+    said = []
+    for w in caught:
+        if issubclass(w.category, MosaicWarning):
+            said.append(str(w.message))
+            print(f"rang-core mosaic: warning: {w.message}", file=sys.stderr)
+        else:
+            warnings.showwarning(w.message, w.category, w.filename, w.lineno)
     record = {
         "out": str(args.out),
         "weight": str(args.out.with_name(args.out.stem + "-weight.fits")),
         "shape": [int(den.shape[0]), int(den.shape[1])],
         "pixels_with_data": int(np.count_nonzero(den)),
+        **({"warnings": said} if said else {}),
     }
     print(json.dumps(record))
     return record

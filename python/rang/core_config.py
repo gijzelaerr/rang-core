@@ -1061,6 +1061,17 @@ SCHEMA = {
             "and the mask threshold where it is breizorro (there 6.5 when not given), "
             "the last repeating (CARACal's cleanmask_thr)",
         ),
+        # Issue #551 (research/shallow-mask-551.md): a shallow clean without
+        # the breizorro mask first, then the deep clean inside it.
+        "cleanmask_shallow": _k(
+            [],
+            "floats",
+            "per image, where cleanmask_method is breizorro: clean to this many "
+            "sigma without the mask first (gemclean -auto-mask with "
+            "-fits-mask-after-auto), then inside the automatic mask or the "
+            "breizorro mask; the last repeating; []: the breizorro mask from the "
+            "first component",
+        ),
         "cleanmask_boxsize": _k(
             50, "int", "breizorro masks: the side of the noise map's box in pixels"
         ),
@@ -1218,6 +1229,9 @@ SCHEMA = {
             "radius_z": _k(3, "int", "linker merge radius, channels"),
             "min_xy": _k(2, "int", "linker minimum size, pixels"),
             "min_z": _k(2, "int", "linker minimum size, channels"),
+            "boxcar_f64": _k(
+                False, "bool", "boxcar running sums in float64 (line-precision-547)"
+            ),
         },
         "imcontsub": {
             "enable": _k(False, "bool", "image-plane continuum subtraction (L12)"),
@@ -1226,6 +1240,20 @@ SCHEMA = {
             "fit_tol": _k(0.0, "float", "per cent of masked channels allowed"),
         },
         "qa": _k(True, "bool", "per-channel noise and flags as JSON (L13)"),
+    },
+    "average": {
+        # research/flag-then-average-399.md: `rang-core run` flags the MS at
+        # its own resolution, averages it into `out`, and runs the stages
+        # after flag on `out` (#399). Off (chanbin 1, timebin 0) by default.
+        "chanbin": _k(1, "int", "channels averaged after flag (1: no averaging)"),
+        "timebin": _k(
+            0.0, "float", "seconds averaged after flag, within scans (0: none)"
+        ),
+        "out": _k(
+            None,
+            "path?",
+            "the averaged MS (default <ms stem>-avg<chanbin>[t<timebin>].ms beside the MS)",
+        ),
     },
     "run": {
         # Owner decision E5-28 (research/e5-prereview.md): the chain, so that
@@ -2131,7 +2159,10 @@ def selfcal_image_settings(config, k, field=None):
         elif method == "breizorro":
             # The stage makes the mask from the image before and sets
             # fits_mask (core_pipeline._selfcal_image).
-            pass
+            shallow = selfcal_image_index(sc.get("cleanmask_shallow") or [], k)
+            if shallow is not None:
+                img["auto_mask"] = float(shallow)
+                img["fits_mask_after_auto"] = True
         elif method not in CLEANMASK_METHODS:
             img["fits_mask"] = (
                 method if field is None else method.replace("{field}", field)
@@ -2449,6 +2480,11 @@ def refusals(config, stages):
                             "solution bins; use a G term to interpolate",
                         )
                     )
+    avg = config["average"]  # research/flag-then-average-399.md
+    if avg["chanbin"] < 1:
+        out.append(Refusal("average.chanbin", "", "must be at least 1"))
+    if not avg["timebin"] >= 0:
+        out.append(Refusal("average.timebin", "", "must be 0 or more seconds"))
     if "image" in stages or "selfcal" in stages:  # selfcal images too (C5)
         img = config["image"]
         for key in ("channels_out", "average_channels"):
@@ -2726,7 +2762,12 @@ def _selfcal_image_refusals(config, stages=()):
     when the lists are empty, so C5's configurations refuse as before."""
     sc = config["selfcal"]
     out = []
-    if not (sc["clean_cutoff"] or sc["cleanmask_method"] or sc["cleanmask_thr"]):
+    if not (
+        sc["clean_cutoff"]
+        or sc["cleanmask_method"]
+        or sc["cleanmask_thr"]
+        or sc["cleanmask_shallow"]
+    ):
         return out
     if not _is_int(sc["rounds"]) or sc["rounds"] < 1:
         return out
@@ -2752,6 +2793,14 @@ def _selfcal_image_refusals(config, stages=()):
                 "unless the image stage runs before selfcal in the same run (add "
                 "image to run.stages); else give it wsclean, none or a FITS mask "
                 "(rang-core mask makes one)",
+            )
+        )
+    if sc["cleanmask_shallow"] and "breizorro" not in sc["cleanmask_method"]:
+        out.append(
+            Refusal(
+                "selfcal.cleanmask_shallow",
+                "",
+                "read only where cleanmask_method is breizorro",
             )
         )
     if sc["cleanmask_thr"] and not {"wsclean", "breizorro"} & set(
@@ -3313,6 +3362,7 @@ HASH_DEFAULTS = {
     "selfcal": {
         "average_time": False,
         "write_model": False,
+        "cleanmask_shallow": [],
         "apply_in_imager": False,
         # research/selfcal-madflags.md: the flag pass off, as it runs
         # (stage_hash resolves `auto`, issue #436).
@@ -3410,6 +3460,11 @@ def stage_hash(config, stage):
             # leaves the hash of calibrate and apply as before the key.
             model = {k: v for k, v in section["model"].items() if k != "extrapolate"}
             section = {**section, "model": model}
+        if name == "line" and section.get("mask", {}).get("boxcar_f64") is False:
+            # #547: line.mask.boxcar_f64 at its default (false) leaves the
+            # line stage's hash as before the key.
+            mask = {k: v for k, v in section["mask"].items() if k != "boxcar_f64"}
+            section = {**section, "mask": mask}
         if name == "flag" and "residual" in section:
             # flag.residual acts inside calibrate (issue #51), not the flag stage.
             section = {k: v for k, v in section.items() if k != "residual"}

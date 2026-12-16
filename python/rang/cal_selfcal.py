@@ -712,23 +712,34 @@ def apply(
                     output_column, start, _data_init(w, input_column, data, start, n)
                 )
             continue
+        # Issue #567: views instead of fancy-index copies when the chunk's rows
+        # are all selected (every target chunk of a single-target MS).
+        all_rows = len(sel) == n
+        rows = slice(None) if all_rows else sel
         if not write_output:
             flag = np.asarray(w.read("FLAG", start, n), bool)
-            a1 = np.asarray(w.read("ANTENNA1", start, n), np.int64)[sel]
-            a2 = np.asarray(w.read("ANTENNA2", start, n), np.int64)[sel]
-            t = rb[sel]
+            a1 = np.asarray(w.read("ANTENNA1", start, n), np.int64)[rows]
+            a2 = np.asarray(w.read("ANTENNA2", start, n), np.int64)[rows]
+            t = rb[rows]
+            flag_rows = flag[rows]
             # (row, channel): the kernel's flag rule (any correlation, or
             # either side bad), for all four correlations
-            cell = (
-                flag[sel].any(-1)
-                | bad[t[:, None], fb[None, :], a1[:, None]]
-                | bad[t[:, None], fb[None, :], a2[:, None]]
-            )
-            new = flag.copy()
-            new[sel] = flag[sel] | cell[..., None]
-            flagged_before += int(flag[sel].sum())
-            flagged_after += int(new[sel].sum())
-            cells += int(np.prod(new[sel].shape))
+            if bad.shape[1] == 1 and (not len(fb) or (fb == 0).all()):
+                bad_rows = (bad[t, 0, a1] | bad[t, 0, a2])[:, None]
+            else:
+                bad_rows = (
+                    bad[t[:, None], fb[None, :], a1[:, None]]
+                    | bad[t[:, None], fb[None, :], a2[:, None]]
+                )
+            cell = flag_rows.any(-1) | bad_rows
+            if all_rows:
+                new = flag_rows | cell[..., None]
+            else:
+                new = flag.copy()
+                new[sel] = flag_rows | cell[..., None]
+            flagged_before += int(flag_rows.sum())
+            flagged_after += int(new[rows].sum())
+            cells += int(np.prod(new[rows].shape))
             w.write_flags(start, new)
             continue
         if data is None:
@@ -736,23 +747,26 @@ def apply(
         flag = np.asarray(w.read("FLAG", start, n), bool)
         a1 = w.read("ANTENNA1", start, n)
         a2 = w.read("ANTENNA2", start, n)
+        flag_rows = flag[rows]
         got, gflag = cal_apply.apply_jones(
-            data[sel], flag[sel], a1[sel], a2[sel], gains, valid, rb[sel], fb,
+            data[rows], flag_rows, a1[rows], a2[rows], gains, valid, rb[rows], fb,
             threads=threads,
         )  # fmt: skip
-        if len(sel) == n:
+        if all_rows:
             out = got  # every row of the chunk is overwritten: nothing to read
-        elif output_column == input_column:
-            out = np.array(data)
-        elif fresh:
-            out = _data_init(w, input_column, data, start, n)
+            new = gflag | flag_rows
         else:
-            out = np.array(w.read(output_column, start, n))
-        out[sel] = got
-        new = flag.copy()
-        new[sel] = gflag | flag[sel]
-        flagged_before += int(flag[sel].sum())
-        flagged_after += int(new[sel].sum())
+            if output_column == input_column:
+                out = np.array(data)
+            elif fresh:
+                out = _data_init(w, input_column, data, start, n)
+            else:
+                out = np.array(w.read(output_column, start, n))
+            out[sel] = got
+            new = flag.copy()
+            new[sel] = gflag | flag_rows
+        flagged_before += int(flag_rows.sum())
+        flagged_after += int(new[rows].sum())
         cells += int(np.prod(got.shape))
         w.write(output_column, start, out)
         w.write_flags(start, new)

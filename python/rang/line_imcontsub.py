@@ -60,7 +60,54 @@ def knot_layout(freq_hz, segments_kms):
 def bspline_basis(x, knots, order):
     """B-spline basis of `order` on the full knot vectors `knots` (P, m),
     evaluated at `x` (C,): (P, C, m - order - 1). The last interval is
-    closed on the right, as FITPACK evaluates it."""
+    closed on the right, as FITPACK evaluates it.
+
+    Only the order + 1 functions that are non-zero at a channel are
+    computed: the recursion of `_bspline_basis_dense` on a window around the
+    channel's knot interval, padded with zeros, so every value comes from
+    the same operations and the array equals the dense one (#547,
+    research/line-precision-547.md)."""
+    x = np.asarray(x, float)
+    t = np.asarray(knots, float)
+    if t.ndim == 1:
+        t = t[None]
+    p, m = t.shape
+    nb = m - order - 1
+    # The interval [t_j, t_j+1) holding x: the number of knots at or below
+    # x, less one (knot j is at or below channel c from searchsorted on);
+    # at the last knot, the last non-empty interval.
+    rows = np.arange(p)
+    count = np.zeros((p, x.size + 1), np.int64)
+    np.add.at(count, (np.repeat(rows, m), np.searchsorted(x, t, "left").ravel()), 1)
+    mu = np.cumsum(count, axis=1)[:, : x.size] - 1
+    last = np.argmax(np.where(t[:, 1:] > t[:, :-1], np.arange(m - 1), -1), axis=1)
+    mu = np.where(x[None, :] == t[:, -1:], last[:, None], mu)
+    xr = x[None, :, None]
+    vals = np.ones(mu.shape + (1,))
+    zero = np.zeros(mu.shape + (1,))
+    for k in range(1, order + 1):
+        # Per interval u, the window's functions j = u - k .. u: their
+        # knots and the guarded denominators, on (P, m) and then gathered
+        # once per channel; the same values the dense recursion uses.
+        j = np.arange(m)[:, None] - k + np.arange(k + 1)
+        t0, tk = t[:, np.clip(j, 0, m - 1)], t[:, np.clip(j + k, 0, m - 1)]
+        t1, tk1 = t[:, np.clip(j + 1, 0, m - 1)], t[:, np.clip(j + k + 1, 0, m - 1)]
+        table = np.stack([t0, tk - t0, tk1, tk1 - t1, tk > t0, tk1 > t1], axis=2)
+        g = table[rows[:, None], mu]  # (P, C, 6, k + 1)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            a = np.where(g[:, :, 4] != 0, (xr - g[:, :, 0]) / g[:, :, 1], 0.0)
+            c = np.where(g[:, :, 5] != 0, (g[:, :, 2] - xr) / g[:, :, 3], 0.0)
+        padded = np.concatenate([zero, vals, zero], axis=2)
+        vals = a * padded[..., :-1] + c * padded[..., 1:]
+    b = np.zeros((p, x.size, nb))
+    idx = mu[..., None] - order + np.arange(order + 1)
+    np.put_along_axis(b, idx, vals, axis=2)
+    return b
+
+
+def _bspline_basis_dense(x, knots, order):
+    """`bspline_basis` over every knot interval (the reference: the
+    computation before #547)."""
     x = np.asarray(x, float)
     t = np.asarray(knots, float)
     if t.ndim == 1:
@@ -102,13 +149,32 @@ def fit_spectra(freq_hz, spectra, weights, order=3, segments_kms=1000.0,
     draws its own knot jitter from one generator seeded by `seed`, in
     order. Returns (P, C) float64; NaN for a pixel with no usable channel
     or too few for its spline."""
+    spectra, weights = np.asarray(spectra), np.asarray(weights)
+    p, c = spectra.shape
+    out = np.full((p, c), np.nan)
+    blocks = _fit_blocks(
+        freq_hz, p, lambda sl: (spectra[sl], weights[sl]), order, segments_kms,
+        seed, jitter,
+    )  # fmt: skip
+    for sl, fit in blocks:
+        out[sl] = fit
+    return out
+
+
+def _fit_blocks(freq_hz, p, block, order, segments_kms, seed, jitter):
+    """`fit_spectra` one block of pixels at a time: yields (slice, fit) for
+    consecutive slices of the P pixels, `block(slice)` giving that block's
+    (spectra, weights) (n, C) in the frequency order of `freq_hz`. The
+    blocks are the ones the solve always used and the jitter of all P
+    pixels is drawn first, so the fits are the bytes of one whole-cube
+    call (#547)."""
     x = np.asarray(freq_hz, float)
     if np.any(np.diff(x) == 0):
         raise ImContSubError("the spectral axis repeats a frequency")
     flip = x[0] > x[-1]
     if flip:
-        x, spectra, weights = x[::-1], spectra[:, ::-1], weights[:, ::-1]
-    p, c = spectra.shape
+        x = x[::-1]
+    c = x.size
     _, interior, half = knot_layout(x, segments_kms)
     rng = np.random.default_rng(seed)
     if jitter and half > 0:
@@ -116,16 +182,18 @@ def fit_spectra(freq_hz, spectra, weights, order=3, segments_kms=1000.0,
     else:
         shift = np.zeros((p, interior.size), int)
     knots = x[interior[None, :] + shift]
-    w = np.where(np.isfinite(spectra), np.asarray(weights, float), 0.0)
-    y = np.where(w > 0, spectra, 0.0)
-    out = np.full((p, c), np.nan)
     step = max(1, (64 << 20) // (8 * c * (interior.size + order + 1) * 3))
     for lo in range(0, p, step):
-        sl = slice(lo, lo + step)
+        sl = slice(lo, min(lo + step, p))
+        spectra, weights = block(sl)
+        if flip:
+            spectra, weights = spectra[:, ::-1], weights[:, ::-1]
+        w = np.where(np.isfinite(spectra), np.asarray(weights, float), 0.0)
+        y = np.where(w > 0, spectra, 0.0)
         b = bspline_basis(x, _full_knots(x, knots[sl], order), order)
-        a = np.einsum("pck,pc,pcl->pkl", b, w[sl], b, optimize=True)
-        r = np.einsum("pck,pc->pk", b, w[sl] * y[sl], optimize=True)
-        ok = (w[sl] > 0).sum(axis=1) >= b.shape[2]
+        a = np.einsum("pck,pc,pcl->pkl", b, w, b, optimize=True)
+        r = np.einsum("pck,pc->pk", b, w * y, optimize=True)
+        ok = (w > 0).sum(axis=1) >= b.shape[2]
         coef = np.zeros(r.shape)
         if ok.any():
             try:
@@ -135,8 +203,7 @@ def fit_spectra(freq_hz, spectra, weights, order=3, segments_kms=1000.0,
                     coef[i] = np.linalg.lstsq(a[i], r[i], rcond=None)[0]
         fit = np.einsum("pck,pk->pc", b, coef, optimize=True)
         fit[~ok] = np.nan
-        out[sl] = fit
-    return out[:, ::-1] if flip else out
+        yield sl, (fit[:, ::-1] if flip else fit)
 
 
 def _spectral_axis(header):
@@ -174,12 +241,12 @@ def subtract(
     if not overwrite and any(o.exists() for o in outs):
         raise ImContSubError(f"{outs[0]} or {outs[1]} exists; pass overwrite")
     with fits.open(cube, memmap=False) as hdul:
-        header, data = hdul[0].header, np.asarray(hdul[0].data, float)
+        header, data = hdul[0].header, hdul[0].data
     freq = _spectral_axis(header)
     stokes = data.ndim == 4
     if stokes and data.shape[0] != 1:
         raise ImContSubError("one Stokes plane expected")
-    d3 = data[0] if stokes else data  # (chan, dec, ra)
+    d3 = data[0] if stokes else data  # (chan, dec, ra), the cube's own dtype
     if mask is not None:
         with fits.open(mask, memmap=False) as m:
             md = np.asarray(m[0].data)
@@ -187,24 +254,48 @@ def subtract(
         if md.shape != d3.shape:
             raise ImContSubError(f"mask shape {md.shape}, cube {d3.shape}")
         keep = ~(md != 0)
+        del md
     else:
-        keep = np.ones(d3.shape, bool)
-    nchan, ny, nx = d3.shape
-    # contsub loops `for ra: for dec:`: pixel (ra, dec) in that order.
-    spectra = d3.transpose(2, 1, 0).reshape(nx * ny, nchan)
-    weights = keep.transpose(2, 1, 0).reshape(nx * ny, nchan).astype(float)
-    weights[~np.isfinite(spectra)] = 0
-    cont = fit_spectra(freq, spectra, weights, order, segments_kms, seed, jitter)
-    skipped = 0
-    if fit_tol > 0:
-        masked = 1 - weights.mean(axis=1)
-        over = masked > fit_tol / 100
-        cont[over] = np.nan
-        skipped = int(over.sum())
-    cont3 = cont.reshape(nx, ny, nchan).transpose(2, 1, 0)
-    dtype = np.asarray(fits.getdata(cube, memmap=False)).dtype.newbyteorder("=")
-    cont_out = cont3.astype(dtype)
-    line_out = (d3 - cont3).astype(dtype)
+        keep = None
+    _, ny, nx = d3.shape
+    dtype = data.dtype.newbyteorder("=")
+    cont_out = np.empty(d3.shape, dtype)
+    line_out = np.empty(d3.shape, dtype)
+
+    # contsub loops `for ra: for dec:`: pixel ra * ny + dec. Blocks of
+    # those pixels go from the cube (as float64) into the fit and back out
+    # in the cube's dtype; no whole-cube float64 copy (#547).
+    def pixels(sl):
+        idx = np.arange(sl.start, sl.stop)
+        return idx % ny, idx // ny  # dec, ra
+
+    last = {}
+
+    def block(sl):
+        if last.get("start") == sl.start:
+            return last["spectra"], last["weights"]
+        dec, ra = pixels(sl)
+        spectra = d3[:, dec, ra].T.astype(float)
+        if keep is None:
+            weights = np.ones(spectra.shape)
+        else:
+            weights = keep[:, dec, ra].T.astype(float)
+        weights[~np.isfinite(spectra)] = 0
+        last.update(start=sl.start, spectra=spectra, weights=weights)
+        return spectra, weights
+
+    skipped = unfitted = 0
+    for sl, fit in _fit_blocks(freq, nx * ny, block, order, segments_kms, seed, jitter):
+        spectra, weights = block(sl)
+        if fit_tol > 0:
+            masked = 1 - weights.mean(axis=1)
+            over = masked > fit_tol / 100
+            fit[over] = np.nan
+            skipped += int(over.sum())
+        unfitted += int(np.isnan(fit).all(axis=1).sum())
+        dec, ra = pixels(sl)
+        cont_out[:, dec, ra] = fit.astype(dtype).T
+        line_out[:, dec, ra] = (spectra - fit).astype(dtype).T
     if stokes:
         cont_out, line_out = cont_out[None], line_out[None]
     fits.PrimaryHDU(cont_out, header).writeto(outs[0], overwrite=overwrite)
@@ -214,5 +305,5 @@ def subtract(
         "line": str(outs[1]),
         "pixels": nx * ny,
         "skipped": skipped,
-        "unfitted": int(np.isnan(cont).all(axis=1).sum()),
+        "unfitted": unfitted,
     }

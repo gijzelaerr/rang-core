@@ -371,9 +371,13 @@ class WriteSession:
         return self
 
     def mark_flag_write(self, *_):
-        """Record FLAG as written, before the first write (idempotent)."""
+        """Record FLAG as written, before the first write (idempotent), and
+        count the write in `core_writeback.flag_writes()`, as an MSv2
+        session's FLAG put is counted, so that `execute` sees that the
+        flags later stages start from changed (issue #555)."""
         if self._journal is None:
             raise ValueError("the write-back session is not open")
+        core_writeback.add_flag_writes(1)
         if "FLAG" not in self._journal["written"]:
             self._journal["written"].append("FLAG")
             core_writeback._write_journal(self.store, self._journal)

@@ -3038,6 +3038,15 @@ fn simd_dispatch(py: Python<'_>) -> PyResult<Bound<'_, pyo3::types::PyDict>> {
     levels.set_item("wgridder", rang_core::wgridder::simd_level_name())?;
     levels.set_item("gemclean", rang_core::gemclean::kernels::level().name())?;
     levels.set_item("leakage", rang_core::cal::leakage::level_name())?;
+    levels.set_item("cal_apply", rang_core::cal::apply::level_name())?;
+    levels.set_item("cal_diag", rang_core::cal::diag::level_name())?;
+    levels.set_item(
+        "cal_delay_offset",
+        rang_core::cal::delay_offset::level_name(),
+    )?;
+    levels.set_item("cal_crosshand", rang_core::cal::crosshand::level_name())?;
+    levels.set_item("multiscale", rang_core::gemclean::multiscale::level_name())?;
+    levels.set_item("ms_write", rang_core::ms_write::level_name())?;
     d.set_item("levels", levels)?;
     #[allow(unused_mut)]
     let mut features: Vec<&str> = Vec::new();

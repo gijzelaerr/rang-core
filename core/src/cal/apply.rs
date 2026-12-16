@@ -71,6 +71,26 @@
 
 use rayon::prelude::*;
 
+/// Whether this CPU supports AVX2 runtime dispatch (issue #552; no FMA).
+fn has_avx2() -> bool {
+    static AVX2: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *AVX2.get_or_init(|| {
+        #[cfg(target_arch = "x86_64")]
+        {
+            std::is_x86_feature_detected!("avx2")
+        }
+        #[cfg(not(target_arch = "x86_64"))]
+        {
+            false
+        }
+    })
+}
+
+/// The instruction-set level chosen at run time for receipts (issues #315, #552).
+pub fn level_name() -> &'static str {
+    if has_avx2() { "avx2" } else { "scalar" }
+}
+
 /// A calibration term type. The FFI codes are the discriminants.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -233,25 +253,31 @@ struct C {
 
 impl C {
     const ONE: C = C { re: 1.0, im: 0.0 };
+    #[inline(always)]
     fn new(re: f64, im: f64) -> C {
         C { re, im }
     }
+    #[inline(always)]
     fn conj(self) -> C {
         C::new(self.re, -self.im)
     }
+    #[inline(always)]
     fn mul(self, o: C) -> C {
         C::new(
             self.re * o.re - self.im * o.im,
             self.re * o.im + self.im * o.re,
         )
     }
+    #[inline(always)]
     fn add(self, o: C) -> C {
         C::new(self.re + o.re, self.im + o.im)
     }
+    #[inline(always)]
     fn sub(self, o: C) -> C {
         C::new(self.re - o.re, self.im - o.im)
     }
     /// NumPy's complex128 division (Smith's method, `loops.c.src`).
+    #[inline(always)]
     fn div(self, o: C) -> C {
         let (ar, ai, br, bi) = (self.re, self.im, o.re, o.im);
         if br.abs() >= bi.abs() {
@@ -933,63 +959,157 @@ fn run(
                 .map(|t| (t.row[p1] * t.width, t.row[p2] * t.width, t.step))
                 .collect();
             let base = r * nchan;
-            let mut v = [[C::default(); 4]; TILE];
-            let mut f = [[false; 4]; TILE];
-            let mut c0 = 0;
-            while c0 < nchan {
-                let n = TILE.min(nchan - c0);
-                let (v, f) = (&mut v[..n], &mut f[..n]);
-                for (j, (vj, fj)) in v.iter_mut().zip(f.iter_mut()).enumerate() {
-                    let cell = base + c0 + j;
-                    *vj = std::array::from_fn(|k| {
-                        C::new(
-                            f64::from(chunk.data[8 * cell + 2 * k]),
-                            f64::from(chunk.data[8 * cell + 2 * k + 1]),
-                        )
-                    });
-                    *fj = std::array::from_fn(|k| chunk.flags[4 * cell + k] != 0);
-                }
-                // Flags, in VisCal (correct) order for both directions.
-                for &k in &flag_order {
-                    let (bp, bq, step) = at[k];
-                    let recs = &tables[k].recs[..];
-                    if kinds[k] == Kind::Df {
-                        flag_df(f, recs, bp + c0 * step, bq + c0 * step, step);
-                    } else if kinds[k] == Kind::DfLls {
-                        flag_general(f, recs, bp + c0 * step, bq + c0 * step, step);
-                    } else {
-                        flag_diag(f, recs, bp + c0 * step, bq + c0 * step, step);
-                    }
-                }
-                for (k, &kind) in kinds.iter().enumerate() {
-                    let (bp, bq, step) = at[k];
-                    let recs = &tables[k].recs[..];
-                    let (bp, bq) = (bp + c0 * step, bq + c0 * step);
-                    if kind == Kind::DfLls {
-                        match direction {
-                            Direction::Correct => apply_dflls::<true>(v, recs, bp, bq, step),
-                            Direction::Corrupt => apply_dflls::<false>(v, recs, bp, bq, step),
-                        }
-                        continue;
-                    }
-                    match (kind == Kind::Df, direction) {
-                        (true, Direction::Correct) => apply_df::<true>(v, recs, bp, bq, step),
-                        (true, Direction::Corrupt) => apply_df::<false>(v, recs, bp, bq, step),
-                        (false, Direction::Correct) => apply_diag::<true>(v, recs, bp, bq, step),
-                        (false, Direction::Corrupt) => apply_diag::<false>(v, recs, bp, bq, step),
-                    }
-                }
-                for (j, (vj, fj)) in v.iter().zip(f.iter()).enumerate() {
-                    let c = c0 + j;
-                    for k in 0..4 {
-                        od[8 * c + 2 * k] = vj[k].re as f32;
-                        od[8 * c + 2 * k + 1] = vj[k].im as f32;
-                        of[4 * c + k] = u8::from(fj[k]);
-                    }
-                }
-                c0 += n;
-            }
+            run_row(
+                chunk,
+                &tables,
+                &kinds,
+                &flag_order,
+                &at,
+                direction,
+                base,
+                nchan,
+                od,
+                of,
+            );
         });
+}
+
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+fn run_row_body(
+    chunk: &Chunk,
+    tables: &[Table],
+    kinds: &[Kind],
+    flag_order: &[usize],
+    at: &[(usize, usize, usize)],
+    direction: Direction,
+    base: usize,
+    nchan: usize,
+    od: &mut [f32],
+    of: &mut [u8],
+) {
+    let mut v = [[C::default(); 4]; TILE];
+    let mut f = [[false; 4]; TILE];
+    let mut c0 = 0;
+    while c0 < nchan {
+        let n = TILE.min(nchan - c0);
+        let (v, f) = (&mut v[..n], &mut f[..n]);
+        for (j, (vj, fj)) in v.iter_mut().zip(f.iter_mut()).enumerate() {
+            let cell = base + c0 + j;
+            *vj = std::array::from_fn(|k| {
+                C::new(
+                    f64::from(chunk.data[8 * cell + 2 * k]),
+                    f64::from(chunk.data[8 * cell + 2 * k + 1]),
+                )
+            });
+            *fj = std::array::from_fn(|k| chunk.flags[4 * cell + k] != 0);
+        }
+        // Flags, in VisCal (correct) order for both directions.
+        for &k in flag_order {
+            let (bp, bq, step) = at[k];
+            let recs = &tables[k].recs[..];
+            if kinds[k] == Kind::Df {
+                flag_df(f, recs, bp + c0 * step, bq + c0 * step, step);
+            } else if kinds[k] == Kind::DfLls {
+                flag_general(f, recs, bp + c0 * step, bq + c0 * step, step);
+            } else {
+                flag_diag(f, recs, bp + c0 * step, bq + c0 * step, step);
+            }
+        }
+        for (k, &kind) in kinds.iter().enumerate() {
+            let (bp, bq, step) = at[k];
+            let recs = &tables[k].recs[..];
+            let (bp, bq) = (bp + c0 * step, bq + c0 * step);
+            if kind == Kind::DfLls {
+                match direction {
+                    Direction::Correct => apply_dflls::<true>(v, recs, bp, bq, step),
+                    Direction::Corrupt => apply_dflls::<false>(v, recs, bp, bq, step),
+                }
+                continue;
+            }
+            match (kind == Kind::Df, direction) {
+                (true, Direction::Correct) => apply_df::<true>(v, recs, bp, bq, step),
+                (true, Direction::Corrupt) => apply_df::<false>(v, recs, bp, bq, step),
+                (false, Direction::Correct) => apply_diag::<true>(v, recs, bp, bq, step),
+                (false, Direction::Corrupt) => apply_diag::<false>(v, recs, bp, bq, step),
+            }
+        }
+        for (j, (vj, fj)) in v.iter().zip(f.iter()).enumerate() {
+            let c = c0 + j;
+            for k in 0..4 {
+                od[8 * c + 2 * k] = vj[k].re as f32;
+                od[8 * c + 2 * k + 1] = vj[k].im as f32;
+                of[4 * c + k] = u8::from(fj[k]);
+            }
+        }
+        c0 += n;
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_row_scalar(
+    chunk: &Chunk,
+    tables: &[Table],
+    kinds: &[Kind],
+    flag_order: &[usize],
+    at: &[(usize, usize, usize)],
+    direction: Direction,
+    base: usize,
+    nchan: usize,
+    od: &mut [f32],
+    of: &mut [u8],
+) {
+    run_row_body(
+        chunk, tables, kinds, flag_order, at, direction, base, nchan, od, of,
+    );
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+#[allow(clippy::too_many_arguments)]
+unsafe fn run_row_avx2(
+    chunk: &Chunk,
+    tables: &[Table],
+    kinds: &[Kind],
+    flag_order: &[usize],
+    at: &[(usize, usize, usize)],
+    direction: Direction,
+    base: usize,
+    nchan: usize,
+    od: &mut [f32],
+    of: &mut [u8],
+) {
+    run_row_body(
+        chunk, tables, kinds, flag_order, at, direction, base, nchan, od, of,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_row(
+    chunk: &Chunk,
+    tables: &[Table],
+    kinds: &[Kind],
+    flag_order: &[usize],
+    at: &[(usize, usize, usize)],
+    direction: Direction,
+    base: usize,
+    nchan: usize,
+    od: &mut [f32],
+    of: &mut [u8],
+) {
+    #[cfg(target_arch = "x86_64")]
+    if has_avx2() {
+        // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+        unsafe {
+            run_row_avx2(
+                chunk, tables, kinds, flag_order, at, direction, base, nchan, od, of,
+            )
+        };
+        return;
+    }
+    run_row_scalar(
+        chunk, tables, kinds, flag_order, at, direction, base, nchan, od, of,
+    );
 }
 
 /// Channels per tile of `run`'s per-term passes (issue #516): 64 cells of
@@ -1001,6 +1121,7 @@ const POLS: [(usize, usize); 4] = [(0, 0), (0, 1), (1, 0), (1, 1)];
 
 /// A diagonal term's flags over a tile: `f[k] |= gp.f[a] || gq.f[b]`.
 /// `bp`, `bq` are the tile's first Recs, `step` 0 or 1.
+#[inline(always)]
 fn flag_diag(f: &mut [[bool; 4]], recs: &[Rec], bp: usize, bq: usize, step: usize) {
     if step == 0 {
         let (gp, gq) = (recs[bp], recs[bq]);
@@ -1026,6 +1147,7 @@ fn flag_diag(f: &mut [[bool; 4]], recs: &[Rec], bp: usize, bq: usize, step: usiz
 /// Df's flags over a tile: `JonesGenLin::flagRight` then `flagLeft`
 /// (`Jones.cc`): a cross hand is flagged by a bad leakage it uses or by a
 /// flagged parallel hand, input flags included; Df never flags XX or YY.
+#[inline(always)]
 fn flag_df(f: &mut [[bool; 4]], recs: &[Rec], bp: usize, bq: usize, step: usize) {
     for (j, fj) in f.iter_mut().enumerate() {
         let (gp, gq) = (&recs[bp + j * step], &recs[bq + j * step]);
@@ -1049,6 +1171,7 @@ enum Divisor {
 }
 
 impl Divisor {
+    #[inline(always)]
     fn new(o: C) -> Divisor {
         let (br, bi) = (o.re, o.im);
         if br.abs() >= bi.abs() {
@@ -1093,6 +1216,7 @@ fn diag_gain(gp: &Rec, gq: &Rec, a: usize, b: usize) -> Option<C> {
 /// A diagonal term over a tile: `V / g` (correct) or `V g` (corrupt) per
 /// correlation. A channel-invariant term (`step` 0) forms its four products,
 /// and for correct their divisors, once for the tile.
+#[inline(always)]
 fn apply_diag<const CORRECT: bool>(
     v: &mut [[C; 4]],
     recs: &[Rec],
@@ -1147,6 +1271,7 @@ fn leak(r: &Rec) -> [C; 2] {
 
 /// Df over a tile: `XY -/+= d_x,p YY + conj(d_y,q) XX`,
 /// `YX -/+= d_y,p XX + conj(d_x,q) YY` (minus to correct).
+#[inline(always)]
 fn apply_df<const CORRECT: bool>(
     v: &mut [[C; 4]],
     recs: &[Rec],
@@ -1172,6 +1297,7 @@ fn apply_df<const CORRECT: bool>(
 /// A general term's flags over a tile (DfLLS, issue #97): `Jones::flagRight`
 /// then `flagLeft` for a general Jones: all four correlations when either
 /// leakage of either antenna is bad or any correlation is flagged.
+#[inline(always)]
 fn flag_general(f: &mut [[bool; 4]], recs: &[Rec], bp: usize, bq: usize, step: usize) {
     for (j, fj) in f.iter_mut().enumerate() {
         let (gp, gq) = (&recs[bp + j * step], &recs[bq + j * step]);
@@ -1221,6 +1347,7 @@ fn sandwich(a: &[C; 4], v: &[C; 4], b: &[C; 4]) -> [C; 4] {
 }
 
 /// DfLLS over a tile: `J_p^-1 V J_q^-H` (correct) or `J_p V J_q^H`.
+#[inline(always)]
 fn apply_dflls<const CORRECT: bool>(
     v: &mut [[C; 4]],
     recs: &[Rec],
@@ -1370,6 +1497,7 @@ pub struct BinnedJones<'a> {
 type M2 = [C; 4];
 
 /// The inverse of a 2x2 matrix, or None when it is singular or not finite.
+#[inline(always)]
 fn inverse(m: &M2) -> Option<M2> {
     let det = m[0].mul(m[3]).sub(m[1].mul(m[2]));
     if !(det.re.is_finite() && det.im.is_finite()) || (det.re == 0.0 && det.im == 0.0) {
@@ -1381,6 +1509,7 @@ fn inverse(m: &M2) -> Option<M2> {
     Some([m[3].mul(r), neg(m[1]).mul(r), neg(m[2]).mul(r), m[0].mul(r)])
 }
 
+#[inline(always)]
 fn mat_mul(a: &M2, b: &M2) -> M2 {
     [
         a[0].mul(b[0]).add(a[1].mul(b[2])),
@@ -1390,35 +1519,78 @@ fn mat_mul(a: &M2, b: &M2) -> M2 {
     ]
 }
 
+#[inline(always)]
 fn adjoint(a: &M2) -> M2 {
     [a[0].conj(), a[2].conj(), a[1].conj(), a[3].conj()]
+}
+
+#[inline(always)]
+fn binned_mats_chunk_body(
+    gains: &[f64],
+    valid: &[u8],
+    s0: usize,
+    direction: Direction,
+    out: &mut [Option<M2>],
+) {
+    for (j, slot) in out.iter_mut().enumerate() {
+        let s = s0 + j;
+        if valid[s] == 0 {
+            *slot = None;
+            continue;
+        }
+        let g = &gains[8 * s..8 * s + 8];
+        let m: M2 = std::array::from_fn(|k| C::new(g[2 * k], g[2 * k + 1]));
+        *slot = inverse(&m).map(|inv| match direction {
+            Direction::Correct => inv,
+            Direction::Corrupt => m,
+        });
+    }
+}
+
+fn binned_mats_chunk_scalar(
+    gains: &[f64],
+    valid: &[u8],
+    s0: usize,
+    direction: Direction,
+    out: &mut [Option<M2>],
+) {
+    binned_mats_chunk_body(gains, valid, s0, direction, out);
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn binned_mats_chunk_avx2(
+    gains: &[f64],
+    valid: &[u8],
+    s0: usize,
+    direction: Direction,
+    out: &mut [Option<M2>],
+) {
+    binned_mats_chunk_body(gains, valid, s0, direction, out);
 }
 
 /// Per solution of a binned term: the matrix applied on each side (the
 /// inverse to correct, the gain to corrupt), or None when the gain is
 /// invalid, singular or not finite.
 fn binned_mats(gains: &[f64], valid: &[u8], nsol: usize, direction: Direction) -> Vec<Option<M2>> {
-    (0..nsol)
-        .into_par_iter()
-        .map(|s| {
-            if valid[s] == 0 {
-                return None;
-            }
-            let g = &gains[8 * s..8 * s + 8];
-            let m: M2 = std::array::from_fn(|k| C::new(g[2 * k], g[2 * k + 1]));
-            let inv = inverse(&m)?;
-            Some(match direction {
-                Direction::Correct => inv,
-                Direction::Corrupt => m,
-            })
-        })
-        .collect()
+    let mut out = vec![None; nsol];
+    out.par_chunks_mut(TILE).enumerate().for_each(|(b, chunk)| {
+        let s0 = b * TILE;
+        #[cfg(target_arch = "x86_64")]
+        if has_avx2() {
+            // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+            unsafe { binned_mats_chunk_avx2(gains, valid, s0, direction, chunk) };
+            return;
+        }
+        binned_mats_chunk_scalar(gains, valid, s0, direction, chunk);
+    });
+    out
 }
 
 /// One cell (four interleaved complex64 correlations) through the two
 /// sides, in float64, cast back to complex64 into `out` (which may hold the
 /// same values as `d`); a bad side (None) is the identity.
-#[inline]
+#[inline(always)]
 fn apply_cell(mp: Option<M2>, mq: Option<M2>, d: &[f32], out: &mut [f32]) {
     let mut v: M2 = std::array::from_fn(|k| C::new(f64::from(d[2 * k]), f64::from(d[2 * k + 1])));
     if let Some(p) = mp {
@@ -1481,13 +1653,141 @@ impl PreparedJones {
         a2: usize,
         data: &mut [f32],
     ) {
-        for (c, &fb) in freq_bin.iter().enumerate() {
-            let base = (time_bin * self.nfreq_bins + fb as usize) * self.nant;
-            let cell = &mut data[8 * c..8 * c + 8];
-            let d: [f32; 8] = std::array::from_fn(|k| cell[k]);
-            apply_cell(self.mats[base + a1], self.mats[base + a2], &d, cell);
+        #[cfg(target_arch = "x86_64")]
+        if has_avx2() {
+            // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+            unsafe {
+                prepared_apply_row_avx2(
+                    &self.mats,
+                    self.nfreq_bins,
+                    self.nant,
+                    time_bin,
+                    freq_bin,
+                    a1,
+                    a2,
+                    data,
+                )
+            };
+            return;
+        }
+        prepared_apply_row_scalar(
+            &self.mats,
+            self.nfreq_bins,
+            self.nant,
+            time_bin,
+            freq_bin,
+            a1,
+            a2,
+            data,
+        );
+    }
+}
+
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+fn prepared_apply_row_body(
+    mats: &[Option<M2>],
+    nfreq_bins: usize,
+    nant: usize,
+    time_bin: usize,
+    freq_bin: &[u32],
+    a1: usize,
+    a2: usize,
+    data: &mut [f32],
+) {
+    for (c, &fb) in freq_bin.iter().enumerate() {
+        let base = (time_bin * nfreq_bins + fb as usize) * nant;
+        let cell = &mut data[8 * c..8 * c + 8];
+        let d: [f32; 8] = std::array::from_fn(|k| cell[k]);
+        apply_cell(mats[base + a1], mats[base + a2], &d, cell);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn prepared_apply_row_scalar(
+    mats: &[Option<M2>],
+    nfreq_bins: usize,
+    nant: usize,
+    time_bin: usize,
+    freq_bin: &[u32],
+    a1: usize,
+    a2: usize,
+    data: &mut [f32],
+) {
+    prepared_apply_row_body(mats, nfreq_bins, nant, time_bin, freq_bin, a1, a2, data);
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+#[allow(clippy::too_many_arguments)]
+unsafe fn prepared_apply_row_avx2(
+    mats: &[Option<M2>],
+    nfreq_bins: usize,
+    nant: usize,
+    time_bin: usize,
+    freq_bin: &[u32],
+    a1: usize,
+    a2: usize,
+    data: &mut [f32],
+) {
+    prepared_apply_row_body(mats, nfreq_bins, nant, time_bin, freq_bin, a1, a2, data);
+}
+
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+fn apply_jones_row_body(
+    chunk: &Chunk,
+    term: &BinnedJones,
+    mats: &[Option<M2>],
+    r: usize,
+    od: &mut [f32],
+    of: &mut [u8],
+) {
+    let (nchan, nant) = (chunk.nchan, chunk.nant);
+    let tb = term.time_bin[r] as usize;
+    let a1 = chunk.antenna1[r] as usize;
+    let a2 = chunk.antenna2[r] as usize;
+    for c in 0..nchan {
+        let cell = r * nchan + c;
+        let base = (tb * term.nfreq_bins + term.freq_bin[c] as usize) * nant;
+        let mp = mats[base + a1];
+        let mq = mats[base + a2];
+        let any = (0..4).any(|k| chunk.flags[4 * cell + k] != 0);
+        let flag = any || mp.is_none() || mq.is_none();
+        apply_cell(
+            mp,
+            mq,
+            &chunk.data[8 * cell..8 * cell + 8],
+            &mut od[8 * c..8 * c + 8],
+        );
+        for k in 0..4 {
+            of[4 * c + k] = u8::from(flag);
         }
     }
+}
+
+fn apply_jones_row_scalar(
+    chunk: &Chunk,
+    term: &BinnedJones,
+    mats: &[Option<M2>],
+    r: usize,
+    od: &mut [f32],
+    of: &mut [u8],
+) {
+    apply_jones_row_body(chunk, term, mats, r, od, of);
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn apply_jones_row_avx2(
+    chunk: &Chunk,
+    term: &BinnedJones,
+    mats: &[Option<M2>],
+    r: usize,
+    od: &mut [f32],
+    of: &mut [u8],
+) {
+    apply_jones_row_body(chunk, term, mats, r, od, of);
 }
 
 /// Correct (`V <- G_p^-1 V G_q^-H`) or corrupt (`V <- G_p V G_q^H`)
@@ -1545,24 +1845,13 @@ pub fn apply_jones(
             .zip(out_flags.par_chunks_mut(4 * nchan.max(1)))
             .enumerate()
             .for_each(|(r, (od, of))| {
-                let tb = term.time_bin[r] as usize;
-                for c in 0..nchan {
-                    let cell = r * nchan + c;
-                    let base = (tb * term.nfreq_bins + term.freq_bin[c] as usize) * nant;
-                    let mp = mats[base + chunk.antenna1[r] as usize];
-                    let mq = mats[base + chunk.antenna2[r] as usize];
-                    let any = (0..4).any(|k| chunk.flags[4 * cell + k] != 0);
-                    let flag = any || mp.is_none() || mq.is_none();
-                    apply_cell(
-                        mp,
-                        mq,
-                        &chunk.data[8 * cell..8 * cell + 8],
-                        &mut od[8 * c..8 * c + 8],
-                    );
-                    for k in 0..4 {
-                        of[4 * c + k] = u8::from(flag);
-                    }
+                #[cfg(target_arch = "x86_64")]
+                if has_avx2() {
+                    // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+                    unsafe { apply_jones_row_avx2(chunk, term, &mats, r, od, of) };
+                    return;
                 }
+                apply_jones_row_scalar(chunk, term, &mats, r, od, of);
             });
     };
     if threads == 0 {
@@ -3485,5 +3774,200 @@ mod tests {
             }
         }
         assert_eq!(n, 20 * 2 * 2 * 2 * (1 + 2 + 17 + TILE));
+    }
+
+    #[test]
+    fn sse2_and_avx2_give_identical_bits() {
+        assert!(matches!(level_name(), "avx2" | "scalar"));
+        let mut rng = Rng(0x5520_c4a1);
+        let (nrow, nchan, nant) = (5usize, TILE + 23, 4usize);
+        let data: Vec<f32> = (0..8 * nrow * nchan)
+            .map(|_| (rng.next() * 3.0) as f32)
+            .collect();
+        let flags: Vec<u8> = (0..4 * nrow * nchan)
+            .map(|_| u8::from(rng.next() > 0.75))
+            .collect();
+        let time: Vec<f64> = (0..nrow).map(|r| 100.0 + r as f64 * 8.0).collect();
+        let a1: Vec<u32> = (0..nrow).map(|r| (r % nant) as u32).collect();
+        let a2: Vec<u32> = (0..nrow).map(|r| ((r + 1) % nant) as u32).collect();
+        let freq: Vec<f64> = (0..nchan).map(|c| 1.0e9 + c as f64 * 1.0e6).collect();
+        let chunk = Chunk {
+            nrow,
+            nchan,
+            nant,
+            data: &data,
+            flags: &flags,
+            time: &time,
+            antenna1: &a1,
+            antenna2: &a2,
+            freq: &freq,
+            first_chan: 0,
+        };
+
+        let make_rec = |rng: &mut Rng| -> Rec {
+            Rec {
+                v: std::array::from_fn(|_| {
+                    if rng.next() > 0.9 {
+                        C::new(0.0, 0.0)
+                    } else {
+                        C::new(rng.next() * 1.5, rng.next() * 1.5)
+                    }
+                }),
+                f: std::array::from_fn(|_| rng.next() > 0.8),
+            }
+        };
+        let kinds = vec![Kind::B, Kind::K, Kind::G, Kind::Df, Kind::Xf, Kind::DfLls];
+        let tables: Vec<Table> = kinds
+            .iter()
+            .enumerate()
+            .map(|(idx, _)| {
+                let step = usize::from(idx % 2 == 0);
+                let width = if step == 1 { nchan } else { 1 };
+                let recs: Vec<Rec> = (0..nant * width).map(|_| make_rec(&mut rng)).collect();
+                Table {
+                    recs,
+                    row: (0..nant).collect(),
+                    width,
+                    step,
+                }
+            })
+            .collect();
+
+        for direction in [Direction::Correct, Direction::Corrupt] {
+            let flag_order: Vec<usize> = match direction {
+                Direction::Correct => (0..kinds.len()).collect(),
+                Direction::Corrupt => (0..kinds.len()).rev().collect(),
+            };
+            for r in 0..nrow {
+                let p1 = a1[r] as usize;
+                let p2 = a2[r] as usize;
+                let at: Vec<(usize, usize, usize)> = tables
+                    .iter()
+                    .map(|t| (t.row[p1] * t.width, t.row[p2] * t.width, t.step))
+                    .collect();
+                let (mut od_sc, mut of_sc) = (vec![0.0f32; 8 * nchan], vec![0u8; 4 * nchan]);
+                run_row_scalar(
+                    &chunk,
+                    &tables,
+                    &kinds,
+                    &flag_order,
+                    &at,
+                    direction,
+                    r * nchan,
+                    nchan,
+                    &mut od_sc,
+                    &mut of_sc,
+                );
+                #[cfg(target_arch = "x86_64")]
+                if std::is_x86_feature_detected!("avx2") {
+                    let (mut od_av, mut of_av) = (vec![0.0f32; 8 * nchan], vec![0u8; 4 * nchan]);
+                    unsafe {
+                        run_row_avx2(
+                            &chunk,
+                            &tables,
+                            &kinds,
+                            &flag_order,
+                            &at,
+                            direction,
+                            r * nchan,
+                            nchan,
+                            &mut od_av,
+                            &mut of_av,
+                        )
+                    };
+                    let sc_bits: Vec<u32> = od_sc.iter().map(|x| x.to_bits()).collect();
+                    let av_bits: Vec<u32> = od_av.iter().map(|x| x.to_bits()).collect();
+                    assert_eq!(sc_bits, av_bits);
+                    assert_eq!(of_sc, of_av);
+                }
+            }
+        }
+
+        // BinnedJones: binned_mats_chunk, prepared_apply_row, apply_jones_row.
+        let (ntb, nfb) = (2usize, 3usize);
+        let nsol = ntb * nfb * nant;
+        let mut gains: Vec<f64> = (0..8 * nsol).map(|_| rng.next() * 2.0).collect();
+        // Inject a singular 2x2 gain at s = 1.
+        gains[8..16].copy_from_slice(&[1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0]);
+        let valid: Vec<u8> = (0..nsol).map(|s| u8::from(s % 5 != 2)).collect();
+        let time_bin: Vec<u32> = (0..nrow).map(|r| (r % ntb) as u32).collect();
+        let freq_bin: Vec<u32> = (0..nchan).map(|c| (c % nfb) as u32).collect();
+        let term = BinnedJones {
+            ntime_bins: ntb,
+            nfreq_bins: nfb,
+            gains: &gains,
+            valid: &valid,
+            time_bin: &time_bin,
+            freq_bin: &freq_bin,
+        };
+        let mat_bits = |m: &Option<M2>| -> Option<[u64; 8]> {
+            m.map(|x| {
+                [
+                    x[0].re.to_bits(),
+                    x[0].im.to_bits(),
+                    x[1].re.to_bits(),
+                    x[1].im.to_bits(),
+                    x[2].re.to_bits(),
+                    x[2].im.to_bits(),
+                    x[3].re.to_bits(),
+                    x[3].im.to_bits(),
+                ]
+            })
+        };
+        for direction in [Direction::Correct, Direction::Corrupt] {
+            let mut mats_sc = vec![None; nsol];
+            binned_mats_chunk_scalar(&gains, &valid, 0, direction, &mut mats_sc);
+            #[cfg(target_arch = "x86_64")]
+            if std::is_x86_feature_detected!("avx2") {
+                let mut mats_av = vec![None; nsol];
+                unsafe { binned_mats_chunk_avx2(&gains, &valid, 0, direction, &mut mats_av) };
+                let b_sc: Vec<_> = mats_sc.iter().map(mat_bits).collect();
+                let b_av: Vec<_> = mats_av.iter().map(mat_bits).collect();
+                assert_eq!(b_sc, b_av);
+
+                for r in 0..nrow {
+                    let mut p_sc = data[8 * r * nchan..8 * (r + 1) * nchan].to_vec();
+                    let mut p_av = p_sc.clone();
+                    prepared_apply_row_scalar(
+                        &mats_sc,
+                        nfb,
+                        nant,
+                        time_bin[r] as usize,
+                        &freq_bin,
+                        a1[r] as usize,
+                        a2[r] as usize,
+                        &mut p_sc,
+                    );
+                    unsafe {
+                        prepared_apply_row_avx2(
+                            &mats_av,
+                            nfb,
+                            nant,
+                            time_bin[r] as usize,
+                            &freq_bin,
+                            a1[r] as usize,
+                            a2[r] as usize,
+                            &mut p_av,
+                        )
+                    };
+                    assert_eq!(
+                        p_sc.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                        p_av.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
+                    );
+
+                    let (mut jd_sc, mut jf_sc) = (vec![0.0f32; 8 * nchan], vec![0u8; 4 * nchan]);
+                    let (mut jd_av, mut jf_av) = (vec![0.0f32; 8 * nchan], vec![0u8; 4 * nchan]);
+                    apply_jones_row_scalar(&chunk, &term, &mats_sc, r, &mut jd_sc, &mut jf_sc);
+                    unsafe {
+                        apply_jones_row_avx2(&chunk, &term, &mats_av, r, &mut jd_av, &mut jf_av)
+                    };
+                    assert_eq!(
+                        jd_sc.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                        jd_av.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
+                    );
+                    assert_eq!(jf_sc, jf_av);
+                }
+            }
+        }
     }
 }

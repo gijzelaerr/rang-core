@@ -64,6 +64,7 @@ def make(
     sample=1_000_000,
     scale_noise="none",
     overwrite=False,
+    boxcar_f64=False,
 ):
     """Write the smooth+clip mask of `cube` to `out` (uint8 0/1, the cube's
     header and shape) and return the record: kernels (noise and voxels
@@ -71,7 +72,9 @@ def make(
     (z, y, x) in pixels and channels. `scale_noise="spectral"` divides each
     channel by its own noise (`statistic` over `flux_range`) first, as
     SoFiA-2's scaleNoise in spectral mode, so that the threshold holds in
-    every channel; the linker's flux is the unscaled cube's."""
+    every channel; the linker's flux is the unscaled cube's. `boxcar_f64`
+    keeps the boxcars' running sums in float64 (off: float32, as before;
+    research/line-precision-547.md)."""
     from astropy.io import fits
 
     from . import _core
@@ -95,6 +98,7 @@ def make(
             scaled, mask, nz, ny, nx,
             [float(k) for k in kernels_xy], [int(k) for k in kernels_z],
             float(threshold), float(replacement), statistic, flux_range, int(sample),
+            bool(boxcar_f64),
         )  # fmt: skip
     except ValueError as exc:
         raise MaskError(f"{cube}: {exc}") from None
@@ -108,6 +112,8 @@ def make(
         "detected": int(mask.sum()),
         "scale_noise": scale_noise,
     }
+    if boxcar_f64:
+        record["boxcar_f64"] = True
     if link:
         labels, n = _core.smooth_clip_link(
             data, mask, nz, ny, nx, tuple(int(r) for r in radius),

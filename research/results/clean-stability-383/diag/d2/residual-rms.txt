@@ -1,0 +1,9 @@
+0 region rms 2.2172e-05  outside rms 1.7835e-05  region mean 4.296e-06
+1 region rms 2.1914e-05  outside rms 1.7821e-05  region mean 4.333e-06
+2 region rms 2.1999e-05  outside rms 1.7821e-05  region mean 4.332e-06
+3 region rms 2.1950e-05  outside rms 1.7822e-05  region mean 4.280e-06
+4 region rms 2.2030e-05  outside rms 1.7809e-05  region mean 4.289e-06
+5 region rms 2.2084e-05  outside rms 1.7833e-05  region mean 4.428e-06
+6 region rms 2.1900e-05  outside rms 1.7812e-05  region mean 4.335e-06
+7 region rms 2.1974e-05  outside rms 1.7812e-05  region mean 4.316e-06
+8 region rms 2.1872e-05  outside rms 1.7808e-05  region mean 4.220e-06

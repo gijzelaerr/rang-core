@@ -33,6 +33,26 @@ pub(crate) use crate::ms::read_at;
 /// Written tiles' buffers a tiled manager keeps for its next tile reads.
 const SPARE_TILES: usize = 64;
 
+/// Whether this CPU supports AVX2 runtime dispatch (issue #552; integer/byte kernels).
+fn has_avx2() -> bool {
+    static AVX2: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *AVX2.get_or_init(|| {
+        #[cfg(target_arch = "x86_64")]
+        {
+            std::is_x86_feature_detected!("avx2")
+        }
+        #[cfg(not(target_arch = "x86_64"))]
+        {
+            false
+        }
+    })
+}
+
+/// The instruction-set level chosen at run time for receipts (issues #315, #552).
+pub fn level_name() -> &'static str {
+    if has_avx2() { "avx2" } else { "scalar" }
+}
+
 pub(crate) fn write_at(file: &mut File, offset: u64, bytes: &[u8]) -> Result<()> {
     file.seek(SeekFrom::Start(offset))?;
     file.write_all(bytes).map_err(|e| {
@@ -1183,14 +1203,16 @@ pub(crate) fn read_order_u64(b: &[u8], big: bool) -> u64 {
     }
 }
 
-/// Native values of `dtype` in a table's byte order (a copy; swapped per
-/// float of a complex value when the table is big-endian).
-pub(crate) fn to_order(dtype: DataType, native: &[u8], big: bool) -> Vec<u8> {
-    let unit = match dtype {
+fn to_order_unit(dtype: DataType) -> usize {
+    match dtype {
         DataType::Complex => 4,
         DataType::DComplex => 8,
         dt => dt.size(),
-    };
+    }
+}
+
+fn to_order_scalar(dtype: DataType, native: &[u8], big: bool) -> Vec<u8> {
+    let unit = to_order_unit(dtype);
     if big == cfg!(target_endian = "big") || unit <= 1 {
         return native.to_vec();
     }
@@ -1199,6 +1221,75 @@ pub(crate) fn to_order(dtype: DataType, native: &[u8], big: bool) -> Vec<u8> {
         chunk.reverse();
     }
     out
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn to_order_avx2(dtype: DataType, native: &[u8], big: bool) -> Vec<u8> {
+    use std::arch::x86_64::{
+        _mm256_loadu_si256, _mm256_setr_epi8, _mm256_shuffle_epi8, _mm256_storeu_si256,
+    };
+    let unit = to_order_unit(dtype);
+    if big == cfg!(target_endian = "big") || unit <= 1 {
+        return native.to_vec();
+    }
+    let mask = match unit {
+        2 => _mm256_setr_epi8(
+            1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14, 1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11,
+            10, 13, 12, 15, 14,
+        ),
+        4 => _mm256_setr_epi8(
+            3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12, 3, 2, 1, 0, 7, 6, 5, 4, 11, 10,
+            9, 8, 15, 14, 13, 12,
+        ),
+        8 => _mm256_setr_epi8(
+            7, 6, 5, 4, 3, 2, 1, 0, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 15, 14,
+            13, 12, 11, 10, 9, 8,
+        ),
+        _ => return to_order_scalar(dtype, native, big),
+    };
+    let total = native.len();
+    let swapped_len = (total / unit) * unit;
+    let vec_len = (swapped_len / 32) * 32;
+    let mut out = Vec::with_capacity(total);
+    let src = native.as_ptr();
+    let dst: *mut u8 = out.as_mut_ptr();
+    let mut i = 0usize;
+    while i < vec_len {
+        // SAFETY: `i + 32 <= vec_len <= total`, and `out` has capacity `total`.
+        unsafe {
+            let v = _mm256_loadu_si256(src.add(i).cast());
+            let swapped = _mm256_shuffle_epi8(v, mask);
+            _mm256_storeu_si256(dst.add(i).cast(), swapped);
+        }
+        i += 32;
+    }
+    while i < swapped_len {
+        for j in 0..unit {
+            // SAFETY: `i + unit <= swapped_len <= total`.
+            unsafe { *dst.add(i + j) = *src.add(i + unit - 1 - j) };
+        }
+        i += unit;
+    }
+    while i < total {
+        // SAFETY: `i < total`.
+        unsafe { *dst.add(i) = *src.add(i) };
+        i += 1;
+    }
+    // SAFETY: every byte `0..total` was initialised above.
+    unsafe { out.set_len(total) };
+    out
+}
+
+/// Native values of `dtype` in a table's byte order (a copy; swapped per
+/// float of a complex value when the table is big-endian).
+pub(crate) fn to_order(dtype: DataType, native: &[u8], big: bool) -> Vec<u8> {
+    #[cfg(target_arch = "x86_64")]
+    if has_avx2() {
+        // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+        return unsafe { to_order_avx2(dtype, native, big) };
+    }
+    to_order_scalar(dtype, native, big)
 }
 
 impl ArrayFile {
@@ -1471,9 +1562,7 @@ pub(crate) fn product(shape: &[i64]) -> usize {
     shape.iter().map(|&s| s.max(0) as usize).product()
 }
 
-/// Set `count` bits from bit `dst` of `out` to the one-byte booleans of
-/// `src`, least significant bit first; whole bytes are packed at once.
-pub(crate) fn put_bits(out: &mut [u8], dst: usize, src: &[u8]) {
+fn put_bits_scalar(out: &mut [u8], dst: usize, src: &[u8]) {
     let mut k = 0;
     while k < src.len() {
         let bit = dst + k;
@@ -1497,6 +1586,49 @@ pub(crate) fn put_bits(out: &mut [u8], dst: usize, src: &[u8]) {
             k += 1;
         }
     }
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn put_bits_avx2(out: &mut [u8], dst: usize, src: &[u8]) {
+    use std::arch::x86_64::{
+        _mm256_cmpeq_epi8, _mm256_loadu_si256, _mm256_movemask_epi8, _mm256_setzero_si256,
+    };
+    let mut k = 0usize;
+    while k < src.len() && !(dst + k).is_multiple_of(8) {
+        let bit = dst + k;
+        if src[k] != 0 {
+            out[bit / 8] |= 1 << (bit % 8);
+        } else {
+            out[bit / 8] &= !(1 << (bit % 8));
+        }
+        k += 1;
+    }
+    let zero = _mm256_setzero_si256();
+    while src.len() - k >= 32 {
+        let byte_at = (dst + k) / 8;
+        // SAFETY: `k + 32 <= src.len()`.
+        let v = unsafe { _mm256_loadu_si256(src.as_ptr().add(k).cast()) };
+        let eq0 = _mm256_cmpeq_epi8(v, zero);
+        let mask = !(_mm256_movemask_epi8(eq0) as u32);
+        out[byte_at..byte_at + 4].copy_from_slice(&mask.to_le_bytes());
+        k += 32;
+    }
+    if k < src.len() {
+        put_bits_scalar(out, dst + k, &src[k..]);
+    }
+}
+
+/// Set `count` bits from bit `dst` of `out` to the one-byte booleans of
+/// `src`, least significant bit first; whole bytes are packed at once.
+pub(crate) fn put_bits(out: &mut [u8], dst: usize, src: &[u8]) {
+    #[cfg(target_arch = "x86_64")]
+    if has_avx2() {
+        // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+        unsafe { put_bits_avx2(out, dst, src) };
+        return;
+    }
+    put_bits_scalar(out, dst, src);
 }
 
 // ---------------------------------------------------------------------------
@@ -2697,9 +2829,7 @@ pub enum Cell {
     Strings(Vec<i64>, Vec<String>),
 }
 
-/// `Conversion::boolToBit` without a start bit: whole bytes from the first
-/// one, the bits after the last value in its byte cleared.
-pub(crate) fn bool_to_bits_from_zero(out: &mut [u8], src: &[u8]) {
+fn bool_to_bits_from_zero_scalar(out: &mut [u8], src: &[u8]) {
     for (i, chunk) in src.chunks(8).enumerate() {
         let mut byte = 0u8;
         for (j, &v) in chunk.iter().enumerate() {
@@ -2707,6 +2837,39 @@ pub(crate) fn bool_to_bits_from_zero(out: &mut [u8], src: &[u8]) {
         }
         out[i] = byte;
     }
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn bool_to_bits_from_zero_avx2(out: &mut [u8], src: &[u8]) {
+    use std::arch::x86_64::{
+        _mm256_cmpeq_epi8, _mm256_loadu_si256, _mm256_movemask_epi8, _mm256_setzero_si256,
+    };
+    let zero = _mm256_setzero_si256();
+    let mut k = 0usize;
+    while src.len() - k >= 32 {
+        // SAFETY: `k + 32 <= src.len()`.
+        let v = unsafe { _mm256_loadu_si256(src.as_ptr().add(k).cast()) };
+        let eq0 = _mm256_cmpeq_epi8(v, zero);
+        let mask = !(_mm256_movemask_epi8(eq0) as u32);
+        out[k / 8..k / 8 + 4].copy_from_slice(&mask.to_le_bytes());
+        k += 32;
+    }
+    if k < src.len() {
+        bool_to_bits_from_zero_scalar(&mut out[k / 8..], &src[k..]);
+    }
+}
+
+/// `Conversion::boolToBit` without a start bit: whole bytes from the first
+/// one, the bits after the last value in its byte cleared.
+pub(crate) fn bool_to_bits_from_zero(out: &mut [u8], src: &[u8]) {
+    #[cfg(target_arch = "x86_64")]
+    if has_avx2() {
+        // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+        unsafe { bool_to_bits_from_zero_avx2(out, src) };
+        return;
+    }
+    bool_to_bits_from_zero_scalar(out, src);
 }
 
 pub(crate) fn get_bits(bytes: &[u8], start: usize, n: usize) -> Vec<u8> {
@@ -7055,5 +7218,88 @@ mod tests {
         let dat = TableDat::parse(&std::fs::read(copy.join("table.dat")).unwrap()).unwrap();
         assert!(dat.keywords.field("RANG_E3").is_some());
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn sse2_and_avx2_give_identical_bits() {
+        assert!(matches!(level_name(), "avx2" | "scalar"));
+        let mut seed = 0x5520_b175_u64;
+        let mut next_u8 = || -> u8 {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (seed >> 56) as u8
+        };
+
+        let raw: Vec<u8> = (0..260).map(|_| next_u8()).collect();
+        // Mix 0 and arbitrary non-zero byte values (`1`, `2`, `0x7f`, `0x80`, `0xff`).
+        let bools: Vec<u8> = (0..260)
+            .map(|i| {
+                let b = next_u8();
+                if i % 3 == 0 {
+                    0
+                } else if i % 5 == 0 {
+                    1
+                } else {
+                    b | 1
+                }
+            })
+            .collect();
+
+        let dtypes = [
+            DataType::Bool,
+            DataType::UChar,
+            DataType::Short,
+            DataType::UShort,
+            DataType::Int,
+            DataType::UInt,
+            DataType::Float,
+            DataType::Double,
+            DataType::Complex,
+            DataType::DComplex,
+        ];
+
+        #[cfg(target_arch = "x86_64")]
+        if std::is_x86_feature_detected!("avx2") {
+            for &dt in &dtypes {
+                for big in [false, true] {
+                    for len in [
+                        0usize, 1, 2, 3, 4, 7, 8, 15, 16, 31, 32, 33, 63, 64, 95, 165,
+                    ] {
+                        let sc = to_order_scalar(dt, &raw[..len], big);
+                        let av = unsafe { to_order_avx2(dt, &raw[..len], big) };
+                        assert_eq!(sc, av, "{dt:?} big={big} len={len}");
+                    }
+                }
+            }
+
+            for init in [0x00u8, 0xFF, 0xA5, 0x5A] {
+                for dst in 0usize..=19 {
+                    for len in 0usize..=165 {
+                        let nbytes = (dst + len).div_ceil(8) + 2;
+                        let mut out_sc = vec![init; nbytes];
+                        let mut out_av = vec![init; nbytes];
+                        put_bits_scalar(&mut out_sc, dst, &bools[..len]);
+                        unsafe { put_bits_avx2(&mut out_av, dst, &bools[..len]) };
+                        assert_eq!(
+                            out_sc, out_av,
+                            "put_bits init={init:#x} dst={dst} len={len}"
+                        );
+                    }
+                }
+
+                for len in 0usize..=165 {
+                    let nbytes = len.div_ceil(8) + 2;
+                    let mut out_sc = vec![init; nbytes];
+                    let mut out_av = vec![init; nbytes];
+                    bool_to_bits_from_zero_scalar(&mut out_sc, &bools[..len]);
+                    unsafe { bool_to_bits_from_zero_avx2(&mut out_av, &bools[..len]) };
+                    assert_eq!(
+                        out_sc, out_av,
+                        "bool_to_bits_from_zero init={init:#x} len={len}"
+                    );
+                }
+            }
+        }
     }
 }

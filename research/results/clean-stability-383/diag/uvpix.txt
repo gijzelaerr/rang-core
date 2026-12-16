@@ -1,0 +1,8 @@
+run-1 - run-0: model*beam at (2224,2618) -37.19 sigma (restored difference -36.97)
+  |T|/G in [0, 0.1): at the pixel -18.54 sigma; rms >= 1000 sigma 2.290, 100-1000 sigma 1.597
+  |T|/G in [0.1, 0.5): at the pixel -3.83 sigma; rms >= 1000 sigma 0.639, 100-1000 sigma 0.491
+  |T|/G in [0.5, inf): at the pixel -14.82 sigma; rms >= 1000 sigma 3.152, 100-1000 sigma 2.191
+run-5 - run-0: model*beam at (2224,2618) -35.60 sigma (restored difference -35.39)
+  |T|/G in [0, 0.1): at the pixel -18.77 sigma; rms >= 1000 sigma 2.324, 100-1000 sigma 1.605
+  |T|/G in [0.1, 0.5): at the pixel -4.11 sigma; rms >= 1000 sigma 0.631, 100-1000 sigma 0.488
+  |T|/G in [0.5, inf): at the pixel -12.73 sigma; rms >= 1000 sigma 3.106, 100-1000 sigma 2.180

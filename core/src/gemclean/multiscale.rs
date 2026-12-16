@@ -64,6 +64,26 @@ use crate::clean_certified::Measurement;
 use rayon::prelude::*;
 use std::time::Instant;
 
+/// Whether this CPU supports AVX2 runtime dispatch (issue #552; no FMA).
+fn has_avx2() -> bool {
+    static AVX2: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *AVX2.get_or_init(|| {
+        #[cfg(target_arch = "x86_64")]
+        {
+            std::is_x86_feature_detected!("avx2")
+        }
+        #[cfg(not(target_arch = "x86_64"))]
+        {
+            false
+        }
+    })
+}
+
+/// The instruction-set level chosen at run time for receipts (issues #315, #552).
+pub fn level_name() -> &'static str {
+    if has_avx2() { "avx2" } else { "scalar" }
+}
+
 /// The shape function of the scales (`-multiscale-shape`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shape {
@@ -862,6 +882,35 @@ fn embed_kernel(n: usize, side: usize, values: &[f64]) -> Vec<f64> {
     k
 }
 
+#[inline(always)]
+fn peak_row_body(x: &[f64], base: usize, lo: usize, hi: usize, negative: bool) -> (f64, usize) {
+    let mut best = (f64::NEG_INFINITY, usize::MAX);
+    for col in lo..hi {
+        let p = base + col;
+        let v = if negative { x[p].abs() } else { x[p] };
+        if v > best.0 {
+            best = (v, p);
+        }
+    }
+    best
+}
+
+fn peak_row_scalar(x: &[f64], base: usize, lo: usize, hi: usize, negative: bool) -> (f64, usize) {
+    peak_row_body(x, base, lo, hi, negative)
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn peak_row_avx2(
+    x: &[f64],
+    base: usize,
+    lo: usize,
+    hi: usize,
+    negative: bool,
+) -> (f64, usize) {
+    peak_row_body(x, base, lo, hi, negative)
+}
+
 /// The signed value of the largest `|x|` inside the border, and its pixel;
 /// the first in raster order on ties.
 fn peak(x: &[f64], n: usize, border: usize, negative: bool) -> Option<(f64, usize)> {
@@ -869,21 +918,17 @@ fn peak(x: &[f64], n: usize, border: usize, negative: bool) -> Option<(f64, usiz
         return None;
     }
     let (lo, hi) = (border, n - border);
+    let use_avx2 = has_avx2();
+    let _ = use_avx2;
     let (_, p) = (lo..hi)
         .into_par_iter()
         .map(|row| {
-            let mut best = (f64::NEG_INFINITY, usize::MAX);
-            for col in lo..hi {
-                let v = if negative {
-                    x[row * n + col].abs()
-                } else {
-                    x[row * n + col]
-                };
-                if v > best.0 {
-                    best = (v, row * n + col);
-                }
+            #[cfg(target_arch = "x86_64")]
+            if use_avx2 {
+                // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+                return unsafe { peak_row_avx2(x, row * n, lo, hi, negative) };
             }
-            best
+            peak_row_scalar(x, row * n, lo, hi, negative)
         })
         .reduce(
             || (f64::NEG_INFINITY, usize::MAX),
@@ -914,6 +959,50 @@ fn searched_rows(mask: &[bool], n: usize, border: usize, rows: &mut Vec<bool>) {
     });
 }
 
+#[inline(always)]
+fn peak_masked_row_body(
+    x: &[f64],
+    mask: &[bool],
+    base: usize,
+    lo: usize,
+    hi: usize,
+    negative: bool,
+) -> (f64, usize) {
+    let mut best = (f64::NEG_INFINITY, usize::MAX);
+    for col in lo..hi {
+        let p = base + col;
+        let v = if negative { x[p].abs() } else { x[p] };
+        if mask[p] && v > best.0 {
+            best = (v, p);
+        }
+    }
+    best
+}
+
+fn peak_masked_row_scalar(
+    x: &[f64],
+    mask: &[bool],
+    base: usize,
+    lo: usize,
+    hi: usize,
+    negative: bool,
+) -> (f64, usize) {
+    peak_masked_row_body(x, mask, base, lo, hi, negative)
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn peak_masked_row_avx2(
+    x: &[f64],
+    mask: &[bool],
+    base: usize,
+    lo: usize,
+    hi: usize,
+    negative: bool,
+) -> (f64, usize) {
+    peak_masked_row_body(x, mask, base, lo, hi, negative)
+}
+
 /// [`peak`] inside `mask` (radler's `FindWithMask`); `None` when the mask
 /// has no pixel inside the border.
 fn peak_masked(
@@ -927,20 +1016,19 @@ fn peak_masked(
         return None;
     }
     let (lo, hi) = (border, n - border);
+    let use_avx2 = has_avx2();
+    let _ = use_avx2;
     // Rows in parallel, the first in raster order on ties, as the serial scan
     // (research/run-speed.md).
     let (_, p) = (lo..hi)
         .into_par_iter()
         .map(|row| {
-            let mut best = (f64::NEG_INFINITY, usize::MAX);
-            for col in lo..hi {
-                let p = row * n + col;
-                let v = if negative { x[p].abs() } else { x[p] };
-                if mask[p] && v > best.0 {
-                    best = (v, p);
-                }
+            #[cfg(target_arch = "x86_64")]
+            if use_avx2 {
+                // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+                return unsafe { peak_masked_row_avx2(x, mask, row * n, lo, hi, negative) };
             }
-            best
+            peak_masked_row_scalar(x, mask, row * n, lo, hi, negative)
         })
         .reduce(|| (f64::NEG_INFINITY, usize::MAX), first_largest);
     (p != usize::MAX).then(|| (x[p], p))
@@ -950,21 +1038,47 @@ fn peak_masked(
 /// depend on the thread count or on rayon's work split.
 const DOT_CHUNK: usize = 4096;
 
+#[inline(always)]
+fn ordered_dot_chunk_body(m: &[f64], b: &[f64], r: &[f64], w: &[f64]) -> f64 {
+    let n = m.len();
+    let (b, r, w) = (&b[..n], &r[..n], &w[..n]);
+    let mut s = 0.0;
+    for i in 0..n {
+        s += (m[i] - b[i]) * (r[i] + w[i]);
+    }
+    s
+}
+
+fn ordered_dot_chunk_scalar(m: &[f64], b: &[f64], r: &[f64], w: &[f64]) -> f64 {
+    ordered_dot_chunk_body(m, b, r, w)
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn ordered_dot_chunk_avx2(m: &[f64], b: &[f64], r: &[f64], w: &[f64]) -> f64 {
+    ordered_dot_chunk_body(m, b, r, w)
+}
+
 /// `Σ (m − b)(r + w)` in a fixed order: each chunk of [`DOT_CHUNK`] pixels
 /// summed serially (in parallel over chunks), the chunk sums added in index
 /// order. rayon's `sum` follows its work split, so the reported predicted
 /// misfit change varied between identical runs (research/msv4-image.md, the
 /// report-determinism finding).
 fn ordered_dot(m: &[f64], b: &[f64], r: &[f64], w: &[f64]) -> f64 {
+    let use_avx2 = has_avx2();
+    let _ = use_avx2;
     let parts: Vec<f64> = (0..m.len().div_ceil(DOT_CHUNK))
         .into_par_iter()
         .map(|c| {
             let (lo, hi) = (c * DOT_CHUNK, ((c + 1) * DOT_CHUNK).min(m.len()));
-            let mut s = 0.0;
-            for i in lo..hi {
-                s += (m[i] - b[i]) * (r[i] + w[i]);
+            #[cfg(target_arch = "x86_64")]
+            if use_avx2 {
+                // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+                return unsafe {
+                    ordered_dot_chunk_avx2(&m[lo..hi], &b[lo..hi], &r[lo..hi], &w[lo..hi])
+                };
             }
-            s
+            ordered_dot_chunk_scalar(&m[lo..hi], &b[lo..hi], &r[lo..hi], &w[lo..hi])
         })
         .collect();
     parts.iter().sum()
@@ -991,15 +1105,45 @@ fn circular_peak(psf: &[f64], n: usize, kernel: &[f64], side: usize) -> f64 {
     rows.iter().sum()
 }
 
+const INTEGRATE_CHUNK: usize = 1024;
+
+#[inline(always)]
+fn integrate_chunk_body(images: &[Vec<f64>], a: &[f64], base: usize, out: &mut [f64]) {
+    out.fill(0.0);
+    for (img, &ak) in images.iter().zip(a) {
+        let slice = &img[base..base + out.len()];
+        for (o, &v) in out.iter_mut().zip(slice) {
+            *o += ak * v;
+        }
+    }
+}
+
+fn integrate_chunk_scalar(images: &[Vec<f64>], a: &[f64], base: usize, out: &mut [f64]) {
+    integrate_chunk_body(images, a, base, out);
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn integrate_chunk_avx2(images: &[Vec<f64>], a: &[f64], base: usize, out: &mut [f64]) {
+    integrate_chunk_body(images, a, base, out);
+}
+
 fn integrate(images: &[Vec<f64>], a: &[f64]) -> Vec<f64> {
     let mut out = vec![0.0; images[0].len()];
-    out.par_iter_mut().enumerate().for_each(|(i, o)| {
-        let mut s = 0.0;
-        for (img, &ak) in images.iter().zip(a) {
-            s += ak * img[i];
-        }
-        *o = s;
-    });
+    let use_avx2 = has_avx2();
+    let _ = use_avx2;
+    out.par_chunks_mut(INTEGRATE_CHUNK)
+        .enumerate()
+        .for_each(|(c, chunk)| {
+            let base = c * INTEGRATE_CHUNK;
+            #[cfg(target_arch = "x86_64")]
+            if use_avx2 {
+                // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+                unsafe { integrate_chunk_avx2(images, a, base, chunk) };
+                return;
+            }
+            integrate_chunk_scalar(images, a, base, chunk);
+        });
     out
 }
 
@@ -1024,6 +1168,12 @@ struct Run<'a> {
     masks: Vec<Vec<bool>>,
     track: bool,
     use_masks: bool,
+    /// `-fits-mask-after-auto` (#551): phase 1 without the FITS mask, phase
+    /// 2 inside `deep`, each scale's automatic mask OR its FITS mask.
+    after_auto: bool,
+    deep: Vec<Vec<bool>>,
+    /// The `masks_generation` `deep` was made from.
+    deep_generation: Option<u64>,
     split: Split,
     /// Per scale ([`ScaleWork`]).
     work: Vec<ScaleWork>,
@@ -1172,6 +1322,28 @@ impl Run<'_> {
         Ok(out)
     }
 
+    /// `-fits-mask-after-auto` (#551): make `deep` from the automatic masks
+    /// as they stand, once per `masks_generation`.
+    fn refresh_deep(&mut self) {
+        if !self.after_auto || self.deep_generation == Some(self.masks_generation) {
+            return;
+        }
+        self.deep = (0..self.masks.len())
+            .map(|s| {
+                let fits = if self.clean_scales.is_empty() {
+                    self.clean.as_deref()
+                } else {
+                    Some(&self.clean_scales[s][..])
+                };
+                match fits {
+                    Some(f) => super::mask::union(&self.masks[s], f),
+                    None => self.masks[s].clone(),
+                }
+            })
+            .collect();
+        self.deep_generation = Some(self.masks_generation);
+    }
+
     /// Give [`Run::convolve_maps`]' images back for the next loop.
     fn recycle(&mut self, images: Vec<Vec<f64>>) {
         self.spare = images;
@@ -1180,8 +1352,12 @@ impl Run<'_> {
     /// The mask scale `s` may clean in (task G4): its own automatic mask when
     /// those are used, else the FITS mask, else none.
     fn mask_of(&self, s: usize) -> Option<&[bool]> {
-        if self.use_masks {
+        if self.use_masks && self.after_auto {
+            Some(&self.deep[s])
+        } else if self.use_masks {
             Some(&self.masks[s])
+        } else if self.after_auto {
+            None
         } else if !self.clean_scales.is_empty() {
             Some(&self.clean_scales[s])
         } else {
@@ -1193,6 +1369,8 @@ impl Run<'_> {
     fn mask_key(&self) -> Option<MaskKey> {
         if self.use_masks {
             Some(MaskKey::Auto(self.masks_generation))
+        } else if self.after_auto {
+            None
         } else if !self.clean_scales.is_empty() {
             Some(MaskKey::FitsScale)
         } else {
@@ -1477,16 +1655,19 @@ impl Run<'_> {
     }
 }
 
-/// `argmax |Σ a_k v_k[i]|` over the selected pixels with radler's
-/// `GetMaxComponent` order (`argmax Σ a_k v_k[i]` without negative
-/// components); the signed integrated value.
-fn sub_max(values: &[Vec<f64>], a: &[f64], scratch: &mut [f64], negative: bool) -> (usize, f64) {
-    for (i, s) in scratch.iter_mut().enumerate() {
-        let mut t = 0.0;
-        for (v, &ak) in values.iter().zip(a) {
-            t += ak * v[i];
+#[inline(always)]
+fn sub_max_body(
+    values: &[Vec<f64>],
+    a: &[f64],
+    scratch: &mut [f64],
+    negative: bool,
+) -> (usize, f64) {
+    scratch.fill(0.0);
+    for (v, &ak) in values.iter().zip(a) {
+        let slice = &v[..scratch.len()];
+        for (s, &vi) in scratch.iter_mut().zip(slice) {
+            *s += ak * vi;
         }
-        *s = t;
     }
     let mut best = 0usize;
     let mut max = scratch[0];
@@ -1498,6 +1679,38 @@ fn sub_max(values: &[Vec<f64>], a: &[f64], scratch: &mut [f64], negative: bool) 
         }
     }
     (best, scratch[best])
+}
+
+fn sub_max_scalar(
+    values: &[Vec<f64>],
+    a: &[f64],
+    scratch: &mut [f64],
+    negative: bool,
+) -> (usize, f64) {
+    sub_max_body(values, a, scratch, negative)
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn sub_max_avx2(
+    values: &[Vec<f64>],
+    a: &[f64],
+    scratch: &mut [f64],
+    negative: bool,
+) -> (usize, f64) {
+    sub_max_body(values, a, scratch, negative)
+}
+
+/// `argmax |Σ a_k v_k[i]|` over the selected pixels with radler's
+/// `GetMaxComponent` order (`argmax Σ a_k v_k[i]` without negative
+/// components); the signed integrated value.
+fn sub_max(values: &[Vec<f64>], a: &[f64], scratch: &mut [f64], negative: bool) -> (usize, f64) {
+    #[cfg(target_arch = "x86_64")]
+    if has_avx2() {
+        // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+        return unsafe { sub_max_avx2(values, a, scratch, negative) };
+    }
+    sub_max_scalar(values, a, scratch, negative)
 }
 
 /// Positions per task of [`subtract_and_max`]; the result does not depend
@@ -1525,6 +1738,107 @@ struct Shared(*mut f64);
 unsafe impl Send for Shared {}
 unsafe impl Sync for Shared {}
 
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+fn subtract_and_max_chunk_body<S, E>(
+    ptrs: &[Shared],
+    twice: &[S],
+    pos_xy: &[(isize, isize)],
+    centre: (isize, isize),
+    n: usize,
+    values: &[f64],
+    a: &[f64],
+    lo: usize,
+    out: &mut [f64],
+    negative: bool,
+) -> (f64, usize)
+where
+    S: AsRef<[E]>,
+    E: Copy + Into<f64>,
+{
+    let half = (n / 2) as isize;
+    let (mx, my) = centre;
+    let hi = lo + out.len();
+    for (k, ptr) in ptrs.iter().enumerate() {
+        // SAFETY: the caller guarantees disjoint `lo..hi` ranges across tasks
+        // and `vals[k].len() >= hi`.
+        let v = unsafe { std::slice::from_raw_parts_mut(ptr.0.add(lo), hi - lo) };
+        let t = twice[k].as_ref();
+        let ck = values[k];
+        let xy = &pos_xy[lo..hi];
+        for (j, (val, &(x, y))) in v.iter_mut().zip(xy).enumerate() {
+            if let Some(&(fx, fy)) = xy.get(j + PREFETCH_AHEAD) {
+                // The address may lie outside the kernel (a position
+                // the clip below skips): it is never dereferenced.
+                let at = (fy - my + half) * n as isize + (fx - mx + half);
+                prefetch(t.as_ptr().wrapping_offset(at));
+            }
+            let (px, py) = (x - mx + half, y - my + half);
+            if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
+                *val -= t[py as usize * n + px as usize].into() * ck;
+            }
+        }
+    }
+    out.fill(0.0);
+    for (ptr, &ak) in ptrs.iter().zip(a) {
+        // SAFETY: as above; positions `lo..hi` belong exclusively to this task.
+        let v = unsafe { std::slice::from_raw_parts(ptr.0.add(lo), hi - lo) };
+        for (s, &vi) in out.iter_mut().zip(v) {
+            *s += ak * vi;
+        }
+    }
+    let mut best = (f64::NEG_INFINITY, usize::MAX);
+    for (j, &t) in out.iter().enumerate() {
+        let v = if negative { t.abs() } else { t };
+        if v > best.0 {
+            best = (v, lo + j);
+        }
+    }
+    best
+}
+
+#[allow(clippy::too_many_arguments)]
+unsafe fn subtract_and_max_chunk_scalar<S, E>(
+    ptrs: &[Shared],
+    twice: &[S],
+    pos_xy: &[(isize, isize)],
+    centre: (isize, isize),
+    n: usize,
+    values: &[f64],
+    a: &[f64],
+    lo: usize,
+    out: &mut [f64],
+    negative: bool,
+) -> (f64, usize)
+where
+    S: AsRef<[E]>,
+    E: Copy + Into<f64>,
+{
+    subtract_and_max_chunk_body(ptrs, twice, pos_xy, centre, n, values, a, lo, out, negative)
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+#[allow(clippy::too_many_arguments)]
+unsafe fn subtract_and_max_chunk_avx2<S, E>(
+    ptrs: &[Shared],
+    twice: &[S],
+    pos_xy: &[(isize, isize)],
+    centre: (isize, isize),
+    n: usize,
+    values: &[f64],
+    a: &[f64],
+    lo: usize,
+    out: &mut [f64],
+    negative: bool,
+) -> (f64, usize)
+where
+    S: AsRef<[E]>,
+    E: Copy + Into<f64>,
+{
+    subtract_and_max_chunk_body(ptrs, twice, pos_xy, centre, n, values, a, lo, out, negative)
+}
+
 /// One component's subtraction from every channel's selected values
 /// (`v_k[i] -= twice_k[p_i - c + half] * values_k`, as the per-channel loop
 /// did) fused with [`sub_max`] on the result: positions in tasks of
@@ -1551,48 +1865,28 @@ where
 {
     let np = pos_xy.len();
     assert!(vals.iter().all(|v| v.len() >= np) && scratch.len() >= np);
-    let half = (n / 2) as isize;
-    let (mx, my) = centre;
     let ptrs: Vec<Shared> = vals.iter_mut().map(|v| Shared(v.as_mut_ptr())).collect();
     let ptrs = &ptrs;
+    let use_avx2 = has_avx2();
+    let _ = use_avx2;
     let task = |c: usize, out: &mut [f64]| -> (f64, usize) {
         let lo = c * SUB_CHUNK;
-        let hi = lo + out.len();
-        for (k, ptr) in ptrs.iter().enumerate() {
-            // SAFETY: this task alone touches positions lo..hi of channel k,
-            // and every channel holds at least np >= hi values (asserted).
-            let v = unsafe { std::slice::from_raw_parts_mut(ptr.0.add(lo), hi - lo) };
-            let t = twice[k].as_ref();
-            let ck = values[k];
-            let xy = &pos_xy[lo..hi];
-            for (j, (val, &(x, y))) in v.iter_mut().zip(xy).enumerate() {
-                if let Some(&(fx, fy)) = xy.get(j + PREFETCH_AHEAD) {
-                    // The address may lie outside the kernel (a position
-                    // the clip below skips): it is never dereferenced.
-                    let at = (fy - my + half) * n as isize + (fx - mx + half);
-                    prefetch(t.as_ptr().wrapping_offset(at));
-                }
-                let (px, py) = (x - mx + half, y - my + half);
-                if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
-                    *val -= t[py as usize * n + px as usize].into() * ck;
-                }
-            }
+        #[cfg(target_arch = "x86_64")]
+        if use_avx2 {
+            // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`,
+            // and `lo..lo + out.len()` is disjoint across tasks and `<= np`.
+            return unsafe {
+                subtract_and_max_chunk_avx2(
+                    ptrs, twice, pos_xy, centre, n, values, a, lo, out, negative,
+                )
+            };
         }
-        let mut best = (f64::NEG_INFINITY, usize::MAX);
-        for (j, s) in out.iter_mut().enumerate() {
-            let i = lo + j;
-            let mut t = 0.0;
-            for (ptr, &ak) in ptrs.iter().zip(a) {
-                // SAFETY: as above; position i is this task's.
-                t += ak * unsafe { *ptr.0.add(i) };
-            }
-            *s = t;
-            let v = if negative { t.abs() } else { t };
-            if v > best.0 {
-                best = (v, i);
-            }
+        // SAFETY: `lo..lo + out.len()` is disjoint across tasks and `<= np`.
+        unsafe {
+            subtract_and_max_chunk_scalar(
+                ptrs, twice, pos_xy, centre, n, values, a, lo, out, negative,
+            )
         }
-        best
     };
     let scratch = &mut scratch[..np];
     let (_, found) = if np <= 2 * SUB_CHUNK {
@@ -1834,6 +2128,9 @@ pub fn run_multiscale_masked<M: Measurement>(
         masks: Vec::new(),
         track: false,
         use_masks: false,
+        after_auto: masking.is_some_and(|m| m.fits_after_auto && m.auto.is_some()),
+        deep: Vec::new(),
+        deep_generation: None,
         split: Split::default(),
         work: vec![ScaleWork::default(); count],
         shape2n: Cache::new(count, capacities.2),
@@ -1946,6 +2243,9 @@ pub fn run_multiscale_masked<M: Measurement>(
                 // Phase 1 tracks the scale masks, phase 2 cleans inside them.
                 run.use_masks = c.use_auto;
                 run.track = !c.use_auto;
+                if run.use_masks {
+                    run.refresh_deep();
+                }
                 for sc in &mut run.scales {
                     sc.gain = gain / sc.psf_peak;
                 }
@@ -2362,6 +2662,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                 if let Some(k) = cont {
                     run.use_masks = true;
                     run.track = false;
+                    run.refresh_deep();
                     for sc in &mut run.scales {
                         sc.active = true;
                     }
@@ -3525,6 +3826,7 @@ mod tests {
             seed: None,
             fits: Some(fits.clone()),
             auto: None,
+            fits_after_auto: false,
         };
         let settings = Settings {
             threshold: 1e-3,
@@ -3618,6 +3920,7 @@ mod tests {
             sigma: None,
             absolute: Some(0.02),
             nmiter: 2,
+            single: false,
         };
         let channels = [(&m, &beam, &psf[..]), (&m, &beam, &psf[..])];
         for (k, auto) in [(1, None), (2, None), (1, Some(auto)), (2, Some(auto))] {
@@ -3625,6 +3928,7 @@ mod tests {
                 seed: None,
                 fits: Some(fits.clone()),
                 auto,
+                fits_after_auto: false,
             };
             let out = run_multiscale_masked(
                 &channels[..k],
@@ -3724,6 +4028,7 @@ mod tests {
                 seed: None,
                 fits: Some(fits.clone()),
                 auto: None,
+                fits_after_auto: false,
             };
             let out = run_multiscale_masked(
                 &[(&m, &beam, &psf[..])],
@@ -3773,7 +4078,9 @@ mod tests {
                 sigma: None,
                 absolute: Some(0.1),
                 nmiter: 2,
+                single: false,
             }),
+            fits_after_auto: false,
         };
         let settings = Settings {
             threshold: 1e-3,
@@ -3797,6 +4104,96 @@ mod tests {
         assert_eq!(far, 0);
         assert!(h.cycles.len() <= fin + 2);
         assert!((h.model.iter().sum::<f64>() - 1.0).abs() < 0.01);
+    }
+
+    /// `-fits-mask-after-auto` (#551) with multiscale: a point outside the
+    /// FITS mask above the auto-mask threshold is cleaned in the unmasked
+    /// phase 1; a faint point inside the FITS mask, below that threshold, is
+    /// cleaned in phase 2, which the automatic masks alone never reach.
+    #[test]
+    fn fits_mask_after_auto_multiscale() {
+        use crate::gemclean::mask::{AutoMask, Masking};
+        let n = 64;
+        let (p1, p2, p3) = (20 * n + 40, 44 * n + 18, 24 * n + 30);
+        let mut sky = vec![0.0; n * n];
+        sky[p1] = 1.0;
+        sky[p2] = 0.3;
+        sky[p3] = 0.03;
+        let m = measurement(n, &sky);
+        let psf2n = m.psf_image(2 * n).unwrap();
+        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
+        let mut psf = vec![0.0; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
+            }
+        }
+        let mut fits = vec![false; n * n];
+        for y in 14..30 {
+            for x in 24..48 {
+                fits[y * n + x] = true; // p1 and p3, not p2
+            }
+        }
+        let settings = Settings {
+            threshold: 1e-3,
+            max_components: 20_000,
+            cycle_stop: CycleStop::PeakFraction(0.8),
+            ..Settings::default()
+        };
+        let ms = MultiscaleSettings {
+            scales: vec![0.0, 4.0],
+            ..MultiscaleSettings::default()
+        };
+        let run = |fits_on: bool, after: bool| {
+            let masking = Masking {
+                seed: None,
+                fits: fits_on.then(|| fits.clone()),
+                auto: Some(AutoMask {
+                    sigma: None,
+                    absolute: Some(0.1),
+                    nmiter: 2,
+                    single: false,
+                }),
+                fits_after_auto: after,
+            };
+            let out = run_multiscale_masked(
+                &[(&m, &beam, &psf[..])],
+                &[1.0],
+                None,
+                &settings,
+                &ms,
+                1.0,
+                Some(&masking),
+            )
+            .unwrap();
+            out.joined.model[0].clone()
+        };
+        let near = |model: &[f64], p: usize| {
+            let (x0, y0) = ((p % n) as isize, (p / n) as isize);
+            (0..n * n)
+                .filter(|q| ((q % n) as isize - x0).abs() < 3 && ((q / n) as isize - y0).abs() < 3)
+                .map(|q| model[q])
+                .sum::<f64>()
+        };
+        let before = run(true, false);
+        let after = run(true, true);
+        let auto_only = run(false, false);
+        assert_eq!(
+            near(&before, p2),
+            0.0,
+            "phase 1 inside the FITS mask misses p2"
+        );
+        assert!(near(&after, p2) > 0.1, "the unmasked phase 1 cleans p2");
+        assert_eq!(
+            near(&auto_only, p3),
+            0.0,
+            "the automatic masks alone miss p3"
+        );
+        assert!(
+            near(&after, p3) > 0.01,
+            "phase 2 cleans inside the FITS mask"
+        );
+        assert_eq!(run(false, true), auto_only, "no FITS mask: no change");
     }
 
     /// research/p10-fourier-minor.md: a joined two-channel multiscale run with
@@ -3842,7 +4239,9 @@ mod tests {
                 sigma: None,
                 absolute: Some(0.05),
                 nmiter: 2,
+                single: false,
             }),
+            fits_after_auto: false,
         };
         for masking in [None, Some(&auto)] {
             let run = |fourier: bool| {
@@ -4167,6 +4566,7 @@ mod tests {
                 fits: Some(fits.clone()),
                 auto: None,
                 seed: None,
+                fits_after_auto: false,
             }),
             Some(Masking {
                 fits: None,
@@ -4174,13 +4574,16 @@ mod tests {
                     sigma: None,
                     absolute: Some(0.05),
                     nmiter: 2,
+                    single: false,
                 }),
                 seed: None,
+                fits_after_auto: false,
             }),
             Some(Masking {
                 fits: Some(fits),
                 auto: None,
                 seed: None,
+                fits_after_auto: false,
             }),
         ];
         let settings = Settings {
@@ -4301,6 +4704,212 @@ mod tests {
                         assert!(picks(&got) == picks(&reference), "{case}");
                         assert!(bits(&got) == bits(&reference), "{case}");
                     }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn sse2_and_avx2_give_identical_bits() {
+        assert!(matches!(level_name(), "avx2" | "scalar"));
+        let mut seed = 0x5520_65c1_u64;
+        let mut next = || -> f64 {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            ((seed >> 11) as f64) / ((1u64 << 52) as f64) - 1.0
+        };
+
+        let n = 48usize;
+        let npix = n * n;
+        let mut img: Vec<f64> = (0..npix).map(|_| next() * 5.0).collect();
+        // Force an exact tie across two pixels inside the border.
+        img[10 * n + 12] = -9.25;
+        img[14 * n + 7] = 9.25;
+        let mask: Vec<bool> = (0..npix).map(|i| i % 3 != 1).collect();
+        let (lo, hi) = (4usize, n - 4);
+
+        let m: Vec<f64> = (0..npix + 37).map(|_| next() * 2.0).collect();
+        let b: Vec<f64> = (0..npix + 37).map(|_| next() * 2.0).collect();
+        let r: Vec<f64> = (0..npix + 37).map(|_| next() * 2.0).collect();
+        let w: Vec<f64> = (0..npix + 37).map(|_| next() * 2.0).collect();
+        let dot_sc = ordered_dot_chunk_scalar(&m, &b, &r, &w);
+
+        let nchan = 5usize;
+        let a: Vec<f64> = vec![0.15, 0.25, 0.20, 0.30, 0.10];
+        let mut channels: Vec<Vec<f64>> = (0..nchan)
+            .map(|_| (0..npix + 19).map(|_| next() * 3.0).collect())
+            .collect();
+        channels[0][0] = -0.0;
+        let mut int_ref = vec![0.0; channels[0].len()];
+        for (i, o) in int_ref.iter_mut().enumerate() {
+            let mut s = 0.0;
+            for (ch, &ak) in channels.iter().zip(&a) {
+                s += ak * ch[i];
+            }
+            *o = s;
+        }
+        let mut int_sc = vec![0.0; channels[0].len()];
+        integrate_chunk_scalar(&channels, &a, 0, &mut int_sc);
+        assert_eq!(
+            int_ref.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+            int_sc.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+        );
+
+        let np = 311usize;
+        let pos_xy: Vec<(isize, isize)> = (0..np)
+            .map(|i| {
+                (
+                    (i * 7 % (n + 6)) as isize - 3,
+                    (i * 11 % (n + 6)) as isize - 3,
+                )
+            })
+            .collect();
+        let centre = (21isize, 19isize);
+        let comp_vals: Vec<f64> = (0..nchan).map(|_| next() * 0.4).collect();
+        let twice64: Vec<Vec<f64>> = (0..nchan)
+            .map(|_| (0..npix).map(|_| next()).collect())
+            .collect();
+        let twice32: Vec<Vec<f32>> = twice64
+            .iter()
+            .map(|t| t.iter().map(|&v| v as f32).collect())
+            .collect();
+        let base_vals: Vec<Vec<f64>> = (0..nchan)
+            .map(|_| (0..np).map(|_| next() * 4.0).collect())
+            .collect();
+
+        #[cfg(target_arch = "x86_64")]
+        if std::is_x86_feature_detected!("avx2") {
+            let dot_av = unsafe { ordered_dot_chunk_avx2(&m, &b, &r, &w) };
+            assert_eq!(dot_sc.to_bits(), dot_av.to_bits());
+
+            let mut int_av = vec![0.0; channels[0].len()];
+            unsafe { integrate_chunk_avx2(&channels, &a, 0, &mut int_av) };
+            assert_eq!(
+                int_sc.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                int_av.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+            );
+
+            for negative in [false, true] {
+                for row in lo..hi {
+                    let p_sc = peak_row_scalar(&img, row * n, lo, hi, negative);
+                    let p_av = unsafe { peak_row_avx2(&img, row * n, lo, hi, negative) };
+                    assert_eq!((p_sc.0.to_bits(), p_sc.1), (p_av.0.to_bits(), p_av.1));
+
+                    let pm_sc = peak_masked_row_scalar(&img, &mask, row * n, lo, hi, negative);
+                    let pm_av =
+                        unsafe { peak_masked_row_avx2(&img, &mask, row * n, lo, hi, negative) };
+                    assert_eq!((pm_sc.0.to_bits(), pm_sc.1), (pm_av.0.to_bits(), pm_av.1));
+                }
+
+                let mut sm_buf_sc = vec![0.0; np];
+                let mut sm_buf_av = vec![0.0; np];
+                let (idx_sc, val_sc) = sub_max_scalar(&base_vals, &a, &mut sm_buf_sc, negative);
+                let (idx_av, val_av) =
+                    unsafe { sub_max_avx2(&base_vals, &a, &mut sm_buf_av, negative) };
+                assert_eq!((idx_sc, val_sc.to_bits()), (idx_av, val_av.to_bits()));
+                assert_eq!(
+                    sm_buf_sc.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                    sm_buf_av.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+                );
+
+                // Both f64 and f32 `twice` paths in `subtract_and_max_chunk`.
+                let (mut v64_sc, mut v64_av) = (base_vals.clone(), base_vals.clone());
+                let (mut out64_sc, mut out64_av) = (vec![0.0; np], vec![0.0; np]);
+                let ptrs_sc: Vec<Shared> =
+                    v64_sc.iter_mut().map(|v| Shared(v.as_mut_ptr())).collect();
+                let ptrs_av: Vec<Shared> =
+                    v64_av.iter_mut().map(|v| Shared(v.as_mut_ptr())).collect();
+                let b64_sc = unsafe {
+                    subtract_and_max_chunk_scalar(
+                        &ptrs_sc,
+                        &twice64,
+                        &pos_xy,
+                        centre,
+                        n,
+                        &comp_vals,
+                        &a,
+                        0,
+                        &mut out64_sc,
+                        negative,
+                    )
+                };
+                let b64_av = unsafe {
+                    subtract_and_max_chunk_avx2(
+                        &ptrs_av,
+                        &twice64,
+                        &pos_xy,
+                        centre,
+                        n,
+                        &comp_vals,
+                        &a,
+                        0,
+                        &mut out64_av,
+                        negative,
+                    )
+                };
+                assert_eq!(
+                    (b64_sc.0.to_bits(), b64_sc.1),
+                    (b64_av.0.to_bits(), b64_av.1)
+                );
+                assert_eq!(
+                    out64_sc.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                    out64_av.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+                );
+                for (cs, ca) in v64_sc.iter().zip(&v64_av) {
+                    assert_eq!(
+                        cs.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                        ca.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+                    );
+                }
+
+                let (mut v32_sc, mut v32_av) = (base_vals.clone(), base_vals.clone());
+                let (mut out32_sc, mut out32_av) = (vec![0.0; np], vec![0.0; np]);
+                let ptrs32_sc: Vec<Shared> =
+                    v32_sc.iter_mut().map(|v| Shared(v.as_mut_ptr())).collect();
+                let ptrs32_av: Vec<Shared> =
+                    v32_av.iter_mut().map(|v| Shared(v.as_mut_ptr())).collect();
+                let b32_sc = unsafe {
+                    subtract_and_max_chunk_scalar(
+                        &ptrs32_sc,
+                        &twice32,
+                        &pos_xy,
+                        centre,
+                        n,
+                        &comp_vals,
+                        &a,
+                        0,
+                        &mut out32_sc,
+                        negative,
+                    )
+                };
+                let b32_av = unsafe {
+                    subtract_and_max_chunk_avx2(
+                        &ptrs32_av,
+                        &twice32,
+                        &pos_xy,
+                        centre,
+                        n,
+                        &comp_vals,
+                        &a,
+                        0,
+                        &mut out32_av,
+                        negative,
+                    )
+                };
+                assert_eq!(
+                    (b32_sc.0.to_bits(), b32_sc.1),
+                    (b32_av.0.to_bits(), b32_av.1)
+                );
+                assert_eq!(
+                    out32_sc.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                    out32_av.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+                );
+                for (cs, ca) in v32_sc.iter().zip(&v32_av) {
+                    assert_eq!(
+                        cs.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                        ca.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+                    );
                 }
             }
         }

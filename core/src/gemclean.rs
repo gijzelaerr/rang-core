@@ -1224,6 +1224,17 @@ pub struct Settings {
     /// below `(1 + ε)` times the threshold. 0: off, the exact stop. Only the
     /// run's acceptance changes; the minor cycle still cleans to the threshold.
     pub stop_tolerance: f64,
+    /// radler's sub-minor candidate set (`-fast-subminor`, issue #541): each
+    /// Högbom minor loop picks only among the pixels whose |r| was at least
+    /// its first threshold, `max(threshold, (1 − g)·|start peak|)`, when it
+    /// started ([`subminor_set`]). Off: every pixel (WSClean's
+    /// `-no-fast-subminor`).
+    pub subminor_set: bool,
+    /// `-radler-residual` (issue #541, research/dual-gap-541.md): the `dual`
+    /// mode's continued loop starts from radler's approximate residual
+    /// ([`radler_convolve`]) instead of the exact one, as WSClean 3.7 does.
+    /// For comparisons; off by default.
+    pub radler_residual: bool,
 }
 
 impl Default for Settings {
@@ -1249,7 +1260,103 @@ impl Default for Settings {
             tile: 64,
             lazy_bounds: true,
             stop_tolerance: 0.0,
+            subminor_set: false,
+            radler_residual: false,
         }
+    }
+}
+
+/// radler's sub-minor candidate set (`SubMinorLoop::findPeakPositions`,
+/// issue #541): the pixels of `base` (every pixel when `None`) whose `|r|`
+/// is at least the loop's first threshold.
+pub(crate) fn subminor_set(r: &[f64], base: Option<&[bool]>, level: f64) -> Vec<bool> {
+    match base {
+        None => r.par_iter().map(|v| v.abs() >= level).collect(),
+        Some(m) => r
+            .par_iter()
+            .zip(m.par_iter())
+            .map(|(v, &k)| k && v.abs() >= level)
+            .collect(),
+    }
+}
+
+/// radler's sub-minor loop (`SubMinorLoop::Run`, `-fast-subminor`, issue
+/// #541): the residual of every map on the candidate set S, updated after
+/// each component with the beam inside radler's PSF window (the image's
+/// size, centred), so that every pick is the argmax of the (weighted)
+/// residual over S, as radler's is. The lazy working map is kept beside it,
+/// exact, for the resyncs and the end of the cycle.
+pub(crate) struct SubMinor {
+    n: usize,
+    px: Vec<usize>,
+    /// `r[k][slot]`: map `k` at `px[slot]`.
+    r: Vec<Vec<f64>>,
+}
+
+impl SubMinor {
+    /// S from `set` (row-major, radler's order), values from `maps`, which
+    /// must be exact.
+    pub(crate) fn new(set: &[bool], maps: &[&[f64]], n: usize) -> SubMinor {
+        let px: Vec<usize> = (0..set.len()).filter(|&i| set[i]).collect();
+        let r = maps
+            .iter()
+            .map(|m| px.iter().map(|&i| m[i]).collect())
+            .collect();
+        SubMinor { n, px, r }
+    }
+
+    /// The first pixel of largest `|Σ a_k r_k|` over S, that value, and the
+    /// slot; `usize::MAX` when S is empty.
+    pub(crate) fn argmax(&self, a: &[f64]) -> (usize, f64, usize) {
+        let mut best: (usize, f64, usize) = (usize::MAX, 0.0, usize::MAX);
+        for (slot, &p) in self.px.iter().enumerate() {
+            let v: f64 = self.r.iter().zip(a).map(|(rk, w)| w * rk[slot]).sum();
+            if best.0 == usize::MAX || v.abs() > best.1.abs() {
+                best = (p, v, slot);
+            }
+        }
+        best
+    }
+
+    /// Map `k` at `slot`.
+    pub(crate) fn value(&self, k: usize, slot: usize) -> f64 {
+        self.r[k][slot]
+    }
+
+    /// Subtract component `values[k]` at pixel `p` with `beams[k]` from
+    /// every map on S.
+    pub(crate) fn subtract(&mut self, p: usize, beams: &[&Beam], values: &[f64]) {
+        let n = self.n;
+        let (px_, py_) = ((p % n) as isize, (p / n) as isize);
+        let pixels = &self.px;
+        for ((rk, beam), &c) in self.r.iter_mut().zip(beams).zip(values) {
+            if c == 0.0 {
+                continue;
+            }
+            // radler's PSF is the image's size, centred at n/2: offsets in
+            // [-n/2, n - n/2) only (the major cycle corrects the rest).
+            let (lo, hi) = (-((n / 2) as isize), (n - n / 2) as isize);
+            rk.par_iter_mut()
+                .zip(pixels.par_iter())
+                .for_each(|(v, &j)| {
+                    let (jx, jy) = ((j % n) as isize, (j / n) as isize);
+                    let (dx, dy) = (jx - px_, jy - py_);
+                    if dx < lo || dx >= hi || dy < lo || dy >= hi {
+                        return;
+                    }
+                    *v -= c * beam.at(dx, dy);
+                });
+        }
+    }
+}
+
+/// radler's first threshold of a minor loop (`GenericClean::
+/// ExecuteMajorIteration`): `max(threshold, (1 − g)·|start peak|)` under the
+/// peak-fraction rule `g`, the threshold under `-minor-to-threshold`.
+pub(crate) fn subminor_level(threshold: f64, rule: CycleStop, start_peak: f64) -> f64 {
+    match rule {
+        CycleStop::PeakFraction(g) => threshold.max((1.0 - g) * start_peak.abs()),
+        _ => threshold,
     }
 }
 
@@ -1588,6 +1695,78 @@ fn effective_threshold(residual: &[f64], s: &Settings) -> f64 {
 }
 
 /// Make the working map exact: `r̃ = r_major − B (m − m_major)`.
+/// radler 0.0.x `SubMinorLoop::CorrectResidualDirty` (WSClean 3.7): the
+/// residual at the cycle's start minus the minor loop's model convolved with
+/// the image-sized `n × n` PSF (offsets `-n/2 ..= n/2 - 1`), circularly on a
+/// `ceil(1.1 n)` (even) grid, model and PSF placed in its centre, then trimmed.
+fn radler_corrected_residual(
+    r_major: &[f64],
+    model: &[f64],
+    model_major: &[f64],
+    beam: &Beam,
+) -> Vec<f64> {
+    let delta: Vec<f64> = model.iter().zip(model_major).map(|(a, b)| a - b).collect();
+    let conv = radler_convolve(&delta, beam);
+    r_major.iter().zip(&conv).map(|(r, c)| r - c).collect()
+}
+
+/// `delta` (`n × n`) convolved as radler's `CorrectResidualDirty` does it.
+pub(crate) fn radler_convolve(delta: &[f64], beam: &Beam) -> Vec<f64> {
+    let n = beam.n;
+    let mut p = (1.1 * n as f64).ceil() as usize;
+    if !p.is_multiple_of(2) {
+        p += 1;
+    }
+    let off = (p - n) / 2;
+    let half = (n / 2) as isize;
+    let pi = p as isize;
+    let mut kernel = vec![Complex::new(0.0f64, 0.0); p * p];
+    for dy in -half..half {
+        for dx in -half..half {
+            let (ky, kx) = (dy.rem_euclid(pi) as usize, dx.rem_euclid(pi) as usize);
+            kernel[ky * p + kx] = Complex::new(beam.at(dx, dy), 0.0);
+        }
+    }
+    let mut img = vec![Complex::new(0.0f64, 0.0); p * p];
+    for y in 0..n {
+        for x in 0..n {
+            img[(y + off) * p + x + off] = Complex::new(delta[y * n + x], 0.0);
+        }
+    }
+    let mut planner = FftPlanner::<f64>::new();
+    let fwd = planner.plan_fft_forward(p);
+    let inv = planner.plan_fft_inverse(p);
+    let fft2 = |a: &mut Vec<Complex<f64>>, f: &Arc<dyn Fft<f64>>| {
+        for row in a.chunks_exact_mut(p) {
+            f.process(row);
+        }
+        let mut col = vec![Complex::new(0.0, 0.0); p];
+        for x in 0..p {
+            for y in 0..p {
+                col[y] = a[y * p + x];
+            }
+            f.process(&mut col);
+            for y in 0..p {
+                a[y * p + x] = col[y];
+            }
+        }
+    };
+    fft2(&mut kernel, &fwd);
+    fft2(&mut img, &fwd);
+    for (a, k) in img.iter_mut().zip(&kernel) {
+        *a *= *k;
+    }
+    fft2(&mut img, &inv);
+    let scale = 1.0 / (p * p) as f64;
+    let mut out = vec![0.0; n * n];
+    for y in 0..n {
+        for x in 0..n {
+            out[y * n + x] = img[(y + off) * p + x + off].re * scale;
+        }
+    }
+    out
+}
+
 fn resync(
     work: &mut Working,
     since: &mut Since,
@@ -1703,6 +1882,8 @@ pub fn run_masked<M: Measurement>(
     let mut resync_buffers = [Vec::new(), Vec::new()];
     let mut audit_max: Option<f64> = s.audit.then_some(0.0);
     let fits_mask = masking.and_then(|m| m.fits.clone());
+    // #551: phase 1 unmasked, phase 2 inside the automatic mask OR the FITS mask.
+    let after_auto = masking.is_some_and(|m| m.fits_after_auto && m.auto.is_some());
     let mut auto = match masking.and_then(|m| m.auto) {
         Some(a) => Some(mask::AutoState::new(
             a,
@@ -1735,9 +1916,15 @@ pub fn run_masked<M: Measurement>(
                 }
                 if c.use_auto {
                     if auto_pixels.is_none() {
-                        auto_pixels = Some(mask::seeded(mask::from_models(&[&model]), seed));
+                        let found = mask::seeded(mask::from_models(&[&model]), seed);
+                        auto_pixels = Some(match (&fits_mask, after_auto) {
+                            (Some(f), true) => mask::union(&found, f),
+                            _ => found,
+                        });
                     }
                     (c.threshold, auto_pixels.clone())
+                } else if after_auto {
+                    (c.threshold, None)
                 } else {
                     (c.threshold, fits_mask.clone())
                 }
@@ -1783,6 +1970,16 @@ pub fn run_masked<M: Measurement>(
         let mut taken_before = steps.len();
         let cycle_taken = taken_before;
         let mut stop_rule = s.cycle_stop;
+        // The clean mask in force (the record of picks reads it, not the
+        // sub-minor set).
+        let mut in_force = stage_mask.clone();
+        let mut sub: Option<SubMinor> = None;
+        if s.subminor_set {
+            let level = subminor_level(threshold, stop_rule, first_peak);
+            let set = subminor_set(&work.r, in_force.as_deref(), level);
+            sub = Some(SubMinor::new(&set, &[&work.r], n));
+            work.set_mask(Some(&set));
+        }
         let mut stage = 0;
         let mut last_r: f64;
         // The bound's map as of the last resync, and the steps it holds.
@@ -1791,7 +1988,14 @@ pub fn run_masked<M: Measurement>(
         let minor_start = Instant::now();
         let minor_stop = 'stages: loop {
             let stage_stop = loop {
-                let (p, rt) = work.argmax();
+                // With the sub-minor set, the pick and its value are radler's.
+                let (p, rt) = match &sub {
+                    Some(t) => {
+                        let (p, v, _) = t.argmax(&[1.0]);
+                        (p, v)
+                    }
+                    None => work.argmax(),
+                };
                 if p == usize::MAX {
                     // An empty mask: nothing to clean.
                     last_r = 0.0;
@@ -1799,7 +2003,7 @@ pub fn run_masked<M: Measurement>(
                 }
                 let tc = Instant::now();
                 // A patch covering every offset leaves no exterior to correct.
-                let corr = if since.keys.is_empty() || beam.f == 0.0 {
+                let corr = if sub.is_some() || since.keys.is_empty() || beam.f == 0.0 {
                     0.0
                 } else {
                     correction_terms += since.keys.len() as u64;
@@ -1841,7 +2045,11 @@ pub fn run_masked<M: Measurement>(
                     resyncs.threshold += 1;
                     continue;
                 }
-                let e = beam.f * beam.peak * since.abs_sum;
+                let e = if sub.is_some() {
+                    0.0
+                } else {
+                    beam.f * beam.peak * since.abs_sum
+                };
                 let tau = r.abs() / (rt.abs() + e);
                 if tau < s.tau_min {
                     let tr = Instant::now();
@@ -1891,13 +2099,16 @@ pub fn run_masked<M: Measurement>(
                 model[p] += c;
                 predicted -= decrease * r * r / beam.peak;
                 work.subtract_patch(beam, p, c);
+                if let Some(t) = sub.as_mut() {
+                    t.subtract(p, &[beam], &[c]);
+                }
                 since.add(p, beam.key(p), c);
                 if s.audit {
                     *delta.entry(p).or_insert(0.0) += c;
                 }
                 steps.push(CleanStep { pixel: p, peak: r });
                 if let Some(a) = auto.as_mut() {
-                    a.record_pick(work.mask.as_deref(), p);
+                    a.record_pick(in_force.as_deref(), p);
                 }
                 taus.push(tau);
                 tau_min = tau_min.min(tau);
@@ -1955,14 +2166,31 @@ pub fn run_masked<M: Measurement>(
                         );
                         ct.resync += tr.elapsed().as_secs_f64();
                     }
+                    if s.radler_residual {
+                        // `-radler-residual`: radler's CorrectResidualDirty.
+                        work.r = radler_corrected_residual(&residual, &model, &model_major, beam);
+                        work.refresh_all();
+                        since.clear();
+                    }
                     if auto_pixels.is_none() {
-                        auto_pixels = Some(mask::seeded(mask::from_models(&[&model]), seed));
+                        let found = mask::seeded(mask::from_models(&[&model]), seed);
+                        auto_pixels = Some(match (&fits_mask, after_auto) {
+                            (Some(f), true) => mask::union(&found, f),
+                            _ => found,
+                        });
                     }
                     work.set_mask(auto_pixels.as_deref());
+                    in_force.clone_from(&auto_pixels);
                     let (p, rt) = work.argmax();
                     first_peak = if p == usize::MAX { 0.0 } else { rt.abs() };
                     threshold = k.threshold;
                     stop_rule = CycleStop::PeakFraction(k.gain);
+                    if s.subminor_set {
+                        let level = subminor_level(threshold, stop_rule, first_peak);
+                        let set = subminor_set(&work.r, in_force.as_deref(), level);
+                        sub = Some(SubMinor::new(&set, &[&work.r], n));
+                        work.set_mask(Some(&set));
+                    }
                     taken_before = steps.len();
                     continue 'stages;
                 }
@@ -2425,6 +2653,54 @@ pub fn kernel_benchmark(
 
 #[cfg(test)]
 mod tests {
+    /// #541 dual-gap diagnostic: radler's convolution is the `n × n` PSF window
+    /// taken circularly on a `ceil(1.1 n)` (even) grid.
+    #[test]
+    fn radler_convolve_is_the_windowed_circular_sum() {
+        let n = 20;
+        let psf: Vec<f64> = (0..4 * n * n)
+            .map(|i| {
+                let (x, y) = (
+                    (i % (2 * n)) as f64 - n as f64,
+                    (i / (2 * n)) as f64 - n as f64,
+                );
+                1.0 / (1.0 + 0.3 * x * x + 0.2 * y * y + 0.1 * x * y)
+            })
+            .collect();
+        let beam = Beam::from_double(n, &psf, 3).unwrap();
+        let mut delta = vec![0.0; n * n];
+        delta[17 * n + 18] = 1.5; // near a corner: its sidelobes wrap
+        delta[2 * n + 5] = -0.4;
+        delta[10 * n + 10] = 0.7;
+        let got = radler_convolve(&delta, &beam);
+        let p = 22isize; // ceil(1.1 * 20) = 22
+        let half = (n / 2) as isize;
+        let wrap = |d: isize| {
+            let r = d.rem_euclid(p);
+            if r >= p / 2 { r - p } else { r }
+        };
+        let mut wrapped = false;
+        for qy in 0..n as isize {
+            for qx in 0..n as isize {
+                let mut want = 0.0;
+                for (i, &m) in delta.iter().enumerate() {
+                    if m == 0.0 {
+                        continue;
+                    }
+                    let (px, py) = ((i % n) as isize, (i / n) as isize);
+                    let (dx, dy) = (wrap(qx - px), wrap(qy - py));
+                    if (-half..half).contains(&dx) && (-half..half).contains(&dy) {
+                        want += m * beam.at(dx, dy);
+                        wrapped |= dx != qx - px || dy != qy - py;
+                    }
+                }
+                let g = got[qy as usize * n + qx as usize];
+                assert!((g - want).abs() < 1e-12, "{qx} {qy}: {g} against {want}");
+            }
+        }
+        assert!(wrapped, "the case has wrapped terms");
+    }
+
     use super::*;
     use crate::clean::{self, Grid, Psf, Sampling, Vis};
     use crate::clean_certified::DftMeasurement;
@@ -3055,6 +3331,53 @@ mod tests {
     /// The close-to-threshold stop (research/gemclean-stop28.md) cuts the
     /// default run after the first major cycle whose exact peak is below
     /// `(1 + ε) T`: the cycles before it, and the model, are the default's.
+    #[test]
+    fn subminor_set_level_and_window() {
+        // radler's findPeakPositions (>= the level, inside the mask),
+        // firstThreshold, first-max picks and the image-sized PSF window.
+        let r = [0.5, -2.0, 1.0, 2.0];
+        assert_eq!(subminor_set(&r, None, 1.0), vec![false, true, true, true]);
+        let m = [true, true, false, true];
+        assert_eq!(
+            subminor_set(&r, Some(&m), 1.0),
+            vec![false, true, false, true]
+        );
+        assert_eq!(
+            subminor_level(0.1, CycleStop::PeakFraction(0.75), -2.0),
+            0.5
+        );
+        assert_eq!(subminor_level(0.5, CycleStop::PeakFraction(0.8), 2.0), 0.5);
+        assert_eq!(subminor_level(0.1, CycleStop::Threshold, 2.0), 0.1);
+        let n = 8;
+        let psf: Vec<f64> = (0..4 * n * n)
+            .map(|i| {
+                let (x, y) = (
+                    (i % (2 * n)) as f64 - n as f64,
+                    (i / (2 * n)) as f64 - n as f64,
+                );
+                1.0 / (1.0 + x * x + y * y)
+            })
+            .collect();
+        let beam = Beam::from_double(n, &psf, 2).unwrap();
+        let set = vec![true; n * n];
+        let mut img = vec![0.0; n * n];
+        img[3] = -2.0;
+        img[5] = 2.0;
+        let mut t = SubMinor::new(&set, &[&img], n);
+        // equal |values|: the first in row-major order, with its sign
+        let (p, v, _) = t.argmax(&[1.0]);
+        assert_eq!((p, v), (3, -2.0));
+        // every offset inside [-n/2, n/2) is subtracted,
+        // the others are left for the major cycle
+        t.subtract(0, &[&beam], &[1.0]);
+        for (slot, &j) in t.px.iter().enumerate() {
+            let (dx, dy) = ((j % n) as isize, (j / n) as isize);
+            let inside = dx < (n / 2) as isize && dy < (n / 2) as isize;
+            let expect = img[j] - if inside { beam.at(dx, dy) } else { 0.0 };
+            assert_eq!(t.value(0, slot), expect, "{dx} {dy}");
+        }
+    }
+
     #[test]
     fn stop_tolerance_cuts_the_default_run() {
         let sources = [(40usize, 70usize, 1.0), (90, 30, 0.6), (20, 100, 0.3)];

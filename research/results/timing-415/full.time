@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/rang-data/outputs/20261216-timing-415/venv/bin/python /home/gijs/Worktrees/rang/timing-415/research/results/timing-415/time_model_415.py full /home/gijs/rang-data/outputs/20261216-timing-415/d1934.npz /home/gijs/rang-data/uhf/reference/hhhy-4r55/fitted.PKS1934.UBand.wsclean.cat.txt /home/gijs/rang-data/outputs/20261216-timing-415/full.json --threads 32 --repeats 3"
+	User time (seconds): 86677.81
+	System time (seconds): 115.09
+	Percent of CPU this job got: 3062%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 47:14.34
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1971308
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 34604362
+	Voluntary context switches: 505552
+	Involuntary context switches: 413485
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 824
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

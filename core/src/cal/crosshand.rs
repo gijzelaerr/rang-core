@@ -47,6 +47,26 @@ use rustfft::num_complex::Complex;
 
 type C64 = Complex<f64>;
 
+/// Whether this CPU supports AVX2 runtime dispatch (issue #552; no FMA).
+fn has_avx2() -> bool {
+    static AVX2: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *AVX2.get_or_init(|| {
+        #[cfg(target_arch = "x86_64")]
+        {
+            std::is_x86_feature_detected!("avx2")
+        }
+        #[cfg(not(target_arch = "x86_64"))]
+        {
+            false
+        }
+    })
+}
+
+/// The instruction-set level chosen at run time for receipts (issues #315, #552).
+pub fn level_name() -> &'static str {
+    if has_avx2() { "avx2" } else { "scalar" }
+}
+
 /// One solve's inputs: rows grouped by interval are not required.
 pub struct Problem<'a> {
     pub nrow: usize,
@@ -96,6 +116,7 @@ fn check(p: &Problem) -> Result<(), String> {
 
 /// The normalised cross hands of one cell: `(V_XY, w_XY, ok_XY)` and the
 /// same for YX, as `divideCorrByModel` leaves them.
+#[inline(always)]
 fn normalised(p: &Problem, cell: usize) -> [(C64, f64, bool); 2] {
     std::array::from_fn(|h| {
         let k = 1 + h;
@@ -149,6 +170,44 @@ pub struct KcrossSolution {
 /// thread count and equal to the row-major loop.
 const CHAN_BLOCK: usize = 64;
 
+#[inline(always)]
+fn kcross_block_body(p: &Problem, rows: &[usize], c0: usize, s: &mut [C64], sw: &mut [f64]) {
+    let nchan = p.nchan;
+    for &r in rows {
+        for (j, (s, sw)) in s.iter_mut().zip(sw.iter_mut()).enumerate() {
+            let [(v1, w1, ok1), (v2, w2, ok2)] = normalised(p, r * nchan + c0 + j);
+            if ok1 {
+                *s += v1 * w1;
+                *sw += w1;
+            }
+            if ok2 {
+                *s += (v2 * w2).conj();
+                *sw += w2;
+            }
+        }
+    }
+}
+
+fn kcross_block_scalar(p: &Problem, rows: &[usize], c0: usize, s: &mut [C64], sw: &mut [f64]) {
+    kcross_block_body(p, rows, c0, s, sw);
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn kcross_block_avx2(p: &Problem, rows: &[usize], c0: usize, s: &mut [C64], sw: &mut [f64]) {
+    kcross_block_body(p, rows, c0, s, sw);
+}
+
+fn kcross_block(p: &Problem, rows: &[usize], c0: usize, s: &mut [C64], sw: &mut [f64]) {
+    #[cfg(target_arch = "x86_64")]
+    if has_avx2() {
+        // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+        unsafe { kcross_block_avx2(p, rows, c0, s, sw) };
+        return;
+    }
+    kcross_block_scalar(p, rows, c0, s, sw);
+}
+
 /// The KCROSS sums of one interval: per channel `sum w V_XY + conj(w V_YX)`
 /// and the summed weight, each channel over `rows` in order.
 fn kcross_sums(p: &Problem, rows: &[usize]) -> (Vec<C64>, Vec<f64>) {
@@ -159,20 +218,7 @@ fn kcross_sums(p: &Problem, rows: &[usize]) -> (Vec<C64>, Vec<f64>) {
         .zip(sw.par_chunks_mut(CHAN_BLOCK))
         .enumerate()
         .for_each(|(b, (s, sw))| {
-            let c0 = b * CHAN_BLOCK;
-            for &r in rows {
-                for (j, (s, sw)) in s.iter_mut().zip(sw.iter_mut()).enumerate() {
-                    let [(v1, w1, ok1), (v2, w2, ok2)] = normalised(p, r * nchan + c0 + j);
-                    if ok1 {
-                        *s += v1 * w1;
-                        *sw += w1;
-                    }
-                    if ok2 {
-                        *s += (v2 * w2).conj();
-                        *sw += w2;
-                    }
-                }
-            }
+            kcross_block(p, rows, b * CHAN_BLOCK, s, sw);
         });
     (s, sw)
 }
@@ -270,6 +316,86 @@ pub struct XfSolution {
     pub err: Vec<f64>,
 }
 
+#[inline(always)]
+fn xf_block_body(
+    p: &Problem,
+    rows: &[usize],
+    c0: usize,
+    rl: &mut [C64],
+    lr: &mut [C64],
+    var: &mut [f64],
+) -> f64 {
+    let nchan = p.nchan;
+    let mut sumwt = 0f64;
+    for &r in rows {
+        for j in 0..rl.len() {
+            let [(v1, w1, ok1), (v2, w2, ok2)] = normalised(p, r * nchan + c0 + j);
+            if !(ok1 && ok2) {
+                continue;
+            }
+            let wt = (w1 + w2) / 2.0;
+            if wt <= 0.0 {
+                continue;
+            }
+            if v1.norm() > 0.0 {
+                rl[j] += v1 * wt;
+                sumwt += wt;
+                if w1 > 0.0 {
+                    var[j] += 2.0 * wt * wt / w1;
+                }
+            }
+            if v2.norm() > 0.0 {
+                lr[j] += v2 * wt;
+                sumwt += wt;
+                if w2 > 0.0 {
+                    var[j] += 2.0 * wt * wt / w2;
+                }
+            }
+        }
+    }
+    sumwt
+}
+
+fn xf_block_scalar(
+    p: &Problem,
+    rows: &[usize],
+    c0: usize,
+    rl: &mut [C64],
+    lr: &mut [C64],
+    var: &mut [f64],
+) -> f64 {
+    xf_block_body(p, rows, c0, rl, lr, var)
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn xf_block_avx2(
+    p: &Problem,
+    rows: &[usize],
+    c0: usize,
+    rl: &mut [C64],
+    lr: &mut [C64],
+    var: &mut [f64],
+) -> f64 {
+    xf_block_body(p, rows, c0, rl, lr, var)
+}
+
+fn xf_block(
+    p: &Problem,
+    rows: &[usize],
+    c0: usize,
+    rl: &mut [C64],
+    lr: &mut [C64],
+    var: &mut [f64],
+) -> f64 {
+    #[cfg(target_arch = "x86_64")]
+    if has_avx2() {
+        // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+        return unsafe { xf_block_avx2(p, rows, c0, rl, lr, var) };
+    }
+    xf_block_scalar(p, rows, c0, rl, lr, var)
+}
+
 /// The Xf sums of one interval, per channel over `rows` in order: `rl`,
 /// `lr`, `var`, and the interval's total weight. The total is summed per
 /// channel block and the blocks added, an order other than the row-major
@@ -286,37 +412,7 @@ fn xf_sums(p: &Problem, rows: &[usize]) -> (Vec<C64>, Vec<C64>, Vec<f64>, f64) {
         .zip(lr.par_chunks_mut(CHAN_BLOCK))
         .zip(var.par_chunks_mut(CHAN_BLOCK))
         .enumerate()
-        .map(|(b, ((rl, lr), var))| {
-            let c0 = b * CHAN_BLOCK;
-            let mut sumwt = 0f64;
-            for &r in rows {
-                for j in 0..rl.len() {
-                    let [(v1, w1, ok1), (v2, w2, ok2)] = normalised(p, r * nchan + c0 + j);
-                    if !(ok1 && ok2) {
-                        continue;
-                    }
-                    let wt = (w1 + w2) / 2.0;
-                    if wt <= 0.0 {
-                        continue;
-                    }
-                    if v1.norm() > 0.0 {
-                        rl[j] += v1 * wt;
-                        sumwt += wt;
-                        if w1 > 0.0 {
-                            var[j] += 2.0 * wt * wt / w1;
-                        }
-                    }
-                    if v2.norm() > 0.0 {
-                        lr[j] += v2 * wt;
-                        sumwt += wt;
-                        if w2 > 0.0 {
-                            var[j] += 2.0 * wt * wt / w2;
-                        }
-                    }
-                }
-            }
-            sumwt
-        })
+        .map(|(b, ((rl, lr), var))| xf_block(p, rows, b * CHAN_BLOCK, rl, lr, var))
         .collect::<Vec<f64>>()
         .iter()
         .sum();
@@ -685,5 +781,54 @@ mod tests {
         let xa = one.install(|| xf(&s.problem(1)).unwrap());
         let xb = xf(&s.problem(1)).unwrap();
         assert_eq!(xa[0].x, xb[0].x);
+    }
+
+    #[test]
+    fn sse2_and_avx2_give_identical_bits() {
+        assert!(matches!(level_name(), "avx2" | "scalar"));
+        let mut s = noisy(157);
+        // Include zero-model and zero-weight edge cells alongside noisy cells.
+        for c in (0..s.model.len()).step_by(53) {
+            s.model[c] = 0.0;
+        }
+        for c in (0..s.weight.len()).step_by(41) {
+            s.weight[c] = 0.0;
+        }
+        let p = s.problem(3);
+        let by_interval = rows_by_interval(&p);
+        for rows in &by_interval {
+            for b in 0..p.nchan.div_ceil(CHAN_BLOCK) {
+                let c0 = b * CHAN_BLOCK;
+                let len = CHAN_BLOCK.min(p.nchan - c0);
+                let (mut s_sc, mut sw_sc) = (vec![C64::new(0.0, 0.0); len], vec![0.0; len]);
+                kcross_block_scalar(&p, rows, c0, &mut s_sc, &mut sw_sc);
+                let (mut rl_sc, mut lr_sc, mut var_sc) = (
+                    vec![C64::new(0.0, 0.0); len],
+                    vec![C64::new(0.0, 0.0); len],
+                    vec![0.0; len],
+                );
+                let wt_sc = xf_block_scalar(&p, rows, c0, &mut rl_sc, &mut lr_sc, &mut var_sc);
+
+                #[cfg(target_arch = "x86_64")]
+                if std::is_x86_feature_detected!("avx2") {
+                    let (mut s_av, mut sw_av) = (vec![C64::new(0.0, 0.0); len], vec![0.0; len]);
+                    unsafe { kcross_block_avx2(&p, rows, c0, &mut s_av, &mut sw_av) };
+                    assert_eq!(bits(&s_sc), bits(&s_av));
+                    assert_eq!(fbits(&sw_sc), fbits(&sw_av));
+
+                    let (mut rl_av, mut lr_av, mut var_av) = (
+                        vec![C64::new(0.0, 0.0); len],
+                        vec![C64::new(0.0, 0.0); len],
+                        vec![0.0; len],
+                    );
+                    let wt_av =
+                        unsafe { xf_block_avx2(&p, rows, c0, &mut rl_av, &mut lr_av, &mut var_av) };
+                    assert_eq!(bits(&rl_sc), bits(&rl_av));
+                    assert_eq!(bits(&lr_sc), bits(&lr_av));
+                    assert_eq!(fbits(&var_sc), fbits(&var_av));
+                    assert_eq!(wt_sc.to_bits(), wt_av.to_bits());
+                }
+            }
+        }
     }
 }

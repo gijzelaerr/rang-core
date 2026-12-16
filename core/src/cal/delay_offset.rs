@@ -86,10 +86,32 @@ pub struct Solution {
 const ONE: C64 = C64 { re: 1., im: 0. };
 const IDENTITY: Jones = [ONE, C64::ZERO, C64::ZERO, ONE];
 
+/// Whether this CPU supports AVX2 runtime dispatch (issue #552; no FMA).
+fn has_avx2() -> bool {
+    static AVX2: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *AVX2.get_or_init(|| {
+        #[cfg(target_arch = "x86_64")]
+        {
+            std::is_x86_feature_detected!("avx2")
+        }
+        #[cfg(not(target_arch = "x86_64"))]
+        {
+            false
+        }
+    })
+}
+
+/// The instruction-set level chosen at run time for receipts (issues #315, #552).
+pub fn level_name() -> &'static str {
+    if has_avx2() { "avx2" } else { "scalar" }
+}
+
+#[inline(always)]
 fn real_scale(a: C64, w: f64) -> C64 {
     C64::new(a.re * w, a.im * w)
 }
 
+#[inline(always)]
 fn diag(g: &[C64; 2]) -> Jones {
     [g[0], C64::ZERO, C64::ZERO, g[1]]
 }
@@ -155,6 +177,7 @@ fn check(problem: &Problem, freq: &[f64], settings: &Settings) -> Result<(), Err
     Ok(())
 }
 
+#[inline(always)]
 fn model_at(problem: &Problem, cell: usize, chan: usize) -> Jones {
     match problem.model {
         Model::Stored(m) => jones::from_f32(&m[8 * cell..8 * cell + 8]),
@@ -333,6 +356,7 @@ fn intervals(problem: &Problem, flags_cell: &[bool]) -> Vec<Interval> {
 }
 
 /// `iabsdivsq` on one value.
+#[inline(always)]
 fn absdivsq(v: C64) -> C64 {
     if v.re == 0. && v.im == 0. {
         C64::ZERO
@@ -621,6 +645,169 @@ fn cell_terms_par(
 const ACC_BLOCK: usize = 1 << 17;
 const ACC_CHUNK: usize = 1 << 11;
 
+#[inline(always)]
+fn compute_cell_terms_chunk_body(
+    problem: &Problem,
+    local: &[usize],
+    gains: &[GainState],
+    par: bool,
+    cells: &[CellRef],
+    out: &mut [[Terms; 2]],
+) {
+    if par {
+        for (t, c) in out.iter_mut().zip(cells) {
+            *t = cell_terms_par(problem, local, gains, c);
+        }
+    } else {
+        for (t, c) in out.iter_mut().zip(cells) {
+            *t = cell_terms(problem, local, gains, c);
+        }
+    }
+}
+
+fn compute_cell_terms_chunk_scalar(
+    problem: &Problem,
+    local: &[usize],
+    gains: &[GainState],
+    par: bool,
+    cells: &[CellRef],
+    out: &mut [[Terms; 2]],
+) {
+    compute_cell_terms_chunk_body(problem, local, gains, par, cells, out);
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn compute_cell_terms_chunk_avx2(
+    problem: &Problem,
+    local: &[usize],
+    gains: &[GainState],
+    par: bool,
+    cells: &[CellRef],
+    out: &mut [[Terms; 2]],
+) {
+    compute_cell_terms_chunk_body(problem, local, gains, par, cells, out);
+}
+
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+fn accumulate_antenna_block_body(
+    rows: &[RowRef],
+    cur: &mut usize,
+    b0: usize,
+    b1: usize,
+    nchan: usize,
+    cells: &[CellRef],
+    coeff: &[f64],
+    terms: &[[Terms; 2]],
+    s: &mut ParamState,
+) {
+    while let Some(r) = rows.get(*cur) {
+        if r.start >= b1 {
+            break;
+        }
+        for i in r.start.max(b0)..r.end.min(b1) {
+            let k = coeff[cells[i].cell % nchan];
+            let t = &terms[i - b0];
+            if r.side & SIDE_P != 0 {
+                elem_add(&t[0], k, &mut s.jhr, &mut s.jhj);
+            }
+            if r.side & SIDE_Q != 0 {
+                // `p == q`: after its `p` side.
+                elem_add(&t[1], k, &mut s.jhr, &mut s.jhj);
+            }
+        }
+        if r.end > b1 {
+            break;
+        }
+        *cur += 1;
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn accumulate_antenna_block_scalar(
+    rows: &[RowRef],
+    cur: &mut usize,
+    b0: usize,
+    b1: usize,
+    nchan: usize,
+    cells: &[CellRef],
+    coeff: &[f64],
+    terms: &[[Terms; 2]],
+    s: &mut ParamState,
+) {
+    accumulate_antenna_block_body(rows, cur, b0, b1, nchan, cells, coeff, terms, s);
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+#[allow(clippy::too_many_arguments)]
+unsafe fn accumulate_antenna_block_avx2(
+    rows: &[RowRef],
+    cur: &mut usize,
+    b0: usize,
+    b1: usize,
+    nchan: usize,
+    cells: &[CellRef],
+    coeff: &[f64],
+    terms: &[[Terms; 2]],
+    s: &mut ParamState,
+) {
+    accumulate_antenna_block_body(rows, cur, b0, b1, nchan, cells, coeff, terms, s);
+}
+
+#[inline(always)]
+fn accumulate_serial_cells_body(
+    problem: &Problem,
+    coeff: &[f64],
+    local: &[usize],
+    gains: &[GainState],
+    cells: &[CellRef],
+    par: bool,
+    params: &mut [ParamState],
+) {
+    let nchan = problem.nchan;
+    for c in cells {
+        let (p, q) = (c.p as usize, c.q as usize);
+        let k = coeff[c.cell % nchan];
+        let [tp, tq] = if par {
+            cell_terms_par(problem, local, gains, c)
+        } else {
+            cell_terms(problem, local, gains, c)
+        };
+        let sp = &mut params[p];
+        elem_add(&tp, k, &mut sp.jhr, &mut sp.jhj);
+        let sq = &mut params[q];
+        elem_add(&tq, k, &mut sq.jhr, &mut sq.jhj);
+    }
+}
+
+fn accumulate_serial_cells_scalar(
+    problem: &Problem,
+    coeff: &[f64],
+    local: &[usize],
+    gains: &[GainState],
+    cells: &[CellRef],
+    par: bool,
+    params: &mut [ParamState],
+) {
+    accumulate_serial_cells_body(problem, coeff, local, gains, cells, par, params);
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn accumulate_serial_cells_avx2(
+    problem: &Problem,
+    coeff: &[f64],
+    local: &[usize],
+    gains: &[GainState],
+    cells: &[CellRef],
+    par: bool,
+    params: &mut [ParamState],
+) {
+    accumulate_serial_cells_body(problem, coeff, local, gains, cells, par, params);
+}
+
 impl Interval {
     /// `jhj` and `jhr` of every antenna. With more than one thread in the
     /// pool, per block of `ACC_BLOCK` cells: every cell's terms of both
@@ -674,19 +861,19 @@ impl Interval {
             let block = &cells[b0..(b0 + block_len).min(cells.len())];
             let b1 = b0 + block.len();
             let terms = &mut terms[..block.len()];
+            let use_avx2 = has_avx2();
+            let _ = use_avx2;
             terms
                 .par_chunks_mut(chunk)
                 .zip(block.par_chunks(chunk))
                 .for_each(|(t, c)| {
-                    if par {
-                        for (t, c) in t.iter_mut().zip(c) {
-                            *t = cell_terms_par(problem, local, gains, c);
-                        }
-                    } else {
-                        for (t, c) in t.iter_mut().zip(c) {
-                            *t = cell_terms(problem, local, gains, c);
-                        }
+                    #[cfg(target_arch = "x86_64")]
+                    if use_avx2 {
+                        // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+                        unsafe { compute_cell_terms_chunk_avx2(problem, local, gains, par, c, t) };
+                        return;
                     }
+                    compute_cell_terms_chunk_scalar(problem, local, gains, par, c, t);
                 });
             let terms = &*terms;
             params
@@ -695,26 +882,19 @@ impl Interval {
                 .zip(cursor.par_iter_mut())
                 .with_max_len(1)
                 .for_each(|((s, rows), cur)| {
-                    while let Some(r) = rows.get(*cur) {
-                        if r.start >= b1 {
-                            break;
-                        }
-                        for i in r.start.max(b0)..r.end.min(b1) {
-                            let k = coeff[cells[i].cell % nchan];
-                            let t = &terms[i - b0];
-                            if r.side & SIDE_P != 0 {
-                                elem_add(&t[0], k, &mut s.jhr, &mut s.jhj);
-                            }
-                            if r.side & SIDE_Q != 0 {
-                                // `p == q`: after its `p` side.
-                                elem_add(&t[1], k, &mut s.jhr, &mut s.jhj);
-                            }
-                        }
-                        if r.end > b1 {
-                            break;
-                        }
-                        *cur += 1;
+                    #[cfg(target_arch = "x86_64")]
+                    if use_avx2 {
+                        // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+                        unsafe {
+                            accumulate_antenna_block_avx2(
+                                rows, cur, b0, b1, nchan, cells, coeff, terms, s,
+                            )
+                        };
+                        return;
                     }
+                    accumulate_antenna_block_scalar(
+                        rows, cur, b0, b1, nchan, cells, coeff, terms, s,
+                    );
                 });
         }
     }
@@ -725,21 +905,32 @@ impl Interval {
             s.jhj = [0.; 16];
             s.jhr = [0.; 4];
         }
-        let nchan = problem.nchan;
         let par = self.parallel_hands();
-        for c in &self.cells {
-            let (p, q) = (c.p as usize, c.q as usize);
-            let k = coeff[c.cell % nchan];
-            let [tp, tq] = if par {
-                cell_terms_par(problem, local, &self.gains, c)
-            } else {
-                cell_terms(problem, local, &self.gains, c)
+        #[cfg(target_arch = "x86_64")]
+        if has_avx2() {
+            // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+            unsafe {
+                accumulate_serial_cells_avx2(
+                    problem,
+                    coeff,
+                    local,
+                    &self.gains,
+                    &self.cells,
+                    par,
+                    &mut self.params,
+                )
             };
-            let sp = &mut self.params[p];
-            elem_add(&tp, k, &mut sp.jhr, &mut sp.jhj);
-            let sq = &mut self.params[q];
-            elem_add(&tq, k, &mut sq.jhr, &mut sq.jhj);
+            return;
         }
+        accumulate_serial_cells_scalar(
+            problem,
+            coeff,
+            local,
+            &self.gains,
+            &self.cells,
+            par,
+            &mut self.params,
+        );
     }
 
     fn iterate(
@@ -2773,6 +2964,164 @@ mod tests {
         let one = bits(1);
         for threads in [2, 4, 8] {
             assert_eq!(bits(threads), one, "{threads} threads");
+        }
+    }
+
+    #[test]
+    fn sse2_and_avx2_give_identical_bits() {
+        assert!(matches!(level_name(), "avx2" | "scalar"));
+        let mut s = rich();
+        s.data[24..32].fill(0.0);
+        let scalar_m: Vec<f64> = (0..s.freq.len()).map(|c| 0.9 + 0.02 * c as f64).collect();
+        let nu_mid = mid_frequency(&s.freq);
+        let coeff: Vec<f64> = s
+            .freq
+            .iter()
+            .map(|&nu| std::f64::consts::TAU * (nu / nu_mid - 1.0))
+            .collect();
+        let param_bits = |ps: &[ParamState]| -> Vec<([u64; 16], [u64; 4])> {
+            ps.iter()
+                .map(|p| {
+                    (
+                        std::array::from_fn(|i| p.jhj[i].to_bits()),
+                        std::array::from_fn(|i| p.jhr[i].to_bits()),
+                    )
+                })
+                .collect()
+        };
+        let term_bits = |ts: &[[Terms; 2]]| -> Vec<[[u64; 4]; 2]> {
+            ts.iter()
+                .map(|pair| {
+                    [
+                        std::array::from_fn(|i| pair[0][i].to_bits()),
+                        std::array::from_fn(|i| pair[1][i].to_bits()),
+                    ]
+                })
+                .collect()
+        };
+
+        for use_scalar_model in [false, true] {
+            let mut p = problem(&s);
+            if use_scalar_model {
+                p.model = Model::Scalar(&scalar_m);
+            }
+            let flags_cell: Vec<bool> = (0..p.nrow * p.nchan)
+                .map(|cell| {
+                    p.flag_row[cell / p.nchan] != 0
+                        || p.flag[4 * cell..4 * cell + 4].iter().any(|&f| f != 0)
+                })
+                .collect();
+            let mut local = vec![0usize; p.nchan];
+            let mut by_fb = vec![Vec::new(); p.nfreq_bins];
+            for (c, &f) in p.freq_bin.iter().enumerate() {
+                by_fb[f as usize].push(c);
+            }
+            for list in &by_fb {
+                for (i, &c) in list.iter().enumerate() {
+                    local[c] = i;
+                }
+            }
+            let mut ivs = intervals(&p, &flags_cell);
+            let iv = &mut ivs[0];
+            // Non-trivial gains so operators and residuals exercise general complex arithmetic.
+            for (i, g) in iv.gains.iter_mut().enumerate() {
+                let ph = 0.37 * (i as f64) - 1.1;
+                g.gain = [
+                    C64::new(ph.cos(), ph.sin()),
+                    C64::new((-0.6 * ph).cos(), (-0.6 * ph).sin()),
+                ];
+            }
+
+            for par in [false, true] {
+                let mut t_sc = vec![[[0.0; 4]; 2]; iv.cells.len()];
+                compute_cell_terms_chunk_scalar(&p, &local, &iv.gains, par, &iv.cells, &mut t_sc);
+
+                let mut ps_serial_sc = iv.params.clone();
+                for st in &mut ps_serial_sc {
+                    st.jhj = [0.0; 16];
+                    st.jhr = [0.0; 4];
+                }
+                accumulate_serial_cells_scalar(
+                    &p,
+                    &coeff,
+                    &local,
+                    &iv.gains,
+                    &iv.cells,
+                    par,
+                    &mut ps_serial_sc,
+                );
+
+                #[cfg(target_arch = "x86_64")]
+                if std::is_x86_feature_detected!("avx2") {
+                    let mut t_av = vec![[[0.0; 4]; 2]; iv.cells.len()];
+                    unsafe {
+                        compute_cell_terms_chunk_avx2(
+                            &p, &local, &iv.gains, par, &iv.cells, &mut t_av,
+                        )
+                    };
+                    assert_eq!(term_bits(&t_sc), term_bits(&t_av));
+
+                    let mut ps_serial_av = iv.params.clone();
+                    for st in &mut ps_serial_av {
+                        st.jhj = [0.0; 16];
+                        st.jhr = [0.0; 4];
+                    }
+                    unsafe {
+                        accumulate_serial_cells_avx2(
+                            &p,
+                            &coeff,
+                            &local,
+                            &iv.gains,
+                            &iv.cells,
+                            par,
+                            &mut ps_serial_av,
+                        )
+                    };
+                    assert_eq!(param_bits(&ps_serial_sc), param_bits(&ps_serial_av));
+
+                    // Multi-block antenna sweep bit-identity (block = 19 splits rows across blocks).
+                    let (mut ps_blk_sc, mut ps_blk_av) = (iv.params.clone(), iv.params.clone());
+                    for st in ps_blk_sc.iter_mut().chain(ps_blk_av.iter_mut()) {
+                        st.jhj = [0.0; 16];
+                        st.jhr = [0.0; 4];
+                    }
+                    let (mut cur_sc, mut cur_av) = (vec![0usize; p.nant], vec![0usize; p.nant]);
+                    let blk = 19usize;
+                    for b0 in (0..iv.cells.len()).step_by(blk) {
+                        let b1 = (b0 + blk).min(iv.cells.len());
+                        let slice = &t_sc[b0..b1];
+                        for a in 0..p.nant {
+                            accumulate_antenna_block_scalar(
+                                &iv.ant_rows[a],
+                                &mut cur_sc[a],
+                                b0,
+                                b1,
+                                p.nchan,
+                                &iv.cells,
+                                &coeff,
+                                slice,
+                                &mut ps_blk_sc[a],
+                            );
+                            unsafe {
+                                accumulate_antenna_block_avx2(
+                                    &iv.ant_rows[a],
+                                    &mut cur_av[a],
+                                    b0,
+                                    b1,
+                                    p.nchan,
+                                    &iv.cells,
+                                    &coeff,
+                                    slice,
+                                    &mut ps_blk_av[a],
+                                )
+                            };
+                        }
+                    }
+                    assert_eq!(cur_sc, cur_av);
+                    assert_eq!(param_bits(&ps_blk_sc), param_bits(&ps_blk_av));
+                    assert_eq!(param_bits(&ps_blk_sc), param_bits(&ps_serial_sc));
+                }
+            }
         }
     }
 }

@@ -348,7 +348,8 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
                      beside the MS)
   --force STAGE      run a finished stage of run.stages again (repeatable;
-                     all: every stage of run.stages)
+                     all: every stage of run.stages; average: write
+                     average.out again)
   --keep-stale-code  keep a finished stage made by a rang-core version before
                      a release that changed its outputs, instead of running it
                      again (issue #272)
@@ -593,6 +594,7 @@ selfcal:
   clean_cutoff: []  # per image, the auto_threshold (sigma) of image 1, 2, ..., the final image, the last repeating (CARACal's clean_cutoff); []: image.auto_threshold
   cleanmask_method: []  # per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), breizorro (rang.mask on the image before, above cleanmask_thr times its noise map; for image 1 the image stage's image of the same run), none, or a FITS mask path (relative to this file; {field} is the field name); the last repeating (CARACal's cleanmask_method); []: image's mask settings
   cleanmask_thr: []  # per image, the automatic mask's sigma where cleanmask_method is wsclean and the mask threshold where it is breizorro (there 6.5 when not given), the last repeating (CARACal's cleanmask_thr)
+  cleanmask_shallow: []  # per image, where cleanmask_method is breizorro: clean to this many sigma without the mask first (gemclean -auto-mask with -fits-mask-after-auto), then inside the automatic mask or the breizorro mask; the last repeating; []: the breizorro mask from the first component
   cleanmask_boxsize: 50  # breizorro masks: the side of the noise map's box in pixels
   cleanmask_dilate: 0  # breizorro masks: grow the mask by a disc of this radius in pixels
   cleanmask_fill_holes: false  # breizorro masks: fill the closed holes of the mask
@@ -658,12 +660,17 @@ line:
     radius_z: 3  # linker merge radius, channels
     min_xy: 2  # linker minimum size, pixels
     min_z: 2  # linker minimum size, channels
+    boxcar_f64: false  # boxcar running sums in float64 (line-precision-547)
   imcontsub:
     enable: false  # image-plane continuum subtraction (L12)
     order: 3  # B-spline order
     segments: 1000.0  # knot spacing in km/s
     fit_tol: 0.0  # per cent of masked channels allowed
   qa: true  # per-channel noise and flags as JSON (L13)
+average:
+  chanbin: 1  # channels averaged after flag (1: no averaging)
+  timebin: 0.0  # seconds averaged after flag, within scans (0: none)
+  out: null  # the averaged MS (default <ms stem>-avg<chanbin>[t<timebin>].ms beside the MS)
 run:
   stages: ["flag", "calibrate", "apply", "image"]  # stages of rang-core run, executed in the order flag, calibrate, apply, image, selfcal, line (default without selfcal: add it to self-calibrate; line only when listed)
 # A calibration term (calibrate.*.terms, selfcal.terms):
@@ -1126,7 +1133,7 @@ usage: rang-core line mask [-h] [-o OUT] [--kernels-xy KERNELS_XY]
                            [--flux-range {negative,positive,full}] [--no-link]
                            [--min-xy MIN_XY] [--min-z MIN_Z] [--radius RADIUS]
                            [--keep-negative] [--scale-noise {none,spectral}]
-                           [--overwrite]
+                           [--boxcar-f64] [--overwrite]
                            cube
 
 a 3-D clean mask by smooth+clip and a linker (L9, SoFiA-2's algorithm,
@@ -1159,6 +1166,8 @@ options:
   --scale-noise {none,spectral}
                         spectral: divide each channel by its own noise first
                         (SoFiA-2 scaleNoise, CARACal's default)
+  --boxcar-f64          keep the boxcars' running sums in float64 (default
+                        float32; research/line-precision-547.md)
   --overwrite
 ```
 
@@ -2073,6 +2082,10 @@ Selection and masks (research/g4-masks.md; WSClean's options):
   -fits-mask <file>         clean only where the FITS image (same size, one plane) is nonzero
                             (with -multiscale: the component centres, at every scale; their
                             scale shapes reach outside the mask, as in WSClean)
+  -fits-mask-after-auto     with -fits-mask and -auto-mask: clean unmasked to the auto-mask
+                            threshold, then inside the automatic mask OR the FITS mask
+                            (#551; without it the FITS mask bounds phase 1 and phase 2
+                            uses the automatic mask alone)
   -auto-mask <sigma>        radler's automatic mask: clean to sigma times the noise, then
                             on inside the mask of what was found, to the final threshold;
                             takes -mgain or -minor-to-threshold; with
@@ -2087,10 +2100,25 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             them when <prefix>-masks.fits exists (same grid and scales, else
                             refused): the masked phase cleans inside the earlier masks and
                             what this run adds. One polarisation; channels joined or one
-  -major-iteration-mode dual  radler's default (the only mode implemented)
+  -fast-subminor            radler's sub-minor candidate set (WSClean's default Högbom): each
+                            minor loop picks only among the pixels at or above its first
+                            threshold, max(threshold, (1 - mgain) peak), at the loop's start.
+                            Off (-no-fast-subminor, the default): any pixel, WSClean's
+                            -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold
+                            (research/major-single-541.md, section 6)
+  -radler-residual          in dual mode, start the continued loop inside the automatic mask
+                            from WSClean 3.7's approximate residual (the minor loop's model
+                            convolved with the image-sized PSF, circularly on a 1.1x grid)
+                            instead of the exact one; for comparisons with WSClean. Needs
+                            -auto-mask or -abs-auto-mask; not with -multiscale or
+                            -major-iteration-mode single (research/dual-gap-541.md)
+  -major-iteration-mode <m>  with -auto-mask or -abs-auto-mask: dual (radler's default: each
+                            major iteration continues inside the automatic mask) or single
+                            (WSClean 3.6's behaviour: one minor loop per major iteration;
+                            research/major-single-541.md)
 
 WSClean options not implemented (refused, with this reason;
--major-iteration-mode takes only dual):
+-major-iteration-mode takes dual or single):
   -link-polarizations
                             not implemented (research/g9-stokes.md)
   -fit-spectral-log-pol

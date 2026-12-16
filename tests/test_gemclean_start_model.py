@@ -59,7 +59,7 @@ def _run(ms, prefix, *options, size=128, expect=0):
         "-niter", "20000", "-mgain", "0.8", "-j", "4", "-no-update-model-required",
         *options, str(ms),
     ]  # fmt: skip
-    done = subprocess.run(argv, capture_output=True, text=True, check=False)
+    done = subprocess.run(argv, capture_output=True, encoding="utf-8", check=False)
     text = done.stdout + done.stderr
     assert (done.returncode == 0) == (expect == 0), text
     return text

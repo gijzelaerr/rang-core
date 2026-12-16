@@ -11,6 +11,53 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Flagging, `antenna_outliers` on unflagged `NaN` visibilities (issue #186; `core/src/antenna_outliers.rs`): an
+  unflagged sample whose real or imaginary part is `NaN` is now left out of the per-(baseline, channel) time median
+  (treated as missing, the same rule as `sum_threshold`'s `average_freq` and `uvcontsub_flagger`). Before, `+NaN`
+  entered `col` and sorted above `+inf` under `f64::total_cmp`, shifting the median upward when fewer than half the
+  unflagged dumps were `NaN`. **Reachable only in custom strategies** that run `antenna_outliers` before
+  `flag_nans_zeros` or after `unflag` (or direct Rust calls); every shipped strategy runs `flag_nans_zeros` first and is
+  byte-identical.
+- `rang-core lightcurve`, model provenance and `--weights ms` (issue #562, after #213 and #382): with a
+  `<ms>.rang-run` directory next to the MS, subtracting `MODEL_DATA` is now also refused (exit 2;
+  `--allow-stale-model` overrides, `--no-model` subtracts none) when `image` or `selfcal` in `state.json` is `stale`,
+  `failed` or `running`, or when `flag`, `calibrate`, `apply`, `selfcal` or `line` finished, failed or started after
+  `image` finished. Before, `model_provenance` inspected `done` stages only, so a `stale` or `failed` `image` stage
+  reported `status: "unknown"` (skipping #213's refusal) and a failed later stage or finished `line` stage reported a
+  false `status: "current"`. With `--weights ms`, `WEIGHT_SPECTRUM` is now checked across sampled rows as `inspect_ms`
+  checks it (#382): a declared but unwritten `WEIGHT_SPECTRUM` falls back to `WEIGHT` instead of failing on read, and a
+  partially written or wrong-shape column is refused (exit 2). Runs with a current `image` stage and a written
+  `WEIGHT_SPECTRUM` (or `--weights unit`, the default) are byte-identical.
+- MSv4 stores (issue #555): the flag stage's FLAG writes on a store are now counted, as on a Measurement Set, so a
+  flag stage that finishes without restoring anything (its first run on a store where apply already ran) drops the
+  later stages' saved flag versions. Before, apply was only marked stale, and its rerun restored the flags saved
+  before the flag stage, erasing what flag wrote. Fresh in-order runs and MSv2 runs are byte-identical.
+- A forced `apply` rerun (`--force apply`) now starts from the weights its last attempt started from (issue #557),
+  as it already did for the flags. Before, only FLAG was put back, so after an attempt with `data.write_weights`,
+  `apply.calwt` or `apply.reweight`, a rerun with that option off computed its weights from the last attempt's
+  WEIGHT, SIGMA and WEIGHT_SPECTRUM instead of the MS's own. The state records the attempt's `weight_version`:
+  `rang_original` (#536) when that is saved by the attempt, else the attempt's own `rang_apply_<time>`, saved before
+  its first weight write. The weights a rerun replaces are kept as weight version `rang_rerun_<time>`. First runs,
+  and reruns whose last attempt wrote no weight, are byte-identical.
+- The exact wgridder (`rang.core_wgridder`, its C entry points; issue #558): a NaN or Inf visibility whose weight or
+  mask is 0 is no longer gridded. Before, as in ducc0 0.42.0, the activity test `|vis|^2 * weight * mask != 0` read
+  NaN there, the sample was gridded and the whole dirty image became NaN. Results change only where ducc0 returns
+  NaN; with finite values in masked and zero-weight slots they are byte-identical. No pipeline path was found to
+  reach it (the lightcurve and gemclean readers already zero non-finite cells).
+- `rang-core mosaic` and `pbcor` (`rang.mosaic.read_image`, issue #559) read the FREQ axis in its `CUNITn` (Hz when
+  absent, the FITS default) at the plane's pixel (CRVAL, CRPIX, CDELT). Before, CRVAL was taken as Hz whatever its
+  unit, so an image from another tool with `CUNIT3 = 'GHz'` got a beam at a frequency 10^9 too low. An image with
+  more than one channel or Stokes plane is refused with a message naming the file, not a bare `ValueError`.
+  GeMClean's and WSClean's images (Hz, one plane, CRPIX 1) are byte-identical.
+- `rang-core mosaic --frame galactic` (issue #560): when a galactic pole lies inside a pointing's cutoff disc, the
+  output grid is now a SIN projection (`GLON-SIN`/`GLAT-SIN`) that holds the pole. Before, the CAR grid was built
+  from the disc's edge points, which miss the pole, and spanned the whole longitude circle: for a pointing at
+  b = 89.5 deg, a 365 x 126,010 pixel strip without the pole. Mosaics away from the galactic poles, and every
+  `--frame icrs` mosaic (already SIN, which held the celestial pole), are byte-identical.
+- `rang-core mosaic` across RA 0h, or across l = 180 deg in `--frame galactic` (issue #545): the output grid was
+  centred on the arithmetic midpoint of the edge longitudes, about 180 deg away from the field, so the grid
+  spanned half the sky around the wrong centre. Edge longitudes are now taken within 180 deg of the first pointing.
+  Mosaics that do not cross the wrap are byte-identical.
 - Pre-averaged calibration solves (`calibrate.average_time`, `average_freq`; issue #537, research/zero-weight-537.md):
   an averaged cell whose samples are unflagged but all weigh 0 is no longer flagged; it stays unflagged at weight 0,
   as CASA 6.7.6's gaincal keeps it. Before, zero-weight cross hands (an archive's WEIGHT_SPECTRUM after `split`)
@@ -147,6 +194,150 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Runtime AVX2 dispatch in distributable x86-64 wheels (issue #552, `research/results/wheel-avx2-552/README.md`):
+  distributable wheels compile at the SSE2 baseline (`-C target-cpu=x86-64`), so hot calibration, multiscale CLEAN
+  and MeasurementSet writer loops that lacked runtime feature dispatch ran as SSE2 even on AVX2/AVX-512 hosts.
+  `cal::apply`, `cal::diag`, `cal::delay_offset`, `cal::crosshand`, `gemclean::multiscale` and `ms_write` now select
+  `#[target_feature(enable = "avx2")]` wrappers at run time via `is_x86_feature_detected!("avx2")` (cached per process,
+  with no FMA contraction so every IEEE-754 product and sum rounds identically to SSE2, and explicit 256-bit byte-swap
+  and boolean bit-packing intrinsics in `ms_write`) and report their levels in `rang._core.simd_dispatch()`. Outputs
+  are byte-identical across SSE2 and AVX2.
+- SIGPROC filterbank reader (`rang.filterbank`, `core/src/filterbank.rs`; issue #563): header sample-size, file-offset,
+  and read-buffer arithmetic now uses checked `u64` / `usize` operations (`Header::checked_bytes_per_sample`,
+  multiplying by `nbits / 8` so valid large dimensions do not overflow `u64` early), returning an error (`ValueError`
+  in Python) instead of overflowing or dividing by zero on malformed headers; `unpack` also refuses trailing
+  non-multiple bytes for 16- and 32-bit inputs. Valid filterbank files are byte-identical.
+- Flagging, `antenna_outliers` (issue #186; `core/src/antenna_outliers.rs`): parallelised across cross baselines,
+  channels and antennas with Rayon, tiled channel sweeps (`32` channels) so time rows stream sequentially in L1/L2
+  cache, avoided `libm::hypot` where `im == 0.0` (`core_flag` polarised-intensity windows), and transposed `r` to
+  `[nchan, ncross]` so per-channel baseline medians and per-antenna `z` medians read contiguous slices. Flags are
+  byte-identical.
+- Flagging and `calibrate.solver_flags` Python overhead and MS I/O (issue #564; `rang.core_flag`,
+  `rang.solver_flags`): `core_flag.flag_rows` now obtains `baseline_index` from `np.unique(..., return_inverse=True)`
+  instead of a per-row Python tuple dictionary and caches the shipped `.staticmask` arrays across calls;
+  `solver_flags.flag_pass` now reads the field's MS columns in one sequential `block_rows` sweep (passing per-row
+  `time_bin` indices to `flag_residual_diag`) and writes added flags across all intervals in one `WriteBack` session.
+  Outputs are byte-identical (`research/results/flag-rows-564/README.md`).
+- `rang-core lightcurve` slab reads and direct wgridding (issue #565,
+  `research/results/lightcurve-read-565/README.md`): consecutive intervals on
+  `DATA_DESC_ID` 0 are read in bounded contiguous `getcol` slabs (~64 MB of
+  `DATA` per slab, bridging autocorrelation gaps up to 256 rows) with
+  cross-correlations selected in memory instead of six scattered `getcol_rows`
+  calls per interval, and `snapshot(..., gridder="wgrid")` passes `complex64`
+  visibilities and `float32` weights straight to the double-precision wgridder
+  without allocating `complex128`/`float64` copies (~198 MB per MeerKAT dump).
+  Snapshot images, light curves, dynamic spectra and candidate lists are
+  bit-identical.
+- `applycal` cached compact tables and `apply_complex` deferred column writes
+  (issue #566, `research/results/applycal-566/README.md`): `ApplyContext`
+  caches compact `(table, spw, table_field)` slices, packed kernel term arrays
+  and single-slot `B` per-antenna weight scales across chunks instead of
+  re-converting column lists and re-stacking `CPARAM`/`FPARAM` and `FLAG` on
+  every chunk in `_correct` and `_weight_scale`; `apply_complex` defers
+  new-column initialisation (`init="deferred"`, as #85) so selected chunks are
+  written once instead of twice and chunks with no selected rows are skipped
+  when the output column already exists. All output columns and summaries are
+  byte-identical.
+- `apply.target_flag.strategy` (issue #553) is now checked by `rang-core config check` and before a run starts, as
+  `flag.strategy` is: a missing file or a strategy that does not parse is refused before flag and calibrate run, not
+  when apply starts. The apply stage records the file's digest, so an edit after a finished apply is refused as a
+  changed input until `--force apply`. A finished stage whose recorded inputs lack a file that is now tracked adopts
+  the file as it is now. Outputs are unchanged.
+- Selfcal FITS masks given by a `{field}` template in `selfcal.cleanmask_method` (issue #554) are now stage inputs,
+  one per field selfcal images, with `{field}` filled in by its name as the stage does. An edit to one after a
+  finished selfcal is refused as a changed input until `--force selfcal`, and a missing one is refused before the
+  run starts (and by `rang-core config check` with `--ms`), not when gemclean reaches it. Outputs are unchanged.
+- Run state (issue #556): a stage that fails now marks the later finished stages `stale`, as a success already did,
+  and drops their saved flag version when the failed attempt put earlier flags back or wrote FLAG. Before, they
+  stayed `done`, so a standalone `rang-core image` (or another later stage) skipped after a failed `flag --force`, and
+  a later forced stage could restore flags saved before the failed stage changed them. `rang-core run` already
+  recovered (the failed stage reruns first). Outputs of runs whose stages succeed are byte-identical.
+- `rang-core mosaic` (issue #561) now warns when the inputs' restoring-beam areas (BMAJ x BMIN) differ by more than
+  5 %: on stderr, as `warnings` in the command's JSON record, as a `MosaicWarning` from `rang.mosaic.mosaic` and as a
+  COMMENT card in the mosaic's header. The inputs are still combined at their own resolutions with the widest beam
+  in the header, so integrated flux densities on such a mosaic are biased by up to the ratio of beam areas; a
+  common-beam convolution is #140. Mosaics of equal beams are byte-identical.
+- `cal_selfcal.apply` zero-copy chunk views and single-band flag broadcast
+  (issue #567, `research/results/selfcal-apply-567/README.md`): chunks whose
+  rows are all selected use `slice(None)` views instead of 1-D fancy-index
+  copies and skip copying `got` onto itself (`out[sel] = got`), and
+  `write_output=False` (`selfcal.apply_in_imager`) broadcasts a 1-D per-row
+  bad-gain lookup across channels when `nfreq == 1` (`Sp`/`Sa` full-band).
+  All output columns and summaries are byte-identical.
+- gemclean `-radler-residual` (issue #541, research/dual-gap-541.md), off by default, for comparisons with WSClean: in
+  `dual` mode the continued loop inside the automatic mask starts from WSClean 3.7's approximate residual (the minor
+  loop's model convolved with the image-sized PSF, circularly on a 1.1x grid) instead of the exact one. This was the
+  cause of the remaining dual-mode gap: with `-fast-subminor` and this option GeMClean matches WSClean 3.7 `dual` to
+  0-3 pixels of model support and in major cycles on simulated fields. Without it outputs are byte-identical.
+- gemclean `-major-iteration-mode single` and `-fast-subminor` (issue #541, research/major-single-541.md). Both
+  options are off by default, and the outputs are byte-identical when they are off.
+  - `single` is radler's `kNormal`, WSClean 3.6's behaviour: no continued minor loop inside the automatic mask.
+  - `-fast-subminor` is radler's sub-minor loop for Högbom, plain and joined. Each minor loop picks among the
+    pixels above its first threshold at its start, takes the argmax there, and updates with the image-sized
+    PSF. GeMClean's default loop is WSClean's `-no-fast-subminor`.
+  - With both options, on simulated fields, GeMClean matches WSClean 3.7 `single` in model flux (0.000 %),
+    per-point flux (±0.005 %) and model support (0-1 pixels).
+  - Not measured on real data (#430 R0 is a host run).
+- `line imcontsub` evaluates only the B-spline functions that are non-zero at each channel (issue #547,
+  research/line-precision-547.md): same output bytes, about 30 % faster at 13 knots and up to 14x faster in the basis at
+  150. New opt-in `line mask --boxcar-f64` (config `line.mask.boxcar_f64`, off by default): the smoothing boxcars keep
+  float64 running sums, exact to the float32 ulp where the float32 path drifts up to 142 ulps over 32,768 channels.
+- Spectral-line memory (issue #547, research/line-memory-547.md): `line imcontsub` fits and writes the cube in
+  pixel blocks instead of holding float64 copies of it (peak 2075 to 816 MiB on a 128 MiB float32 cube), and
+  `line mask`'s spectral boxcar transposes at most 64 MiB of pixels at a time instead of a copy of the whole cube.
+  Output bytes are unchanged.
+- Calibrate, `calwt` weight scaling (issue #543): `_PolField.calwt_factor` (`calibrate.xf_calwt`, on by default since
+  #458) and `solve_calwt` (`_Field` and `_PolField`, `calibrate.{k,g,gpol,kcross,df}_calwt`) now evaluate the
+  per-(unique `TIME`, antenna, hand) weight factors once per field solve instead of once per read block and channel
+  chunk (`180 -> 1` full-band `cal_apply` / `calwt_scale` calls on a time-averaged channel-chunked `Xf` or `Df` solve,
+  `34 -> 1` on channel-chunked `Xf`, `40 -> 1` on averaged `G`, `K` and `KCROSS`). Prepared arrays and written
+  calibration tables are byte-identical (`tests/test_calwt_memo_543.py`; gain-hash and output-hash references
+  unchanged; `research/results/xf-calwt-memo-543/README.md`).
+- Flagging, `sum_threshold` kernel tiling, fused flag convolution, scratch pooling, and `background_2d` skip (issue
+  #179, causes C and D): `core/src/sumthreshold.rs` tiles `box_gaussian_filter` and `sum_threshold` in 16-lane slabs
+  (`STEP = 16`, `LANE_GROUP = 16`) so every box-filter tile hits `box_filter_axis0_fixed::<1..=16>` in registers,
+  fuses `sum_threshold_axis0`'s window-average evaluation with both `convolve_flags` passes via per-column `u32`
+  countdowns (eliminating `avg` and two `u32` prefix arrays per window), skips `background_2d`'s post-loop 2-D
+  Gaussian filter whenever the `extend_factor == 1` pass adds no new flags, and pools every per-baseline buffer in the
+  per-worker `Scratch` struct (zero heap allocations after the first baseline per worker). Flags are byte-identical
+  (tested bit-for-bit against the unfused, unskipped, unpooled reference; gain-hash and output-hash references
+  unchanged; `research/results/sumthreshold-179/README.md`).
+
+- Flagging, `sum_threshold` frequency windows below `average_freq` (issue #549): `core_flag.encode_steps` and
+  `rang-core config check` now refuse a `sum_threshold` step whose `average_freq` is not an integer `>= 1`, whose
+  `windows_time` or `windows_freq` has an entry `< 1`, or whose `windows_freq` (which counts pre-averaged channels, as in
+  Tricolour 0.2.1 where `w < average_freq` divides by zero; AOFlagger's `downsample` + `sumthreshold` runs windows
+  `>= 1` in averaged bins) has an entry below `average_freq` that would truncate to `0` averaged bins. Direct Rust calls
+  to `sum_threshold_flagger` and `sum_threshold` drop windows outside `1..=len` instead of underflowing `usize` in
+  `convolve_flags`. Shipped and valid strategies are byte-identical (`core/src/sumthreshold.rs`,
+  `tests/test_sumthreshold_window_549.py`; gain-hash and output-hash references unchanged;
+  `research/results/sumthreshold-window-549/README.md`).
+
+- Flagging, `sum_threshold` and `uvcontsub_flagger` (issue #544): `core/src/sumthreshold.rs` computes visibility
+  magnitudes `|V|` once per window (shared across major iterations and across every `sum_threshold` step of a
+  strategy, using exact `|re|` where `im == 0.0` and skipping the `weight = 1` division when `average_freq == 1`) and
+  builds `uvcontsub_flagger`'s DFT twiddle table once per call instead of once per baseline and cycle. Output and
+  per-step flags are byte-identical (`core/src/sumthreshold.rs` reference tests; gain-hash and output-hash references
+  unchanged; `research/results/sumthreshold-544/README.md`).
+- MSv4 `RowSource.getcol_rows` and `run_flag`/`_write_flags` (issue #550): `RowSource.getcol_rows` selects
+  `baseline_id` (`slice(b0, b1)` when contiguous, sorted unique baseline indices when sparse) and `frequency` inside
+  `DataArray.isel` before `.values` instead of materialising every baseline and channel of `[t0, t1)` first, and
+  `run_flag`/`_write_flags` assemble and hash one contiguous `(nrow, nchan, ncorr)` `bool` array instead of a per-row
+  Python `dict` and three per-row Python loops. Outputs, store bytes and `flag_sha256` are byte-identical
+  (`tests/test_msv4_isel_550.py`; gain-hash and output-hash references unchanged;
+  `research/results/msv4-isel-550/README.md`).
+
+- `rang-core run` can flag at native resolution, average, then calibrate (#399 follow-on,
+  research/flag-then-average-399.md): a new config section `average` (`chanbin`, `timebin`, `out`; off by default)
+  runs flag on the given MS, writes the averaged MS with `split`, and runs the later stages on it, equal byte for
+  byte to the flag, split, run recipe by hand. `run --force average` rewrites it; `config from-caracal` maps a
+  `transform` that averages before the first `flag` worker to `average`.
+- Shallow clean before a breizorro mask (issue #551, research/shallow-mask-551.md), off by default: gemclean
+  `-fits-mask-after-auto` (with `-fits-mask` and `-auto-mask`/`-abs-auto-mask`) cleans without the FITS mask to the
+  auto-mask threshold, then inside the automatic mask OR the FITS mask (Högbom, `-join-polarizations`,
+  `-multiscale`); `selfcal.cleanmask_shallow` (per image, empty by default) adds it with `-auto-mask s` to breizorro
+  images. Without them argv, images and stage hashes are unchanged. The synthetic cut is outcome 3: the
+  negative model did not drop (research/shallow-mask-551.md); not a proposed default.
 - `rang-core split --chanbin` averages about 29 times faster (issue #538): on a 4,032-row × 4,096-channel synthetic MS,
   `--chanbin 8` went from 69.6 s to 2.4 s, and `--chanbin 4 --timebin 16` from 26.3 s to 9.1 s. The profile put 66 of
   the 70 s in `np.add.reduceat` over rows, which is the identity when every output row has one input row; that pass

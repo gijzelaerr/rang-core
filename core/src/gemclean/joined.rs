@@ -426,6 +426,31 @@ impl State<'_> {
         work.refresh_all();
         Ok(())
     }
+
+    /// `-radler-residual` (#541): [`Self::resync`] with radler's
+    /// `CorrectResidualDirty` convolution ([`super::radler_convolve`]).
+    fn resync_radler(
+        &mut self,
+        work: &mut Working,
+        maps: &mut [Vec<f64>],
+        since: &mut [Since],
+        models: &Models,
+        touched: &Touched,
+        residuals: &[Image],
+    ) -> Result<(), String> {
+        let [delta, _] = &mut self.buffers;
+        for k in 0..maps.len() {
+            delta.resize(models.slot.len(), 0.0);
+            touched.delta_into(k, models, delta);
+            let conv = super::radler_convolve(delta, self.beams[k]);
+            touched.clear(delta);
+            residuals[k].minus_into(&conv, &mut maps[k])?;
+            since[k].clear();
+        }
+        work.r = integrate(maps, &self.a);
+        work.refresh_all();
+        Ok(())
+    }
 }
 
 /// Release entry `k`'s parked arrays after its residual, unless entry
@@ -689,6 +714,8 @@ fn joined<M: Measurement>(
     let mut coef = vec![0.0; kc];
     let beams: Vec<&Beam> = channels.iter().map(|c| c.1).collect();
     let fits_mask = masking.and_then(|m| m.fits.clone());
+    // #551: phase 1 unmasked, phase 2 inside the automatic mask OR the FITS mask.
+    let after_auto = masking.is_some_and(|m| m.fits_after_auto && m.auto.is_some());
     let mut auto = match masking.and_then(|m| m.auto) {
         Some(am) => Some(mask::AutoState::new(
             am,
@@ -719,9 +746,15 @@ fn joined<M: Measurement>(
                 }
                 if c.use_auto {
                     if auto_pixels.is_none() {
-                        auto_pixels = Some(mask::seeded(models.mask(), seed));
+                        let found = mask::seeded(models.mask(), seed);
+                        auto_pixels = Some(match (&fits_mask, after_auto) {
+                            (Some(f), true) => mask::union(&found, f),
+                            _ => found,
+                        });
                     }
                     (c.threshold, auto_pixels.clone())
+                } else if after_auto {
+                    (c.threshold, None)
                 } else {
                     (c.threshold, fits_mask.clone())
                 }
@@ -761,6 +794,17 @@ fn joined<M: Measurement>(
         let mut taken_before = steps.len();
         let cycle_taken = taken_before;
         let mut stop_rule = s.cycle_stop;
+        // The clean mask in force (the record of picks reads it, not the
+        // sub-minor set of `-fast-subminor`, issue #541).
+        let mut in_force = stage_mask.clone();
+        let mut sub: Option<super::SubMinor> = None;
+        if s.subminor_set {
+            let level = super::subminor_level(threshold, stop_rule, first_peak);
+            let set = super::subminor_set(&work.r, in_force.as_deref(), level);
+            let views: Vec<&[f64]> = maps.iter().map(Vec::as_slice).collect();
+            sub = Some(super::SubMinor::new(&set, &views, n));
+            work.set_mask(Some(&set));
+        }
         let mut stage = 0;
         let mut last_r: f64;
         let minor_start = Instant::now();
@@ -775,7 +819,14 @@ fn joined<M: Measurement>(
         }
         let minor_stop = 'stages: loop {
             let stage_stop = loop {
-                let (p, rt) = work.argmax();
+                // With the sub-minor set, the pick and its values are radler's.
+                let (p, rt, slot) = match &sub {
+                    Some(t) => t.argmax(&a),
+                    None => {
+                        let (p, rt) = work.argmax();
+                        (p, rt, usize::MAX)
+                    }
+                };
                 if p == usize::MAX {
                     last_r = 0.0;
                     break MinorStop::Threshold;
@@ -783,6 +834,11 @@ fn joined<M: Measurement>(
                 let tc = Instant::now();
                 let mut r = 0.0;
                 for k in 0..kc {
+                    if let Some(t) = &sub {
+                        exact[k] = t.value(k, slot);
+                        r += a[k] * exact[k];
+                        continue;
+                    }
                     let (beam, sk) = (channels[k].1, &since[k]);
                     let corr = if sk.keys.is_empty() || beam.f == 0.0 {
                         0.0
@@ -813,7 +869,9 @@ fn joined<M: Measurement>(
                 let mut e = 0.0;
                 for k in 0..kc {
                     let beam = channels[k].1;
-                    e += a[k] * (beam.f * beam.peak * since[k].abs_sum);
+                    if sub.is_none() {
+                        e += a[k] * (beam.f * beam.peak * since[k].abs_sum);
+                    }
                 }
                 let tau = r.abs() / (rt.abs() + e);
                 if tau < s.tau_min {
@@ -870,6 +928,9 @@ fn joined<M: Measurement>(
                     coef[k] = a[k] * c;
                     since[k].add(p, beam.key(p), c);
                 }
+                if let Some(t) = sub.as_mut() {
+                    t.subtract(p, &beams, &values);
+                }
                 // Every entry's patch in one pass per map (issue #487).
                 subtract_step(
                     level,
@@ -884,7 +945,7 @@ fn joined<M: Measurement>(
                 );
                 steps.push(CleanStep { pixel: p, peak: r });
                 if let Some(am) = auto.as_mut() {
-                    am.record_pick(work.mask.as_deref(), p);
+                    am.record_pick(in_force.as_deref(), p);
                 }
                 taus.push(tau);
                 tau_min = tau_min.min(tau);
@@ -921,14 +982,31 @@ fn joined<M: Measurement>(
                     if since[0].steps > 0 {
                         resync!();
                     }
+                    if s.radler_residual {
+                        st.resync_radler(
+                            &mut work, &mut maps, &mut since, &models, &touched, &residuals,
+                        )?;
+                    }
                     if auto_pixels.is_none() {
-                        auto_pixels = Some(mask::seeded(models.mask(), seed));
+                        let found = mask::seeded(models.mask(), seed);
+                        auto_pixels = Some(match (&fits_mask, after_auto) {
+                            (Some(f), true) => mask::union(&found, f),
+                            _ => found,
+                        });
                     }
                     work.set_mask(auto_pixels.as_deref());
+                    in_force.clone_from(&auto_pixels);
                     let (p, rt) = work.argmax();
                     first_peak = if p == usize::MAX { 0.0 } else { rt.abs() };
                     threshold = k.threshold;
                     stop_rule = CycleStop::PeakFraction(k.gain);
+                    if s.subminor_set {
+                        let level = super::subminor_level(threshold, stop_rule, first_peak);
+                        let set = super::subminor_set(&work.r, in_force.as_deref(), level);
+                        let views: Vec<&[f64]> = maps.iter().map(Vec::as_slice).collect();
+                        sub = Some(super::SubMinor::new(&set, &views, n));
+                        work.set_mask(Some(&set));
+                    }
                     taken_before = steps.len();
                     continue 'stages;
                 }
@@ -1234,7 +1312,9 @@ mod tests {
                 sigma: Some(sigma),
                 absolute: None,
                 nmiter: 2,
+                single: false,
             }),
+            fits_after_auto: false,
         }
     }
 
@@ -1303,6 +1383,52 @@ mod tests {
                     .all(|st| j.auto_mask.as_ref().unwrap()[st.pixel])
             );
         }
+    }
+
+    /// `-fits-mask-after-auto` (#551, research/shallow-mask-551.md): phase 1
+    /// cleans unmasked, so a source outside the FITS mask above the
+    /// auto-mask threshold is cleaned; phase 2 cleans inside the automatic
+    /// mask OR the FITS mask, so a faint source inside the FITS mask that
+    /// phase 1 never reached is cleaned too. The Högbom route equals the
+    /// joined one bit for bit, as without the flag.
+    #[test]
+    fn fits_mask_after_auto_unmasked_then_union() {
+        let n = 32;
+        let (p1, p2, p3) = (10 * n + 12, 21 * n + 22, 12 * n + 8);
+        let m = measurement(5, 1.2e9, n, &[(p1, 1.0), (p2, 0.4), (p3, 0.03)]);
+        let beam = Beam::from_double(n, &m.psf_image(2 * n).unwrap(), 8).unwrap();
+        let s = masked_settings();
+        let mut fits = vec![false; n * n];
+        for y in 6..16 {
+            for x in 5..16 {
+                fits[y * n + x] = true; // p1 and p3, not p2
+            }
+        }
+        let with = |after: bool, fits_on: bool| super::super::mask::Masking {
+            fits: fits_on.then(|| fits.clone()),
+            fits_after_auto: after,
+            ..masking(5.0)
+        };
+        let run = |mk: &super::super::mask::Masking| {
+            let (single, _) =
+                super::super::run_masked(&m, &beam, &s, None, None, Some(mk)).unwrap();
+            let j = run_joined_masked(&[(&m, &beam)], 1, &[2.5], 1.0, None, &s, Some(mk)).unwrap();
+            assert_eq!(single.model, j.model[0]);
+            assert_eq!(single.residual, j.residual[0]);
+            single.model
+        };
+        let before = run(&with(false, true));
+        let after = run(&with(true, true));
+        let auto_only = run(&with(false, false));
+        assert_eq!(before[p2], 0.0, "phase 1 inside the FITS mask misses p2");
+        assert!(after[p2] > 0.0, "the unmasked phase 1 cleans p2");
+        assert!(after[p3] != 0.0, "phase 2 cleans inside the FITS mask too");
+        assert_eq!(
+            auto_only[p3], 0.0,
+            "the automatic mask alone never reaches p3"
+        );
+        // Without the flag nothing changes from the masks as they were.
+        assert_eq!(run(&with(true, false)), auto_only);
     }
 
     /// Pools of 1, 2 and 8 threads (issue #487's bit-for-bit tests).

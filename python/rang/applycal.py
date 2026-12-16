@@ -34,7 +34,7 @@ nearest on the sky (the only one when the table has one; a tie is an error).
 their own solution bins (`rang.cal_apply.apply_jones`).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -202,6 +202,169 @@ def _median_over_channels(ws):
     return np.partition(ws, k, axis=1)[:, k, :]
 
 
+def _b_slot_mean(val, flg):
+    """Per-receptor `float32` scale `(..., 2)` from `val` `float32` and `flg`
+    `bool` of shape `(..., chan, 2)`, matching `BJones::calcWtScale`."""
+    a2 = np.where(flg, np.float32(0), val * val)
+    n = (~flg).sum(axis=1).astype(np.float32)
+    mean = np.where(n > 0, a2.sum(axis=1, dtype=np.float32) / np.maximum(n, 1), 1)
+    norm = np.sqrt(mean.astype(np.float32))
+    return (norm * norm).astype(np.float32)
+
+
+class _CompactTable:
+    """A `CalTable` pre-filtered and materialised once for one `(spw,
+    table_field)` pair (issue #566): avoids re-converting Python column lists
+    and re-stacking `CPARAM`/`FPARAM` and `FLAG` on every MS chunk."""
+
+    def __init__(self, table, spw, sel, ant, time):
+        self.kind = table.kind
+        self.float_param = table.float_param
+        self._spw = int(spw)
+        pname = "FPARAM" if self.float_param else "CPARAM"
+        raw_params = table.main[pname]
+        raw_flags = table.main["FLAG"]
+        self.params = np.stack([np.asarray(raw_params[int(r)]) for r in sel])
+        self.flags = np.stack([np.asarray(raw_flags[int(r)], bool) for r in sel])
+        self._freqs = table.solution_frequencies(self._spw)
+        self._kref = table.k_reference_frequency(self._spw)
+        self._cols = {
+            "ANTENNA1": np.asarray(ant),
+            "SPECTRAL_WINDOW_ID": np.full(len(sel), self._spw, dtype=np.int32),
+            "FIELD_ID": np.zeros(len(sel), dtype=np.int32),
+            "TIME": np.asarray(time),
+        }
+        self._b_cache = {}
+
+    @classmethod
+    def from_table(cls, table, spw, table_field, cols=None):
+        if cols is None:
+            spw_col = table.column("SPECTRAL_WINDOW_ID")
+            fid_col = table.column("FIELD_ID")
+            ant_col = table.column("ANTENNA1")
+            time_col = table.column("TIME")
+        else:
+            spw_col, fid_col, ant_col, time_col = cols
+        pick = spw_col == int(spw)
+        if table_field is not cal_apply.POOLED:
+            pick &= fid_col == int(table_field)
+        sel = np.flatnonzero(pick)
+        if not len(sel):
+            return None
+        return cls(table, int(spw), sel, ant_col[sel], time_col[sel])
+
+    def column(self, name):
+        return self._cols[name]
+
+    def solution_frequencies(self, _spw):
+        return self._freqs
+
+    def k_reference_frequency(self, _spw):
+        return self._kref
+
+    def _b_prepared(self, nant):
+        nant = int(nant)
+        got = self._b_cache.get(nant)
+        if got is not None:
+            return got
+        s_const = np.ones((nant, 2), np.float32)
+        multi = []
+        for a in range(nant):
+            rows, ts = cal_apply._rows(self, a, self._spw, cal_apply.POOLED)
+            if not len(rows):
+                continue
+            amp = np.abs(self.params[rows]).astype(np.float32)
+            flg = self.flags[rows]
+            if len(rows) == 1:
+                s_const[a] = _b_slot_mean(amp, flg)[0]
+            else:
+                multi.append((a, ts, amp, flg))
+        got = (s_const, multi)
+        self._b_cache[nant] = got
+        return got
+
+    def b_weight_scale(self, interp, nant, time, a1, a2):
+        s_const, multi = self._b_prepared(nant)
+        if not multi:
+            sp, sq = s_const[a1], s_const[a2]
+        else:
+            t_mode = interp.split(",")[0].strip()
+            uniq, inv = np.unique(time, return_inverse=True)
+            s = np.broadcast_to(s_const[:, None, :], (int(nant), len(uniq), 2)).copy()
+            for a, ts, amp, flg in multi:
+                val, f_at = caltable._interpolate(ts, amp, flg, uniq, t_mode)
+                s[a] = _b_slot_mean(val, f_at)
+            idx = inv.reshape(-1)
+            sp, sq = s[a1, idx], s[a2, idx]
+        out = np.stack(
+            [
+                sp[:, 0] * sq[:, 0],
+                sp[:, 0] * sq[:, 1],
+                sp[:, 1] * sq[:, 0],
+                sp[:, 1] * sq[:, 1],
+            ],
+            axis=-1,
+        )
+        return out[:, None, :].astype(np.float32)
+
+
+def _apply_packed(
+    data,
+    flag,
+    time,
+    antenna1,
+    antenna2,
+    frequencies,
+    nant,
+    packed,
+    *,
+    direction="correct",
+    threads=0,
+):
+    """Run `rang._core.cal_apply` directly on pre-packed table arrays (issue
+    #566), matching `cal_apply.apply` bit for bit without re-packing on every
+    chunk."""
+    data = np.ascontiguousarray(data, np.complex64)
+    flag = np.asarray(flag, bool)
+    if flag.shape == data.shape and flag.flags.c_contiguous:
+        flag = flag.view(np.uint8)
+    else:
+        flag = np.ascontiguousarray(np.broadcast_to(flag, data.shape), np.uint8)
+    a1 = np.ascontiguousarray(antenna1, np.uint32)
+    a2 = np.ascontiguousarray(antenna2, np.uint32)
+    out = np.empty_like(data)
+    out_flag = np.empty(data.shape, bool)
+    cal_apply.extension().cal_apply(
+        data,
+        flag,
+        np.ascontiguousarray(time, np.float64),
+        a1,
+        a2,
+        np.ascontiguousarray(frequencies, np.float64),
+        int(nant),
+        packed["kind"],
+        packed["time_interp"],
+        packed["freq_interp"],
+        packed["npar"],
+        packed["k_ref_freq"],
+        packed["slot_start"],
+        packed["slot_offset"],
+        packed["slot_time"],
+        packed["param_offset"],
+        packed["params"],
+        packed["flag_offset"],
+        packed["term_flags"],
+        packed["freq_offset"],
+        packed["sol_freq"],
+        cal_apply.DIRECTIONS[direction],
+        int(threads),
+        out,
+        out_flag.view(np.uint8),
+        0,
+    )
+    return out, out_flag
+
+
 def _b_scale(table, interp, spw, table_field, nant, times):
     """BJones::calcWtScale: per (antenna, time, receptor) the mean of |B|^2
     over the solution channels unflagged after time interpolation; 1 where
@@ -215,15 +378,23 @@ def _b_scale(table, interp, spw, table_field, nant, times):
             continue
         amp = np.abs(params[rows]).astype(np.float32)  # (slot, chan, 2)
         val, flg = caltable._interpolate(t, amp, flags[rows], times, t_mode)
-        a2 = np.where(flg, np.float32(0), val * val)
-        n = (~flg).sum(axis=1).astype(np.float32)  # (time, 2)
-        mean = np.where(n > 0, a2.sum(axis=1, dtype=np.float32) / np.maximum(n, 1), 1)
-        norm = np.sqrt(mean.astype(np.float32))
-        out[a] = (norm * norm).astype(np.float32)
+        out[a] = _b_slot_mean(val, flg)
     return out
 
 
-def _weight_scale(kind, table, interp, spw, table_field, chunk, freqs, nant):
+def _weight_scale(
+    kind,
+    table,
+    interp,
+    spw,
+    table_field,
+    chunk,
+    freqs,
+    nant,
+    *,
+    threads=0,
+    packed=None,
+):
     """(rows, chan or 1, 4) float32 weight scale of one table on one group.
     A G or T table with one solution channel has the same value on every
     data channel (the kernel's frequency resampling of one channel returns
@@ -231,36 +402,47 @@ def _weight_scale(kind, table, interp, spw, table_field, chunk, freqs, nant):
     returned as (rows, 1, 4) (issue #469)."""
     a1, a2, time = chunk["ANTENNA1"], chunk["ANTENNA2"], chunk["TIME"]
     if kind == "B":
-        uniq, inv = np.unique(time, return_inverse=True)
-        s = _b_scale(table, interp, spw, table_field, nant, uniq)
-        sp, sq = s[a1, inv.reshape(-1)], s[a2, inv.reshape(-1)]
-        out = np.stack(
-            [
-                sp[:, 0] * sq[:, 0],
-                sp[:, 0] * sq[:, 1],
-                sp[:, 1] * sq[:, 0],
-                sp[:, 1] * sq[:, 1],
-            ],
-            axis=-1,
+        ct = (
+            table
+            if isinstance(table, _CompactTable)
+            else _CompactTable.from_table(table, spw, table_field)
         )
-        return out[:, None, :].astype(np.float32)
+        if ct is None:
+            return np.ones((len(time), 1, 4), np.float32)
+        return ct.b_weight_scale(interp, nant, time, a1, a2)
     if len(table.solution_frequencies(spw)) == 1:
         freqs = freqs[:1]
     ones = np.ones((len(time), len(freqs), 4), np.complex64)
-    g, _ = cal_apply.apply(
-        ones,
-        False,
-        time,
-        a1,
-        a2,
-        freqs,
-        [table],
-        spw=spw,
-        interp=[interp],
-        direction="corrupt",
-        nant=nant,
-        table_fields=[table_field],
-    )
+    if packed is not None:
+        g, _ = _apply_packed(
+            ones,
+            False,
+            time,
+            a1,
+            a2,
+            freqs,
+            nant,
+            packed,
+            direction="corrupt",
+            threads=threads,
+        )
+    else:
+        tf = cal_apply.POOLED if isinstance(table, _CompactTable) else table_field
+        g, _ = cal_apply.apply(
+            ones,
+            False,
+            time,
+            a1,
+            a2,
+            freqs,
+            [table],
+            spw=spw,
+            interp=[interp],
+            direction="corrupt",
+            threads=threads,
+            nant=nant,
+            table_fields=[tf],
+        )
     return (np.abs(g.astype(np.complex128)) ** 2).astype(np.float32)
 
 
@@ -330,10 +512,77 @@ class ApplyContext:
     # initialised by an interrupted one) and holds nothing yet, so each chunk
     # writes DATA's values (clearcal's) in the rows it does not correct.
     fresh: bool = False
+    _table_cols: dict = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
+    _compact: dict = field(default_factory=dict, init=False, repr=False, compare=False)
+    _packed: dict = field(default_factory=dict, init=False, repr=False, compare=False)
+    _packed_single: dict = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
 
     @property
     def write_weights(self):
         return any(self.weighted)
+
+    @staticmethod
+    def _tf_key(tf):
+        return "pooled" if tf is cal_apply.POOLED else ("field", int(tf))
+
+    def compact_table(self, index, spw, table_field):
+        """Cached `_CompactTable` for `(index, spw, table_field)`, or `None`
+        when the table has no solutions for that `(spw, table_field)`."""
+        key = (int(index), int(spw), self._tf_key(table_field))
+        if key in self._compact:
+            return self._compact[key]
+        cols = self._table_cols.get(index)
+        if cols is None:
+            t = self.tables[index]
+            cols = (
+                t.column("SPECTRAL_WINDOW_ID"),
+                t.column("FIELD_ID"),
+                t.column("ANTENNA1"),
+                t.column("TIME"),
+            )
+            self._table_cols[index] = cols
+        ct = _CompactTable.from_table(self.tables[index], spw, table_field, cols=cols)
+        self._compact[key] = ct
+        return ct
+
+    def packed_terms(self, spw, fid, compact_tables):
+        """Cached `cal_apply.pack` arrays for `(spw, table_fields_of_fid)`."""
+        key = (
+            int(spw),
+            tuple(
+                self._tf_key(self.maps[i][int(fid)]) for i in range(len(self.tables))
+            ),
+        )
+        got = self._packed.get(key)
+        if got is None:
+            got = cal_apply.pack(
+                compact_tables,
+                self.info["nant"],
+                spw=int(spw),
+                interp=self.interp,
+                table_fields=[cal_apply.POOLED] * len(compact_tables),
+            )
+            self._packed[key] = got
+        return got
+
+    def packed_single_term(self, index, spw, table_field, compact_table):
+        """Cached `cal_apply.pack` arrays for one `(index, spw, table_field)`."""
+        key = (int(index), int(spw), self._tf_key(table_field))
+        got = self._packed_single.get(key)
+        if got is None:
+            got = cal_apply.pack(
+                [compact_table],
+                self.info["nant"],
+                spw=int(spw),
+                interp=[self.interp[index]],
+                table_fields=[cal_apply.POOLED],
+            )
+            self._packed_single[key] = got
+        return got
 
 
 def _apply_rows(source, start, nrow, ctx):
@@ -563,14 +812,13 @@ def _correct(ctx, c, sel, data, flag, out, new_flag, weights, keep):
         rows = slice(None) if len(idx) == len(sel) else idx
         spw = info["spw_of_ddid"][int(ddid)]
         freqs = info["chan_freq"][spw]
-        use, strict_flag = [], False
-        for i, t in enumerate(tables):
+        use, compact_use, strict_flag = [], [], False
+        for i in range(len(tables)):
             tf = maps[i][int(fid)]
-            rows_t = t.column("SPECTRAL_WINDOW_ID") == spw
-            if tf is not cal_apply.POOLED:
-                rows_t &= t.column("FIELD_ID") == tf
-            if rows_t.any():
+            ct = ctx.compact_table(i, spw, tf)
+            if ct is not None:
                 use.append(i)
+                compact_use.append(ct)
             else:
                 uncovered.add((i, int(fid), spw))
                 strict_flag |= ctx.applymode == "calflagstrict"
@@ -586,19 +834,17 @@ def _correct(ctx, c, sel, data, flag, out, new_flag, weights, keep):
                 keep.append(idx)
             continue
         if tables:
-            got, gflag = cal_apply.apply(
+            packed = ctx.packed_terms(spw, int(fid), compact_use)
+            got, gflag = _apply_packed(
                 data[rows],
                 flag[rows],
                 group["TIME"],
                 group["ANTENNA1"],
                 group["ANTENNA2"],
                 freqs,
-                tables,
-                spw=spw,
-                interp=interp,
+                info["nant"],
+                packed,
                 threads=ctx.threads,
-                nant=info["nant"],
-                table_fields=[maps[i][int(fid)] for i in use],
             )
         else:
             got, gflag = data[rows], flag[rows]
@@ -623,18 +869,24 @@ def _correct(ctx, c, sel, data, flag, out, new_flag, weights, keep):
                 # (issue #469)
                 ws, _ = _reset_weights(sigma[rows], None, nchan, False)
                 ws = ws[:, None, :]
-            for i in use:
+            for i, ct in zip(use, compact_use):
                 if not ctx.weighted[i]:
                     continue
+                tf = maps[i][int(fid)]
+                w_packed = (
+                    None if ct.kind == "B" else ctx.packed_single_term(i, spw, tf, ct)
+                )
                 s = _weight_scale(
-                    tables[i].kind,
-                    tables[i],
+                    ct.kind,
+                    ct,
                     interp[i],
                     spw,
-                    maps[i][int(fid)],
+                    tf,
                     group,
                     freqs,
                     info["nant"],
+                    threads=ctx.threads,
+                    packed=w_packed,
                 )
                 if not spectrum:
                     s = s[:, :1, :]
@@ -1029,13 +1281,16 @@ def apply_complex(
         "partitions": [],
     }
     try:
-        added = w.ensure_column(column, init="data")
-        summary["column_added"] = bool(added)
         # The bins of each partition need all its rows' times, so the row
         # columns are read whole (small); data columns go chunk by chunk.
         nrows = lay["nrows"]
+        chunks = list(w.chunks(chunk_rows))
         meta = {
-            k: np.concatenate([w.read(k, s, m) for s, m in w.chunks(chunk_rows)])
+            k: (
+                np.concatenate([w.read(k, s, m) for s, m in chunks])
+                if chunks
+                else np.zeros(0, np.float64 if k == "TIME" else np.int32)
+            )
             for k in ("FIELD_ID", "SCAN_NUMBER", "DATA_DESC_ID", "TIME")
         }
         row_bin = np.full(nrows, -1, np.int64)
@@ -1086,18 +1341,41 @@ def apply_complex(
                     "valid_fraction": float(valid.mean()),
                 }
             )
+        # Issue #566 (after #85): defer new-column initialisation instead of
+        # copying DATA into every chunk upfront and overwriting selected
+        # chunks a second time; chunks with no selected row are skipped when
+        # `column` already exists, and copy DATA once when `fresh`.
+        added = column not in w.colnames()
+        if input_column == column:
+            w.ensure_column(column, init="data")
+            fresh = False
+        else:
+            fresh = w.ensure_column(column, init="deferred")
+        summary["column_added"] = bool(added)
         flagged_before = flagged_after = 0
         specs = core_tasks.plan_apply(
-            ms, w.chunks(chunk_rows), row_part, row_bin, grids, input_column,
+            ms, chunks, row_part, row_bin, grids, input_column,
             column, threads,
         )  # fmt: skip
         executor = executor or core_tasks.INLINE
-        for part in executor.map(specs, w):
+        parts_iter = iter(executor.map(specs, w))
+        for start, n in chunks:
+            sel_mask = row_part[start : start + n] >= 0
+            if not sel_mask.any():
+                if fresh:
+                    w.write(column, start, _data_values(w.read, start, n))
+                continue
+            part = next(parts_iter)
+            if fresh and not sel_mask.all():
+                unselected = ~sel_mask
+                part["out"][unselected] = _data_values(w.read, start, n)[unselected]
             w.write(column, part["start"], part["out"])
             w.write_flags(part["start"], part["flag"])
             flagged_before += part["before"]
             flagged_after += part["after"]
             del part
+        if fresh:
+            w.initialised(column)
         summary["cells_flagged_before"] = flagged_before
         summary["cells_flagged_after"] = flagged_after
     except BaseException as exc:

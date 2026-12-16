@@ -1,0 +1,14 @@
+seed 1: at (2224,2618) dRestored -36.97s dResidual +0.23s dModel*beam -37.19s
+  100-1000s: rms dRestored 2.882s  rms dResidual 0.979s  rms dModel*beam 2.927s
+  >=1000s: rms dRestored 4.196s  rms dResidual 0.974s  rms dModel*beam 4.200s
+  box 5px: sum|dModel| 4.198e-03 |sum dModel| 3.656e-04 sum model0 3.474e-02 Jy
+  box 11px: sum|dModel| 1.331e-02 |sum dModel| 2.327e-04 sum model0 1.657e-01 Jy
+  box 21px: sum|dModel| 3.779e-02 |sum dModel| 1.045e-04 sum model0 5.519e-01 Jy
+  box 51px: sum|dModel| 1.341e-01 |sum dModel| 8.556e-04 sum model0 2.670e+00 Jy
+seed 5: at (2224,2618) dRestored -35.39s dResidual +0.22s dModel*beam -35.60s
+  100-1000s: rms dRestored 2.871s  rms dResidual 0.978s  rms dModel*beam 2.924s
+  >=1000s: rms dRestored 4.202s  rms dResidual 0.973s  rms dModel*beam 4.194s
+  box 5px: sum|dModel| 4.007e-03 |sum dModel| 1.754e-04 sum model0 3.474e-02 Jy
+  box 11px: sum|dModel| 1.213e-02 |sum dModel| 1.090e-04 sum model0 1.657e-01 Jy
+  box 21px: sum|dModel| 3.887e-02 |sum dModel| 3.090e-04 sum model0 5.519e-01 Jy
+  box 51px: sum|dModel| 1.358e-01 |sum dModel| 9.796e-05 sum model0 2.670e+00 Jy

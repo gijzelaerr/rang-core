@@ -154,8 +154,29 @@ impl std::fmt::Display for Error {
 const ONE: C64 = C64 { re: 1., im: 0. };
 const IDENTITY: Jones = [ONE, C64::ZERO, C64::ZERO, ONE];
 
+/// Whether this CPU supports AVX2 runtime dispatch (issue #552; no FMA).
+fn has_avx2() -> bool {
+    static AVX2: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *AVX2.get_or_init(|| {
+        #[cfg(target_arch = "x86_64")]
+        {
+            std::is_x86_feature_detected!("avx2")
+        }
+        #[cfg(not(target_arch = "x86_64"))]
+        {
+            false
+        }
+    })
+}
+
+/// The instruction-set level chosen at run time for receipts (issues #315, #552).
+pub fn level_name() -> &'static str {
+    if has_avx2() { "avx2" } else { "scalar" }
+}
+
 /// CPython's (and Numba's) complex division, `_Py_c_quot` (copied from
 /// `solve.rs`).
+#[inline(always)]
 fn divide(a: C64, b: C64) -> Result<C64, Error> {
     if b.re == 0. && b.im == 0. {
         return Err(Error::ZeroDivision);
@@ -172,10 +193,12 @@ fn divide(a: C64, b: C64) -> Result<C64, Error> {
 }
 
 /// `a * w` for a real `w`, as Numba multiplies a complex by a float.
+#[inline(always)]
 fn real_scale(a: C64, w: f64) -> C64 {
     C64::new(a.re * w, a.im * w)
 }
 
+#[inline(always)]
 fn diag(g: &[C64; 2]) -> Jones {
     [g[0], C64::ZERO, C64::ZERO, g[1]]
 }
@@ -232,6 +255,7 @@ fn check(problem: &Problem, settings: &Settings) -> Result<(), Error> {
     Ok(())
 }
 
+#[inline(always)]
 fn model_at(problem: &Problem, cell: usize, chan: usize) -> Jones {
     match problem.model {
         Model::Stored(m) => jones::from_f32(&m[8 * cell..8 * cell + 8]),
@@ -383,6 +407,7 @@ pub(crate) fn det_limit(wscale: f64) -> f64 {
 }
 
 /// `iabsdivsq` on one value: `0` for `0`, else `1/|v|^2`.
+#[inline(always)]
 fn absdivsq(v: C64) -> C64 {
     if v.re == 0. && v.im == 0. {
         C64::ZERO
@@ -392,6 +417,7 @@ fn absdivsq(v: C64) -> C64 {
 }
 
 /// `compute_jhwj_jhwr_elem` of `diag_complex` (four correlations, lop = I).
+#[inline(always)]
 fn elem_complex(rop: &Jones, w: &[f64; 4], res: &Jones, jhr: &mut [C64; 2], jhj: &mut [C64; 2]) {
     // res[1] = res[2] = 0; res = I res; res = res rop.
     let res = [res[0], C64::ZERO, C64::ZERO, res[3]];
@@ -552,6 +578,7 @@ fn par_side(kind: Kind, c: &ParCell, as_p: bool, gp: &[C64; 2], gq: &[C64; 2], s
 }
 
 /// `compute_jhwj_jhwr_elem` of `phase` (four correlations, lop = I).
+#[inline(always)]
 fn elem_phase(
     rop: &Jones,
     w: &[f64; 4],
@@ -607,8 +634,8 @@ fn accumulate(
     }
 }
 
-/// [`accumulate_cells`] on the parallel hands (#414).
-fn accumulate_cells_par(
+#[inline(always)]
+fn accumulate_cells_par_body(
     problem: &Problem,
     kind: Kind,
     cells: &[CellRef],
@@ -621,6 +648,42 @@ fn accumulate_cells_par(
         par_side(kind, &pc, true, &gp, &gq, &mut states[p]);
         par_side(kind, &pc, false, &gp, &gq, &mut states[q]);
     }
+}
+
+fn accumulate_cells_par_scalar(
+    problem: &Problem,
+    kind: Kind,
+    cells: &[CellRef],
+    states: &mut [GainState],
+) {
+    accumulate_cells_par_body(problem, kind, cells, states);
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn accumulate_cells_par_avx2(
+    problem: &Problem,
+    kind: Kind,
+    cells: &[CellRef],
+    states: &mut [GainState],
+) {
+    accumulate_cells_par_body(problem, kind, cells, states);
+}
+
+/// [`accumulate_cells`] on the parallel hands (#414).
+fn accumulate_cells_par(
+    problem: &Problem,
+    kind: Kind,
+    cells: &[CellRef],
+    states: &mut [GainState],
+) {
+    #[cfg(target_arch = "x86_64")]
+    if has_avx2() {
+        // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+        unsafe { accumulate_cells_par_avx2(problem, kind, cells, states) };
+        return;
+    }
+    accumulate_cells_par_scalar(problem, kind, cells, states);
 }
 
 /// Cells per interval from which [`accumulate`] sums the antennas in
@@ -670,11 +733,124 @@ impl AntennaIndex {
     }
 
     /// Antenna `a`'s cells as `(index in cells, as p)`.
+    #[inline(always)]
     fn of(&self, a: usize) -> impl Iterator<Item = (usize, bool)> + '_ {
         self.roles[self.start[a]..self.start[a + 1]]
             .iter()
             .map(|&r| ((r >> 1) as usize, r & 1 == 1))
     }
+}
+
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+fn accumulate_antenna_body(
+    problem: &Problem,
+    kind: Kind,
+    cells: &[CellRef],
+    index: &AntennaIndex,
+    gains: &[[C64; 2]],
+    a: usize,
+    state: &mut GainState,
+    par: bool,
+) {
+    if par {
+        for (i, as_p) in index.of(a) {
+            let c = &cells[i];
+            let (gp, gq) = (gains[c.p as usize], gains[c.q as usize]);
+            let pc = par_cell(problem, kind, c.cell, &gp, &gq);
+            par_side(kind, &pc, as_p, &gp, &gq, state);
+        }
+        return;
+    }
+    for (i, as_p) in index.of(a) {
+        let c = &cells[i];
+        let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
+        let w: [f64; 4] = std::array::from_fn(|k| f64::from(problem.weights[4 * cell + k]));
+        let data = jones::from_f32(&problem.data[8 * cell..8 * cell + 8]);
+        let m = model_at(problem, cell, cell % problem.nchan);
+        let (gp, gq) = (gains[p], gains[q]);
+        let (dp, dq) = (diag(&gp), diag(&gq));
+        let rop_pq = jones::mul(&dq, &jones::adjoint(&m));
+        let v_pq = jones::mul(
+            &jones::mul(&jones::adjoint(&IDENTITY), &dp),
+            &jones::adjoint(&rop_pq),
+        );
+        let r: Jones = match kind {
+            Kind::DiagComplex | Kind::PhaseLs => std::array::from_fn(|k| data[k] - v_pq[k]),
+            Kind::Phase => std::array::from_fn(|k| {
+                let n = if data[k].re == 0. && data[k].im == 0. {
+                    C64::ZERO
+                } else {
+                    C64::new((v_pq[k].norm2() / data[k].norm2()).sqrt(), 0.)
+                };
+                data[k] * n - v_pq[k]
+            }),
+        };
+        let wr_pq: Jones = std::array::from_fn(|k| real_scale(r[k], w[k]));
+        if as_p {
+            match kind {
+                Kind::DiagComplex => {
+                    elem_complex(&rop_pq, &w, &wr_pq, &mut state.jhr_c, &mut state.jhj_c)
+                }
+                Kind::Phase | Kind::PhaseLs => elem_phase(
+                    &rop_pq,
+                    &w,
+                    &gp,
+                    &wr_pq,
+                    kind == Kind::PhaseLs,
+                    &mut state.jhr_r,
+                    &mut state.jhj_r,
+                ),
+            }
+        } else {
+            let rop_qp = jones::mul(&dp, &m);
+            let wr_qp = jones::adjoint(&wr_pq);
+            match kind {
+                Kind::DiagComplex => {
+                    elem_complex(&rop_qp, &w, &wr_qp, &mut state.jhr_c, &mut state.jhj_c)
+                }
+                Kind::Phase | Kind::PhaseLs => elem_phase(
+                    &rop_qp,
+                    &w,
+                    &gq,
+                    &wr_qp,
+                    kind == Kind::PhaseLs,
+                    &mut state.jhr_r,
+                    &mut state.jhj_r,
+                ),
+            }
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn accumulate_antenna_scalar(
+    problem: &Problem,
+    kind: Kind,
+    cells: &[CellRef],
+    index: &AntennaIndex,
+    gains: &[[C64; 2]],
+    a: usize,
+    state: &mut GainState,
+    par: bool,
+) {
+    accumulate_antenna_body(problem, kind, cells, index, gains, a, state, par);
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+#[allow(clippy::too_many_arguments)]
+unsafe fn accumulate_antenna_avx2(
+    problem: &Problem,
+    kind: Kind,
+    cells: &[CellRef],
+    index: &AntennaIndex,
+    gains: &[[C64; 2]],
+    a: usize,
+    state: &mut GainState,
+    par: bool,
+) {
+    accumulate_antenna_body(problem, kind, cells, index, gains, a, state, par);
 }
 
 /// [`accumulate_cells`] with the antennas in parallel: each gain's sums
@@ -692,75 +868,16 @@ fn accumulate_by_antenna(
 ) {
     debug_assert_eq!(index.start.len(), states.len() + 1);
     let gains: Vec<[C64; 2]> = states.iter().map(|s| s.gain).collect();
+    let use_avx2 = has_avx2();
+    let _ = use_avx2;
     states.par_iter_mut().enumerate().for_each(|(a, state)| {
-        if par {
-            for (i, as_p) in index.of(a) {
-                let c = &cells[i];
-                let (gp, gq) = (gains[c.p as usize], gains[c.q as usize]);
-                let pc = par_cell(problem, kind, c.cell, &gp, &gq);
-                par_side(kind, &pc, as_p, &gp, &gq, state);
-            }
+        #[cfg(target_arch = "x86_64")]
+        if use_avx2 {
+            // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+            unsafe { accumulate_antenna_avx2(problem, kind, cells, index, &gains, a, state, par) };
             return;
         }
-        for (i, as_p) in index.of(a) {
-            let c = &cells[i];
-            let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
-            let w: [f64; 4] = std::array::from_fn(|k| f64::from(problem.weights[4 * cell + k]));
-            let data = jones::from_f32(&problem.data[8 * cell..8 * cell + 8]);
-            let m = model_at(problem, cell, cell % problem.nchan);
-            let (gp, gq) = (gains[p], gains[q]);
-            let (dp, dq) = (diag(&gp), diag(&gq));
-            let rop_pq = jones::mul(&dq, &jones::adjoint(&m));
-            let v_pq = jones::mul(
-                &jones::mul(&jones::adjoint(&IDENTITY), &dp),
-                &jones::adjoint(&rop_pq),
-            );
-            let r: Jones = match kind {
-                Kind::DiagComplex | Kind::PhaseLs => std::array::from_fn(|k| data[k] - v_pq[k]),
-                Kind::Phase => std::array::from_fn(|k| {
-                    let n = if data[k].re == 0. && data[k].im == 0. {
-                        C64::ZERO
-                    } else {
-                        C64::new((v_pq[k].norm2() / data[k].norm2()).sqrt(), 0.)
-                    };
-                    data[k] * n - v_pq[k]
-                }),
-            };
-            let wr_pq: Jones = std::array::from_fn(|k| real_scale(r[k], w[k]));
-            if as_p {
-                match kind {
-                    Kind::DiagComplex => {
-                        elem_complex(&rop_pq, &w, &wr_pq, &mut state.jhr_c, &mut state.jhj_c)
-                    }
-                    Kind::Phase | Kind::PhaseLs => elem_phase(
-                        &rop_pq,
-                        &w,
-                        &gp,
-                        &wr_pq,
-                        kind == Kind::PhaseLs,
-                        &mut state.jhr_r,
-                        &mut state.jhj_r,
-                    ),
-                }
-            } else {
-                let rop_qp = jones::mul(&dp, &m);
-                let wr_qp = jones::adjoint(&wr_pq);
-                match kind {
-                    Kind::DiagComplex => {
-                        elem_complex(&rop_qp, &w, &wr_qp, &mut state.jhr_c, &mut state.jhj_c)
-                    }
-                    Kind::Phase | Kind::PhaseLs => elem_phase(
-                        &rop_qp,
-                        &w,
-                        &gq,
-                        &wr_qp,
-                        kind == Kind::PhaseLs,
-                        &mut state.jhr_r,
-                        &mut state.jhj_r,
-                    ),
-                }
-            }
-        }
+        accumulate_antenna_scalar(problem, kind, cells, index, &gains, a, state, par);
     });
 }
 
@@ -774,10 +891,8 @@ pub(crate) fn reset_sums(states: &mut [GainState]) {
     }
 }
 
-/// The body of `compute_jhj_jhr`: `cells` (in order) added to the sums of
-/// one interval's gains (indexed by antenna). Calls on consecutive pieces
-/// of an interval's cells give the sums of one call on all of them.
-pub(crate) fn accumulate_cells(
+#[inline(always)]
+fn accumulate_cells_body(
     problem: &Problem,
     kind: Kind,
     cells: &[CellRef],
@@ -841,6 +956,44 @@ pub(crate) fn accumulate_cells(
             }
         }
     }
+}
+
+fn accumulate_cells_scalar(
+    problem: &Problem,
+    kind: Kind,
+    cells: &[CellRef],
+    states: &mut [GainState],
+) {
+    accumulate_cells_body(problem, kind, cells, states);
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn accumulate_cells_avx2(
+    problem: &Problem,
+    kind: Kind,
+    cells: &[CellRef],
+    states: &mut [GainState],
+) {
+    accumulate_cells_body(problem, kind, cells, states);
+}
+
+/// The body of `compute_jhj_jhr`: `cells` (in order) added to the sums of
+/// one interval's gains (indexed by antenna). Calls on consecutive pieces
+/// of an interval's cells give the sums of one call on all of them.
+pub(crate) fn accumulate_cells(
+    problem: &Problem,
+    kind: Kind,
+    cells: &[CellRef],
+    states: &mut [GainState],
+) {
+    #[cfg(target_arch = "x86_64")]
+    if has_avx2() {
+        // SAFETY: `has_avx2` checked `is_x86_feature_detected!("avx2")`.
+        unsafe { accumulate_cells_avx2(problem, kind, cells, states) };
+        return;
+    }
+    accumulate_cells_scalar(problem, kind, cells, states);
 }
 
 /// Non-generalised `invert` (four correlations) then `v1_imul_v2(b, x, x)`,
@@ -1952,5 +2105,106 @@ mod tests {
         }
         let ratio = out[0] / out[1];
         assert!(ratio > 7. && ratio < 13., "{ratio}");
+    }
+
+    #[test]
+    fn sse2_and_avx2_give_identical_bits() {
+        assert!(matches!(level_name(), "avx2" | "scalar"));
+        let mut s = sim(6, 1, 19, 0.08, false);
+        // Zero one data cell to cover the zero-datum branch in Kind::Phase.
+        s.data[16..24].fill(0.0);
+        let scalar_m: Vec<f64> = (0..s.nchan).map(|c| 1.2 + 0.05 * c as f64).collect();
+        let state_bits = |st: &[GainState]| -> Vec<[u64; 14]> {
+            st.iter()
+                .map(|g| {
+                    [
+                        g.jhj_c[0].re.to_bits(),
+                        g.jhj_c[0].im.to_bits(),
+                        g.jhj_c[1].re.to_bits(),
+                        g.jhj_c[1].im.to_bits(),
+                        g.jhr_c[0].re.to_bits(),
+                        g.jhr_c[0].im.to_bits(),
+                        g.jhr_c[1].re.to_bits(),
+                        g.jhr_c[1].im.to_bits(),
+                        g.jhj_r[0].to_bits(),
+                        g.jhj_r[1].to_bits(),
+                        g.jhj_r[2].to_bits(),
+                        g.jhj_r[3].to_bits(),
+                        g.jhr_r[0].to_bits(),
+                        g.jhr_r[1].to_bits(),
+                    ]
+                })
+                .collect()
+        };
+
+        for use_scalar_model in [false, true] {
+            let mut p = problem(&s);
+            if use_scalar_model {
+                p.model = Model::Scalar(&scalar_m);
+            }
+            let flags_cell = vec![false; s.nrow * s.nchan];
+            let mut base_states = vec![FRESH; s.nant];
+            for (a, st) in base_states.iter_mut().enumerate() {
+                st.gain = s.truth[a];
+            }
+            let cells = &interval_cells(&p, &flags_cell, &mut base_states, s.nant)[0];
+            let index = AntennaIndex::new(cells, s.nant);
+            let gains: Vec<[C64; 2]> = base_states.iter().map(|g| g.gain).collect();
+
+            for kind in [Kind::DiagComplex, Kind::Phase, Kind::PhaseLs] {
+                let mut sc_full = base_states.clone();
+                reset_sums(&mut sc_full);
+                accumulate_cells_scalar(&p, kind, cells, &mut sc_full);
+
+                let mut sc_par = base_states.clone();
+                reset_sums(&mut sc_par);
+                accumulate_cells_par_scalar(&p, kind, cells, &mut sc_par);
+
+                #[cfg(target_arch = "x86_64")]
+                if std::is_x86_feature_detected!("avx2") {
+                    let mut av_full = base_states.clone();
+                    reset_sums(&mut av_full);
+                    unsafe { accumulate_cells_avx2(&p, kind, cells, &mut av_full) };
+                    assert_eq!(state_bits(&sc_full), state_bits(&av_full));
+
+                    let mut av_par = base_states.clone();
+                    reset_sums(&mut av_par);
+                    unsafe { accumulate_cells_par_avx2(&p, kind, cells, &mut av_par) };
+                    assert_eq!(state_bits(&sc_par), state_bits(&av_par));
+
+                    for par in [false, true] {
+                        let mut sc_ant = base_states.clone();
+                        let mut av_ant = base_states.clone();
+                        reset_sums(&mut sc_ant);
+                        reset_sums(&mut av_ant);
+                        for a in 0..s.nant {
+                            accumulate_antenna_scalar(
+                                &p,
+                                kind,
+                                cells,
+                                &index,
+                                &gains,
+                                a,
+                                &mut sc_ant[a],
+                                par,
+                            );
+                            unsafe {
+                                accumulate_antenna_avx2(
+                                    &p,
+                                    kind,
+                                    cells,
+                                    &index,
+                                    &gains,
+                                    a,
+                                    &mut av_ant[a],
+                                    par,
+                                )
+                            };
+                        }
+                        assert_eq!(state_bits(&sc_ant), state_bits(&av_ant));
+                    }
+                }
+            }
+        }
     }
 }

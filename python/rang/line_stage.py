@@ -303,6 +303,7 @@ def _cube_loop(ms, field, cfg, rest_hz, out_dir, log, line_cube, line_image, lin
                 flux_range=mcfg["flux_range"], scale_noise=mcfg["scale_noise"],
                 radius=(mcfg["radius_z"], mcfg["radius_xy"], mcfg["radius_xy"]),
                 min_xy=mcfg["min_xy"], min_z=mcfg["min_z"], overwrite=True,
+                boxcar_f64=mcfg["boxcar_f64"],
             )  # fmt: skip
     record = {
         "channels": list(channels),

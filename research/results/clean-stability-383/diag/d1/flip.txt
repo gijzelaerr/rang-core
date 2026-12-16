@@ -1,0 +1,124 @@
+== run-1 against run-0
+cycle 2 before the flip: sum|diff|/sum|ref| 5.642e-08, max per-pixel rel 4.446e-07, pixels 554
+cycle 2 loop 100 (scale 2): sum|diff|/sum|ref| 9.326e-04, max per-pixel rel 6.892e-02, pixels 67
+cycle 2 loop 101 (scale 0): sum|diff|/sum|ref| 2.233e-06, max per-pixel rel 1.967e-04, pixels 138
+cycle 2 loop 102 (scale 3): sum|diff|/sum|ref| 1.194e-05, max per-pixel rel 1.472e-04, pixels 12
+cycle 2 loop 103 (scale 1): sum|diff|/sum|ref| 1.305e-05, max per-pixel rel 4.858e-04, pixels 50
+cycle 2 loop 104 (scale 1): sum|diff|/sum|ref| 1.050e-05, max per-pixel rel 4.512e-04, pixels 61
+cycle 2 loop 105 (scale 5): sum|diff|/sum|ref| 6.379e-07, max per-pixel rel 6.379e-07, pixels 1
+cycle 2 loop 106 (scale 0): sum|diff|/sum|ref| 7.208e-07, max per-pixel rel 7.175e-06, pixels 109
+cycle 2 loop 107 (scale 2): sum|diff|/sum|ref| 6.007e-06, max per-pixel rel 1.866e-04, pixels 36
+cycle 2 loop 108 (scale 4): sum|diff|/sum|ref| 2.330e-07, max per-pixel rel 2.330e-07, pixels 1
+cycle 2 loop 109 (scale 3): sum|diff|/sum|ref| 1.374e-05, max per-pixel rel 1.302e-04, pixels 14
+cycle 2 loop 110 (scale 3): sum|diff|/sum|ref| 6.990e-06, max per-pixel rel 1.227e-04, pixels 20
+cycle 2 loop 111 (scale 2): sum|diff|/sum|ref| 3.155e-06, max per-pixel rel 2.078e-05, pixels 41
+cycle 2 loop 112 (scale 0): sum|diff|/sum|ref| 1.060e-06, max per-pixel rel 7.545e-05, pixels 115
+cycle 2 loop 113 (scale 5): sum|diff|/sum|ref| 1.164e-06, max per-pixel rel 1.164e-06, pixels 1
+cycle 2 loop 114 (scale 1): sum|diff|/sum|ref| 1.278e-05, max per-pixel rel 4.272e-04, pixels 52
+cycle 2 loop 115 (scale 0): sum|diff|/sum|ref| 8.365e-07, max per-pixel rel 3.528e-05, pixels 145
+cycle 2 loop 116 (scale 2): sum|diff|/sum|ref| 1.058e-05, max per-pixel rel 2.251e-04, pixels 51
+cycle 2 loop 117 (scale 4): sum|diff|/sum|ref| 1.138e-06, max per-pixel rel 1.950e-06, pixels 3
+cycle 2 loop 118 (scale 3): sum|diff|/sum|ref| 9.040e-06, max per-pixel rel 1.084e-04, pixels 13
+cycle 2 loop 119 (scale 1): sum|diff|/sum|ref| 1.194e-05, max per-pixel rel 4.167e-04, pixels 52
+cycle 2 loop 120 (scale 0): sum|diff|/sum|ref| 1.236e-06, max per-pixel rel 9.442e-05, pixels 149
+cycle 2 loop 121 (scale 2): sum|diff|/sum|ref| 3.591e-06, max per-pixel rel 2.648e-04, pixels 52
+cycle 2 loop 122 (scale 5): sum|diff|/sum|ref| 8.035e-06, max per-pixel rel 2.539e-05, pixels 2
+cycle 2 loop 123 (scale 3): sum|diff|/sum|ref| 1.319e-05, max per-pixel rel 9.399e-05, pixels 11
+cycle 2 loop 124 (scale 3): sum|diff|/sum|ref| 5.365e-06, max per-pixel rel 9.167e-05, pixels 21
+cycle 2 loop 125 (scale 1): sum|diff|/sum|ref| 1.126e-05, max per-pixel rel 3.860e-04, pixels 56
+cycle 2 loop 126 (scale 0): sum|diff|/sum|ref| 8.175e-07, max per-pixel rel 2.061e-05, pixels 89
+cycle 2 loop 127 (scale 5): sum|diff|/sum|ref| 1.780e-05, max per-pixel rel 2.527e-05, pixels 2
+cycle 2 loop 128 (scale 2): sum|diff|/sum|ref| 3.432e-06, max per-pixel rel 5.405e-05, pixels 30
+cycle 2 loop 129 (scale 2): sum|diff|/sum|ref| 6.977e-04, max per-pixel rel 5.704e-02, pixels 53
+cycle 2 loop 130 (scale 4): sum|diff|/sum|ref| 2.211e-06, max per-pixel rel 3.168e-06, pixels 3
+cycle 2 loop 131 (scale 5): sum|diff|/sum|ref| 3.033e-05, max per-pixel rel 3.033e-05, pixels 1
+cycle 2 loop 132 (scale 5): sum|diff|/sum|ref| 6.649e-06, max per-pixel rel 3.006e-05, pixels 3
+cycle 2 loop 133 (scale 3): sum|diff|/sum|ref| 5.822e-05, max per-pixel rel 1.726e-04, pixels 2
+cycle 2 loop 134 (scale 3): sum|diff|/sum|ref| 1.673e-05, max per-pixel rel 1.690e-04, pixels 14
+cycle 2 loop 135 (scale 0): sum|diff|/sum|ref| 6.043e-03, max per-pixel rel 1.000e+00, pixels 122
+cycle 2 loop 136 (scale 1): sum|diff|/sum|ref| 5.319e-04, max per-pixel rel 1.480e-02, pixels 33
+cycle 2 loop 137 (scale 1): sum|diff|/sum|ref| 3.411e-04, max per-pixel rel 1.565e-02, pixels 48
+cycle 2 loop 138 (scale 4): sum|diff|/sum|ref| 1.910e-05, max per-pixel rel 2.411e-05, pixels 2
+cycle 2 loop 139 (scale 2): sum|diff|/sum|ref| 6.508e-05, max per-pixel rel 3.513e-04, pixels 8
+cycle 2 loop 140 (scale 0): sum|diff|/sum|ref| 1.241e-04, max per-pixel rel 2.493e-03, pixels 82
+cycle 2 loop 141 (scale 0): sum|diff|/sum|ref| 8.020e-05, max per-pixel rel 5.157e-04, pixels 37
+cycle 2 loop 142 (scale 5): sum|diff|/sum|ref| 2.993e-04, max per-pixel rel 2.993e-04, pixels 1
+cycle 2 loop 143 (scale 5): sum|diff|/sum|ref| 1.754e-04, max per-pixel rel 3.309e-04, pixels 2
+cycle 2 loop 144 (scale 2): sum|diff|/sum|ref| 9.637e-05, max per-pixel rel 6.164e-04, pixels 25
+cycle 2 loop 145 (scale 4): sum|diff|/sum|ref| 1.887e-05, max per-pixel rel 2.664e-05, pixels 3
+cycle 2 loop 146 (scale 3): sum|diff|/sum|ref| 8.004e-05, max per-pixel rel 3.600e-04, pixels 8
+cycle 2 loop 147 (scale 1): sum|diff|/sum|ref| 5.062e-02, max per-pixel rel 1.000e+00, pixels 15
+cycle 2 loop 148 (scale 0): sum|diff|/sum|ref| 1.297e-04, max per-pixel rel 3.102e-04, pixels 6
+cycle 2 loop 149 (scale 5): sum|diff|/sum|ref| 1.431e-03, max per-pixel rel 1.431e-03, pixels 1
+cycle 2 loop 150 (scale 2): sum|diff|/sum|ref| 5.664e-05, max per-pixel rel 2.022e-04, pixels 11
+cycle 2 loop 151 (scale 4): sum|diff|/sum|ref| 3.947e-05, max per-pixel rel 6.190e-05, pixels 2
+cycle 2 loop 152 (scale 3): sum|diff|/sum|ref| 1.146e-04, max per-pixel rel 2.573e-04, pixels 5
+cycle 2 loop 153 (scale 2): sum|diff|/sum|ref| 7.783e-06, max per-pixel rel 2.012e-05, pixels 3
+cycle 2 loop 154 (scale 5): sum|diff|/sum|ref| 7.112e-04, max per-pixel rel 1.352e-03, pixels 2
+cycle 2 all: sum|diff|/sum|ref| 1.744e-04, max per-pixel rel 9.636e-02, pixels 582
+flip loop: same pick multiset again after 51 picks; picks in the loop 101
+cycle 2 picks 4839 / 4839; pixel sets differ by 0
+first non-pick difference: P 2 1 135 0 12448625 2.3724545805307987e-3 11791195 2.370420490590752e-3 | E 2 1 135 0 2.3715926995273697e-3 2.3718584409562014e-3 153 1.1203932926306948e-4
+cycle 3 first loop: L 3 0 155 0 83 8.538787669389656e-3 2.1346969173474135e-3 1.0673484586737069e-2 | L 3 0 155 0 82 8.540389829149498e-3 2.135097457287374e-3 1.0675487286436872e-2
+== run-5 against run-0
+cycle 2 before the flip: sum|diff|/sum|ref| 6.303e-08, max per-pixel rel 6.043e-07, pixels 554
+cycle 2 loop 100 (scale 2): sum|diff|/sum|ref| 9.326e-04, max per-pixel rel 6.892e-02, pixels 67
+cycle 2 loop 101 (scale 0): sum|diff|/sum|ref| 2.235e-06, max per-pixel rel 1.968e-04, pixels 138
+cycle 2 loop 102 (scale 3): sum|diff|/sum|ref| 1.195e-05, max per-pixel rel 1.472e-04, pixels 12
+cycle 2 loop 103 (scale 1): sum|diff|/sum|ref| 1.307e-05, max per-pixel rel 4.859e-04, pixels 50
+cycle 2 loop 104 (scale 1): sum|diff|/sum|ref| 1.052e-05, max per-pixel rel 4.512e-04, pixels 61
+cycle 2 loop 105 (scale 5): sum|diff|/sum|ref| 6.021e-07, max per-pixel rel 6.021e-07, pixels 1
+cycle 2 loop 106 (scale 0): sum|diff|/sum|ref| 6.973e-07, max per-pixel rel 7.263e-06, pixels 109
+cycle 2 loop 107 (scale 2): sum|diff|/sum|ref| 5.987e-06, max per-pixel rel 1.866e-04, pixels 36
+cycle 2 loop 108 (scale 4): sum|diff|/sum|ref| 1.394e-07, max per-pixel rel 1.394e-07, pixels 1
+cycle 2 loop 109 (scale 3): sum|diff|/sum|ref| 1.375e-05, max per-pixel rel 1.302e-04, pixels 14
+cycle 2 loop 110 (scale 3): sum|diff|/sum|ref| 6.995e-06, max per-pixel rel 1.227e-04, pixels 20
+cycle 2 loop 111 (scale 2): sum|diff|/sum|ref| 3.149e-06, max per-pixel rel 2.079e-05, pixels 41
+cycle 2 loop 112 (scale 0): sum|diff|/sum|ref| 1.075e-06, max per-pixel rel 7.562e-05, pixels 115
+cycle 2 loop 113 (scale 5): sum|diff|/sum|ref| 1.197e-06, max per-pixel rel 1.197e-06, pixels 1
+cycle 2 loop 114 (scale 1): sum|diff|/sum|ref| 1.278e-05, max per-pixel rel 4.272e-04, pixels 52
+cycle 2 loop 115 (scale 0): sum|diff|/sum|ref| 8.328e-07, max per-pixel rel 3.558e-05, pixels 145
+cycle 2 loop 116 (scale 2): sum|diff|/sum|ref| 1.057e-05, max per-pixel rel 2.251e-04, pixels 51
+cycle 2 loop 117 (scale 4): sum|diff|/sum|ref| 1.113e-06, max per-pixel rel 1.934e-06, pixels 3
+cycle 2 loop 118 (scale 3): sum|diff|/sum|ref| 9.050e-06, max per-pixel rel 1.083e-04, pixels 13
+cycle 2 loop 119 (scale 1): sum|diff|/sum|ref| 1.194e-05, max per-pixel rel 4.167e-04, pixels 52
+cycle 2 loop 120 (scale 0): sum|diff|/sum|ref| 1.240e-06, max per-pixel rel 9.409e-05, pixels 149
+cycle 2 loop 121 (scale 2): sum|diff|/sum|ref| 3.584e-06, max per-pixel rel 2.648e-04, pixels 52
+cycle 2 loop 122 (scale 5): sum|diff|/sum|ref| 8.153e-06, max per-pixel rel 2.575e-05, pixels 2
+cycle 2 loop 123 (scale 3): sum|diff|/sum|ref| 1.316e-05, max per-pixel rel 9.398e-05, pixels 11
+cycle 2 loop 124 (scale 3): sum|diff|/sum|ref| 5.380e-06, max per-pixel rel 9.169e-05, pixels 21
+cycle 2 loop 125 (scale 1): sum|diff|/sum|ref| 1.126e-05, max per-pixel rel 3.861e-04, pixels 56
+cycle 2 loop 126 (scale 0): sum|diff|/sum|ref| 8.167e-07, max per-pixel rel 2.059e-05, pixels 89
+cycle 2 loop 127 (scale 5): sum|diff|/sum|ref| 1.806e-05, max per-pixel rel 2.566e-05, pixels 2
+cycle 2 loop 128 (scale 2): sum|diff|/sum|ref| 3.426e-06, max per-pixel rel 5.399e-05, pixels 30
+cycle 2 loop 129 (scale 2): sum|diff|/sum|ref| 6.977e-04, max per-pixel rel 5.704e-02, pixels 53
+cycle 2 loop 130 (scale 4): sum|diff|/sum|ref| 2.200e-06, max per-pixel rel 3.129e-06, pixels 3
+cycle 2 loop 131 (scale 5): sum|diff|/sum|ref| 3.064e-05, max per-pixel rel 3.064e-05, pixels 1
+cycle 2 loop 132 (scale 5): sum|diff|/sum|ref| 6.731e-06, max per-pixel rel 3.045e-05, pixels 3
+cycle 2 loop 133 (scale 3): sum|diff|/sum|ref| 5.823e-05, max per-pixel rel 1.725e-04, pixels 2
+cycle 2 loop 134 (scale 3): sum|diff|/sum|ref| 1.669e-05, max per-pixel rel 1.689e-04, pixels 14
+cycle 2 loop 135 (scale 0): sum|diff|/sum|ref| 6.043e-03, max per-pixel rel 1.000e+00, pixels 122
+cycle 2 loop 136 (scale 1): sum|diff|/sum|ref| 5.319e-04, max per-pixel rel 1.480e-02, pixels 33
+cycle 2 loop 137 (scale 1): sum|diff|/sum|ref| 3.411e-04, max per-pixel rel 1.565e-02, pixels 48
+cycle 2 loop 138 (scale 4): sum|diff|/sum|ref| 1.915e-05, max per-pixel rel 2.414e-05, pixels 2
+cycle 2 loop 139 (scale 2): sum|diff|/sum|ref| 6.508e-05, max per-pixel rel 3.513e-04, pixels 8
+cycle 2 loop 140 (scale 0): sum|diff|/sum|ref| 1.241e-04, max per-pixel rel 2.493e-03, pixels 82
+cycle 2 loop 141 (scale 0): sum|diff|/sum|ref| 8.027e-05, max per-pixel rel 5.158e-04, pixels 37
+cycle 2 loop 142 (scale 5): sum|diff|/sum|ref| 2.995e-04, max per-pixel rel 2.995e-04, pixels 1
+cycle 2 loop 143 (scale 5): sum|diff|/sum|ref| 1.756e-04, max per-pixel rel 3.311e-04, pixels 2
+cycle 2 loop 144 (scale 2): sum|diff|/sum|ref| 9.637e-05, max per-pixel rel 6.163e-04, pixels 25
+cycle 2 loop 145 (scale 4): sum|diff|/sum|ref| 1.890e-05, max per-pixel rel 2.659e-05, pixels 3
+cycle 2 loop 146 (scale 3): sum|diff|/sum|ref| 8.002e-05, max per-pixel rel 3.601e-04, pixels 8
+cycle 2 loop 147 (scale 1): sum|diff|/sum|ref| 5.062e-02, max per-pixel rel 1.000e+00, pixels 15
+cycle 2 loop 148 (scale 0): sum|diff|/sum|ref| 1.299e-04, max per-pixel rel 3.101e-04, pixels 6
+cycle 2 loop 149 (scale 5): sum|diff|/sum|ref| 1.430e-03, max per-pixel rel 1.430e-03, pixels 1
+cycle 2 loop 150 (scale 2): sum|diff|/sum|ref| 5.664e-05, max per-pixel rel 2.023e-04, pixels 11
+cycle 2 loop 151 (scale 4): sum|diff|/sum|ref| 3.945e-05, max per-pixel rel 6.184e-05, pixels 2
+cycle 2 loop 152 (scale 3): sum|diff|/sum|ref| 1.146e-04, max per-pixel rel 2.571e-04, pixels 5
+cycle 2 loop 153 (scale 2): sum|diff|/sum|ref| 7.841e-06, max per-pixel rel 2.014e-05, pixels 3
+cycle 2 loop 154 (scale 5): sum|diff|/sum|ref| 7.113e-04, max per-pixel rel 1.352e-03, pixels 2
+cycle 2 all: sum|diff|/sum|ref| 1.744e-04, max per-pixel rel 9.636e-02, pixels 582
+flip loop: same pick multiset again after 51 picks; picks in the loop 101
+cycle 2 picks 4839 / 4839; pixel sets differ by 0
+first non-pick difference: P 2 1 135 0 12448625 2.3724545805307987e-3 11791195 2.370420490590752e-3 | E 2 1 135 0 2.371593102591932e-3 2.3718585958950613e-3 153 1.1193470959391938e-4
+cycle 3 first loop: L 3 0 155 0 83 8.538787669389656e-3 2.1346969173474135e-3 1.0673484586737069e-2 | L 3 0 155 0 82 8.540389760270528e-3 2.1350974400676315e-3 1.067548720033816e-2

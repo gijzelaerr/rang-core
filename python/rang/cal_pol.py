@@ -567,6 +567,8 @@ class _PolField:
         self.solve_calwt = bool(solve_calwt)
         if self.calwt and self.solve_calwt:
             raise ValueError("give calwt (Xf, task xf-gap) or solve_calwt, not both")
+        self._calwt_memo = None
+        self._solve_calwt_memo = None
         tb, keys = cal_gain.solint_bins(
             m["TIME"], m["SCAN_NUMBER"], m["FIELD_ID"], solint, combine
         )
@@ -643,10 +645,7 @@ class _PolField:
             if per_row is not None:
                 per_row = per_row * f.astype(np.float32)
         elif self.solve_calwt and self.tables:
-            f = cal_gain.calwt_factor(
-                self.tables, self.interp, self.solved, m["TIME"][pos], a1, a2,
-                len(self.names), self.field_id,
-            )  # fmt: skip
+            f = self._solve_calwt_rows(pos, a1, a2)
             weights = weights * f[:, None, :].astype(np.float32)
             if per_row is not None:
                 per_row = per_row * f.astype(np.float32)
@@ -663,25 +662,35 @@ class _PolField:
             "angles": angles,
         }
 
-    def calwt_factor(self, time, a1, a2):
-        """CASA's `calwt` weight factor per row and correlation (task
-        xf-gap, research/xf-gap.md section 7): F(p, h) F(q, h'), F the
-        channel mean, over channels with unflagged solutions, of |J(p, h)|^2
-        for the tables that correct the data at the row's time (measured on
-        CASA 6.7.6.14: |G|^2 times the channel mean of |B|^2). Computed on
-        the whole band, so channel chunks do not change it."""
+    def _solve_calwt_rows(self, pos, a1, a2):
+        if self._solve_calwt_memo is None:
+            ut, inv = np.unique(
+                np.asarray(self.meta["TIME"], float), return_inverse=True
+            )
+            scale = cal_gain._calwt_time_table(
+                self.tables,
+                self.interp,
+                self.solved,
+                ut,
+                len(self.names),
+                self.field_id,
+            )
+            self._solve_calwt_memo = (inv, scale)
+        return cal_gain._calwt_from_memo(self._solve_calwt_memo, pos, a1, a2)
+
+    def _calwt_amp(self, ut):
+        """Per-(unique TIME `ut`, antenna, hand) channel mean of `|J|^2` over
+        channels with unflagged solutions, or None when no lower table applies."""
         lower = [
             i
             for i, t in enumerate(self.tables)
             if cal_gain.TYPE_ORDER.index(t.kind)
             < cal_gain.TYPE_ORDER.index(self.solved)
         ]
-        out = np.ones((len(time), 4))
-        if not lower:
-            return out
+        if not lower or not len(ut):
+            return None
         interp = cal_apply._interps(self.tables, self.interp)
         nant = len(self.names)
-        ut, inv = np.unique(np.asarray(time, float), return_inverse=True)
         tt = np.repeat(ut, nant)
         aa = np.tile(np.arange(nant), len(ut))
         ones = np.ones((len(tt), len(self.freq), 4), np.complex64)
@@ -698,7 +707,49 @@ class _PolField:
             amp[:, h] = np.where(
                 n > 0, np.where(ok, v, 0.0).sum(1) / np.maximum(n, 1), 0.0
             )
-        amp = amp.reshape(len(ut), nant, 2)
+        return amp.reshape(len(ut), nant, 2)
+
+    def calwt_factor(self, time, a1, a2):
+        """CASA's `calwt` weight factor per row and correlation (task
+        xf-gap, research/xf-gap.md section 7): F(p, h) F(q, h'), F the
+        channel mean, over channels with unflagged solutions, of |J(p, h)|^2
+        for the tables that correct the data at the row's time (measured on
+        CASA 6.7.6.14: |G|^2 times the channel mean of |B|^2). Computed once
+        on the whole band per unique field TIME (issue #543), so read blocks
+        and channel chunks reuse it."""
+        t = np.asarray(time, float)
+        out = np.ones((len(t), 4))
+        if not len(t):
+            return out
+        if self._calwt_memo is None:
+            ut_all = np.unique(np.asarray(self.meta["TIME"], float))
+            self._calwt_memo = (ut_all, self._calwt_amp(ut_all))
+        ut_all, amp_all = self._calwt_memo
+        if amp_all is None:
+            return out
+        idx = np.searchsorted(ut_all, t)
+        if len(ut_all) and np.all(
+            (idx < len(ut_all)) & (ut_all[np.minimum(idx, len(ut_all) - 1)] == t)
+        ):
+            amp, inv = amp_all, idx
+        else:
+            ut, inv = np.unique(t, return_inverse=True)
+            amp = self._calwt_amp(ut)
+            if amp is None:
+                return out
+        a1, a2 = np.asarray(a1), np.asarray(a2)
+        for k, (h1, h2) in enumerate(((0, 0), (0, 1), (1, 0), (1, 1))):
+            out[:, k] = amp[inv, a1, h1] * amp[inv, a2, h2]
+        return out
+
+    def _calwt_factor_uncached(self, time, a1, a2):
+        """`calwt_factor` evaluated directly on `time` without `_PolField`'s
+        unique-TIME memo (the pre-#543 reference of the bit-identity tests)."""
+        ut, inv = np.unique(np.asarray(time, float), return_inverse=True)
+        out = np.ones((len(time), 4))
+        amp = self._calwt_amp(ut)
+        if amp is None:
+            return out
         a1, a2 = np.asarray(a1), np.asarray(a2)
         for k, (h1, h2) in enumerate(((0, 0), (0, 1), (1, 0), (1, 1))):
             out[:, k] = amp[inv, a1, h1] * amp[inv, a2, h2]

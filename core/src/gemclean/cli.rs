@@ -276,6 +276,10 @@ Selection and masks (research/g4-masks.md; WSClean's options):
   -fits-mask <file>         clean only where the FITS image (same size, one plane) is nonzero
                             (with -multiscale: the component centres, at every scale; their
                             scale shapes reach outside the mask, as in WSClean)
+  -fits-mask-after-auto     with -fits-mask and -auto-mask: clean unmasked to the auto-mask
+                            threshold, then inside the automatic mask OR the FITS mask
+                            (#551; without it the FITS mask bounds phase 1 and phase 2
+                            uses the automatic mask alone)
   -auto-mask <sigma>        radler's automatic mask: clean to sigma times the noise, then
                             on inside the mask of what was found, to the final threshold;
                             takes -mgain or -minor-to-threshold; with
@@ -290,7 +294,22 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             them when <prefix>-masks.fits exists (same grid and scales, else
                             refused): the masked phase cleans inside the earlier masks and
                             what this run adds. One polarisation; channels joined or one
-  -major-iteration-mode dual  radler's default (the only mode implemented)";
+  -fast-subminor            radler's sub-minor candidate set (WSClean's default Högbom): each
+                            minor loop picks only among the pixels at or above its first
+                            threshold, max(threshold, (1 - mgain) peak), at the loop's start.
+                            Off (-no-fast-subminor, the default): any pixel, WSClean's
+                            -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold
+                            (research/major-single-541.md, section 6)
+  -radler-residual          in dual mode, start the continued loop inside the automatic mask
+                            from WSClean 3.7's approximate residual (the minor loop's model
+                            convolved with the image-sized PSF, circularly on a 1.1x grid)
+                            instead of the exact one; for comparisons with WSClean. Needs
+                            -auto-mask or -abs-auto-mask; not with -multiscale or
+                            -major-iteration-mode single (research/dual-gap-541.md)
+  -major-iteration-mode <m>  with -auto-mask or -abs-auto-mask: dual (radler's default: each
+                            major iteration continues inside the automatic mask) or single
+                            (WSClean 3.6's behaviour: one minor loop per major iteration;
+                            research/major-single-541.md)";
 
 /// WSClean options gemclean refuses, each group with what follows "<flag>
 /// is not implemented" in its error (issue #164): the parser's refusals and
@@ -363,7 +382,7 @@ fn wrapped(text: &str, indent: &str) -> String {
 fn usage() -> String {
     let mut out = format!(
         "{USAGE}\n\nWSClean options not implemented (refused, with this reason;\n\
-         -major-iteration-mode takes only dual):"
+         -major-iteration-mode takes dual or single):"
     );
     for (flags, why) in NOT_IMPLEMENTED {
         out.push('\n');
@@ -422,6 +441,10 @@ struct Args {
     beam_band: bool,
     lazy_bounds: bool,
     stop_tolerance: f64,
+    /// `-fast-subminor` (issue #541): radler's sub-minor candidate set.
+    fast_subminor: bool,
+    /// `-radler-residual` (issue #541): the dual continued loop from radler's residual.
+    radler_residual: bool,
     memory_report: bool,
     /// `-memory-limit` in GiB (research/gemclean-memlimit.md).
     memory_limit: Option<f64>,
@@ -471,6 +494,7 @@ struct Args {
     min_uvw_m: f64,
     max_uvw_m: f64,
     fits_mask: Option<PathBuf>,
+    fits_after_auto: bool,
     auto_mask: Option<AutoMask>,
     masking: Masking,
     /// The header cards from the MS and the command line
@@ -608,6 +632,8 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         beam_band: false,
         lazy_bounds: true,
         stop_tolerance: 0.0,
+        fast_subminor: false,
+        radler_residual: false,
         memory_report: false,
         memory_limit: None,
         channels_out: 1,
@@ -641,11 +667,13 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         min_uvw_m: 0.0,
         max_uvw_m: 0.0,
         fits_mask: None,
+        fits_after_auto: false,
         auto_mask: None,
         masking: Masking::default(),
         obs_cards: Vec::new(),
     };
     let (mut am_sigma, mut am_abs, mut am_nmiter) = (None::<f64>, None::<f64>, 2usize);
+    let mut major_single = false;
     // f32 transforms in the minor loop unless -multiscale-double
     // (research/speed-research-2.md, 4e).
     let mut ms = MultiscaleSettings {
@@ -871,19 +899,27 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-minuvw-m" => a.min_uvw_m = non_negative(flag, value(&mut i)?)?,
             "-maxuvw-m" => a.max_uvw_m = non_negative(flag, value(&mut i)?)?,
             "-fits-mask" => a.fits_mask = Some(PathBuf::from(value(&mut i)?)),
+            "-fits-mask-after-auto" => a.fits_after_auto = true,
             "-auto-mask" => am_sigma = Some(non_negative(flag, value(&mut i)?)?),
             "-abs-auto-mask" => am_abs = Some(non_negative(flag, value(&mut i)?)?),
             "-auto-mask-nmiter" => am_nmiter = number(flag, value(&mut i)?)?,
             "-major-iteration-mode" => {
-                let v = value(&mut i)?;
-                if v != "dual" {
-                    return Err(format!(
-                        "-major-iteration-mode {v} is not implemented: only radler's default, \
-                         dual (research/g4-masks.md)"
-                    ));
-                }
+                major_single = match value(&mut i)?.as_str() {
+                    "dual" => false,
+                    "single" => true,
+                    v => {
+                        return Err(format!(
+                            "-major-iteration-mode {v} is not implemented: radler's dual \
+                             (the default) and single only (research/g4-masks.md, \
+                             research/major-single-541.md)"
+                        ));
+                    }
+                };
             }
             "-multiscale" => ms_on = true,
+            "-fast-subminor" => a.fast_subminor = true,
+            "-no-fast-subminor" => a.fast_subminor = false,
+            "-radler-residual" => a.radler_residual = true,
             "-multiscale-scales" => {
                 let v = value(&mut i)?;
                 ms.scales = v
@@ -1113,6 +1149,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             sigma: am_sigma,
             absolute: am_abs,
             nmiter: am_nmiter,
+            single: major_single,
         });
     }
     if a.save_masks {
@@ -1167,6 +1204,39 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     }
     if let Some(flag) = ms_option.filter(|_| !ms_on) {
         return Err(format!("{flag} needs -multiscale"));
+    }
+    if a.radler_residual
+        && (ms_on || a.auto_mask.is_none() || a.auto_mask.as_ref().is_some_and(|m| m.single))
+    {
+        return Err(
+            "-radler-residual needs -auto-mask or -abs-auto-mask in dual mode, without \
+             -multiscale (research/dual-gap-541.md)"
+                .into(),
+        );
+    }
+    if a.fast_subminor && ms_on {
+        return Err(
+            "-fast-subminor is for the Högbom loop: -multiscale has its own sub-minor \
+             loop (-no-multiscale-fast-subminor)"
+                .into(),
+        );
+    }
+    if a.fast_subminor
+        && !matches!(
+            a.cycle_stop,
+            CycleStop::PeakFraction(_) | CycleStop::Threshold
+        )
+    {
+        return Err(
+            "-fast-subminor needs -mgain or -minor-to-threshold: radler's candidate set \
+             is defined on the peak fraction (research/major-single-541.md, section 6)"
+                .into(),
+        );
+    }
+    if a.fits_after_auto && (a.fits_mask.is_none() || a.auto_mask.is_none()) {
+        return Err(
+            "-fits-mask-after-auto needs -fits-mask and -auto-mask or -abs-auto-mask (#551)".into(),
+        );
     }
     if ms_on {
         if matches!(
@@ -1479,6 +1549,8 @@ fn deconvolve<T: Real + Send + Sync>(
         tile: args.tile,
         lazy_bounds: args.lazy_bounds,
         stop_tolerance: args.stop_tolerance,
+        subminor_set: args.fast_subminor,
+        radler_residual: args.radler_residual,
     };
     let stop_bound = match keep {
         Some((uvw, wgt)) => {
@@ -1798,6 +1870,7 @@ fn run(raw: &[String]) -> Result<(), String> {
         args.masking.fits = Some(mask::read_fits_mask(p, args.size)?);
     }
     args.masking.auto = args.auto_mask;
+    args.masking.fits_after_auto = args.fits_after_auto;
     // Every run, with or without -j, in a pool of WORKER_STACK stacks (#57).
     if worker_pool(args.threads).build_global().is_err() {
         // The global pool exists already (a second run in one process,
@@ -3316,6 +3389,8 @@ fn deconvolve_channels<T: Real + Send + Sync>(
         tile: args.tile,
         lazy_bounds: args.lazy_bounds,
         stop_tolerance: args.stop_tolerance,
+        subminor_set: args.fast_subminor,
+        radler_residual: args.radler_residual,
     };
     let beam_peak = beams.iter().map(|b| b.peak).collect();
     let beam_f = beams.iter().map(|b| b.f).collect();
@@ -3563,6 +3638,8 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
         tile: args.tile,
         lazy_bounds: args.lazy_bounds,
         stop_tolerance: args.stop_tolerance,
+        subminor_set: args.fast_subminor,
+        radler_residual: args.radler_residual,
     };
     let masking = args.masking.is_active().then_some(&args.masking);
     let fit = args
@@ -4130,6 +4207,8 @@ fn clean_settings(args: &Args) -> Settings {
         tile: args.tile,
         lazy_bounds: args.lazy_bounds,
         stop_tolerance: args.stop_tolerance,
+        subminor_set: args.fast_subminor,
+        radler_residual: args.radler_residual,
     }
 }
 
@@ -6139,6 +6218,31 @@ mod tests {
     }
 
     #[test]
+    fn fits_mask_after_auto_needs_both_masks() {
+        // Issue #551: the flag orders the FITS mask after the automatic one.
+        let refused = |line: &str| {
+            let raw: Vec<String> = line.split(' ').map(String::from).collect();
+            parse_args(&raw).err().unwrap()
+        };
+        let base = "-size 64 64 -scale 2asec -mgain 0.9";
+        for extra in [
+            "-fits-mask-after-auto",
+            "-fits-mask m.fits -fits-mask-after-auto",
+            "-auto-mask 4 -fits-mask-after-auto",
+        ] {
+            assert!(refused(&format!("{base} {extra} x.ms")).contains("(#551)"));
+        }
+        for mask in ["-auto-mask 4", "-abs-auto-mask 0.1"] {
+            let a = args_of(&format!(
+                "{base} {mask} -fits-mask m.fits -fits-mask-after-auto x.ms"
+            ));
+            assert!(a.masking.fits_after_auto || a.fits_after_auto);
+        }
+        let a = args_of(&format!("{base} -auto-mask 4 -fits-mask m.fits x.ms"));
+        assert!(!a.fits_after_auto);
+    }
+
+    #[test]
     fn super_weight_and_rank_filter_flags() {
         let a = args_of("-size 64 64 -scale 2asec x.ms");
         assert_eq!(a.grid_options, GridOptions::default());
@@ -6448,6 +6552,59 @@ mod tests {
             }
             assert!(parse(&format!("-size 64 64 -scale 2asec {flag} 0.5 x.ms")).is_ok());
         }
+    }
+
+    #[test]
+    fn radler_residual_needs_dual_auto_mask_without_multiscale() {
+        // Issue #541, research/dual-gap-541.md amendment 1.
+        let refused = |line: &str| {
+            let raw: Vec<String> = line.split(' ').map(String::from).collect();
+            parse_args(&raw).err().unwrap()
+        };
+        let base = "-size 64 64 -scale 2asec -mgain 0.9";
+        for extra in [
+            "-radler-residual",
+            "-auto-mask 4 -major-iteration-mode single -radler-residual",
+            "-auto-mask 4 -multiscale -radler-residual",
+        ] {
+            let e = refused(&format!("{base} {extra} x.ms"));
+            assert!(e.contains("dual-gap-541"), "{extra}: {e}");
+        }
+        for mask in ["-auto-mask 4", "-abs-auto-mask 0.1"] {
+            let a = args_of(&format!("{base} {mask} -radler-residual x.ms"));
+            assert!(a.radler_residual);
+        }
+        assert!(!args_of(&format!("{base} -auto-mask 4 x.ms")).radler_residual);
+    }
+
+    #[test]
+    fn fast_subminor_flags() {
+        // research/major-single-541.md sections 6-7: off by default and with
+        // -no-fast-subminor; refused with -multiscale and without a
+        // peak-fraction rule.
+        let parse = |line: &str| {
+            let raw: Vec<String> = line.split(' ').map(String::from).collect();
+            parse_args(&raw)
+        };
+        let base = "-size 64 64 -scale 2asec -no-update-model-required";
+        assert!(!clean_settings(&parse(&format!("{base} -mgain 0.8 x.ms")).unwrap()).subminor_set);
+        let a = parse(&format!("{base} -mgain 0.8 -fast-subminor x.ms")).unwrap();
+        assert!(clean_settings(&a).subminor_set);
+        let a = parse(&format!(
+            "{base} -mgain 0.8 -fast-subminor -no-fast-subminor x.ms"
+        ))
+        .unwrap();
+        assert!(!clean_settings(&a).subminor_set);
+        let a = parse(&format!("{base} -minor-to-threshold -fast-subminor x.ms")).unwrap();
+        assert!(clean_settings(&a).subminor_set);
+        let e = parse(&format!("{base} -fast-subminor x.ms")).err().unwrap();
+        assert!(e.contains("needs -mgain"), "{e}");
+        let e = parse(&format!(
+            "{base} -mgain 0.8 -multiscale -fast-subminor x.ms"
+        ))
+        .err()
+        .unwrap();
+        assert!(e.contains("Högbom"), "{e}");
     }
 
     #[test]

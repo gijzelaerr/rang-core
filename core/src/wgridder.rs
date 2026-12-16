@@ -1021,7 +1021,11 @@ impl Weights<'_> {
 
 /// Which visibilities a call grids (ducc0's `scanData`): nonzero
 /// `|vis|^2 wgt mask` when gridding data, nonzero `wgt mask` when
-/// degridding or gridding unit visibilities.
+/// degridding or gridding unit visibilities. A sample whose mask or weight
+/// is 0 is inactive without its visibility being read (issue #558): in
+/// ducc0 0.42.0's product a NaN or Inf visibility there gives NaN, which
+/// is "nonzero", and the sample's NaN then spreads through the FFT over
+/// the whole image.
 #[derive(Clone, Copy)]
 struct Activity<'a> {
     vis: Option<VisData<'a>>,
@@ -1032,12 +1036,16 @@ struct Activity<'a> {
 impl Activity<'_> {
     #[inline(always)]
     fn active<T: Real>(&self, idx: usize) -> bool {
+        let tmask = self.mask.map_or(1.0, |m| f64::from(m[idx]));
+        let twgt = self.wgt.get::<T>(idx).map_or(1.0, |w| w.to());
+        if tmask == 0.0 || twgt == 0.0 {
+            return false;
+        }
         let tnorm = match self.vis {
             Some(v) => v.get::<T>(idx).norm_sqr().to(),
             None => 1.0,
         };
-        let twgt = self.wgt.get::<T>(idx).map_or(1.0, |w| w.to());
-        let tmask = self.mask.map_or(1.0, |m| f64::from(m[idx]));
+        // ducc0's product, unchanged where mask and weight are nonzero.
         tnorm * twgt * tmask != 0.0
     }
 }
@@ -5308,6 +5316,46 @@ mod tests {
             }
         }
         FORCED_GROUP.store(0, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    #[test]
+    fn nan_where_masked_or_weight_zero_changes_no_bit() {
+        // Issue #558: a NaN or Inf visibility whose weight or mask is 0 is
+        // not gridded: the image is the one with a finite value there.
+        let _lock = GROUP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let image_bits = |v: &[f64]| -> Vec<u64> { v.iter().map(|a| a.to_bits()).collect() };
+        let mut c = case(64, 64, 0.3, 2000.0, 200, 558);
+        let k = 101;
+        let dirty = |c: &Case, mask: Option<&[u8]>| {
+            let mut d = vec![0.0; 64 * 64];
+            vis2dirty(&c.opts, &c.uvw, &c.freq, &c.vis, Some(&c.wgt), mask, &mut d).unwrap();
+            d
+        };
+        // weight 0
+        c.wgt[k] = 0.0;
+        let finite = dirty(&c, None);
+        assert!(finite.iter().all(|v| v.is_finite()));
+        for bad in [f64::NAN, f64::INFINITY] {
+            c.vis[k] = Complex::new(bad, 0.0);
+            assert_eq!(image_bits(&finite), image_bits(&dirty(&c, None)), "{bad}");
+        }
+        // mask 0, weight nonzero
+        c.wgt[k] = 1.0;
+        c.vis[k] = Complex::new(0.25, -0.5);
+        let mut mask = vec![1u8; c.vis.len()];
+        mask[k] = 0;
+        let finite = dirty(&c, Some(&mask));
+        for bad in [f64::NAN, f64::NEG_INFINITY] {
+            c.vis[k] = Complex::new(0.0, bad);
+            assert_eq!(
+                image_bits(&finite),
+                image_bits(&dirty(&c, Some(&mask))),
+                "{bad}"
+            );
+        }
+        // an active NaN still poisons the image, as in ducc0
+        mask[k] = 1;
+        assert!(dirty(&c, Some(&mask)).iter().any(|v| v.is_nan()));
     }
 
     #[test]

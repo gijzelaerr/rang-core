@@ -91,3 +91,36 @@ Tricolour itself on A1 and S band (gate 3a's rule), not by the batch run's
 quality table. That host read is: A1 with `transform_precision: complex64` in
 the strategy, expected 413 of the 530 cells to go (the other 117 are not
 attributed).
+
+## 6. Host reads (2026-12-16, glacier and nash; post hoc)
+
+**The expectation in section 5 fails: the 413 A1 cells stay with
+`complex64`.** Details, scripts and archives in
+[host-185-167.md](host-185-167.md).
+
+- **A1** (E1's m32 regenerated, Tricolour 0.2.1 under NumPy 2.0.2, gate 3a's
+  count): float64 530 cells (reproduces E1), complex64 460, of which 413 on
+  scan 1 m014-m053 as before. Same totals from the Windows build and a Linux
+  wheel of `ca0cf727`.
+- **S band** (every scan of S0 and S1, read in place): float64 S0 460, S1 46
+  (reproduces the gate); complex64 S0 227, S1 1.
+- **Cause, shown per baseline on all 31 A1 and 9 S-band baselines that
+  differ:** two independent roundings at the clip threshold. (1) The
+  transform, which this option fixes: every cell it removes. (2) The
+  residual's modulus: rang takes `f32::hypot` (libm `hypotf`); Tricolour
+  takes NumPy 2's complex64 `np.abs`, which with AVX2/FMA3 dispatch is
+  `L * sqrt(fma(r, r, 1))` (`r = min/max` of the absolute parts in float32)
+  and differs from `hypotf` on 35 % of values. With the port's transform and
+  NumPy's modulus, an instrumented copy of Tricolour's loop gives Tricolour's
+  flags at the first differing step on every baseline; with `hypotf`, rang's.
+  The modulus holds every remaining cell (A1 418 + 42, S band 228). Section
+  1 was right for float64: on m014-m053 the float64 DFT with NumPy's modulus
+  still gives rang's cell. But the same cell flips on the modulus alone, so
+  it needs both parts exact; so do the other five A1 baselines that keep
+  their cells.
+- T2 did not see it: its 24 synthetic cases have no cell whose two moduli
+  fall on opposite sides of the threshold.
+- Without FMA dispatch (`NPY_DISABLE_CPU_FEATURES` removing AVX2 and FMA3)
+  NumPy computes `L * sqrt(1 + r*r)`, which differs from the FMA result on
+  3.7 % of values: Tricolour's own flags depend on the host CPU.
+- Defect not patched here; filed as #548.

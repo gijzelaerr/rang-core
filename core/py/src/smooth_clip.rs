@@ -21,7 +21,7 @@ use rang_core::smooth_clip::{FluxRange, Settings, Statistic, link, smooth_clip a
 #[pyfunction]
 #[pyo3(signature = (
     cube, mask, nz, ny, nx, kernels_xy, kernels_z, threshold, replacement,
-    statistic, flux_range, sample
+    statistic, flux_range, sample, boxcar_f64 = false
 ))]
 #[allow(clippy::too_many_arguments)]
 pub fn smooth_clip<'py>(
@@ -38,6 +38,7 @@ pub fn smooth_clip<'py>(
     statistic: &str,
     flux_range: &str,
     sample: usize,
+    boxcar_f64: bool,
 ) -> PyResult<Vec<Bound<'py, PyDict>>> {
     let statistic = match statistic {
         "std" => Statistic::Std,
@@ -66,6 +67,7 @@ pub fn smooth_clip<'py>(
         statistic,
         flux_range,
         sample,
+        boxcar_f64,
     };
     let cube = c_slice(&cube, "cube")?;
     let mask = c_slice_mut(&mut mask, "mask")?;

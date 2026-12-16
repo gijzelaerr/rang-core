@@ -80,6 +80,12 @@ MAD_TO_SIGMA = 1.482602218505602
 # Rows expanded over the channels at a time by `outside_grid` (4 MB at 4,096
 # channels).
 OUTSIDE_GRID_ROWS = 64
+# Target complex64 cells per contiguous MS slab read across consecutive
+# intervals (issue #565: ~64 MB of DATA per slab, ~2,048-4,096 rows at 4,096
+# channels), and largest unselected row gap bridged inside one slab (bridges
+# the 64 autocorrelations of a MeerKAT dump without reading across scans).
+SLAB_CELLS = 2**23
+SLAB_MAX_GAP = 256
 # --weights (research/ts-p3.md 1a): "unit", the default since TS-P4
 # (research/ts-p4.md), weighs every correlation 1, flags still applied
 # (gemclean's -unit-weights); "ms" reads WEIGHT_SPECTRUM (else WEIGHT), the
@@ -255,36 +261,63 @@ def _finite_or_null(value):
     return value
 
 
-def _columns(ms, column, model_column):
+def _columns(ms, column, model_column, weights="ms"):
+    from . import core_pipeline
+
     with core_ms.open_table(ms) as t:
         names = t.colnames()
-    if column is None:
-        column = "CORRECTED_DATA" if "CORRECTED_DATA" in names else "DATA"
-    if column not in names:
-        raise LightcurveError(f"column {column} not in the MS")
-    if model_column is not None and model_column not in names:
-        raise LightcurveError(
-            f"column {model_column} not in the MS: run rang-core image with "
-            "image.write_model: true first, or pass --no-model"
-        )
-    weight = "WEIGHT_SPECTRUM" if "WEIGHT_SPECTRUM" in names else "WEIGHT"
+        if column is None:
+            column = "CORRECTED_DATA" if "CORRECTED_DATA" in names else "DATA"
+        if column not in names:
+            raise LightcurveError(f"column {column} not in the MS")
+        if model_column is not None and model_column not in names:
+            raise LightcurveError(
+                f"column {model_column} not in the MS: run rang-core image with "
+                "image.write_model: true first, or pass --no-model"
+            )
+        if weights != "ms":
+            return column, model_column, None
+        has_ws = False
+        if "WEIGHT_SPECTRUM" in names and t.nrows:
+            ref_col = "DATA" if "DATA" in names else column
+            cell = tuple(t.getcol(ref_col, 0, 1).shape[1:])
+            ddid = np.asarray(t.getcol("DATA_DESC_ID"))
+            try:
+                has_ws = core_pipeline._weight_spectrum_state(ms, t, ddid, cell)
+            except core_pipeline.Refused as exc:
+                raise LightcurveError(str(exc)) from None
+        if has_ws:
+            weight = "WEIGHT_SPECTRUM"
+        elif "WEIGHT" in names:
+            weight = "WEIGHT"
+        else:
+            raise LightcurveError(
+                f"{ms}: neither WEIGHT_SPECTRUM nor WEIGHT in the MS; "
+                "pass --weights unit"
+            )
     return column, model_column, weight
 
 
-# Issue #213: the run stages that change the data a model was imaged from.
-DATA_STAGES = ("calibrate", "apply", "selfcal")
+# Issue #213 / #562: the run stages that change the data, flags or model a
+# model was imaged from.
+DATA_STAGES = ("flag", "calibrate", "apply", "selfcal", "line")
+
+
+def _stage_time(entry):
+    return entry.get("finished") or entry.get("started") or ""
 
 
 def model_provenance(ms, field_id, model_column):
-    """Issue #213: what wrote `model_column` of `field_id`, read from the run
-    directory next to the MS (`<ms>.rang-run/state.json`, rang-core run's
-    default): a dict with `status` current (the image stage's model, written
-    after every stage that changes the data), stale (with `why`), or
-    unknown (no run directory, no imaging stage, or a column rang-core
-    run does not track). A column written outside the run (gemclean or
-    WSClean on their own) is not seen. Only MODEL_DATA is tracked: the image stage
-    writes it with `image.write_model`; the selfcal stage's final image
-    writes no model, so after selfcal the column holds an earlier model."""
+    """Issue #213 / #562: what wrote `model_column` of `field_id`, read from
+    the run directory next to the MS (`<ms>.rang-run/state.json`, rang-core
+    run's default): a dict with `status` current (the image stage's model,
+    finished cleanly after every stage attempt that changes the data, flags or
+    model), stale (with `why`), or unknown (no run directory, no imaging stage
+    has ever started, or a column rang-core run does not track). A column
+    written outside the run (gemclean or WSClean on their own) is not seen.
+    Only MODEL_DATA is tracked: the image stage writes it with
+    `image.write_model`; the selfcal stage's final image writes no model, so
+    after selfcal the column holds an earlier model."""
     run = Path(str(Path(ms).resolve()) + ".rang-run")
     out = {"column": model_column, "run_state": None, "status": "unknown"}
     path = run / "state.json"
@@ -294,24 +327,48 @@ def model_provenance(ms, field_id, model_column):
     if model_column != "MODEL_DATA":
         out["why"] = f"rang-core run does not track {model_column}"
         return out
-    stages = json.loads(path.read_text(encoding="utf-8")).get("stages", {})
-    done = {
-        k: v["finished"]
-        for k, v in stages.items()
-        if v.get("status") == "done" and v.get("finished")
+    raw_stages = json.loads(path.read_text(encoding="utf-8")).get("stages", {})
+    stages = {
+        k: v for k, v in raw_stages.items() if isinstance(v, dict) and v.get("status")
     }
-    imaging = [k for k in ("image", "selfcal") if k in done]
+    imaging = [k for k in ("image", "selfcal") if k in stages]
     if not imaging:
         out["why"] = "no image or selfcal stage has run"
         return out
-    last = max(imaging, key=lambda k: (done[k], k == "selfcal"))
+    last = max(imaging, key=lambda k: (_stage_time(stages[k]), k == "selfcal"))
     out["imaged_by"] = last
     if last == "selfcal":
+        st = stages["selfcal"].get("status")
+        out["status"] = "stale"
+        if st in ("done", "stale"):
+            out["why"] = (
+                "the selfcal stage's final image wrote no model, so MODEL_DATA "
+                "holds a model from before it (calibrate's, or a selfcal round's "
+                "with selfcal.write_model)"
+            )
+        else:
+            out["why"] = (
+                f"the selfcal stage is {st} (and selfcal's final image writes no "
+                "model), so MODEL_DATA does not hold a current model"
+            )
+        return out
+    img_entry = stages["image"]
+    img_status = img_entry.get("status")
+    img_finished = img_entry.get("finished")
+    if img_status == "stale":
+        out["status"] = "stale"
+        since = img_entry.get("stale_since")
+        where = f" (since {since})" if since else ""
+        out["why"] = (
+            f"the image stage is stale{where}, so MODEL_DATA no longer matches "
+            "the current data"
+        )
+        return out
+    if img_status != "done" or not img_finished:
         out["status"] = "stale"
         out["why"] = (
-            "the selfcal stage's final image wrote no model, so MODEL_DATA "
-            "holds a model from before it (calibrate's, or a selfcal round's "
-            "with selfcal.write_model)"
+            f"the image stage is {img_status}, so MODEL_DATA does not hold a "
+            "finished image model"
         )
         return out
     summary = run / "image" / "summary.json"
@@ -326,17 +383,24 @@ def model_provenance(ms, field_id, model_column):
             "false), so MODEL_DATA does not hold its image's model"
         )
         return out
-    later = [k for k in DATA_STAGES if k in done and done[k] > done["image"]]
+    later = [
+        k if stages[k].get("status") == "done" else f"{k} ({stages[k].get('status')})"
+        for k in DATA_STAGES
+        if k in stages and _stage_time(stages[k]) > img_finished
+    ]
     if later:
         out["status"] = "stale"
         out["why"] = (
-            f"{', '.join(later)} changed the data after the image stage wrote its model"
+            f"{', '.join(later)} changed or ran on the MS after the image stage "
+            "wrote its model"
+            if any("(" in item for item in later)
+            else f"{', '.join(later)} changed the data after the image stage wrote its model"
         )
         return out
     argv = record.get("argv", [])
     out["status"] = "current"
     out["written_by"] = "image"
-    out["finished"] = done["image"]
+    out["finished"] = img_finished
     if "-name" in argv:
         out["image_prefix"] = argv[argv.index("-name") + 1]
     out["model_files"] = {
@@ -378,23 +442,128 @@ def stokes(data, weights, flags, polarization="I"):
     return vis, weight
 
 
-def _residual(t, rows, column, model_column, weight_column, nchan, polarization="I"):
-    data = _read(t, column, rows)
-    if model_column is not None:
-        data = data - _read(t, model_column, rows)
-    if weight_column is None:  # --weights unit: every correlation weighs 1
+def _residual_from_arrays(
+    data, model, weights, flags, flag_row, uvw, nchan, polarization="I"
+):
+    if model is not None:
+        data = data - model
+    if weights is None:  # --weights unit: every correlation weighs 1
         weights = np.ones(data.shape, np.float32)
-    else:
-        weights = _read(t, weight_column, rows)
-    if weights.ndim == 2:  # WEIGHT: one value per correlation
+    elif weights.ndim == 2:  # WEIGHT: one value per correlation
         weights = np.broadcast_to(weights[:, None, :], data.shape)
-    flags = _read(t, "FLAG", rows)
     vis, weight = stokes(data, weights, flags, polarization)
-    weight[_read(t, "FLAG_ROW", rows).astype(bool)] = 0.0
-    uvw = np.ascontiguousarray(_read(t, "UVW", rows), np.float64)
+    weight[np.asarray(flag_row, dtype=bool)] = 0.0
+    uvw = np.ascontiguousarray(uvw, np.float64)
     if vis.shape[1] != nchan:
         raise LightcurveError("data column and SPECTRAL_WINDOW disagree on channels")
     return uvw, vis, weight
+
+
+def _residual(t, rows, column, model_column, weight_column, nchan, polarization="I"):
+    return _residual_from_arrays(
+        _read(t, column, rows),
+        None if model_column is None else _read(t, model_column, rows),
+        None if weight_column is None else _read(t, weight_column, rows),
+        _read(t, "FLAG", rows),
+        _read(t, "FLAG_ROW", rows),
+        _read(t, "UVW", rows),
+        nchan,
+        polarization,
+    )
+
+
+def _interval_batches(sels, bad_ddid_prefix, max_slab_rows):
+    """Group consecutive intervals' sorted row selections `sels` into
+    `("slab", start, count, [k, ...])` contiguous MS slabs (bridging
+    autocorrelation gaps `<= SLAB_MAX_GAP` where every row in `[start, stop)`
+    is on DATA_DESC_ID 0) or `("rows", k)` fallbacks (issue #565)."""
+    batches = []
+    i = 0
+    n = len(sels)
+    while i < n:
+        sel = sels[i]
+        if not len(sel):
+            batches.append(("rows", i))
+            i += 1
+            continue
+        start = int(sel[0])
+        stop = int(sel[-1]) + 1
+        internal_ok = (
+            stop - start <= max(max_slab_rows, len(sel) + SLAB_MAX_GAP)
+            and bad_ddid_prefix[stop] == bad_ddid_prefix[start]
+            and (len(sel) <= 1 or int(np.diff(sel).max()) <= SLAB_MAX_GAP)
+        )
+        if not internal_ok:
+            batches.append(("rows", i))
+            i += 1
+            continue
+        ks = [i]
+        j = i + 1
+        while j < n and len(sels[j]):
+            nxt = sels[j]
+            nxt_start = int(nxt[0])
+            nxt_stop = int(nxt[-1]) + 1
+            if (
+                nxt_start < stop
+                or nxt_start - stop > SLAB_MAX_GAP
+                or nxt_stop - start > max_slab_rows
+                or bad_ddid_prefix[nxt_stop] != bad_ddid_prefix[start]
+                or (len(nxt) > 1 and int(np.diff(nxt).max()) > SLAB_MAX_GAP)
+            ):
+                break
+            stop = nxt_stop
+            ks.append(j)
+            j += 1
+        batches.append(("slab", start, stop - start, ks))
+        i = j
+    return batches
+
+
+def _iter_interval_residuals(
+    t, sels, bad_ddid_prefix, column, model_column, weight_column, nchan, polarization
+):
+    """Yield `(k, read_seconds, uvw, vis, weight)` for every interval in
+    order, reading contiguous MS slabs and selecting cross-correlations in
+    memory (issue #565)."""
+    max_slab_rows = max(2080, SLAB_CELLS // max(1, nchan * 4))
+    for batch in _interval_batches(sels, bad_ddid_prefix, max_slab_rows):
+        if batch[0] == "rows":
+            k = batch[1]
+            t0 = time.perf_counter()
+            uvw, vis, weight = _residual(
+                t, sels[k], column, model_column, weight_column, nchan, polarization
+            )
+            yield k, time.perf_counter() - t0, uvw, vis, weight
+            continue
+        _, start, count, ks = batch
+        t0 = time.perf_counter()
+        slab_data = t.getcol(column, start, count)
+        slab_model = (
+            None if model_column is None else t.getcol(model_column, start, count)
+        )
+        slab_weights = (
+            None if weight_column is None else t.getcol(weight_column, start, count)
+        )
+        slab_flags = t.getcol("FLAG", start, count)
+        slab_flag_row = t.getcol("FLAG_ROW", start, count)
+        slab_uvw = t.getcol("UVW", start, count)
+        read_elapsed = time.perf_counter() - t0
+        for idx_in_batch, k in enumerate(ks):
+            t_form = time.perf_counter()
+            rel = sels[k] - start
+            uvw, vis, weight = _residual_from_arrays(
+                slab_data[rel],
+                None if slab_model is None else slab_model[rel],
+                None if slab_weights is None else slab_weights[rel],
+                slab_flags[rel],
+                slab_flag_row[rel],
+                slab_uvw[rel],
+                nchan,
+                polarization,
+            )
+            extra = read_elapsed if idx_in_batch == 0 else 0.0
+            yield k, extra + (time.perf_counter() - t_form), uvw, vis, weight
+        del slab_data, slab_model, slab_weights, slab_flags, slab_flag_row, slab_uvw
 
 
 def dft(uvw, freq, vis, weight, lm):
@@ -550,20 +719,24 @@ def snapshot(
     if gridder != "wgrid":
         raise LightcurveError(f"gridder must be wgrid or wstack, not {gridder!r}")
     pix = scale_arcsec * ARCSEC
-    dirty = core_wgridder.vis2dirty(
-        uvw=uvw,
-        freq=freq,
-        vis=np.ascontiguousarray(vis, np.complex128),
-        wgt=np.ascontiguousarray(weight, np.float64),
-        npix_x=size,
-        npix_y=size,
-        pixsize_x=pix,
-        pixsize_y=pix,
-        epsilon=epsilon,
-        flip_v=True,
-        flip_w=True,
+    # Issue #565: run the double-precision wgridder (`single=False`) directly
+    # on `vis` and `weight` in their native dtypes (`complex64`/`float32` from
+    # `_residual`), which `core/src/wgridder.rs` widens in registers to the
+    # exact IEEE-754 float64 values without copying 198 MB per MeerKAT dump.
+    images, _ = core_wgridder._gridding(
+        uvw,
+        freq,
+        vis,
+        weight,
+        None,
+        (size, size),
+        (pix, pix),
+        epsilon,
+        False,
+        ("dirty",),
+        {"flip_v": True, "flip_w": True},
     )
-    return dirty.T / wsum
+    return images["dirty"].T / wsum
 
 
 def pixel_of(east, north, size, scale_arcsec):
@@ -714,7 +887,7 @@ def light_curves(
         raise LightcurveError("position names must differ")
     field_id, field_name = _field_id(ms, field)
     _one_data_description(ms, field_id, field_name)
-    column, model_column, weight_column = _columns(ms, column, model_column)
+    column, model_column, weight_column = _columns(ms, column, model_column, weights)
     provenance = model_provenance(ms, field_id, model_column)
     if provenance["status"] == "stale":
         text = (
@@ -810,6 +983,10 @@ def light_curves(
             for g, (a, b, f) in enumerate(groups)
         ]
     with core_ms.open_table(ms) as t:
+        ddid_all = np.asarray(t.getcol("DATA_DESC_ID"))
+        bad_ddid_prefix = np.concatenate(
+            [[0], np.cumsum(ddid_all != 0, dtype=np.int64)]
+        )
         times = t.getcol_rows("TIME", rows)
         order = np.lexsort((rows, times))
         rows, times = rows[order], times[order]
@@ -835,15 +1012,24 @@ def light_curves(
             )
         seconds = {"read": 0.0, "dft": 0.0, "image": 0.0}
         found = []
+        sels = []
         lo = 0
-        for k, span in enumerate(spans):
+        for span in spans:
             hi = int(np.searchsorted(times, span[-1], side="right"))
-            sel = np.sort(rows[lo:hi])
+            sels.append(np.sort(rows[lo:hi]))
             lo = hi
-            t0 = time.perf_counter()
-            uvw, vis, weight = _residual(
-                t, sel, column, model_column, weight_column, len(freq), polarization
-            )
+        for k, read_dt, uvw, vis, weight in _iter_interval_residuals(
+            t,
+            sels,
+            bad_ddid_prefix,
+            column,
+            model_column,
+            weight_column,
+            len(freq),
+            polarization,
+        ):
+            span = spans[k]
+            sel = sels[k]
             t1 = time.perf_counter()
             if groups is None:
                 flux, wsum, samples = dft(uvw, freq, vis, weight, lm)
@@ -889,7 +1075,7 @@ def light_curves(
                 ]
                 if on_snapshot is not None:
                     on_snapshot(k, image, {**header, "DATE-OBS": _utc(span[0])})
-            seconds["read"] += t1 - t0
+            seconds["read"] += read_dt
             seconds["dft"] += t2 - t1
             seconds["image"] += time.perf_counter() - t2
             arrays["time_mjd_s"].append(float(np.mean(span)))

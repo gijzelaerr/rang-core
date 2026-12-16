@@ -1,0 +1,74 @@
+== d1/run-0
+gemclean cycle 1: peak 5.2305e-2, threshold 1.2288e-3, 869 components so far, 184.9 s
+gemclean cycle 2: peak 1.0271e-2, threshold 2.8366e-4, 5708 components so far, 370.6 s
+gemclean cycle 3: peak 2.1341e-3, threshold 1.2780e-4, 31347 components so far, 572.2 s
+gemclean cycle 4: peak 4.6675e-4, threshold 9.4012e-5, 110490 components so far, 850.5 s
+gemclean cycle 5: peak 1.2209e-4, threshold 8.5710e-5, 176300 components so far, 1065.5 s
+gemclean cycle 6: peak 8.2765e-5, threshold 1.9262e-5, 391363 components so far, 1381.0 s
+gemclean cycle 7: peak 5.7239e-5, threshold 1.7940e-5, 461839 components so far, 1748.1 s
+multiscale: scale 0 px, bias factor 1.0000, psf peak 1.000000, gain 0.200000, kernel peak 4.973707e-2, 383704 components, 3.522677 Jy
+multiscale: scale 13 px, bias factor 1.6667, psf peak 0.178389, gain 1.121146, kernel peak 1.836315e-2, 16448 components, 2.313200 Jy
+multiscale: scale 26 px, bias factor 2.7778, psf peak 0.057627, gain 3.470617, kernel peak 5.861829e-3, 17005 components, 7.853209 Jy
+multiscale: scale 52 px, bias factor 4.6296, psf peak 0.015283, gain 13.086298, kernel peak 1.567976e-3, 13346 components, 16.845707 Jy
+multiscale: scale 103 px, bias factor 7.7160, psf peak 0.003863, gain 51.770932, kernel peak 4.059158e-4, 20458 components, 21.810897 Jy
+multiscale: scale 207 px, bias factor 12.8601, psf peak 0.000917, gain 218.187057, kernel peak 1.032943e-4, 9299 components, 13.673659 Jy
+multiscale: scale 414 px, bias factor 21.4335, psf peak 0.000196, gain 1020.685282, kernel peak 2.629177e-5, 1579 components, 0.172370 Jy
+multiscale: scale 827 px, bias factor 35.7225, psf peak 0.000030, gain 6716.514711, kernel peak 6.603984e-6, 0 components, 0.000000 Jy
+multiscale: scale 1654 px, bias factor 59.5374, psf peak 0.000002, gain 106938.631573, kernel peak 1.657467e-6, 0 components, 0.000000 Jy
+joined: 461839 components, 7 major cycles, 0 resyncs, stop Threshold; Q/Q0 8.1580e-3
+== d1/run-0-j4
+gemclean cycle 1: peak 5.2305e-2, threshold 1.2288e-3, 869 components so far, 322.9 s
+gemclean cycle 2: peak 1.0271e-2, threshold 2.8366e-4, 5708 components so far, 657.4 s
+gemclean cycle 3: peak 2.1341e-3, threshold 1.2780e-4, 31347 components so far, 998.9 s
+gemclean cycle 4: peak 4.6675e-4, threshold 9.4012e-5, 110490 components so far, 1433.0 s
+gemclean cycle 5: peak 1.2209e-4, threshold 8.5710e-5, 176300 components so far, 1767.6 s
+gemclean cycle 6: peak 8.2765e-5, threshold 1.9262e-5, 391363 components so far, 2277.9 s
+gemclean cycle 7: peak 5.7239e-5, threshold 1.7940e-5, 461839 components so far, 2903.3 s
+multiscale: scale 0 px, bias factor 1.0000, psf peak 1.000000, gain 0.200000, kernel peak 4.973707e-2, 383704 components, 3.522677 Jy
+multiscale: scale 13 px, bias factor 1.6667, psf peak 0.178389, gain 1.121146, kernel peak 1.836315e-2, 16448 components, 2.313200 Jy
+multiscale: scale 26 px, bias factor 2.7778, psf peak 0.057627, gain 3.470617, kernel peak 5.861829e-3, 17005 components, 7.853209 Jy
+multiscale: scale 52 px, bias factor 4.6296, psf peak 0.015283, gain 13.086298, kernel peak 1.567976e-3, 13346 components, 16.845707 Jy
+multiscale: scale 103 px, bias factor 7.7160, psf peak 0.003863, gain 51.770932, kernel peak 4.059158e-4, 20458 components, 21.810897 Jy
+multiscale: scale 207 px, bias factor 12.8601, psf peak 0.000917, gain 218.187057, kernel peak 1.032943e-4, 9299 components, 13.673659 Jy
+multiscale: scale 414 px, bias factor 21.4335, psf peak 0.000196, gain 1020.685282, kernel peak 2.629177e-5, 1579 components, 0.172370 Jy
+multiscale: scale 827 px, bias factor 35.7225, psf peak 0.000030, gain 6716.514711, kernel peak 6.603984e-6, 0 components, 0.000000 Jy
+multiscale: scale 1654 px, bias factor 59.5374, psf peak 0.000002, gain 106938.631573, kernel peak 1.657467e-6, 0 components, 0.000000 Jy
+joined: 461839 components, 7 major cycles, 0 resyncs, stop Threshold; Q/Q0 8.1580e-3
+== d1/run-1
+gemclean: visibilities perturbed by 1 + 0.00000076 u, seed 1 (RANG_GEMCLEAN_PERTURB, issue #383)
+gemclean cycle 1: peak 5.2305e-2, threshold 1.2288e-3, 869 components so far, 182.4 s
+gemclean cycle 2: peak 1.0271e-2, threshold 2.8366e-4, 5708 components so far, 364.3 s
+gemclean cycle 3: peak 2.1347e-3, threshold 1.2781e-4, 31433 components so far, 565.1 s
+gemclean cycle 4: peak 4.5683e-4, threshold 9.3853e-5, 110858 components so far, 825.9 s
+gemclean cycle 5: peak 1.2025e-4, threshold 8.5752e-5, 178382 components so far, 1033.1 s
+gemclean cycle 6: peak 8.0113e-5, threshold 1.9215e-5, 385019 components so far, 1332.1 s
+gemclean cycle 7: peak 5.3202e-5, threshold 1.7925e-5, 454714 components so far, 1707.4 s
+multiscale: scale 0 px, bias factor 1.0000, psf peak 1.000000, gain 0.200000, kernel peak 4.973707e-2, 375595 components, 3.475808 Jy
+multiscale: scale 13 px, bias factor 1.6667, psf peak 0.178389, gain 1.121146, kernel peak 1.836315e-2, 15964 components, 2.312621 Jy
+multiscale: scale 26 px, bias factor 2.7778, psf peak 0.057627, gain 3.470617, kernel peak 5.861829e-3, 18238 components, 7.831031 Jy
+multiscale: scale 52 px, bias factor 4.6296, psf peak 0.015283, gain 13.086298, kernel peak 1.567976e-3, 14132 components, 16.889269 Jy
+multiscale: scale 103 px, bias factor 7.7160, psf peak 0.003863, gain 51.770932, kernel peak 4.059158e-4, 19380 components, 21.879025 Jy
+multiscale: scale 207 px, bias factor 12.8601, psf peak 0.000917, gain 218.187057, kernel peak 1.032943e-4, 9831 components, 13.699148 Jy
+multiscale: scale 414 px, bias factor 21.4335, psf peak 0.000196, gain 1020.685282, kernel peak 2.629177e-5, 1574 components, 0.074825 Jy
+multiscale: scale 827 px, bias factor 35.7225, psf peak 0.000030, gain 6716.514711, kernel peak 6.603984e-6, 0 components, 0.000000 Jy
+multiscale: scale 1654 px, bias factor 59.5374, psf peak 0.000002, gain 106938.631573, kernel peak 1.657467e-6, 0 components, 0.000000 Jy
+joined: 454714 components, 7 major cycles, 0 resyncs, stop Threshold; Q/Q0 8.1595e-3
+== d1/run-5
+gemclean: visibilities perturbed by 1 + 0.00000076 u, seed 5 (RANG_GEMCLEAN_PERTURB, issue #383)
+gemclean cycle 1: peak 5.2305e-2, threshold 1.2288e-3, 869 components so far, 182.0 s
+gemclean cycle 2: peak 1.0271e-2, threshold 2.8366e-4, 5708 components so far, 364.3 s
+gemclean cycle 3: peak 2.1343e-3, threshold 1.2781e-4, 31280 components so far, 538.5 s
+gemclean cycle 4: peak 4.7090e-4, threshold 9.3956e-5, 110527 components so far, 772.3 s
+gemclean cycle 5: peak 1.2070e-4, threshold 8.5789e-5, 178185 components so far, 965.5 s
+gemclean cycle 6: peak 7.9270e-5, threshold 1.9215e-5, 376377 components so far, 1279.5 s
+gemclean cycle 7: peak 5.5935e-5, threshold 1.7959e-5, 455118 components so far, 1680.2 s
+multiscale: scale 0 px, bias factor 1.0000, psf peak 1.000000, gain 0.200000, kernel peak 4.973707e-2, 378221 components, 3.501168 Jy
+multiscale: scale 13 px, bias factor 1.6667, psf peak 0.178389, gain 1.121146, kernel peak 1.836315e-2, 16230 components, 2.311965 Jy
+multiscale: scale 26 px, bias factor 2.7778, psf peak 0.057627, gain 3.470617, kernel peak 5.861829e-3, 16748 components, 7.793773 Jy
+multiscale: scale 52 px, bias factor 4.6296, psf peak 0.015283, gain 13.086298, kernel peak 1.567976e-3, 12938 components, 16.933981 Jy
+multiscale: scale 103 px, bias factor 7.7160, psf peak 0.003863, gain 51.770932, kernel peak 4.059158e-4, 18918 components, 21.802962 Jy
+multiscale: scale 207 px, bias factor 12.8601, psf peak 0.000917, gain 218.187057, kernel peak 1.032943e-4, 10633 components, 13.837454 Jy
+multiscale: scale 414 px, bias factor 21.4335, psf peak 0.000196, gain 1020.685282, kernel peak 2.629177e-5, 1430 components, 0.002805 Jy
+multiscale: scale 827 px, bias factor 35.7225, psf peak 0.000030, gain 6716.514711, kernel peak 6.603984e-6, 0 components, 0.000000 Jy
+multiscale: scale 1654 px, bias factor 59.5374, psf peak 0.000002, gain 106938.631573, kernel peak 1.657467e-6, 0 components, 0.000000 Jy
+joined: 455118 components, 7 major cycles, 0 resyncs, stop Threshold; Q/Q0 8.1556e-3

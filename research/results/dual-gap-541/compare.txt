@@ -1,0 +1,7 @@
+P-fsr: support G 2421 W 2432, G only 55, W only 66, model flux G 5.59790 W 5.59786, GeMClean cycles 5
+P-fsd0: support G 2421 W 2432, G only 55, W only 66, model flux G 5.59790 W 5.59786, GeMClean cycles 5
+P-fsdw: support G 2416 W 2432, G only 25, W only 41, model flux G 5.59805 W 5.59786, GeMClean cycles 5
+P-fsd1: support G 2431 W 2432, G only 2, W only 3, model flux G 5.59788 W 5.59786, GeMClean cycles 4
+J-fsr: support G 2417 W 2428, G only 50, W only 61, model flux G 5.59693 W 5.59689, GeMClean cycles 5
+J-fsdw: support G 2421 W 2428, G only 25, W only 32, model flux G 5.59714 W 5.59689, GeMClean cycles 4
+J-fsd1: support G 2427 W 2428, G only 0, W only 1, model flux G 5.59704 W 5.59689, GeMClean cycles 4

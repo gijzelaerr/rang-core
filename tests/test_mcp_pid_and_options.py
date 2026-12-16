@@ -88,6 +88,7 @@ REFUSED = {
     "-doppler-factors": "a sidecar file, not checked against the roots (#226)",
     "-doppler-grid": "only with -doppler-factors",
     "-doppler-mode": "only with -doppler-factors",
+    "-fast-subminor": "a parity option for oracle runs (#541)",
     "-gram-operator": "prototype",
     "-floor-iterations": "audit",
     "-audit": "audit",

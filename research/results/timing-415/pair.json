@@ -1,0 +1,50 @@
+{
+ "host": "nash",
+ "lsm": "/home/gijs/rang-data/uhf/reference/hhhy-4r55/fitted.PKS1934.UBand.wsclean.cat.txt",
+ "ms": "/home/gijs/rang-data/outputs/uhf-gate-20261126/D/1752418159.ms",
+ "field": "J1939-6342",
+ "channels": 4096,
+ "components": 7779,
+ "env": {
+  "RANG_HEAVY_NICE": "19",
+  "RANG_HEAVY_LOCK": "/home/gijs/rang-data/locks/heavy",
+  "RANG_HEAVY_LOCK_HELD": "44:320",
+  "RANG_ARCHIVE_OUTPUTS": "/home/gijs/rang-data/outputs",
+  "RANG_FIXTURE": "/home/gijs/rang-data/fixtures/outer_scans.zip",
+  "RANG_HEAVY_MEM_GB": "320",
+  "RANG_HEAVY_LOCK_PID": "2651149",
+  "RANG_HEAVY_SLOTS": "44",
+  "OMP_NUM_THREADS": "36",
+  "RAYON_NUM_THREADS": "32",
+  "RANG_HEAVY_THREADS_SET": "RAYON_NUM_THREADS=36,OMP_NUM_THREADS=36,MKL_NUM_THREADS=36,OPENBLAS_NUM_THREADS=36"
+ },
+ "rows": 2000,
+ "runs": [
+  {
+   "threads": 8,
+   "method": "direct",
+   "seconds": 222.43,
+   "cpu_seconds": 1747.0
+  },
+  {
+   "threads": 8,
+   "method": "recurrence",
+   "seconds": 25.63,
+   "cpu_seconds": 194.5,
+   "max_abs_diff_jy": 3.0114566241731446e-13
+  },
+  {
+   "threads": 32,
+   "method": "direct",
+   "seconds": 57.03,
+   "cpu_seconds": 1739.7
+  },
+  {
+   "threads": 32,
+   "method": "recurrence",
+   "seconds": 7.7,
+   "cpu_seconds": 198.7,
+   "max_abs_diff_jy": 3.0114566241731446e-13
+  }
+ ]
+}

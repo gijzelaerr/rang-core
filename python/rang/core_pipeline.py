@@ -102,7 +102,7 @@ from . import (
     learned,
     meerkat,
 )
-from .formats import flagversions, quartical_store
+from .formats import flagversions, quartical_store, weightversions
 
 STATE_SCHEMA = "rang.run-state"
 STATE_VERSION = 1
@@ -1377,11 +1377,86 @@ def stage_version(ctx, stage):
     return ctx["flag_version"]
 
 
+def _weights_equal(ms, name, chunk_rows):
+    """True when the MS's weight columns hold what restoring weight version
+    `name` would write (`weightversions.restore`: the saved columns, and a
+    spectrum column added since as its row column over channels), compared
+    chunk by chunk."""
+    saved = weightversions.columns(ms, name)
+    with core_ms.open_table(ms) as t:
+        have = set(t.colnames())
+        if any(c not in have for c in saved):
+            return False
+        spread = {
+            c: r
+            for c, r in weightversions.ROW_OF.items()
+            if c in have and c not in saved and r in saved
+        }
+        for start, n in flagversions.spans(t.nrows, chunk_rows):
+            kept = {c: weightversions.load(ms, name, c, start, n) for c in saved}
+            for c, r in spread.items():
+                nchan = t.getcol(c, start, 1).shape[1]
+                kept[c] = np.repeat(kept[r][:, None, :], nchan, axis=1)
+            for c, values in kept.items():
+                now = t.getcol(c, start, n)
+                if not np.array_equal(now, values.astype(now.dtype), equal_nan=True):
+                    return False
+    return True
+
+
+def restore_weights_before(ms, entry, chunk_rows):
+    """Issue #557: give the MS back the weights the last attempt of this
+    stage started from (its `weight_version`, when it wrote weights), as
+    `restore_before` does for the flags, so a forced rerun starts from the
+    same input. The weights it replaces are saved first as weight version
+    `rang_rerun_<UTC time>` (recorded as `weights_saved_before_restore`),
+    so weights written outside rang since then are never lost. Returns the
+    version restored, or None."""
+    prior = entry.get("weight_version")
+    if not prior or not entry.get("weights_written", True):
+        return None
+    if not weightversions.exists(ms, prior):
+        return None
+    if _weights_equal(ms, prior, chunk_rows):
+        return prior
+    saved = _version_name(ms, "rerun")
+    names = [
+        c for c in weightversions.COLUMNS if c in core_writeback.layout(ms)["columns"]
+    ]
+    with core_ms.open_table(ms) as t:
+        weightversions.save(
+            ms,
+            saved,
+            lambda c, start, n: t.getcol(c, start, n),
+            names,
+            t.nrows,
+            chunk_rows=chunk_rows,
+        )
+    entry["weights_saved_before_restore"] = saved
+    core_writeback.restore_weights(ms, prior, chunk_rows=chunk_rows)
+    return prior
+
+
+def attempt_weight_version(ms, ctx, restored):
+    """The weight version that holds the weights this attempt starts from
+    (issue #557): the one `restore_weights_before` put back; else
+    `rang_original` when it is not saved yet (the session saves it before
+    its first weight write, #536); else the attempt's own
+    `rang_<stage>_<time>`, which the session saves before its first weight
+    write (the MS's weights may differ from `rang_original`)."""
+    if restored is not None:
+        return restored
+    if not weightversions.exists(ms, ORIGINAL):
+        return ORIGINAL
+    return ctx["flag_version"]
+
+
 @contextmanager
-def writeback_session(ctx, stage):
+def writeback_session(ctx, stage, weight_backup=None):
     """A `WriteBack` session for a writing stage: `rang_original` saved if
     absent, then the attempt's `rang_<stage>_<time>` (`stage_version`) saved
-    by the session before its first write."""
+    by the session before its first write. `weight_backup`: the weight
+    version saved before the first weight write (default `rang_original`)."""
     ms = ctx["ms"]
     journal = core_writeback.read_journal(ms)
     if core_writeback.flags_unfinished(journal):
@@ -1395,6 +1470,7 @@ def writeback_session(ctx, stage):
         stage=stage,
         comment=f"rang: flags before {stage}",
         chunk_rows=rows,
+        **({} if weight_backup is None else {"weight_backup": weight_backup}),
     ) as w:
         yield w, {"flag_version": version, "rang_original_saved_now": saved}
 
@@ -1584,6 +1660,11 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
                     config, config_path, info, stages
                 )
                 preflight(config, info, stages)
+                problems += [  # issue #554: each field's {field} mask
+                    f"{key}: no file {_resolve_path(value, config_path)}"
+                    for key, value in _field_mask_keys(config, info, stages)
+                    if not _resolve_mask(value, config_path).exists()
+                ]
                 warnings += reweight_warnings(config, info, stages)
                 warnings += per_scan_warnings(config, info, stages)  # issue #109
         except Refused as exc:
@@ -1593,6 +1674,12 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
             if not (required or refused):
                 raise
             skipped = "the MS; it needs the refusals above fixed first"
+    if average_on(config) and not any(s != "flag" for s in stages):
+        # research/flag-then-average-399.md
+        warnings.append(
+            "average is set, but no stage after flag is checked, so `rang-core run` "
+            "would not average (average applies between flag and the stages after it)"
+        )
     if required or refused:
         raise core_config.ConfigError(
             required, refused, source=source, problems=problems, skipped=skipped
@@ -1651,7 +1738,8 @@ def _with_mask(img, config_path, log=None):
 
 def _mask_keys(config, stages):
     """[(key, value)] of the FITS masks a run of `stages` passes to gemclean.
-    Masks with `{field}` are left out: a missing one fails in gemclean."""
+    Masks with `{field}` are left out: they need the MS's field names
+    (`_field_mask_keys`, issue #554)."""
     masks = []
     if "image" in stages and config["image"]["fits_mask"] is not None:
         masks.append(("image.fits_mask", config["image"]["fits_mask"]))
@@ -1662,12 +1750,41 @@ def _mask_keys(config, stages):
     return masks
 
 
-def _missing_masks(config, config_path, stages):
+def _field_mask_keys(config, info, stages):
+    """[(key, value)] of the selfcal FITS masks given by a `{field}`
+    template, one per field selfcal images (`image.fields`) with `{field}`
+    filled in by its name, as `core_config.selfcal_image_settings` does at
+    stage time (issue #554). Needs the MS's fields (`info`); [] without
+    them or when `image.fields` does not resolve (the stage refuses that)."""
+    if "selfcal" not in stages or info is None:
+        return []
+    templates = [
+        (i, method)
+        for i, method in enumerate(config["selfcal"]["cleanmask_method"] or [])
+        if method not in core_config.CLEANMASK_METHODS and "{field}" in method
+    ]
+    if not templates:
+        return []
+    try:
+        ids = resolve_fields(config["image"]["fields"], config, info, "image.fields")
+    except Refused:
+        return []
+    names = sorted({info["fields"][f] for f in ids})
+    return [
+        (f"selfcal.cleanmask_method[{i}][{name}]", method.replace("{field}", name))
+        for i, method in templates
+        for name in names
+    ]
+
+
+def _missing_masks(config, config_path, stages, info=None):
     """Masks a run of `stages` would pass to gemclean that exist neither
-    beside the configuration file nor in the working directory."""
+    beside the configuration file nor in the working directory; with the
+    MS's fields (`info`), also each field's `{field}` mask (issue #554)."""
+    keys = _mask_keys(config, stages) + _field_mask_keys(config, info, stages)
     return [
         f"{key}: no file {_resolve_path(value, config_path)}"
-        for key, value in _mask_keys(config, stages)
+        for key, value in keys
         if not _resolve_mask(value, config_path).exists()
     ]
 
@@ -1689,18 +1806,20 @@ def _input_digest(path):
         return None
 
 
-def stage_inputs(config, config_path, stage):
+def stage_inputs(config, config_path, stage, info=None):
     """{key: {"path", "sha256"}} of the input files `stage` reads, whose
     contents the configuration names only by path (issue #274): the
     strategies (`flag.strategy`, A terms), `calibrate.model.lsm` and the FITS
-    masks. The state records it per stage; `execute` refuses a finished
-    stage whose files changed, as it refuses a changed configuration.
+    masks, with the MS's fields (`info`) also selfcal's per-field `{field}`
+    masks (issue #554). The state records it per stage; `execute` refuses a
+    finished stage whose files changed, as it refuses a changed configuration.
     Learned weights are in the stage hash already (`learned.hash_part`)."""
     keys = [(k, v, strategy_file) for k, v in _strategy_keys(config, [stage])]
     model = config["calibrate"]["model"]
     if stage == "calibrate" and model["source"] == "lsm" and model["lsm"]:
         keys.append(("calibrate.model.lsm", model["lsm"], _resolve_path))
     keys += [(k, v, _resolve_mask) for k, v in _mask_keys(config, [stage])]
+    keys += [(k, v, _resolve_mask) for k, v in _field_mask_keys(config, info, [stage])]
     img = config["image"]
     if (
         stage == "selfcal"
@@ -1767,8 +1886,9 @@ def _code_text(code):
 
 def _strategy_keys(config, stages):
     """[(key, value)] of every Tricolour strategy a run of `stages` reads:
-    `flag.strategy` for flag, and for calibrate each A term's `strategy`
-    (else `flag.strategy`, as `_calibrate_plan` falls back)."""
+    `flag.strategy` for flag, for calibrate each A term's `strategy`
+    (else `flag.strategy`, as `_calibrate_plan` falls back), and for apply
+    `apply.target_flag.strategy` (issue #553; read by `target_flag_plan`)."""
     out = []
     value = config["flag"]["strategy"]
     if "flag" in stages and isinstance(value, dict):  # issue #199
@@ -1783,6 +1903,10 @@ def _strategy_keys(config, stages):
                 value = term["strategy"] or config["flag"]["strategy"]
                 if value and not isinstance(value, dict):
                     out.append((f"calibrate.{section}.terms[{i}].strategy", value))
+    if "apply" in stages:
+        value = config["apply"]["target_flag"]["strategy"]
+        if value:
+            out.append(("apply.target_flag.strategy", value))
     return out
 
 
@@ -1813,7 +1937,7 @@ def strategy_problems(text):
     return out
 
 
-def _missing_model_files(config, config_path, stages):
+def _missing_model_files(config, config_path, stages, info=None):
     """Input files a run of `stages` reads that are missing or unusable, as
     refusal messages: the `calibrate.model.lsm` sky model, `flag.strategy`
     and the A terms' strategies (which must also parse and encode,
@@ -1845,7 +1969,7 @@ def _missing_model_files(config, config_path, stages):
         parsed.add(path)
         for text in strategy_problems(path.read_text(encoding="utf-8-sig")):
             out.append(f"{key}: {path}: {text}")
-    out += _missing_masks(config, config_path, stages)
+    out += _missing_masks(config, config_path, stages, info)
     gemclean = config["image"]["gemclean"]
     if ({"image", "selfcal"} & set(stages)) and gemclean != "auto":
         # find_gemclean's check, before anything is written (issue #388)
@@ -3829,6 +3953,14 @@ def stage_apply(ctx):
     applied, warnings = [], []
     scans = config["data"]["scans"] or None
     plan = core_chunks.budget(config, info)
+    # Issue #557: the weights too, which data.write_weights, calwt and
+    # apply.reweight write, start from what the last attempt started from.
+    weights_restored = restore_weights_before(ms, ctx["entry"], plan.rows("rows"))
+    stage_version(ctx, "apply")
+    weight_version = attempt_weight_version(ms, ctx, weights_restored)
+    ctx["entry"]["weight_version"] = weight_version
+    ctx["entry"].pop("weights_written", None)  # unknown until the session ends
+    run.save()
     # Task C6w: P after the tables (CASA's applycal parang=True), in the frame
     # and with the receptor angle the polarisation terms were solved with.
     parang = {}
@@ -3842,7 +3974,7 @@ def stage_apply(ctx):
         }
     with (
         core_tasks.executor(config) as ex,
-        writeback_session(ctx, "apply") as (w, written),
+        writeback_session(ctx, "apply", weight_version) as (w, written),
     ):
         initialised = None
         if config["data"]["write_weights"]:
@@ -3951,6 +4083,11 @@ def stage_apply(ctx):
                     "and nothing to fill from); lower minsamp or use a longer timebin"
                 )
         executor_record = ex.describe()
+    journal = core_writeback.read_journal(ms) or {}
+    ctx["entry"]["weights_written"] = any(
+        c in (journal.get("written") or ()) for c in weightversions.COLUMNS
+    )
+    run.save()
     summary = {
         "chunking": {**plan.describe(), **executor_record},
         "column": cfg["column"],
@@ -3958,6 +4095,8 @@ def stage_apply(ctx):
         "calwt": cfg["calwt"],
         "calwt_note": "a complex (general Jones) term does not scale weights, as CASA; "
         "of the CASA tables only G, B and T do (rang.applycal)",
+        "weights_restored_before": weights_restored,
+        "weight_version": weight_version,
         "parang": bool(cfg["parang"]),
         "parang_flags": cfg["parang_flags"] if cfg["parang"] else None,
         "restored_before": restored,
@@ -4143,6 +4282,9 @@ def gemclean_arguments(
     ):
         if img.get(key) is not None:
             args += [flag, str(img[key])]
+    # Issue #551: selfcal.cleanmask_shallow, never set on the image section.
+    if img.get("fits_mask_after_auto"):
+        args.append("-fits-mask-after-auto")
     if img["multiscale"]:
         args.append("-multiscale")
         if img["multiscale_scales"] is not None:
@@ -5243,6 +5385,105 @@ def _last_fingerprint(state):
     return best
 
 
+AVERAGE_RECORD = "rang-average.json"
+
+
+def average_on(config):
+    """Whether `average` asks for an averaged copy after flag (#399)."""
+    avg = config.get("average") or {}
+    return int(avg.get("chanbin", 1)) > 1 or float(avg.get("timebin", 0.0)) > 0
+
+
+def average_out(config, ms):
+    """The averaged MS of `average` (research/flag-then-average-399.md)."""
+    avg = config["average"]
+    if avg.get("out"):
+        return Path(avg["out"]).resolve()
+    ms = Path(ms).resolve()
+    stem = ms.name.removesuffix(".ms")
+    tag = f"avg{int(avg['chanbin'])}"
+    if float(avg["timebin"]) > 0:
+        tag += f"t{float(avg['timebin']):g}"
+    return ms.with_name(f"{stem}-{tag}.ms")
+
+
+def average(config, ms, force=False, log=print, run_state=None):
+    """Write (or reuse) `average_out`: `split.split` of `ms`'s DATA with its
+    flags, `average.chanbin` and `average.timebin`, recorded in
+    `<out>/rang-average.json` with the source's fingerprint. A matching
+    record is reused; an `out` without one, or with another, is refused
+    (rang never deletes an MS) unless `force`. When only the source's
+    fingerprint differs and `run_state` (the source's run directory state)
+    shows that a rang-core stage made the source as it is now, `out` is
+    written again: the flags it was averaged from were replaced by rang
+    itself. Returns (out, summary)."""
+    from . import split as split_module
+
+    ms = Path(ms).resolve()
+    out = average_out(config, ms)
+    if out == ms:
+        raise Refused(f"average.out is the MS itself ({ms})")
+    want = {
+        "source": str(ms),
+        "source_fingerprint": ms_fingerprint(ms),
+        "chanbin": int(config["average"]["chanbin"]),
+        "timebin_s": float(config["average"]["timebin"]),
+        "datacolumn": "data",
+    }
+    record_path = out / AVERAGE_RECORD
+    if out.exists() and not force:
+        try:
+            have = json.loads(record_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise Refused(
+                f"{out} exists but was not written by rang-core run's average step "
+                f"(no readable {AVERAGE_RECORD}); move it aside, set average.out, "
+                "or run with --force average"
+            ) from None
+        changed = [k for k in want if have.get(k) != want[k]]
+        if not changed:
+            log(f"rang-core: average: {out.name} is up to date, reused")
+            return out, have.get("summary")
+        last = _last_fingerprint(run_state) if run_state else None
+        ours = last is not None and last[2] == want["source_fingerprint"]
+        if changed == ["source_fingerprint"] and ours:
+            log(
+                f"rang-core: average: {ms.name} changed since {out.name} was "
+                f"written ({last[0]} finished {last[1]}); writing it again"
+            )
+            force = True
+        else:
+            raise Refused(
+                f"{out} was averaged from other input ({', '.join(changed)} differ, "
+                "for example the MS changed outside rang-core after it was "
+                "written); run with --force average to write it again"
+            )
+    if out.exists():
+        # The run directory and flag versions of the old `out` describe an
+        # MS that is about to be replaced: kept, renamed aside, so that the
+        # stages start afresh on the new one.
+        stamp = time.strftime("%Y%m%dT%H%M%S")
+        for side in (default_run_dir(out), out.with_name(out.name + ".flagversions")):
+            if side.exists():
+                aside = side.with_name(f"{side.name}.replaced-{stamp}")
+                side.rename(aside)
+                log(f"rang-core: average: {side.name} kept as {aside.name}")
+    log(f"rang-core: average: {ms.name} -> {out.name}")
+    try:
+        summary = split_module.split(
+            ms,
+            out,
+            datacolumn="data",
+            chanbin=want["chanbin"],
+            timebin=want["timebin_s"],
+            overwrite=bool(force and out.exists()),
+        )
+    except split_module.SplitError as exc:
+        raise Refused(f"average: {exc}") from None
+    _write_json(record_path, {**want, "written": _iso(), "summary": summary})
+    return out, summary
+
+
 def execute(
     config,
     config_path,
@@ -5287,7 +5528,7 @@ def execute(
             # a refusal before anything is written, not a traceback.
             raise Refused(f"{ms} cannot be read as a Measurement Set: {exc}") from exc
         preflight(config, info, stages)
-    missing = _missing_model_files(config, config_path, stages)
+    missing = _missing_model_files(config, config_path, stages, None if store else info)
     if missing:
         raise Refused("; ".join(missing))
     functions = (
@@ -5318,7 +5559,10 @@ def execute(
         ]:
             log(f"rang-core: warning: {text}")
         code = code_identity()
-        inputs = {stage: stage_inputs(config, config_path, stage) for stage in stages}
+        inputs = {
+            stage: stage_inputs(config, config_path, stage, None if store else info)
+            for stage in stages
+        }
         conflicts = []
         for stage in stages:  # before anything runs
             entry = state["stages"].get(stage, {})
@@ -5399,6 +5643,13 @@ def execute(
                     entry["inputs"] = inputs[stage]
                     entry["inputs_adopted"] = _iso()
                     run.save()
+                elif "inputs" in entry and set(inputs[stage]) - set(entry["inputs"]):
+                    # Likewise a file a later release tracks that the stage
+                    # did not record (issue #553: apply.target_flag.strategy).
+                    for key in set(inputs[stage]) - set(entry["inputs"]):
+                        entry["inputs"][key] = inputs[stage][key]
+                    entry["inputs_adopted"] = _iso()
+                    run.save()
                 log(f"rang-core: {stage}: done {entry.get('finished')}, skipped")
                 continue
             attempt = {
@@ -5413,6 +5664,9 @@ def execute(
                 "previous": status,
                 "attempts": int(entry.get("attempts", 0)) + 1,
             }
+            for key in ("weight_version", "weights_written"):  # issue #557
+                if key in entry:
+                    attempt[key] = entry[key]
             if entry.get("flag_version"):
                 attempt["flag_version"] = entry["flag_version"]
                 if _version_lost(ms, entry["flag_version"], status):
@@ -5462,6 +5716,19 @@ def execute(
                     seconds=time.perf_counter() - started,
                     error=f"{type(exc).__name__}: {exc}",
                 )
+                # Issue #556: the failed attempt may already have restored
+                # the flags saved before it, wiped its stage directory or
+                # written FLAG or a data column, so what later stages were
+                # made from is gone: they are stale, as after a success, and
+                # a later stage's flag version is dropped when the flags
+                # changed.
+                _later_stale(
+                    state,
+                    stage,
+                    bool(attempt.get("saved_before_restore"))
+                    or core_writeback.flag_writes() != flag_writes,
+                    f"{stage} failed {attempt['finished']}",
+                )
                 run.save()
                 if isinstance(exc, (StageFailed, Refused)):
                     raise StageFailed(f"{stage}: {exc}") from exc
@@ -5507,21 +5774,27 @@ def execute(
             flags_changed = bool(summary.get("restored_before")) or (
                 core_writeback.flag_writes() != flag_writes
             )
-            later = core_config.STAGES[core_config.STAGES.index(stage) + 1 :]
-            for other in later:
-                later_entry = state["stages"].get(other)
-                if not later_entry:
-                    continue
-                # A rerun must then start from the flags this stage left, not
-                # restore those saved before its own last attempt.
-                if flags_changed:
-                    later_entry.pop("flag_version", None)
-                if later_entry.get("status") == "done":
-                    later_entry["status"] = "stale"
-                    later_entry["stale_since"] = f"{stage} {attempt['finished']}"
+            _later_stale(state, stage, flags_changed, f"{stage} {attempt['finished']}")
             run.save()
             log(f"rang-core: {stage}: done in {attempt['seconds']:.1f} s")
         return state
+
+
+def _later_stale(state, stage, flags_changed, since):
+    """Mark the stages after `stage` that are done as stale (`stale_since`
+    `since`), and drop their `flag_version` when `flags_changed`: a rerun
+    must then start from the flags `stage` left, not restore those saved
+    before its own last attempt."""
+    later = core_config.STAGES[core_config.STAGES.index(stage) + 1 :]
+    for other in later:
+        later_entry = state["stages"].get(other)
+        if not later_entry:
+            continue
+        if flags_changed:
+            later_entry.pop("flag_version", None)
+        if later_entry.get("status") == "done":
+            later_entry["status"] = "stale"
+            later_entry["stale_since"] = since
 
 
 def learned_observation(info):

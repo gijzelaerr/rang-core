@@ -71,6 +71,8 @@ GEMCLEAN_OPTIONS = {
             "-multiscale-single",
             "-multiscale-double",
             "-fits-mask-scales",
+            "-radler-residual",
+            "-fits-mask-after-auto",
             "-save-masks",
             "-reorder",
             "-no-reorder",
