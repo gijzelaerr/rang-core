@@ -74,3 +74,25 @@ With the emulation, GeMClean `dual` matches WSClean 3.7 `dual` as closely as
 Files: research/results/dual-gap-541 (`compare.py`, `compare.txt`,
 `apertures-P.txt`, `run.sh`). The runs were made in the cloud (`/home/user/r541`)
 with the WSClean 3.7 oracle built there.
+
+## Amendment 1 (2026-12-16, owner decision, before the option's code): an opt-in option
+
+Gijs (15:13 UTC) decided: add the WSClean-matching residual as an opt-in
+option for comparisons; the default stays exact.
+
+- **gemclean `-radler-residual`**, off by default. In `dual` mode, the
+  continued loop inside the automatic mask starts from radler's residual
+  (the minor loop's model convolved with the `n × n` PSF window, circularly
+  on a `ceil(1.1 n)` grid), as WSClean 3.7 does. It applies to Högbom and
+  joined channels/polarisations, the paths measured above.
+- Refused where it would do nothing or is not measured: without
+  `-auto-mask`/`-abs-auto-mask`, with `-major-iteration-mode single`, and with
+  `-multiscale` (radler's multiscale loop corrects its residual in its own
+  way; not measured here).
+- The diagnostic environment variable `RANG_GEMCLEAN_RADLER_RESIDUAL` is
+  removed; the option replaces it.
+- **Checks, decided now:** without the option, P and J are byte-identical to
+  main (every FITS file and `mask.json`); with it, P and J reproduce this
+  note's table (2/3 and 0/1 support pixels, 4 cycles); unit tests for the
+  convolution and the refusals. It is a comparison option, not proposed as a
+  default.
