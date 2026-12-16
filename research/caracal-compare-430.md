@@ -600,3 +600,23 @@ R2 then compares calibration, selfcal and imaging on that sub-array, which is wh
 as shipped gives on this block; it does not answer section 1's question for a normal L-band
 observation. The difference shows in R's own run from raw (D2, reported beside the row) and
 in R-F. The owner decides before R2's `r` is run whether R2 stays gated as it is.
+
+## R0s planted-source reading (2026-12-16, nash, rule 7.4 as frozen)
+
+Receipts in [R0s/plant/](results/caracal-compare-430/R0s/plant/) (`*-read.json`,
+`*-measure.json`, `chain-p.log`). Sign check passed earlier (`signcheck.json`). 40 of 40
+matched on every route. Medians, A = PyBDSF, B = aperture, C = model (reported):
+
+| Route | A | B | C | Recovers |
+| --- | --- | --- | --- | --- |
+| K, WSClean 3.6 on K's data (gated) | 1.0041 | 1.0002 | 0.9968 | yes |
+| R, GeMClean on R's data (gated) | 1.0145 | **1.0284** | 0.8797 | **no**: B outside 0.02 |
+| WSClean 3.7 `single` on R's data (reported) | 1.0053 | 0.9996 | 0.9959 | yes |
+
+R's B by flux level, 1, 2, 4, 8, 16 mJy: 1.121, 1.067, 1.033, 1.013, 1.007; C 0.54, 0.76,
+0.88, 0.95, 0.97. By 7.4's reading (B about 1 + 0.30 f), GeMClean leaves about 9 % of the
+planted flux in the residual overall, and about 40 % at 1 mJy. WSClean 3.7 on the same
+visibilities recovers. The shortfall is therefore in GeMClean's deconvolution of R's final
+image, not in R's calibrated data. K's route recovers, so K's image is a sound flux reference
+on this row. Per 7.4, this reading sits beside R0s's gated reading and does not change it.
+Q's routes and the discrimination come with chain b (`post-r`, `diag`, Q `single` and `dual`).

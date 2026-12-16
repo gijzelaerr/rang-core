@@ -1,0 +1,25 @@
+2026-12-16T08:07:11+02:00 start inject-K (16 slots 16 GB)
+2026-12-16T09:37:18+02:00 end inject-K rc=0
+2026-12-16T09:37:18+02:00 start signcheck (16 slots 32 GB)
+2026-12-16T12:37:51+02:00 end signcheck rc=0
+2026-12-16T12:37:51+02:00 start img-K-wsc36-u (16 slots 100 GB)
+2026-12-16T13:23:04+02:00 end img-K-wsc36-u rc=0
+2026-12-16T13:23:04+02:00 start img-K-wsc36-p (16 slots 100 GB)
+2026-12-16T19:52:38+02:00 end img-K-wsc36-p rc=0
+2026-12-16T19:52:38+02:00 start read-K-wsc36 (16 slots 16 GB)
+2026-12-16T22:56:38+02:00 end read-K-wsc36 rc=0
+2026-12-16T22:56:38+02:00 start inject-R (16 slots 16 GB)
+2026-12-16T23:06:17+02:00 end inject-R rc=0
+2026-12-16T23:06:17+02:00 start img-R-gem-u (16 slots 56 GB)
+2026-12-16T23:10:34+02:00 end img-R-gem-u rc=0
+2026-12-16T23:10:34+02:00 start img-R-gem-p (16 slots 56 GB)
+2026-12-16T23:14:47+02:00 end img-R-gem-p rc=0
+2026-12-16T23:14:47+02:00 start read-R-gem (16 slots 16 GB)
+2026-12-16T23:15:45+02:00 end read-R-gem rc=0
+2026-12-16T23:15:45+02:00 start img-R-wsc37s-u (16 slots 100 GB)
+2026-12-16T23:24:20+02:00 end img-R-wsc37s-u rc=0
+2026-12-16T23:24:20+02:00 start img-R-wsc37s-p (16 slots 100 GB)
+2026-12-16T23:32:50+02:00 end img-R-wsc37s-p rc=0
+2026-12-16T23:32:50+02:00 start read-R-wsc37s (16 slots 16 GB)
+2026-12-16T23:36:13+02:00 end read-R-wsc37s rc=0
+2026-12-16T23:36:13+02:00 R0s-P-DONE
