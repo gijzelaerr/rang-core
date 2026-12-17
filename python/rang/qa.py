@@ -311,7 +311,10 @@ def read_image(path):
 
     with fits.open(path, memmap=False) as hdus:
         header = hdus[0].header.copy()
-        data = np.asarray(hdus[0].data, np.float64)
+        raw = hdus[0].data
+        if raw is not None and getattr(raw, "ndim", 0) > 2:
+            raw = raw[(0,) * (raw.ndim - 2)]
+        data = np.asarray(raw, np.float64)
     if data.ndim < 2:
         raise ValueError(f"{path}: no image in the primary HDU")
     while data.ndim > 2:
@@ -326,11 +329,35 @@ def read_image(path):
 
 
 def robust_rms(values):
-    v = np.asarray(values, float)
-    v = v[np.isfinite(v)]
-    if not v.size:
+    flat = np.asarray(values, np.float64).ravel()
+    if not flat.size:
         return None
-    return float(MAD_TO_SIGMA * np.median(np.abs(v - np.median(v))))
+    with np.errstate(over="ignore", invalid="ignore"):
+        all_finite = math.isfinite(float(np.sum(flat)))
+    buf = flat.copy() if all_finite else flat[np.isfinite(flat)]
+    n = buf.size
+    if not n:
+        return None
+    k = n // 2
+    buf.partition(k)
+    hi = float(buf[k])
+    if n & 1:
+        med = hi
+    else:
+        lo = float(buf[:k].max())
+        s = lo + hi
+        med = 0.5 * s if math.isfinite(s) else (0.5 * lo + 0.5 * hi)
+    np.subtract(buf, med, out=buf)
+    np.abs(buf, out=buf)
+    buf.partition(k)
+    hi2 = float(buf[k])
+    if n & 1:
+        mad = hi2
+    else:
+        lo2 = float(buf[:k].max())
+        s2 = lo2 + hi2
+        mad = 0.5 * s2 if math.isfinite(s2) else (0.5 * lo2 + 0.5 * hi2)
+    return float(MAD_TO_SIGMA * mad)
 
 
 def find_sources(image, rms, thresh_isl=3.0, thresh_pix=5.0):

@@ -95,16 +95,17 @@ def channel_index(dataset_freqs, ms_freqs):
     return idx
 
 
-def _categorical(sensor, n_dumps, nchan_out, channels):
-    """(dump, chan) values of a katdal CategoricalData correction and its
-    segment starts."""
-    out = np.empty((n_dumps, nchan_out), np.complex128)
-    starts = []
+def _categorical_at_rows(sensor, rows, nchan_out, channels):
+    """`(len(rows), chan)` values of a katdal `CategoricalData` correction
+    evaluated only at sorted dump indices `rows`."""
+    out = np.empty((len(rows), nchan_out), np.complex128)
     for seg, value in sensor.segments():
-        v = np.atleast_1d(np.asarray(value, np.complex128))
-        out[seg.start : seg.stop] = v[channels] if len(v) > 1 else v[0]
-        starts.append(int(seg.start))
-    return out, starts
+        lo = int(np.searchsorted(rows, int(seg.start), side="left"))
+        hi = int(np.searchsorted(rows, int(seg.stop), side="left"))
+        if lo < hi:
+            v = np.atleast_1d(np.asarray(value, np.complex128))
+            out[lo:hi] = v[channels] if len(v) > 1 else v[0]
+    return out
 
 
 def _g_map(n, data_freqs, cal_freqs, channels):
@@ -179,22 +180,27 @@ def solutions(dataset, ms, *, stream="l1", products=PRODUCTS):
     # span's first and last dump.
     kb = [p for p in ("K", "B") if p in present]
     if kb:
-        corr = np.ones((n_dumps, nant, nchan, 2), np.complex128)
         missing = np.zeros((nant, 2), bool)
         starts = {0}
+        found_sensors = []
         for a, r, inp in inputs:
             for p in kb:
                 sensor = correction(p, inp)
                 if sensor is None:
                     missing[a, r] = True
                     continue
-                values, seg = _categorical(sensor, n_dumps, nchan, channels)
-                corr[:, a, :, r] *= values
-                starts.update(seg)
+                found_sensors.append((a, r, sensor))
+                starts.update(int(seg.start) for seg, _ in sensor.segments())
         starts = sorted(s for s in starts if s < n_dumps)
         ends = starts[1:] + [n_dumps]
-        rows = sorted({d for s, e in zip(starts, ends) for d in (s, e - 1)})
-        gains, bad = _reciprocal(corr[rows])
+        rows = np.asarray(
+            sorted({d for s, e in zip(starts, ends) for d in (s, e - 1)}),
+            dtype=np.int64,
+        )
+        corr_rows = np.ones((len(rows), nant, nchan, 2), np.complex128)
+        for a, r, sensor in found_sensors:
+            corr_rows[:, a, :, r] *= _categorical_at_rows(sensor, rows, nchan, channels)
+        gains, bad = _reciprocal(corr_rows)
         bad |= missing[None, :, None, :]
         tables["KB"] = caltable.from_gains(
             "B", times[rows], np.arange(nant), gains, bad, subtables=subtables_kb,
