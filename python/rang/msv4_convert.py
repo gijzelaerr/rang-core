@@ -154,6 +154,51 @@ def _exact_unix(t, what):
     return unix
 
 
+def _has_weight_spectrum(ms, ukeys, inverse, meta):
+    """Issue #382's WEIGHT_SPECTRUM check across every partition's expected
+    `(nchan, ncorr)` DATA cell shape: True when every sampled row holds that
+    shape, False when every sampled row is unwritten, ValueError on a mix or
+    wrong shape."""
+    from . import core_pipeline
+
+    states = {}
+    cells = {}
+    with core_ms.open_table(ms) as t:
+        for k, (_, ddid, _) in enumerate(ukeys.tolist()):
+            rows = np.flatnonzero(inverse == k).astype(np.int64)
+            if len(rows) == 0:
+                continue
+            spw_id = int(meta["dd"]["SPECTRAL_WINDOW_ID"][ddid])
+            pol_id = int(meta["dd"]["POLARIZATION_ID"][ddid])
+            cell = (
+                np.asarray(meta["spw"]["CHAN_FREQ"][spw_id]).size,
+                np.asarray(meta["corr_type"][pol_id]).size,
+            )
+            cells[ddid] = cell
+            spread = np.linspace(
+                0,
+                len(rows) - 1,
+                min(len(rows), core_pipeline.WEIGHT_SPECTRUM_SAMPLES),
+            ).astype(np.int64)
+            sample = np.unique(np.concatenate([[rows[0], rows[-1]], rows[spread]]))
+            for r in sample:
+                states[int(r)] = core_pipeline._cell_state(
+                    t, "WEIGHT_SPECTRUM", r, cell
+                )
+    found = set(states.values())
+    if found == {"defined"}:
+        return True
+    if found == {"absent"} or not found:
+        return False
+    by = {k: [r for r, v in sorted(states.items()) if v == k] for k in sorted(found)}
+    text = "; ".join(f"{k} on rows {v[:5]}" for k, v in by.items())
+    raise ValueError(
+        f"{ms}: WEIGHT_SPECTRUM cells are not all of the DATA shapes "
+        f"{sorted(set(cells.values()))} or all unwritten in the rows read ({text}); "
+        "rewrite the column on every row, or remove it so WEIGHT is read (issue #382)"
+    )
+
+
 def plan_export(ms, time_rows=None):
     """The partitions of `ms` and the `msv4-export` chunk specs of each, in
     write order: (partitions, specs). `time_rows` None: by `CHUNK_BYTES`."""
@@ -193,6 +238,11 @@ def plan_export(ms, time_rows=None):
     )
     ukeys, inverse = np.unique(keys, axis=0, return_inverse=True)
     inverse = inverse.ravel()
+    has_ws = (
+        _has_weight_spectrum(ms, ukeys, inverse, meta)
+        if "WEIGHT_SPECTRUM" in cols
+        else False
+    )
     stem = Path(ms).name.removesuffix(".ms").removesuffix(".MS") or "ms"
     parts, specs = [], []
     for k, (obs, ddid, fid) in enumerate(ukeys.tolist()):
@@ -263,7 +313,7 @@ def plan_export(ms, time_rows=None):
                     params={
                         "nbaseline": len(pairs),
                         "data_columns": data_columns,
-                        "weight_spectrum": "WEIGHT_SPECTRUM" in cols,
+                        "weight_spectrum": has_ws,
                         "sigma_spectrum": "SIGMA_SPECTRUM" in cols,
                     },
                     arrays={
@@ -312,9 +362,20 @@ def run_export(spec, source):
     spectrum = None
     if p["weight_spectrum"]:
         try:
-            spectrum = _read(source, "WEIGHT_SPECTRUM", rows)[:, perm]
-        except Exception:  # noqa: BLE001 - unwritten cells: WEIGHT repeated
-            spectrum = None
+            raw_ws = _read(source, "WEIGHT_SPECTRUM", rows)
+        except Exception as exc:
+            raise ValueError(
+                f"{spec.ms}: WEIGHT_SPECTRUM cannot be read on rows "
+                f"{rows[:3].tolist()} ({exc}); partially written "
+                "WEIGHT_SPECTRUM is refused (issue #382)"
+            ) from exc
+        want_shape = (len(rows), nchan, weight_row.shape[1])
+        if raw_ws.shape != want_shape:
+            raise ValueError(
+                f"{spec.ms}: WEIGHT_SPECTRUM has shape {raw_ws.shape}, "
+                f"expected {want_shape} (issue #382)"
+            )
+        spectrum = raw_ws[:, perm]
     out["weight_from"] = "WEIGHT_SPECTRUM" if spectrum is not None else "WEIGHT"
     if spectrum is None:
         spectrum = np.repeat(weight_row[:, None, :], nchan, axis=1)
@@ -922,8 +983,20 @@ def run_import(spec, source=None):
         for col in p["data_columns"]:
             g = GROUPS[col][0]
             put(col, cells(groups[g]["correlated_data"], True))
-        flag = cells(groups["base"]["flag"], True)
+        flag_var = groups["base"]["flag"]
+        flag = cells(flag_var, True)
         if flag.dtype != np.bool_:
+            if flag.dtype != np.uint8:
+                raise ValueError(
+                    f"{name}: {flag_var} has dtype {flag.dtype}, not bool or uint8"
+                )
+            bad = flag > 1
+            if bad.any():
+                values = np.unique(flag[bad])[:8].tolist()
+                raise ValueError(
+                    f"{name}: {flag_var} is uint8 with values "
+                    f"{values} other than 0 and 1"
+                )
             flag = flag != 0
         put("FLAG", flag)
         weight_var = node_weight(node, ds)
@@ -1156,9 +1229,20 @@ def _write_subtables(ms, layout):
             stored = [str(v) for v in np.atleast_1d(ds["field_name"].values)]
             direction = None
             if "FIELD_PHASE_CENTER_DIRECTION" in ds:
-                direction = np.asarray(
-                    ds["FIELD_PHASE_CENTER_DIRECTION"].values, np.float64
-                ).reshape(len(stored), -1)
+                var = ds["FIELD_PHASE_CENTER_DIRECTION"]
+                units = var.attrs.get("units")
+                if units in ("rad", ["rad", "rad"]):
+                    scale = 1.0
+                elif units in ("deg", ["deg", "deg"]):
+                    scale = np.pi / 180.0
+                else:
+                    raise ValueError(
+                        f"{p['name']}: FIELD_PHASE_CENTER_DIRECTION units "
+                        f"{units!r}, not rad or deg"
+                    )
+                direction = np.asarray(var.values, np.float64).reshape(len(stored), -1)
+                if scale != 1.0:
+                    direction = direction * scale
             for j, s in enumerate(stored):
                 if s in fields:
                     name, fid = fields[s]
