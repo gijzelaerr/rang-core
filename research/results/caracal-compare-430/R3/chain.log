@@ -1,0 +1,15 @@
+2026-12-14T15:25:26+02:00 fetch start
+2026-12-14T20:16:35+02:00 fetch end rc=1
+2026-12-14T20:16:38+02:00 convert skipped: no fetch.done
+2026-12-15T14:42:43+02:00 fetch start
+2026-12-15T14:46:40+02:00 fetch end rc=3
+2026-12-15T15:45:33+02:00 fetch start
+2026-12-15T15:49:19+02:00 fetch end rc=3
+lost list identical to amendment 6: True
+2026-12-15T15:49:19+02:00 waiting 3,700 s for pass 4
+2026-12-15T16:50:59+02:00 fetch start
+2026-12-15T16:57:07+02:00 fetch end rc=0
+lost list identical to amendment 6: True
+2026-12-15T16:57:07+02:00 quota used 9168 G before convert
+2026-12-15T16:57:07+02:00 convert start
+2026-12-15T18:28:27+02:00 convert end rc=0

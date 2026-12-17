@@ -1,0 +1,755 @@
+# rang against CARACal as shipped, continuum: plan for the v0.7.0 comparison (#430)
+
+Issue #430, branch `claude/project-thread-ie2y4l`, 2026-12-12. **Status: protocol with the owner decisions of 2026-12-14 (section 9); frozen except
+for the items section 9 leaves open (R3's block id, E2-N's location), which are filled in by
+dated amendments before any data they touch is staged. Nothing here is measured, and no
+code was changed or job run to write it.** It turns
+[cubical-oracle.md](cubical-oracle.md) section 9 and the owner decisions of 2026-12-09
+([roadmap.md](roadmap.md)) into rows, arms, measures, compute and steps. With the owner
+decisions of section 9, sections 1-6 are the frozen proposal note that
+`AGENTS.md` (Claims) asks for, committed before any comparison code or run.
+
+Sources read: issue #430; roadmap.md (v0.7.0, owner decisions 2026-12-09);
+cubical-oracle.md (sections 2, 3, 9); native-oracles.md section 8 (CARACal 1.2.2 on nash);
+selfcal-caracal-65.md (#65's data, scoring and timing tiers); flux-gap-65-repeat (STATE log);
+uhf-gate.md (blocks D and H, the CARACal arm's cost and failures); e2n-native.md;
+tool-timings.md; CARACal v1.2.2's `meerkat-continuum-defaults.yml`, `selfcal_schema.yml`,
+`flag_schema.yml` and `transform_schema.yml` (GitHub tag).
+
+## 1. Question and decision rule
+
+**Question (v0.7.0's goal):** can a MeerKAT user run their CARACal continuum configuration
+through rang instead of CARACal, and get comparable images at lower cost?
+
+**Decision rule (cubical-oracle.md 9.6, unchanged):** rang replaces CARACal on a row when it
+is comparable on every quality measure against K (CARACal as shipped) **and** against Q (the
+QuartiCal + Tricolour stand-in), and its tier-1 cost is lower than K's. A K-Q disagreement
+beyond the floor is reported, and K decides. A row that misses is recorded as a known limit
+and can ship as one (roadmap rule).
+
+## 2. Arms
+
+All arms of a row start from the **same visibilities and the same flags** (section 3.2).
+
+| Arm | What runs | Of record? |
+| --- | --- | --- |
+| **K**, CARACal as shipped | CARACal 1.2.2 (`3838e747`) with its own stimela 1 images on nash (native-oracles.md section 8: CubiCal 1.6.3 at `ff219d07`, AOFlagger 2.13, WSClean 3.6, CASA for crosscal), driven by the shipped `meerkat-continuum-defaults.yml`: transform, prep, flag, crosscal, transform__2, prep__2, flag__2, selfcal (two `Fslope` rounds, `gsols_timeslots 120`, `cal_timeslots_chunk 240`, 4096² images). Only the deviations of section 3.3. | yes |
+| **Q**, the stand-in | K's 1GC and K's target flags, then #65's hand-run selfcal sequence: WSClean 3.7 (native build) and QuartiCal 0.2.7 `delay_and_offset` with `mad_flags` (O-ws settings). CARACal 1.2.2's selfcal worker offers only `meqtrees` and `cubical`, so Q's selfcal cannot be CARACal-driven. Tricolour enters only the flagging row (R-F). | reported beside K, gated too |
+| **R**, rang | `rang-core run` on a configuration translated from the same CARACal YAML (#353 when it lands; until then a hand translation committed next to it), then `rang-core selfcal` at the CARACal settings (Sd, `solint 120`, madmax `auto`, GeMClean `-padding 1.3` as in flux-gap-65-repeat). Target flags replaced by K's (section 3.2). | the arm under test |
+
+## 3. Data and matching
+
+### 3.1 Rows
+
+Order as the issue says: #65's MS first, then the UHF and L-band gate fields, then one
+held-out block read once.
+
+| Row | Data | What it tests | Held out? |
+| --- | --- | --- | --- |
+| **R0**, selfcal only | #65's cut: `dev-img-3k` on nash (UHF block D 1752418159, target ILTJ153010, one scan, 225 × 8 s, 1,024 channels after rang's 4:1 average, 439,425 rows), base MS as in selfcal-caracal-65.md section 2, **with K's flag__2 applied** instead of D's flags | selfcal + imaging only; the existing floor (Q1 0.1 %, Q2 1.5 %, flux 0.2 %, image difference 0.10σ) was measured here from D's flags and is re-measured from K's | no (development) |
+| **R1**, UHF full chain | UHF gate block D, 1752418159 (63 antennas, 4,096 channels, 544-1,088 MHz; 1934-638, 3C 286, CTD93 gain calibrator, target ILTJ153010 scans 17 and 33, 450 × 8 s) from the gate's converted MS (1,437,408 rows, 269 GB) | transform to final image, UHF | no (development) |
+| **R2**, L-band full chain | E2-N, 1735268787 (62 antennas, 1,024 channels, 856-1,711 MHz; J0408-6545, 3C 286, J1939-6342, gain J1744-5144, target ASKAP J1745, 7 scans of about 281 dumps) | transform to final image in the band CARACal's defaults are written for | no (development) |
+| **R3**, held out | a new public L-band block, never fetched or read, chosen from archive metadata only and pre-registered (capture block id and scan list committed) before it is staged. Fallback without a new fetch: UHF block H 1726220298's reserve target scans 40 and 44 (never read), but H's calibrators were read in the UHF gate | the claim; read once | yes |
+| **R-F**, flagging (reported, not gated) | R1's and R2's raw MS | rang's flag stage against AOFlagger 2.13 `firstpass_QUV` (K) and Tricolour (Q): flagged fraction per stage, cell agreement, and each arm's image when it starts from its own flags | – |
+
+### 3.2 Flags (owner decision 2026-12-09: "adopt CARACal flags")
+
+- **Target:** every arm starts selfcal from K's target flags, the FLAG column of K's
+  `*-corr.ms` after `flag__2`. R's target rows get it by a row and channel matched copy
+  into rang's MS (a small tool, section 6 step 2; checked by a hash of the copied FLAG).
+- **Calibrators:** open (decision D2). Recommended: adopt K's calibrator flags (the FLAG of
+  K's `*-cal.ms` after `flag`) for the gated rows too, so the gated rows compare calibration,
+  selfcal and imaging, and R-F carries every flagging difference. R's own end-to-end run
+  from raw (its own flags) is then reported beside each full-chain row.
+- Flags raised during the solves stay each arm's own (CubiCal madmax and post-error flags;
+  QuartiCal `mad_flags`; rang's `solver_flags`); they are reported per arm.
+
+### 3.3 Deviations from "as shipped" (apply to every arm alike, recorded before the run)
+
+- **UHF (R0, R1):** `img_cell` 2″ for the UHF beam (as section 9.1 lists); `flag_spw`
+  keeps the shipped L-band ranges or is emptied for UHF (decision D4; on the smoke the shipped
+  ranges flagged 46 UHF channels, 4.5 %, and AOFlagger another 21.5 %).
+- **Channel average of the target (R1):** `transform__2.split_field.chan_avg: 4` (1,024
+  channels). Without it CubiCal cannot run on nash: at 1,024 channels and chunk 120 it peaked
+  at 132 GB on #65's cut, so 4,096 channels would need about 530 GB, above nash's 503 GB.
+  R2 is already 1,024 channels. This is the same 4:1 average as `dev-img-3k`.
+- **CubiCal chunk:** `--data-time-chunk 120 --dist-max-chunks 1` (cubical-oracle.md 3,
+  deviation of 2026-12-09); chunk 120 equals the solution interval.
+- **Crystalball memory:** `meerkat_crystalball_memory_fraction: 0.3` (UHF gate H's edit; D
+  peaked at 245 GB at the default 0.5).
+- **MS shaping and known CARACal failures:** whatever CARACal needs to run, as recorded
+  in native-oracles.md section 8 and uhf-gate.md (the `clearcal(addmodel=True)` over all
+  fields before crosscal that D's r3 needed; `polcal.otfcal.label_cal: 1gc1`; `flag_mask`
+  path). Each edit is a line in a committed `run.yml.diff`, made on a smoke before any row.
+- **Threads:** `ncpu 16` for every tool. CubiCal in this image runs one solver thread per
+  chunk (no TBB); that is CARACal's cost as shipped. An optional "tuned K" row (TBB build)
+  may be added and labelled (section 9.5).
+- **Held-out channels for Q1 (R1-R3):** #65's split (channels c mod 8 in {3, 4, 5, 6}
+  flagged at the selfcal input, scored on {4, 5}) applied to every arm after the target
+  flags, so Q1 exists on every row. This changes what K's selfcal sees in the same way as
+  the others'; decision D5 if the owner prefers K strictly as shipped and Q1 on R0 only.
+
+## 4. Measures (fixed before running, cubical-oracle.md 9.3)
+
+Quality, per row, each arm against K and against Q:
+
+| Measure | Definition | Tool on main or in `results/` |
+| --- | --- | --- |
+| Q1 | held-out channel robust rms, µJy, on the score MS with the shared mask (F and N variants) | #65 `score.py` |
+| Q2 | final residual robust rms, ratio to the comparator | #65 `score.py final` |
+| Flux, model | flux-gap M1: model flux of matched sources, median ratio and scatter | flux-gap `flux.py` |
+| Flux, PyBDSF | PyBDSF 1.14.1 total flux of matched sources (≥ 23 on R0), median ratio, scatter, Theil-Sen slope with 95 % CI | flux-gap `flux.py` |
+| Image difference | rms of (arm − comparator) inside 0.95° over the comparator's residual rms; peak ratio | cubical-oracle `imgdiff.py` |
+| Calibrator rows (R1-R3) | corrected Stokes I of the secondary and 3C 286 per frequency bin against K (as UHF gate 4) | uhf-gate `rows` scripts |
+| Gains (reported) | selfcal phases and delays against K and Q (cubical-oracle `compare.py`); not gated: C-Q already differ by 0.5° median | |
+| Flags (reported) | flagged fraction after each stage and each solve | |
+
+Cost, per arm and row: wall time, peak RSS and CPU-hours, **tier 1** (exclusive hold on
+nash's lock, pinned, selfcal-caracal-65.md section 4), each arm run three times, median wall
+and largest RSS. Tier-2 timings are reported as indicative and decide nothing.
+
+## 5. Tolerances
+
+Frozen per row **after K and Q have run on it and before R runs or anything of R is read**:
+the K-Q difference is measured on that row, and the bound for R against K is that difference
+per measure. A bound is then neither looser than the issue allows nor tighter than section
+9.4 allows ("no bound tighter than the two comparators agree with each other"); see decision
+D3, since the two texts can be read as pulling in opposite directions. Where K and Q agree
+exactly by construction (shared 1GC on the calibrator rows) the floor is R0's (Q1 0.1 %,
+Q2 1.5 %, flux 0.2 %, image difference 0.10σ) re-measured from K's flags. R3's bounds are
+R2's, frozen before R3 is staged.
+
+What to expect, from what is already measured: with madmax and `-padding 1.3`, rang matched
+Q on #65's cut (Q3 1.0001, Q2 0.9997, Q1 1.0002; flux-gap-65-repeat). Before those fixes rang
+was 0.30σ from both comparators where they were 0.10σ apart. GeMClean still differs from
+WSClean by about +4 µJy per source. **The image-difference bound is the measure most likely
+to miss**, and should be checked on R0 before the full-chain rows are spent.
+
+## 6. Steps
+
+| # | Step | Host, cost (estimates unless marked) | Depends on |
+| --- | --- | --- | --- |
+| 1 | Owner decisions D1-D6 (section 8): **taken 2026-12-14** (section 9) | none | – |
+| 2 | Prerequisites on branches, cuts only: the flag copy tool (K FLAG → rang MS, by TIME, ANTENNA1/2, channel; hash check); the CARACal → rang translation for the defaults file (#353, or a hand translation committed as `caracal-defaults.rang.yaml` with a line-by-line map); one driver per arm (`k.sh` CARACal, `q.sh` the #65 sequence, `r.sh`), each writing receipts and `time.txt`; scorer wiring for the measures of section 4 | agent time; minutes of nash | 1 |
+| 3 | **Smoke** of all three arms on #65's smoke cut (300 s) through the full drivers, scores not read; settle the `run.yml.diff` | nash shared, about 2 h (CARACal smoke took 38 min at 42 GB) | 2 |
+| 4 | **R0**: K flag__2 on the base, then K, Q, R selfcal; K-Q floor; freeze R0 bounds; read R; tier-1 timing (three runs per arm) | nash; quality pass about 5 h (K 3.5 h at 132-155 GB, Q 45 min at 90 GB, R 35 min at 31 GB); tier 1 about 15 h exclusive | 3 |
+| 5 | **R1** (UHF D): K end to end (smoke of crosscal first, it failed three times on D under 8f7bb363), Q selfcal on K's split, K-Q, freeze, R end to end | nash; K about 20-30 h (crosscal 12-18 h, crystalball up to 151 GB at fraction 0.3; selfcal about 7 h at 132-155 GB); Q about 3 h; R about 15-35 h (gate D's full run was 50:41 h shared, before selfcal-fastest and the calibrate speed-ups); disk about 2 TB under the 10 TB user quota | 4 read |
+| 6 | **R2** (L band E2-N), as R1 | nash; K about 30-45 h (CubiCal on 1,970 integrations: about 12-13 h a solve at one thread); R about 20-30 h; disk about 1.2 TB. The MS must be found or refetched (D6) | 4 read |
+| 7 | **R-F** flagging row on R1's and R2's raw MS: rang flag, AOFlagger (K's step) and Tricolour; agreement and images from own flags | nash shared, about 6-10 h (Tricolour on D needed 192 GB) | 5, 6 |
+| 8 | **R3** held out: pre-register, fetch (owner's archive token), convert, run K, Q, R once, read with R2's bounds | about as R2, plus the fetch | 6 read, D1 |
+| 9 | Write-up: verdict per row by section 1, timings in tool-timings.md, CHANGELOG known limits, close #430 | agent time | 8 |
+
+Total, if every step runs once: about **5-7 days of nash** for the quality passes (most of it
+K's single-threaded CubiCal and crystalball), plus **tier-1 holds** of about 15 h on R0 and,
+if wanted on the full-chain rows (decision D5), about 3 × (K + R) per row, roughly
+4-6 days exclusive each. Tier 1 on every row is likely not affordable on a shared host;
+recommended: tier 1 on R0 and R1, tier 2 on R2 and R3, so the cost claim rests on R0 and R1.
+
+Risk register:
+- CARACal crosscal on UHF D failed three times under 8f7bb363 (MODEL_DATA outside fcal
+  rows; otfcal label) before a hand `clearcal` made it run. Not checked whether 1.2.2 fixes it.
+- CubiCal memory sets the floor: 132-155 GB per solve, and nash's shared lock is capped at
+  320 GB; K blocks most other work while it runs.
+- E2-N's MS may no longer exist (its follow-up outputs were deleted on 2026-11-19); a refetch
+  needs a fresh archive token.
+- rang's image difference to WSClean (section 5).
+- "Comparable" depends on bounds measured on the same row; if K and Q agree very closely on
+  R1, R needs WSClean-level deconvolution to pass.
+
+## 7. Not in scope
+
+Spectral line (gate L-1, #192, its own protocol); DD calibration; polarisation products
+(polcal runs in K's crosscal but is not scored); qa against RACS (#394 not built); #65's
+v0.8.0 speed claim beyond tier 1 at R0 (it shares R0's runs).
+
+## 8. Owner decisions needed before freezing
+
+- **D1. Held-out block (R3).** Recommended: a new public L-band block chosen from metadata and
+  pre-registered, fetched with the owner's archive token (the coordinator asks before any
+  SARAO request, 2026-12-09 D1). Alternative: UHF H's reserve scans, no fetch, weaker hold-out.
+- **D2. Calibrator flags.** Recommended: adopt K's calibrator flags too in the gated rows;
+  rang's own flags in a reported end-to-end row and in R-F.
+- **D3. Tolerance direction.** The issue says "at least as tight as the K-Q agreement",
+  section 9.4 says "no bound tighter than" it. Recommended: the bound equals the K-Q
+  difference measured on the row (with R0's floor as the minimum).
+- **D4. UHF `flag_spw`.** Recommended: empty for UHF (the shipped L-band ranges are not what a
+  UHF user would keep), recorded as a deviation.
+- **D5. Q1 and tier 1 scope.** Recommended: held-out channels on every row (Q1 everywhere);
+  tier 1 on R0 and R1 only.
+- **D6. E2-N.** Confirm whether its MS still exists (glacier `D:\rang` or nash); if not,
+  whether to refetch it or use another L-band development block.
+
+## 9. Owner decisions (2026-12-14)
+
+Verbatim: "Do what you think is best". Every recommendation of section 8 is adopted:
+
+- **D1.** R3 is a new public L-band block, never fetched or read, chosen from archive
+  metadata only (1934-638 or J0408-6545 as primary, 3C 286 or 3C 138, a gain calibrator
+  bracketing every target scan, 4-6 h, 60 or more antennas, 1,024 channels) and pre-registered
+  by a dated amendment (capture block id, scan list, SHA-256 of the scan table) before it is
+  staged. The fetch needs the owner's archive token; the coordinator asks for it.
+- **D2.** The gated rows adopt K's calibrator flags as well as K's target flags. rang's own
+  end-to-end run from raw (its own flags) is reported beside each full-chain row, and R-F
+  carries the flagging comparison.
+- **D3.** Each bound equals the K-Q difference measured on that row, with R0's re-measured
+  floor as the minimum. Read this way, the issue's "at least as tight as the K-Q agreement"
+  and cubical-oracle.md 9.4's "no bound tighter than" it are both met.
+- **D4.** `flag_spw` is emptied for UHF (R0, R1) in every arm, recorded as a deviation.
+- **D5.** Held-out channels (Q1) on every row; tier-1 timing on R0 and R1, tier 2 on R2
+  and R3 (reported as indicative). The cost claim rests on R0 and R1.
+- **D6.** Before R2, whoever is on nash or glacier checks whether E2-N's converted MS
+  (1735268787) still exists and records its path and hash. If it is gone, it is refetched
+  with the same scan selection (owner's token) before any other L-band block is considered.
+
+Next: step 2 of section 6 (the flag copy tool, the CARACal translation, the three arm drivers
+and the scorer wiring) on cuts, then step 3's smoke.
+
+## Amendment 1 (2026-12-14, step 2 written; not run, nothing read)
+
+The harness is in [results/caracal-compare-430/](results/caracal-compare-430/README.md).
+Three details of sections 3-5 are fixed by it, before any data is read:
+
+- **Q1's mask** is the cells whose gain is invalid in K or Q (the comparators), fixed with
+  the bounds before R runs; on the full-chain rows each arm is scored on its own selfcal
+  input (K and Q on K's flagged target, R on its own), since R's corrected data are its own.
+- **Flux sources** come from PyBDSF on K's final image alone (`sources.py`: within 0.95°,
+  total flux at least 10 × K's residual robust rms), before R exists.
+- **R's 1GC** is a hand translation of the shipped crosscal section
+  ([caracal-map.md](results/caracal-compare-430/caracal-map.md)): K1 G1 B1 K2 G2 B2 on the
+  primary, K G K F on the secondary, each pre-applying the latest table of every other
+  type, as CARACal's `solve()`. CARACal's two tfcrop (`A`) steps have no rang term: their
+  flags arrive with K's calibrator flags (D2).
+
+Open, for step 3's smoke: the items listed in the harness README.
+
+## D6 check (2026-12-14, nash and glacier; nothing copied or deleted)
+
+- **E2-N's converted MS exists on nash only:** `~/rang-data/outputs/e2n-20261116/e2n.ms`
+  (`du` 105 G; `e2n.ms.flagversions` 5.4 G), built 2026-11-16 by `mvftoms.py` (e2n-native.md).
+  It is not as converted: rang's flag, calibrate, apply and selfcal wrote FLAG on 2026-11-17
+  (flag versions `rang_flag`, `rang_calibrate`, `rang_apply`, `rang_selfcal`); the native flags
+  are kept as `flags.rang_original`. Before R2: restore `rang_original` on a copy and check DATA
+  against e2n-native.md's hashes, recorded by a dated amendment with the path.
+- **MVF chunks:** removed on nash 2026-12-01 (`MVF-REMOVED.txt`; `fetch.sh` and the chunk
+  manifest `mvf-sha256-nash.txt` kept); glacier's `D:\rang\outputs\e2n-20261116\` no longer
+  exists. A 15 G five-scan cut (`20261205-cal-avg-flag/e2n-native.ms`) is not R2's input.
+- **R3:** the SARAO link on glacier and nash is scoped to 1735268787 alone (read scope,
+  expires 2027-01-15); searching and fetching a new block needs the owner's archive login.
+
+## Amendment 2 (2026-12-14, post hoc: after the S0 smoke, whose scores decide nothing; before any row)
+
+- **Model flux (M1) against K is reported, not gated.** On the smoke K's final model held
+  2.74 Jy against Q's 2.40 Jy with the same WSClean argv (CARACal's image ships WSClean 3.6,
+  Q runs 3.7) while the restored images agreed, so M1 against K measures the imager version.
+  M1 stays gated against Q, and its bound is the floor alone (0.2 %), never the K-Q
+  difference (which would have been about 0.20). PyBDSF flux, Q1, Q2 and the image
+  difference stay gated against both. `bounds.py` (`NOT_GATED`, `FLOOR_ONLY`).
+- **R's 1GC memory.** `rang-core config check` refused `rang-r1.yaml` on R1's MS (default
+  8 GB; K1/G1 at `solint inf` over 4,096 channels need 218 GiB). Both 1GC files now set
+  `data.memory_limit_gb: 128` and `calibrate.average_time` / `average_freq: true`, CASA's own
+  pre-averaging and G-type estimator, as the UHF gate and E2-N configurations. To re-check
+  with `config check` on R1's MS before R1.
+- **Bookings.** K's CubiCal solves need 132-155 GB at chunk 120 on R0 and R1: book 160 GB for
+  K's phase D (the smoke's 64 GB is for the smoke only).
+
+## Amendment 3 (2026-12-14): R3 pre-registered, from archive metadata only (nothing fetched)
+
+Searched on archive.sarao.ac.za (owner signed in, 2026-12-14 14:06 SAST; read only): L band,
+1K, the target filter for a primary with 3C 286 (`J1331+3030`, `3C286`) or 3C 138
+(`J0521+1638`, `3C138`), then each block's katdal listing.
+
+**R3 = capture block 1735872385** (`1735872385_sdp_l0`; proposal SCI-20241101-KR-02, "ASKAP
+J1745 epoch 3 (part 1)", 2025-01-03 02:46-08:01 UTC, 5 h 15 min; public, QA good). 62
+antennas (m000-m063 without m028, m035), bc856M1k, 1,024 channels, 8 s dumps, 2,362 dumps,
+151.2 GB in the archive. Primaries J0408-6545 (start) and J1939-6342 (end), 3C 286, gain
+calibrator J1744-5144 before and after every target scan. Its katdal listing is
+[r3-1735872385-scans.txt](results/caracal-compare-430/r3-1735872385-scans.txt), SHA-256
+`5fa66f459cea82a01d75988b3ef598363706324149934277eebc08acc8b4ff32`.
+
+**Conversion selection** (katdal scan indices, `mvftoms --scans`, as E2-N's section 3):
+- calibrators: 1 (J0408-6545), 3 (3C 286), 5, 9, 13, 17, 21, 25, 29, 33 (J1744-5144),
+  35 (J1939-6342): 340 dumps;
+- the middle three target scans 15, 19, 23 (843 dumps, 1.87 h), bracketed by gain calibrator
+  scans and by unused target scans; 1,183 dumps in all;
+- reserve, fetched only for one second attempt after a fix: target scans 27 and 31;
+- untouched: target scans 7 and 11.
+
+R3's roles in rows.json: fcal/bpcal J1939-6342 (as R2), gcal J1744-5144, target
+ASKAPJ1745. R3's bounds are R2's, frozen before R3 is fetched (section 5).
+
+**Same field as R2.** R3 shares R2's proposal, set-up, calibrators and target field
+(E2-N is the same programme's 2024-12-08 block); it is a new block, 26 days later, never
+fetched or read, so it meets D1, but it tests a new night of data, not a new sky. Other
+candidates, and why not:
+- 1735614984 (ASKAP J1745 epoch 2, 5 h 15 min, 61 antennas): also meets D1; the same field,
+  one antenna fewer.
+- 1743335366 and 1743354212 (WD40 epoch 1, parts 1 and 2, about 5 h, J0408-6545, 3C 138,
+  gain calibrator J0735-1735 bracketing every target scan, QA good): a new field, but 59
+  antennas, below D1's 60. The owner may prefer one of these for a new sky (a post hoc
+  relaxation of D1, to be dated).
+- 1724423492, 1724856587 (magnetars, 3 h 52-53 min, ten targets), 1758933989, 1756357818
+  (3 h 43-46 min), 1694865689, 1694517085 (1 h 35 min): shorter than 4 h. 1745498246,
+  1729827600, 1729218718, 1728526090, 1699240676, 1697855052, 1697172887,
+  1724855490, 1724773737, 1555538350, 1555447352: under 1.5 h.
+
+## Amendment 4 (2026-12-14): R3 is 1743335366 (WD40, new field); D1 relaxed to 59 antennas for this block
+
+Replaces amendment 3's choice, before any restage request or fetch. The owner, 2026-12-14
+14:15 SAST: "but the restaging didn't work untl now right? if it does then do the
+recommnded one"; the coordinator read "the recommended one" as the new-field WD40 block.
+**D1's antenna rule is relaxed from at least 60 to 59 for this block only** (owner,
+2026-12-14); every other D1 rule holds.
+
+**R3 = capture block 1743335366** (`1743335366_sdp_l0`; proposal SCI-20241101-KR-02, "WD40
+epoch 1 (part 1)", 2025-03-30 11:50-16:52 UTC, 5 h 01 min; public, QA good). 59 antennas
+(m006, m029, m038, m039, m055 absent), bc856M1k, 1,024 channels, 8 s dumps, 2,260 dumps,
+131.1 GB in the archive. Primary J0408-6545 (start and scan 32), 3C 138 (J0521+1638), gain
+calibrator J0735-1735 before and after every target scan, target WD40 (07:15:31.2
+-19:39:54), a field rang has never read. Its katdal listing is
+[r3-1743335366-scans.txt](results/caracal-compare-430/r3-1743335366-scans.txt), SHA-256
+`aa311bb713ed85d415768caff80e5edc4d8cbf4412b54e84b5922e1ab4032406`.
+
+**Conversion selection** (katdal scan indices, `mvftoms --scans`):
+- calibrators: 2 and 32 (J0408-6545), 4 (3C 138), 6, 10, 14, 18, 22, 26, 30, 34, 38, 42
+  (J0735-1735): 365 dumps;
+- the middle three target scans 16, 20, 24 (672 dumps, 1.49 h), each bracketed by gain
+  calibrator scans and by unused target scans (12 and 28); 1,037 dumps in all;
+- reserve, fetched only for one second attempt after a fix: target scans 28 and 36;
+- untouched: target scans 8, 12 and 40.
+
+R3's roles in rows.json: fcal/bpcal J0408-6545, gcal J0735-1735, target WD40. Its bounds
+are R2's, frozen before R3 is fetched (section 5).
+
+**Rejected:** 1735872385 (amendment 3), which meets D1 but shares R2's field, set-up and
+calibrators. Its scan table stays in the results as the record of that choice.
+
+## Amendment 5 (2026-12-14): R3 is 1752217944 (ACJ0343M3917), online now; two dated deviations from D1
+
+Replaces amendment 4's choice before any fetch. SARAO answered the 1743335366 restage
+request on 2026-12-14: "The turnaround time for restaging is currently around 1 month"
+(that request stays open; nothing more is done with it). The owner then chose, on a decision
+card (2026-12-14 15:20 SAST), "1752217944, ACJ0343 field" from the online candidates, the
+card adding: "New sky, 64 antennas, 5 h. Needs a 4:1 channel average and about 550 GB on
+nash (4 s dumps). Pre-registered, then fetched after R0."
+
+**R3 = capture block 1752217944** (`1752217944_sdp_l0`; proposal SCI-20241103-KK-02,
+"ACJ0343M3917_setting", observer K. Knowles, 2025-07-11 07:13-12:15 UTC, 5 h 01 min; public,
+QA good, AVAILABLE on 2026-12-14). 64 antennas, c856M4k, 4,096 channels of 209 kHz, 4 s
+dumps, 4,524 dumps, 1,233 GB in the archive. Primary J0408-6545 (start, middle, end), 3C 138
+(J0521+1638) twice, gain calibrator J0440-4333 before and after every target scan, target
+ACJ0343M3917 (03:43:25.0 -39:17:10), a field rang has never read. Its katdal listing (from
+the archive's GraphQL `details` field, the text its Details panel shows) is
+[r3-1752217944-scans.txt](results/caracal-compare-430/r3-1752217944-scans.txt), SHA-256
+`ad1f5d8e5d849643bddeb2f1bdd91ff175668dd93757b7d724b95c9924fefed7`.
+
+**Deviations from D1** (owner's choice, dated here, before the fetch):
+1. **Channels:** no online 1K imaging block exists (the 92 online 1K L-band blocks on
+   2026-12-14 are all MeerTIME pulsar-timing tracks without calibrators). The 4,096 channels
+   are averaged 4:1 to 1,024 channels of 836 kHz **at conversion**, by katdal's
+   `mvftoms.py --chanbin 4` (no `--flagav`: a bin is flagged only when all its channels
+   are). One MS is written and every arm (K, Q, R) reads that same MS, so the average is
+   the same for all arms; the 1,024 channels span 856.0-1711.8 MHz, not the 1K product's
+   channel centres.
+2. **Dumps:** the 4 s dumps are kept (no `--dumptime`). Disk allows it: about 560 GB of
+   chunks and an MS of about 230 GB against 2.26 TB free of the nash quota on 2026-12-14.
+   The rows' time solution intervals in seconds are unchanged; any interval given in dumps
+   or timeslots is doubled in the R3 row so that it spans the same time as at 8 s.
+
+**Conversion selection** (katdal scan indices, `mvftoms.py --scans`):
+- calibrators: 1, 27, 50 (J0408-6545), 3, 29 (3C 138), 5, 9, 13, 17, 21, 25, 31, 35, 39, 43,
+  48 (J0440-4333): 932 dumps;
+- the middle three of the nine full target scans, 19, 23, 33 (1,125 dumps, 1.25 h), each
+  bracketed by gain calibrator scans and by unused target scans; 2,057 dumps in all;
+- reserve, fetched only for one second attempt after a fix: target scans 15 and 37;
+- untouched: target scans 7, 11, 41, 46, and the two-dump fragments 0 (J0408-6545) and 44
+  (target).
+
+R3's roles in rows.json: fcal/bpcal J0408-6545, gcal J0440-4333, target ACJ0343M3917. Its
+bounds are R2's, frozen before R3 is fetched (section 5).
+
+**Rejected, and why:** 1743335366 (WD40, amendment 4): about a month to restage, request
+kept open. 1735872385 (amendment 3): R2's field. 1739503578: its target A3528S is the
+S-band gate's field (results/sband-gate/s0-dev.yaml), not a new sky. 1681581675: target
+NGC 3557 is extended. 1752992002 (same programme as R3, ACJ0358M2415, 63 antennas): a
+fine reserve choice, not needed.
+
+## Amendment 6 (2026-12-15, post hoc: after R3's fetch, before conversion; no visibility read)
+
+**R3 accepts the 202 lost `sdp-l1-flags` chunks** (owner's choice "take a", 2026-12-15
+13:43 UTC, between accepting the loss and choosing another block). Two fetch passes, on
+2026-12-14 at 20:16 SAST and 2026-12-15 at 14:46 SAST, received HTTP 404 for the same 202
+chunks. They are both channel halves (0 and 2048) of 101 dumps, 4.9 % of the 2,057 selected
+dumps. Every `sdp-l0` chunk (visibilities and weights) is present. The receipts are
+[results/caracal-compare-430/R3/](results/caracal-compare-430/R3/).
+
+Affected dumps by katdal scan. Each entry is the dump's index in the whole block, with its
+index inside the scan in parentheses:
+
+| Scan | Field | Dumps | Lost | Dump index (index in scan) |
+| --- | --- | ---: | ---: | --- |
+| 1 | J0408-6545 | 153 | 6 | 12 (10), 61 (59), 71 (69), 81 (79), 82 (80), 101 (99) |
+| 3 | J0521+1638 | 75 | 1 | 182 (5) |
+| 9 | J0440-4333 | 30 | 2 | 704 (8), 714 (18) |
+| 13 | J0440-4333 | 30 | 1 | 1126 (9) |
+| 17 | J0440-4333 | 30 | 3 | 1541 (7), 1551 (17), 1561 (27) |
+| 19 | ACJ0343M3917 | 375 | 23 | 1571 (1), 1581 (11), 1591 (21), 1601 (31), 1611 (41), 1621 (51), 1670 (100), 1700 (130), 1710 (140), 1722 (152), 1732 (162), 1752 (182), 1772 (202), 1831 (261), 1841 (271), 1851 (281), 1861 (291), 1871 (301), 1881 (311), 1891 (321), 1901 (331), 1911 (341), 1921 (351) |
+| 21 | J0440-4333 | 30 | 4 | 1957 (7), 1967 (17), 1977 (27), 1978 (28) |
+| 23 | ACJ0343M3917 | 375 | 20 | 1997 (12), 2007 (22), 2027 (42), 2037 (52), 2057 (72), 2096 (111), 2106 (121), 2116 (131), 2126 (141), 2145 (160), 2155 (170), 2165 (180), 2166 (181), 2175 (190), 2244 (259), 2245 (260), 2264 (279), 2304 (319), 2314 (329), 2324 (339) |
+| 25 | J0440-4333 | 30 | 2 | 2373 (8), 2383 (18) |
+| 27 | J0408-6545 | 150 | 8 | 2407 (5), 2417 (15), 2418 (16), 2447 (45), 2467 (65), 2496 (94), 2526 (124), 2546 (144) |
+| 29 | J0521+1638 | 75 | 4 | 2613 (29), 2614 (30), 2623 (39), 2653 (69) |
+| 31 | J0440-4333 | 30 | 2 | 2689 (16), 2699 (26) |
+| 33 | ACJ0343M3917 | 375 | 20 | 2709 (0), 2719 (10), 2729 (20), 2749 (40), 2758 (49), 2778 (69), 2788 (79), 2808 (99), 2818 (109), 2828 (119), 2931 (222), 2941 (232), 2951 (242), 2961 (252), 3020 (311), 3030 (321), 3040 (331), 3050 (341), 3060 (351), 3070 (361) |
+| 35 | J0440-4333 | 30 | 1 | 3106 (17) |
+| 39 | J0440-4333 | 30 | 2 | 3521 (16), 3531 (26) |
+| 43 | J0440-4333 | 29 | 1 | 3929 (8) |
+| 48 | J0440-4333 | 30 | 1 | 4362 (24) |
+
+Scans 5 and 50 lost nothing. Dump 2709 is the first dump of scan 33, which mvftoms's default
+`--quack 1` drops anyway, so 100 of these dumps reach the MS.
+
+**Handling: the dumps are flagged, not excluded.** katdal 0.23 fills a missing `flags` chunk
+with `DATA_LOST` (`vis_flags_weights.py`, `errors=DATA_LOST`). The conversion's
+`--flags static,cam,data_lost,...` therefore writes FLAG true for every baseline, channel and
+correlation of these dumps. With `--chanbin 4` and no `--flagav`, a bin of four fully
+flagged channels is also flagged. This is the conversion's own behaviour, already used for D
+and H (14 and 24 lost flag chunks), with no extra step. The rows stay in the MS, so every
+arm reads the same row and time grid, and flagcopy's row matching is unchanged. Excluding
+the dumps would mean a hand-edited MS that differs from what mvftoms writes. Flagging is
+also conservative: these dumps' static, cam and ingest RFI flags are unknown, so no arm
+calibrates or images on them. Cost: 4.9 % of the selection, the same for every arm.
+After conversion, the MS is checked: every row at the 100 dumps' timestamps must be fully
+flagged. If any is not, those rows are flagged explicitly and the check is repeated. The
+check is recorded in `results/caracal-compare-430/R3/`.
+
+**Fetch bound, raised for this block only:** `fetch.sh` passes `--max-lost 0.0045`. Over
+45,322 chunks this allows at most 203 lost chunks, against 45 at the default 0.001. The fetch
+script's own rule still applies: `fetch.done` is written only when a pass at least an hour
+after the previous one finds the identical lost list. The 202 chunks listed above are the
+only loss accepted. A different list, or any failed chunk, stops the conversion.
+
+## Amendment 7 (2026-12-16, post hoc: after R0's tier-2 read and the flux-cause study; before anything it describes is run)
+
+**Owner decision** (Gijs, 2026-12-16, option a of
+[flux-cause.md](results/caracal-compare-430/R0/flux-cause.md)): arm Q images with
+`-major-iteration-mode single`, so the gate measures calibration and not the imager version;
+and a planted-source test checks that the arms recover known point sources. **Post hoc:**
+the single-mode image of Q's data has already been read once (flux-cause.md, Q37single:
+PyBDSF/K 0.9993, image difference 0.080σ, model 4.3537 Jy). The full single-mode Q arm, its
+bounds and the plant test below have not run.
+
+### 7.1 Arm Q in single mode (R0s, R1, R2, R3)
+
+- Every WSClean call of arm Q (all three images, so the selfcal models too, as K's WSClean
+  3.6 behaves in all three) adds `-major-iteration-mode single`. Nothing else in `q.sh`'s
+  argv changes. The mode is a row key (`rows.json` `q_major_iteration_mode`), set for R0s,
+  R1, R2 and later R3; R0's row is unchanged and its run stays the record.
+- K is unchanged. R is unchanged: GeMClean implements only `dual` (`core/src/gemclean/cli.rs`);
+  a `single` mode is issue #541, not part of this comparison.
+
+### 7.2 Row R0s: R0 read again with Q in single mode
+
+- Run root `nash:~/rang-data/outputs/20261216-caracal-compare-R0s/runs/`. `K` and `R` are
+  R0's run directories (symlinks; neither arm is rerun). Q is rerun (`timed.sh R0s Q`), then
+  `post.sh R0s kq` freezes `R0s/post/bounds.json` with the default floor as on R0. That file
+  is committed before `post.sh R0s r` reads R as run against it.
+- R0's bounds (`R0/post/bounds.json`) and R0's reading stay in the record, superseded.
+  **R0s's `bounds.json` is the FLOOR for R1-R3**, in place of R0's. Amendment 2's handling of
+  M1 is unchanged.
+- Expected from flux-cause.md (stated before the run; it decides nothing): K-Q about 0.1 %
+  in PyBDSF flux and 0.08σ in image difference, so the bounds near the floors (0.002 and
+  0.10σ); R as run (dual) about 1.03 and 0.27σ from K. R is then expected to miss against K,
+  and against Q on PyBDSF flux, image difference and M1. Such a miss is the imager mode
+  (#541), not R's calibration; 7.3 separates the two.
+
+### 7.3 R's calibration diagnostic (reported, never gated)
+
+R's final selfcal-corrected data (`CORRECTED_DATA`) imaged with WSClean 3.7 `single`
+(`plant-img.sh wsc37s`, the flux-cause argv). The image measures of section 4 against K and
+against Q (Q2, M1, PyBDSF flux, image difference; Q1 is not re-measured), set beside the
+row's bounds by `bounds.py report`. On R0s here, and on R2 and R3 in the same way. Control:
+GeMClean rerun on R's unplanted data against R's own final image (image difference).
+
+### 7.4 Planted-source test (R0s), frozen here
+
+- **Where:** into each arm's final selfcal-corrected visibilities, on a copy
+  (`plant.py inject`: DATA of the copy = the arm's `CORRECTED_DATA` plus the sources; FLAG and
+  weights unchanged; `CORRECTED_DATA` and `MODEL_DATA` dropped from the copy). **Limitation:**
+  this tests each arm's final imaging and the flux measurement, not selfcal's response to
+  the sources. A plant before selfcal would rerun K's CubiCal (about 4 h at 143 GB per row)
+  and is not done.
+- **Sources:** 40 points, `plant.py positions` with seed 430 from K's PyBDSF catalogue
+  (`R0/post/cat-K.json`): whole-pixel offsets on K's grid (4,096 px of 2", SIN about R0's
+  phase centre 232.545708°, +29.015944°), within 0.8° of the centre (0.22-0.79° drawn), at
+  least 300" from each other, 120" from every K catalogue source and 600" from every one of
+  50 mJy or more. Fluxes 1, 2, 4, 8 and 16 mJy, eight each (14-230 times K's residual rms of
+  69 µJy, all above the 6σ auto-mask). The list is
+  [R0s/plant-positions.json](results/caracal-compare-430/R0s/plant-positions.json),
+  SHA-256 `b8370d2ce4e23766ba57b46a671c1aa5862336e84675e6bc7b5971fb6567c9e5`.
+  Flat spectrum, Stokes I (XX and YY += S), apparent flux (no primary beam), added by a
+  direct Fourier sum with `rang.core_catalog`'s sign convention (a unit test checks the sum
+  against it).
+- **Sign check, before any planted image is read:** a dirty image of K's planted copy; the
+  median value at the 16 sources of 8 and 16 mJy must be at least 0.5 S and at least five
+  times the value at the mirrored positions. If it fails, nothing is imaged and the cause is
+  found.
+- **Routes**, each imaging the arm's unplanted data (source `CORRECTED_DATA`) and the
+  planted copy with the same argv (`plant-img.sh`):
+  - gated: **K** = WSClean 3.6 (CARACal's `stimela_wsclean_1.8.0.sif`) on K's data;
+    **Q** = WSClean 3.7 `single` on R0s's Q data; **R** = GeMClean (rang 7973a34c, R's
+    final-image argv from its selfcal receipt) on R's data;
+  - reported: WSClean 3.7 `dual` on R0s's Q data (the control) and WSClean 3.7 `single` on
+    R's data.
+- **Measures** per planted source (`plant.py measure`), each divided by the planted flux:
+  (A) PyBDSF total flux in the planted image (flux.py's settings), matched within one
+  restoring-beam bmaj; (B) the sum of (planted − unplanted) restored image within 1.5 bmaj,
+  over the clean-beam area; (C) the same for the model; (P) the difference image at the
+  planted pixel. (C) and (P) are reported.
+- **Rule** (`plant.py read`): a route recovers the planted sources when (i) at least 38 of
+  40 are matched, (ii) |median A − 1| ≤ 0.03 and (iii) |median B − 1| ≤ 0.02. Basis: at
+  69 µJy a point source's PyBDSF flux scatters by about √2·rms/S, 10 % at 1 mJy to 0.6 % at
+  16 mJy, and the median of 40 by about 1 %, so 0.03 is about three times that. B has no
+  thermal noise (the same noise is in both images); 0.02 allows for deconvolution
+  differences. A source that leaves a fraction f of its flux in the residual reads about
+  1 + 0.30 f in B (flux-cause.md: the PSF sums to 1.30 clean-beam areas in the aperture).
+- **Discrimination** (`plant.py discriminate`): median B over the 16 sources of 1 and 2 mJy,
+  the dual control minus the single route, on the same Q data. If the difference is under
+  0.02 in size, the test does not tell the two modes apart, and no mode is called truer.
+  Otherwise the mode whose route meets the rule is the one that recovers planted flux.
+  Expected (not a rule): dual reads high at the faint end.
+- **What it decides:** the plant reading is recorded beside R0s's gated reading and does not
+  change it. If K's route fails the rule, K's image is not a sound flux reference on this
+  row; that goes to the owner, and no rule changes automatically.
+
+### 7.5 Disk
+
+R0's `post/score-K.ms`, `score-Q.ms` and `score-R.ms` (3 × 48 G; post.sh makes them again
+from K's flagged target) are deleted before R0s. R3's `mvf/` chunks (651 G; the MS is
+converted and hashed) may be deleted when R2 needs the space (owner, 2026-12-16).
+
+## Amendment 8 (2026-12-16): R2's source MS (decision D6), staged and checked; before any R2 arm
+
+Filled in from the staging receipts, before K starts on R2. It changes no rule: it names the
+MS that `rows.json` R2 `source_ms` left as "TBD".
+
+- **Source MS:** `nash:~/rang-data/outputs/20261216-caracal-compare-R2/runs/ms/1735268787.ms`,
+  a `cp -a` of E2-N's converted MS `~/rang-data/outputs/e2n-20261116/e2n.ms` (1735268787,
+  `--chanbin 4`, 1,024 channels) and its `.flagversions`, with its native flags restored
+  from the flag version `rang_original` (CASA `flagmanager`, `merge='replace'`). 105 G,
+  2,229,489 rows, fields J0408-6545, J1331+3030, J1744-5144, ASKAPJ1745 and J1939-6342.
+  Roles as `rows.json` R2 (E2-N's configuration: fcal and bpcal J1939-6342, gcal
+  J1744-5144, target ASKAPJ1745); J0408-6545 and J1331+3030 have no role in any arm.
+- **Checks** (`R2/stage.sh`, rc 0, 43:41 wall in a shared 2-slot hold;
+  [R2/stage/](results/caracal-compare-430/R2/stage/), `check.json` `"pass": true`):
+  - rows 2,229,489, FLAG SHA-256 `50c7ea35…9194e` and FLAG_ROW SHA-256 `f2809997…2ec9`,
+    each equal to E2-N gate 2a's reference ([results/e2n/flaghash-input.json](results/e2n/flaghash-input.json));
+  - the DATA-state probe equal to `results/e2n/datastate.json` on J1939-6342, J1331+3030
+    and J1744-5144;
+  - DATA SHA-256 `a0e4bfeb20a6b45a0516976b51aaefe86e5f8eeec1d366f46126c1d5a9a5e233`
+    (recorded; no earlier reference exists);
+  - `rang-core config check` of `rang-r2.yaml` on the copy: valid for calibrate, apply.
+- **How R2 runs** (`R2/chain.sh`, tier 2, shared 16-slot holds, nice 19): `kq` = K
+  (CARACal 1.2.2 end to end), Q (WSClean 3.7 `single`, amendment 7), then `post.sh R2 kq`
+  with `FLOOR` = R0s's frozen `post/bounds.json`; R2's `bounds.json` is committed before
+  `r` = R and `post.sh R2 r` run. `CLEARCAL` is not set: it was needed on UHF D (X0), and
+  is not assumed on L band. If K's crosscal fails, the cause is found and any rerun with it
+  is a dated deviation.
+
+## Finding (2026-12-16, R2 arm K's crosscal; reported, changes no rule)
+
+K's crosscal on R2 wholly flags 42 of 62 antennas; K's target leaves `flag__2` 95.8 %
+flagged (31.5 % on input), and under 3.2 and D2 every gated arm starts selfcal from those
+target flags. Cause, read from K's logs, caltables and saved flag versions (nothing rerun;
+scripts and logs in [R2/k-crosscal/](results/caracal-compare-430/R2/k-crosscal/), run on
+nash under shared 1-slot holds, about a minute each):
+
+1. **Calibrators enter crosscal 77.2 % flagged** (flag worker, CARACal 1.2.2 defaults:
+   `flag_spw` 9.3 %, the static `meerkat.rfimask.npy` on baselines 0-1,000 m (443 of 1,024
+   channels), AOFlagger `firstpass`). Baselines under 1 km lose the most: core antennas
+   0.83 flagged, outer 0.56-0.75.
+2. **The reference antenna is m000** (CARACal's default `refant: "0"`), at the array centre,
+   so its baselines to the other core antennas are all under 1 km.
+3. **Round 0 is fine:** K0, G0 and B0 (solint inf) flag only m001 and m029, the two antennas
+   whose baseline to m000 has no unflagged sample on J1939-6342 (0.000).
+4. **The primary's `tfcrop` step** (`auto_flagging`, CASA 5.8 flagdata on CORRECTED_DATA,
+   timecutoff 4, freqcutoff 3, flagdata's defaults `extendflags`, growtime and growfreq 50)
+   takes J1939-6342 from 78.3 % to 85.5 % flagged (applycal In/Out). It is the only
+   flag-writing step between round 0 and K1.
+5. **K1 (delay, solint 60 s) has no data for 42 antennas**: SNR 0 and delay 0 in all 10
+   intervals, with no SNR or minblperant message in the log. CASA's K solve uses only
+   baselines to the reference antenna. The 42 are exactly the antennas within 1 km of m000.
+   On the flags entering crosscal, with B0 and G0's flags applied as K1 pre-applies them,
+   their baseline to m000 is 0.000-0.168 unflagged; the 19 kept, all beyond 1 km, are
+   0.263-0.440, a clean split.
+6. **The loss propagates:** G1 and B1 pre-apply K1, and the secondary's K0, G0, K1 and F0
+   pre-apply B1; all inherit the 42. `applycal` with `applymode="calflag"` then flags those antennas on every
+   calibrator (J1939-6342 85.5 % to 96.9 %) and on the target, which `transform` and `flag__2`
+   carry into K's `*-corr.ms`.
+
+Not established: which samples `tfcrop` removed on the short m000 baselines, and why. No flag
+version is saved between `tfcrop` and K1, and a growfreq-only model on the incoming flags
+predicts the wrong set (46-49 antennas, m000 among them;
+`k-crosscal-diag2.log`). A rerun of that one step would settle it; none was made.
+
+**For the frozen plan.** No rule in sections 1-5 or the amendments stops a row or makes it
+invalid on flag fraction, so R2 kq continues and its bounds freeze as written. What the row
+then measures: every gated arm images K's set, 20 antennas (m000 plus the 19 beyond 1 km),
+190 of 1,891 baselines (185 with any unflagged J1939-6342 sample) and about 4 % of the
+target data, with no core antenna but m000.
+R2 then compares calibration, selfcal and imaging on that sub-array, which is what CARACal
+as shipped gives on this block; it does not answer section 1's question for a normal L-band
+observation. The difference shows in R's own run from raw (D2, reported beside the row) and
+in R-F. The owner decides before R2's `r` is run whether R2 stays gated as it is.
+
+## R0s planted-source reading (2026-12-16, nash, rule 7.4 as frozen)
+
+Receipts in [R0s/plant/](results/caracal-compare-430/R0s/plant/) (`*-read.json`,
+`*-measure.json`, `chain-p.log`). Sign check passed earlier (`signcheck.json`). 40 of 40
+matched on every route. Medians, A = PyBDSF, B = aperture, C = model (reported):
+
+| Route | A | B | C | Recovers |
+| --- | --- | --- | --- | --- |
+| K, WSClean 3.6 on K's data (gated) | 1.0041 | 1.0002 | 0.9968 | yes |
+| R, GeMClean on R's data (gated) | 1.0145 | **1.0284** | 0.8797 | **no**: B outside 0.02 |
+| WSClean 3.7 `single` on R's data (reported) | 1.0053 | 0.9996 | 0.9959 | yes |
+
+R's B by flux level, 1, 2, 4, 8, 16 mJy: 1.121, 1.067, 1.033, 1.013, 1.007; C 0.54, 0.76,
+0.88, 0.95, 0.97. By 7.4's reading (B about 1 + 0.30 f), GeMClean leaves about 9 % of the
+planted flux in the residual overall, and about 40 % at 1 mJy. WSClean 3.7 on the same
+visibilities recovers. The shortfall is therefore in GeMClean's deconvolution of R's final
+image, not in R's calibrated data. K's route recovers, so K's image is a sound flux reference
+on this row. Per 7.4, this reading sits beside R0s's gated reading and does not change it.
+Q's routes and the discrimination come with chain b (`post-r`, `diag`, Q `single` and `dual`).
+
+## R0s read for arm R, diagnostic and discrimination (2026-12-17, nash, as frozen)
+
+Chain b (`post.sh R0s r`, `R0s/diag.sh`, Q's plant routes, `plant.py discriminate`), all
+rc 0. Receipts in [R0s/post-r/](results/caracal-compare-430/R0s/post-r/),
+[R0s/diag/](results/caracal-compare-430/R0s/diag/) and
+[R0s/plant/](results/caracal-compare-430/R0s/plant/). Bounds are R0s's frozen
+`post/bounds.json`.
+
+**Gated reading: R is not comparable on R0s**, against either comparator:
+
+| Measure (bound) | R / K | R / Q |
+| --- | --- | --- |
+| Q1 F (0.001) | 1.0346 | 1.0347 |
+| Q2 (0.015) | 1.0402 | 1.0438 |
+| Flux M1 (0.002; gated only against Q) | 0.7253 | 0.7249 |
+| Flux PyBDSF (0.002) | 1.0303 | 1.0328 |
+| Image difference (0.10σ) | 0.268σ | 0.266σ |
+
+**Diagnostic 7.3 (reported, never gated).** WSClean 3.7 `single` imaging R's final
+calibrated data passes every bound against both comparators:
+
+| Measure | against K | against Q |
+| --- | --- | --- |
+| Q2 | 0.9962 | 0.9997 |
+| M1 | 1.0003 | 1.0003 |
+| PyBDSF | 0.9994 | 1.0001 |
+| Image difference | 0.081σ | 0.063σ |
+
+A rerun of GeMClean with R's final argv reproduces R's final image exactly (difference 0).
+
+**Plant routes on Q's data:** WSClean 3.7 `single` recovers (A 1.0070, B 0.9992, C 0.9959).
+`dual` does not (A 1.0147, B 1.0292, C 0.8790). The discrimination reads faint B 1.0875 for
+dual against 1.0082 for single, a difference of 0.079 against a bound of 0.02, so the test
+tells the modes apart: single is the mode that recovers planted flux.
+
+**Reading.**
+- R's calibration matches K and Q within R0s's floors. The miss is in R's final imaging.
+- GeMClean's plant numbers (B 1.0284, C 0.8797) are the same as WSClean `dual`'s (B 1.0292,
+  C 0.8790). GeMClean behaves as the mode that leaves faint flux in the residual.
+- This is a reading, not a cause. The cause in GeMClean is not established here and goes to
+  the owner and an issue.
+
+## R2 kq read and R2's bounds frozen (2026-12-17, nash, as frozen; nothing of R exists)
+
+`R2/chain.sh kq` ended rc 0 at 07:09 SAST: K (CARACal 1.2.2 end to end), Q (WSClean 3.7
+`single`, amendment 7), then `post.sh R2 kq` with `FLOOR` = R0s's frozen `post/bounds.json`
+(harness `b5830f6a`, an ancestor of this commit; `post.sh`, `bounds.py`, the scorers and
+`rows.json` are unchanged since). Receipts in [R2/post/](results/caracal-compare-430/R2/post/).
+**This commit is amendment 8's freeze:** `R2/post/bounds.json` is committed before `r` runs.
+R3's bounds are R2's (section 5).
+
+All of it is measured on K's flag set: the 20-antenna sub-array and about 4 % of the target
+data left by K's crosscal ([Finding 2026-12-16](#finding-2026-12-16-r2-arm-ks-crosscal-reported-changes-no-rule)).
+
+| Measure | Q / K | K-Q deviation | Floor (R0s) | R2 bound |
+| --- | --- | --- | --- | --- |
+| Q1 F | 1.0016 | 0.16 % | 0.1 % | **0.0016** (K-Q) |
+| Q2 | 1.0014 | 0.14 % | 1.5 % | 0.015 (floor) |
+| Flux M1 (gated against Q only, floor only, amendment 2) | 0.9979 | 0.21 % | 0.2 % | 0.002 (floor) |
+| Flux PyBDSF | 0.9985 | 0.15 % | 0.2 % | 0.002 (floor) |
+| Image difference | 0.138σ | 0.138σ | 0.10σ | **0.138σ** (K-Q) |
+
+**K-Q disagreements beyond the floor (section 1: reported, K decides):** Q1 F (0.16 % against
+0.1 %), image difference (0.138σ against 0.10σ; R0s's K-Q was 0.070σ) and M1 (0.21 % against
+0.2 %). Q itself is therefore just outside the M1 bound that R will be gated on against Q.
+No cause for the larger K-Q difference on R2 is established here.
+
+Reported beside it: Q1 robust rms F 467.8 µJy (K) and 468.6 µJy (Q), N 467.6 and 468.1 µJy;
+PyBDSF 41 of 52 K sources (≥ 10σ within 0.95°) matched, median 0.9985, one outlier at 1.207;
+`score.py final` Q3 median 1.0015 with robust scatter 0.016 over 41; flux.py outcome H1,
+Theil-Sen slope -0.0042 (bootstrap 95 % -0.0071 to +0.0028), M0 1.0015; residual robust rms
+364.8 µJy (Q) and 364.3 µJy (K); peak ratio 0.9982; model flux Q/K 1.065 (WSClean 3.7
+`single` against CARACal's 3.6). The calibrator-row measure is not read at kq: K and Q
+share K's 1GC, so `bounds.json` has no key for it; it is read with R. Gains of K and Q are
+exported (`post/K.npz`, `Q.npz` on nash, 9 bins × 1,024 channels × 62 antennas) and compared
+at R's read.
+
+Cost, tier 2 on a shared host (indicative, decides nothing): K 55,624 s (15 h 27 min,
+started 12:36 after 2 h 16 min in the lock queue), peak 154.0 GB, 23.4 CPU-h; Q 5,683 s,
+peak 106.1 GB (above its 96 GB booking); `post.sh R2 kq` 1:31:20, 14.8 GB. nash quota after:
+9,744 G used; nothing deleted in this step (K/, Q/ and ms/ are R's inputs; `post/score-*.ms`
+kept until `post.sh R2 r` is known not to need them).
+
+**Next (owner decision, not started):** whether R2's `r` runs gated as is (on K's 20-antenna
+set), with R3 then read against these bounds.
+
+## Amendment 9 (2026-12-17, post hoc: owner decision after R2's kq read; before any of R2's `r`)
+
+**Decision (Gijs, 2026-12-17, on the coordinator's card; run approved 06:47 UTC):** R2's `r`
+runs **ungated** and is **reported only**. Every measure is read against K and against Q,
+with no pass or fail; `bounds.py read`'s verdicts are not used as a reading of R2.
+
+**Reason:** K's crosscal (refant m000, the static rfimask on baselines under 1 km, the
+primary's `tfcrop`) wholly flags 42 of 62 antennas
+([Finding 2026-12-16](#finding-2026-12-16-r2-arm-ks-crosscal-reported-changes-no-rule)), so
+every gated arm on R2 images a 20-antenna sub-array with about 4 % of the target data. That
+does not answer section 1's question for a normal L-band observation.
+
+**Consequence for R3:** R3 does not take R2's bounds (section 5 and the R2 kq read). R3 falls
+back to R0s's frozen floors, `R0s/post/bounds.json`. R2's `R2/post/bounds.json` stays
+committed as frozen and is read only as a reference.
+
+Nothing else changes: R2's `r` runs `R2/chain.sh r` (`r.sh` and `post.sh R2 r`, harness and
+configurations as committed).
+
+## R2 `r` not started: nash quota (2026-12-17, nothing run, nothing deleted)
+
+Before `chain.sh r`, nash's user quota read **9,757 G of 10,240 G** (`quota -s`), with the
+task's cap at 9,800 G: about **43 G** free, and shrinking while other jobs write under the
+same user. R's footprint on R2, from the sizes of the matching files already on disk, is at
+least about **530 G**: the raw copy `R/1735268787.ms` (105 G, plus the columns `rang-core
+run` adds), `R/target.ms` (about 74 G, as `K/target-flagged.ms`), `R/run.ms` (about 172 G,
+as `Q/run.ms`), `R/selfcal` (about 4 G) and `post/score-R.ms` (about 173 G). The first
+step alone, the 105 G copy, does not fit.
+
+**Not read by `r` (grep of `r.sh`, `post.sh` stage `r`, `common.sh`), freeable with the
+owner's word**, in `~/rang-data/outputs/20261216-caracal-compare-R2/runs/`:
+
+| Path | Size | What deleting it costs |
+| --- | --- | --- |
+| `post/score-K.ms`, `post/score-Q.ms` | 2 × 173 G | kq's Q1 rerun (rebuilt by `prep.py score` from `K/target-flagged.ms`) |
+| `Q/run.ms` | 172 G | Q rerun (rebuilt by `prep.py arm`) |
+| `K/msdir/1735268787-ASKAPJ1745-corr.ms` (+ `.flagversions` 3.9 G) | 202 G | K's target intermediate; the Finding's open `tfcrop` question does not need it |
+| `K/msdir/1735268787.ms` | 105 G | K's own raw copy with its saved flag versions: a rerun of K's `tfcrop` step (the Finding's open question) needs it, or a fresh copy of `ms/` |
+
+Older rows (also not read by R2 `r`): R0s `post/score-{K,Q,R}.ms` 3 × 48 G, R0s `plant/`
+108 G, R0 `runs/` 177 G, S0 `runs/` 53 G.
+
+**`r` needs, keep:** `ms/`, `K/msdir/1735268787-cal.ms` (+ `.flagversions`),
+`K/target-flagged.ms`, `K/output`, `Q/out` (final image and `gains-2.qc`), and `post/`'s
+JSON, `K.npz`, `Q.npz` and `bounds.json`. Freeing the first two rows (518 G) leaves about
+560 G, enough for R with little margin; the third row too gives about 760 G.

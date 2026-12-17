@@ -1,0 +1,58 @@
+# caracal-compare-430 arm R, 1GC for row R1 (UHF block D 1752418159): CARACal 1.2.2's
+# meerkat-continuum-defaults.yml crosscal section, translated by hand line by line
+# (caracal-map.md), with the row's deviations of rows.json. Flags are K's (D2): the
+# flag stage does not run; r.sh copies K's calibrator flags (after K's crosscal) into
+# this MS first, so CARACal's A (tfcrop) steps are already in FLAG and have no term here.
+schema: rang-config
+version: 1
+fields:
+  fcal: [J1939-6342]
+  bpcal: [J1939-6342]
+  gcal: [J1609+2641]
+  target: [ILTJ153010]
+data:
+  weights: uniform          # prep.specweights: uniform (CASA initweights ones)
+  write_weights: true
+  memory_limit_gb: 128      # nash; config check refused the default 8 on R1 (smoke, 2026-12-14)
+calibrate:
+  model: {source: lsm, lsm: models/1934-collapsed-uhf-cat.txt}   # CARACal 1.2.2's own UHF crystalball model, copied by r.sh from the installed package and checked by SHA-256 (rows: crosscal.set_model)
+  refant: 0                 # obsconf.refant: '0'
+  uvrange: ">150"           # crosscal.uvrange
+  average_time: true        # CASA gaincal/bandpass pre-average within the solution interval
+  average_freq: true        # CASA's G-type estimator (G, F); both as the UHF gate and E2-N
+  primary:                  # order KGBAKGB; each term pre-applies the latest table of every other type (CARACal solve())
+    field: [fcal]
+    terms:
+      - {type: K, name: K1, solint: inf}
+      - {type: G, name: G1, solint: inf, calmode: ap, preapply: [K1], interp: [linear]}
+      - {type: B, name: B1, solint: inf, fillgaps: 70, preapply: [K1, G1], interp: [linear, linear]}
+      # A: tfcrop on corrected data; its flags come with K's calibrator flags (D2)
+      - {type: K, name: K2, solint: 60s, preapply: [G1, B1], interp: [linear, linear]}
+      - {type: G, name: G2, solint: 60s, calmode: ap, preapply: [K2, B1], interp: [linear, linear]}
+      - {type: B, name: B2, solint: inf, combine: scan, fillgaps: 70, preapply: [K2, G2], interp: [linear, linear]}
+  secondary:                # order KGAKF, apply B (the primary's last B)
+    field: [gcal]
+    # CARACal pre-applies B with gainfield bpcal; rang uses every row of a table that
+    # has none of the solved field, which for B2 (fcal only) is the same.
+    terms:
+      - {type: K, name: Ks1, solint: inf, preapply: [B2], interp: [linear]}
+      - {type: G, name: Gs1, solint: inf, calmode: ap, preapply: [B2, Ks1], interp: [linear, linear]}
+      # A: as above
+      - {type: K, name: Ks2, solint: inf, preapply: [B2, Gs1], interp: [linear, linear]}
+      - {type: F, name: F, solint: inf, calmode: ap, smodel: [1, 0, 0, 0], preapply: [B2, Ks2], interp: [linear, linear]}
+apply:
+  calwt: false
+  parang: false
+  targets:
+    # crosscal.apply_cal.applyto [gcal, bpcal] and the target callib (transform__2 otfcal):
+    # get_caltab_final(KGAKF) = the latest table of every type but G: B2, Ks2, F
+    - field: [gcal, target]
+      tables: [B2, Ks2, F]
+      gainfield: [J1939-6342, nearest, nearest]
+      interp: [linear, linear, linear]
+    # bpcal: get_caltab_final(KGBAKGB) = K2, G2, B2
+    - field: [fcal]
+      tables: [K2, G2, B2]
+      interp: [linear, linear, linear]
+run:
+  stages: [calibrate, apply]

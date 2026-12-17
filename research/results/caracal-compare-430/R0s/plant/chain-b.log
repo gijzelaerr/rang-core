@@ -1,0 +1,20 @@
+2026-12-16T23:36:33+02:00 start post-r (16 slots 64 GB)
+2026-12-16T23:52:58+02:00 end post-r rc=0
+2026-12-16T23:52:58+02:00 start diag (16 slots 16 GB)
+2026-12-16T23:55:58+02:00 end diag rc=0
+2026-12-16T23:55:58+02:00 start inject-Q (16 slots 16 GB)
+2026-12-17T00:05:23+02:00 end inject-Q rc=0
+2026-12-17T00:05:23+02:00 start img-Q-wsc37s-u (16 slots 100 GB)
+2026-12-17T00:13:46+02:00 end img-Q-wsc37s-u rc=0
+2026-12-17T00:13:46+02:00 start img-Q-wsc37s-p (16 slots 100 GB)
+2026-12-17T00:22:07+02:00 end img-Q-wsc37s-p rc=0
+2026-12-17T00:22:07+02:00 start read-Q-wsc37s (16 slots 16 GB)
+2026-12-17T00:23:53+02:00 end read-Q-wsc37s rc=0
+2026-12-17T00:23:53+02:00 start img-Q-wsc37d-u (16 slots 100 GB)
+2026-12-17T00:32:15+02:00 end img-Q-wsc37d-u rc=0
+2026-12-17T00:32:15+02:00 start img-Q-wsc37d-p (16 slots 100 GB)
+2026-12-17T00:40:34+02:00 end img-Q-wsc37d-p rc=0
+2026-12-17T00:40:34+02:00 start read-Q-wsc37d (16 slots 16 GB)
+2026-12-17T00:41:46+02:00 end read-Q-wsc37d rc=0
+{"faint_aperture_dual": 1.0874933662839457, "faint_aperture_single": 1.0081566197375065, "difference": 0.07933674654643919, "bound": 0.02, "discriminates": true}
+2026-12-17T00:41:46+02:00 R0s-B-DONE

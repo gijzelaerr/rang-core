@@ -1,0 +1,21 @@
+{
+ "rule": {
+  "min_matched": 38,
+  "bdsf_tol": 0.03,
+  "aperture_tol": 0.02,
+  "discriminate": 0.02
+ },
+ "matched": 40,
+ "median": {
+  "bdsf": 1.0069522031566875,
+  "aperture": 0.9991980591291466,
+  "model": 0.995860158582218,
+  "peak": 0.999703457182477
+ },
+ "checks": {
+  "matched": true,
+  "bdsf": true,
+  "aperture": true
+ },
+ "recovers": true
+}

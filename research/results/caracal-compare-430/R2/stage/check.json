@@ -1,0 +1,11 @@
+{
+ "rows_equal": true,
+ "flag_equal": true,
+ "flag_row_equal": true,
+ "datastate_equal": {
+  "J1939-6342": true,
+  "J1331+3030": true,
+  "J1744-5144": true
+ },
+ "pass": true
+}

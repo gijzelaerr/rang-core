@@ -1,0 +1,13 @@
+{
+ "src": "/home/gijs/rang-data/outputs/20261216-caracal-compare-R0s/runs/Q/run.ms",
+ "dst": "/home/gijs/rang-data/outputs/20261216-caracal-compare-R0s/runs/plant/Q.ms",
+ "rows": 439425,
+ "channels": 1024,
+ "positions_sha256": "b8370d2ce4e23766ba57b46a671c1aa5862336e84675e6bc7b5971fb6567c9e5",
+ "planted_jy_total": 0.24800000000000003,
+ "readback_max_abs": 0.0,
+ "removed": [
+  "CORRECTED_DATA",
+  "MODEL_DATA"
+ ]
+}

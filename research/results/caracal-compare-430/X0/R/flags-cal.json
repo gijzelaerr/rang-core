@@ -1,0 +1,20 @@
+{
+ "src": "/home/gijs/rang-data/outputs/20261214-caracal-compare-X0/runs/K/msdir/d-cut-cal.ms",
+ "dst": "/home/gijs/rang-data/outputs/20261214-caracal-compare-X0/runs/R/d-cut.ms",
+ "fields": [
+  "J1939-6342",
+  "J1609+2641"
+ ],
+ "chan_factor": 1,
+ "nchan_src": 4096,
+ "nchan_dst": 4096,
+ "dst_rows": 97650,
+ "unmatched_flagged": 0,
+ "src_rows_in_fields": 97650,
+ "cells_changed": 915066882,
+ "seconds": 20.6,
+ "flags_sha256_dst": "717119925c55717077c0263f3d02777c2e9341c4890efa925ac3f6b12ec7db0f",
+ "flags_sha256_src_mapped": "717119925c55717077c0263f3d02777c2e9341c4890efa925ac3f6b12ec7db0f",
+ "verified": true,
+ "flagged_fraction": 0.7560290908618151
+}

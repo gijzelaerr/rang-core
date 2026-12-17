@@ -1,0 +1,40 @@
+# caracal-compare-430 arm R, self-calibration for the smoke row S0 (step 3, scores not read): R0 at 1024 pixels, 6asec, solint 16, as native-oracles.md 8. Was R0: CARACal 1.2.2's
+# shipped selfcal (two Fslope rounds at 120 integrations, three images, 4096 pixels),
+# as flux-gap-65-repeat's arm R+ (madmax pass, WSClean's -padding 1.3), on r.sh's
+# target MS (K's target flags, the held-out channels flagged).
+schema: rang-config
+version: 1
+fields:
+  target: [ILTJ153010]
+data:
+  weights: as_is
+  memory_limit_gb: 48
+image:
+  fields: [target]
+  size: [1024, 1024]
+  scale: 6asec
+  weight: briggs
+  robust: 0.0
+  niter: 1000000
+  gain: 0.1
+  mgain: 0.9
+  channels_out: 3
+  join_channels: true
+  fit_spectral_pol: 2
+  average_channels: 1
+  threads: 16
+  extra_args: ["-no-mf-weighting", "-padding", "1.3"]
+selfcal:
+  rounds: 2
+  terms: [{type: Sd, solint: 16}, {type: Sd, solint: 16}]
+  input_column: DATA
+  output_column: CORRECTED_DATA
+  refant: 0
+  gain_clip: [0.5, 2.0]
+  minuvw_m: 0.0
+  clean_cutoff: [0.5, 0.5]
+  cleanmask_method: [wsclean, wsclean]
+  cleanmask_thr: [10.0, 6.0]
+  solver_flags: {mode: quartical, sigma: 10.0, global_sigma: 10.0}
+run:
+  stages: [selfcal]

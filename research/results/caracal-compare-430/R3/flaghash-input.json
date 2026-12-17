@@ -1,0 +1,10 @@
+{
+ "ms": "/home/gijs/rang-data/outputs/20261214-caracal-compare-R3/ms/1752217944.ms",
+ "rows": 4146912,
+ "cell_shape": [
+  1024,
+  4
+ ],
+ "flag_sha256": "09d2eacf49eaa79bd5f7dd723c7fc44531af5c77851832adac2e331e5938592f",
+ "flag_row_sha256": "9158e8ac4c8f1a2740e0ffdb0286af0f97b08aa85b61b18e1e92f4ec6ac8772b"
+}

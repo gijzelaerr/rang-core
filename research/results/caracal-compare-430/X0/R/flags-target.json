@@ -1,0 +1,19 @@
+{
+ "src": "/home/gijs/rang-data/outputs/20261214-caracal-compare-X0/runs/K/target-flagged.ms",
+ "dst": "/home/gijs/rang-data/outputs/20261214-caracal-compare-X0/runs/R/target.ms",
+ "fields": [
+  "ILTJ153010"
+ ],
+ "chan_factor": 1,
+ "nchan_src": 1024,
+ "nchan_dst": 1024,
+ "dst_rows": 78120,
+ "unmatched_flagged": 0,
+ "src_rows_in_fields": 78120,
+ "cells_changed": 10957691,
+ "seconds": 5.3,
+ "flags_sha256_dst": "564a0a6c78af31068bf90b7e0b412ce0e581d587d793b1c4615df212b01c3c7f",
+ "flags_sha256_src_mapped": "564a0a6c78af31068bf90b7e0b412ce0e581d587d793b1c4615df212b01c3c7f",
+ "verified": true,
+ "flagged_fraction": 0.9037770792330709
+}

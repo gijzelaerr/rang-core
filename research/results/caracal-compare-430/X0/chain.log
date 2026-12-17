@@ -1,0 +1,11 @@
+2026-12-14T12:45:04+02:00 cut
+2026-12-14T12:48:17+02:00 start K (16 slots 128 GB)
+2026-12-14T13:56:30+02:00 end K rc=1
+2026-12-14T13:57:02+02:00 start K (16 slots 128 GB)
+2026-12-14T17:22:58+02:00 end K rc=0
+2026-12-14T17:22:58+02:00 start R (16 slots 64 GB)
+heavy_lock: waiting for head 01797260724572637813-linux-1308046.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for head 01797261110387201496-linux-1312156.json (no room to backfill)
+heavy_lock: waiting for head 01797261110387201496-linux-1312156.json, which fits
+2026-12-14T17:50:47+02:00 end R rc=0
+2026-12-14T17:50:47+02:00 X0-DONE

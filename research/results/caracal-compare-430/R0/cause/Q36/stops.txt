@@ -1,0 +1,8 @@
+WSClean version 3.6 (2025-02-07)
+Stopped on peak 18.46 mJy, because the minor-loop threshold was reached. Continuing cleaning after inversion/prediction round.
+Stopped on peak 1.87 mJy, because the minor-loop threshold was reached. Continuing cleaning after inversion/prediction round.
+Major iteration threshold reached global threshold of 473.19 µJy: final major iteration.
+Stopped on peak 473.14 µJy, because the threshold was reached.
+Stopped on peak 74.79 µJy, because the minor-loop threshold was reached. Continuing cleaning after inversion/prediction round.
+Major iteration threshold reached global threshold of 34.02 µJy: final major iteration.
+Stopped on peak 34.01 µJy, because the threshold was reached.
