@@ -1,0 +1,32 @@
+{
+ "ms": "/in/1747682474-dev.ms",
+ "scan": 7,
+ "rows": 23142,
+ "baselines": 1653,
+ "times": 14,
+ "channels": 4096,
+ "field_id": 2,
+ "numpy": "2.0.2",
+ "strategy": "/r/strategy.yaml",
+ "block": 512,
+ "arms": {
+  "float64": {
+   "cells_differ": 0,
+   "rang_only": 0,
+   "tricolour_only": 0
+  },
+  "complex64": {
+   "cells_differ": 0,
+   "rang_only": 0,
+   "tricolour_only": 0
+  }
+ },
+ "cells": 94789632,
+ "flagged": {
+  "tricolour": 16803026,
+  "float64": 16803026,
+  "complex64": 16803026
+ },
+ "baselines_differ": [],
+ "seconds": 427.1414918201044
+}
