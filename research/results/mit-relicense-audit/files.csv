@@ -893,3 +893,4 @@ tests/test_shallow_mask_551.py,116,a,-,-,-,0,-,-
 core/src/cal/model_divided.rs,364,a,-,-,-,0,-,-
 tools/oracles/dd17/dd17.py,255,a,-,-,-,0,-,-
 tests/test_lightcurve_588.py,147,a,-,-,-,0,-,-
+tests/test_listobs_590.py,80,a,-,-,-,0,-,-

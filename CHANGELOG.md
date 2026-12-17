@@ -254,6 +254,11 @@ the release notes are the section of this file for that version.
   it, so a pair's UVW comes only from that group's rows and missing pairs use that group's field direction. Before,
   the first row's field at a TIME and every row at that TIME, selected or not, were used. Unchanged where each TIME has
   one field and the selection takes whole TIMEs (byte-identical to before in the test).
+- `rang-core listobs` (issue #590): reads spectral windows with different NUM_CHAN and POLARIZATION rows with different
+  NUM_CORR (a variable-shape column is read row by row; before, the whole-column read raised); refuses an undefined
+  FIELD/PHASE_DIR cell, a DATA_DESC_ID without a DATA_DESCRIPTION row and a POLARIZATION_ID without a row by name;
+  WGS84 latitude and height use forms without p / cos(lat), which was 0/0 on the polar axis (NaN at x = y = 0, wrong
+  height near it). Elsewhere positions move by at most 1 ulp in latitude and 3 nm in height.
 - Rayon in-place `cal_model_divided` kernel (issue #569, `rang.cal_gain.model_divided`, `core/src/cal/model_divided.rs`,
   `research/results/model-divided-569/README.md`): `cal_gain.model_divided` (`calibrate.casa_phase_weights`) now divides
   parallel hands `0` and `3` in place on the copied C-contiguous output buffers via `rang._core.cal_model_divided`
