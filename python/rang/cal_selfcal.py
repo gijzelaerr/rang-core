@@ -38,6 +38,7 @@ Layers:
   per scan, diagonal 2x2 gains), with `read_store` to read them back.
 """
 
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -132,6 +133,10 @@ def freq_bins(chan_freq, freqint):
     if nchan == 0:
         # Issue #105: was numpy's "zero-size array to reduction operation".
         raise ValueError("freq_bins: no channels selected (an empty spectral window?)")
+    if isinstance(freqint, bool):  # issue #593: True is not one channel
+        raise ValueError(  # noqa: TRY004 (callers catch ValueError)
+            f"freqint must be 'inf', 'int' or a whole number, not {freqint!r}"
+        )
     if freqint in ("inf", None, 0):
         step = nchan
     elif freqint == "int":
@@ -139,7 +144,9 @@ def freq_bins(chan_freq, freqint):
     else:
         try:
             step = int(freqint)
-        except (TypeError, ValueError):
+            if isinstance(freqint, float) and step != freqint:
+                raise ValueError
+        except (TypeError, ValueError, OverflowError):
             raise ValueError(
                 f"freqint must be 'inf', 'int' or a whole number of channels, "
                 f"not {freqint!r}"
@@ -250,10 +257,39 @@ def _clip(gains, flags, gain_clip):
     flags = np.array(flags, bool)
     if not gain_clip:
         return flags, 0
-    lo, hi = (float(v) for v in gain_clip)
+    lo, hi = _clip_bounds(gain_clip)
     amp = np.abs(gains)
     bad = ~flags & ((amp < lo) | (amp > hi) | ~np.isfinite(gains))
     return flags | bad, int(bad.sum())
+
+
+def _clip_bounds(gain_clip):
+    """(low, high) of `gain_clip`; refuses a reversed pair (which flagged
+    every solution) and non-finite bounds (which clipped nothing), issue #593."""
+    try:
+        lo, hi = (float(v) for v in gain_clip)
+    except (TypeError, ValueError):
+        raise ValueError(f"gain_clip must be (low, high), not {gain_clip!r}") from None
+    if not (math.isfinite(lo) and math.isfinite(hi) and lo <= hi):
+        raise ValueError(
+            f"gain_clip must be finite with low <= high, not {gain_clip!r}"
+        )
+    return lo, hi
+
+
+def _refant_index(refant, names):
+    """The antenna index of `refant` (a name or an index), issue #593."""
+    if isinstance(refant, str):
+        if refant not in names:
+            raise ValueError(f"refant {refant!r} is not an antenna of the MS")
+        return names.index(refant)
+    if isinstance(refant, bool) or not isinstance(refant, (int, np.integer)):
+        raise ValueError(  # noqa: TRY004 (callers catch ValueError)
+            f"refant must be an antenna name or index, not {refant!r}"
+        )
+    if not 0 <= int(refant) < len(names):
+        raise ValueError(f"refant {refant} out of range")
+    return int(refant)
 
 
 def _window(ms):
@@ -333,11 +369,19 @@ def solve(
     with core_ms.open_table(ms / "ANTENNA") as t:
         names = [str(n) for n in t.getcol("NAME")]
     nant = len(names)
-    refant = names.index(refant) if isinstance(refant, str) else int(refant)
-    if not 0 <= refant < nant:
-        raise ValueError(f"refant {refant} out of range")
+    refant = _refant_index(refant, names)
+    if gain_clip:
+        _clip_bounds(gain_clip)
+    if minuvw_m is None:
+        minuvw_m = 0.0
+    if isinstance(minuvw_m, bool) or not (
+        isinstance(minuvw_m, (int, float, np.integer, np.floating))
+        and math.isfinite(minuvw_m)
+        and minuvw_m >= 0
+    ):
+        raise ValueError(f"minuvw_m must be a finite length >= 0 m, not {minuvw_m!r}")
     freq = _window(ms)
-    uvrange = f">{float(minuvw_m):g}" if minuvw_m and minuvw_m > 0 else ""
+    uvrange = f">{float(minuvw_m):g}" if minuvw_m > 0 else ""
     fld = cal_gain._Field(
         ms, rows, data_column=input_column, model=model, model_column=model_column,
         weight_column=weight_column, sigma_column="SIGMA", tables=[], interp=[],
