@@ -93,7 +93,10 @@ def _has(path):
 
 def _cols(path, names, optional=()):
     """{name: array} of whole columns of a subtable; `optional` may be
-    missing."""
+    missing. A column whose cells differ in shape (CHAN_FREQ of windows
+    with different NUM_CHAN, CORR_TYPE of POLARIZATION rows with different
+    NUM_CORR) or have undefined cells comes back as a list with one array
+    per row, None where the cell is undefined (issue #590)."""
     with _table(path) as t:
         out = {}
         for name in (*names, *optional):
@@ -101,9 +104,30 @@ def _cols(path, names, optional=()):
                 if name in optional:
                     continue
                 raise ListobsError(f"{path} has no column {name}")
-            out[name] = t.getcol(name) if t.nrows else np.zeros(0)
+            if not t.nrows:
+                out[name] = np.zeros(0)
+                continue
+            try:
+                out[name] = t.getcol(name)
+            except OSError:
+                out[name] = [_cell(t, name, r) for r in range(t.nrows)]
         out["_nrows"] = t.nrows
     return out
+
+
+def _cell(t, name, row):
+    try:
+        return t.getcol(name, row, 1)[0]
+    except OSError:
+        return None  # an undefined cell of an array column
+
+
+def _row(cols, name, row, what):
+    """Row `row` of a `_cols` column, refusing an undefined cell."""
+    value = cols[name][row]
+    if value is None:
+        raise ListobsError(f"{what}: {name} of row {row} is undefined")
+    return value
 
 
 def _measinfo_ref(path, column, default):
@@ -129,16 +153,17 @@ def wgs84(xyz):
     lon = np.arctan2(y, x)
     theta = np.arctan2(z * a, p * b)
     lat = np.arctan2(z + ep2 * b * np.sin(theta) ** 3, p - e2 * a * np.cos(theta) ** 3)
+    # Forms without p / cos(lat), which is 0/0 on the polar axis (x = y = 0)
+    # (issue #590): tan(lat) = (z + e2 N sin lat) / p and
+    # h = p cos lat + z sin lat - a sqrt(1 - e2 sin^2 lat).
     for _ in range(10):
         n = a / np.sqrt(1.0 - e2 * np.sin(lat) ** 2)
-        h = p / np.cos(lat) - n
-        new = np.arctan2(z, p * (1.0 - e2 * n / (n + h)))
+        new = np.arctan2(z + e2 * n * np.sin(lat), p)
         done = np.max(np.abs(new - lat)) < 1e-15
         lat = new
         if done:
             break
-    n = a / np.sqrt(1.0 - e2 * np.sin(lat) ** 2)
-    h = p / np.cos(lat) - n
+    h = p * np.cos(lat) + z * np.sin(lat) - a * np.sqrt(1.0 - e2 * np.sin(lat) ** 2)
     return lon, lat, h
 
 
@@ -177,6 +202,12 @@ def summary(ms):
     spw_of_dd = [int(s) for s in dd["SPECTRAL_WINDOW_ID"]]
     pol_of_dd = [int(p) for p in dd["POLARIZATION_ID"]]
     field_names = [str(n) for n in fields["NAME"]]
+    bad = [int(d) for d in np.unique(ddid) if not 0 <= d < len(spw_of_dd)]
+    if bad:
+        raise ListobsError(
+            f"DATA_DESC_ID {bad} in MAIN have no row in DATA_DESCRIPTION "
+            f"({len(spw_of_dd)} rows)"
+        )
 
     record = {}
     if nrows:
@@ -193,7 +224,8 @@ def summary(ms):
     record["timeref"] = "UTC"
 
     for f in used:
-        pd = np.asarray(fields["PHASE_DIR"][f], np.float64).reshape(-1, 2)[0]
+        pd = _row(fields, "PHASE_DIR", f, f"field {f}")
+        pd = np.asarray(pd, np.float64).reshape(-1, 2)[0]
         record[f"field_{f}"] = {
             "code": str(fields["CODE"][f]),
             # RA in (-pi, pi], as CASA returns it.
@@ -277,14 +309,21 @@ def _spectral_windows(ms, spw_of_dd, pol_of_dd, ddid):
     used = {int(d) for d in np.unique(ddid)}
     out = []
     for s in range(int(sw["_nrows"])):
-        freqs = np.asarray(sw["CHAN_FREQ"][s], np.float64).ravel()
-        widths = np.asarray(sw["CHAN_WIDTH"][s], np.float64).ravel()
+        what = f"spectral window {s}"
+        freqs = np.asarray(_row(sw, "CHAN_FREQ", s, what), np.float64).ravel()
+        widths = np.asarray(_row(sw, "CHAN_WIDTH", s, what), np.float64).ravel()
         dds = [d for d, w in enumerate(spw_of_dd) if w == s]
         corrs = []
         if dds:
+            p = pol_of_dd[dds[0]]
+            if not 0 <= p < int(pol["_nrows"]):
+                raise ListobsError(
+                    f"data description {dds[0]}: POLARIZATION_ID {p} has no "
+                    f"row ({int(pol['_nrows'])} in POLARIZATION)"
+                )
             corrs = [
                 STOKES.get(int(c), str(int(c)))
-                for c in np.ravel(pol["CORR_TYPE"][pol_of_dd[dds[0]]])
+                for c in np.ravel(_row(pol, "CORR_TYPE", p, f"polarization {p}"))
             ]
         frame = (
             FREQ_FRAMES.get(int(sw["MEAS_FREQ_REF"][s]), str(sw["MEAS_FREQ_REF"][s]))
@@ -334,7 +373,7 @@ def _sources(ms):
             "sysvel_m_s": [],
         }
         for key, name in (("REST_FREQUENCY", "rest_freq_hz"), ("SYSVEL", "sysvel_m_s")):
-            if key in src and len(src[key]):
+            if key in src and len(src[key]) and src[key][i] is not None:
                 entry[name] = [float(v) for v in np.ravel(src[key][i])]
         out.append(entry)
     return out
