@@ -94,6 +94,12 @@ class CalTable:
         return len(self.main["TIME"])
 
     # -- the per-row arrays -----------------------------------------------
+    def _empty_cell_shape(self):
+        spw = self.subtables.get("SPECTRAL_WINDOW", {})
+        freqs = spw.get("CHAN_FREQ", [])
+        nchan = len(freqs[0]) if len(freqs) > 0 else 0
+        return (0, nchan, NPAR.get(self.kind, 2))
+
     def column(self, name):
         return np.asarray(self.main[name])
 
@@ -101,15 +107,25 @@ class CalTable:
     def params(self):
         """(row, chan, par) complex64 (CPARAM) or float32 (FPARAM)."""
         name = "FPARAM" if self.float_param else "CPARAM"
-        return np.stack([np.asarray(c) for c in self.main[name]])
+        rows = self.main[name]
+        if len(rows) == 0:
+            dtype = np.float32 if self.float_param else np.complex64
+            return np.zeros(self._empty_cell_shape(), dtype=dtype)
+        return np.stack([np.asarray(c) for c in rows])
 
     @property
     def flags(self):
-        return np.stack([np.asarray(c, bool) for c in self.main["FLAG"]])
+        rows = self.main["FLAG"]
+        if len(rows) == 0:
+            return np.zeros(self._empty_cell_shape(), dtype=bool)
+        return np.stack([np.asarray(c, bool) for c in rows])
 
     @property
     def snr(self):
-        return np.stack([np.asarray(c) for c in self.main["SNR"]])
+        rows = self.main["SNR"]
+        if len(rows) == 0:
+            return np.zeros(self._empty_cell_shape(), dtype=np.float32)
+        return np.stack([np.asarray(c) for c in rows])
 
     @property
     def reference_antenna(self):
@@ -127,6 +143,7 @@ class CalTable:
 
     def summary(self):
         p = self.params
+        f = self.flags
         return {
             "vis_cal": self.vis_cal,
             "rows": self.nrows,
@@ -136,7 +153,7 @@ class CalTable:
             "spws": sorted({int(s) for s in self.main["SPECTRAL_WINDOW_ID"]}),
             "param_shape": list(p.shape[1:]),
             "par_type": self.keywords.get("ParType"),
-            "flagged_fraction": float(self.flags.mean()),
+            "flagged_fraction": float(f.mean()) if f.size else 0.0,
         }
 
 

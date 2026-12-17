@@ -60,27 +60,34 @@ class NoSolutions(RuntimeError):
 
 def parse_solint(solint):
     """`'inf'`, `'int'` or a duration in seconds (`'60s'`, `'2min'`, `60`)."""
-    if isinstance(solint, (int, float)):
-        if solint <= 0:
-            raise ValueError("solint must be positive")
-        return float(solint)
+    if isinstance(solint, (bool, np.bool_)) or solint is None:
+        raise ValueError(f"unsupported solint {solint!r}: use 'inf', 'int' or seconds")
+    if isinstance(solint, (int, float, np.number)):
+        value = float(solint)
+        if not np.isfinite(value) or value <= 0:
+            raise ValueError("solint must be positive and finite")
+        return value
     text = str(solint).strip().lower()
     if text in ("inf", "int"):
         return text
     for unit, scale in (("min", 60.0), ("s", 1.0), ("h", 3600.0)):
         if text.endswith(unit):
-            text, factor = text[: -len(unit)], scale
+            text, factor = text[: -len(unit)].strip(), scale
             break
     else:
         factor = 1.0
+    if text in ("inf", "+inf", "-inf", "infinity", "+infinity", "-infinity"):
+        raise ValueError(
+            f"unsupported solint {solint!r}: use 'inf', 'int' or positive finite seconds"
+        )
     try:
         value = float(text) * factor
     except ValueError:
         raise ValueError(
             f"unsupported solint {solint!r}: use 'inf', 'int' or seconds"
         ) from None
-    if value <= 0:
-        raise ValueError("solint must be positive")
+    if not np.isfinite(value) or value <= 0:
+        raise ValueError("solint must be positive and finite")
     return value
 
 
