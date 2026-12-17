@@ -1,0 +1,3 @@
+{"ms": "/home/gijs/rang-data/outputs/20261217-recheck-548/a1/data/a1-full-m32.ms", "nrow": 1124928, "nint": 558, "gb_estimate": 15.155030016}
+{"ms_bytes": 14161520977, "seconds": {"geometry": 28.497883427888155, "predict": 54.367470376659185, "compute": 468.5615077642724, "write": 24.69590412871912, "loop": 131.29859451716766, "total": 170.32218189211562}, "rfi": {"cells": 287981568, "any": 23495008, "above_5sigma": 10503369, "fraction_any": 0.0815851103359504, "fraction_above_5sigma": 0.03647236548139081}}
+generate rc=0 170 s

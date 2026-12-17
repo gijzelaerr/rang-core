@@ -1,0 +1,877 @@
+{
+ "totals": {
+  "float64_old": {
+   "cells_differ": 506,
+   "rang_only": 47,
+   "tricolour_only": 459
+  },
+  "float64_new": {
+   "cells_differ": 506,
+   "rang_only": 47,
+   "tricolour_only": 459
+  },
+  "complex64_old": {
+   "cells_differ": 228,
+   "rang_only": 2,
+   "tricolour_only": 226
+  },
+  "complex64_new": {
+   "cells_differ": 0,
+   "rang_only": 0,
+   "tricolour_only": 0
+  }
+ },
+ "float64_unchanged_all": true,
+ "scans": [
+  {
+   "file": "S0-scan1.json",
+   "scan": 1,
+   "float64": {
+    "old": {
+     "cells_differ": 7,
+     "rang_only": 1,
+     "tricolour_only": 6
+    },
+    "new": {
+     "cells_differ": 7,
+     "rang_only": 1,
+     "tricolour_only": 6
+    },
+    "old_baselines": {
+     "m000-m011": {
+      "cells": 1,
+      "rang_only": 1,
+      "tricolour_only": 0,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m010-m011": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m011-m018": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m003-m019": {
+      "cells": 4,
+      "rang_only": 0,
+      "tricolour_only": 4,
+      "first_step": "09-uvcontsub_flagger"
+     }
+    },
+    "new_baselines": {
+     "m000-m011": {
+      "cells": 1,
+      "rang_only": 1,
+      "tricolour_only": 0,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m010-m011": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m011-m018": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m003-m019": {
+      "cells": 4,
+      "rang_only": 0,
+      "tricolour_only": 4,
+      "first_step": "09-uvcontsub_flagger"
+     }
+    }
+   },
+   "complex64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "float64_unchanged": true,
+   "flagged": {
+    "old": {
+     "tricolour": 124403508,
+     "float64": 124403503,
+     "complex64": 124403508
+    },
+    "new": {
+     "tricolour": 124403508,
+     "float64": 124403503,
+     "complex64": 124403508
+    }
+   }
+  },
+  {
+   "file": "S0-scan2.json",
+   "scan": 2,
+   "float64": {
+    "old": {
+     "cells_differ": 4,
+     "rang_only": 0,
+     "tricolour_only": 4
+    },
+    "new": {
+     "cells_differ": 4,
+     "rang_only": 0,
+     "tricolour_only": 4
+    },
+    "old_baselines": {
+     "m006-m030": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m031-m049": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m035-m054": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m036-m054": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     }
+    },
+    "new_baselines": {
+     "m006-m030": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m031-m049": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m035-m054": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m036-m054": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     }
+    }
+   },
+   "complex64": {
+    "old": {
+     "cells_differ": 1,
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {
+     "m047-m049": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     }
+    },
+    "new_baselines": {}
+   },
+   "float64_unchanged": true,
+   "flagged": {
+    "old": {
+     "tricolour": 142861926,
+     "float64": 142861922,
+     "complex64": 142861925
+    },
+    "new": {
+     "tricolour": 142861926,
+     "float64": 142861922,
+     "complex64": 142861926
+    }
+   }
+  },
+  {
+   "file": "S0-scan3.json",
+   "scan": 3,
+   "float64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "complex64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "float64_unchanged": true,
+   "flagged": {
+    "old": {
+     "tricolour": 16969628,
+     "float64": 16969628,
+     "complex64": 16969628
+    },
+    "new": {
+     "tricolour": 16969628,
+     "float64": 16969628,
+     "complex64": 16969628
+    }
+   }
+  },
+  {
+   "file": "S0-scan4.json",
+   "scan": 4,
+   "float64": {
+    "old": {
+     "cells_differ": 224,
+     "rang_only": 0,
+     "tricolour_only": 224
+    },
+    "new": {
+     "cells_differ": 224,
+     "rang_only": 0,
+     "tricolour_only": 224
+    },
+    "old_baselines": {
+     "m047-m057": {
+      "cells": 224,
+      "rang_only": 0,
+      "tricolour_only": 224,
+      "first_step": "03-uvcontsub_flagger"
+     }
+    },
+    "new_baselines": {
+     "m047-m057": {
+      "cells": 224,
+      "rang_only": 0,
+      "tricolour_only": 224,
+      "first_step": "03-uvcontsub_flagger"
+     }
+    }
+   },
+   "complex64": {
+    "old": {
+     "cells_differ": 2,
+     "rang_only": 2,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {
+     "m009-m012": {
+      "cells": 1,
+      "rang_only": 1,
+      "tricolour_only": 0,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m003-m017": {
+      "cells": 1,
+      "rang_only": 1,
+      "tricolour_only": 0,
+      "first_step": "09-uvcontsub_flagger"
+     }
+    },
+    "new_baselines": {}
+   },
+   "float64_unchanged": true,
+   "flagged": {
+    "old": {
+     "tricolour": 417836697,
+     "float64": 417836473,
+     "complex64": 417836699
+    },
+    "new": {
+     "tricolour": 417836697,
+     "float64": 417836473,
+     "complex64": 417836697
+    }
+   }
+  },
+  {
+   "file": "S0-scan5.json",
+   "scan": 5,
+   "float64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "complex64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "float64_unchanged": true,
+   "flagged": {
+    "old": {
+     "tricolour": 17325269,
+     "float64": 17325269,
+     "complex64": 17325269
+    },
+    "new": {
+     "tricolour": 17325269,
+     "float64": 17325269,
+     "complex64": 17325269
+    }
+   }
+  },
+  {
+   "file": "S0-scan6.json",
+   "scan": 6,
+   "float64": {
+    "old": {
+     "cells_differ": 225,
+     "rang_only": 1,
+     "tricolour_only": 224
+    },
+    "new": {
+     "cells_differ": 225,
+     "rang_only": 1,
+     "tricolour_only": 224
+    },
+    "old_baselines": {
+     "m046-m050": {
+      "cells": 223,
+      "rang_only": 0,
+      "tricolour_only": 223,
+      "first_step": "03-uvcontsub_flagger"
+     },
+     "m049-m052": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m030-m055": {
+      "cells": 1,
+      "rang_only": 1,
+      "tricolour_only": 0,
+      "first_step": "09-uvcontsub_flagger"
+     }
+    },
+    "new_baselines": {
+     "m046-m050": {
+      "cells": 223,
+      "rang_only": 0,
+      "tricolour_only": 223,
+      "first_step": "03-uvcontsub_flagger"
+     },
+     "m049-m052": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     },
+     "m030-m055": {
+      "cells": 1,
+      "rang_only": 1,
+      "tricolour_only": 0,
+      "first_step": "09-uvcontsub_flagger"
+     }
+    }
+   },
+   "complex64": {
+    "old": {
+     "cells_differ": 224,
+     "rang_only": 0,
+     "tricolour_only": 224
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {
+     "m046-m050": {
+      "cells": 223,
+      "rang_only": 0,
+      "tricolour_only": 223,
+      "first_step": "03-uvcontsub_flagger"
+     },
+     "m049-m052": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     }
+    },
+    "new_baselines": {}
+   },
+   "float64_unchanged": true,
+   "flagged": {
+    "old": {
+     "tricolour": 404853789,
+     "float64": 404853566,
+     "complex64": 404853565
+    },
+    "new": {
+     "tricolour": 404853789,
+     "float64": 404853566,
+     "complex64": 404853789
+    }
+   }
+  },
+  {
+   "file": "S0-scan7.json",
+   "scan": 7,
+   "float64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "complex64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "float64_unchanged": true,
+   "flagged": {
+    "old": {
+     "tricolour": 16803026,
+     "float64": 16803026,
+     "complex64": 16803026
+    },
+    "new": {
+     "tricolour": 16803026,
+     "float64": 16803026,
+     "complex64": 16803026
+    }
+   }
+  },
+  {
+   "file": "S1-scan1.json",
+   "scan": 1,
+   "float64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "complex64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "float64_unchanged": true,
+   "flagged": {
+    "old": {
+     "tricolour": 47193810,
+     "float64": 47193810,
+     "complex64": 47193810
+    },
+    "new": {
+     "tricolour": 47193810,
+     "float64": 47193810,
+     "complex64": 47193810
+    }
+   }
+  },
+  {
+   "file": "S1-scan2.json",
+   "scan": 2,
+   "float64": {
+    "old": {
+     "cells_differ": 45,
+     "rang_only": 45,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 45,
+     "rang_only": 45,
+     "tricolour_only": 0
+    },
+    "old_baselines": {
+     "m013-m015": {
+      "cells": 45,
+      "rang_only": 45,
+      "tricolour_only": 0,
+      "first_step": "03-uvcontsub_flagger"
+     }
+    },
+    "new_baselines": {
+     "m013-m015": {
+      "cells": 45,
+      "rang_only": 45,
+      "tricolour_only": 0,
+      "first_step": "03-uvcontsub_flagger"
+     }
+    }
+   },
+   "complex64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "float64_unchanged": true,
+   "flagged": {
+    "old": {
+     "tricolour": 47831826,
+     "float64": 47831871,
+     "complex64": 47831826
+    },
+    "new": {
+     "tricolour": 47831826,
+     "float64": 47831871,
+     "complex64": 47831826
+    }
+   }
+  },
+  {
+   "file": "S1-scan3.json",
+   "scan": 3,
+   "float64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "complex64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "float64_unchanged": true,
+   "flagged": {
+    "old": {
+     "tricolour": 17041767,
+     "float64": 17041767,
+     "complex64": 17041767
+    },
+    "new": {
+     "tricolour": 17041767,
+     "float64": 17041767,
+     "complex64": 17041767
+    }
+   }
+  },
+  {
+   "file": "S1-scan4.json",
+   "scan": 4,
+   "float64": {
+    "old": {
+     "cells_differ": 1,
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "new": {
+     "cells_differ": 1,
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "old_baselines": {
+     "m028-m035": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     }
+    },
+    "new_baselines": {
+     "m028-m035": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     }
+    }
+   },
+   "complex64": {
+    "old": {
+     "cells_differ": 1,
+     "rang_only": 0,
+     "tricolour_only": 1
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {
+     "m028-m035": {
+      "cells": 1,
+      "rang_only": 0,
+      "tricolour_only": 1,
+      "first_step": "09-uvcontsub_flagger"
+     }
+    },
+    "new_baselines": {}
+   },
+   "float64_unchanged": true,
+   "flagged": {
+    "old": {
+     "tricolour": 120996313,
+     "float64": 120996312,
+     "complex64": 120996312
+    },
+    "new": {
+     "tricolour": 120996313,
+     "float64": 120996312,
+     "complex64": 120996313
+    }
+   }
+  },
+  {
+   "file": "S1-scan5.json",
+   "scan": 5,
+   "float64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "complex64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "float64_unchanged": true,
+   "flagged": {
+    "old": {
+     "tricolour": 16564390,
+     "float64": 16564390,
+     "complex64": 16564390
+    },
+    "new": {
+     "tricolour": 16564390,
+     "float64": 16564390,
+     "complex64": 16564390
+    }
+   }
+  },
+  {
+   "file": "S1-scan6.json",
+   "scan": 6,
+   "float64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "complex64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "float64_unchanged": true,
+   "flagged": {
+    "old": {
+     "tricolour": 133954228,
+     "float64": 133954228,
+     "complex64": 133954228
+    },
+    "new": {
+     "tricolour": 133954228,
+     "float64": 133954228,
+     "complex64": 133954228
+    }
+   }
+  },
+  {
+   "file": "S1-scan7.json",
+   "scan": 7,
+   "float64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "complex64": {
+    "old": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "new": {
+     "cells_differ": 0,
+     "rang_only": 0,
+     "tricolour_only": 0
+    },
+    "old_baselines": {},
+    "new_baselines": {}
+   },
+   "float64_unchanged": true,
+   "flagged": {
+    "old": {
+     "tricolour": 46986432,
+     "float64": 46986432,
+     "complex64": 46986432
+    },
+    "new": {
+     "tricolour": 46986432,
+     "float64": 46986432,
+     "complex64": 46986432
+    }
+   }
+  }
+ ]
+}
