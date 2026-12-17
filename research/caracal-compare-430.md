@@ -1022,3 +1022,44 @@ Reported beside it:
 
 nash keeps `runs/R/` (39 G) and `post/` (score-R.ms reused); quota 9,721 G after the run.
 Nothing deleted.
+
+## R0s tier-1 cost and the PyBDSF outlier (2026-12-17)
+
+**Tier-1 cost: not run, blocked on nash's quota.** Section 4 and 4.3 of
+`selfcal-caracal-65.md` define tier 1 as an exclusive hold, pinned (`PIN=20-35`, 16 threads),
+three runs per arm, median wall and largest RSS, a run valid at mean neighbour load at most
+4 cores. On R0s that is K, Q and R three times each, about 15-16 h of exclusive holds (K about
+4 h a run). One run of each arm needs its own fresh root (`k.sh`'s `[ -d ... ] ||` guards
+skip staging otherwise), so the disk need is one arm at a time:
+
+| Arm | Peak on disk per run | Fits in 79 G headroom (9,721 G used, ceiling 9,800 G) |
+| --- | --- | --- |
+| K | 82 G (corr.ms 54 G, `target-flagged.ms` snapshot 21 G, `output/` 6.5 G) plus WSClean and CubiCal temporaries | no |
+| Q | 52 G (`run.ms` 48 G, `out/` 3.8 G) | yes |
+| R | 39 G (`run.ms` 34 G, `selfcal/` 3.8 G) | yes |
+
+K, the number the speed claim needs, does not fit, so no hold was taken and nothing was
+written on nash (`20261217-tier1-430` was not created). R and Q alone were not run: a
+partial table would be rerun with K. No staging step was skipped or moved to another disk
+to make room (both would change what the wall measures). Space that would unblock it, the
+coordinator's call: R0s's plant-test copies `runs/plant/K.ms`, `Q.ms`, `R.ms` (41, 34 and
+21 G; the plant test is read). With about 95 G headroom K fits with margin. The cost leg of
+R0s stays tier 2 (indicative): R 1,735 s, R0's K 14,481 s under heavier load.
+
+**PyBDSF outlier: a mismatched pair, not a flux difference.** The about 20× ratio (22.64
+R/K, 18.20 R/Q) is one row of `post/sources.json` at RA 231.62664, Dec 28.70028. K's
+PyBDSF catalogue holds a 0.985 mJy component there (0.0″, it is the row's source) and the
+22.92 mJy source 22.5″ away; Q's holds 1.226 mJy at 0.5″ and 22.94 mJy at 22.5″. R's
+catalogue has only the bright source (22.31 mJy at 22.5″), so `bdsf_ratio` (nearest
+catalogue source within one BMAJ, no one-to-one check) pairs R's bright source with K's
+faint one: the beam is 28.6″ × 10.8″, so 22.5″ is inside the tolerance. The images agree
+there: pixel 0.963 (R), 0.976 (K), 0.963 (Q) mJy/beam at the position, the bright peak
+22.32, 22.33, 22.32 mJy/beam at 22.8″, the profile between them the same to 1 %, and the
+aperture flux of the row 24.31 (R), 24.35 (K), 24.34 (Q) mJy. The profile rises
+monotonically from the faint position to the bright peak (0.96, 1.07, 2.53, ... 22.32), so
+the 1 mJy component is a wing of the bright source that PyBDSF splits off in K's and Q's
+images and keeps in one source in R's; why its grouping differs on images that agree to
+about 1 % is not known (not traced inside PyBDSF). `dual` has one pair of the same size (26.1),
+likely the same row (not checked: its R catalogue is not committed).
+The median, which gates, is not affected. Receipts: `results/caracal-compare-430/R0s/outlier/`
+(`match.py`/`match.out` from the committed catalogues, `pix.py`/`pix.out` read on nash).
