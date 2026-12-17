@@ -37,7 +37,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import cal_apply, core_ms, core_profile
+from . import cal_apply, core_ms, core_profile, core_writeback
 from .formats import caltable
 
 # Kernel codes. `p_ls` is calmode p by the least-squares phase step (issue
@@ -1913,8 +1913,13 @@ def gaincal(
     )
     if not len(rows):
         raise ValueError(f"no rows of field {field_id} in spectral window {spw}")
-    with core_ms.open_table(ms) as t:
-        sigma_column = "SIGMA_SPECTRUM" if "SIGMA_SPECTRUM" in t.colnames() else "SIGMA"
+    # Issue #592: an absent or unwritten spectrum column is read as WEIGHT
+    # or SIGMA, as CASA does; only the column the solve reads is checked.
+    if gaintable:
+        sigma_column = core_writeback.solve_column(ms, "SIGMA_SPECTRUM")
+    else:
+        sigma_column = "SIGMA"
+        weight_column = core_writeback.solve_column(ms, weight_column)
     tables = [
         t if isinstance(t, caltable.CalTable) else caltable.read(t) for t in gaintable
     ]

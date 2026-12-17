@@ -65,7 +65,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import cal_apply, cal_gain, cal_select, core_ms, core_profile
+from . import cal_apply, cal_gain, cal_select, core_ms, core_profile, core_writeback
 from .formats import caltable
 
 FRAMES = ("casa", "rang")
@@ -529,9 +529,10 @@ class _PolField:
         self._freq_f64 = np.ascontiguousarray(self.freq, np.float64)
         with core_ms.open_table(ms) as t:
             fields = t.getcol("FIELD_ID")
-            sigma_column = (
-                "SIGMA_SPECTRUM" if "SIGMA_SPECTRUM" in t.colnames() else "SIGMA"
-            )
+        # Issue #592: an absent or unwritten spectrum column is read as
+        # WEIGHT or SIGMA, as CASA does; a partly written one is refused.
+        sigma_column = core_writeback.solve_column(ms, "SIGMA_SPECTRUM")
+        weight_column = core_writeback.solve_column(ms, weight_column)
         rows = np.flatnonzero(cal_gain._scan_keep(ms, scan, fields == field_id))
         if not len(rows):
             raise ValueError(f"no rows of field {field_id}")

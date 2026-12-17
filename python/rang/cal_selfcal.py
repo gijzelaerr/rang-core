@@ -43,7 +43,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import cal_apply, cal_delay, cal_gain, core_ms
+from . import cal_apply, cal_delay, cal_gain, core_ms, core_writeback
 from .formats import quartical_store
 
 TYPES = ("Sp", "Sa", "Sd")
@@ -338,6 +338,7 @@ def solve(
         raise ValueError(f"refant {refant} out of range")
     freq = _window(ms)
     uvrange = f">{float(minuvw_m):g}" if minuvw_m and minuvw_m > 0 else ""
+    weight_column = core_writeback.solve_column(ms, weight_column)  # issue #592
     fld = cal_gain._Field(
         ms, rows, data_column=input_column, model=model, model_column=model_column,
         weight_column=weight_column, sigma_column="SIGMA", tables=[], interp=[],
