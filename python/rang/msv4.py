@@ -1129,6 +1129,54 @@ def telescope(ps):
     return ""
 
 
+class _PackedFlags:
+    """Bit-packed `(nrow, nchan, ncorr)` boolean flags (`1/8`th of `bool` RAM),
+    unpacked one slice at a time when writing Zarr chunks and hashing."""
+
+    __slots__ = ("ncell", "nchan", "ncorr", "packed")
+
+    def __init__(
+        self, nrow: int, nchan: int, ncorr: int, packed: np.ndarray | None = None
+    ):
+        self.nchan = int(nchan)
+        self.ncorr = int(ncorr)
+        self.ncell = self.nchan * self.ncorr
+        if packed is None:
+            width = (self.ncell + 7) // 8
+            self.packed = np.empty((int(nrow), width), np.uint8)
+        else:
+            self.packed = np.ascontiguousarray(packed, dtype=np.uint8)
+
+    def __len__(self) -> int:
+        return int(self.packed.shape[0])
+
+    def set_rows(self, pos: np.ndarray, flag: np.ndarray) -> None:
+        arr = np.asarray(flag, dtype=bool).reshape(len(pos), self.ncell)
+        self.packed[pos] = np.packbits(arr, axis=1)
+
+    def subset(self, sel):
+        return _PackedFlags(0, self.nchan, self.ncorr, self.packed[sel])
+
+    def __getitem__(self, item) -> np.ndarray:
+        sub = self.packed[item]
+        if sub.ndim == 1:
+            if self.ncell == 0:
+                return np.empty((self.nchan, self.ncorr), bool)
+            return (
+                np.unpackbits(sub, count=self.ncell)
+                .view(bool)
+                .reshape(self.nchan, self.ncorr)
+            )
+        m = int(sub.shape[0])
+        if self.ncell == 0 or m == 0:
+            return np.empty((m, self.nchan, self.ncorr), bool)
+        return (
+            np.unpackbits(sub, axis=1, count=self.ncell)
+            .view(bool)
+            .reshape(m, self.nchan, self.ncorr)
+        )
+
+
 def run_flag(store, config, plan, max_rows=None, on_write=None):
     """`flag` with the checked `plan` of `prepare_flag`."""
     import zarr
@@ -1182,23 +1230,21 @@ def run_flag(store, config, plan, max_rows=None, on_write=None):
                 spec.params["msv4"] = {"partition": part.name, "data_group": data_group}
             # No store write while tasks are in flight (a worker may be
             # reading the chunk): keep the partials, write after the map.
-            flags = np.empty(
-                (len(rows), len(part.frequency), len(part.polarization)), bool
-            )
+            flags = _PackedFlags(len(rows), len(part.frequency), len(part.polarization))
             written = np.zeros(len(rows), bool)
             totals = [[0, 0, 0.0] for _ in groups]
             for spec, result in zip(specs, ex.map(specs, source)):
                 r = np.asarray(result["rows"], np.int64)
                 if len(r):
                     pos = np.searchsorted(rows, r)
-                    flags[pos] = result["flag"]
+                    flags.set_rows(pos, result["flag"])
                     written[pos] = True
                 total = totals[spec.key["group"]]
                 total[0] += result["before"]
                 total[1] += result["after"]
                 total[2] += result["seconds"]
             out_rows = rows if written.all() else rows[written]
-            out_flags = flags if written.all() else flags[written]
+            out_flags = flags if written.all() else flags.subset(written)
             if on_write is not None and len(out_rows):
                 on_write(part.name)  # the journal records FLAG before the put
             record = _write_flags(zarr, store, part, ti, bi, (out_rows, out_flags))
@@ -1253,11 +1299,17 @@ def _write_flags(zarr, store, part, ti, bi, new):
         rows = np.asarray(rows, np.int64)
         if not len(rows):
             return record
-        flags = np.ascontiguousarray(flags)
-        if rows.size > 1 and not np.all(rows[:-1] < rows[1:]):
-            order = np.argsort(rows, kind="stable")
-            rows = rows[order]
-            flags = np.ascontiguousarray(flags[order])
+        if isinstance(flags, _PackedFlags):
+            if rows.size > 1 and not np.all(rows[:-1] < rows[1:]):
+                order = np.argsort(rows, kind="stable")
+                rows = rows[order]
+                flags = flags.subset(order)
+        else:
+            flags = np.ascontiguousarray(flags)
+            if rows.size > 1 and not np.all(rows[:-1] < rows[1:]):
+                order = np.argsort(rows, kind="stable")
+                rows = rows[order]
+                flags = np.ascontiguousarray(flags[order])
     array = zarr.open_array(store=str(Path(store) / part.name / var), mode="r+")
     if tuple(array.shape[:2]) != (len(part.time), part.nbaseline):
         raise ValueError(f"{part.name}: {var} has shape {array.shape}")
@@ -1274,8 +1326,19 @@ def _write_flags(zarr, store, part, ti, bi, new):
         array[c0:c1] = block
         record["time_writes"] += 1
     record["flag_dtype"] = str(array.dtype)
-    record["flagged_cells"] = int(flags.sum(dtype=np.int64))
-    record["flag_sha256"] = hashlib.sha256(flags.tobytes()).hexdigest()
+    digest = hashlib.sha256()
+    if isinstance(flags, _PackedFlags):
+        flagged_cells = 0
+        hstep = max(1, min(4096, (1 << 20) // max(flags.ncell, 1)))
+        for s0 in range(0, len(flags), hstep):
+            sub = flags[s0 : s0 + hstep]
+            flagged_cells += int(sub.sum(dtype=np.int64))
+            digest.update(memoryview(sub))
+        record["flagged_cells"] = flagged_cells
+    else:
+        record["flagged_cells"] = int(flags.sum(dtype=np.int64))
+        digest.update(memoryview(flags))
+    record["flag_sha256"] = digest.hexdigest()
     return record
 
 
