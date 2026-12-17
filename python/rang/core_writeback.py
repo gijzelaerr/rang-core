@@ -166,6 +166,24 @@ def spectrum_populated(ms, table_or_read, name, cell, *, nrows=None):
     )
 
 
+_ROW_OF = {"WEIGHT_SPECTRUM": "WEIGHT", "SIGMA_SPECTRUM": "SIGMA"}
+
+
+def solve_column(ms, name):
+    """The column a solve reads for `name` (issue #592): `name`, or for
+    WEIGHT_SPECTRUM and SIGMA_SPECTRUM their per-row column (WEIGHT, SIGMA)
+    when the MS lacks the column or none of its sampled cells is defined;
+    a partly defined one is refused (`spectrum_populated`, the CASA 6.7.6.14
+    rule probed for #585). Other names, and None, are returned as given."""
+    if name not in _ROW_OF:
+        return name
+    with core_ms.open_table(ms) as t:
+        if name not in t.colnames():
+            return _ROW_OF[name]
+        cell = tuple(np.asarray(t.getcol("FLAG", 0, 1)).shape[1:])
+        return name if spectrum_populated(ms, t, name, cell) else _ROW_OF[name]
+
+
 # -- journal ---------------------------------------------------------------------
 
 

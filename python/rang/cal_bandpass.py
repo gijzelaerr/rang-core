@@ -35,7 +35,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import cal_gain, core_ms
+from . import cal_gain, core_ms, core_writeback
 from .formats import caltable
 
 
@@ -241,11 +241,16 @@ def bandpass(
     ]
     with core_ms.open_table(ms) as t:
         fields = t.getcol("FIELD_ID")
-        colnames = t.colnames()
     rows = np.flatnonzero(cal_gain._scan_keep(ms, scan, fields == field_id))
     if not len(rows):
         raise ValueError(f"no rows of field {field_id}")
-    sigma_column = "SIGMA_SPECTRUM" if "SIGMA_SPECTRUM" in colnames else "SIGMA"
+    # Issue #592: an absent or unwritten spectrum column is read as WEIGHT
+    # or SIGMA, as CASA does; only the column the solve reads is checked.
+    if gaintable:
+        sigma_column = core_writeback.solve_column(ms, "SIGMA_SPECTRUM")
+    else:
+        sigma_column = "SIGMA"
+        weight_column = core_writeback.solve_column(ms, weight_column)
     tables = [
         t if isinstance(t, caltable.CalTable) else caltable.read(t) for t in gaintable
     ]

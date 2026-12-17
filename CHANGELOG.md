@@ -273,6 +273,10 @@ the release notes are the section of this file for that version.
   CASA: these float columns are clipped on their real value (CASA turns `ABS_` and other complex operators into
   `REAL_`), `CPARAM` on amplitude. Read from casatools' FlagCalTableHandler.cc and FlagAgentBase.cc. `tfcrop` and
   `rflag` on calibration tables stay refused.
+- gaincal, delay (K), bandpass, polcal and selfcal read an absent or unwritten `WEIGHT_SPECTRUM` / `SIGMA_SPECTRUM` as
+  `WEIGHT` / `SIGMA` and refuse a partly written one (issue #592; `core_writeback.solve_column`, the CASA 6.7.6.14 rule
+  probed for #585). Before, the direct APIs failed on an MS without `WEIGHT_SPECTRUM`, and every solve failed on a
+  declared but unwritten spectrum column. MSs whose spectrum columns are written are unchanged.
 - Rayon in-place `cal_model_divided` kernel (issue #569, `rang.cal_gain.model_divided`, `core/src/cal/model_divided.rs`,
   `research/results/model-divided-569/README.md`): `cal_gain.model_divided` (`calibrate.casa_phase_weights`) now divides
   parallel hands `0` and `3` in place on the copied C-contiguous output buffers via `rang._core.cal_model_divided`
