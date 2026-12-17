@@ -1,0 +1,109 @@
+{
+ "P-dual-g0.9": {
+  "model_total_jy": 0.38904492475194274,
+  "model_pixels": 22,
+  "finishing_iteration": 2.0,
+  "cycles": 3,
+  "sigma_by_cycle": [
+   0.00027785112615674734,
+   6.868433411000296e-05,
+   6.688987923553213e-05
+  ],
+  "by_level": {
+   "2mJy": {
+    "median_ratio": 0.8211457570723724,
+    "median_missing_mjy": 0.35770848585525533
+   },
+   "25mJy": {
+    "median_ratio": 0.9991978481411934,
+    "median_missing_mjy": 0.02005379647016664
+   },
+   "176mJy": {
+    "median_ratio": 0.9999671442942186,
+    "median_missing_mjy": 0.005782604217519083
+   }
+  }
+ },
+ "P-single-g0.9": {
+  "model_total_jy": 0.39203702606027946,
+  "model_pixels": 22,
+  "finishing_iteration": 3.0,
+  "cycles": 5,
+  "sigma_by_cycle": [
+   0.00027785112615674734,
+   0.0001012471184367314,
+   6.843198934802786e-05,
+   6.694671174045652e-05,
+   6.674452743027359e-05
+  ],
+  "by_level": {
+   "2mJy": {
+    "median_ratio": 1.0042939902632497,
+    "median_missing_mjy": -0.008587980526499409
+   },
+   "25mJy": {
+    "median_ratio": 0.999775817617774,
+    "median_missing_mjy": 0.005604559555651145
+   },
+   "176mJy": {
+    "median_ratio": 0.9999889033761892,
+    "median_missing_mjy": 0.0019530057907002352
+   }
+  }
+ },
+ "P-dual-g0.8": {
+  "model_total_jy": 0.3863243394262099,
+  "model_pixels": 22,
+  "finishing_iteration": 4.0,
+  "cycles": 5,
+  "sigma_by_cycle": [
+   0.00027785112615674734,
+   0.00012544382479973137,
+   7.163381815189496e-05,
+   6.730788300046697e-05,
+   6.693402247037739e-05
+  ],
+  "by_level": {
+   "2mJy": {
+    "median_ratio": 0.8211937183659757,
+    "median_missing_mjy": 0.35761256326804874
+   },
+   "25mJy": {
+    "median_ratio": 0.9859300777316093,
+    "median_missing_mjy": 0.3517480567097678
+   },
+   "176mJy": {
+    "median_ratio": 0.9999761188572104,
+    "median_missing_mjy": 0.004203081130971231
+   }
+  }
+ },
+ "P-single-g0.8": {
+  "model_total_jy": 0.39197581699409056,
+  "model_pixels": 21,
+  "finishing_iteration": 4.0,
+  "cycles": 6,
+  "sigma_by_cycle": [
+   0.00027785112615674734,
+   0.00013436502194963396,
+   7.486843242077157e-05,
+   6.77675343467854e-05,
+   6.694425246678293e-05,
+   6.677323108306155e-05
+  ],
+  "by_level": {
+   "2mJy": {
+    "median_ratio": 0.9960262686945498,
+    "median_missing_mjy": 0.007947462610900444
+   },
+   "25mJy": {
+    "median_ratio": 0.9997778563410975,
+    "median_missing_mjy": 0.00555359147256379
+   },
+   "176mJy": {
+    "median_ratio": 0.9999886493791234,
+    "median_missing_mjy": 0.001997709274281778
+   }
+  }
+ }
+}

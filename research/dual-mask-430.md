@@ -31,20 +31,25 @@ Read in radler as bundled in WSClean 3.7 (`wsclean_3.7.orig.tar.bz2`, sha256
   `SetAutoMaskMode(model_set, true)` for the continued loop. In major iteration 1
   that is the first use, so **the mask is the model after iteration 1's first minor
   loop**. With `-mgain 0.9` that loop stops at 10 % of the field's peak.
-- Later phase-1 loops run unmasked (`SetAutoMaskMode(.., false)`), so fainter sources
-  are found and cleaned to the auto-mask threshold (6σ). But phase 2 (cleaning to
-  `-auto-threshold 0.5` σ) runs inside the frozen mask, which holds only the sources
+- In later phase-1 iterations the first minor loop runs unmasked (line 279,
+  `SetAutoMaskMode(.., false)`), so fainter sources are found and cleaned to the
+  auto-mask threshold (6σ). Their continued loops (line 357) and all of phase 2
+  (cleaning to `-auto-threshold 0.5` σ) run inside the frozen mask, which holds only the sources
   above about 10 % of the peak. **Every source fainter than that keeps about 6σ of
   peak flux in the residual.**
 - In `single` the first use is the start of phase 2, so the mask is every pixel
   cleaned in phase 1, and every found source is cleaned to 0.5σ.
 
+This is the Högbom (and joined-channel Högbom) path only: for `-multiscale`,
+`SetAutoMaskMode` calls `SetMultiscaleAutoMaskMode` and never uses `auto_mask_`
+(line 132), and the multiscale masks keep tracking components.
+
 GeMClean follows this exactly (`gemclean.rs` `run_masked` and `joined.rs`:
 `auto_pixels` is built once, `if auto_pixels.is_none()`), which is why it matches
 WSClean `dual` to 0.0002.
 
-The signature is an **absolute** deficit per faint source of about 5.5-6σ, the same
-at every flux, so a fractional loss that grows toward the faint end.
+The signature is an **absolute** deficit per faint source of just under the 6σ auto-mask threshold (of
+the phase-1 σ), the same at every flux, so a fractional loss that grows toward the faint end.
 
 ## Evidence
 
@@ -98,6 +103,19 @@ finishes the mask. Model flux in a 6 px disc over the truth, median per level:
   nothing at 2-16 mJy (0.98-1.00). The deficit moves with the field's peak, as the
   mechanism says.
 
+- `-mgain` test (added after review, `sky-mgain.json`: 176 mJy, 8 × 25 mJy, 8 × 2 mJy;
+  `score-G.json`). The cut-off should sit at (1 − mgain) × peak: 17.6 mJy at 0.9,
+  35 mJy at 0.8. Median model ratio, dual / single:
+
+  | -mgain | 2 mJy | 25 mJy | 176 mJy |
+  | --- | ---: | ---: | ---: |
+  | 0.9 | 0.821 / 1.004 | 0.999 / 1.000 | 1.000 / 1.000 |
+  | 0.8 | 0.821 / 0.996 | **0.986** / 1.000 | 1.000 / 1.000 |
+
+  The 25 mJy sources are inside the frozen mask at 0.9 and outside it at 0.8, where
+  they lose 0.35 mJy, the same absolute deficit as the 2 mJy ones. The cut-off moves
+  with `-mgain` as the mechanism says.
+
 Every run's `mask.json` and the scores (`score-{P,J,N}.json`) are in the folder.
 
 ## What this means
@@ -106,8 +124,9 @@ Every run's `mask.json` and the scores (`score-{P,J,N}.json`) are in the folder.
   mode, and in `dual` radler's Högbom auto-mask is frozen at the model after major
   iteration 1's first minor loop.** On R0's field (peak 176 mJy, `-mgain 0.9`) that
   mask holds only sources above about 18 mJy, so every fainter source keeps about 6σ
-  of its flux in the residual. CARACal's WSClean 3.6 has no `dual` mode and does not
-  lose it. This is a radler behaviour that GeMClean reproduces on purpose; it is not
+  of its flux in the residual. CARACal's WSClean 3.6 behaves as `single`
+  (#541: single lands on K within 0.15 %; that 3.6 has no `dual` code path was not
+  checked in its source here) and does not lose it. This is a radler behaviour that GeMClean reproduces on purpose; it is not
   a GeMClean bug.
 - It looks unintended in radler: the comment on the empty check says the mask is
   generated from the model, and the `dual` path makes that happen far earlier than
