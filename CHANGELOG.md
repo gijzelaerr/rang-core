@@ -245,6 +245,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core formats` (issue #594): `convert` of a QuartiCal store joins every partition of its first term in time
+  (it read partition 0 only, so one scan) and writes `gain_flags` as H5parm weight 0 (flagged solutions were weight 1);
+  partitions on other frequencies or antennas, or sharing a time, are refused. `h5parm.write` refuses antenna names over
+  16 bytes and source names over 128 (they were truncated) and removes the file it created when a write fails. Sky
+  lists (Tigger lsm, WSClean) refuse a spectral index whose freq0 is not positive and finite, and negative or
+  non-finite Gaussian axes.
 - Rayon in-place `cal_model_divided` kernel (issue #569, `rang.cal_gain.model_divided`, `core/src/cal/model_divided.rs`,
   `research/results/model-divided-569/README.md`): `cal_gain.model_divided` (`calibrate.casa_phase_weights`) now divides
   parallel hands `0` and `3` in place on the copied C-contiguous output buffers via `rang._core.cal_model_divided`

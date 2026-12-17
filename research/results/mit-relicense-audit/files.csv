@@ -892,3 +892,4 @@ tests/test_flag_then_average_399.py,167,a,-,-,-,0,-,-
 tests/test_shallow_mask_551.py,116,a,-,-,-,0,-,-
 core/src/cal/model_divided.rs,364,a,-,-,-,0,-,-
 tools/oracles/dd17/dd17.py,255,a,-,-,-,0,-,-
+tests/test_formats_594.py,120,a,-,-,-,0,-,-

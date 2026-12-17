@@ -17,6 +17,7 @@ Needs h5py (the `formats` extra); imported lazily.
 """
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 
@@ -132,6 +133,28 @@ def _table(group, name, records, title, fill):
 def write(path, solsets):
     """Write {solset name: Solset} as an H5parm (a new file)."""
     h5py = _h5py()
+    for ss_name, ss in solsets.items():  # issue #594: names were truncated
+        for what, names, width in (
+            ("antenna", [n for n, _ in ss.antennas], 16),
+            ("source", [n for n, _ in ss.sources], 128),
+        ):
+            long = [n for n in names if len(str(n).encode()) > width]
+            if long:
+                raise ValueError(
+                    f"{ss_name}: {what} names longer than the H5parm's {width} "
+                    f"bytes: {long[:5]}"
+                )
+    existed = Path(path).exists()  # then "w-" refuses and nothing is removed
+    try:
+        return _write(h5py, path, solsets)
+    except BaseException:
+        # Issue #594: a failed write left a partial file of our own.
+        if not existed:
+            Path(path).unlink(missing_ok=True)
+        raise
+
+
+def _write(h5py, path, solsets):
     with h5py.File(path, "w-") as f:
         _attrs(f, CLASS="GROUP", PYTABLES_FORMAT_VERSION="2.1", TITLE="", VERSION="1.0")
         for ss_name, ss in solsets.items():

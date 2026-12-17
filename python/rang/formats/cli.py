@@ -113,20 +113,61 @@ def summary(path, trust=False):
     return out
 
 
+def _quartical_grid(path):
+    """(gains, times, freqs, antennas, weights) of a QuartiCal store's first
+    term: its partitions (one per field, scan and DATA_DESC_ID) joined in
+    time, weight 0 where `gain_flags` is set (issue #594: only partition 0
+    was read, and flags were dropped). Partitions on other frequencies or
+    antennas, or sharing a time, do not make one grid and are refused."""
+    from . import quartical_store
+
+    terms = quartical_store.read(path)
+    term, parts = next(iter(terms.items()))
+    first = parts[0]
+    freqs = np.asarray(first["gain_freq"], float)
+    antennas = [str(a) for a in first["antenna"]]
+    gains, times, weights = [], [], []
+    for part in parts:
+        if not (
+            np.array_equal(np.asarray(part["gain_freq"], float), freqs)
+            and [str(a) for a in part["antenna"]] == antennas
+        ):
+            raise SystemExit(
+                f"rang-core formats: {term} partitions {first.name} and {part.name} "
+                "differ in gain_freq or antenna (another DATA_DESC_ID?); one grid "
+                "cannot hold both"
+            )
+        g = part.gains_2x2()
+        gains.append(g)
+        times.append(np.asarray(part["gain_time"], float))
+        if "gain_flags" in part.variables:
+            flags = np.asarray(part["gain_flags"]) != 0
+            w = np.where(flags, 0.0, 1.0)[..., None]
+        else:
+            w = np.ones(g.shape[:4] + (1,))
+        weights.append(np.broadcast_to(w, g.shape[:4] + (2,)))
+    t = np.concatenate(times)
+    if len(np.unique(t)) != len(t):
+        raise SystemExit(
+            f"rang-core formats: {term} partitions share gain_time values "
+            "(fields observed at the same time?); one grid cannot hold both"
+        )
+    order = np.argsort(t, kind="stable")
+    return (
+        np.concatenate(gains)[order],
+        t[order],
+        freqs,
+        antennas,
+        np.concatenate(weights)[order],
+    )
+
+
 def _gains_of(path):
-    """(gains (t, f, a, d, 2, 2), times, freqs, antennas) of a gain file."""
+    """(gains (t, f, a, d, 2, 2), times, freqs, antennas, weights (t, f, a,
+    d, 2) or None) of a gain file."""
     kind = detect(path)
     if kind == "quartical-store":
-        from . import quartical_store
-
-        terms = quartical_store.read(path)
-        part = next(iter(terms.values()))[0]
-        return (
-            part.gains_2x2(),
-            part["gain_time"],
-            part["gain_freq"],
-            [str(a) for a in part["antenna"]],
-        )
+        return _quartical_grid(path)
     if kind == "h5parm":
         from . import h5parm
 
@@ -140,6 +181,7 @@ def _gains_of(path):
             amp.axis_values["time"],
             amp.axis_values["freq"],
             list(amp.axis_values["ant"]),
+            None,
         )
     if kind == "killms":
         from . import killms
@@ -148,7 +190,7 @@ def _gains_of(path):
         g = np.asarray(s["Sols"].G)
         t = (np.asarray(s["Sols"].t0) + np.asarray(s["Sols"].t1)) / 2
         f = np.mean(s["FreqDomains"], axis=1)
-        return g, t, f, [str(x) for x in s["StationNames"]]
+        return g, t, f, [str(x) for x in s["StationNames"]], None
     raise SystemExit(
         f"rang-core formats: {kind} is not a gain grid this command converts"
     )
@@ -161,14 +203,19 @@ def convert(src, dst):
 
         sky.save_any(sky.load_any(src), dst)
         return {"from": kind, "to": sky.kind_of(dst), "sources": len(sky.load_any(dst))}
-    gains, times, freqs, antennas = _gains_of(src)
+    gains, times, freqs, antennas, weights = _gains_of(src)
     name = str(dst).lower()
     if name.endswith((".h5", ".h5parm")):
         from . import h5parm
 
         diag = np.stack([gains[..., 0, 0], gains[..., 1, 1]], -1)
         h5parm.write(
-            dst, {"sol000": h5parm.diagonal_solset(diag, times, freqs, antennas)}
+            dst,
+            {
+                "sol000": h5parm.diagonal_solset(
+                    diag, times, freqs, antennas, weights=weights
+                )
+            },
         )
         return {"from": kind, "to": "h5parm", "shape": list(diag.shape)}
     if name.endswith(".npz"):
