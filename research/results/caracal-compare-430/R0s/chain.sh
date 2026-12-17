@@ -6,6 +6,10 @@
 #   p: the plant test's copies and images for arms K and R (independent of Q)
 #   b: post r (R as run against the new bounds), R's calibration diagnostic, the plant
 #      test for arm Q and the control, the readings
+#   s: amendment 10: arm R rerun in R0s's own R/ (no longer R0's symlink, renamed
+#      R-r0-dual-link) with GeMClean -major-iteration-mode single on the 59f73c17 build,
+#      then post r; the dual post-r files and steps rows were set aside first in
+#      post/r-dual-7973a34c/ (score-R.ms, made from K's base, is reused)
 #   setsid nohup bash chain.sh STAGE >> chain-STAGE.log 2>&1 &
 set -u
 R0=/home/gijs/rang-data/outputs/20261214-caracal-compare-R0/runs
@@ -62,5 +66,15 @@ case ${1:-} in
     route Q wsc37d "$R/Q/run.ms" "$PL/Q.ms" 100 || exit 1
     "$PY" "$H/plant.py" discriminate "$PL/Q-wsc37d-measure.json" "$PL/Q-wsc37s-measure.json" "$PL/discriminate.json" \
       && log R0s-B-DONE ;;
-  *) echo "stage a|p|b"; exit 2 ;;
+  s)
+    export RANG_VENV=/home/gijs/rang-data/outputs/20261216-caracal-compare-R2/venv-single
+    [ "$(cat "$RANG_VENV/BUILD_COMMIT" 2>/dev/null)" = 59f73c17451b00c8659f8e1f8c31ea1346ff8d57 ] || { log "no 59f73c17 build in $RANG_VENV"; exit 1; }
+    [ -d "$R/R" ] && [ ! -L "$R/R" ] || { log "R is not R0s's own directory"; exit 1; }
+    [ -f "$R/post/r-dual-7973a34c/steps.tsv" ] || { log "dual post r not set aside"; exit 1; }
+    if [ ! -f "$R/R.ok" ]; then
+      log "start R (16 slots 48 GB)"; $L --mem 48 -- "$H/timed.sh" R0s R "$R"; rc=$?
+      log "end R rc=$rc"; [ $rc = 0 ] || exit $rc; touch "$R/R.ok"
+    fi
+    once post-r-single 64 "$H/post.sh" R0s "$R" r && log R0s-S-DONE ;;
+  *) echo "stage a|p|b|s"; exit 2 ;;
 esac

@@ -955,3 +955,20 @@ which depends less on load. Q (WSClean 3.7 `single` + QuartiCal on K's corr.ms, 
 took 5,683 s.
 
 nash keeps `R/` and `post/score-R.ms` from this run; nothing deleted in this step.
+
+## R0s arm R rerun in `single` (2026-12-17, nash; amendment 10; R0s's gate in force)
+
+Setup, committed before the run:
+
+- `rang-selfcal-r0s.yaml` is `rang-selfcal-r0.yaml` plus amendment 10's
+  `-major-iteration-mode single` in `image.extra_args`, as `rang-selfcal-r2.yaml`.
+- `R0s/chain.sh s` runs arm R (`timed.sh R0s R`, 16 slots, 48 GB; R0's R peaked at 29.9 GB)
+  on `venv-single` (rang `59f73c17`), then `post.sh R0s r`. It refuses to start without
+  that `BUILD_COMMIT` or while `R/` is still a symlink.
+- On nash, nothing deleted, R0's files untouched: `runs/R` (the symlink into R0's `R/`) is
+  renamed `runs/R-r0-dual-link`, and a new `runs/R/` is made. The `dual` post r outputs
+  (every `*R*` file in `post/` except `score-R.ms`) and a copy of `post/steps.tsv` are moved
+  to `post/r-dual-7973a34c/`. Their rows are dropped from the live `steps.tsv`, which
+  otherwise skips them. `score-R.ms` is made from K's base on this row (`kind: selfcal`), so
+  it does not depend on R and is reused. The `dual` receipts stay in `R0s/post-r/`.
+- The read is by R0s's frozen `post/bounds.json` (section 5, amendment 7.2).
