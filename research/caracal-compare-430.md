@@ -662,3 +662,47 @@ tells the modes apart: single is the mode that recovers planted flux.
   C 0.8790). GeMClean behaves as the mode that leaves faint flux in the residual.
 - This is a reading, not a cause. The cause in GeMClean is not established here and goes to
   the owner and an issue.
+
+## R2 kq read and R2's bounds frozen (2026-12-17, nash, as frozen; nothing of R exists)
+
+`R2/chain.sh kq` ended rc 0 at 07:09 SAST: K (CARACal 1.2.2 end to end), Q (WSClean 3.7
+`single`, amendment 7), then `post.sh R2 kq` with `FLOOR` = R0s's frozen `post/bounds.json`
+(harness `b5830f6a`, an ancestor of this commit; `post.sh`, `bounds.py`, the scorers and
+`rows.json` are unchanged since). Receipts in [R2/post/](results/caracal-compare-430/R2/post/).
+**This commit is amendment 8's freeze:** `R2/post/bounds.json` is committed before `r` runs.
+R3's bounds are R2's (section 5).
+
+All of it is measured on K's flag set: the 20-antenna sub-array and about 4 % of the target
+data left by K's crosscal ([Finding 2026-12-16](#finding-2026-12-16-r2-arm-ks-crosscal-reported-changes-no-rule)).
+
+| Measure | Q / K | K-Q deviation | Floor (R0s) | R2 bound |
+| --- | --- | --- | --- | --- |
+| Q1 F | 1.0016 | 0.16 % | 0.1 % | **0.0016** (K-Q) |
+| Q2 | 1.0014 | 0.14 % | 1.5 % | 0.015 (floor) |
+| Flux M1 (gated against Q only, floor only, amendment 2) | 0.9979 | 0.21 % | 0.2 % | 0.002 (floor) |
+| Flux PyBDSF | 0.9985 | 0.15 % | 0.2 % | 0.002 (floor) |
+| Image difference | 0.138σ | 0.138σ | 0.10σ | **0.138σ** (K-Q) |
+
+**K-Q disagreements beyond the floor (section 1: reported, K decides):** Q1 F (0.16 % against
+0.1 %), image difference (0.138σ against 0.10σ; R0s's K-Q was 0.070σ) and M1 (0.21 % against
+0.2 %). Q itself is therefore just outside the M1 bound that R will be gated on against Q.
+No cause for the larger K-Q difference on R2 is established here.
+
+Reported beside it: Q1 robust rms F 467.8 µJy (K) and 468.6 µJy (Q), N 467.6 and 468.1 µJy;
+PyBDSF 41 of 52 K sources (≥ 10σ within 0.95°) matched, median 0.9985, one outlier at 1.207;
+`score.py final` Q3 median 1.0015 with robust scatter 0.016 over 41; flux.py outcome H1,
+Theil-Sen slope -0.0042 (bootstrap 95 % -0.0071 to +0.0028), M0 1.0015; residual robust rms
+364.8 µJy (Q) and 364.3 µJy (K); peak ratio 0.9982; model flux Q/K 1.065 (WSClean 3.7
+`single` against CARACal's 3.6). The calibrator-row measure is not read at kq: K and Q
+share K's 1GC, so `bounds.json` has no key for it; it is read with R. Gains of K and Q are
+exported (`post/K.npz`, `Q.npz` on nash, 9 bins × 1,024 channels × 62 antennas) and compared
+at R's read.
+
+Cost, tier 2 on a shared host (indicative, decides nothing): K 55,624 s (15 h 27 min,
+started 12:36 after 2 h 16 min in the lock queue), peak 154.0 GB, 23.4 CPU-h; Q 5,683 s,
+peak 106.1 GB (above its 96 GB booking); `post.sh R2 kq` 1:31:20, 14.8 GB. nash quota after:
+9,744 G used; nothing deleted in this step (K/, Q/ and ms/ are R's inputs; `post/score-*.ms`
+kept until `post.sh R2 r` is known not to need them).
+
+**Next (owner decision, not started):** whether R2's `r` runs gated as is (on K's 20-antenna
+set), with R3 then read against these bounds.
