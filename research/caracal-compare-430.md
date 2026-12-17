@@ -890,3 +890,68 @@ K-Q's 0.138σ. On R2 the 20-antenna sub-array limits what any of it means (amend
 `post/score-R.ms` holds 173 G. Both are removed before the rerun, leaving about 9,028 G.
 The rerun writes them again to about the same size, so the peak is about 9,650 G. Add about
 5-10 G for the build, about 140 G under the 9,800 G cap.
+
+## R2 `r` read with arm R in `single` (2026-12-17, nash; amendment 9: ungated, reported only)
+
+Arm R rerun under amendment 10 from a clean `R/`: `r.sh R2` (harness `ace733e0`) on the
+`venv-single` build at rang `59f73c17` (`R/provenance.txt`, `R/out/rang-build.txt`),
+15:33-16:45 SAST, rc 0; `post.sh R2 r` 16:45-17:28, rc 0. Checked before reading: all three
+GeMClean calls (round 1, round 2, final `image-report.json` argv) end in
+`-major-iteration-mode single`, and the selfcal summary names `venv-single`'s Python as
+GeMClean. Receipts in [R2/post-r-single/](results/caracal-compare-430/R2/post-r-single/);
+the `dual` read's receipts stay in `R2/post-r/`. `read-K.json` and `read-Q.json` carry
+`bounds.py read`'s verdicts (R/K misses `q1_f` and `imgdiff`, R/Q misses `q1_f`); under
+amendment 9 they are not a reading and are not used. Same footing as the `dual` read: K's
+flag set, the 20-antenna sub-array, about 4 % of the target data.
+
+| Measure | R / K single | R / Q single | Q / K (R2 kq) | R / K dual | R / Q dual |
+| --- | --- | --- | --- | --- | --- |
+| Q1 F (robust rms, R's gains) | 1.0035 | 1.0019 | 1.0016 | 0.9785 | 0.9770 |
+| Q2 (final residual robust rms) | 1.0022 | 1.0008 | 1.0014 | 0.9999 | 0.9985 |
+| Flux M1 (median) | 0.9979 | 1.0001 | 0.9979 | 0.6875 | 0.6893 |
+| Flux PyBDSF (median, matched) | 0.9992 (41) | 1.0018 (41) | 0.9985 | 1.0105 (40) | 1.0122 (40) |
+| Image difference | 0.146σ | 0.092σ | 0.138σ | 0.257σ | 0.269σ |
+| Q3 / M0 median (robust scatter, 41 sources) | 0.9985 (0.016) | 1.0002 (0.011) | 1.0015 (0.016) | 0.8908 (0.111) | 0.8942 (0.101) |
+
+Reported beside it:
+- Q1 robust rms: F 469.4 µJy and N 468.9 µJy for R (K: 467.8, 467.6; Q: 468.6, 468.1).
+  N alone is 1.0028 (R/K) and 1.0019 (R/Q); F/N is 1.0011 (K 1.0005, Q 1.0011). The `dual`
+  read's 2 % offset in N (0.980) is gone; its cause was not established and is not here
+  either.
+- flux.py outcome **H1** against both (the `dual` read was H2-scale). Theil-Sen slope
+  -0.0016 (K) and +0.0015 (Q); median ΔF -27 µJy (K) and +24 µJy (Q), against -1.24 and
+  -1.18 mJy in `dual`.
+- `diff`: peak ratio 0.9980 (K) and 0.9998 (Q); model sum ratio 1.095 (K) and 1.028 (Q);
+  residual robust rms ratio 1.0023 and 1.0009; dynamic range ratio 0.9957 and 0.9989.
+- PyBDSF: 41 matched (40 in `dual`); largest ratios 1.226 and 1.079 against K, 1.078 and
+  1.053 against Q (`dual`: 3.50 and 3.54).
+- Still not read by `post.sh r`: R's gains against `K.npz`/`Q.npz` and the calibrator-row
+  measure (as in the `dual` read).
+
+**Reading (ungated).**
+- `single` closes every gap the `dual` read showed. On each measure R/K now lies within
+  about 0.002 of Q/K, and R/Q within 0.002 of 1. M1 goes from 0.69 to 1.00, and Q3/M0 from
+  0.89 (scatter 0.11) to 1.00 (scatter 0.011-0.016, K-Q's own level). The image difference
+  falls from 0.26-0.27σ to 0.146σ against K, about K-Q's 0.138σ, and to 0.092σ against
+  Q. That makes R closer to Q than Q is to K, which fits R and Q both running `single`.
+- This is what amendment 10 expected: the faint-flux loss of the earlier R2 and R0s arms
+  was the `dual` frozen mask, not calibration. It is not a full attribution. The build
+  changed too (118 commits touching the pipeline, selfcal or GeMClean between `7973a34c`
+  and `59f73c17`), so the mode is not the only difference.
+- Under amendment 9 this row answers nothing for a normal L-band observation (20 antennas).
+  R0s's R in `single` is the rerun that bears on the decision rule (amendment 10).
+
+Cost, tier 2 on a shared host (indicative): arm R 4,310 s (1 h 12 min), 5.0 CPU-h, peak
+107.1 GB, under a 16-slot, 140 GB hold. `rang-core run` took 877 s at 106.1 GB,
+`rang-core selfcal` 2,388 s at 25.7 GB, and the 105 G copy 309 s (`R-steps.tsv`). `post.sh
+R2 r` took 2,612 s at 14.8 GB. The `dual` arm took 5,124 s.
+
+Against K: R took 4,310 s and K 55,624 s (15 h 27 min), about 1/12.9. K's time comes from
+its own earlier run on the same host (nash, 2026-12-16 12:36, the same 36 cores). The load
+was not comparable: `measure.json` gives K's other processes a mean of 6.2 cores (p95 21.9),
+against R's 0.36 (p95 0.83) and Q's 0.35. K ran on a busier host, so the ratio flatters R
+by an amount this run cannot measure. K also used 23.4 CPU-h against R's 5.0 CPU-h (4.7×),
+which depends less on load. Q (WSClean 3.7 `single` + QuartiCal on K's corr.ms, no 1GC)
+took 5,683 s.
+
+nash keeps `R/` and `post/score-R.ms` from this run; nothing deleted in this step.
