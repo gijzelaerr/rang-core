@@ -101,7 +101,9 @@ MHz or GHz), `antenna` (names, ids, `A&B`, `A&&B`, `A&&&`, `!A`), `scan`,
 `intent`, `feed`, wavelength `uvrange`, channel steps, `rflag`, `antint`,
 `list` mode, `addantenna`, `channelavg`, `action` other than `apply` and
 `savepars` are refused before anything is written. On a calibration table
-only `clip` on `CPARAM` is supported.
+only `clip` is supported: on `CPARAM` (by amplitude, as CASA), and on `FPARAM`
+or `SNR` (by the real value, as CASA, which turns `ABS_` into `REAL_` for
+these float columns).
 
 Every writing call saves the flags first (`flagbackup=True`: CASA's
 `flagdata_<n>` version; `False`: rang's `rang_original`, once) and leaves a

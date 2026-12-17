@@ -269,6 +269,10 @@ the release notes are the section of this file for that version.
   16 bytes and source names over 128 (they were truncated) and removes the file it created when a write fails. Sky
   lists (Tigger lsm, WSClean) refuse a spectral index whose freq0 is not positive and finite, and negative or
   non-finite Gaussian axes.
+- `flagdata` `clip` on a calibration table's `FPARAM` (K, KCROSS and other float tables) and `SNR` (issue #584), as
+  CASA: these float columns are clipped on their real value (CASA turns `ABS_` and other complex operators into
+  `REAL_`), `CPARAM` on amplitude. Read from casatools' FlagCalTableHandler.cc and FlagAgentBase.cc. `tfcrop` and
+  `rflag` on calibration tables stay refused.
 - Rayon in-place `cal_model_divided` kernel (issue #569, `rang.cal_gain.model_divided`, `core/src/cal/model_divided.rs`,
   `research/results/model-divided-569/README.md`): `cal_gain.model_divided` (`calibrate.casa_phase_weights`) now divides
   parallel hands `0` and `3` in place on the copied C-contiguous output buffers via `rang._core.cal_model_divided`

@@ -4,7 +4,7 @@ research/v8b-flagdata.md).
 
 Modes: `manual`, `clip`, `quack`, `shadow`, `elevation`, `tfcrop`,
 `extend`, `unflag`, `summary`; `clip` also on a calibration table's
-`CPARAM`. Written from casadocs 6.7 and CASA 6.7.6.14's behaviour on probe
+`CPARAM`, `FPARAM` or `SNR` (issue #584). Written from casadocs 6.7 and CASA 6.7.6.14's behaviour on probe
 MSs, with no CASA source read; every convention the documentation leaves
 open is named in `research/v8b-flagdata.md` section 9 with the output it was
 read from. `rang.tasks.flagdata` takes CASA's keyword names; this module

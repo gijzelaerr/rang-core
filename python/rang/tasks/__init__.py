@@ -190,7 +190,7 @@ def flagdata(
     flagbackup=True,
 ):
     """CASA's `flagdata` on the Measurement Set (or, for `clip` on `CPARAM`,
-    the calibration table) `vis`, under CASA's keyword names and defaults.
+    `FPARAM` or `SNR`, the calibration table) `vis`, under CASA's keyword names and defaults.
 
     Modes: `manual`, `clip`, `quack`, `shadow`, `elevation`, `tfcrop`,
     `extend`, `unflag`, `summary` (research/v8b-flagdata.md). Returns CASA's
@@ -208,7 +208,7 @@ def flagdata(
     given_all, kind, sel_kw, params = _flagdata_checked(vis, kw)
     if kind == "caltable":
         return _fd.clip_caltable(
-            vis, list(clipminmax), clipoutside, clipzeros
+            vis, list(clipminmax), clipoutside, clipzeros, **params
         ).as_dict()
     if mode == "summary":
         return _fd.summary(vis, sel_kw, spwchan=spwchan, spwcorr=spwcorr, basecnt=basecnt,
@@ -281,23 +281,15 @@ def _flagdata_checked(vis, kw):
     vis = Path(vis)
     cal_col = _fd.caltable_param_column(vis)
     dc = str(k.datacolumn).upper()
-    if cal_col == "FPARAM":
-        raise Unsupported(
-            f"flagdata: calibration table {vis} has no CPARAM column; rang "
-            "supports only mode='clip' with datacolumn='CPARAM' on calibration "
-            "tables (CASA accepts datacolumn='FPARAM' or 'SNR' for clip, "
-            "tfcrop and rflag on float calibration tables)"
-        )
     if cal_col is None and dc in ("CPARAM", "FPARAM", "SNR"):
         raise Unsupported(
-            f"flagdata: datacolumn={k.datacolumn!r} requires a calibration "
-            "table with CPARAM (CASA also accepts FPARAM or SNR on calibration "
-            "tables)"
+            f"flagdata: datacolumn={k.datacolumn!r} needs a calibration table"
         )
     if cal_col is None and dc not in _fd.DATACOLUMNS:
         raise Unsupported(
             f"flagdata: datacolumn={k.datacolumn!r} not supported yet "
-            "(DATA, CORRECTED, MODEL, RESIDUAL, RESIDUAL_DATA; CPARAM for clip)"
+            "(DATA, CORRECTED, MODEL, RESIDUAL, RESIDUAL_DATA; CPARAM, FPARAM, "
+            "SNR for clip on a calibration table)"
         )
     if mode == "tfcrop":
         from .. import tfcrop as _tfcrop
@@ -323,22 +315,32 @@ def _flagdata_checked(vis, kw):
               "uvrange": k.uvrange, "observation": k.observation, "array": k.array}  # fmt: skip
     if mode == "manual":
         sel_kw["autocorr"] = bool(k.autocorr)
-    if cal_col == "CPARAM":
-        if mode != "clip" or dc != "CPARAM":
+    if cal_col is not None:
+        # Issue #584: CASA's FlagCalTableHandler reads FPARAM and SNR as the
+        # real part of a complex cube, and FlagAgentBase clips them on REAL
+        # (ABS and other complex operators fall back to REAL with a warning);
+        # CPARAM is clipped on ABS (casatools FlagAgentBase.cc,
+        # FlagCalTableHandler.cc).
+        ok = (cal_col, "SNR") if cal_col == "CPARAM" else ("FPARAM", "SNR")
+        if mode != "clip" or dc not in ok:
             raise Unsupported(
-                "flagdata: on a calibration table only mode='clip' with "
-                "datacolumn='CPARAM' is supported yet (CASA also accepts "
-                "datacolumn='FPARAM' or 'SNR' for clip, tfcrop and rflag)"
+                f"flagdata: on this calibration table only mode='clip' with "
+                f"datacolumn in {ok} is supported yet (CASA also accepts "
+                "tfcrop and rflag)"
             )
+        float_col = dc in ("FPARAM", "SNR")
         if k.flagbackup:
             raise Unsupported("flagdata: flagbackup=True on a calibration table is not "
                               "supported yet (pass flagbackup=False)")  # fmt: skip
-        if any(
-            v for n, v in sel_kw.items() if n != "correlation"
-        ) or k.correlation not in ("", "ABS_ALL"):
+        allowed = ("", "ABS_ALL", "REAL_ALL") if float_col else ("", "ABS_ALL")
+        if (
+            any(v for n, v in sel_kw.items() if n != "correlation")
+            or k.correlation not in allowed
+        ):
             raise Unsupported("flagdata: selections on a calibration table are not "
                               "supported yet")  # fmt: skip
-        return given_all, "caltable", sel_kw, None
+        return given_all, "caltable", sel_kw, {
+            "column": dc, "operator": "REAL" if float_col else "ABS"}  # fmt: skip
     # datacolumn has no effect on manual flags, as in CASA
     params = {
         "clipminmax": list(k.clipminmax), "clipoutside": k.clipoutside,
