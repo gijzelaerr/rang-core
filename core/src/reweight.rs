@@ -41,36 +41,56 @@ pub fn truncation_factor(c: f64) -> f64 {
     1.0 - c * e / (1.0 - e)
 }
 
+#[derive(Default)]
+struct Scratch {
+    zr: Vec<f64>,
+    zi: Vec<f64>,
+    dev: Vec<f64>,
+    keep: Vec<bool>,
+}
+
+#[derive(Default)]
+struct WorkerScratch {
+    re: Vec<f64>,
+    im: Vec<f64>,
+    stats: Scratch,
+}
+
 /// The clipped variance (per part) of the samples `(re, im)`: start from the
 /// per-part medians and the MAD variance; keep `u <= CLIP`; the centre is the
 /// kept samples' mean and the variance their mean `|z - m|^2 / 2` divided by
 /// `truncation_factor(CLIP)`; repeat until the kept set does not change (at
 /// most `CLIP_PASSES`). Falls back to `classic` when the MAD is 0 or fewer
 /// than two samples are kept.
-fn clipped(re: &mut [f64], im: &mut [f64]) -> f64 {
+fn clipped_with_scratch(re: &mut [f64], im: &mut [f64], scratch: &mut Scratch) -> f64 {
     let n = re.len();
-    let (zr, zi): (Vec<f64>, Vec<f64>) = (re.to_vec(), im.to_vec());
-    let mut mr = median(&mut re.to_vec());
-    let mut mi = median(&mut im.to_vec());
-    let mut v = 0.5 * (mad(re) + mad(im));
+    scratch.zr.clear();
+    scratch.zr.extend_from_slice(re);
+    scratch.zi.clear();
+    scratch.zi.extend_from_slice(im);
+    let mut mr = median(re);
+    let mut mi = median(im);
+    let mut v = 0.5
+        * (mad_from_median(re, mr, &mut scratch.dev) + mad_from_median(im, mi, &mut scratch.dev));
     if v.is_nan() || v <= 0.0 {
-        return 0.5 * (classic(&zr) + classic(&zi));
+        return 0.5 * (classic(&scratch.zr) + classic(&scratch.zi));
     }
     let k = truncation_factor(CLIP);
-    let mut keep = vec![false; n];
+    scratch.keep.clear();
+    scratch.keep.resize(n, false);
     for pass in 0..CLIP_PASSES {
         let limit = CLIP * 2.0 * v;
         let mut changed = false;
         let mut kept = 0usize;
         for i in 0..n {
-            let (dr, di) = (zr[i] - mr, zi[i] - mi);
+            let (dr, di) = (scratch.zr[i] - mr, scratch.zi[i] - mi);
             let k_i = dr * dr + di * di <= limit;
-            changed |= k_i != keep[i];
-            keep[i] = k_i;
+            changed |= k_i != scratch.keep[i];
+            scratch.keep[i] = k_i;
             kept += k_i as usize;
         }
         if kept < 2 {
-            return 0.5 * (classic(&zr) + classic(&zi));
+            return 0.5 * (classic(&scratch.zr) + classic(&scratch.zi));
         }
         if pass > 0 && !changed {
             break;
@@ -78,23 +98,23 @@ fn clipped(re: &mut [f64], im: &mut [f64]) -> f64 {
         let nk = kept as f64;
         let (mut sr, mut si) = (0.0, 0.0);
         for i in 0..n {
-            if keep[i] {
-                sr += zr[i];
-                si += zi[i];
+            if scratch.keep[i] {
+                sr += scratch.zr[i];
+                si += scratch.zi[i];
             }
         }
         mr = sr / nk;
         mi = si / nk;
         let mut ss = 0.0;
         for i in 0..n {
-            if keep[i] {
-                let (dr, di) = (zr[i] - mr, zi[i] - mi);
+            if scratch.keep[i] {
+                let (dr, di) = (scratch.zr[i] - mr, scratch.zi[i] - mi);
                 ss += dr * dr + di * di;
             }
         }
         v = ss / (2.0 * nk) / k;
         if v.is_nan() || v <= 0.0 {
-            return 0.5 * (classic(&zr) + classic(&zi));
+            return 0.5 * (classic(&scratch.zr) + classic(&scratch.zi));
         }
     }
     v
@@ -108,19 +128,50 @@ fn classic(x: &[f64]) -> f64 {
 
 fn median(x: &mut [f64]) -> f64 {
     let n = x.len();
-    x.sort_by(|a, b| a.total_cmp(b));
+    let mid = n / 2;
+    let (lo, &mut hi, _) = x.select_nth_unstable_by(mid, |a, b| a.total_cmp(b));
     if n % 2 == 1 {
-        x[n / 2]
+        hi
     } else {
-        0.5 * (x[n / 2 - 1] + x[n / 2])
+        let prev = lo
+            .iter()
+            .copied()
+            .max_by(|a, b| a.total_cmp(b))
+            .expect("even non-empty slice has lower half");
+        0.5 * (prev + hi)
     }
 }
 
-fn mad(x: &mut [f64]) -> f64 {
-    let m = median(x);
-    let mut dev: Vec<f64> = x.iter().map(|v| (v - m).abs()).collect();
-    let s = MAD_SCALE * median(&mut dev);
+fn mad_from_median(x: &[f64], m: f64, dev: &mut Vec<f64>) -> f64 {
+    dev.clear();
+    dev.extend(x.iter().map(|&v| (v - m).abs()));
+    let s = MAD_SCALE * median(dev);
     s * s
+}
+
+fn mad_with_scratch(x: &mut [f64], dev: &mut Vec<f64>) -> f64 {
+    let m = median(x);
+    mad_from_median(x, m, dev)
+}
+
+fn block_variance_finite(
+    re: &mut [f64],
+    im: &mut [f64],
+    statistic: Statistic,
+    scratch: &mut Scratch,
+) -> Option<f64> {
+    if re.is_empty() {
+        return None;
+    }
+    let (vr, vi) = match statistic {
+        Statistic::Classic => (classic(re), classic(im)),
+        Statistic::Mad => (
+            mad_with_scratch(re, &mut scratch.dev),
+            mad_with_scratch(im, &mut scratch.dev),
+        ),
+        Statistic::Clipped => return Some(clipped_with_scratch(re, im, scratch)),
+    };
+    Some(0.5 * (vr + vi))
 }
 
 /// One block's variance from its real and imaginary samples (`None` for none).
@@ -139,13 +190,8 @@ pub fn block_variance(re: &mut [f64], im: &mut [f64], statistic: Statistic) -> O
     if k == 0 {
         return None;
     }
-    let (re, im) = (&mut re[..k], &mut im[..k]);
-    let (vr, vi) = match statistic {
-        Statistic::Classic => (classic(re), classic(im)),
-        Statistic::Mad => (mad(re), mad(im)),
-        Statistic::Clipped => return Some(clipped(re, im)),
-    };
-    Some(0.5 * (vr + vi))
+    let mut scratch = Scratch::default();
+    block_variance_finite(&mut re[..k], &mut im[..k], statistic, &mut scratch)
 }
 
 /// Per group and channel block, the variance and the number of valid samples.
@@ -179,50 +225,59 @@ pub fn variances(
         return Err("a group index is out of range");
     }
     let nblock = nchan.div_ceil(chanbin);
-    let mut rows: Vec<Vec<usize>> = vec![Vec::new(); ngroup];
-    for (r, &g) in group.iter().enumerate() {
-        rows[g as usize].push(r);
+    if ngroup == 0 || nblock == 0 {
+        return Ok((Vec::new(), Vec::new()));
     }
-    let out: Vec<(Vec<f64>, Vec<u64>)> = rows
-        .par_iter()
-        .map(|rs| {
-            let mut var = vec![f64::NAN; nblock];
-            let mut count = vec![0u64; nblock];
-            let mut re = Vec::new();
-            let mut im = Vec::new();
+    let mut offsets = vec![0usize; ngroup + 1];
+    for &g in group {
+        offsets[g as usize + 1] += 1;
+    }
+    for g in 0..ngroup {
+        offsets[g + 1] += offsets[g];
+    }
+    let mut cursor = offsets[..ngroup].to_vec();
+    let mut flat_rows = vec![0usize; nrow];
+    for (r, &g) in group.iter().enumerate() {
+        let pos = &mut cursor[g as usize];
+        flat_rows[*pos] = r;
+        *pos += 1;
+    }
+    drop(cursor);
+    let min_needed = minsamp.max(1);
+    let mut var = vec![f64::NAN; ngroup * nblock];
+    let mut count = vec![0u64; ngroup * nblock];
+    var.par_chunks_mut(nblock)
+        .zip(count.par_chunks_mut(nblock))
+        .enumerate()
+        .for_each_init(WorkerScratch::default, |ws, (g, (var_g, count_g))| {
+            let rs = &flat_rows[offsets[g]..offsets[g + 1]];
             for b in 0..nblock {
-                re.clear();
-                im.clear();
+                ws.re.clear();
+                ws.im.clear();
                 let (c0, c1) = (b * chanbin, ((b + 1) * chanbin).min(nchan));
                 for &r in rs {
+                    let row_base = r * nchan;
                     for c in c0..c1 {
-                        let cell = r * nchan + c;
+                        let cell = row_base + c;
                         if valid[cell] != 0 {
                             let rv = values[2 * cell];
                             let iv = values[2 * cell + 1];
                             if rv.is_finite() && iv.is_finite() {
-                                re.push(rv as f64);
-                                im.push(iv as f64);
+                                ws.re.push(rv as f64);
+                                ws.im.push(iv as f64);
                             }
                         }
                     }
                 }
-                count[b] = re.len() as u64;
-                if re.len() >= minsamp.max(1)
-                    && let Some(v) = block_variance(&mut re, &mut im, statistic)
+                count_g[b] = ws.re.len() as u64;
+                if ws.re.len() >= min_needed
+                    && let Some(v) =
+                        block_variance_finite(&mut ws.re, &mut ws.im, statistic, &mut ws.stats)
                 {
-                    var[b] = v;
+                    var_g[b] = v;
                 }
             }
-            (var, count)
-        })
-        .collect();
-    let mut var = Vec::with_capacity(ngroup * nblock);
-    let mut count = Vec::with_capacity(ngroup * nblock);
-    for (v, c) in out {
-        var.extend(v);
-        count.extend(c);
-    }
+        });
     Ok((var, count))
 }
 

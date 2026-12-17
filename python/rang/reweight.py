@@ -113,23 +113,29 @@ def regularise(var, smooth):
     """Fill NaN blocks along the channel axis: a running median of width
     `smooth` (NaNs ignored), then each group's median; `smooth == 0` leaves
     them NaN (weight 0). Groups without any finite block stay NaN."""
-    if not smooth:
+    if not smooth or var.size == 0:
         return var
+    finite = np.isfinite(var)
+    if finite.all():
+        return var.copy()
     out = var.copy()
-    n = var.shape[1]
     half = int(smooth) // 2
-    for g in range(var.shape[0]):
+    # Issue #48 revision R1 (research/weights-48.md section 9): only the NaN
+    # blocks are filled, so rows that are already finite or all-NaN need no
+    # window medians, and rows with holes evaluate _nanmedian only at holes.
+    need_rows = np.flatnonzero((~finite).any(axis=1) & finite.any(axis=1))
+    for g in need_rows:
         row = var[g]
-        if not np.isfinite(row).any():
-            continue
-        sm = np.array(
-            [_nanmedian(row[max(0, i - half) : i + half + 1]) for i in range(n)]
-        )
-        sm = np.where(np.isfinite(sm), sm, np.nanmedian(row))
-        # Issue #48 revision R1 (research/weights-48.md section 9): only the NaN
-        # blocks are filled, as this docstring says; #55's code replaced every
-        # block by the running median, which flattens the channel shape.
-        out[g] = np.where(np.isfinite(row), row, sm)
+        holes = np.flatnonzero(~finite[g])
+        fallback = None
+        for idx in holes:
+            i = int(idx)
+            val = _nanmedian(row[max(0, i - half) : i + half + 1])
+            if not np.isfinite(val):
+                if fallback is None:
+                    fallback = float(np.nanmedian(row))
+                val = fallback
+            out[g, i] = val
     return out
 
 
@@ -138,26 +144,52 @@ def _nanmedian(x):
     return np.median(x) if x.size else np.nan
 
 
+def _unique_int_rows(cols):
+    """Lexicographically sorted unique integer rows `(m, k)` and `inverse`
+    `(n,)`, matching `np.unique(np.stack(cols, 1), axis=0, return_inverse=True)`
+    without 2-D structured-void sorting when the mixed-radix span fits int64."""
+    arrays = [np.asarray(c, np.int64) for c in cols]
+    n = len(arrays[0])
+    if n == 0:
+        return np.zeros((0, len(arrays)), np.int64), np.zeros(0, np.int64)
+    mins = [int(a.min()) for a in arrays]
+    spans = [int(a.max()) - mn + 1 for a, mn in zip(arrays, mins)]
+    prod = 1
+    for sp in spans:
+        prod *= sp
+    if prod < (1 << 62):
+        packed = arrays[0] - mins[0]
+        for a, mn, sp in zip(arrays[1:], mins[1:], spans[1:]):
+            packed = packed * sp + (a - mn)
+        _, first, inv = np.unique(packed, return_index=True, return_inverse=True)
+        uniq = np.stack([a[first] for a in arrays], axis=1)
+        return uniq, inv.reshape(-1)
+    uniq, inv = np.unique(np.stack(arrays, axis=1), axis=0, return_inverse=True)
+    return uniq.reshape(-1, len(arrays)).astype(np.int64), inv.reshape(-1)
+
+
 def _groups(ms_rows, a1, a2, times, scans, timebin, fields=None):
     """Group index per row: (scan, time block, baseline) in sorted order, the
     number of groups, and the groups' keys `(ngroup, 5)`: field (0 without
     `fields`), scan, time block, antenna, antenna."""
-    if timebin is None:
-        tblock = np.zeros(len(times), np.int64)
+    n = len(times)
+    if timebin is None or n == 0:
+        tblock = np.zeros(n, np.int64)
+    elif scans[0] == scans[-1] and bool((scans == scans[0]).all()):
+        tblock = np.floor((times - times.min()) / timebin).astype(np.int64)
     else:
-        tblock = np.zeros(len(times), np.int64)
-        for s in np.unique(scans):
-            m = scans == s
-            tblock[m] = np.floor((times[m] - times[m].min()) / timebin).astype(np.int64)
+        u_sc, sc_inv = np.unique(scans, return_inverse=True)
+        sc_inv = sc_inv.reshape(-1)
+        tmin = np.full(len(u_sc), np.inf)
+        np.minimum.at(tmin, sc_inv, times)
+        tblock = np.floor((times - tmin[sc_inv]) / timebin).astype(np.int64)
     lo, hi = np.minimum(a1, a2), np.maximum(a1, a2)
-    key = np.stack([scans, tblock, lo, hi], 1)
-    uniq, inverse = np.unique(key, axis=0, return_inverse=True)
-    inverse = inverse.reshape(-1)
+    uniq, inverse = _unique_int_rows((scans, tblock, lo, hi))
     fld = np.zeros(len(uniq), np.int64)
-    if fields is not None and len(key):
+    if fields is not None and n:
         fld[inverse] = np.asarray(fields, np.int64)
-    keys = np.concatenate([fld[:, None], uniq.reshape(-1, 4).astype(np.int64)], 1)
-    ngroup = int(inverse.max()) + 1 if len(key) else 0
+    keys = np.concatenate([fld[:, None], uniq], 1)
+    ngroup = len(uniq)
     return inverse.astype(np.uint32), ngroup, keys
 
 
@@ -270,8 +302,7 @@ def fill(var, keys, raw, count, minsamp):
     filled = {"pooled": 0, "array": 0}
     if not len(keys):
         return var, filled
-    _, bl = np.unique(keys[:, [0, 3, 4]], axis=0, return_inverse=True)
-    bl = bl.reshape(-1)
+    _, bl = _unique_int_rows((keys[:, 0], keys[:, 3], keys[:, 4]))
     shape = (int(bl.max()) + 1, *var.shape[1:])
     wsum, csum = np.zeros(shape), np.zeros(shape)
     np.add.at(wsum, bl, raw * eff_count)
@@ -282,11 +313,16 @@ def fill(var, keys, raw, count, minsamp):
     take = hole & np.isfinite(pooled[bl])
     var[take] = pooled[bl][take]
     filled["pooled"] = int(take.sum())
-    _, tb = np.unique(keys[:, [1, 2]], axis=0, return_inverse=True)
-    tb = tb.reshape(-1)
-    for t in np.unique(tb):
-        m = tb == t
-        block = var[m]
+    if not (~np.isfinite(var)).any():
+        return var, filled
+    _, tb = _unique_int_rows((keys[:, 1], keys[:, 2]))
+    order = np.argsort(tb, kind="stable")
+    stb = tb[order]
+    bounds = np.flatnonzero(np.r_[True, stb[1:] != stb[:-1]])
+    ends = np.r_[bounds[1:], len(stb)]
+    for s, e in zip(bounds, ends):
+        idx = order[s:e]
+        block = var[idx]
         hole = ~np.isfinite(block)
         if not hole.any():
             continue
@@ -295,7 +331,7 @@ def fill(var, keys, raw, count, minsamp):
             med = np.nanmedian(block, axis=0)
         take = hole & np.isfinite(med)[None]
         block[take] = np.broadcast_to(med, block.shape)[take]
-        var[m] = block
+        var[idx] = block
         filled["array"] += int(take.sum())
     return var, filled
 
@@ -387,7 +423,18 @@ def stage(w, rows, settings, chunk_rows, chans_per_read=None, budget_bytes=None)
         return chans_per_read or chans_for(nrow, nchan, ncorr, settings.chanbin,
                                            budget_bytes)  # fmt: skip
 
-    gid, var, filled = estimate_rows(w.read_rows, rows, settings, nchan,
+    def read_rows(name, r, chans=None):
+        r = np.asarray(r, np.int64)
+        m = len(r)
+        if (
+            m > 0
+            and r[-1] - r[0] == m - 1
+            and (m == 1 or bool((r[1:] == r[:-1] + 1).all()))
+        ):
+            return w.read(name, int(r[0]), m, chans=chans)
+        return w.read_rows(name, r, chans=chans)
+
+    gid, var, filled = estimate_rows(read_rows, rows, settings, nchan,
                                      chans_for_scan=step)  # fmt: skip
     w.ensure_column("WEIGHT_SPECTRUM")
     pos = np.full(w.nrows, -1, np.int64)
@@ -399,14 +446,24 @@ def stage(w, rows, settings, chunk_rows, chans_per_read=None, budget_bytes=None)
         mine = here >= 0
         if not mine.any():
             continue
-        ws = w.read("WEIGHT_SPECTRUM", start, n)
-        wt = w.read("WEIGHT", start, n)
-        new = weights_of(var, gid[here[mine]], nchan, settings.chanbin, ncorr)
-        ws[mine] = new
-        flag = np.asarray(w.read("FLAG", start, n)[mine], bool)
-        wt[mine] = row_weight(new, flag)
+        all_mine = bool(mine.all())
+        new = weights_of(
+            var, gid[here if all_mine else here[mine]], nchan, settings.chanbin, ncorr
+        )
+        raw_flag = w.read("FLAG", start, n)
+        flag = np.asarray(raw_flag if all_mine else raw_flag[mine], bool)
+        new_wt = row_weight(new, flag)
+        if all_mine:
+            ws = new
+            wt = new_wt
+        else:
+            ws = w.read("WEIGHT_SPECTRUM", start, n)
+            wt = w.read("WEIGHT", start, n)
+            ws[mine] = new
+            wt[mine] = new_wt
         zero_unflagged += int(np.count_nonzero((new == 0) & ~flag))
-        fid = np.asarray(w.read("FIELD_ID", start, n))[mine]
+        raw_fid = np.asarray(w.read("FIELD_ID", start, n))
+        fid = raw_fid if all_mine else raw_fid[mine]
         for f in np.unique(fid):
             k = fid == f
             tally = per_field.setdefault(int(f), [0, 0])
@@ -461,8 +518,8 @@ def unreachable(rows, fields, settings, nchan):
         per_group = np.bincount(group, minlength=ngroup)
         best = int(per_group.max()) * chans
         if settings.fill:
-            _, bl = np.unique(keys[:, [3, 4]], axis=0, return_inverse=True)
-            pooled = np.bincount(bl.reshape(-1), weights=per_group)
+            _, bl = _unique_int_rows((keys[:, 3], keys[:, 4]))
+            pooled = np.bincount(bl, weights=per_group)
             best = max(best, int(pooled.max()) * chans)
         if best < int(settings.minsamp):
             out[int(field)] = best
