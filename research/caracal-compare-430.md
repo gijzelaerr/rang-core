@@ -812,3 +812,81 @@ Cost, tier 2 on a shared host (indicative): arm R 5,124 s (1 h 25 min), 4.5 CPU-
 116.0 GB (`rang-core run` 1,097 s at 113.7 GB, `rang-core selfcal` 2,808 s at 32.1 GB; the
 105 G copy 428 s); `post.sh R2 r` 2,609 s, 14.8 GB. nash keeps `R/` (446 G) and
 `post/score-R.ms` (173 G); nothing deleted in this step.
+
+## Amendment 10 (2026-12-17, post hoc: after R2's `r` read; before R2's rerun of R)
+
+**Decision:** the owner left the choice among #430's dual-mode options to the coordinator.
+Option (a) is taken: arm R's GeMClean runs `-major-iteration-mode single`, as arm Q's
+WSClean does (amendment 7.1). This supersedes 7.1's "R is unchanged". **Post hoc:** R0s's R,
+its plant test and R2's R have been read in `dual`.
+
+**Reason:** the frozen-mask mechanism in
+[dual-mask-430.md](https://github.com/gijzelaerr/rang-core/blob/8ceb3fed9443339244130bc3d2c054f07052b73d/research/dual-mask-430.md)
+(branch `claude/project-thread-fy2x36`). In `dual`, radler's Högbom auto-mask is built from
+the model after iteration 1's first minor loop and never grows. Every source below about
+(1 − `mgain`) × peak keeps about 6σ in the residual. GeMClean copies this exactly. R0s's plant
+curve (C 0.54 at 1 mJy to 0.97 at 16 mJy) is that signature. WSClean 3.7 `single` on R's own
+data passed every bound (7.3 on R0s), and #541's host run gives GeMClean `single` equal to
+WSClean `single` and to K on R0's data (major-single-541.md section 9).
+
+**Argv.** `image.extra_args` is the only route to GeMClean's flags in `rang-selfcal-*.yaml`,
+and `rang-core selfcal` has no per-image form of it. So all three images change: the round-1
+and round-2 models too, and with them R's gains. This matches Q, whose three WSClean calls
+all take `single` (7.1). R2's final image, from `R2/post-r/R-selfcal-summary.json` (the
+`rang-core selfcal` summary of the run read above):
+
+- before: `-size 4096 4096 -scale 1.3asec -weight briggs 0.0 -niter 1000000 -gain 0.1
+  -mgain 0.9 -auto-threshold 0.5 -j 16 -wgridder-accuracy 0.0001 -channels-out 3
+  -join-channels -fit-spectral-pol 2 -auto-mask 6.0 -data-column CORRECTED_DATA -field 0
+  -no-update-model-required -memory-limit 48 -no-mf-weighting -padding 1.3`
+- after: the same, followed by `-major-iteration-mode single`.
+- Rounds 1 and 2 differ from the final image only in `-auto-mask 10.0 -data-column DATA`
+  (round 1) and `-auto-mask 6.0` (round 2), and gain the same two words.
+
+The change is one line in `rang-selfcal-r2.yaml`. R1's and R3's selfcal configurations take
+the same line before they run. Nothing else in r.sh, post.sh or the bounds changes.
+
+**Build (a second change, forced).** rang `7973a34c` (the S0 venv used by R0s's R and R2's
+first R) refuses every mode but `dual` (`cli.rs`: "only radler's default, dual"). So R runs
+a new venv, built as S0's `setup.sh` builds it, at origin/main `59f73c17`. That commit holds
+#541's `single` (`03e56614`) and the opt-in `-radler-residual` (`0fd03da7`, not used here).
+`R2/chain.sh` points `RANG_VENV` at it and refuses to start R without that `BUILD_COMMIT`.
+The harness Python (`PY`, `BPY`) stays S0's. The whole arm runs on the new build, 1GC
+included, so arm R is "rang at `59f73c17`" end to end. The new run is not R2's first R with
+only the mode changed: 118 commits between the two builds touch `core_pipeline.py`, the
+selfcal code or GeMClean.
+
+**Rows rerun.**
+
+- **R2: arm R, from a clean `R/`,** then `post.sh R2 r`. It is ungated and reported only,
+  as amendment 9 says. R2's first R reading above stays as the record of `7973a34c`
+  `dual`. Its receipts are in `R2/post-r/`, now with the selfcal summary and receipt.
+- **Why a clean `R/` and not selfcal alone:**
+  - `R/1735268787.ms` is r.sh's working copy, not a staged input. `cp -a` of `ms/`
+    (105 G), then `rang-core run` wrote calibrate and apply into it (241 G, flag versions
+    `rang_calibrate_*` and `rang_apply_*`). Left in place, r.sh skips `stage` and calibrates
+    already-calibrated data.
+  - `R/run.ms` carries selfcal's own flags (flag version `rang_selfcal_*`).
+  - The build changes 1GC too.
+- **R0: not rerun.** It is superseded by R0s and stays the record (Q `dual`, R `dual`).
+- **R0s: arm R must be rerun for the R0 row's verdict to hold.**
+  - The decision rule (section 1) is read per row on arm R as defined. The cost claim rests
+    on R0 and R1 (D5).
+  - R0s's gated R reading ("not comparable") and its plant route R are of `dual` at
+    `7973a34c`, an arm that no longer exists.
+  - The bounds and floors are K-Q only (section 5, 7.2), so `R0s/post/bounds.json` and R3's
+    floors stand without it.
+  - The rerun needs its own `R0s/R`, since `R0s/R` today is a symlink into R0's record. It
+    also needs a `rang-selfcal-r0s.yaml` (r.sh reads `rang-selfcal-<row>.yaml`), which is
+    `rang-selfcal-r0.yaml` plus this line. It is not written here.
+  - Cost: R0's R was 39 G and 35 min, and its score MS 48 G.
+
+**Expected (stated before the rerun; decides nothing):** R's faint-source flux moves toward
+K's. PyBDSF and M1 against K and Q should come near R0s's 7.3 diagnostic, as WSClean
+`single` did on R's data. The image difference is expected to fall from 0.26-0.27σ toward
+K-Q's 0.138σ. On R2 the 20-antenna sub-array limits what any of it means (amendment 9).
+
+**Disk.** At the 15:00 read, quota was 9,648 G. R2's `R/` holds 447 G and
+`post/score-R.ms` holds 173 G. Both are removed before the rerun, leaving about 9,028 G.
+The rerun writes them again to about the same size, so the peak is about 9,650 G. Add about
+5-10 G for the build, about 140 G under the 9,800 G cap.
