@@ -75,12 +75,18 @@ def channel_index(dataset_freqs, ms_freqs):
     """The archive channel of each MS channel; refused unless every MS
     channel is one of the archive's (no channel averaging)."""
     dataset_freqs = np.asarray(dataset_freqs, float)
-    idx = np.searchsorted(dataset_freqs, ms_freqs)
-    idx = np.clip(idx, 0, len(dataset_freqs) - 1)
-    near = np.abs(dataset_freqs[idx] - ms_freqs)
-    lower = np.clip(idx - 1, 0, len(dataset_freqs) - 1)
-    better = np.abs(dataset_freqs[lower] - ms_freqs) < near
-    idx = np.where(better, lower, idx)
+    ms_freqs = np.asarray(ms_freqs, float)
+    if not dataset_freqs.size or not ms_freqs.size:
+        raise SdpCalError("empty channel frequency axis")
+    order = np.argsort(dataset_freqs, kind="stable")
+    sorted_freqs = dataset_freqs[order]
+    pos = np.searchsorted(sorted_freqs, ms_freqs)
+    pos = np.clip(pos, 0, len(sorted_freqs) - 1)
+    near = np.abs(sorted_freqs[pos] - ms_freqs)
+    lower = np.clip(pos - 1, 0, len(sorted_freqs) - 1)
+    better = np.abs(sorted_freqs[lower] - ms_freqs) < near
+    pos = np.where(better, lower, pos)
+    idx = order[pos]
     if np.max(np.abs(dataset_freqs[idx] - ms_freqs)) > 1e-3:
         raise SdpCalError(
             "the MS's channels are not the archive's (averaged or another "
@@ -235,6 +241,8 @@ def solutions(dataset, ms, *, stream="l1", products=PRODUCTS):
             if gains is None:
                 gains = np.ones((len(events), nant, c.shape[1], 2), np.complex128)
             gains[:, a, :, r] = c
+        if gains is None:
+            raise SdpCalError(f"{stream}.G has no correction sensors")
         g, bad = _reciprocal(gains)
         bad |= missing[None, :, None, :]
         single = g.shape[2] == 1
