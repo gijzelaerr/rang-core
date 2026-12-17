@@ -777,8 +777,9 @@ Reported beside it:
 - Q1 robust rms: F 457.8 µJy and N (no gains) 458.2 µJy for R, against K's F 467.8 and
   N 467.6 µJy and Q's 468.6 and 468.1 µJy. N alone is 0.980 (R/K) and 0.979 (R/Q), so the
   2 % in Q1 F is already in R's score MS without gains (built from R's own selfcal input),
-  not in R's gains. F/N: R 0.9991, K 1.0005, Q 1.0011. No cause for the lower N is
-  established here.
+  not in R's gains. F/N: R 0.9991, K 1.0005, Q 1.0011. On R0s the offset was also in N, with
+  the opposite sign (N R/K 1.033; F/N R 0.967, K 0.966). No cause for either is established
+  here.
 - flux.py outcome **H2-scale (model)** against both (Q/K was H1). Theil-Sen slope -0.0041
   (bootstrap 95 % -0.038 to +0.009) against K and -0.0032 (-0.027 to +0.019) against Q,
   both intervals containing 0; median ΔF -1.24 mJy (K) and -1.18 mJy (Q).
@@ -789,7 +790,8 @@ Reported beside it:
   Q); R2 kq had one (1.207). Beam identical to K's within 0.001″.
 - Not read by `post.sh r`: no step compares R's gains with `K.npz` and `Q.npz` (only
   `gains-R` exports `R.npz`, delay model 177 intervals fitted, none refused), and the
-  calibrator-row measure has no step either. Both stay open; the R2 kq section's "read with
+  calibrator-row measure has no step either (checked in `post.sh`, `r.sh`, `row.py` and
+  `rows.json`; `R/out` holds only flag, split and weight receipts). Both stay open; the R2 kq section's "read with
   R" was not carried out by the harness as committed.
 
 **Reading (ungated).**
@@ -797,7 +799,7 @@ Reported beside it:
   4 % higher. The image difference (0.26-0.27σ) is the same as on R0s and about twice K-Q's
   0.138σ.
 - The flux picture is mixed and not a clean deficit: PyBDSF reads R 1.1-1.2 % above K and Q
-  (R0s: 3.0-3.3 %), M0/Q3 reads 11 % below with ten times K-Q's scatter, and M1 stays at
+  (R0s: 3.0-3.3 %), M0/Q3 reads 11 % below with six to seven times K-Q's scatter, and M1 stays at
   0.69 (R0s 0.73). With 20 antennas and 4 % of the data, the per-source scatter is large.
 - R ran GeMClean at `7973a34c`, where `dual` was the only major-iteration mode, as on R0s.
   The cloud note on why `dual` loses faint flux (radler's auto-mask frozen after iteration
