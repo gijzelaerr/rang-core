@@ -1,5 +1,14 @@
 # gemclean-57: SIGSEGV at gridding start on a 10.6 h MeerKAT track (#57)
 
+Status (2026-12-17): **mechanism reproduced; the reporter's crash is not confirmed to be it.** On a
+small simulated track with fixed input and fixed options, the binary with reduced worker stacks
+overflows in some runs and not in others (section "Intermittent overflow at fixed input"). Every
+overflowing stack is rayon's own split, join and steal frames from one *flat* parallel loop; no rang
+recursion and no large local is involved. This matches every fact in the report (fixed input,
+intermittent, stage just after the weights line, silent SIGSEGV in the extension, no crash under gdb).
+The fix, 64 MiB gemclean worker stacks, is on main. Only a core file from the reporter would prove
+that their crash was this.
+
 Status (2026-12-05): **crash still not reproduced; cause suspected, not proven: worker stack overflow at
 128 threads.** At the reported shape one -j 128 run on nash used 1,867 KiB of a worker's 2 MiB stack
 (section "Stack high-water marks at the reported shape"). Branch `gridding-segv-57` gives every gemclean
@@ -261,6 +270,48 @@ Findings:
     byte-identical (`cmp`).
   - The script is `ident.sh` in `~/Build/tmp/20261207-gemclean-2g`, a scratch directory.
   - A second arm with `-use-wgridder-f32` did not run: gemclean has no such option.
+
+### Intermittent overflow at fixed input (2026-12-17, cloud, 4 cores)
+
+**Method.** origin/main 59f73c17, release build with debug info and frame pointers, with a local,
+uncommitted probe that sets the pool's stack from an environment variable in place of `WORKER_STACK`.
+Input `sim57 small.ms 200 64 10.6`: 403,200 rows x 64 channels. Options as the report except `-size
+2048 -scale 5.5asec -niter 0`, at `-j 128` (oversubscribed 32x). Cores were read with a gdb script that
+sums `$rsp` differences per function on the faulting thread (`/mnt/project-files/gemclean-57/frames.py`,
+`loop.sh`).
+
+| worker stack | runs | overflowed | where |
+| ---: | ---: | ---: | --- |
+| 80 KiB | 1 | 1 | read: `read_in_memory`, zero-fill `(0..cells).into_par_iter()...collect_into_vec` |
+| 96 KiB | 1 | 1 | read |
+| 104 KiB | 2 | 1 | read: `Former::chunk_pols`, a zipped `par_chunks_mut` |
+| 112 KiB | 2 | 1 | read: `Former::chunk_pols` |
+| 128 KiB | 3 | 0 | (one of them under gdb) |
+
+**What the stacks show.** In each overflow the faulting thread held 67-95 nested
+`join_context` / `bridge_producer_consumer::helper` frames and 37-44 nested `wait_until_cold` steals,
+about 2-3 KiB of stack per nested steal, and nothing else: one flat parallel loop, not rang's nested
+`par_iter`s. A worker that waits in `join` for a stolen half runs other jobs of the same loop on top of
+its own stack; a job it steals gets the splitter reset to the thread count and splits again, so each
+nested steal adds about log2(threads) joins. The number of nested steals depends on the schedule, so
+the depth is a random variable whose tail grows with the thread count. That is why the same input and
+options overflow on one run and not on the next.
+
+**How this fits the report.** At the reported shape the gridder passes after the weights line are
+longer and wider than the read loops here, and the nash measurement put the deepest worker at 1,867 KiB
+of the 2,048 KiB default at -j 128 (section "Stack high-water marks"); a heavier tail on a loaded
+128-core host crosses it. In the Python extension Rust's guard handler is not installed, so the
+overflow is a silent SIGSEGV (exit -11), as reported; the standalone binary aborts with `fatal runtime
+error: stack overflow`.
+
+**What is still not shown.** That the reporter's crash was this overflow. Their core file, with the
+fault address just below `$rsp` under rayon frames, would decide it.
+
+**Remaining hazard (not fixed).** The extension's other rayon users (calibration, flagging) run in
+rayon's lazily built global pool with 2 MiB stacks. The same mechanism applies to them at 128
+threads; their depth is not measured. Building the global pool with large stacks at module import
+would spawn the threads at import, which breaks `fork` after import (`simtruth_ms.py` forks), so it
+needs a lazy hook, not an import-time pool.
 
 ## Next
 
