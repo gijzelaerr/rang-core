@@ -672,15 +672,25 @@ def _source_itrs(times, ra, dec):
     return xyz / np.linalg.norm(xyz, axis=1, keepdims=True)
 
 
+_SHADOW_KEYS = ("OBSERVATION_ID", "ARRAY_ID", "SCAN_NUMBER", "FIELD_ID", "DATA_DESC_ID")
+
+
 def shadow_rows(meta, rows, tolerance=0.0):
     """bool (nrow,): rows with an antenna shadowed at that time by another
-    antenna of the ANTENNA table (section 9, H1, H2). A pair's projected
-    separation and w come from the UVW column of its row at that time (MS
-    convention, ANTENNA1 - ANTENNA2), or, for a pair without a row then,
-    from the antenna positions and the field's direction in ITRS. The pair
-    shadows when the separation is below r1 + r2 - `tolerance`; the antenna
-    farther from the source (ANTENNA2 when w > 0) is flagged on all its rows
-    at that time."""
+    antenna of the ANTENNA table (section 9, H1, H2).
+
+    As CASA's FlagAgentShadow (issue #579): the selected rows are taken in
+    the groups CASA's flagdata iterator puts in one buffer (OBSERVATION_ID,
+    ARRAY_ID, SCAN_NUMBER, FIELD_ID, DATA_DESC_ID), and within a group by
+    TIME. A pair's projected separation and w come from the UVW column of
+    its selected row in that group at that time (MS convention, ANTENNA1 -
+    ANTENNA2), or, for a pair without one, from the antenna positions and
+    the group's own field direction in ITRS. Rows outside the selection, or
+    of another field at the same time, play no part. The pair shadows when
+    the separation is below r1 + r2 - `tolerance`; the antenna farther from
+    the source (ANTENNA2 when w > 0) is flagged on all the group's rows at
+    that time. CASA groups by TIME_CENTROID and computes positions at it;
+    rang uses TIME (equal on MeerKAT data)."""
     m = meta.main
     out = np.zeros(meta.nrows, bool)
     time, field = m["TIME"], m["FIELD_ID"]
@@ -688,29 +698,34 @@ def shadow_rows(meta, rows, tolerance=0.0):
     nant = len(meta.ant_names)
     r = meta.ant_diam / 2.0
     pos = meta.ant_pos
-    times = np.unique(time[rows])
-    order = np.argsort(time, kind="stable")
-    bounds = np.searchsorted(time[order], times, side="left")
-    ends = np.searchsorted(time[order], times, side="right")
-    first_field = {
-        t: int(field[order[lo]]) for t, lo in zip(times, bounds, strict=True)
-    }
+    idx = np.flatnonzero(rows)
+    keys = [np.asarray(m[c])[idx] for c in _SHADOW_KEYS if m.get(c) is not None]
+    order = idx[np.lexsort([time[idx], *reversed(keys)])]
+    if len(order):
+        cols = [np.asarray(m[c])[order] for c in _SHADOW_KEYS if m.get(c) is not None]
+        change = time[order][1:] != time[order][:-1]
+        for c in cols:
+            change |= c[1:] != c[:-1]
+        bounds = np.concatenate(([0], np.flatnonzero(change) + 1))
+    else:
+        bounds = np.zeros(0, np.int64)
+    ends = np.append(bounds[1:], len(order)) if len(order) else bounds
     src = {}
-    for f in sorted(set(first_field.values())):
-        ts = np.array([t for t in times if first_field[t] == f])
+    for f in np.unique(field[order[bounds]]):
+        ts = np.unique(time[order[bounds]][field[order[bounds]] == f])
         for t, v in zip(ts, _source_itrs(ts, *meta.field_dir[f]), strict=True):
-            src[t] = v
+            src[(int(f), float(t))] = v
     iu, ju = np.triu_indices(nant, 1)
     limit = r[iu] + r[ju] - tolerance
     bvec = pos[iu] - pos[ju]
     bvec_sq = (bvec * bvec).sum(axis=1)
     margin = np.inf
-    for t, lo, hi in zip(times, bounds, ends, strict=True):
-        at = order[lo:hi]
-        at = at[a1[at] != a2[at]]
-        wv = bvec @ src[t]
+    for lo, hi in zip(bounds, ends, strict=True):
+        mine = order[lo:hi]
+        at = mine[a1[mine] != a2[mine]]
+        wv = bvec @ src[(int(field[mine[0]]), float(time[mine[0]]))]
         dist = np.sqrt(np.maximum(bvec_sq - wv * wv, 0.0))
-        # Rows present at this time: their UVW column instead.
+        # Rows present in this group at this time: their UVW column instead.
         key = {(int(a), int(b)): k for k, a, b in zip(at, a1[at], a2[at], strict=True)}
         for p, (i, j) in enumerate(zip(iu, ju, strict=True)):
             k = key.get((int(i), int(j)))
@@ -727,8 +742,6 @@ def shadow_rows(meta, rows, tolerance=0.0):
         hit = dist < limit
         dead = set(np.where(wv[hit] > 0, ju[hit], iu[hit]).tolist())
         if dead:
-            mine = order[lo:hi]
-            mine = mine[rows[mine]]
             sel = np.isin(a1[mine], list(dead)) | np.isin(a2[mine], list(dead))
             out[mine[sel]] = True
     meta.extra["shadow_margin_m"] = None if math.isinf(margin) else margin

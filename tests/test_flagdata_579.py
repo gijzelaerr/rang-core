@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: MIT
 """Issue #579: `rang.flagdata` raises `SelectionError` (not `KeyError`) on an
-unknown `datacolumn`, and `shadow_rows` resolves first-row `FIELD_ID` per
-timestamp via `order[bounds]` (`O(N log N)`) byte-identically to the linear
-scan."""
+unknown `datacolumn`; `shadow_rows` is byte-identical to the pre-#579
+algorithm where each TIME has one field, and on TIMEs shared by fields
+follows CASA's FlagAgentShadow (one iterator buffer per field: only that
+field's selected rows and its own direction)."""
 
+import dataclasses
 import importlib.util
 import math
 import shutil
@@ -123,7 +125,9 @@ def test_tasks_flagdata_manual_invalid_datacolumn_raises_value_error(
     assert not list(tmp_path.glob("*.rang-receipt.json"))
 
 
-def test_shadow_rows_matches_reference_on_unsorted_multifield_timestamps():
+def _synthetic_meta(shared):
+    """Five TIMEs (unsorted), three fields; with `shared` the TIMEs repeat
+    across fields, else each TIME has its own field."""
     rng = np.random.default_rng(579)
     nant = 5
     ant_names = [f"m{i:03d}" for i in range(nant)]
@@ -142,17 +146,13 @@ def test_shadow_rows_matches_reference_on_unsorted_multifield_timestamps():
     )
     ant_pos = base_itrf + offsets
     field_dir = np.array([[0.35, -0.52], [1.10, -0.45], [2.25, -0.60]], np.float64)
-
-    # Deliberately unsorted timestamps with shared times across multiple fields
-    # and deliberately omitted baseline rows so geometric fallback runs.
-    t_pool = np.array(
-        [5.1e9 + 30.0, 5.1e9 + 10.0, 5.1e9 + 20.0, 5.1e9 + 10.0, 5.1e9 + 30.0]
-    )
-    rows_time = []
-    rows_field = []
-    rows_a1 = []
-    rows_a2 = []
-    rows_uvw = []
+    if shared:
+        t_pool = np.array(
+            [5.1e9 + 30.0, 5.1e9 + 10.0, 5.1e9 + 20.0, 5.1e9 + 10.0, 5.1e9 + 30.0]
+        )
+    else:
+        t_pool = 5.1e9 + np.array([50.0, 10.0, 30.0, 20.0, 40.0])
+    rows_time, rows_field, rows_a1, rows_a2, rows_uvw = [], [], [], [], []
     for idx, t in enumerate(t_pool):
         f = idx % 3
         for a1 in range(nant):
@@ -164,9 +164,7 @@ def test_shadow_rows_matches_reference_on_unsorted_multifield_timestamps():
                 rows_a1.append(a1)
                 rows_a2.append(a2)
                 rows_uvw.append(rng.normal(scale=12.0, size=3))
-
-    nrows = len(rows_time)
-    meta = flagdata.Meta(
+    return flagdata.Meta(
         path=Path("synthetic.ms"),
         main={
             "TIME": np.asarray(rows_time, np.float64),
@@ -189,6 +187,10 @@ def test_shadow_rows_matches_reference_on_unsorted_multifield_timestamps():
         processor_type=["CORRELATOR"],
     )
 
+
+def test_shadow_rows_matches_reference_where_each_time_has_one_field():
+    meta = _synthetic_meta(shared=False)
+    nrows = meta.nrows
     for sel_mask in (
         np.ones(nrows, bool),
         meta.main["FIELD_ID"] == 1,
@@ -200,5 +202,30 @@ def test_shadow_rows_matches_reference_on_unsorted_multifield_timestamps():
         )
         meta.extra.clear()
         got = flagdata.shadow_rows(meta, sel_mask, tolerance=1.5)
+        assert expected.any() or not sel_mask.any()
         assert np.array_equal(got, expected)
         assert meta.extra["shadow_margin_m"] == expected_margin
+
+
+def _only(meta, keep):
+    main = {k: v[keep] for k, v in meta.main.items()}
+    return dataclasses.replace(meta, main=main, extra={})
+
+
+def test_shadow_rows_on_shared_times_uses_each_fields_own_rows():
+    # CASA's flagdata iterator puts each FIELD_ID in its own buffer, so a
+    # field's shadow flags depend on its own selected rows and direction only.
+    meta = _synthetic_meta(shared=True)
+    field = meta.main["FIELD_ID"]
+    union = np.zeros(meta.nrows, bool)
+    for f in range(3):
+        keep = field == f
+        got = flagdata.shadow_rows(meta, keep, tolerance=1.5)
+        alone = flagdata.shadow_rows(_only(meta, keep), np.ones(keep.sum(), bool), 1.5)
+        assert not got[~keep].any()
+        assert np.array_equal(got[keep], alone)
+        union |= got
+    assert union.any()
+    assert np.array_equal(
+        flagdata.shadow_rows(meta, np.ones(meta.nrows, bool), 1.5), union
+    )

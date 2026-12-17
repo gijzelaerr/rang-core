@@ -249,6 +249,11 @@ the release notes are the section of this file for that version.
   FIELD_ID first and a name only when no such ID exists; `"NAME"` in double quotes is a name only; a name on several
   FIELD rows is refused. `light_curves` now checks `candidate_sigma` (positive, finite, needs the snapshots), `size`,
   `scale_arcsec`, `interval_steps` and `--channels-out` before it reads the MS.
+- `flagdata mode=shadow` follows CASA's FlagAgentShadow where fields share a TIME (issue #579): each (observation,
+  array, scan, field, data description) group of selected rows is read on its own, as CASA's flagdata iterator buffers
+  it, so a pair's UVW comes only from that group's rows and missing pairs use that group's field direction. Before,
+  the first row's field at a TIME and every row at that TIME, selected or not, were used. Unchanged where each TIME has
+  one field and the selection takes whole TIMEs (byte-identical to before in the test).
 - Rayon in-place `cal_model_divided` kernel (issue #569, `rang.cal_gain.model_divided`, `core/src/cal/model_divided.rs`,
   `research/results/model-divided-569/README.md`): `cal_gain.model_divided` (`calibrate.casa_phase_weights`) now divides
   parallel hands `0` and `3` in place on the copied C-contiguous output buffers via `rang._core.cal_model_divided`
