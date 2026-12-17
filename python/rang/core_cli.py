@@ -2095,7 +2095,7 @@ def _lightcurve_command(argv, options, pinned):
     parser.add_argument(
         "--field",
         default="0",
-        help='field id or name (default 0); as CASA, digits are an id first '
+        help="field id or name (default 0); as CASA, digits are an id first "
         'and a name only when no such id exists; "NAME" in double quotes is '
         "a name only",
     )
