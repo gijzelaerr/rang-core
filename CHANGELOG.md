@@ -245,6 +245,10 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- selfcal and `refant: auto` argument checks (issue #593): `freqint` refuses `true`/`false` and fractional values (was 1
+  channel, all channels, or truncated); `gain_clip` refuses a reversed pair (flagged every solution) and non-finite
+  bounds (clipped nothing); `minuvw_m` refuses negative and non-finite values (was silently no cut); `refant` refuses
+  booleans, lists and unknown names with a message; an empty ANTENNA table gives `NoReferenceAntenna`, not IndexError.
 - Rayon in-place `cal_model_divided` kernel (issue #569, `rang.cal_gain.model_divided`, `core/src/cal/model_divided.rs`,
   `research/results/model-divided-569/README.md`): `cal_gain.model_divided` (`calibrate.casa_phase_weights`) now divides
   parallel hands `0` and `3` in place on the copied C-contiguous output buffers via `rang._core.cal_model_divided`

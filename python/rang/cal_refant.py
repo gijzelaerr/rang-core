@@ -111,6 +111,8 @@ def caracal_refant(ms, maxdist=MAXDIST, minbase=MINBASE):
     with core_ms.open_table(ms / "ANTENNA") as t:
         names = [str(n) for n in t.getcol("NAME")]
         positions = [[float(v) for v in p] for p in np.asarray(t.getcol("POSITION"))]
+    if not names:  # issue #593: was a bare IndexError in array_centre
+        raise NoReferenceAntenna(f"refant auto: {ms} has no rows in ANTENNA")
     telescope = ""
     with core_ms.open_table(ms / "OBSERVATION") as t:
         if t.nrows:
