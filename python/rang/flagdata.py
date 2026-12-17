@@ -689,9 +689,12 @@ def shadow_rows(meta, rows, tolerance=0.0):
     r = meta.ant_diam / 2.0
     pos = meta.ant_pos
     times = np.unique(time[rows])
-    first_field = {}
-    for t in times:
-        first_field[t] = int(field[np.flatnonzero(time == t)[0]])
+    order = np.argsort(time, kind="stable")
+    bounds = np.searchsorted(time[order], times, side="left")
+    ends = np.searchsorted(time[order], times, side="right")
+    first_field = {
+        t: int(field[order[lo]]) for t, lo in zip(times, bounds, strict=True)
+    }
     src = {}
     for f in sorted(set(first_field.values())):
         ts = np.array([t for t in times if first_field[t] == f])
@@ -699,16 +702,14 @@ def shadow_rows(meta, rows, tolerance=0.0):
             src[t] = v
     iu, ju = np.triu_indices(nant, 1)
     limit = r[iu] + r[ju] - tolerance
+    bvec = pos[iu] - pos[ju]
+    bvec_sq = (bvec * bvec).sum(axis=1)
     margin = np.inf
-    order = np.argsort(time, kind="stable")
-    bounds = np.searchsorted(time[order], times, side="left")
-    ends = np.searchsorted(time[order], times, side="right")
     for t, lo, hi in zip(times, bounds, ends, strict=True):
         at = order[lo:hi]
         at = at[a1[at] != a2[at]]
-        bvec = pos[iu] - pos[ju]
         wv = bvec @ src[t]
-        dist = np.sqrt(np.maximum((bvec * bvec).sum(axis=1) - wv * wv, 0.0))
+        dist = np.sqrt(np.maximum(bvec_sq - wv * wv, 0.0))
         # Rows present at this time: their UVW column instead.
         key = {(int(a), int(b)): k for k, a, b in zip(at, a1[at], a2[at], strict=True)}
         for p, (i, j) in enumerate(zip(iu, ju, strict=True)):
@@ -835,6 +836,16 @@ class Prepared:
     rowflag: object  # bool (nrow,) or None
 
 
+def _datacolumns(params):
+    raw = params.get("datacolumn", "DATA")
+    dc = str(raw).upper()
+    if dc not in DATACOLUMNS:
+        raise SelectionError(
+            f"datacolumn={raw!r}: expected one of {', '.join(DATACOLUMNS)}"
+        )
+    return DATACOLUMNS[dc]
+
+
 def prepare(ms, mode, sel_kw, params, meta=None):
     """Everything of `run` that can refuse, before any write: the selection,
     the data columns, the rows quack (without `quackincrement`), elevation
@@ -850,7 +861,7 @@ def prepare(ms, mode, sel_kw, params, meta=None):
     if not int(sel.rows.sum()):
         # CASA: "MSSelectionNullSelection : The selected table has zero rows."
         raise SelectionError("the selection has zero rows")
-    columns = DATACOLUMNS[str(params.get("datacolumn", "DATA")).upper()]
+    columns = _datacolumns(params)
     if mode in ("clip", "tfcrop"):
         with core_ms.open_table(ms) as t:
             missing = [c for c in columns if c not in t.columns]
@@ -936,7 +947,7 @@ def _run_chunked(w, meta, sel, mode, params, spans, res):
     sizes = np.bincount(chunk[rows], minlength=nchunk) if nchunk else np.zeros(0, int)
     a1, a2 = meta.main["ANTENNA1"], meta.main["ANTENNA2"]
     limit = w.chunk_rows()
-    columns = DATACOLUMNS[params.get("datacolumn", "DATA").upper()]
+    columns = _datacolumns(params)
     counts = {}
     for mine in flag_extend._batches(rows, chunk, a1, a2, sizes, limit):
         flag = flag_extend._read_rows(w, "FLAG", mine, spans).astype(bool)

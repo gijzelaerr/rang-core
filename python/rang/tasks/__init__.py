@@ -294,7 +294,7 @@ def _flagdata_checked(vis, kw):
             "table with CPARAM (CASA also accepts FPARAM or SNR on calibration "
             "tables)"
         )
-    if cal_col is None and mode in ("clip", "tfcrop") and dc not in _fd.DATACOLUMNS:
+    if cal_col is None and dc not in _fd.DATACOLUMNS:
         raise Unsupported(
             f"flagdata: datacolumn={k.datacolumn!r} not supported yet "
             "(DATA, CORRECTED, MODEL, RESIDUAL, RESIDUAL_DATA; CPARAM for clip)"
