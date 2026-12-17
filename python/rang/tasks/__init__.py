@@ -270,12 +270,35 @@ def _flagdata_checked(vis, kw):
     if mode not in _FLAGDATA_MODES:
         raise Unsupported(f"flagdata: mode={mode!r} not supported yet "
                           f"(rang supports {', '.join(_FLAGDATA_MODES)})")  # fmt: skip
-    if mode == "manual" and k.autocorr not in (True, False):
+    if k.autocorr not in (True, False) or not isinstance(k.autocorr, bool):
         raise Unsupported(f"flagdata: autocorr={k.autocorr!r}")
+    if mode != "manual" and k.autocorr:
+        raise Unsupported(
+            f"flagdata: autocorr=True with mode={mode!r} not supported "
+            "(CASA ignores autocorr outside mode='manual'; use antenna='*&&&' "
+            "to select autocorrelations)"
+        )
+    vis = Path(vis)
+    cal_col = _fd.caltable_param_column(vis)
     dc = str(k.datacolumn).upper()
-    if mode in ("clip", "tfcrop") and dc not in _fd.DATACOLUMNS and dc != "CPARAM":
-        raise Unsupported(f"flagdata: datacolumn={k.datacolumn!r} not supported yet "
-                          f"(DATA, CORRECTED, MODEL, RESIDUAL, RESIDUAL_DATA; CPARAM for clip)")  # fmt: skip
+    if cal_col == "FPARAM":
+        raise Unsupported(
+            f"flagdata: calibration table {vis} has no CPARAM column; rang "
+            "supports only mode='clip' with datacolumn='CPARAM' on calibration "
+            "tables (CASA accepts datacolumn='FPARAM' or 'SNR' for clip, "
+            "tfcrop and rflag on float calibration tables)"
+        )
+    if cal_col is None and dc in ("CPARAM", "FPARAM", "SNR"):
+        raise Unsupported(
+            f"flagdata: datacolumn={k.datacolumn!r} requires a calibration "
+            "table with CPARAM (CASA also accepts FPARAM or SNR on calibration "
+            "tables)"
+        )
+    if cal_col is None and mode in ("clip", "tfcrop") and dc not in _fd.DATACOLUMNS:
+        raise Unsupported(
+            f"flagdata: datacolumn={k.datacolumn!r} not supported yet "
+            "(DATA, CORRECTED, MODEL, RESIDUAL, RESIDUAL_DATA; CPARAM for clip)"
+        )
     if mode == "tfcrop":
         from .. import tfcrop as _tfcrop
 
@@ -300,11 +323,13 @@ def _flagdata_checked(vis, kw):
               "uvrange": k.uvrange, "observation": k.observation, "array": k.array}  # fmt: skip
     if mode == "manual":
         sel_kw["autocorr"] = bool(k.autocorr)
-    vis = Path(vis)
-    if dc == "CPARAM" or _fd.is_caltable(vis):
+    if cal_col == "CPARAM":
         if mode != "clip" or dc != "CPARAM":
-            raise Unsupported("flagdata: on a calibration table only mode='clip' with "
-                              "datacolumn='CPARAM' is supported yet")  # fmt: skip
+            raise Unsupported(
+                "flagdata: on a calibration table only mode='clip' with "
+                "datacolumn='CPARAM' is supported yet (CASA also accepts "
+                "datacolumn='FPARAM' or 'SNR' for clip, tfcrop and rflag)"
+            )
         if k.flagbackup:
             raise Unsupported("flagdata: flagbackup=True on a calibration table is not "
                               "supported yet (pass flagbackup=False)")  # fmt: skip

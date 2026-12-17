@@ -1155,13 +1155,22 @@ def _summary_record(meta, acc, total, flagged, name):
 # -- calibration tables ----------------------------------------------------------
 
 
-def is_caltable(path):
+def caltable_param_column(path):
+    """'CPARAM' or 'FPARAM' when `path` is a calibration table, else None."""
     path = Path(path)
     try:
         with core_ms.open_table(path) as t:
-            return "CPARAM" in t.columns or "FPARAM" in t.columns
+            if "CPARAM" in t.columns:
+                return "CPARAM"
+            if "FPARAM" in t.columns:
+                return "FPARAM"
+            return None
     except Exception:  # noqa: BLE001 - any unreadable table is not a cal table
-        return False
+        return None
+
+
+def is_caltable(path):
+    return caltable_param_column(path) is not None
 
 
 def clip_caltable(path, clipminmax, clipoutside=True, clipzeros=False, column="CPARAM",
@@ -1171,6 +1180,8 @@ def clip_caltable(path, clipminmax, clipoutside=True, clipzeros=False, column="C
 
     path = Path(path)
     with core_ms.open_table(path) as t:
+        if column not in t.columns:
+            raise SelectionError(f"flagdata: {path} has no {column} column")
         values = _value(t.getcol(column), operator)
         flag = t.getcol("FLAG").astype(bool)
     before = int(flag.sum())
