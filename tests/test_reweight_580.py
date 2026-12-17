@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Issue #580: unflagged non-finite visibilities in `reweight` and non-finite
 `raw` block variances in `reweight.fill`."""
 

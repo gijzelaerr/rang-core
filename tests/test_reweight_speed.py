@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Bit-identity tests for `reweight` fast paths (`02-reweight-speed`)."""
 
 import numpy as np
