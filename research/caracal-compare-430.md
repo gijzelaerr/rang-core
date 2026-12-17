@@ -706,3 +706,50 @@ kept until `post.sh R2 r` is known not to need them).
 
 **Next (owner decision, not started):** whether R2's `r` runs gated as is (on K's 20-antenna
 set), with R3 then read against these bounds.
+
+## Amendment 9 (2026-12-17, post hoc: owner decision after R2's kq read; before any of R2's `r`)
+
+**Decision (Gijs, 2026-12-17, on the coordinator's card; run approved 06:47 UTC):** R2's `r`
+runs **ungated** and is **reported only**. Every measure is read against K and against Q,
+with no pass or fail; `bounds.py read`'s verdicts are not used as a reading of R2.
+
+**Reason:** K's crosscal (refant m000, the static rfimask on baselines under 1 km, the
+primary's `tfcrop`) wholly flags 42 of 62 antennas
+([Finding 2026-12-16](#finding-2026-12-16-r2-arm-ks-crosscal-reported-changes-no-rule)), so
+every gated arm on R2 images a 20-antenna sub-array with about 4 % of the target data. That
+does not answer section 1's question for a normal L-band observation.
+
+**Consequence for R3:** R3 does not take R2's bounds (section 5 and the R2 kq read). R3 falls
+back to R0s's frozen floors, `R0s/post/bounds.json`. R2's `R2/post/bounds.json` stays
+committed as frozen and is read only as a reference.
+
+Nothing else changes: R2's `r` runs `R2/chain.sh r` (`r.sh` and `post.sh R2 r`, harness and
+configurations as committed).
+
+## R2 `r` not started: nash quota (2026-12-17, nothing run, nothing deleted)
+
+Before `chain.sh r`, nash's user quota read **9,757 G of 10,240 G** (`quota -s`), with the
+task's cap at 9,800 G: about **43 G** free, and shrinking while other jobs write under the
+same user. R's footprint on R2, from the sizes of the matching files already on disk, is at
+least about **530 G**: the raw copy `R/1735268787.ms` (105 G, plus the columns `rang-core
+run` adds), `R/target.ms` (about 74 G, as `K/target-flagged.ms`), `R/run.ms` (about 172 G,
+as `Q/run.ms`), `R/selfcal` (about 4 G) and `post/score-R.ms` (about 173 G). The first
+step alone, the 105 G copy, does not fit.
+
+**Not read by `r` (grep of `r.sh`, `post.sh` stage `r`, `common.sh`), freeable with the
+owner's word**, in `~/rang-data/outputs/20261216-caracal-compare-R2/runs/`:
+
+| Path | Size | What deleting it costs |
+| --- | --- | --- |
+| `post/score-K.ms`, `post/score-Q.ms` | 2 × 173 G | kq's Q1 rerun (rebuilt by `prep.py score` from `K/target-flagged.ms`) |
+| `Q/run.ms` | 172 G | Q rerun (rebuilt by `prep.py arm`) |
+| `K/msdir/1735268787-ASKAPJ1745-corr.ms` (+ `.flagversions` 3.9 G) | 202 G | K's target intermediate; the Finding's open `tfcrop` question does not need it |
+| `K/msdir/1735268787.ms` | 105 G | K's own raw copy with its saved flag versions: a rerun of K's `tfcrop` step (the Finding's open question) needs it, or a fresh copy of `ms/` |
+
+Older rows (also not read by R2 `r`): R0s `post/score-{K,Q,R}.ms` 3 × 48 G, R0s `plant/`
+108 G, R0 `runs/` 177 G, S0 `runs/` 53 G.
+
+**`r` needs, keep:** `ms/`, `K/msdir/1735268787-cal.ms` (+ `.flagversions`),
+`K/target-flagged.ms`, `K/output`, `Q/out` (final image and `gains-2.qc`), and `post/`'s
+JSON, `K.npz`, `Q.npz` and `bounds.json`. Freeing the first two rows (518 G) leaves about
+560 G, enough for R with little margin; the third row too gives about 760 G.
