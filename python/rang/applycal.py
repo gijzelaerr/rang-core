@@ -123,18 +123,28 @@ def field_map(table, gainfield, info):
                 )
             out[f] = present[int(order[0])]
         return out
-    if text.isdigit():
-        chosen = int(text)
-    elif text in ct_names:
-        chosen = ct_names.index(text)
-    else:
+    quoted = len(text) >= 2 and text[0] == '"' and text[-1] == '"'
+    if not quoted and text.isdigit():
+        idx = int(text)
+        if not ct_names or idx < len(ct_names):
+            if idx not in present:
+                raise ApplyError(
+                    f"gainfield {text!r}: the table has no solutions for it"
+                )
+            return dict.fromkeys(range(nfield), idx)
+    target = text[1:-1] if quoted else text
+    matches = [i for i, n in enumerate(ct_names) if n == target]
+    if not matches:
         raise ApplyError(
             f"gainfield {text!r}: not a field of the table (fields {ct_names}); give one "
             "name or id, nearest, or an empty string"
         )
-    if chosen not in present:
+    with_sol = [i for i in matches if i in present]
+    if not with_sol:
         raise ApplyError(f"gainfield {text!r}: the table has no solutions for it")
-    return dict.fromkeys(range(nfield), chosen)
+    # CASA 6.7.6.14 picks one field ID with solutions rather than pooling
+    # duplicate names (probed with solutions on IDs 1 and 3 -> chose ID 1).
+    return dict.fromkeys(range(nfield), with_sol[0])
 
 
 def _broadcast(values, n, default, name):
@@ -1060,8 +1070,53 @@ def applycal_groups(
         )
     info = ms_info(ms)
     has = lay["columns"]
-    spectrum = "WEIGHT_SPECTRUM" in has
     nchan = lay["cell"][0]
+    any_weighted = any(
+        c and t.kind in WEIGHT_KINDS
+        for _, tables, _, _, calwt in loaded
+        for t, c in zip(tables, calwt)
+    )
+    spectrum = False
+    sigma_spectrum = False
+    if any_weighted and ("WEIGHT_SPECTRUM" in has or "SIGMA_SPECTRUM" in has):
+        try:
+            if session is not None and session.table is not None:
+                spectrum = (
+                    "WEIGHT_SPECTRUM" in has
+                    and core_writeback.spectrum_populated(
+                        ms,
+                        session.table,
+                        "WEIGHT_SPECTRUM",
+                        lay["cell"],
+                        nrows=lay["nrows"],
+                    )
+                )
+                sigma_spectrum = (
+                    "SIGMA_SPECTRUM" in has
+                    and core_writeback.spectrum_populated(
+                        ms,
+                        session.table,
+                        "SIGMA_SPECTRUM",
+                        lay["cell"],
+                        nrows=lay["nrows"],
+                    )
+                )
+            else:
+                with core_ms.open_table(ms) as _rt:
+                    spectrum = (
+                        "WEIGHT_SPECTRUM" in has
+                        and core_writeback.spectrum_populated(
+                            ms, _rt, "WEIGHT_SPECTRUM", lay["cell"], nrows=lay["nrows"]
+                        )
+                    )
+                    sigma_spectrum = (
+                        "SIGMA_SPECTRUM" in has
+                        and core_writeback.spectrum_populated(
+                            ms, _rt, "SIGMA_SPECTRUM", lay["cell"], nrows=lay["nrows"]
+                        )
+                    )
+        except core_writeback.UnsupportedLayout as exc:
+            raise ApplyError(str(exc)) from exc
     scans = None if scan is None else [int(s) for s in np.atleast_1d(scan)]
     prepared, seen = [], set()
     for g, tables, interp, gainfield, calwt in loaded:
@@ -1146,7 +1201,7 @@ def applycal_groups(
                 column=column,
                 weighted=weighted,
                 spectrum=spectrum,
-                sigma_spectrum="SIGMA_SPECTRUM" in has,
+                sigma_spectrum=sigma_spectrum,
                 nchan=nchan,
                 info=info,
                 threads=threads,

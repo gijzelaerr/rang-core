@@ -101,6 +101,34 @@ def _create(where, name, nrow, cells):
     return core_ms_write.Table(where, _writer=writer)
 
 
+def _spectrum_populated(ms, read_fn, name, nrow):
+    from .. import core_writeback
+
+    try:
+        cell = tuple(np.asarray(read_fn("DATA", 0, 1)).shape[1:])
+    except (KeyError, OSError, ValueError):
+        rows = core_writeback._spectrum_sample_rows(nrow)
+        shapes = {}
+        for r in rows:
+            try:
+                v = np.asarray(read_fn(name, int(r), 1))
+                shapes[int(r)] = (
+                    None if v.size <= 1 and v.ndim < 3 else tuple(v.shape[1:])
+                )
+            except (OSError, ValueError):
+                shapes[int(r)] = None
+        defined = {s for s in shapes.values() if s is not None}
+        if not defined:
+            return False
+        if None in shapes.values() or len(defined) > 1:
+            raise ValueError(
+                f"{ms}: {name} is only partially defined or has varying cell shapes "
+                "(issues #382, #585)"
+            )
+        return True
+    return core_writeback.spectrum_populated(ms, read_fn, name, cell, nrows=nrow)
+
+
 def save(ms, name, read, names, nrow, chunk_rows=1024):
     """Save the columns `names` of `ms` as weight version `name`, reading
     rows with `read(column, start, n)` (a `WriteBack` session's `read`, so
@@ -114,6 +142,11 @@ def save(ms, name, read, names, nrow, chunk_rows=1024):
         raise ValueError(f"{ms} has none of the weight columns {COLUMNS}")
     if nrow < 1:
         raise ValueError(f"{ms} has no rows")
+    names = [
+        c for c in names if c not in ROW_OF or _spectrum_populated(ms, read, c, nrow)
+    ]
+    if not names:
+        raise ValueError(f"{ms} has no populated weight columns among {COLUMNS}")
     first = {c: np.asarray(read(c, 0, 1)) for c in names}
     # The MS's own value type (float32 as written by CASA and katdal; a
     # float64 column is kept as float64), so a restore gives back its bytes.
@@ -191,7 +224,12 @@ def restore(ms, name, chunk_rows=1024, table=None):
             )
         have = set(t.colnames())
         spread = [
-            c for c, r in ROW_OF.items() if c in have and c not in saved and r in saved
+            c
+            for c, r in ROW_OF.items()
+            if c in have
+            and c not in saved
+            and r in saved
+            and _spectrum_populated(ms, t.getcol, c, nrow)
         ]
         for start, n in flagversions.spans(nrow, chunk_rows):
             puts = {c: load(ms, name, c, start, n) for c in saved}

@@ -89,6 +89,7 @@ FLAG_COLUMNS = ("FLAG", "FLAG_ROW")
 _flag_puts = 0
 TILE_BYTES = 1 << 20
 CHUNK_BYTES = 64 << 20
+SPECTRUM_SAMPLES = 16
 
 
 class InterruptedWriteBack(RuntimeError):
@@ -97,6 +98,72 @@ class InterruptedWriteBack(RuntimeError):
 
 class UnsupportedLayout(ValueError):
     """The MS has a layout write-back does not handle (task W4 owns these)."""
+
+
+def _spectrum_sample_rows(nrows, ddid=None):
+    """Row 0, the first and last row of each `DATA_DESC_ID` (when given), and
+    `SPECTRUM_SAMPLES` evenly spread rows across `nrows` (issue #382)."""
+    parts = [
+        np.array([0, nrows - 1], dtype=np.int64),
+        np.linspace(0, nrows - 1, min(nrows, SPECTRUM_SAMPLES)).astype(np.int64),
+    ]
+    if ddid is not None and len(ddid) == nrows:
+        _, first = np.unique(ddid, return_index=True)
+        _, last = np.unique(ddid[::-1], return_index=True)
+        parts.extend([first, nrows - 1 - last])
+    return np.unique(np.concatenate(parts))
+
+
+def _spectrum_cell_state(read_fn, name, row, cell):
+    try:
+        value = np.asarray(read_fn(name, int(row), 1))
+    except (OSError, ValueError):
+        return "absent"
+    if tuple(value.shape[1:]) == tuple(cell):
+        return "defined"
+    return "absent" if value.size <= 1 else "shape"
+
+
+def spectrum_populated(ms, table_or_read, name, cell, *, nrows=None):
+    """True when `name` (`WEIGHT_SPECTRUM` or `SIGMA_SPECTRUM`) holds `cell`-shaped
+    arrays across the sampled rows of `ms`, False when absent or all sampled
+    cells are undefined, and raises `UnsupportedLayout` on a partially
+    populated column or mismatched cell shape (issues #382, #585; CASA 6.7.6.14
+    `applycal` probes)."""
+    if hasattr(table_or_read, "colnames"):
+        if name not in table_or_read.colnames():
+            return False
+    elif hasattr(table_or_read, "columns") and name not in table_or_read.columns:
+        return False
+    if nrows is None:
+        n_attr = getattr(table_or_read, "nrows", None)
+        nrows = int(n_attr() if callable(n_attr) else n_attr)
+    if nrows <= 0:
+        return False
+    read_fn = (
+        table_or_read.getcol if hasattr(table_or_read, "getcol") else table_or_read
+    )
+    ddid = None
+    if nrows <= (1 << 20):
+        try:
+            ddid = np.asarray(read_fn("DATA_DESC_ID", 0, nrows))
+        except (KeyError, OSError, ValueError):
+            ddid = None
+    rows = _spectrum_sample_rows(nrows, ddid)
+    states = {int(r): _spectrum_cell_state(read_fn, name, r, cell) for r in rows}
+    found = set(states.values())
+    if found == {"defined"}:
+        return True
+    if found == {"absent"}:
+        return False
+    by = {k: [r for r, v in states.items() if v == k] for k in sorted(found)}
+    text = "; ".join(f"{k} on rows {v[:5]}" for k, v in by.items())
+    raise UnsupportedLayout(
+        f"{ms}: {name} cells are not all of the DATA shape {tuple(cell)} "
+        f"or all unwritten in the rows read ({text}; 'shape' is a cell of "
+        "another shape); rewrite the column on every row, or remove it "
+        "(issues #382, #585)"
+    )
 
 
 # -- journal ---------------------------------------------------------------------
@@ -506,13 +573,26 @@ class WriteBack:
 
     def _keep_weights(self):
         """Save the weight columns as found as weight version
-        `weight_backup`, before the first weight write (issue #536)."""
-        if self._weight_names:
+        `weight_backup`, before the first weight write (issues #536, #585)."""
+        active = [
+            c
+            for c in self._weight_names
+            if c not in SPECTRUM_COMMENTS
+            or spectrum_populated(
+                self.ms,
+                self.table,
+                c,
+                self.layout["cell"],
+                nrows=self.layout["nrows"],
+            )
+        ]
+        self._weight_names = active
+        if active:
             weightversions.save(
                 self.ms,
                 self.weight_backup,
                 self.read,
-                self._weight_names,
+                active,
                 self.layout["nrows"],
                 chunk_rows=self.chunk_rows(),
             )
@@ -574,7 +654,10 @@ class WriteBack:
             return None
         if info.get("shape"):
             return tuple(info["shape"])[::-1]
-        return tuple(self.table.getcol(name, 0, 1).shape[1:])
+        try:
+            return tuple(self.table.getcol(name, 0, 1).shape[1:])
+        except (OSError, ValueError):
+            return self.layout["cell"] if name in SPECTRUM_COMMENTS else None
 
     def ensure_column(self, name, init="default", tile=None):
         """Make sure column `name` exists with one cell per row of DATA's
@@ -644,14 +727,29 @@ class WriteBack:
                 "shape": [cell[1], cell[0]],
             }
         else:
-            have = self.table.getcol(name, 0, 1)
-            if have.dtype != dtype or have.shape[1:] != cell:
+            col_dtype = np.dtype(self.layout["columns"][name]["dtype"])
+            if col_dtype != dtype:
                 raise UnsupportedLayout(
-                    f"{self.ms}: {name} has {have.dtype} cells {have.shape[1:]}; "
+                    f"{self.ms}: {name} has {col_dtype} cells; "
                     f"write-back needs {dtype} cells {cell}"
                 )
-            if name not in self._journal["initialising"]:
-                return False
+            populated = spectrum_populated(
+                self.ms, self.table, name, cell, nrows=self.layout["nrows"]
+            )
+            if not populated:
+                if name in self._weight_names:
+                    self._weight_names.remove(name)
+                self.layout["columns"][name]["shape"] = [cell[1], cell[0]]
+                self._mark("initialising", name)
+            else:
+                have = self.table.getcol(name, 0, 1)
+                if have.dtype != dtype or have.shape[1:] != cell:
+                    raise UnsupportedLayout(
+                        f"{self.ms}: {name} has {have.dtype} cells {have.shape[1:]}; "
+                        f"write-back needs {dtype} cells {cell}"
+                    )
+                if name not in self._journal["initialising"]:
+                    return False
         if init == "deferred":
             return True
         if init is not None:
@@ -755,5 +853,6 @@ __all__ = [
     "read_journal",
     "restore_flags",
     "restore_weights",
+    "spectrum_populated",
     "tile_rows",
 ]
