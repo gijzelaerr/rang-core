@@ -410,13 +410,13 @@ def pb_images(prefix, beam_name="katbeam", limit=0.005, band=None):
             raise MosaicError(f"{path}: no FREQ axis for the primary beam")
         rows, cols = np.indices(plane.shape)
         b = beam(separation_deg(wcs, pointing_centre(wcs), rows, cols), freq)
-        return plane, header, b
+        return plane, header, b, freq
 
     mfs = [p for p in restored if p.name.endswith("-MFS-image.fits")]
     for path in [p for p in restored if p not in mfs] + mfs:
         base = path.name[: -len("-image.fits")]
-        plane, header, b = plane_beam(path)
-        source = f"{beam_name} at {header.get('CRVAL3', 0.0) / 1e6:.3f} MHz"
+        plane, header, b, freq = plane_beam(path)
+        source = f"{beam_name} at {freq:.3f} MHz"
         if path in mfs and beams:
             total = sum(weights.values())
             if total > 0:
@@ -436,9 +436,16 @@ def pb_images(prefix, beam_name="katbeam", limit=0.005, band=None):
             f"rang primary-beam corrected (issue #166): {source}, limit {limit}"
         )
         pb_path = path.with_name(base + "-pb.fits")
-        fits.writeto(pb_path, b.reshape(shape).astype(np.float32), pb_header)
+        fits.writeto(
+            pb_path, b.reshape(shape).astype(np.float32), pb_header, overwrite=True
+        )
         corrected_path = path.with_name(base + "-image-pb.fits")
-        fits.writeto(corrected_path, corrected.reshape(shape).astype(np.float32), cards)
+        fits.writeto(
+            corrected_path,
+            corrected.reshape(shape).astype(np.float32),
+            cards,
+            overwrite=True,
+        )
         out[pb_path.name] = source
         out[corrected_path.name] = source
     return out
@@ -513,6 +520,8 @@ def alpha_pb(prefix, limit=0.005, snr=10.0):
     for path in images:
         base = path.name[: -len("-image.fits")]
         plane, _, _, freq = read_image(path)
+        if freq is None:
+            raise MosaicError(f"{path}: no FREQ axis for the spectral index")
         beam_path = path.with_name(base + "-pb.fits")
         residual_path = path.with_name(base + "-residual.fits")
         for need in (beam_path, residual_path):
@@ -529,6 +538,8 @@ def alpha_pb(prefix, limit=0.005, snr=10.0):
     if not (mfs.is_file() and mfs_residual.is_file()):
         raise MosaicError(f"{mfs.name} or its residual is missing")
     mfs_plane, _, _, nu0 = read_image(mfs)
+    if nu0 is None:
+        raise MosaicError(f"{mfs}: no FREQ axis for the spectral index")
     mask = mfs_plane >= snr * _mad_rms(read_image(mfs_residual)[0])
     alpha, error = spectral_index(
         np.array(planes), np.array(corrected), sigma, nu, nu0, mask
