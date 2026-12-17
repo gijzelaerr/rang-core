@@ -51,14 +51,85 @@ NPAR = {
 FLOAT_KINDS = ("K", "Kcross")
 
 
+class _ColList(list):
+    """A `list` of column cells backed by its contiguous column `np.ndarray`,
+    invalidating the cached array automatically on any in-place list mutation."""
+
+    __slots__ = ("_arr",)
+
+    def __init__(self, items, arr):
+        super().__init__(items)
+        self._arr = arr
+
+    def __setitem__(self, index, value):
+        self._arr = None
+        super().__setitem__(index, value)
+
+    def __delitem__(self, index):
+        self._arr = None
+        super().__delitem__(index)
+
+    def __iadd__(self, other):
+        self._arr = None
+        return super().__iadd__(other)
+
+    def __imul__(self, other):
+        self._arr = None
+        return super().__imul__(other)
+
+    def append(self, value):
+        self._arr = None
+        super().append(value)
+
+    def extend(self, values):
+        self._arr = None
+        super().extend(values)
+
+    def insert(self, index, value):
+        self._arr = None
+        super().insert(index, value)
+
+    def pop(self, index=-1):
+        self._arr = None
+        return super().pop(index)
+
+    def remove(self, value):
+        self._arr = None
+        super().remove(value)
+
+    def clear(self):
+        self._arr = None
+        super().clear()
+
+    def reverse(self):
+        self._arr = None
+        super().reverse()
+
+    def sort(self, *, key=None, reverse=False):
+        self._arr = None
+        super().sort(key=key, reverse=reverse)
+
+
 def _cells(path):
     """Every cell of every column of a table (None where undefined)."""
+    out = {}
     with core_ms.open_table(path) as reader:
-        nrows, names = reader.nrows, list(reader.columns)
-    return {
-        name: (core_ms_write.read_cells(path, name, 0, nrows) if nrows else [])
-        for name in names
-    }
+        nrows = reader.nrows
+        cols = reader.columns
+        if not nrows:
+            return {name: [] for name in cols}
+        pending = []
+        for name, info in cols.items():
+            try:
+                arr = reader.getcol(name)
+            except (OSError, ValueError):
+                pending.append(name)
+                continue
+            items = list(arr) if info["is_array"] else arr.tolist()
+            out[name] = _ColList(items, arr)
+    for name in pending:
+        out[name] = core_ms_write.read_cells(path, name, 0, nrows)
+    return out
 
 
 @dataclass
@@ -94,27 +165,50 @@ class CalTable:
         return len(self.main["TIME"])
 
     # -- the per-row arrays -----------------------------------------------
+    def _empty_cell_shape(self):
+        spw = self.subtables.get("SPECTRAL_WINDOW", {})
+        freqs = spw.get("CHAN_FREQ", [])
+        nchan = len(freqs[0]) if len(freqs) > 0 else 0
+        return (0, nchan, NPAR.get(self.kind, 2))
+
     def column(self, name):
-        return np.asarray(self.main[name])
+        rows = self.main[name]
+        arr = getattr(rows, "_arr", None)
+        return arr if arr is not None else np.asarray(rows)
+
+    def _stacked(self, name, empty_dtype, cast_dtype=None):
+        rows = self.main[name]
+        if len(rows) == 0:
+            return np.zeros(self._empty_cell_shape(), dtype=empty_dtype)
+        arr = getattr(rows, "_arr", None)
+        if arr is not None:
+            if cast_dtype is not None and arr.dtype != np.dtype(cast_dtype):
+                return arr.astype(cast_dtype, copy=False)
+            return arr
+        if cast_dtype is None:
+            return np.stack([np.asarray(c) for c in rows])
+        return np.stack([np.asarray(c, cast_dtype) for c in rows])
 
     @property
     def params(self):
         """(row, chan, par) complex64 (CPARAM) or float32 (FPARAM)."""
         name = "FPARAM" if self.float_param else "CPARAM"
-        return np.stack([np.asarray(c) for c in self.main[name]])
+        empty_dtype = np.float32 if self.float_param else np.complex64
+        return self._stacked(name, empty_dtype)
 
     @property
     def flags(self):
-        return np.stack([np.asarray(c, bool) for c in self.main["FLAG"]])
+        return self._stacked("FLAG", bool, cast_dtype=bool)
 
     @property
     def snr(self):
-        return np.stack([np.asarray(c) for c in self.main["SNR"]])
+        return self._stacked("SNR", np.float32)
 
     @property
     def reference_antenna(self):
         """The reference antennas of the solutions (ANTENNA2; -1: none)."""
-        return sorted({int(a) for a in self.main["ANTENNA2"]})
+        a2 = self.column("ANTENNA2")
+        return [int(a) for a in np.unique(a2)] if len(a2) else []
 
     def solution_frequencies(self, spw):
         """CHAN_FREQ of window `spw` of the caltable's SPECTRAL_WINDOW."""
@@ -127,16 +221,20 @@ class CalTable:
 
     def summary(self):
         p = self.params
+        f = self.flags
+        a1 = self.column("ANTENNA1")
+        tm = self.column("TIME")
+        spw = self.column("SPECTRAL_WINDOW_ID")
         return {
             "vis_cal": self.vis_cal,
             "rows": self.nrows,
-            "antennas": sorted({int(a) for a in self.main["ANTENNA1"]}),
+            "antennas": [int(a) for a in np.unique(a1)] if len(a1) else [],
             "reference_antenna": self.reference_antenna,
-            "times": len({float(t) for t in self.main["TIME"]}),
-            "spws": sorted({int(s) for s in self.main["SPECTRAL_WINDOW_ID"]}),
+            "times": len(np.unique(tm)) if len(tm) else 0,
+            "spws": [int(s) for s in np.unique(spw)] if len(spw) else [],
             "param_shape": list(p.shape[1:]),
             "par_type": self.keywords.get("ParType"),
-            "flagged_fraction": float(self.flags.mean()),
+            "flagged_fraction": float(f.mean()) if f.size else 0.0,
         }
 
 
@@ -236,21 +334,31 @@ def from_gains(
     is_float = kind in FLOAT_KINDS
     values = values.astype(np.float32 if is_float else np.complex64)
     flags = np.zeros(values.shape, bool) if flags is None else np.asarray(flags, bool)
-    rows = [(t, a) for t in range(len(times)) for a in range(len(antennas))]
-    n = len(rows)
+    nt, na = len(times), len(antennas)
+    n = nt * na
     cell = values.shape[2:]
+    t_arr = np.repeat(np.asarray(times, dtype=np.float64), na)
+    f_arr = np.full(n, int(field_id), dtype=np.int32)
+    s_arr = np.full(n, int(spw), dtype=np.int32)
+    a1_arr = np.tile(np.asarray(antennas, dtype=np.int32), nt)
+    a2_arr = np.full(n, int(refant), dtype=np.int32)
+    iv_arr = np.full(n, float(interval), dtype=np.float64)
+    sc_arr = np.full(n, int(scan), dtype=np.int32)
+    ob_arr = np.zeros(n, dtype=np.int32)
+    val_arr = np.ascontiguousarray(values.reshape(n, *cell))
+    flg_arr = np.ascontiguousarray(flags.reshape(n, *cell))
     main = {
-        "TIME": [float(times[t]) for t, _ in rows],
-        "FIELD_ID": [int(field_id)] * n,
-        "SPECTRAL_WINDOW_ID": [int(spw)] * n,
-        "ANTENNA1": [int(antennas[a]) for _, a in rows],
-        "ANTENNA2": [int(refant)] * n,
-        "INTERVAL": [float(interval)] * n,
-        "SCAN_NUMBER": [int(scan)] * n,
-        "OBSERVATION_ID": [0] * n,
-        ("FPARAM" if is_float else "CPARAM"): [values[t, a] for t, a in rows],
+        "TIME": _ColList(t_arr.tolist(), t_arr),
+        "FIELD_ID": _ColList(f_arr.tolist(), f_arr),
+        "SPECTRAL_WINDOW_ID": _ColList(s_arr.tolist(), s_arr),
+        "ANTENNA1": _ColList(a1_arr.tolist(), a1_arr),
+        "ANTENNA2": _ColList(a2_arr.tolist(), a2_arr),
+        "INTERVAL": _ColList(iv_arr.tolist(), iv_arr),
+        "SCAN_NUMBER": _ColList(sc_arr.tolist(), sc_arr),
+        "OBSERVATION_ID": _ColList(ob_arr.tolist(), ob_arr),
+        ("FPARAM" if is_float else "CPARAM"): _ColList(list(val_arr), val_arr),
         "PARAMERR": [np.zeros(cell, np.float32)] * n,
-        "FLAG": [flags[t, a] for t, a in rows],
+        "FLAG": _ColList(list(flg_arr), flg_arr),
         "SNR": [np.full(cell, snr, np.float32)] * n,
         "WEIGHT": [None] * n,
     }

@@ -64,28 +64,49 @@ class NoSolutions(RuntimeError):
 
 def parse_solint(solint):
     """`'inf'`, `'int'` or a duration in seconds (`'60s'`, `'2min'`, `60`)."""
-    if isinstance(solint, (int, float)):
-        if solint <= 0:
-            raise ValueError("solint must be positive")
-        return float(solint)
+    if isinstance(solint, (bool, np.bool_)) or solint is None:
+        raise ValueError(f"unsupported solint {solint!r}: use 'inf', 'int' or seconds")
+    if isinstance(solint, (int, float, np.number)):
+        value = float(solint)
+        if not np.isfinite(value) or value <= 0:
+            raise ValueError("solint must be positive and finite")
+        return value
     text = str(solint).strip().lower()
     if text in ("inf", "int"):
         return text
     for unit, scale in (("min", 60.0), ("s", 1.0), ("h", 3600.0)):
         if text.endswith(unit):
-            text, factor = text[: -len(unit)], scale
+            text, factor = text[: -len(unit)].strip(), scale
             break
     else:
         factor = 1.0
+    if text in ("inf", "+inf", "-inf", "infinity", "+infinity", "-infinity"):
+        raise ValueError(
+            f"unsupported solint {solint!r}: use 'inf', 'int' or positive finite seconds"
+        )
     try:
         value = float(text) * factor
     except ValueError:
         raise ValueError(
             f"unsupported solint {solint!r}: use 'inf', 'int' or seconds"
         ) from None
-    if value <= 0:
-        raise ValueError("solint must be positive")
+    if not np.isfinite(value) or value <= 0:
+        raise ValueError("solint must be positive and finite")
     return value
+
+
+def _monotonic_slots(t, width):
+    """Interval slots for a non-empty, non-decreasing 1-D `float64` `t`."""
+    n = len(t)
+    if width == "inf":
+        return np.zeros(n, dtype=np.int64)
+    if width == "int":
+        out = np.empty(n, dtype=np.int64)
+        out[0] = 0
+        if n > 1:
+            np.cumsum(t[1:] != t[:-1], out=out[1:])
+        return out
+    return np.floor((t - t[0]) / width).astype(np.int64)
 
 
 def solint_bins(time, scan, field_id, solint="inf", combine=""):
@@ -106,33 +127,127 @@ def solint_bins(time, scan, field_id, solint="inf", combine=""):
         raise ValueError(
             "combine field or spw is not supported (one field, one window)"
         )
+    width = parse_solint(solint)
     time = np.asarray(time, float)
     scan = np.asarray(scan, np.int64)
     field_id = np.asarray(field_id, np.int64)
-    group_key = np.stack(
-        [field_id, np.zeros_like(scan) if "scan" in combine else scan], 1
-    )
-    groups, group = np.unique(group_key, axis=0, return_inverse=True)
-    group = group.ravel()
-    width = parse_solint(solint)
-    slot = np.zeros(len(time), np.int64)
-    for g in range(len(groups)):
-        rows = group == g
-        t = time[rows]
+    n = len(time)
+    if n == 0:
+        return np.zeros(0, dtype=np.int64), []
+
+    use_scan = "scan" not in combine
+    single_field = bool((field_id == field_id[0]).all())
+    single_group = single_field and (not use_scan or bool((scan == scan[0]).all()))
+    time_mono = n == 1 or bool((time[1:] >= time[:-1]).all())
+
+    if single_group and time_mono:
         if width == "inf":
-            slot[rows] = 0
-        elif width == "int":
-            slot[rows] = np.unique(t, return_inverse=True)[1].ravel()
+            return np.zeros(n, dtype=np.int64), [(0, 0)]
+        if width == "int":
+            slot = _monotonic_slots(time, "int")
+            return slot, [(0, i) for i in range(int(slot[-1]) + 1)]
+        raw_slot = _monotonic_slots(time, width)
+        if n == 1:
+            return np.zeros(1, dtype=np.int64), [(0, int(raw_slot[0]))]
+        change = raw_slot[1:] != raw_slot[:-1]
+        rank_out = np.empty(n, dtype=np.int64)
+        rank_out[0] = 0
+        np.cumsum(change, out=rank_out[1:])
+        u_slots = np.r_[raw_slot[0], raw_slot[1:][change]]
+        return rank_out, [(0, int(s)) for s in u_slots]
+
+    if single_group:
+        group = np.zeros(n, dtype=np.int64)
+        n_groups = 1
+    elif not use_scan:
+        if n == 1 or bool((field_id[1:] >= field_id[:-1]).all()):
+            g_change = field_id[1:] != field_id[:-1]
+            group = np.empty(n, dtype=np.int64)
+            group[0] = 0
+            np.cumsum(g_change, out=group[1:])
+            n_groups = int(group[-1]) + 1
         else:
-            slot[rows] = np.floor((t - t.min()) / width).astype(np.int64)
-    keys = np.stack([group, slot], 1)
-    uniq, inverse = np.unique(keys, axis=0, return_inverse=True)
-    inverse = inverse.ravel()
-    first = np.array([time[inverse == i].min() for i in range(len(uniq))])
+            u_f, group = np.unique(field_id, return_inverse=True)
+            group = group.ravel()
+            n_groups = len(u_f)
+    else:
+        f_min, f_max = int(field_id.min()), int(field_id.max())
+        s_min, s_max = int(scan.min()), int(scan.max())
+        s_span = s_max - s_min + 1
+        f_span = f_max - f_min + 1
+        if f_span * s_span < (1 << 62):
+            g_packed = (field_id - f_min) * s_span + (scan - s_min)
+            if n == 1 or bool((g_packed[1:] >= g_packed[:-1]).all()):
+                g_change = g_packed[1:] != g_packed[:-1]
+                group = np.empty(n, dtype=np.int64)
+                group[0] = 0
+                np.cumsum(g_change, out=group[1:])
+                n_groups = int(group[-1]) + 1
+            else:
+                u_g, group = np.unique(g_packed, return_inverse=True)
+                group = group.ravel()
+                n_groups = len(u_g)
+        else:
+            groups_2d, group = np.unique(
+                np.stack([field_id, scan], 1), axis=0, return_inverse=True
+            )
+            group = group.ravel()
+            n_groups = len(groups_2d)
+
+    slot = np.zeros(n, dtype=np.int64)
+    if width != "inf":
+        group_mono = n_groups == 1 or bool((group[1:] >= group[:-1]).all())
+        if group_mono:
+            cuts = np.flatnonzero(group[1:] != group[:-1]) + 1
+            bounds = np.r_[0, cuts, n]
+            for g in range(n_groups):
+                lo, hi = int(bounds[g]), int(bounds[g + 1])
+                t = time[lo:hi]
+                if len(t) == 1 or bool((t[1:] >= t[:-1]).all()):
+                    slot[lo:hi] = _monotonic_slots(t, width)
+                elif width == "int":
+                    slot[lo:hi] = np.unique(t, return_inverse=True)[1].ravel()
+                else:
+                    slot[lo:hi] = np.floor((t - t.min()) / width).astype(np.int64)
+        else:
+            for g in range(n_groups):
+                rows = group == g
+                t = time[rows]
+                if len(t) == 1 or bool((t[1:] >= t[:-1]).all()):
+                    slot[rows] = _monotonic_slots(t, width)
+                elif width == "int":
+                    slot[rows] = np.unique(t, return_inverse=True)[1].ravel()
+                else:
+                    slot[rows] = np.floor((t - t.min()) / width).astype(np.int64)
+
+    sl_min, sl_max = int(slot.min()), int(slot.max())
+    sl_span = sl_max - sl_min + 1
+    if n_groups * sl_span < (1 << 62):
+        k_packed = group * sl_span + (slot - sl_min)
+        if n == 1 or bool((k_packed[1:] >= k_packed[:-1]).all()):
+            k_change = k_packed[1:] != k_packed[:-1]
+            inverse = np.empty(n, dtype=np.int64)
+            inverse[0] = 0
+            np.cumsum(k_change, out=inverse[1:])
+            u_k = np.r_[k_packed[0], k_packed[1:][k_change]]
+        else:
+            u_k, inverse = np.unique(k_packed, return_inverse=True)
+            inverse = inverse.ravel()
+        uniq_g = u_k // sl_span
+        uniq_s = (u_k % sl_span) + sl_min
+    else:
+        uniq_2d, inverse = np.unique(
+            np.stack([group, slot], 1), axis=0, return_inverse=True
+        )
+        inverse = inverse.ravel()
+        uniq_g, uniq_s = uniq_2d[:, 0], uniq_2d[:, 1]
+
+    first = np.full(len(uniq_g), np.inf, dtype=np.float64)
+    np.minimum.at(first, inverse, time)
     order = np.argsort(first, kind="stable")
     rank = np.empty_like(order)
     rank[order] = np.arange(len(order))
-    return rank[inverse], [tuple(int(v) for v in uniq[i]) for i in order]
+    return rank[inverse], [(int(uniq_g[i]), int(uniq_s[i])) for i in order]
 
 
 def uvrange_keep(uvw, uvrange):

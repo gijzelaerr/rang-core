@@ -123,18 +123,28 @@ def field_map(table, gainfield, info):
                 )
             out[f] = present[int(order[0])]
         return out
-    if text.isdigit():
-        chosen = int(text)
-    elif text in ct_names:
-        chosen = ct_names.index(text)
-    else:
+    quoted = len(text) >= 2 and text[0] == '"' and text[-1] == '"'
+    if not quoted and text.isdigit():
+        idx = int(text)
+        if not ct_names or idx < len(ct_names):
+            if idx not in present:
+                raise ApplyError(
+                    f"gainfield {text!r}: the table has no solutions for it"
+                )
+            return dict.fromkeys(range(nfield), idx)
+    target = text[1:-1] if quoted else text
+    matches = [i for i, n in enumerate(ct_names) if n == target]
+    if not matches:
         raise ApplyError(
             f"gainfield {text!r}: not a field of the table (fields {ct_names}); give one "
             "name or id, nearest, or an empty string"
         )
-    if chosen not in present:
+    with_sol = [i for i in matches if i in present]
+    if not with_sol:
         raise ApplyError(f"gainfield {text!r}: the table has no solutions for it")
-    return dict.fromkeys(range(nfield), chosen)
+    # CASA 6.7.6.14 picks one field ID with solutions rather than pooling
+    # duplicate names (probed with solutions on IDs 1 and 3 -> chose ID 1).
+    return dict.fromkeys(range(nfield), with_sol[0])
 
 
 def _broadcast(values, n, default, name):
@@ -804,10 +814,41 @@ def _correct(ctx, c, sel, data, flag, out, new_flag, weights, keep):
     tables, interp, maps, info = ctx.tables, ctx.interp, ctx.maps, ctx.info
     spectrum, nchan = ctx.spectrum, ctx.nchan
     uncovered = set()
-    keys = np.stack([c["FIELD_ID"], c["DATA_DESC_ID"]], axis=1)[sel]
+    fids = c["FIELD_ID"][sel]
+    ddids = c["DATA_DESC_ID"][sel]
     rows_sel = np.flatnonzero(sel)
-    for fid, ddid in np.unique(keys, axis=0):
-        idx = rows_sel[(keys[:, 0] == fid) & (keys[:, 1] == ddid)]
+    if len(rows_sel) == 0:
+        return uncovered
+    f0, d0 = int(fids[0]), int(ddids[0])
+    if bool((fids == f0).all()) and bool((ddids == d0).all()):
+        fd_groups = [(f0, d0, rows_sel)]
+    else:
+        f_i64 = fids.astype(np.int64, copy=False)
+        d_i64 = ddids.astype(np.int64, copy=False)
+        d_min, d_max = int(d_i64.min()), int(d_i64.max())
+        f_min, f_max = int(f_i64.min()), int(f_i64.max())
+        d_span = d_max - d_min + 1
+        if (f_max - f_min + 1) * d_span < (1 << 62):
+            packed_fd = (f_i64 - f_min) * d_span + (d_i64 - d_min)
+            fd_groups = [
+                (
+                    int(pk // d_span) + f_min,
+                    int(pk % d_span) + d_min,
+                    rows_sel[packed_fd == pk],
+                )
+                for pk in np.unique(packed_fd)
+            ]
+        else:
+            keys = np.stack([fids, ddids], axis=1)
+            fd_groups = [
+                (
+                    int(fid),
+                    int(ddid),
+                    rows_sel[(keys[:, 0] == fid) & (keys[:, 1] == ddid)],
+                )
+                for fid, ddid in np.unique(keys, axis=0)
+            ]
+    for fid, ddid, idx in fd_groups:
         # every row of the chunk: views, not copies (issue #469)
         rows = slice(None) if len(idx) == len(sel) else idx
         spw = info["spw_of_ddid"][int(ddid)]
@@ -1060,8 +1101,53 @@ def applycal_groups(
         )
     info = ms_info(ms)
     has = lay["columns"]
-    spectrum = "WEIGHT_SPECTRUM" in has
     nchan = lay["cell"][0]
+    any_weighted = any(
+        c and t.kind in WEIGHT_KINDS
+        for _, tables, _, _, calwt in loaded
+        for t, c in zip(tables, calwt)
+    )
+    spectrum = False
+    sigma_spectrum = False
+    if any_weighted and ("WEIGHT_SPECTRUM" in has or "SIGMA_SPECTRUM" in has):
+        try:
+            if session is not None and session.table is not None:
+                spectrum = (
+                    "WEIGHT_SPECTRUM" in has
+                    and core_writeback.spectrum_populated(
+                        ms,
+                        session.table,
+                        "WEIGHT_SPECTRUM",
+                        lay["cell"],
+                        nrows=lay["nrows"],
+                    )
+                )
+                sigma_spectrum = (
+                    "SIGMA_SPECTRUM" in has
+                    and core_writeback.spectrum_populated(
+                        ms,
+                        session.table,
+                        "SIGMA_SPECTRUM",
+                        lay["cell"],
+                        nrows=lay["nrows"],
+                    )
+                )
+            else:
+                with core_ms.open_table(ms) as _rt:
+                    spectrum = (
+                        "WEIGHT_SPECTRUM" in has
+                        and core_writeback.spectrum_populated(
+                            ms, _rt, "WEIGHT_SPECTRUM", lay["cell"], nrows=lay["nrows"]
+                        )
+                    )
+                    sigma_spectrum = (
+                        "SIGMA_SPECTRUM" in has
+                        and core_writeback.spectrum_populated(
+                            ms, _rt, "SIGMA_SPECTRUM", lay["cell"], nrows=lay["nrows"]
+                        )
+                    )
+        except core_writeback.UnsupportedLayout as exc:
+            raise ApplyError(str(exc)) from exc
     scans = None if scan is None else [int(s) for s in np.atleast_1d(scan)]
     prepared, seen = [], set()
     for g, tables, interp, gainfield, calwt in loaded:
@@ -1146,7 +1232,7 @@ def applycal_groups(
                 column=column,
                 weighted=weighted,
                 spectrum=spectrum,
-                sigma_spectrum="SIGMA_SPECTRUM" in has,
+                sigma_spectrum=sigma_spectrum,
                 nchan=nchan,
                 info=info,
                 threads=threads,
