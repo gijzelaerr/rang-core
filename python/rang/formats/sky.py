@@ -159,6 +159,27 @@ def _extent(fields, columns, base):
     return 0.0
 
 
+def _checked(src, where):
+    """`src`, refused when its spectrum needs a reference frequency that is
+    not a positive finite number (flux would be log(nu/0) or nu/0), or when
+    a Gaussian axis is negative or not finite (issue #594)."""
+    if src.spi and not (
+        src.freq0 is not None and math.isfinite(src.freq0) and src.freq0 > 0
+    ):
+        raise ValueError(
+            f"{where}: source {src.name!r} has a spectral index and freq0 "
+            f"{src.freq0!r}; the reference frequency must be positive and finite"
+        )
+    for axis in ("emaj", "emin"):
+        value = getattr(src, axis)
+        if not (math.isfinite(value) and value >= 0):
+            raise ValueError(
+                f"{where}: source {src.name!r} has {axis} {value!r}; a Gaussian "
+                "axis (FWHM) must be finite and not negative"
+            )
+    return src
+
+
 def parse_line(line, columns, default_freq0=None):
     fields = line.split()
     if len(fields) < max(columns.values()) + 1:
@@ -209,21 +230,24 @@ def parse_line(line, columns, default_freq0=None):
         for key, index in columns.items()
         if key not in known and not key.endswith("_err") and index < len(fields)
     }
-    return Source(
-        name=name,
-        ra=_ra(fields, columns),
-        dec=_dec(fields, columns),
-        i=_float(fields[columns["i"]]),
-        q=values["q"],
-        u=values["u"],
-        v=values["v"],
-        freq0=freq0,
-        spi=tuple(spi),
-        emaj=_extent(fields, columns, "emaj"),
-        emin=_extent(fields, columns, "emin"),
-        pa=_extent(fields, columns, "pa"),
-        errors=errors,
-        extra=extra,
+    return _checked(
+        Source(
+            name=name,
+            ra=_ra(fields, columns),
+            dec=_dec(fields, columns),
+            i=_float(fields[columns["i"]]),
+            q=values["q"],
+            u=values["u"],
+            v=values["v"],
+            freq0=freq0,
+            spi=tuple(spi),
+            emaj=_extent(fields, columns, "emaj"),
+            emin=_extent(fields, columns, "emin"),
+            pa=_extent(fields, columns, "pa"),
+            errors=errors,
+            extra=extra,
+        ),
+        "lsm",
     )
 
 
@@ -849,22 +873,25 @@ def loads_wsclean(text):
 
         extra = {k: v for k, v in row.items() if k not in WSCLEAN_FORMAT and v}
         sources.append(
-            Source(
-                name=row.get("Name", ""),
-                ra=_ra_hms(row["Ra"]),
-                dec=_dec_dms(row["Dec"]),
-                i=float(row["I"]),
-                freq0=float(row["ReferenceFrequency"])
-                if row.get("ReferenceFrequency")
-                else None,
-                spi=spi,
-                emaj=arcsec("MajorAxis") if gaussian else 0.0,
-                emin=arcsec("MinorAxis") if gaussian else 0.0,
-                pa=math.radians(float(row.get("Orientation") or 0.0))
-                if gaussian
-                else 0.0,
-                extra=extra,
-                log_si=row.get("LogarithmicSI", "true").strip().lower() == "true",
+            _checked(
+                Source(
+                    name=row.get("Name", ""),
+                    ra=_ra_hms(row["Ra"]),
+                    dec=_dec_dms(row["Dec"]),
+                    i=float(row["I"]),
+                    freq0=float(row["ReferenceFrequency"])
+                    if row.get("ReferenceFrequency")
+                    else None,
+                    spi=spi,
+                    emaj=arcsec("MajorAxis") if gaussian else 0.0,
+                    emin=arcsec("MinorAxis") if gaussian else 0.0,
+                    pa=math.radians(float(row.get("Orientation") or 0.0))
+                    if gaussian
+                    else 0.0,
+                    extra=extra,
+                    log_si=row.get("LogarithmicSI", "true").strip().lower() == "true",
+                ),
+                f"WSClean line {number}",
             )
         )
     return sources
