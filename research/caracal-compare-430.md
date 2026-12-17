@@ -753,3 +753,60 @@ Older rows (also not read by R2 `r`): R0s `post/score-{K,Q,R}.ms` 3 × 48 G, R0s
 `K/target-flagged.ms`, `K/output`, `Q/out` (final image and `gains-2.qc`), and `post/`'s
 JSON, `K.npz`, `Q.npz` and `bounds.json`. Freeing the first two rows (518 G) leaves about
 560 G, enough for R with little margin; the third row too gives about 760 G.
+
+## R2 `r` read, ungated (2026-12-17, nash; amendment 9: reported only, no pass or fail)
+
+`R2/chain.sh r` ran after space was freed on nash (at the read, `post/score-K.ms`,
+`post/score-Q.ms`, `Q/run.ms` and K's target `corr.ms` were gone; quota 9,648 G after):
+arm R (`r.sh R2`, rang `7973a34c`, the same build as R0s; harness `202da8c1`) 09:09-10:34
+SAST, rc 0; `post.sh R2 r` 10:34-11:18, rc 0. Receipts in
+[R2/post-r/](results/caracal-compare-430/R2/post-r/) (`read-K.json` and `read-Q.json` carry
+`bounds.py read`'s verdicts; under amendment 9 they are not a reading and are not used).
+Everything is on K's flag set: the 20-antenna sub-array, about 4 % of the target data.
+
+| Measure | R / K | R / Q | Q / K (R2 kq) | R0s R / K | R0s R / Q |
+| --- | --- | --- | --- | --- | --- |
+| Q1 F (robust rms, R's gains) | 0.9785 | 0.9770 | 1.0016 | 1.0346 | 1.0347 |
+| Q2 (final residual robust rms) | 0.9999 | 0.9985 | 1.0014 | 1.0402 | 1.0438 |
+| Flux M1 (median) | 0.6875 | 0.6893 | 0.9979 | 0.7253 | 0.7249 |
+| Flux PyBDSF (median, 40 matched) | 1.0105 | 1.0122 | 0.9985 | 1.0303 | 1.0328 |
+| Image difference | 0.257σ | 0.269σ | 0.138σ | 0.268σ | 0.266σ |
+| Q3 / M0 median (robust scatter, 41 sources) | 0.8908 (0.111) | 0.8942 (0.101) | 1.0015 (0.016) | 1.0565 (0.065) | 1.0630 (0.064) |
+
+Reported beside it:
+- Q1 robust rms: F 457.8 µJy and N (no gains) 458.2 µJy for R, against K's F 467.8 and
+  N 467.6 µJy and Q's 468.6 and 468.1 µJy. N alone is 0.980 (R/K) and 0.979 (R/Q), so the
+  2 % in Q1 F is already in R's score MS without gains (built from R's own selfcal input),
+  not in R's gains. F/N: R 0.9991, K 1.0005, Q 1.0011. No cause for the lower N is
+  established here.
+- flux.py outcome **H2-scale (model)** against both (Q/K was H1). Theil-Sen slope -0.0041
+  (bootstrap 95 % -0.038 to +0.009) against K and -0.0032 (-0.027 to +0.019) against Q,
+  both intervals containing 0; median ΔF -1.24 mJy (K) and -1.18 mJy (Q).
+- `diff`: peak ratio 1.0082 (K) and 1.0101 (Q); model sum ratio 1.0112 (K) and 0.9498 (Q,
+  whose WSClean 3.7 model is 1.065 × K's); residual robust rms ratio 0.9999 and 0.9986;
+  dynamic range ratio 1.0083 and 1.0116.
+- PyBDSF ratios have three outliers (3.50, 1.54, 1.40 against K; 3.54, 1.27, 1.39 against
+  Q); R2 kq had one (1.207). Beam identical to K's within 0.001″.
+- Not read by `post.sh r`: no step compares R's gains with `K.npz` and `Q.npz` (only
+  `gains-R` exports `R.npz`, delay model 177 intervals fitted, none refused), and the
+  calibrator-row measure has no step either. Both stay open; the R2 kq section's "read with
+  R" was not carried out by the harness as committed.
+
+**Reading (ungated).**
+- On R2, R's final image matches K and Q in noise (Q2 within 0.15 %) where on R0s it was
+  4 % higher. The image difference (0.26-0.27σ) is the same as on R0s and about twice K-Q's
+  0.138σ.
+- The flux picture is mixed and not a clean deficit: PyBDSF reads R 1.1-1.2 % above K and Q
+  (R0s: 3.0-3.3 %), M0/Q3 reads 11 % below with ten times K-Q's scatter, and M1 stays at
+  0.69 (R0s 0.73). With 20 antennas and 4 % of the data, the per-source scatter is large.
+- R ran GeMClean at `7973a34c`, where `dual` was the only major-iteration mode, as on R0s.
+  The cloud note on why `dual` loses faint flux (radler's auto-mask frozen after iteration
+  1's first minor loop) is relevant: `research/dual-mask-430.md` on branch
+  `claude/project-thread-fy2x36` (research only, not on main at this commit).
+- Under amendment 9 this row answers nothing for a normal L-band observation; R3 is read
+  against R0s's floors.
+
+Cost, tier 2 on a shared host (indicative): arm R 5,124 s (1 h 25 min), 4.5 CPU-h, peak
+116.0 GB (`rang-core run` 1,097 s at 113.7 GB, `rang-core selfcal` 2,808 s at 32.1 GB; the
+105 G copy 428 s); `post.sh R2 r` 2,609 s, 14.8 GB. nash keeps `R/` (446 G) and
+`post/score-R.ms` (173 G); nothing deleted in this step.

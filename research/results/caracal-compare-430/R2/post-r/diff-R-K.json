@@ -1,0 +1,18 @@
+{
+ "a": "/home/gijs/rang-data/outputs/20261216-caracal-compare-R2/runs/R/selfcal/selfcal/ASKAPJ1745/final/image",
+ "b": "/home/gijs/rang-data/outputs/20261216-caracal-compare-R2/runs/K/output/continuum/image_3/mypipelinerun_ASKAPJ1745_3",
+ "radius_deg": 0.95,
+ "resid_rrms_a": 0.0003642796001281908,
+ "resid_rrms_b": 0.00036430199859612455,
+ "resid_rrms_ratio": 0.9999385167580193,
+ "diff_rms": 9.358461510222929e-05,
+ "diff_rrms": 5.7015681179473175e-05,
+ "diff_max_abs": 0.003777921199798584,
+ "peak_a": 0.17272530496120453,
+ "peak_b": 0.1713125854730606,
+ "model_sum_a": 1.1505136913328897,
+ "model_sum_b": 1.1377691355731674,
+ "diff_rms_over_resid_b": 0.25688746002730506,
+ "peak_ratio": 1.008246443098403,
+ "model_sum_ratio": 1.0112013547926857
+}
