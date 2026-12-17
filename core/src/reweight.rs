@@ -125,9 +125,21 @@ fn mad(x: &mut [f64]) -> f64 {
 
 /// One block's variance from its real and imaginary samples (`None` for none).
 pub fn block_variance(re: &mut [f64], im: &mut [f64], statistic: Statistic) -> Option<f64> {
-    if re.is_empty() {
+    let n = re.len().min(im.len());
+    let mut k = 0usize;
+    for i in 0..n {
+        if re[i].is_finite() && im[i].is_finite() {
+            if k != i {
+                re[k] = re[i];
+                im[k] = im[i];
+            }
+            k += 1;
+        }
+    }
+    if k == 0 {
         return None;
     }
+    let (re, im) = (&mut re[..k], &mut im[..k]);
     let (vr, vi) = match statistic {
         Statistic::Classic => (classic(re), classic(im)),
         Statistic::Mad => (mad(re), mad(im)),
@@ -186,8 +198,12 @@ pub fn variances(
                     for c in c0..c1 {
                         let cell = r * nchan + c;
                         if valid[cell] != 0 {
-                            re.push(values[2 * cell] as f64);
-                            im.push(values[2 * cell + 1] as f64);
+                            let rv = values[2 * cell];
+                            let iv = values[2 * cell + 1];
+                            if rv.is_finite() && iv.is_finite() {
+                                re.push(rv as f64);
+                                im.push(iv as f64);
+                            }
                         }
                     }
                 }
@@ -331,5 +347,25 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn nonfinite_unflagged_samples_are_ignored() {
+        let mut values = vec![1.0f32, 0.0, 2.0, 0.0, 3.0, 0.0, 4.0, 0.0];
+        let valid_clean = vec![1u8, 1, 1, 0];
+        let mut values_nan = values.clone();
+        values_nan[6] = f32::NAN;
+        let valid_all = vec![1u8; 4];
+        for stat in [Statistic::Classic, Statistic::Mad, Statistic::Clipped] {
+            let (vc, cc) = variances(&values, &valid_clean, &[0], 1, 4, 4, stat, 1).unwrap();
+            let (vn, cn) = variances(&values_nan, &valid_all, &[0], 1, 4, 4, stat, 1).unwrap();
+            assert_eq!(cc, cn);
+            assert_eq!(vc[0].to_bits(), vn[0].to_bits());
+        }
+        values.fill(f32::INFINITY);
+        let (vi, ci) =
+            variances(&values, &valid_all, &[0], 1, 4, 4, Statistic::Classic, 1).unwrap();
+        assert_eq!(ci, vec![0]);
+        assert!(vi[0].is_nan());
     }
 }

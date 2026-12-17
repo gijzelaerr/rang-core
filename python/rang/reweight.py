@@ -240,7 +240,7 @@ def estimate(read, rows, settings, nchan, fit=None, chans_per_read=None, details
         counts.append(np.stack(cnt, -1))
     raw = np.concatenate(parts, axis=1)
     count = np.concatenate(counts, axis=1)
-    var = np.where(count >= max(1, ms_), raw, np.nan)
+    var = np.where((count >= max(1, ms_)) & np.isfinite(raw), raw, np.nan)
     if var.ndim == 2:
         var = regularise(var, settings.smooth)
     else:
@@ -264,7 +264,9 @@ def fill(var, keys, raw, count, minsamp):
     each step."""
     var = var.copy()
     count = np.asarray(count)
-    raw = np.where((count > 0) & np.isfinite(raw), raw, 0.0)
+    good = (count > 0) & np.isfinite(raw)
+    raw = np.where(good, raw, 0.0)
+    eff_count = np.where(good, count, 0)
     filled = {"pooled": 0, "array": 0}
     if not len(keys):
         return var, filled
@@ -272,8 +274,8 @@ def fill(var, keys, raw, count, minsamp):
     bl = bl.reshape(-1)
     shape = (int(bl.max()) + 1, *var.shape[1:])
     wsum, csum = np.zeros(shape), np.zeros(shape)
-    np.add.at(wsum, bl, raw * count)
-    np.add.at(csum, bl, count.astype(np.float64))
+    np.add.at(wsum, bl, raw * eff_count)
+    np.add.at(csum, bl, eff_count.astype(np.float64))
     with np.errstate(invalid="ignore", divide="ignore"):
         pooled = np.where(csum >= max(1, int(minsamp)), wsum / csum, np.nan)
     hole = ~np.isfinite(var)
