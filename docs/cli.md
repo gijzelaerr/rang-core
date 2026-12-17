@@ -881,7 +881,9 @@ options:
   --positions CSV       positions from a file with columns name, ra_deg,
                         dec_deg
   --out OUT             the output directory (new)
-  --field FIELD         field id or name (default 0)
+  --field FIELD         field id or name (default 0); as CASA, digits are an
+                        id first and a name only when no such id exists;
+                        "NAME" in double quotes is a name only
   --column COLUMN       data column (default CORRECTED_DATA if present, else
                         DATA)
   --model-column MODEL_COLUMN
