@@ -259,21 +259,41 @@ fn time_median_into(
     out_flags: &mut Vec<bool>,
     values: &mut Vec<f32>,
 ) {
+    const TILE: usize = 32;
     out.clear();
     out.resize(nchan, 0.0);
     out_flags.clear();
     out_flags.resize(nchan, false);
-    for f in 0..nchan {
-        values.clear();
+    if nchan == 0 {
+        return;
+    }
+    if ntime == 0 {
+        out_flags.fill(true);
+        return;
+    }
+    values.resize(TILE * ntime, 0.0);
+    for f0 in (0..nchan).step_by(TILE) {
+        let w = (nchan - f0).min(TILE);
+        let mut counts = [0usize; TILE];
         for t in 0..ntime {
-            if !flags[t * nchan + f] {
-                values.push(data[t * nchan + f]);
+            let off = t * nchan + f0;
+            let f_row = &flags[off..off + w];
+            let d_row = &data[off..off + w];
+            for s in 0..w {
+                if !f_row[s] {
+                    let c = counts[s];
+                    values[s * ntime + c] = d_row[s];
+                    counts[s] = c + 1;
+                }
             }
         }
-        if values.is_empty() {
-            out_flags[f] = true;
-        } else {
-            out[f] = median_f32(values);
+        for s in 0..w {
+            let c = counts[s];
+            if c == 0 {
+                out_flags[f0 + s] = true;
+            } else {
+                out[f0 + s] = median_f32(&mut values[s * ntime..s * ntime + c]);
+            }
         }
     }
 }
@@ -304,17 +324,33 @@ fn median_abs_axis0_into(
     out: &mut Vec<f32>,
     values: &mut Vec<f32>,
 ) {
+    const TILE: usize = 32;
     out.clear();
     out.resize(cols, f32::NAN);
-    for j in 0..cols {
-        values.clear();
+    if cols == 0 || rows == 0 {
+        return;
+    }
+    values.resize(TILE * rows, 0.0);
+    for j0 in (0..cols).step_by(TILE) {
+        let w = (cols - j0).min(TILE);
+        let mut counts = [0usize; TILE];
         for i in 0..rows {
-            if !flags[i * cols + j] {
-                values.push(data[i * cols + j].abs());
+            let off = i * cols + j0;
+            let f_row = &flags[off..off + w];
+            let d_row = &data[off..off + w];
+            for s in 0..w {
+                if !f_row[s] {
+                    let c = counts[s];
+                    values[s * rows + c] = d_row[s].abs();
+                    counts[s] = c + 1;
+                }
             }
         }
-        if !values.is_empty() {
-            out[j] = median_f32(values);
+        for s in 0..w {
+            let c = counts[s];
+            if c > 0 {
+                out[j0 + s] = median_f32(&mut values[s * rows..s * rows + c]);
+            }
         }
     }
 }
@@ -677,9 +713,19 @@ fn box_radius(sigma: f64, passes: usize) -> usize {
 
 /// `out[j * rows + i] = src[i * cols + j]` for a `(rows, cols)` block.
 fn transpose<T: Copy>(src: &[T], rows: usize, cols: usize, out: &mut [T]) {
-    for (i, row) in src[..rows * cols].chunks_exact(cols).enumerate() {
-        for (j, &v) in row.iter().enumerate() {
-            out[j * rows + i] = v;
+    const TILE: usize = 16;
+    let _ = &src[..rows * cols];
+    let _ = &out[..rows * cols];
+    for i0 in (0..rows).step_by(TILE) {
+        let ih = (i0 + TILE).min(rows);
+        for j0 in (0..cols).step_by(TILE) {
+            let jh = (j0 + TILE).min(cols);
+            for i in i0..ih {
+                let src_row = &src[i * cols + j0..i * cols + jh];
+                for (dj, &v) in src_row.iter().enumerate() {
+                    out[(j0 + dj) * rows + i] = v;
+                }
+            }
         }
     }
 }
@@ -1835,6 +1881,7 @@ impl NumpyFit {
 }
 
 /// NumPy `nanmedian` of float32 values, NaN when nothing remains.
+#[cfg(test)]
 fn nanmedian_f32(values: &[f32]) -> f32 {
     let mut kept: Vec<f32> = values.iter().copied().filter(|v| !v.is_nan()).collect();
     if kept.is_empty() {
@@ -1985,24 +2032,34 @@ fn uvcontsub_cycle(
     // set to NaN: a sequential float32 sum of the non-NaN samples,
     // divided in double precision as NumPy's complex128 loop does
     // (multiplication by the reciprocal), rounded to complex64.
-    for f in 0..nchan {
-        let (mut tr, mut ti, mut count) = (0.0f32, 0.0f32, 0usize);
+    const TILE: usize = 32;
+    for f0 in (0..nchan).step_by(TILE) {
+        let w = (nchan - f0).min(TILE);
+        let mut tr = [0.0f32; TILE];
+        let mut ti = [0.0f32; TILE];
+        let mut counts = [0usize; TILE];
         for t in 0..ntime {
-            let idx = t * nchan + f;
-            let nan = current[idx] || re[idx].is_nan() || im[idx].is_nan();
-            if !nan {
-                tr += re[idx];
-                ti += im[idx];
-                count += 1;
+            let off = t * nchan + f0;
+            let c_row = &current[off..off + w];
+            let r_row = &re[off..off + w];
+            let i_row = &im[off..off + w];
+            for s in 0..w {
+                if !c_row[s] && !r_row[s].is_nan() && !i_row[s].is_nan() {
+                    tr[s] += r_row[s];
+                    ti[s] += i_row[s];
+                    counts[s] += 1;
+                }
             }
         }
-        if count == 0 {
-            avg_re[f] = 0.0;
-            avg_im[f] = 0.0;
-        } else {
-            let scl = 1.0 / count as f64;
-            avg_re[f] = (tr as f64 * scl) as f32;
-            avg_im[f] = (ti as f64 * scl) as f32;
+        for s in 0..w {
+            if counts[s] == 0 {
+                avg_re[f0 + s] = 0.0;
+                avg_im[f0 + s] = 0.0;
+            } else {
+                let scl = 1.0 / counts[s] as f64;
+                avg_re[f0 + s] = (tr[s] as f64 * scl) as f32;
+                avg_im[f0 + s] = (ti[s] as f64 * scl) as f32;
+            }
         }
     }
     let (fit_re, fit_im) = match fit {
@@ -2023,18 +2080,34 @@ fn uvcontsub_cycle(
             residual[idx] = modulus(re[idx] - fit_re[f], im[idx] - fit_im[f]);
         }
     }
+    let mut n_kept = 0usize;
     for idx in 0..plane {
-        scratch[idx] = if current[idx] {
+        if !current[idx] {
+            let r = residual[idx];
+            if !r.is_nan() {
+                scratch[n_kept] = r;
+                n_kept += 1;
+            }
+        }
+    }
+    let mad = if n_kept == 0 {
+        f32::NAN
+    } else {
+        let median = median_f32(&mut scratch[..n_kept]);
+        let mut n_mad = 0usize;
+        for i in 0..n_kept {
+            let d = (scratch[i].abs() - median).abs();
+            if !d.is_nan() {
+                scratch[n_mad] = d;
+                n_mad += 1;
+            }
+        }
+        if n_mad == 0 {
             f32::NAN
         } else {
-            residual[idx]
-        };
-    }
-    let median = nanmedian_f32(scratch);
-    for value in scratch.iter_mut() {
-        *value = (value.abs() - median).abs();
-    }
-    let mad = nanmedian_f32(scratch);
+            median_f32(&mut scratch[..n_mad])
+        }
+    };
     let threshold = sigma32 * mad;
     for idx in 0..plane {
         let new = residual[idx] > threshold;

@@ -157,29 +157,41 @@ fn fwhm_to_sigma(fwhm: f64) -> f64 {
 /// The Gaussian of `fwhm` pixels on every plane of `cube` (z, y, x).
 fn smooth_xy(cube: &mut [f32], ny: usize, nx: usize, fwhm: f64, f64acc: bool) {
     let (r, passes) = boxcar_for_gaussian(fwhm_to_sigma(fwhm));
-    if r == 0 {
+    if r == 0 || ny == 0 || nx == 0 {
         return;
     }
-    cube.par_chunks_mut(nx * ny).for_each(|plane| {
-        let mut work = Vec::new();
-        for row in plane.chunks_mut(nx) {
-            for _ in 0..passes {
-                boxcar(row, r, &mut work, f64acc);
+    const COL_TILE: usize = 16;
+    cube.par_chunks_mut(nx * ny).for_each_init(
+        || (Vec::new(), vec![0.0f32; COL_TILE * ny]),
+        |(work, cols_buf), plane| {
+            for row in plane.chunks_mut(nx) {
+                for _ in 0..passes {
+                    boxcar(row, r, work, f64acc);
+                }
             }
-        }
-        let mut col = vec![0.0f32; ny];
-        for x in 0..nx {
-            for y in 0..ny {
-                col[y] = plane[y * nx + x];
+            for x0 in (0..nx).step_by(COL_TILE) {
+                let w = (nx - x0).min(COL_TILE);
+                for y in 0..ny {
+                    let src = &plane[y * nx + x0..y * nx + x0 + w];
+                    for s in 0..w {
+                        cols_buf[s * ny + y] = src[s];
+                    }
+                }
+                for s in 0..w {
+                    let col = &mut cols_buf[s * ny..(s + 1) * ny];
+                    for _ in 0..passes {
+                        boxcar(col, r, work, f64acc);
+                    }
+                }
+                for y in 0..ny {
+                    let dst = &mut plane[y * nx + x0..y * nx + x0 + w];
+                    for s in 0..w {
+                        dst[s] = cols_buf[s * ny + y];
+                    }
+                }
             }
-            for _ in 0..passes {
-                boxcar(&mut col, r, &mut work, f64acc);
-            }
-            for y in 0..ny {
-                plane[y * nx + x] = col[y];
-            }
-        }
-    });
+        },
+    );
 }
 
 /// Floats in one wave of `smooth_z`'s pixel-major buffer (64 MiB).
@@ -216,12 +228,11 @@ fn smooth_z_waves(
             spectra[..w * nz]
                 .par_chunks_mut(nz)
                 .enumerate()
-                .for_each(|(q, spec)| {
-                    let mut work = Vec::new();
+                .for_each_init(Vec::new, |work, (q, spec)| {
                     for z in 0..nz {
                         spec[z] = src[z * npix + p0 + q];
                     }
-                    boxcar(spec, r, &mut work, f64acc);
+                    boxcar(spec, r, work, f64acc);
                 });
         }
         let spectra = &spectra;
@@ -341,19 +352,28 @@ pub fn smooth_clip(
     }
     let npix = ny * nx;
     let mut out = Vec::new();
+    let mut work: Vec<f32> = Vec::new();
     for &fwhm in &s.kernels_xy {
         for &width in &s.kernels_z {
             let smoothed = fwhm > 0.0 || width > 1;
-            let mut work: Vec<f32>;
             let data: &[f32] = if smoothed {
-                work = cube.to_vec();
+                if work.is_empty() {
+                    work.resize(len, 0.0);
+                }
                 if s.replacement >= 0.0 {
                     let value = (s.replacement * rms0) as f32;
-                    work.par_iter_mut().zip(mask.par_iter()).for_each(|(v, m)| {
-                        if *m != 0 && v.is_finite() {
-                            *v = value.copysign(*v);
-                        }
-                    });
+                    work.par_iter_mut()
+                        .zip(cube.par_iter())
+                        .zip(mask.par_iter())
+                        .for_each(|((w, &c), &m)| {
+                            *w = if m != 0 && c.is_finite() {
+                                value.copysign(c)
+                            } else {
+                                c
+                            };
+                        });
+                } else {
+                    work.copy_from_slice(cube);
                 }
                 if fwhm > 0.0 {
                     smooth_xy(&mut work, ny, nx, fwhm, s.boxcar_f64);
@@ -425,25 +445,33 @@ pub fn link(
     min_z: usize,
     keep_negative: bool,
 ) -> Result<(Vec<u32>, u32), String> {
-    let len = nz * ny * nx;
+    let len = nz
+        .checked_mul(ny)
+        .and_then(|v| v.checked_mul(nx))
+        .ok_or("the cube's size overflows")?;
     if cube.len() != len || mask.len() != len {
         return Err("cube and mask must have the same shape".into());
     }
     let (rz, ry, rx) = radius;
-    let mut index = vec![u32::MAX; len];
+    // `index` stores `k + 1` at masked voxels and `0` elsewhere, then is
+    // overwritten in place at masked voxels with the final `0` / `1..=next`
+    // source labels so only one `len`-element `Vec<u32>` is allocated.
+    let mut index = vec![0u32; len];
     let mut voxels: Vec<usize> = Vec::new();
     for (i, m) in mask.iter().enumerate() {
         if *m != 0 {
             if voxels.len() >= u32::MAX as usize - 1 {
                 return Err("too many mask voxels".into());
             }
-            index[i] = voxels.len() as u32;
+            index[i] = (voxels.len() + 1) as u32;
             voxels.push(i);
         }
     }
-    let mut parent: Vec<u32> = (0..voxels.len() as u32).collect();
+    let nv = voxels.len();
+    let mut parent: Vec<u32> = (0..nv as u32).collect();
+    let npix = ny * nx;
     for (k, &i) in voxels.iter().enumerate() {
-        let z = i / (ny * nx);
+        let z = i / npix;
         let y = (i / nx) % ny;
         let x = i % nx;
         // Neighbours earlier in C order are enough: each pair is met once.
@@ -461,11 +489,12 @@ pub fn link(
                 } else {
                     (x + rx).min(nx - 1)
                 };
+                let row_base = (zz * ny + yy) * nx;
                 for xx in xlo..=xhi {
-                    let j = index[(zz * ny + yy) * nx + xx];
-                    if j != u32::MAX {
+                    let jp1 = index[row_base + xx];
+                    if jp1 != 0 {
                         let a = find(&mut parent, k as u32);
-                        let b = find(&mut parent, j);
+                        let b = find(&mut parent, jp1 - 1);
                         if a != b {
                             let (lo, hi) = if a < b { (a, b) } else { (b, a) };
                             parent[hi as usize] = lo;
@@ -476,37 +505,46 @@ pub fn link(
         }
     }
     // Per root: bounding box and flux.
+    #[derive(Clone, Copy)]
     struct Src {
         lo: [usize; 3],
         hi: [usize; 3],
         flux: f64,
     }
-    let mut stats: std::collections::BTreeMap<u32, Src> = Default::default();
-    for (k, &i) in voxels.iter().enumerate() {
-        let root = find(&mut parent, k as u32);
-        let p = [i / (ny * nx), (i / nx) % ny, i % nx];
-        let v = cube[i];
-        let e = stats.entry(root).or_insert(Src {
-            lo: p,
-            hi: p,
+    let mut stats = vec![
+        Src {
+            lo: [usize::MAX; 3],
+            hi: [0; 3],
             flux: 0.0,
-        });
-        for (d, &q) in p.iter().enumerate() {
-            e.lo[d] = e.lo[d].min(q);
-            e.hi[d] = e.hi[d].max(q);
+        };
+        nv
+    ];
+    for (k, &i) in voxels.iter().enumerate() {
+        let root = find(&mut parent, k as u32) as usize;
+        let p = [i / npix, (i / nx) % ny, i % nx];
+        let v = cube[i];
+        let e = &mut stats[root];
+        if e.lo[0] == usize::MAX {
+            e.lo = p;
+            e.hi = p;
+        } else {
+            for (d, &q) in p.iter().enumerate() {
+                e.lo[d] = e.lo[d].min(q);
+                e.hi[d] = e.hi[d].max(q);
+            }
         }
         if v.is_finite() {
             e.flux += f64::from(v);
         }
     }
-    let mut label = std::collections::BTreeMap::new();
+    let mut label = vec![u32::MAX; nv];
     let mut next = 0u32;
-    for (k, _) in voxels.iter().enumerate() {
-        let root = find(&mut parent, k as u32);
-        if label.contains_key(&root) {
+    for k in 0..nv {
+        let root = find(&mut parent, k as u32) as usize;
+        if label[root] != u32::MAX {
             continue;
         }
-        let s = &stats[&root];
+        let s = &stats[root];
         let ok = s.hi[0] - s.lo[0] + 1 >= min_z
             && s.hi[1] - s.lo[1] + 1 >= min_xy
             && s.hi[2] - s.lo[2] + 1 >= min_xy
@@ -517,14 +555,13 @@ pub fn link(
         } else {
             0
         };
-        label.insert(root, id);
+        label[root] = id;
     }
-    let mut out = vec![0u32; len];
     for (k, &i) in voxels.iter().enumerate() {
-        let root = find(&mut parent, k as u32);
-        out[i] = label[&root];
+        let root = find(&mut parent, k as u32) as usize;
+        index[i] = label[root];
     }
-    Ok((out, next))
+    Ok((index, next))
 }
 
 #[cfg(test)]
@@ -693,5 +730,7 @@ mod tests {
         assert_eq!(n, 0);
         let (_, n) = link(&neg, &mask, nz, ny, nx, (1, 1, 1), 1, 1, true).unwrap();
         assert_eq!(n, 2);
+        let err = link(&[], &[], usize::MAX, 2, 2, (1, 1, 1), 1, 1, false).unwrap_err();
+        assert!(err.contains("overflows"), "{err}");
     }
 }
