@@ -972,3 +972,53 @@ Setup, committed before the run:
   otherwise skips them. `score-R.ms` is made from K's base on this row (`kind: selfcal`), so
   it does not depend on R and is reused. The `dual` receipts stay in `R0s/post-r/`.
 - The read is by R0s's frozen `post/bounds.json` (section 5, amendment 7.2).
+
+### R0s gated read, arm R in `single` (2026-12-17 20:37 SAST, nash, R0s's frozen bounds)
+
+`R0s/chain.sh s` (harness `0dedef2f`): arm R 19:48-20:17 SAST, rc 0; `post.sh R0s r`
+20:17-20:37, rc 0. Checked before reading: `R/provenance.txt` and `R/out/rang-build.txt`
+name rang `59f73c17`; round 1, round 2 and the final `image-report.json` argv carry
+`-major-iteration-mode single`; the selfcal summary names `venv-single`'s Python;
+`heldout` flagged the same 512 channels as R0's R. Receipts in
+[R0s/post-r-single/](results/caracal-compare-430/R0s/post-r-single/); the `dual` read's
+stay in `R0s/post-r/`.
+
+**Gated reading: R is comparable on R0s against both K and Q** (`read-K.json`,
+`read-Q.json`: `missed: []`, `comparable: true`). This replaces the `dual` arm's "not
+comparable" for the quality leg of the R0 row.
+
+| Measure (bound) | R / K single | R / Q single | Q / K | R / K dual | R / Q dual |
+| --- | --- | --- | --- | --- | --- |
+| Q1 F (0.001) | 0.9996 | 0.9998 | 0.9998 | 1.0346 | 1.0347 |
+| Q2 (0.015) | 0.9958 | 0.9993 | 0.9965 | 1.0402 | 1.0438 |
+| Flux M1 (0.002; gated only against Q) | 1.0007 | 1.0007 | 1.0001 | 0.7253 | 0.7249 |
+| Flux PyBDSF (0.002) | 0.9996 (336) | 1.0001 (338) | 0.9996 (335) | 1.0303 | 1.0328 |
+| Image difference (0.10σ) | 0.083σ | 0.059σ | 0.070σ | 0.268σ | 0.266σ |
+| Q3 / M0 median (robust scatter), reported | 0.9993 (0.011) | 1.0000 (0.004) | 0.9990 (0.009) | 1.0565 (0.065) | 1.0630 (0.064) |
+
+Reported beside it:
+- Q1 robust rms: F 61.91 µJy, N 64.07 µJy for R (K 61.94, 64.15; Q 61.93, 64.11).
+- flux.py: H2-additive against K (Theil-Sen slope -0.0005, median ΔF -6.3 µJy), H1 against
+  Q (slope 0.0000, ΔF -0.3 µJy); `dual` was about -1.2 mJy.
+- `diff`: peak ratio 0.9995 (K), 1.0003 (Q); model sum ratio 1.0017, 1.0019; residual
+  robust rms ratio 0.9958, 0.9994.
+- PyBDSF: one matched pair is about 20× in every arm pair that holds R (22.6 vs K, 18.2 vs
+  Q, 26.1 in `dual`), a cross-match outlier the median ignores; the next largest are 1.12
+  (K) and 1.31 (Q). Not investigated here.
+- Not read by `post.sh r`: R's gains against `K.npz`/`Q.npz` and the calibrator-row measure.
+
+**Not covered by this read.**
+- The build changed too (`7973a34c` to `59f73c17`), so the mode is not the only difference
+  from the `dual` arm. The flip from `dual` to `single` is what amendment 10 expected
+  (and 7.3's WSClean `single` diagnostic on R's own data), not a full attribution.
+- The plant route `R gem` and `diag` are still of the `dual` arm on R0's `R/`. They were not
+  rerun.
+- Cost leg of the decision rule: tier 2 on a shared host only, indicative. Arm R 1,735 s
+  (heldout 108 s, selfcal 1,626 s), 4.5 CPU-h, peak 28.8 GB, neighbour cores mean 0.33.
+  R0's K took 14,481 s and 5.9 CPU-h at 143 GB (neighbour mean 10.9), R0's `dual` R 1,628 s
+  and R0s's Q 2,693 s. The wall ratio K/R (about 8.3) compares runs under very different
+  load. No tier-1 cost exists for this row, so the cost leg is not established here.
+- `post.sh R0s r` took 1,172 s at 4.6 GB.
+
+nash keeps `runs/R/` (39 G) and `post/` (score-R.ms reused); quota 9,721 G after the run.
+Nothing deleted.
