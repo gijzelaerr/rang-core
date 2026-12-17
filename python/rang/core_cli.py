@@ -2092,7 +2092,13 @@ def _lightcurve_command(argv, options, pinned):
         help="positions from a file with columns name, ra_deg, dec_deg",
     )
     parser.add_argument("--out", required=True, help="the output directory (new)")
-    parser.add_argument("--field", default="0", help="field id or name (default 0)")
+    parser.add_argument(
+        "--field",
+        default="0",
+        help='field id or name (default 0); as CASA, digits are an id first '
+        'and a name only when no such id exists; "NAME" in double quotes is '
+        "a name only",
+    )
     parser.add_argument(
         "--column", help="data column (default CORRECTED_DATA if present, else DATA)"
     )

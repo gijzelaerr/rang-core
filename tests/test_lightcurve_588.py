@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: MIT
 """Issue #588: `rang.lightcurve` validates `candidate_sigma`, `images`,
 `size`, `scale_arcsec`, `interval_steps`, and `channels_out` upfront before
-reading visibilities, and `_field_id` resolves digit field names like `'1934'`
-by name before integer index and rejects `bool` or ambiguous duplicate field
-names."""
+reading visibilities, and `_field_id` follows CASA MSSelection for one
+field token: a digit string is an ID first and a name only when no row has
+that ID, a quoted string is a name only; `bool` and ambiguous duplicate
+field names are refused."""
 
 import importlib.util
 from pathlib import Path
@@ -96,13 +97,31 @@ def test_invalid_size_scale_or_steps_refused_upfront(sample_ms, kw, pattern):
         lc.light_curves(sample_ms, [("p0", 0.0, 0.0)], model_column=None, **kw)
 
 
-def test_field_id_matches_digit_field_name_before_index_and_rejects_bool(sample_ms):
+def test_field_id_digit_falls_back_to_name_and_rejects_bool(sample_ms):
     assert lc._field_id(sample_ms, "1934") == (1, "1934")
     assert lc._field_id(sample_ms, "0") == (0, "CAL")
     assert lc._field_id(sample_ms, 1) == (1, "1934")
     for flag in (True, False):
         with pytest.raises(lc.LightcurveError, match="field"):
             lc._field_id(sample_ms, flag)
+
+
+def test_field_id_digit_is_id_first_and_quotes_force_name(tmp_path):
+    # CASA MSSelection: '1' is FIELD_ID 1 even though row 0 is named "1";
+    # '"1"' selects the field named 1 (CASA 6.7.6.14 probe in 938f828e).
+    ms = w1.make_ms(tmp_path / "ids.ms", 6, 4, ncorr=4, flag="tiled", nant=3)
+    with core_ms_write.open_table(ms / "FIELD", readonly=False) as tf:
+        tf.addrows(3)
+        tf.putcol("NAME", ["1", "CAL", "7"])
+        tf.putcol("PHASE_DIR", np.zeros((3, 1, 2), np.float64))
+    assert lc._field_id(ms, "1") == (1, "CAL")
+    assert lc._field_id(ms, '"1"') == (0, "1")
+    assert lc._field_id(ms, "7") == (2, "7")
+    assert lc._field_id(ms, " CAL ") == (1, "CAL")
+    with pytest.raises(lc.LightcurveError, match="neither a field id"):
+        lc._field_id(ms, "9")
+    with pytest.raises(lc.LightcurveError, match="not in the MS"):
+        lc._field_id(ms, '"CAL2"')
 
 
 def test_field_id_refuses_duplicate_field_name(tmp_path):

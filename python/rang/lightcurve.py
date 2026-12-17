@@ -215,26 +215,41 @@ def lm_from_radec(ra, dec, ra0, dec0):
 
 
 def _field_id(ms, field):
+    """(FIELD_ID, name) of one field, by CASA MSSelection's rule for a
+    single field token (issue #588): an integer is an ID; a digit string is
+    an ID first and a name only when no FIELD row has that ID; a string in
+    double quotes is a name only (so '"1"' picks the field named 1 even
+    where FIELD_ID 1 exists); any other string is a name. Probed in CASA
+    6.7.6.14 for #585 (commit 938f828e). One field is needed here, so a
+    name on several FIELD rows is refused rather than pooled."""
     if isinstance(field, bool):
         raise LightcurveError(f"field {field!r}: give a field name or integer id")
     with core_ms.open_table(Path(ms) / "FIELD") as t:
         names = [str(n) for n in t.getcol("NAME")]
-    if isinstance(field, str) and field in names:
-        matches = [i for i, n in enumerate(names) if n == field]
-        if len(matches) > 1:
-            raise LightcurveError(
-                f"field {field!r} matches multiple FIELD rows {matches}; "
-                "pass the integer field id"
-            )
-        return matches[0], field
-    if isinstance(field, (int, np.integer)) or (
-        isinstance(field, str) and field.isdigit()
-    ):
+    if isinstance(field, (int, np.integer)):
         index = int(field)
         if not 0 <= index < len(names):
             raise LightcurveError(f"field {index} does not exist ({len(names)} fields)")
         return index, names[index]
-    raise LightcurveError(f"field {field!r} not in the MS ({', '.join(names)})")
+    text = str(field).strip()
+    quoted = len(text) >= 2 and text[0] == text[-1] == '"'
+    if quoted:
+        text = text[1:-1]
+    elif text.isdigit() and int(text) < len(names):
+        return int(text), names[int(text)]
+    matches = [i for i, n in enumerate(names) if n == text]
+    if len(matches) > 1:
+        raise LightcurveError(
+            f"field {text!r} matches multiple FIELD rows {matches}; give one integer field id"
+        )
+    if not matches:
+        if text.isdigit() and not quoted:
+            raise LightcurveError(
+                f"field {text!r} is neither a field id ({len(names)} fields) "
+                f"nor a field name ({', '.join(names)})"
+            )
+        raise LightcurveError(f"field {text!r} not in the MS ({', '.join(names)})")
+    return matches[0], text
 
 
 def _one_data_description(ms, field_id, field_name):
