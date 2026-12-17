@@ -154,7 +154,11 @@ def flag_breakdown(ms, chunk_rows=CHUNK_ROWS):
     with core_ms.open_table(ms / "FIELD") as t:
         fields = [str(n) for n in t.getcol("NAME")]
     with core_ms.open_table(ms / "SPECTRAL_WINDOW") as t:
-        freq = np.asarray(t.getcol("CHAN_FREQ"), float)
+        freq = (
+            np.asarray(t.getcol("CHAN_FREQ", 0, 1)[0], float)
+            if t.nrows
+            else np.zeros(0, float)
+        )
     nant, nfield = len(names), len(fields)
     edges = np.asarray(BASELINE_EDGES_M)
     nbin = len(edges) - 1
@@ -178,15 +182,26 @@ def flag_breakdown(ms, chunk_rows=CHUNK_ROWS):
             flag_row = np.asarray(t.getcol("FLAG_ROW", start, n), bool)
             fid = np.asarray(t.getcol("FIELD_ID", start, n), np.int64)
             uvw = np.asarray(t.getcol("UVW", start, n), float)
-            flag = flag[cross] | flag_row[cross][:, None, None]
-            a1, a2, fid, uvw = a1[cross], a2[cross], fid[cross], uvw[cross]
-            cells = flag.shape[1] * flag.shape[2]
-            per_row = flag.sum(axis=(1, 2)).astype(float)
+            _, nch_chunk, ncorr_chunk = flag.shape
+            cells = nch_chunk * ncorr_chunk
+            raw_per_row = flag.sum(axis=(1, 2), dtype=np.int64)
+            fr_cross = flag_row[cross]
+            per_row = np.where(fr_cross, float(cells), raw_per_row[cross].astype(float))
             if chan_flag is None:
-                chan_flag = np.zeros(flag.shape[1])
-                chan_all = np.zeros(flag.shape[1])
-            chan_flag += flag.sum(axis=(0, 2))
-            chan_all += flag.shape[0] * flag.shape[2]
+                chan_flag = np.zeros(nch_chunk)
+                chan_all = np.zeros(nch_chunk)
+            unflagged_rows = cross & ~flag_row
+            n_cross = int(cross.sum())
+            n_full_row = int((cross & flag_row).sum())
+            if unflagged_rows.all():
+                chan_part = flag.sum(axis=(0, 2), dtype=np.int64)
+            elif unflagged_rows.any():
+                chan_part = flag[unflagged_rows].sum(axis=(0, 2), dtype=np.int64)
+            else:
+                chan_part = 0
+            chan_flag += n_full_row * ncorr_chunk + chan_part
+            chan_all += n_cross * ncorr_chunk
+            a1, a2, fid, uvw = a1[cross], a2[cross], fid[cross], uvw[cross]
             for a in (a1, a2):
                 ant_flag += np.bincount(a, per_row, nant)
                 ant_all += np.bincount(a, minlength=nant) * cells
@@ -198,7 +213,11 @@ def flag_breakdown(ms, chunk_rows=CHUNK_ROWS):
             bin_all += np.bincount(b, minlength=nbin) * cells
     total_flag, total_all = float(field_flag.sum()), float(field_all.sum())
     nchan = 0 if chan_all is None else len(chan_all)
-    chan_freq = freq[0][:nchan] if freq.size else np.arange(nchan, dtype=float)
+    chan_freq = (
+        freq[:nchan]
+        if freq.size >= nchan and freq.size
+        else np.arange(nchan, dtype=float)
+    )
     return {
         "ms": str(ms),
         "cells": int(total_all),
@@ -415,12 +434,47 @@ def _keywords(path, caltable):
 # -- images --------------------------------------------------------------------
 
 
+def _inplace_mad_sigma(values):
+    flat = np.asarray(values, dtype=np.float64).ravel()
+    if not flat.size:
+        return None
+    with np.errstate(over="ignore", invalid="ignore"):
+        all_finite = math.isfinite(float(np.sum(flat)))
+    buf = flat.copy() if all_finite else flat[np.isfinite(flat)]
+    n = buf.size
+    if not n:
+        return None
+    k = n // 2
+    buf.partition(k)
+    hi = float(buf[k])
+    if n & 1:
+        med = hi
+    else:
+        lo = float(buf[:k].max())
+        s = lo + hi
+        med = 0.5 * s if math.isfinite(s) else (0.5 * lo + 0.5 * hi)
+    np.subtract(buf, med, out=buf)
+    np.abs(buf, out=buf)
+    buf.partition(k)
+    hi2 = float(buf[k])
+    if n & 1:
+        mad = hi2
+    else:
+        lo2 = float(buf[:k].max())
+        s2 = lo2 + hi2
+        mad = 0.5 * s2 if math.isfinite(s2) else (0.5 * lo2 + 0.5 * hi2)
+    return float(MAD_TO_SIGMA * mad)
+
+
 def _plane(path):
     from astropy.io import fits
 
     with fits.open(str(path), memmap=False) as hdus:
-        data = np.asarray(hdus[0].data, float)
+        raw = hdus[0].data
         header = hdus[0].header
+        if raw is not None and getattr(raw, "ndim", 0) > 2:
+            raw = raw[(0,) * (raw.ndim - 2)]
+        data = np.asarray(raw, float)
     while data.ndim > 2:
         data = data[0]
     return data, header
@@ -430,13 +484,8 @@ def image_stats(image, residual=None, model=None):
     """rms (1.4826 x MAD of `residual`, else of `image`), peak, dynamic
     range, deepest negative, beam (arcsec, deg) and the model's sum."""
     data, header = _plane(image)
-    ref = _plane(residual)[0] if residual is not None else data
-    ref = ref[np.isfinite(ref)]
-    rms = (
-        float(MAD_TO_SIGMA * np.median(np.abs(ref - np.median(ref))))
-        if ref.size
-        else None
-    )
+    ref_plane = _plane(residual)[0] if residual is not None else data
+    rms = _inplace_mad_sigma(ref_plane)
     finite = data[np.isfinite(data)]
     peak = float(finite.max()) if finite.size else None
     out = {

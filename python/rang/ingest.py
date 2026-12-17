@@ -48,6 +48,9 @@ Known differences from an mvftoms MS (checked by
 """
 
 import argparse
+import math
+import os
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -214,10 +217,15 @@ def ingest(
     if out.exists():
         if not overwrite:
             raise IngestError(f"{out} exists; pass --overwrite")
-        import shutil
-
-        shutil.rmtree(out)
-    if chanbin < 1 or timebin < 0:
+        if not out.is_dir():
+            raise IngestError(f"{out} exists and is not a directory")
+    if (
+        isinstance(chanbin, bool)
+        or chanbin < 1
+        or isinstance(timebin, bool)
+        or not math.isfinite(float(timebin))
+        or timebin < 0
+    ):
         raise IngestError("--chanbin is 1 or more and --timebin 0 or more")
     loader = meerkat.open_mvf(source, upgrade_flags=not native_flags, **open_kwargs)
     loader.select(
@@ -255,38 +263,44 @@ def ingest(
 
     nchan_out, ncorr = len(chan_starts), len(meerkat.CORR_NAMES)
     desc, dminfo = _main_desc(nchan_out, ncorr, sigma_spectrum)
-    w = core_ms_write.default_ms(str(out), desc, dminfo)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp_out = out.parent / f".{out.name}.partial-{os.getpid()}"
+    shutil.rmtree(tmp_out, ignore_errors=True)
     row = 0
     try:
-        dumps = dumps_per_bin * max(1, 8 // dumps_per_bin) if averaging else None
-        for chunk in loader.iter_chunks(dumps=dumps):
-            if averaging:
-                chunk = _average_chunk(
-                    chunk, nbl, dumps_per_bin, chan_starts, dump_period
-                )
-            else:
-                width = np.full(len(chunk["TIME"]), dump_period)
-                chunk["TIME_CENTROID"] = chunk["TIME"]
-                chunk["INTERVAL"] = chunk["EXPOSURE"] = width
-            n = len(chunk["TIME"])
-            ws = chunk["WEIGHT_SPECTRUM"]
-            if averaging:  # rang-core split's rule, in float64
-                rw = split_module._row_weight(ws, chunk["FLAG"])
-                with np.errstate(divide="ignore"):
-                    sigma = np.where(rw > 0, 1 / np.sqrt(rw), 0).astype(np.float32)
-                weight, ws = rw.astype(np.float32), ws.astype(np.float32)
-            else:  # mvftoms': the channel mean
-                weight = np.mean(ws, axis=1)
-                with np.errstate(divide="ignore"):
-                    sigma = weight**-0.5
-            with np.errstate(divide="ignore"):
+        w = core_ms_write.default_ms(str(tmp_out), desc, dminfo)
+        try:
+            dumps = dumps_per_bin * max(1, 8 // dumps_per_bin) if averaging else None
+            for chunk in loader.iter_chunks(dumps=dumps):
+                if averaging:
+                    chunk = _average_chunk(
+                        chunk, nbl, dumps_per_bin, chan_starts, dump_period
+                    )
+                else:
+                    width = np.full(len(chunk["TIME"]), dump_period)
+                    chunk["TIME_CENTROID"] = chunk["TIME"]
+                    chunk["INTERVAL"] = chunk["EXPOSURE"] = width
+                n = len(chunk["TIME"])
+                ws = chunk["WEIGHT_SPECTRUM"]
+                if averaging:  # rang-core split's rule, in float64
+                    rw = split_module._row_weight(ws, chunk["FLAG"])
+                    with np.errstate(divide="ignore"):
+                        sigma = np.where(rw > 0, 1 / np.sqrt(rw), 0).astype(np.float32)
+                    weight, ws = rw.astype(np.float32), ws.astype(np.float32)
+                    with np.errstate(divide="ignore"):
+                        sigsp = np.where(ws > 0, 1 / np.sqrt(ws), 0).astype(np.float32)
+                else:  # mvftoms': the channel mean
+                    weight = np.mean(ws, axis=1)
+                    with np.errstate(divide="ignore"):
+                        sigma = weight**-0.5
+                        sigsp = ws**-0.5
                 put = {
                     "ANTENNA1": chunk["ANTENNA1"].astype(np.int32),
                     "ANTENNA2": chunk["ANTENNA2"].astype(np.int32),
                     "DATA": chunk["DATA"],
                     "FLAG": chunk["FLAG"],
                     "WEIGHT_SPECTRUM": ws,
-                    "SIGMA_SPECTRUM": ws**-0.5,
+                    "SIGMA_SPECTRUM": sigsp,
                     "WEIGHT": weight,
                     "SIGMA": sigma,
                     "UVW": chunk["UVW"],
@@ -301,23 +315,31 @@ def ingest(
                     ],
                     "PROCESSOR_ID": np.full(n, -1, np.int32),
                 }
-            if not sigma_spectrum:
-                del put["SIGMA_SPECTRUM"]
-            w.addrows(n)
-            for name, values in put.items():
-                w.putcol(name, np.ascontiguousarray(values), startrow=row, nrow=n)
-            row += n
-            if log:
-                log(f"{row} rows")
-    finally:
-        w.close()
-    if row == 0:
-        raise IngestError("no rows written")
-    widths = np.add.reduceat(np.full(nchan_in, float(ds.channel_width)), chan_starts)
-    centres = np.add.reduceat(freqs, chan_starts) / np.diff(
-        np.r_[chan_starts, nchan_in]
-    )
-    _subtables(out, ds, fields, obs_modes, centres, widths)
+                if not sigma_spectrum:
+                    del put["SIGMA_SPECTRUM"]
+                w.addrows(n)
+                for name, values in put.items():
+                    w.putcol(name, np.ascontiguousarray(values), startrow=row, nrow=n)
+                row += n
+                if log:
+                    log(f"{row} rows")
+        finally:
+            w.close()
+        if row == 0:
+            raise IngestError("no rows written")
+        widths = np.add.reduceat(
+            np.full(nchan_in, float(ds.channel_width)), chan_starts
+        )
+        centres = np.add.reduceat(freqs, chan_starts) / np.diff(
+            np.r_[chan_starts, nchan_in]
+        )
+        _subtables(tmp_out, ds, fields, obs_modes, centres, widths, final_out=out)
+        if out.exists():
+            shutil.rmtree(out)
+        os.replace(tmp_out, out)
+    except BaseException:
+        shutil.rmtree(tmp_out, ignore_errors=True)
+        raise
     return {
         "source": meerkat.public_source(source),
         "out": str(out),
@@ -329,7 +351,7 @@ def ingest(
     }
 
 
-def _subtables(out, ds, fields, obs_modes, centres, widths):
+def _subtables(out, ds, fields, obs_modes, centres, widths, *, final_out=None):
     import katpoint
 
     def sub(name, nrow):
@@ -449,8 +471,9 @@ def _subtables(out, ds, fields, obs_modes, centres, widths):
         t.putcol("SPECTRAL_WINDOW_ID", np.zeros(nf, np.int32))
         for i in range(nf):
             t.putcell("REST_FREQUENCY", i, np.zeros(0))
+    target_out = out if final_out is None else final_out
     with core_ms_write.open_table(str(out), readonly=False) as t:
-        t.putkeyword("SOURCE", f"Table: {out / 'SOURCE'}")
+        t.putkeyword("SOURCE", f"Table: {target_out / 'SOURCE'}")
 
 
 def main(argv=None):

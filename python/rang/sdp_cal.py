@@ -75,12 +75,18 @@ def channel_index(dataset_freqs, ms_freqs):
     """The archive channel of each MS channel; refused unless every MS
     channel is one of the archive's (no channel averaging)."""
     dataset_freqs = np.asarray(dataset_freqs, float)
-    idx = np.searchsorted(dataset_freqs, ms_freqs)
-    idx = np.clip(idx, 0, len(dataset_freqs) - 1)
-    near = np.abs(dataset_freqs[idx] - ms_freqs)
-    lower = np.clip(idx - 1, 0, len(dataset_freqs) - 1)
-    better = np.abs(dataset_freqs[lower] - ms_freqs) < near
-    idx = np.where(better, lower, idx)
+    ms_freqs = np.asarray(ms_freqs, float)
+    if not dataset_freqs.size or not ms_freqs.size:
+        raise SdpCalError("empty channel frequency axis")
+    order = np.argsort(dataset_freqs, kind="stable")
+    sorted_freqs = dataset_freqs[order]
+    pos = np.searchsorted(sorted_freqs, ms_freqs)
+    pos = np.clip(pos, 0, len(sorted_freqs) - 1)
+    near = np.abs(sorted_freqs[pos] - ms_freqs)
+    lower = np.clip(pos - 1, 0, len(sorted_freqs) - 1)
+    better = np.abs(sorted_freqs[lower] - ms_freqs) < near
+    pos = np.where(better, lower, pos)
+    idx = order[pos]
     if np.max(np.abs(dataset_freqs[idx] - ms_freqs)) > 1e-3:
         raise SdpCalError(
             "the MS's channels are not the archive's (averaged or another "
@@ -89,16 +95,17 @@ def channel_index(dataset_freqs, ms_freqs):
     return idx
 
 
-def _categorical(sensor, n_dumps, nchan_out, channels):
-    """(dump, chan) values of a katdal CategoricalData correction and its
-    segment starts."""
-    out = np.empty((n_dumps, nchan_out), np.complex128)
-    starts = []
+def _categorical_at_rows(sensor, rows, nchan_out, channels):
+    """`(len(rows), chan)` values of a katdal `CategoricalData` correction
+    evaluated only at sorted dump indices `rows`."""
+    out = np.empty((len(rows), nchan_out), np.complex128)
     for seg, value in sensor.segments():
-        v = np.atleast_1d(np.asarray(value, np.complex128))
-        out[seg.start : seg.stop] = v[channels] if len(v) > 1 else v[0]
-        starts.append(int(seg.start))
-    return out, starts
+        lo = int(np.searchsorted(rows, int(seg.start), side="left"))
+        hi = int(np.searchsorted(rows, int(seg.stop), side="left"))
+        if lo < hi:
+            v = np.atleast_1d(np.asarray(value, np.complex128))
+            out[lo:hi] = v[channels] if len(v) > 1 else v[0]
+    return out
 
 
 def _g_map(n, data_freqs, cal_freqs, channels):
@@ -173,22 +180,27 @@ def solutions(dataset, ms, *, stream="l1", products=PRODUCTS):
     # span's first and last dump.
     kb = [p for p in ("K", "B") if p in present]
     if kb:
-        corr = np.ones((n_dumps, nant, nchan, 2), np.complex128)
         missing = np.zeros((nant, 2), bool)
         starts = {0}
+        found_sensors = []
         for a, r, inp in inputs:
             for p in kb:
                 sensor = correction(p, inp)
                 if sensor is None:
                     missing[a, r] = True
                     continue
-                values, seg = _categorical(sensor, n_dumps, nchan, channels)
-                corr[:, a, :, r] *= values
-                starts.update(seg)
+                found_sensors.append((a, r, sensor))
+                starts.update(int(seg.start) for seg, _ in sensor.segments())
         starts = sorted(s for s in starts if s < n_dumps)
         ends = starts[1:] + [n_dumps]
-        rows = sorted({d for s, e in zip(starts, ends) for d in (s, e - 1)})
-        gains, bad = _reciprocal(corr[rows])
+        rows = np.asarray(
+            sorted({d for s, e in zip(starts, ends) for d in (s, e - 1)}),
+            dtype=np.int64,
+        )
+        corr_rows = np.ones((len(rows), nant, nchan, 2), np.complex128)
+        for a, r, sensor in found_sensors:
+            corr_rows[:, a, :, r] *= _categorical_at_rows(sensor, rows, nchan, channels)
+        gains, bad = _reciprocal(corr_rows)
         bad |= missing[None, :, None, :]
         tables["KB"] = caltable.from_gains(
             "B", times[rows], np.arange(nant), gains, bad, subtables=subtables_kb,
@@ -235,6 +247,8 @@ def solutions(dataset, ms, *, stream="l1", products=PRODUCTS):
             if gains is None:
                 gains = np.ones((len(events), nant, c.shape[1], 2), np.complex128)
             gains[:, a, :, r] = c
+        if gains is None:
+            raise SdpCalError(f"{stream}.G has no correction sensors")
         g, bad = _reciprocal(gains)
         bad |= missing[None, :, None, :]
         single = g.shape[2] == 1
