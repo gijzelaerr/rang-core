@@ -215,16 +215,26 @@ def lm_from_radec(ra, dec, ra0, dec0):
 
 
 def _field_id(ms, field):
+    if isinstance(field, bool):
+        raise LightcurveError(f"field {field!r}: give a field name or integer id")
     with core_ms.open_table(Path(ms) / "FIELD") as t:
         names = [str(n) for n in t.getcol("NAME")]
-    if isinstance(field, int) or str(field).isdigit():
+    if isinstance(field, str) and field in names:
+        matches = [i for i, n in enumerate(names) if n == field]
+        if len(matches) > 1:
+            raise LightcurveError(
+                f"field {field!r} matches multiple FIELD rows {matches}; "
+                "pass the integer field id"
+            )
+        return matches[0], field
+    if isinstance(field, (int, np.integer)) or (
+        isinstance(field, str) and field.isdigit()
+    ):
         index = int(field)
         if not 0 <= index < len(names):
             raise LightcurveError(f"field {index} does not exist ({len(names)} fields)")
         return index, names[index]
-    if field not in names:
-        raise LightcurveError(f"field {field!r} not in the MS ({', '.join(names)})")
-    return names.index(field), field
+    raise LightcurveError(f"field {field!r} not in the MS ({', '.join(names)})")
 
 
 def _one_data_description(ms, field_id, field_name):
@@ -412,7 +422,7 @@ def model_provenance(ms, field_id, model_column):
 def intervals(times, steps):
     """The distinct TIME values, sorted, in groups of `steps`: a list of
     arrays of TIME values (the last group may be shorter)."""
-    if steps < 1:
+    if isinstance(steps, bool) or steps < 1:
         raise LightcurveError("interval steps must be at least one")
     unique = np.unique(times)
     return [unique[k : k + steps] for k in range(0, len(unique), steps)]
@@ -580,13 +590,27 @@ def dft(uvw, freq, vis, weight, lm):
     return flux, float(wsum), int(samples)
 
 
+def _positive_int(value, name):
+    if isinstance(value, bool):
+        raise LightcurveError(f"{name} {value!r}: give a positive integer")
+    try:
+        iv = int(value)
+    except (TypeError, ValueError):
+        raise LightcurveError(f"{name} {value!r}: give a positive integer") from None
+    if isinstance(value, float) and iv != value:
+        raise LightcurveError(f"{name} {value!r}: give a positive integer")
+    if iv < 1:
+        raise LightcurveError(f"{name} {value!r}: give a positive integer")
+    return iv
+
+
 def channel_groups(freq, channels_out):
     """The groups of `channels_out` (M): a list of (first channel, last
     channel, mean frequency in Hz) of M equal contiguous groups; refuses
     when M does not divide the channels."""
     nchan = len(freq)
-    m = int(channels_out)
-    if m < 1 or nchan % m:
+    m = _positive_int(channels_out, "--channels-out")
+    if nchan < 1 or nchan % m:
         raise LightcurveError(
             f"--channels-out {channels_out} must divide the {nchan} channels"
         )
@@ -878,6 +902,42 @@ def light_curves(
     `gridder` "wstack" only."""
     ms = Path(ms)
     started = time.perf_counter()
+    if isinstance(interval_steps, bool) or int(interval_steps) < 1:
+        raise LightcurveError("interval steps must be at least one")
+    size = _positive_int(size, "size")
+    if isinstance(scale_arcsec, bool):
+        raise LightcurveError(
+            f"scale_arcsec {scale_arcsec!r}: give a positive finite number"
+        )
+    try:
+        scale_f = float(scale_arcsec)
+    except (TypeError, ValueError):
+        raise LightcurveError(
+            f"scale_arcsec {scale_arcsec!r}: give a positive finite number"
+        ) from None
+    if not math.isfinite(scale_f) or scale_f <= 0.0:
+        raise LightcurveError(
+            f"scale_arcsec {scale_arcsec!r}: give a positive finite number"
+        )
+    scale_arcsec = scale_f
+    if candidate_sigma is not None:
+        if not images:
+            raise LightcurveError("candidates need the snapshots")
+        if isinstance(candidate_sigma, bool):
+            raise LightcurveError(
+                f"candidate_sigma {candidate_sigma!r}: give a positive finite threshold"
+            )
+        try:
+            csig = float(candidate_sigma)
+        except (TypeError, ValueError):
+            raise LightcurveError(
+                f"candidate_sigma {candidate_sigma!r}: give a positive finite threshold"
+            ) from None
+        if not math.isfinite(csig) or csig <= 0.0:
+            raise LightcurveError(
+                f"candidate_sigma {candidate_sigma!r}: give a positive finite threshold"
+            )
+        candidate_sigma = csig
     if gridder == "wstack":  # issue #217: `wstack_settings` keys, or None
         wstack = wstack_settings(**(wstack or {}))
     if not positions:
