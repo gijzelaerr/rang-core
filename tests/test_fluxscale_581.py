@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Issue #581: `fluxscale` treats unflagged non-finite amplitudes as missing
 without panicking in `casa_median`, and returns a clear `ValueError` when
 fewer than `order + 1` windows have positive `fderr`."""
