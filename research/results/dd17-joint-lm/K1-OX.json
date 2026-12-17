@@ -1,0 +1,13 @@
+{
+ "a": "D:/rang/outputs/20261215-dd17-420/readings/K1-OX-head.npz",
+ "b": "D:/rang/outputs/20261215-dd17-420/readings/K1-OX-main.npz",
+ "gains": true,
+ "flags": true,
+ "gains2": true,
+ "flags2": true,
+ "iterations": [
+  500,
+  500
+ ],
+ "pass": true
+}

@@ -145,6 +145,58 @@ def test_reference_gauss_seidel_equals_rust_option(cap, pinned):
     assert np.abs(g[:, 0] - gr).max() < 1e-9
 
 
+def _lm_accepted(P, iterations):
+    st = dd9.State(P)
+    for k in range(iterations):
+        dd9.iterate(P, st, k, "LM")
+    return np.array(st.lm_log).sum(0)
+
+
+@pytest.mark.parametrize(
+    "cap,pinned,seed,stop_fraction",
+    [(1, (), 3, 2.0), (5, (), 3, 2.0), (20, (), 3, 2.0), (20, (2,), 3, 2.0),
+     (100, (), 3, 0.99), (100, (0,), 5, 0.99), (100, (2,), 7, 0.99)],
+)  # fmt: skip
+def test_reference_lm_equals_rust_option(cap, pinned, seed, stop_fraction):
+    """DD17 gate K2 (research/dd17-joint-lm.md section 5): the kernel's joint
+    LM option against the reference arm LM, at iterations 1, 5 and 20 with no
+    global stop and at cap 100 with the 0.99 stop (past convergence, steps
+    at rounding size are accepted or rejected by rounding on either side)."""
+    sy = synthetic(seed=seed)
+    S = build(sy)
+    P = dd9.Problem(S, np.arange(S.nblock), [1] * S.ndir, pinned=pinned)
+    res = dd9.run(P, [cap], variant="LM", stop_fraction=stop_fraction)[cap]
+    g, f = dd9.stack_sol(res["g"], res["f"])
+    sol = rust(sy, cap, pinned, "joint_lm", stop_fraction=stop_fraction, full=True)
+    assert sol.iterations == res["iterations"]
+    gr, fr = np.asarray(sol.gains)[:, 0], np.asarray(sol.flags)[:, 0]
+    assert np.array_equal(f[:, 0], fr)
+    assert np.abs(g[:, 0] - gr).max() < 1e-9
+    want = _lm_accepted(P, res["iterations"])
+    assert np.array_equal(np.asarray(sol.accepted_steps)[:, 0], want)
+
+
+def test_damped_solve_cholesky_and_fallback():
+    """DD17 step 3 in the reference: 4 x 4 blocks by Cholesky, the diagonal of
+    the damped matrix where the block is not positive definite or its
+    condition number exceeds 1e12."""
+    rng = np.random.default_rng(4)
+    B = rng.normal(size=(3, 4, 4)) + 1j * rng.normal(size=(3, 4, 4))
+    H = np.conj(np.swapaxes(B, 1, 2)) @ B + np.eye(4)
+    v = np.arange(1, 5) + 1j
+    H[1] = np.outer(v, np.conj(v)) + 1e-14 * np.eye(4)  # condition ~1e15
+    H[2] = np.diag([1.0, 1.0, -1.0, 1.0])  # not positive definite
+    jhj = np.einsum("kii->ki", H).real.copy()
+    jhr = rng.normal(size=(3, 4)) + 1j * rng.normal(size=(3, 4))
+    lam = np.array([0.1, 0.0, 0.1])  # damping would condition block 1
+    u, ok = dd9._damped_solve(H, jhj, jhr, lam)
+    assert ok.tolist() == [True, False, False]
+    damped = H[0] + 0.1 * np.diag(jhj[0])
+    assert np.allclose(damped @ u[0], jhr[0], atol=1e-12)
+    for k in (1, 2):
+        assert np.allclose(u[k], jhr[k] / ((1 + lam[k]) * jhj[k]))
+
+
 def test_compressed_normal_equations_equal_cell_sums():
     sy = synthetic(nant=5, ndir=2, ntime=4)
     S = build(sy)
@@ -186,7 +238,7 @@ def test_bootstrap_median_pair_rule():
     assert dd9.trimmed_mean([0, 1, 2, 3, 4, 5, 6, 7, 8, 1000]) == pytest.approx(4.5)
 
 
-@pytest.mark.parametrize("variant", ["I1", "I2", "I3"])
+@pytest.mark.parametrize("variant", ["I1", "I2", "I3", "LM"])
 def test_interventions_reach_the_default_fixed_point(variant):
     sy = synthetic(noise=0.01)
     S = build(sy)

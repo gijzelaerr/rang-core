@@ -37,6 +37,12 @@ TREND_LIMIT = 1e-6
 DET_LIMIT = 1e-6
 SIGMA_A = 0.2  # bR's amplitude prior (section 5)
 COND_LIMIT = 1e12  # I3's fallback to the diagonal update
+# DD17 (research/dd17-joint-lm.md section 2, frozen): the joint LM arm.
+LM_LAMBDA0 = 1e-3
+LM_FACTOR = 10.0
+LM_MIN = 1e-9
+LM_MAX = 1e6
+LM_ALPHA = 0.5  # the trial step g + LM_ALPHA u (amendment 1: halved; frozen 1.0)
 BOOT = {"n": 2000, "seed": 9901, "level": 0.99}
 TRIM = 0.10
 
@@ -362,6 +368,8 @@ def iterate(P, st, loop_idx, variant="default"):
         alpha = 1.0 if loop_idx % 2 == 1 else 0.5
     else:
         alpha = 0.5
+    if variant == "LM":
+        return _lm_iterate(P, st)
     if variant == "I2":  # Gauss-Seidel over directions
         for d in range(D):
             jhr, jhj = P.normal(st.g, dirs=[d])[d]
@@ -418,6 +426,149 @@ def _joint_update(P, st, ne):
     u = np.linalg.solve(Hs, rhs[..., None])[..., 0]
     u = np.where(fm, u, 0.0)
     return [u[..., d] for d in range(D)]
+
+
+def _damped_solve(Hs, jhj, jhr, lam):
+    """DD17 step 3 on k blocks: solve (H + lam diag H) u = jhr by Cholesky,
+    H Hermitian (k, m, m) whose diagonal is jhj (k, m), lam (k,). A block
+    whose damped matrix is not positive definite or whose condition number
+    exceeds COND_LIMIT takes the diagonal of the damped matrix instead (DD9
+    I3's fallback). The Cholesky arithmetic is the Rust kernel's
+    (diag_dd::damped_solve), element by element."""
+    k, m = jhj.shape
+    dg = jhj + lam[:, None] * jhj
+    A = np.array(Hs, complex)
+    for i in range(m):
+        A[:, i, i] = dg[:, i]
+    ev = np.linalg.eigvalsh(A)
+    ok = np.isfinite(ev).all(-1) & (ev[:, 0] > 0)
+    ok &= ev[:, -1] <= COND_LIMIT * np.where(ok, ev[:, 0], 1.0)
+    L = np.zeros((k, m, m), complex)
+    for j in range(m):
+        s = dg[:, j] - sum(np.abs(L[:, j, c]) ** 2 for c in range(j))
+        ok &= s > 0
+        L[:, j, j] = np.sqrt(np.where(s > 0, s, 1.0))
+        for i in range(j + 1, m):
+            # lower triangle: conj of the stored upper element
+            t = np.conj(A[:, j, i]) - sum(
+                L[:, i, c] * np.conj(L[:, j, c]) for c in range(j)
+            )
+            L[:, i, j] = t / L[:, j, j].real
+    y = np.zeros((k, m), complex)
+    for i in range(m):
+        t = jhr[:, i] - sum(L[:, i, c] * y[:, c] for c in range(i))
+        y[:, i] = t / L[:, i, i].real
+    x = np.zeros((k, m), complex)
+    for i in reversed(range(m)):
+        t = y[:, i] - sum(np.conj(L[:, c, i]) * x[:, c] for c in range(i + 1, m))
+        x[:, i] = t / L[:, i, i].real
+    diag = jhr / np.where(dg != 0, dg, 1.0)
+    return np.where(ok[:, None], x, diag), ok
+
+
+def _lm_state(P, st):
+    if not hasattr(st, "lm_lam"):
+        n = P.nint[0]
+        st.lm_lam = np.full(n, LM_LAMBDA0)
+        st.lm_acc = np.zeros(n, int)  # accepted steps (the ladder's loop index)
+        st.lm_conv = [np.zeros(x.shape[:2], bool) for x in st.g]
+        st.lm_log = []  # per iteration: accepted mask (nint,)
+        st.lm_fallbacks = 0
+
+
+def _lm_iterate(P, st):
+    """DD17 joint LM (research/dd17-joint-lm.md section 2), one iteration on
+    every interval: the joint damped step over the free directions per
+    antenna and hand, unhalved; accepted where the interval's weighted cost
+    falls (or the step is zero), lambda / 10, else rejected, lambda x 10;
+    the flag ladder on accepted intervals only, with the interval's count
+    of accepted steps as its loop index. The cost change is formed from the
+    sums as dC^H A dC - 2 Re dC^H (b - A C) (no cancellation against s)."""
+    assert len(set(P.m)) == 1, "joint LM needs one interval for every direction"
+    _lm_state(P, st)
+    D, nint = P.D, P.nint[0]
+    ne = P.normal(st.g, joint=True)
+    H = ne["H"]  # (nint, nant, 2, D, D)
+    jhr = np.stack([ne[d][0] for d in range(D)], -1)  # (nint, nant, 2, D)
+    jhj = np.stack([ne[d][1] for d in range(D)], -1)
+    det = jhj[:, :, 0, :] * jhj[:, :, 1, :]
+    free = (det >= DET_LIMIT) & np.stack([st.flag[d] != 1 for d in range(D)], -1)
+    free &= ~P.pinned[None, None, :]
+    u = np.zeros_like(jhr)
+    lam_b = np.broadcast_to(st.lm_lam[:, None], free.shape[:2])
+    for pattern in np.unique(free.reshape(-1, D), axis=0):
+        idx = np.flatnonzero(pattern)
+        if len(idx) == 0:
+            continue
+        sel = (free == pattern[None, None, :]).all(-1)  # (nint, nant)
+        Hs = H[sel][:, :, idx][:, :, :, idx]  # (k, 2, m, m)
+        k, m = Hs.shape[0], len(idx)
+        xs, ok = _damped_solve(
+            Hs.reshape(2 * k, m, m),
+            jhj[sel][..., idx].reshape(2 * k, m),
+            jhr[sel][..., idx].reshape(2 * k, m),
+            np.repeat(lam_b[sel], 2),
+        )
+        st.lm_fallbacks += int((~ok).sum())
+        sub = u[sel]
+        sub[..., idx] = xs.reshape(k, 2, m)
+        u[sel] = sub
+    trial = [st.g[d] + LM_ALPHA * u[..., d] for d in range(D)]
+    _, _, C = P.coeffs(st.g)
+    _, _, Ct = P.coeffs(trial)
+    dC = Ct - C
+    R = P.bv - np.einsum("xyhde,xyhe->xyhd", P.A, C)
+    quad = np.einsum("xyhd,xyhde,xyhe->xy", np.conj(dC), P.A, dC).real
+    lin = (np.conj(dC) * R).sum((-1, -2)).real
+    delta = np.bincount(P.iv[0], (quad - 2 * lin).sum(1), nint)
+    zero = ~(u != 0).reshape(nint, -1).any(1)
+    acc = (delta < 0) | zero
+    st.lm_log.append(acc.copy())
+    st.lm_lam = np.where(
+        zero,
+        st.lm_lam,
+        np.where(acc, np.maximum(st.lm_lam / LM_FACTOR, LM_MIN),
+                 np.minimum(st.lm_lam * LM_FACTOR, LM_MAX)),
+    )  # fmt: skip
+    for d in range(D):
+        st.g[d][acc] = trial[d][acc]
+    for d in range(D):
+        c = _ladder_rows(st, d, st.lm_acc, acc)
+        st.lm_conv[d][acc] = c[acc]
+    st.lm_acc = st.lm_acc + acc
+    for d in range(D):
+        st.km1[d] = st.g[d].copy()
+    conv_n = sum(int(c.sum()) for c in st.lm_conv)
+    flag_n = sum(int((f == 1).sum()) for f in st.flag)
+    return conv_n, flag_n, [c.copy() for c in st.lm_conv]
+
+
+def _ladder_rows(st, d, loop_idx, rows, stop2=STOP * STOP):
+    """`ladder` on the intervals `rows` (nint,) only, each with its own loop
+    index (nint,); other intervals are left as they are."""
+    g, f = st.g[d], st.flag[d]
+    rows = rows[:, None]
+    warm = (loop_idx >= 2)[:, None]
+    pre = f == 1
+    km1_abs2 = (np.abs(st.km1[d]) ** 2).sum(-1)
+    km0_diff = (np.abs(st.km1[d] - g) ** 2).sum(-1)
+    zero = rows & (~pre) & (km1_abs2 == 0)
+    f[zero] = 1
+    act = rows & (~pre) & (~zero)
+    old_diff = st.km1_diff[d].copy()
+    st.km1_diff[d] = np.where(act, km0_diff, st.km1_diff[d])
+    act = act & warm
+    km1_trend = st.trend[d]
+    km0_trend = km1_trend + km0_diff - old_diff
+    st.trend[d] = np.where(act, km0_trend, km1_trend)
+    rel = km0_diff / np.where(km1_abs2 > 0, km1_abs2, 1.0)
+    c1 = act & (rel < stop2)
+    c2 = act & ~c1 & (km0_trend < km1_trend) & (km1_trend < NUMBNESS)
+    c3 = act & ~c1 & ~c2 & (km0_trend > km1_trend) & (km1_trend > NUMBNESS)
+    f[c1 | c2] = 0
+    f[c3] = np.where(f[c3] != 0, 1, -1)
+    g[f == 1] = 1.0
+    return c1
 
 
 def run(

@@ -94,7 +94,25 @@ pub enum DirectionUpdate {
     /// updated in this iteration; the same halved per-direction update; the
     /// flag ladder on every gain after the sweep. `diag_complex` only.
     GaussSeidel,
+    /// Joint direction update with Levenberg-Marquardt damping (task DD17,
+    /// research/dd17-joint-lm.md section 2 and amendment 1): per antenna
+    /// and hand, `(H + λ diag H) u = J^H r` over the free directions by
+    /// Cholesky (diagonal fallback), the trial `g + u/2`, accepted where
+    /// the interval's weighted cost falls (`λ / 10`), else rejected
+    /// (`λ x 10`); the flag ladder on accepted steps only. `diag_complex`
+    /// only. DD9's reference arm `LM` is its oracle.
+    JointLm,
 }
+
+/// DD17's frozen damping schedule (research/dd17-joint-lm.md section 2).
+const LM_LAMBDA0: f64 = 1e-3;
+const LM_FACTOR: f64 = 10.;
+const LM_MIN: f64 = 1e-9;
+const LM_MAX: f64 = 1e6;
+/// Condition number above which a block takes the diagonal update.
+const LM_COND_LIMIT: f64 = 1e12;
+/// The trial step `g + LM_STEP u` (DD17 amendment 1: halved).
+const LM_STEP: f64 = 0.5;
 
 /// Trend above which `finalize_gain_flags` hard-flags a gain.
 const TREND_LIMIT: f64 = 1e-6;
@@ -146,6 +164,9 @@ pub struct Solution {
     pub flags: Vec<i8>,
     pub iterations: usize,
     pub converged_fraction: f64,
+    /// `JointLm` only (empty otherwise): per interval, the steps accepted
+    /// up to the stopping iteration.
+    pub accepted_steps: Vec<usize>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -254,6 +275,11 @@ fn check(problem: &Problem, ndir: usize, settings: &Settings) -> Result<(), Erro
             "the Gauss-Seidel direction update needs diag_complex",
         ));
     }
+    if settings.direction_update == DirectionUpdate::JointLm && settings.kind != Kind::DiagComplex {
+        return Err(Error::Settings(
+            "the joint LM direction update needs diag_complex",
+        ));
+    }
     Ok(())
 }
 
@@ -302,6 +328,7 @@ struct Mode {
     kind: Kind,
     last_direction_gain: bool,
     gauss_seidel: bool,
+    joint_lm: bool,
 }
 
 struct CellRef {
@@ -735,6 +762,400 @@ fn flag_ladder(state: &mut GainState, loop_idx: usize, stop2: f64, numbness: f64
     (converged, false)
 }
 
+/// One interval's joint LM state (DD17), kept across epochs.
+#[derive(Clone, Default)]
+struct LmState {
+    lam: f64,
+    /// Accepted steps so far: the flag ladder's loop index.
+    accepted: usize,
+    /// Converged and flagged counts after the last accepted step.
+    counts: (usize, usize),
+    /// `h`, `GainState::jhr` and `jhj` hold the normal equations at the
+    /// current gains.
+    ready: bool,
+    /// Per antenna and hand, the direction block `H` (`ndir x ndir`, upper
+    /// triangle; the diagonal is `jhj`).
+    h: Vec<C64>,
+    h_trial: Vec<C64>,
+    jhr_trial: Vec<[C64; 2]>,
+    jhj_trial: Vec<[C64; 2]>,
+    trial: Vec<[C64; 2]>,
+}
+
+impl LmState {
+    fn new(states: &[GainState], ndir: usize) -> Self {
+        let nant = states.len() / ndir;
+        let flagged = states.iter().filter(|s| s.flag == 1).count();
+        Self {
+            lam: LM_LAMBDA0,
+            accepted: 0,
+            counts: (0, flagged),
+            ready: false,
+            h: vec![C64::ZERO; nant * 2 * ndir * ndir],
+            h_trial: vec![C64::ZERO; nant * 2 * ndir * ndir],
+            jhr_trial: vec![[C64::ZERO; 2]; states.len()],
+            jhj_trial: vec![[C64::ZERO; 2]; states.len()],
+            trial: vec![[ONE, ONE]; states.len()],
+        }
+    }
+}
+
+/// The normal equations of the joint update at gains `new` (per gain,
+/// `antenna * ndir + d`): `h`, `jhr` and `jhj` (overwritten); with `old`,
+/// also the change of the interval's weighted cost from `old` to `new`,
+/// `-sum w (|dv|^2 + 2 Re(conj(dv) r))` with `r` the residual at `new` and
+/// `dv` the model change (parallel hands; `diag_complex` uses only them).
+#[allow(clippy::too_many_arguments)]
+fn lm_normal(
+    problem: &Problem,
+    models: &[f32],
+    ndir: usize,
+    cells: &[CellRef],
+    new: &[[C64; 2]],
+    old: Option<&[[C64; 2]]>,
+    h: &mut [C64],
+    jhr: &mut [[C64; 2]],
+    jhj: &mut [[C64; 2]],
+) -> f64 {
+    h.fill(C64::ZERO);
+    jhr.fill([C64::ZERO; 2]);
+    jhj.fill([C64::ZERO; 2]);
+    let mut delta = 0.;
+    let mut m = vec![[C64::ZERO; 2]; ndir];
+    let mut a_p = vec![C64::ZERO; ndir];
+    let mut a_q = vec![C64::ZERO; ndir];
+    let dd = ndir * ndir;
+    for c in cells {
+        let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
+        for (d, md) in m.iter_mut().enumerate() {
+            let base = 8 * (cell * ndir + d);
+            let x = &models[base..base + 8];
+            *md = [
+                C64::new(f64::from(x[0]), f64::from(x[1])),
+                C64::new(f64::from(x[6]), f64::from(x[7])),
+            ];
+        }
+        for (hand, k) in [(0usize, 0usize), (1, 3)] {
+            let w = f64::from(problem.weights[4 * cell + k]);
+            let x = &problem.data[8 * cell + 2 * k..8 * cell + 2 * k + 2];
+            let mut r = C64::new(f64::from(x[0]), f64::from(x[1]));
+            for (d, md) in m.iter().enumerate() {
+                let (gp, gq) = (new[p * ndir + d][hand], new[q * ndir + d][hand]);
+                r = r - gp * md[hand] * gq.conj();
+            }
+            if let Some(old) = old {
+                let mut dv = C64::ZERO;
+                for (d, md) in m.iter().enumerate() {
+                    let v1 = new[p * ndir + d][hand] * md[hand] * new[q * ndir + d][hand].conj();
+                    let v0 = old[p * ndir + d][hand] * md[hand] * old[q * ndir + d][hand].conj();
+                    dv = dv + (v1 - v0);
+                }
+                delta -= w * (dv.norm2() + 2. * (dv.conj() * r).re);
+            }
+            let wr = real_scale(r, w);
+            for (d, md) in m.iter().enumerate() {
+                a_p[d] = new[q * ndir + d][hand] * md[hand].conj();
+                a_q[d] = new[p * ndir + d][hand] * md[hand];
+            }
+            let (hp, hq) = ((p * 2 + hand) * dd, (q * 2 + hand) * dd);
+            for d in 0..ndir {
+                jhr[p * ndir + d][hand] = jhr[p * ndir + d][hand] + wr * a_p[d];
+                jhr[q * ndir + d][hand] = jhr[q * ndir + d][hand] + wr.conj() * a_q[d];
+                jhj[p * ndir + d][hand] =
+                    jhj[p * ndir + d][hand] + C64::new(w * a_p[d].norm2(), 0.);
+                jhj[q * ndir + d][hand] =
+                    jhj[q * ndir + d][hand] + C64::new(w * a_q[d].norm2(), 0.);
+                for e in d + 1..ndir {
+                    h[hp + d * ndir + e] =
+                        h[hp + d * ndir + e] + real_scale(a_p[d] * a_p[e].conj(), w);
+                    h[hq + d * ndir + e] =
+                        h[hq + d * ndir + e] + real_scale(a_q[d] * a_q[e].conj(), w);
+                }
+            }
+        }
+    }
+    delta
+}
+
+/// Smallest and largest eigenvalue of the Hermitian `m x m` matrix `a`
+/// (full, row-major), by cyclic Jacobi rotations on its real symmetric
+/// `2m x 2m` embedding `[[Re a, -Im a], [Im a, Re a]]`, whose eigenvalues
+/// are `a`'s, each twice.
+fn hermitian_extremes(m: usize, a: &[C64], s: &mut Vec<f64>) -> (f64, f64) {
+    let n = 2 * m;
+    s.clear();
+    s.resize(n * n, 0.);
+    for i in 0..m {
+        for j in 0..m {
+            let v = a[i * m + j];
+            s[i * n + j] = v.re;
+            s[(i + m) * n + j + m] = v.re;
+            s[i * n + j + m] = -v.im;
+            s[(i + m) * n + j] = v.im;
+        }
+    }
+    let frob: f64 = s.iter().map(|x| x * x).sum();
+    for _ in 0..100 {
+        let mut off = 0.;
+        for i in 0..n {
+            for j in 0..n {
+                if i != j {
+                    off += s[i * n + j] * s[i * n + j];
+                }
+            }
+        }
+        if off <= 1e-36 * frob || off == 0. {
+            break;
+        }
+        for pp in 0..n {
+            for qq in pp + 1..n {
+                let apq = s[pp * n + qq];
+                if apq == 0. {
+                    continue;
+                }
+                let theta = (s[qq * n + qq] - s[pp * n + pp]) / (2. * apq);
+                let t = theta.signum() / (theta.abs() + (theta * theta + 1.).sqrt());
+                let t = if theta == 0. { 1. } else { t };
+                let c = 1. / (t * t + 1.).sqrt();
+                let sn = t * c;
+                for k in 0..n {
+                    let (kp, kq) = (s[k * n + pp], s[k * n + qq]);
+                    s[k * n + pp] = c * kp - sn * kq;
+                    s[k * n + qq] = sn * kp + c * kq;
+                }
+                for k in 0..n {
+                    let (pk, qk) = (s[pp * n + k], s[qq * n + k]);
+                    s[pp * n + k] = c * pk - sn * qk;
+                    s[qq * n + k] = sn * pk + c * qk;
+                }
+            }
+        }
+    }
+    (0..n).fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), i| {
+        let v = s[i * n + i];
+        (lo.min(v), hi.max(v))
+    })
+}
+
+/// DD17 step 3 on one block: solve `(H + λ diag H) x = rhs` with `a` the
+/// damped matrix (`m x m`, row-major, upper triangle and real diagonal
+/// used), by Cholesky (as DD9's `_damped_solve`, operation by operation).
+/// Returns `false` (and leaves `x` unspecified) where the matrix is not
+/// positive definite or its condition number exceeds `LM_COND_LIMIT`.
+fn damped_solve(
+    m: usize,
+    a: &mut [C64],
+    rhs: &[C64],
+    x: &mut [C64],
+    scratch: &mut Vec<f64>,
+) -> bool {
+    for i in 0..m {
+        for j in 0..i {
+            a[i * m + j] = a[j * m + i].conj();
+        }
+    }
+    let (lo, hi) = hermitian_extremes(m, a, scratch);
+    if !(lo.is_finite() && hi.is_finite() && lo > 0. && hi <= LM_COND_LIMIT * lo) {
+        return false;
+    }
+    // L in the lower triangle of a (the upper triangle stays a's).
+    let mut l = vec![C64::ZERO; m * m];
+    for j in 0..m {
+        let mut s = a[j * m + j].re;
+        for c in 0..j {
+            s -= l[j * m + c].norm2();
+        }
+        if s <= 0. || s.is_nan() {
+            return false;
+        }
+        let ljj = s.sqrt();
+        l[j * m + j] = C64::new(ljj, 0.);
+        for i in j + 1..m {
+            let mut t = a[j * m + i].conj();
+            for c in 0..j {
+                t = t - l[i * m + c] * l[j * m + c].conj();
+            }
+            l[i * m + j] = C64::new(t.re / ljj, t.im / ljj);
+        }
+    }
+    for i in 0..m {
+        let mut t = rhs[i];
+        for c in 0..i {
+            t = t - l[i * m + c] * x[c];
+        }
+        let lii = l[i * m + i].re;
+        x[i] = C64::new(t.re / lii, t.im / lii);
+    }
+    for i in (0..m).rev() {
+        let mut t = x[i];
+        for c in i + 1..m {
+            t = t - l[c * m + i].conj() * x[c];
+        }
+        let lii = l[i * m + i].re;
+        x[i] = C64::new(t.re / lii, t.im / lii);
+    }
+    true
+}
+
+/// DD17 steps 2-4: the trial gains `lm.trial` from the normal equations at
+/// the current gains. Returns whether any gain moves.
+fn lm_trial(states: &[GainState], ndir: usize, pinned: &[bool], lm: &mut LmState) -> bool {
+    let nant = states.len() / ndir;
+    let dd = ndir * ndir;
+    let mut free = Vec::with_capacity(ndir);
+    let mut a = vec![C64::ZERO; dd];
+    let mut rhs = vec![C64::ZERO; ndir];
+    let mut x = vec![C64::ZERO; ndir];
+    let mut scratch = Vec::new();
+    let mut moved = false;
+    for (t, s) in lm.trial.iter_mut().zip(states) {
+        *t = s.gain;
+    }
+    for ant in 0..nant {
+        free.clear();
+        for d in 0..ndir {
+            let s = &states[ant * ndir + d];
+            let det = (s.jhj[0] * s.jhj[1]).re;
+            let passes = !(det < crate::cal::diag::det_limit(s.wscale) || det <= 0.);
+            if !pinned[d] && s.flag != 1 && passes {
+                free.push(d);
+            }
+        }
+        let m = free.len();
+        if m == 0 {
+            continue;
+        }
+        for hand in 0..2 {
+            let base = (ant * 2 + hand) * dd;
+            for (i, &di) in free.iter().enumerate() {
+                let s = &states[ant * ndir + di];
+                let jhj = s.jhj[hand].re;
+                a[i * m + i] = C64::new(jhj + lm.lam * jhj, 0.);
+                rhs[i] = s.jhr[hand];
+                for (j, &dj) in free.iter().enumerate().skip(i + 1) {
+                    a[i * m + j] = lm.h[base + di * ndir + dj];
+                }
+            }
+            if !damped_solve(m, &mut a[..m * m], &rhs[..m], &mut x[..m], &mut scratch) {
+                for i in 0..m {
+                    let dg = a[i * m + i].re;
+                    x[i] = if dg != 0. {
+                        C64::new(rhs[i].re / dg, rhs[i].im / dg)
+                    } else {
+                        rhs[i]
+                    };
+                }
+            }
+            for (i, &di) in free.iter().enumerate() {
+                let u = x[i];
+                if u.re != 0. || u.im != 0. {
+                    moved = true;
+                }
+                let g = &mut lm.trial[ant * ndir + di][hand];
+                *g = *g + u.scale(LM_STEP);
+            }
+        }
+    }
+    moved
+}
+
+/// `run_interval` for `DirectionUpdate::JointLm` (DD17).
+#[allow(clippy::too_many_arguments)]
+fn run_interval_lm(
+    problem: &Problem,
+    models: &[f32],
+    ndir: usize,
+    pinned: &[bool],
+    cells: &[CellRef],
+    stop2: f64,
+    states: &mut [GainState],
+    snapshots: &mut [Snapshot],
+    lm: &mut LmState,
+    n: usize,
+) -> EpochRecord {
+    let mut record = EpochRecord {
+        counts: Vec::with_capacity(n),
+        error: None,
+    };
+    let mut jhr = vec![[C64::ZERO; 2]; states.len()];
+    let mut jhj = vec![[C64::ZERO; 2]; states.len()];
+    for j in 0..n {
+        if !lm.ready {
+            let current: Vec<[C64; 2]> = states.iter().map(|s| s.gain).collect();
+            lm_normal(
+                problem, models, ndir, cells, &current, None, &mut lm.h, &mut jhr, &mut jhj,
+            );
+            for (s, (r, h)) in states.iter_mut().zip(jhr.iter().zip(&jhj)) {
+                s.jhr = *r;
+                s.jhj = *h;
+            }
+            lm.ready = true;
+        }
+        let moved = lm_trial(states, ndir, pinned, lm);
+        let accept = if moved {
+            let current: Vec<[C64; 2]> = states.iter().map(|s| s.gain).collect();
+            let delta = lm_normal(
+                problem,
+                models,
+                ndir,
+                cells,
+                &lm.trial,
+                Some(&current),
+                &mut lm.h_trial,
+                &mut lm.jhr_trial,
+                &mut lm.jhj_trial,
+            );
+            let accept = delta < 0.;
+            lm.lam = if accept {
+                (lm.lam / LM_FACTOR).max(LM_MIN)
+            } else {
+                (lm.lam * LM_FACTOR).min(LM_MAX)
+            };
+            if accept {
+                std::mem::swap(&mut lm.h, &mut lm.h_trial);
+                for (k, s) in states.iter_mut().enumerate() {
+                    s.gain = lm.trial[k];
+                    s.jhr = lm.jhr_trial[k];
+                    s.jhj = lm.jhj_trial[k];
+                }
+            }
+            accept
+        } else {
+            true
+        };
+        if accept {
+            let (mut converged, mut flagged) = (0usize, 0usize);
+            for state in states.iter_mut() {
+                let before = state.flag;
+                let (c, x) = flag_ladder(state, lm.accepted, stop2, NUMBNESS);
+                converged += usize::from(c);
+                flagged += usize::from(x);
+                if state.flag == 1 && before != 1 {
+                    // Its gain went to the identity: the stored normal
+                    // equations no longer hold.
+                    lm.ready = false;
+                }
+                state.km1_gain = state.gain;
+            }
+            lm.accepted += 1;
+            lm.counts = (converged, flagged);
+        }
+        record.counts.push(lm.counts);
+        let row = &mut snapshots[j * states.len()..(j + 1) * states.len()];
+        for (snapshot, state) in row.iter_mut().zip(states.iter()) {
+            *snapshot = Snapshot {
+                gain: state.gain,
+                params: state.params,
+                param_flag: state.param_flag,
+                trend: state.trend,
+                flag: state.flag,
+                accepted: lm.accepted,
+            };
+        }
+    }
+    record
+}
+
 #[derive(Clone, Copy)]
 struct Snapshot {
     gain: [C64; 2],
@@ -742,6 +1163,8 @@ struct Snapshot {
     param_flag: bool,
     trend: f64,
     flag: i8,
+    /// `JointLm`: the interval's accepted steps (0 otherwise).
+    accepted: usize,
 }
 
 const EMPTY_SNAPSHOT: Snapshot = Snapshot {
@@ -750,6 +1173,7 @@ const EMPTY_SNAPSHOT: Snapshot = Snapshot {
     param_flag: false,
     trend: 0.,
     flag: 0,
+    accepted: 0,
 };
 
 struct EpochRecord {
@@ -768,9 +1192,15 @@ fn run_interval(
     stop2: f64,
     states: &mut [GainState],
     snapshots: &mut [Snapshot],
+    lm: &mut LmState,
     k0: usize,
     n: usize,
 ) -> EpochRecord {
+    if mode.joint_lm {
+        return run_interval_lm(
+            problem, models, ndir, pinned, cells, stop2, states, snapshots, lm, n,
+        );
+    }
     let mut record = EpochRecord {
         counts: Vec::with_capacity(n),
         error: None,
@@ -833,6 +1263,7 @@ fn run_interval(
                 param_flag: state.param_flag,
                 trend: state.trend,
                 flag: state.flag,
+                accepted: 0,
             };
         }
     }
@@ -884,14 +1315,24 @@ pub fn solve(problem: &Problem, ndir: usize, settings: &Settings) -> Result<Solu
         kind: settings.kind,
         last_direction_gain: settings.phase_last_direction_gain,
         gauss_seidel: settings.direction_update == DirectionUpdate::GaussSeidel,
+        joint_lm: settings.direction_update == DirectionUpdate::JointLm,
+    };
+    let mut lm: Vec<LmState> = if mode.joint_lm && width > 0 {
+        states
+            .chunks(width)
+            .map(|s| LmState::new(s, ndir))
+            .collect()
+    } else {
+        vec![LmState::default(); nintervals]
     };
     let (j, fraction) = loop {
         let n = EPOCH.min(iterations - k0);
         let records: Vec<EpochRecord> = states
             .par_chunks_mut(chunk)
             .zip(snapshots.par_chunks_mut(EPOCH * chunk))
+            .zip(lm.par_iter_mut())
             .enumerate()
-            .map(|(interval, (states, snaps))| {
+            .map(|(interval, ((states, snaps), lm))| {
                 run_interval(
                     problem,
                     models,
@@ -902,6 +1343,7 @@ pub fn solve(problem: &Problem, ndir: usize, settings: &Settings) -> Result<Solu
                     stop2,
                     states,
                     snaps,
+                    lm,
                     k0,
                     n,
                 )
@@ -970,11 +1412,17 @@ pub fn solve(problem: &Problem, ndir: usize, settings: &Settings) -> Result<Solu
             }
         }
     }
+    let accepted_steps = if mode.joint_lm && width > 0 {
+        finals.chunks(width).map(|s| s[0].accepted).collect()
+    } else {
+        Vec::new()
+    };
     Ok(Solution {
         gains: finals.iter().map(|s| s.gain).collect(),
         flags: finals.iter().map(|s| s.flag).collect(),
         iterations: k0 + j + 1,
         converged_fraction: fraction,
+        accepted_steps,
     })
 }
 
@@ -1407,5 +1855,119 @@ mod tests {
                 }
             }
         }
+    }
+
+    fn joint_lm() -> Settings {
+        Settings {
+            direction_update: DirectionUpdate::JointLm,
+            ..Settings::default()
+        }
+    }
+
+    /// DD17: the joint LM update reaches the Jacobi update's noiseless
+    /// solution; `diag_complex` only; its accepted steps are reported.
+    #[test]
+    fn joint_lm_reaches_the_default_solution() {
+        let ndir = 3;
+        let s = sim(ndir);
+        let p = problem(&s, &s.models);
+        let tight = |update| Settings {
+            max_iterations: 300,
+            stop_criterion: 1e-10,
+            stop_fraction: 1.0,
+            direction_update: update,
+            ..Settings::default()
+        };
+        let a = solve(&p, ndir, &tight(DirectionUpdate::Jacobi)).unwrap();
+        let b = solve(&p, ndir, &tight(DirectionUpdate::JointLm)).unwrap();
+        assert!(a.accepted_steps.is_empty());
+        assert_eq!(b.accepted_steps.len(), s.ntime);
+        assert!(b.accepted_steps.iter().all(|&n| n > 0 && n <= b.iterations));
+        assert!(b.flags.iter().all(|&f| f == 0));
+        let worst = a
+            .gains
+            .iter()
+            .zip(&b.gains)
+            .flat_map(|(x, y)| (0..2).map(move |h| (x[h] - y[h]).norm2().sqrt()))
+            .fold(0., f64::max);
+        assert!(worst < 1e-8, "worst {worst}");
+        let phase = Settings {
+            kind: Kind::Phase,
+            ..joint_lm()
+        };
+        assert!(matches!(solve(&p, ndir, &phase), Err(Error::Settings(_))));
+    }
+
+    #[test]
+    fn joint_lm_does_not_depend_on_the_thread_count() {
+        let ndir = 3;
+        let s = sim(ndir);
+        let p = problem(&s, &s.models);
+        let settings = Settings {
+            max_iterations: 40,
+            ..joint_lm()
+        };
+        let run = |threads| {
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .build()
+                .unwrap()
+                .install(|| solve(&p, ndir, &settings).unwrap())
+        };
+        let (a, b) = (run(1), run(4));
+        assert_eq!(a.gains, b.gains);
+        assert_eq!(a.flags, b.flags);
+        assert_eq!(a.iterations, b.iterations);
+        assert_eq!(a.accepted_steps, b.accepted_steps);
+    }
+
+    /// DD17 step 3: a 4 x 4 block solves by Cholesky; one whose condition
+    /// number exceeds 1e12 (or that is not positive definite) is refused,
+    /// so the caller takes the diagonal update.
+    #[test]
+    fn damped_solve_cholesky_and_fallback() {
+        let m = 4;
+        // H = B^H B + I, B with complex entries: Hermitian positive definite.
+        let b: Vec<C64> = (0..m * m)
+            .map(|k| C64::new((k as f64 * 0.37).sin(), (k as f64 * 0.91).cos()))
+            .collect();
+        let mut h = vec![C64::ZERO; m * m];
+        for i in 0..m {
+            for j in 0..m {
+                let mut t = C64::ZERO;
+                for k in 0..m {
+                    t = t + b[k * m + i].conj() * b[k * m + j];
+                }
+                h[i * m + j] = if i == j { t + ONE } else { t };
+            }
+        }
+        let rhs: Vec<C64> = (0..m).map(|k| C64::new(1. + k as f64, -0.5)).collect();
+        let mut a = h.clone();
+        let mut x = vec![C64::ZERO; m];
+        let mut scratch = Vec::new();
+        assert!(damped_solve(m, &mut a, &rhs, &mut x, &mut scratch));
+        for i in 0..m {
+            let mut t = C64::ZERO;
+            for j in 0..m {
+                t = t + h[i * m + j] * x[j];
+            }
+            assert!((t - rhs[i]).norm2().sqrt() < 1e-12);
+        }
+        // Rank one plus 1e-14 I: condition number about 1e14.
+        let v: Vec<C64> = (0..m).map(|k| C64::new(1., k as f64)).collect();
+        let mut a: Vec<C64> = (0..m * m)
+            .map(|k| {
+                let (i, j) = (k / m, k % m);
+                let t = v[i] * v[j].conj();
+                if i == j { t + C64::new(1e-14, 0.) } else { t }
+            })
+            .collect();
+        assert!(!damped_solve(m, &mut a, &rhs, &mut x, &mut scratch));
+        // Not positive definite.
+        let mut a = vec![C64::ZERO; m * m];
+        for i in 0..m {
+            a[i * m + i] = C64::new(if i == 2 { -1. } else { 1. }, 0.);
+        }
+        assert!(!damped_solve(m, &mut a, &rhs, &mut x, &mut scratch));
     }
 }

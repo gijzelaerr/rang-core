@@ -105,3 +105,26 @@ def test_solve_dd_gauss_seidel_option():
         cal_gain.solve_dd(*args, **kw, calmode="p", direction_update="gauss-seidel")
     with pytest.raises(ValueError):
         cal_gain.solve_dd(*args, **kw, direction_update="joint")
+
+
+def test_solve_dd_joint_lm_option():
+    """DD17 (research/dd17-joint-lm.md): the joint LM direction update reaches
+    the default's noiseless solution and reports its accepted steps; it is
+    `ap` only."""
+    _, data, models, a1, a2, tb, nant = simulate()
+    nrow, nchan = data.shape[:2]
+    args = (
+        data, models, np.ones((nrow, nchan, 4)), np.zeros((nrow, nchan, 4), bool),
+        np.zeros(nrow, bool), a1, a2, tb,
+    )  # fmt: skip
+    kw = {"nant": nant, "refant": 0, "max_iterations": 300}
+    kw |= {"stop_criterion": 1e-10, "stop_fraction": 1.0}
+    lm = cal_gain.solve_dd(*args, **kw, direction_update="joint_lm")
+    jac = cal_gain.solve_dd(*args, **kw)
+    assert jac.accepted_steps is None
+    assert lm.accepted_steps.shape == lm.gains.shape[:2]
+    assert (lm.accepted_steps > 0).all() and (lm.accepted_steps <= lm.iterations).all()
+    assert not lm.flags.any()
+    assert np.max(np.abs(lm.gains - jac.gains)) < 1e-8
+    with pytest.raises(ValueError):
+        cal_gain.solve_dd(*args, **kw, calmode="p", direction_update="joint_lm")
