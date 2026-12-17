@@ -814,10 +814,41 @@ def _correct(ctx, c, sel, data, flag, out, new_flag, weights, keep):
     tables, interp, maps, info = ctx.tables, ctx.interp, ctx.maps, ctx.info
     spectrum, nchan = ctx.spectrum, ctx.nchan
     uncovered = set()
-    keys = np.stack([c["FIELD_ID"], c["DATA_DESC_ID"]], axis=1)[sel]
+    fids = c["FIELD_ID"][sel]
+    ddids = c["DATA_DESC_ID"][sel]
     rows_sel = np.flatnonzero(sel)
-    for fid, ddid in np.unique(keys, axis=0):
-        idx = rows_sel[(keys[:, 0] == fid) & (keys[:, 1] == ddid)]
+    if len(rows_sel) == 0:
+        return uncovered
+    f0, d0 = int(fids[0]), int(ddids[0])
+    if bool((fids == f0).all()) and bool((ddids == d0).all()):
+        fd_groups = [(f0, d0, rows_sel)]
+    else:
+        f_i64 = fids.astype(np.int64, copy=False)
+        d_i64 = ddids.astype(np.int64, copy=False)
+        d_min, d_max = int(d_i64.min()), int(d_i64.max())
+        f_min, f_max = int(f_i64.min()), int(f_i64.max())
+        d_span = d_max - d_min + 1
+        if (f_max - f_min + 1) * d_span < (1 << 62):
+            packed_fd = (f_i64 - f_min) * d_span + (d_i64 - d_min)
+            fd_groups = [
+                (
+                    int(pk // d_span) + f_min,
+                    int(pk % d_span) + d_min,
+                    rows_sel[packed_fd == pk],
+                )
+                for pk in np.unique(packed_fd)
+            ]
+        else:
+            keys = np.stack([fids, ddids], axis=1)
+            fd_groups = [
+                (
+                    int(fid),
+                    int(ddid),
+                    rows_sel[(keys[:, 0] == fid) & (keys[:, 1] == ddid)],
+                )
+                for fid, ddid in np.unique(keys, axis=0)
+            ]
+    for fid, ddid, idx in fd_groups:
         # every row of the chunk: views, not copies (issue #469)
         rows = slice(None) if len(idx) == len(sel) else idx
         spw = info["spw_of_ddid"][int(ddid)]
