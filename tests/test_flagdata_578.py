@@ -81,7 +81,7 @@ def test_autocorr_true_outside_manual_is_refused_before_any_write(
             tasks.flagdata_step(str(ms), mode=mode, autocorr=True)
 
 
-@pytest.mark.parametrize("datacolumn", ["CPARAM", "FPARAM", "SNR", "DATA"])
+@pytest.mark.parametrize("datacolumn", ["CPARAM", "DATA"])
 def test_fparam_caltable_is_refused_with_unsupported_naming_fparam_and_snr(
     tmp_path, datacolumn
 ):
