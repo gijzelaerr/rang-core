@@ -316,6 +316,34 @@ follow their nearest such channels. It assumes the instrument's X–Y phase is
 smooth, so a jump is put down to the calibrator and not to the instrument.
 Off by default and not yet read on real data (issue #527).
 
+### The `nrao` model at UHF (3C 286, 3C 138)
+
+The `nrao` polarisation model (`model: {source: nrao}`, CARACal's
+`nrao_xcal.yml`) fixes the calibrator's polarisation angle at its L-band
+value, with no Faraday rotation. At UHF that angle does not hold for 3C 286
+or 3C 138: in five MeerKAT UHF blocks the measured angle departs from the
+model's in the lower part of the band, and Xf lands half a turn off there
+(below 680-850 MHz, depending on the block). CASA
+6.7.6.14 polcal, solving against the same model and pre-applied tables,
+gives the same half turn (median difference 0.007-0.022°), so it is a
+limit of the model, not of rang-core's solver. Whether the cause is the
+angle itself or a rotation measure that changes between scans is not yet
+known; a straight angle-plus-λ² fit to the upper band does not predict the
+lower band.
+
+What to do:
+
+- On a UHF Xf solve against `nrao`, look for `XfBranchJump` and do not
+  trust Stokes U and V of the target below the reported frequency. The
+  warning fired in three of the four blocks with visibilities; where the
+  half turn is spread over a wide transition it stays silent, so plot the
+  Xf phase against frequency as well.
+- Try `branch: continuous` (above). On the four blocks it moved the lower
+  band back on-branch in two and left it off-branch in two, so read the
+  `branch_jumps` record and the target's V after applying it.
+
+Measurements: {gh}`research/xf-527b.md` (issue #527).
+
 ## A polarisation calibrator with an unknown model
 
 CASA's polcal strategies 2 and 3, as CARACal runs them, solve on the polarised calibrator itself when its
