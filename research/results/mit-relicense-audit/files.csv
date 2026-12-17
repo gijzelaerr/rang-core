@@ -899,3 +899,5 @@ tests/test_selfcal_args_593.py,62,a,-,-,-,0,-,-
 tests/test_formats_594.py,120,a,-,-,-,0,-,-
 tests/test_flagdata_fparam_584.py,54,a,-,-,-,0,-,-
 tests/test_spectrum_columns_592.py,128,a,-,-,-,0,-,-
+research/results/dual-mask-430/run.sh,23,a,-,-,-,0,-,-
+research/results/dual-mask-430/score.py,62,a,-,-,-,0,-,-
