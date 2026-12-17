@@ -1,0 +1,36 @@
+diff --git a/core/src/gemclean.rs b/core/src/gemclean.rs
+index dc076340..5b0dd662 100644
+--- a/core/src/gemclean.rs
++++ b/core/src/gemclean.rs
+@@ -2172,6 +2172,14 @@ pub fn run_masked<M: Measurement>(
+                         work.refresh_all();
+                         since.clear();
+                     }
++                    // DIAGNOSTIC (#430, not a fix): RANG_DIAG_GROW_MASK=1 does not
++                    // freeze the Högbom mask in a phase-1 continued loop; it is
++                    // frozen only when the mask finishes.
++                    if std::env::var_os("RANG_DIAG_GROW_MASK").is_some()
++                        && a.finishing.is_none_or(|f| f == index)
++                    {
++                        auto_pixels = None;
++                    }
+                     if auto_pixels.is_none() {
+                         let found = mask::seeded(mask::from_models(&[&model]), seed);
+                         auto_pixels = Some(match (&fits_mask, after_auto) {
+diff --git a/core/src/gemclean/joined.rs b/core/src/gemclean/joined.rs
+index a94e4887..dce0e445 100644
+--- a/core/src/gemclean/joined.rs
++++ b/core/src/gemclean/joined.rs
+@@ -987,6 +987,12 @@ fn joined<M: Measurement>(
+                             &mut work, &mut maps, &mut since, &models, &touched, &residuals,
+                         )?;
+                     }
++                    // DIAGNOSTIC (#430, not a fix): as in `run_masked`.
++                    if std::env::var_os("RANG_DIAG_GROW_MASK").is_some()
++                        && am.finishing.is_none_or(|f| f == index)
++                    {
++                        auto_pixels = None;
++                    }
+                     if auto_pixels.is_none() {
+                         let found = mask::seeded(models.mask(), seed);
+                         auto_pixels = Some(match (&fits_mask, after_auto) {
