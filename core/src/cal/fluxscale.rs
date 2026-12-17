@@ -29,12 +29,12 @@
 /// take the mean of the two middle values when `total <= 100`, else the
 /// lower one. `None` for no valid element (casacore throws).
 pub fn casa_median(values: &[f64], total: usize) -> Option<f64> {
-    let n = values.len();
+    let mut v: Vec<f64> = values.iter().copied().filter(|x| x.is_finite()).collect();
+    let n = v.len();
     if n == 0 {
         return None;
     }
-    let mut v = values.to_vec();
-    v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    v.sort_by(|a, b| a.total_cmp(b));
     let n2 = (n - 1) / 2;
     if n.is_multiple_of(2) && total <= 100 {
         Some(0.5 * (v[n2] + v[n2 + 1]))
@@ -46,12 +46,12 @@ pub fn casa_median(values: &[f64], total: usize) -> Option<f64> {
 /// `casa_median` in float32, as casacore evaluates it for `Float` arrays
 /// (`T(0.5 * (a + b))`).
 pub fn casa_median_f32(values: &[f32], total: usize) -> Option<f32> {
-    let n = values.len();
+    let mut v: Vec<f32> = values.iter().copied().filter(|x| x.is_finite()).collect();
+    let n = v.len();
     if n == 0 {
         return None;
     }
-    let mut v = values.to_vec();
-    v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    v.sort_by(|a, b| a.total_cmp(b));
     let n2 = (n - 1) / 2;
     if n.is_multiple_of(2) && total <= 100 {
         Some(0.5 * (v[n2] + v[n2 + 1]))
@@ -168,8 +168,9 @@ pub fn scale(rows: &Rows<'_>, s: &Settings) -> Result<Scale, String> {
                 }
                 for p in 0..npar {
                     total += 1;
-                    if !rows.flag[r * npar + p] {
-                        vals.push(rows.amp[r * npar + p]);
+                    let a = rows.amp[r * npar + p];
+                    if !rows.flag[r * npar + p] && a.is_finite() {
+                        vals.push(a);
                     }
                 }
             }
@@ -217,10 +218,11 @@ pub fn scale(rows: &Rows<'_>, s: &Settings) -> Result<Scale, String> {
         });
         let med = median_gain[f * nspw + w];
         for p in 0..npar {
-            if rows.flag[r * npar + p] {
+            let a_f32 = rows.amp[r * npar + p];
+            if rows.flag[r * npar + p] || !a_f32.is_finite() {
                 continue;
             }
-            let gn = rows.amp[r * npar + p] as f64;
+            let gn = a_f32 as f64;
             let inside =
                 t < 0.0 || (gn >= (lowbound * med) as f64 && gn <= (1.0 + t as f64) * med as f64);
             let i = at(p, a, w);
@@ -292,7 +294,9 @@ pub fn scale(rows: &Rows<'_>, s: &Settings) -> Result<Scale, String> {
             }
         }
         for i in 0..cube {
-            mgref[i] /= nok[i];
+            if nok[i] > 0.0 {
+                mgref[i] /= nok[i];
+            }
         }
     }
 
@@ -462,8 +466,14 @@ pub fn spectral_fit(
     let mut sumll = 0.0;
     let mut nc = 0usize;
     for i in 0..nv {
+        if !(freq[i] > 0.0 && freq[i].is_finite() && fd[i] > 0.0 && fd[i].is_finite()) {
+            return Err("spectral_fit needs finite, positive freq and fd".into());
+        }
+        if !(fderr[i] > 0.0 && fderr[i].is_finite()) {
+            continue;
+        }
         let sigma = fderr[i] / fd[i];
-        if sigma == 0.0 || sigma == -1.0 {
+        if !(sigma > 0.0 && sigma.is_finite()) {
             continue;
         }
         let w = (1.0 / sigma).abs().powi(2);
@@ -478,6 +488,11 @@ pub fn spectral_fit(
         }
         sumll += w * y * y;
         nc += 1;
+    }
+    if nc < m {
+        return Err(format!(
+            "spectral_fit needs at least {m} positive-error windows for fitorder={order}, got {nc} of {nv} (GenericL2Fit: no solution to get errors)"
+        ));
     }
     let (sol, inv) = solve_normal(&n, &b, m)?;
     let chi2 = sumll - sol.iter().zip(b.iter()).map(|(s, k)| s * k).sum::<f64>();
@@ -619,5 +634,16 @@ mod tests {
         e0[3] = 0.0;
         let skip = spectral_fit(&freq, &fd, &e0, 1).unwrap();
         assert!((skip.coeffs[1] + 0.6).abs() < 1e-12);
+        // Underdetermined after dropping zero-error windows: clear error.
+        let err_under = spectral_fit(&freq[..2], &fd[..2], &[0.01, 0.0], 1).unwrap_err();
+        assert!(err_under.contains("GenericL2Fit"));
+    }
+
+    #[test]
+    fn nonfinite_amplitudes_are_ignored_without_panic() {
+        assert_eq!(casa_median(&[3.0, f64::NAN, 1.0, 2.0], 4), Some(2.0));
+        assert_eq!(casa_median(&[f64::NAN, f64::INFINITY], 2), None);
+        assert_eq!(casa_median_f32(&[1.0, f32::NAN, 2.0], 3), Some(1.5));
+        assert_eq!(casa_median_f32(&[f32::NAN], 1), None);
     }
 }
