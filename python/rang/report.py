@@ -154,7 +154,11 @@ def flag_breakdown(ms, chunk_rows=CHUNK_ROWS):
     with core_ms.open_table(ms / "FIELD") as t:
         fields = [str(n) for n in t.getcol("NAME")]
     with core_ms.open_table(ms / "SPECTRAL_WINDOW") as t:
-        freq = np.asarray(t.getcol("CHAN_FREQ"), float)
+        freq = (
+            np.asarray(t.getcol("CHAN_FREQ", 0, 1)[0], float)
+            if t.nrows
+            else np.zeros(0, float)
+        )
     nant, nfield = len(names), len(fields)
     edges = np.asarray(BASELINE_EDGES_M)
     nbin = len(edges) - 1
@@ -198,7 +202,11 @@ def flag_breakdown(ms, chunk_rows=CHUNK_ROWS):
             bin_all += np.bincount(b, minlength=nbin) * cells
     total_flag, total_all = float(field_flag.sum()), float(field_all.sum())
     nchan = 0 if chan_all is None else len(chan_all)
-    chan_freq = freq[0][:nchan] if freq.size else np.arange(nchan, dtype=float)
+    chan_freq = (
+        freq[:nchan]
+        if freq.size >= nchan and freq.size
+        else np.arange(nchan, dtype=float)
+    )
     return {
         "ms": str(ms),
         "cells": int(total_all),

@@ -219,7 +219,9 @@ def read_catalogue(path, survey, freq_hz=None, flux_unit="mJy"):
     e_n = _pick(cols, s.flux_err, None, path)
     ra_v, ra_u = cols[ra_n]
     sexagesimal = any(":" in str(v) or " " in str(v).strip() for v in ra_v[:5])
-    ra = _angles(ra_v, ra_u, hours=sexagesimal)
+    ra_u_low = str(ra_u or "").strip().lower()
+    ra_in_hours = sexagesimal and not ("deg" in ra_u_low and "h" not in ra_u_low)
+    ra = _angles(ra_v, ra_u, hours=ra_in_hours)
     dec = _angles(*cols[dec_n], hours=False)
     flux = _fluxes(cols[f_n][0], cols[f_n][1], flux_unit)
     err = (
@@ -272,7 +274,7 @@ class Image:
     @property
     def beam_deg(self):
         h = self.header
-        if "BMAJ" not in h:
+        if "BMAJ" not in h or "BMIN" not in h:
             return None
         return float(h["BMAJ"]), float(h["BMIN"]), float(h.get("BPA", 0.0))
 
@@ -281,6 +283,25 @@ class Image:
         from astropy.wcs.utils import proj_plane_pixel_area
 
         return float(proj_plane_pixel_area(self.wcs))
+
+
+def _axis_hz(header, axis, path):
+    """Frequency in Hz of pixel 1 on `FREQ` axis `axis` (`CRVAL`, `CRPIX`,
+    `CDELT` in `CUNIT`, defaulting to Hz per the FITS standard; issue #559)."""
+    from astropy import units as u
+
+    unit = str(header.get(f"CUNIT{axis}", "") or "").strip() or "Hz"
+    try:
+        scale = u.Unit(unit).to(u.Hz)
+    except (ValueError, u.UnitConversionError) as err:
+        raise ValueError(
+            f"{path}: CUNIT{axis} = {unit!r} is not a frequency unit"
+        ) from err
+    offset = (1.0 - float(header.get(f"CRPIX{axis}", 1.0))) * float(
+        header.get(f"CDELT{axis}", 0.0)
+    )
+    value = float(header[f"CRVAL{axis}"]) + offset
+    return value if unit == "Hz" else value * scale
 
 
 def read_image(path):
@@ -298,7 +319,7 @@ def read_image(path):
     freq = None
     for axis in range(1, header.get("NAXIS", 0) + 1):
         if str(header.get(f"CTYPE{axis}", "")).upper().startswith("FREQ"):
-            freq = float(header[f"CRVAL{axis}"])
+            freq = _axis_hz(header, axis, path)
     if freq is None and "RESTFRQ" in header:
         freq = float(header["RESTFRQ"])
     return Image(data, WCS(header).celestial, header, freq, str(path))
@@ -322,6 +343,15 @@ def find_sources(image, rms, thresh_isl=3.0, thresh_pix=5.0):
     beam = image.beam_deg
     if beam is None:
         raise ValueError(f"{image.path}: no BMAJ/BMIN in the header (the beam)")
+    if (
+        not math.isfinite(beam[0])
+        or not math.isfinite(beam[1])
+        or beam[0] <= 0
+        or beam[1] <= 0
+    ):
+        raise ValueError(
+            f"{image.path}: BMAJ/BMIN ({beam[0]}, {beam[1]}) must be positive finite"
+        )
     if not rms or rms <= 0:
         raise ValueError("the image rms is zero: nothing to threshold against")
     data = np.where(np.isfinite(image.data), image.data, 0.0)
