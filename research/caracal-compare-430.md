@@ -590,6 +590,8 @@ Not established: which samples `tfcrop` removed on the short m000 baselines, and
 version is saved between `tfcrop` and K1, and a growfreq-only model on the incoming flags
 predicts the wrong set (46-49 antennas, m000 among them;
 `k-crosscal-diag2.log`). A rerun of that one step would settle it; none was made.
+Settled by model on 2026-12-18 (section "R2 arm K's crosscal: cause" below): the extension
+runs with growfreq 80, not 50.
 
 **For the frozen plan.** No rule in sections 1-5 or the amendments stops a row or makes it
 invalid on flag fraction, so R2 kq continues and its bounds freeze as written. What the row
@@ -1063,3 +1065,158 @@ about 1 % is not known (not traced inside PyBDSF). `dual` has one pair of the sa
 likely the same row (not checked: its R catalogue is not committed).
 The median, which gates, is not affected. Receipts: `results/caracal-compare-430/R0s/outlier/`
 (`match.py`/`match.out` from the committed catalogues, `pix.py`/`pix.out` read on nash).
+
+## R2 arm K's crosscal: cause (2026-12-18, nash; diagnosis only, nothing rerun, changes no rule)
+
+Follows the finding of 2026-12-16 above and corrects two details of it. Read on K's R2 run
+(`20261216-caracal-compare-R2/runs/K/`): logs, caltables, the cal MS's saved flag versions,
+under shared 1-slot holds. Scripts, logs and JSON are in
+[R2/k-crosscal/](results/caracal-compare-430/R2/k-crosscal/) (`k-crosscal-diag3.py`,
+`-diag4.py` with SHA-256 in `k-crosscal-diag34.sha256`, `k-crosscal-caltabs.py`). Field
+J1939-6342, scan 14, 139,934 rows, 1,024 channels; flags taken over any correlation.
+
+**Cause.** CARACal 1.2.2 as shipped, on this block's flag load, through four of its own
+settings and one CASA semantic; nothing of ours:
+
+1. **The refant is m000, from CARACal's shipped file, not from us.** `meerkat-continuum-defaults.yml`
+   has `obsconf.refant: '0'` (as do all seven of its MeerKAT sample configurations; the schema's
+   default would be `auto`); `run.yml.diff` changes no obsconf key but the four roles. K1's
+   CASA log resolves it: `refant='m000'`, `refantmode='flex'`.
+2. **The flag worker brings every core baseline to m000 over 80 % in every integration.**
+   On m000's 42 baselines to the antennas within 1 km (table: "m000 bl"), the input flags
+   (the archive's `static,cam,data_lost,ingest_rfi,predicted_rfi`, restored as staged) are
+   0.44-0.45; `flag_spw` (95 channels) and the static mask (443 channels, projected uv
+   0-1,000 m) take them to 0.55-0.56, with no integration over 80 %. AOFlagger
+   `firstpass_QUV.rfis` then takes them to 0.83-1.00, with every integration over 80 %.
+   On the 19 kept antennas' m000 baselines the same steps end at 0.55-0.74, with 0-12 %
+   of integrations over 80 %. AOFlagger is the step that crosses the line; on the long
+   baselines outside the mask it also adds 0.33-0.47 (all J1939-6342: 0.337 in, 0.772 out).
+3. **tfcrop's flag extension wipes those baselines.** The primary's `A` step is CASA 5.8
+   `flagdata(mode='tfcrop', extendflags=True, extendpols=True, ntime='scan')`. Its log
+   prints the extension agent's parameters as `growtime is 50` and **`growfreq is 80`**
+   (the task's `growfreq=50` argument is not what the tfcrop extension uses; the 2026-12-16
+   finding's growfreq-50 model was therefore wrong, which is why it predicted 46-49
+   antennas). A model of that extension alone (no tfcrop flags of its own) on the flags
+   entering the step (`crosscal_before` plus round 0's calflag from K0, G0, B0: 0.7844
+   against applycal's logged 0.7833) gives 0.8426 flagged (applycal logs 0.855 entering K1;
+   tfcrop's own flags are the difference) and leaves **no unflagged sample on m000's
+   baseline for exactly K1's 42 antennas** (`equals_K1: true`, none missing, none extra).
+   The 42 are exactly the antennas within 1 km of m000 by position. With growfreq 50 the
+   model would leave every antenna without a refant baseline (61). This is a model of the
+   step, not a replay of it.
+4. **K solves on refant baselines only.** The 40 of the 42 not already flagged in round 0
+   (m001, m029: K0, G0, B0) keep unflagged data on 4-29 other baselines in the model state,
+   all at least `minblperant` 4, so `minblperant` does not explain K1; the absence of any
+   refant-baseline sample does (CASA's K estimator: [k-casa-fft-100.md](k-casa-fft-100.md),
+   identified on 6.7.6.14; this run is 5.8.0, and the exact model match is the evidence
+   for 5.8). K1 writes SNR 0 for the 42 in all 10 intervals.
+5. **Propagation** (caltables, `k-crosscal-caltabs.log`): K0, G0, B0 flag m001 and m029;
+   K1, G1, B1, the appended G1 and the secondary's K0, G0, K1, F0 all flag the same 42.
+   `applycal(applymode='calflag')` takes J1939-6342 to 0.9695 (all short baselines 1.0),
+   and the target to K's 95.8 % (finding above).
+
+**A different refant would not have been enough under CARACal's own `auto` rule.** In the
+model state, the antennas that would lose their refant baseline are 39-45 for the core
+antennas as refant (57 for m010; 61 for m001 and m029, flagged in round 0), 32 for m054, 9-20 for m033, m044, m051-m053, m055, and
+2-4 for the outer antennas (`lost_per_refant`). CARACal's `auto` rule keeps antennas within
+`maxdist` 1,000 m of the centre with baselines over `minbase` 150 m (E0, o-casa.md), so it
+picks a core antenna and loses about the same set.
+
+**Classification: expected behaviour of CARACal 1.2.2 as shipped on this observation.**
+- Not a configuration error of ours: no deviation touches obsconf.refant, flag or crosscal
+  (the 4 role keys only). The staged flags are E2-N's archive flags, SHA-256 equal to E2-N
+  gate 2a's reference (amendment 8).
+- Not a data defect: m000 and every antenna are healthy (the long baselines solve; the 19
+  kept antennas have 19-59 live baselines). What the data supplies is its flag load:
+  ingest flags of 0.44 on the core baselines and what AOFlagger's QUV strategy finds on top.
+- Whether AOFlagger's 0.3-0.45 on short and long baselines alike is RFI in this block or
+  the QUV strategy's response to uncalibrated data is **not established**; it does not
+  change the classification, since both are CARACal as shipped acting on this block.
+- Correction to amendment 8: E2-N's `mvftoms.py` command has no `--chanbin`; 1735268787 is a
+  native 1K block (836 kHz channels in K's listobs). The staged MS is as described otherwise.
+
+**What it means for R2.** R2 is not invalid under the frozen rules (none tests flag fraction),
+and its K row is what CARACal as shipped gives here. It is not a normal-L-band control:
+K's target keeps a 20-antenna sub-array, no core antenna but m000, about 4 % of the data,
+and under 3.2 and D2 every gated arm starts selfcal from those flags. The owner's choice
+before R2's `r` (finding above, amendment 9) stands as written.
+
+**R3 (1752217944, held out): likely, not established.** The data-independent part is the
+same: R3's J0408-6545 m000 baselines (FLAG as converted, 28,539 rows, `r3-m000-static.log`)
+carry input flags 0.44 on the core (R2: 0.44-0.45), 0.57 after `flag_spw` (94 channels) and
+the mask (451), with 3.5 % of integrations over 80 % (the 100 lost-flag dumps, amendment 6);
+the outer antennas 0.17-0.20. Same shipped `refant: '0'`, same tfcrop step. Whether R3 then
+loses its core depends on whether AOFlagger adds about 0.25 or more on R3's core baselines in
+every integration, as it did on R2 (0.27-0.45). Not measured: AOFlagger was not run on R3
+data. A replay of the flag worker's AOFlagger step on a copy of R3's J0408-6545 m000
+baselines (about 1 GB) would settle it before K runs.
+
+Per antenna, J1939-6342 (all baselines: input = `caracal_legacy`, flag worker =
+`flag_after` = `crosscal_before`, round 0 calflag, tfcrop model = the growfreq-80 extension
+model, `crosscal_after`; m000 bl = the antenna's baseline to m000, flagged share, and for the
+flag worker also the share of integrations over 80 %):
+
+| Antenna | m000 dist (m) | input | flag worker | round 0 calflag | tfcrop model | crosscal_after | m000 bl: input+spw+mask | m000 bl: flag worker | m000 bl: tfcrop model | K0/G0/B0 | K1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| m000 | 0 | 0.38 | 0.83 | 0.83 | 0.90 | 0.91 | - | - | - | ok | refant |
+| m001 | 37 | 0.38 | 0.83 | 1.00 | 1.00 | 1.00 | 0.55 | 1.00 / 1.00 | 1.00 | flagged | flagged |
+| m002 | 29 | 0.38 | 0.83 | 0.84 | 0.91 | 1.00 | 0.55 | 0.94 / 1.00 | 1.00 | ok | flagged |
+| m003 | 58 | 0.38 | 0.83 | 0.83 | 0.90 | 1.00 | 0.56 | 1.00 / 1.00 | 1.00 | ok | flagged |
+| m004 | 124 | 0.38 | 0.84 | 0.84 | 0.91 | 1.00 | 0.55 | 0.96 / 1.00 | 1.00 | ok | flagged |
+| m005 | 121 | 0.39 | 0.84 | 0.84 | 0.91 | 1.00 | 0.56 | 0.96 / 1.00 | 1.00 | ok | flagged |
+| m006 | 89 | 0.38 | 0.84 | 0.84 | 0.90 | 1.00 | 0.55 | 0.99 / 1.00 | 1.00 | ok | flagged |
+| m007 | 212 | 0.39 | 0.82 | 0.83 | 0.91 | 1.00 | 0.56 | 0.92 / 1.00 | 1.00 | ok | flagged |
+| m008 | 339 | 0.39 | 0.82 | 0.82 | 0.91 | 1.00 | 0.56 | 0.92 / 1.00 | 1.00 | ok | flagged |
+| m009 | 169 | 0.39 | 0.83 | 0.84 | 0.91 | 1.00 | 0.56 | 0.90 / 1.00 | 1.00 | ok | flagged |
+| m010 | 320 | 0.39 | 0.92 | 0.92 | 0.98 | 1.00 | 0.56 | 0.96 / 1.00 | 1.00 | ok | flagged |
+| m011 | 172 | 0.38 | 0.84 | 0.84 | 0.91 | 1.00 | 0.56 | 0.93 / 1.00 | 1.00 | ok | flagged |
+| m012 | 219 | 0.38 | 0.82 | 0.83 | 0.90 | 1.00 | 0.56 | 0.90 / 1.00 | 1.00 | ok | flagged |
+| m013 | 308 | 0.38 | 0.82 | 0.82 | 0.90 | 1.00 | 0.56 | 0.90 / 1.00 | 1.00 | ok | flagged |
+| m014 | 299 | 0.38 | 0.82 | 0.83 | 0.90 | 1.00 | 0.56 | 0.93 / 1.00 | 1.00 | ok | flagged |
+| m015 | 219 | 0.38 | 0.83 | 0.83 | 0.90 | 1.00 | 0.56 | 1.00 / 1.00 | 1.00 | ok | flagged |
+| m016 | 297 | 0.38 | 0.82 | 0.83 | 0.90 | 1.00 | 0.56 | 0.88 / 1.00 | 1.00 | ok | flagged |
+| m017 | 229 | 0.38 | 0.83 | 0.83 | 0.90 | 1.00 | 0.56 | 0.87 / 1.00 | 1.00 | ok | flagged |
+| m018 | 120 | 0.38 | 0.83 | 0.84 | 0.90 | 1.00 | 0.56 | 0.94 / 1.00 | 1.00 | ok | flagged |
+| m019 | 195 | 0.38 | 0.83 | 0.84 | 0.90 | 1.00 | 0.56 | 0.93 / 1.00 | 1.00 | ok | flagged |
+| m020 | 140 | 0.38 | 0.83 | 0.84 | 0.90 | 1.00 | 0.56 | 1.00 / 1.00 | 1.00 | ok | flagged |
+| m021 | 312 | 0.38 | 0.81 | 0.81 | 0.90 | 1.00 | 0.56 | 0.88 / 1.00 | 1.00 | ok | flagged |
+| m022 | 420 | 0.38 | 0.81 | 0.81 | 0.90 | 1.00 | 0.56 | 0.86 / 1.00 | 1.00 | ok | flagged |
+| m023 | 321 | 0.38 | 0.82 | 0.82 | 0.91 | 1.00 | 0.56 | 0.94 / 1.00 | 1.00 | ok | flagged |
+| m024 | 495 | 0.38 | 0.80 | 0.81 | 0.90 | 1.00 | 0.56 | 0.85 / 1.00 | 1.00 | ok | flagged |
+| m025 | 466 | 0.38 | 0.81 | 0.82 | 0.91 | 1.00 | 0.56 | 0.86 / 1.00 | 1.00 | ok | flagged |
+| m026 | 242 | 0.38 | 0.82 | 0.82 | 0.90 | 1.00 | 0.56 | 0.90 / 1.00 | 1.00 | ok | flagged |
+| m027 | 190 | 0.38 | 0.82 | 0.82 | 0.90 | 1.00 | 0.56 | 0.96 / 1.00 | 1.00 | ok | flagged |
+| m029 | 116 | 0.38 | 0.83 | 1.00 | 1.00 | 1.00 | 0.56 | 1.00 / 1.00 | 1.00 | flagged | flagged |
+| m030 | 368 | 0.38 | 0.81 | 0.82 | 0.90 | 1.00 | 0.56 | 0.86 / 1.00 | 1.00 | ok | flagged |
+| m031 | 394 | 0.38 | 0.81 | 0.81 | 0.90 | 1.00 | 0.56 | 0.87 / 1.00 | 1.00 | ok | flagged |
+| m032 | 606 | 0.37 | 0.79 | 0.80 | 0.89 | 1.00 | 0.56 | 0.85 / 1.00 | 1.00 | ok | flagged |
+| m033 | 1222 | 0.27 | 0.72 | 0.73 | 0.76 | 0.91 | 0.27 | 0.73 / 0.00 | 0.74 | ok | ok |
+| m034 | 408 | 0.38 | 0.81 | 0.82 | 0.91 | 1.00 | 0.56 | 0.86 / 1.00 | 1.00 | ok | flagged |
+| m036 | 405 | 0.38 | 0.81 | 0.82 | 0.90 | 1.00 | 0.56 | 0.89 / 1.00 | 1.00 | ok | flagged |
+| m037 | 463 | 0.38 | 0.82 | 0.82 | 0.90 | 1.00 | 0.56 | 0.85 / 1.00 | 1.00 | ok | flagged |
+| m038 | 424 | 0.39 | 0.81 | 0.81 | 0.90 | 1.00 | 0.56 | 0.90 / 1.00 | 1.00 | ok | flagged |
+| m039 | 466 | 0.38 | 0.81 | 0.82 | 0.91 | 1.00 | 0.56 | 0.86 / 1.00 | 1.00 | ok | flagged |
+| m040 | 505 | 0.39 | 0.84 | 0.84 | 0.92 | 1.00 | 0.56 | 0.89 / 1.00 | 1.00 | ok | flagged |
+| m041 | 533 | 0.38 | 0.81 | 0.81 | 0.90 | 1.00 | 0.56 | 0.85 / 1.00 | 1.00 | ok | flagged |
+| m042 | 435 | 0.38 | 0.81 | 0.82 | 0.90 | 1.00 | 0.56 | 0.85 / 1.00 | 1.00 | ok | flagged |
+| m043 | 627 | 0.37 | 0.79 | 0.79 | 0.89 | 1.00 | 0.56 | 0.85 / 1.00 | 1.00 | ok | flagged |
+| m044 | 1200 | 0.27 | 0.72 | 0.73 | 0.76 | 0.91 | 0.55 | 0.72 / 0.00 | 0.73 | ok | ok |
+| m045 | 1885 | 0.24 | 0.69 | 0.70 | 0.71 | 0.93 | 0.26 | 0.71 / 0.10 | 0.72 | ok | ok |
+| m046 | 2443 | 0.23 | 0.64 | 0.65 | 0.67 | 0.92 | 0.24 | 0.63 / 0.10 | 0.65 | ok | ok |
+| m047 | 649 | 0.37 | 0.79 | 0.79 | 0.89 | 1.00 | 0.56 | 0.85 / 1.00 | 1.00 | ok | flagged |
+| m048 | 4025 | 0.20 | 0.56 | 0.58 | 0.59 | 0.89 | 0.22 | 0.56 / 0.00 | 0.57 | ok | ok |
+| m049 | 3655 | 0.21 | 0.58 | 0.60 | 0.61 | 0.89 | 0.22 | 0.55 / 0.00 | 0.57 | ok | ok |
+| m050 | 2141 | 0.23 | 0.64 | 0.66 | 0.67 | 0.90 | 0.24 | 0.67 / 0.00 | 0.68 | ok | ok |
+| m051 | 1012 | 0.30 | 0.74 | 0.75 | 0.79 | 0.91 | 0.27 | 0.73 / 0.08 | 0.75 | ok | ok |
+| m052 | 1108 | 0.28 | 0.74 | 0.75 | 0.78 | 0.92 | 0.27 | 0.73 / 0.00 | 0.74 | ok | ok |
+| m053 | 1097 | 0.29 | 0.75 | 0.76 | 0.80 | 0.91 | 0.55 | 0.74 / 0.00 | 0.74 | ok | ok |
+| m054 | 928 | 0.34 | 0.76 | 0.77 | 0.85 | 1.00 | 0.56 | 0.83 / 1.00 | 1.00 | ok | flagged |
+| m055 | 1248 | 0.27 | 0.72 | 0.73 | 0.76 | 0.92 | 0.26 | 0.71 / 0.00 | 0.71 | ok | ok |
+| m056 | 1742 | 0.24 | 0.67 | 0.68 | 0.69 | 0.90 | 0.25 | 0.65 / 0.00 | 0.66 | ok | ok |
+| m057 | 3480 | 0.23 | 0.68 | 0.69 | 0.70 | 0.90 | 0.25 | 0.68 / 0.00 | 0.68 | ok | ok |
+| m058 | 4037 | 0.21 | 0.60 | 0.62 | 0.64 | 0.89 | 0.22 | 0.59 / 0.04 | 0.62 | ok | ok |
+| m059 | 3819 | 0.20 | 0.57 | 0.59 | 0.61 | 0.90 | 0.22 | 0.61 / 0.10 | 0.63 | ok | ok |
+| m060 | 3797 | 0.20 | 0.58 | 0.60 | 0.61 | 0.88 | 0.23 | 0.57 / 0.00 | 0.57 | ok | ok |
+| m061 | 2116 | 0.24 | 0.70 | 0.71 | 0.72 | 0.91 | 0.26 | 0.72 / 0.00 | 0.73 | ok | ok |
+| m062 | 2707 | 0.23 | 0.71 | 0.72 | 0.73 | 0.93 | 0.24 | 0.71 / 0.12 | 0.72 | ok | ok |
+| m063 | 3782 | 0.21 | 0.58 | 0.60 | 0.61 | 0.89 | 0.22 | 0.57 / 0.00 | 0.59 | ok | ok |
