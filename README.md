@@ -1,38 +1,58 @@
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gijzelaerr/rang-core/main/docs/logo/lockup-on-dark.svg"><img src="https://raw.githubusercontent.com/gijzelaerr/rang-core/main/docs/logo/lockup.svg" alt="rang-core" width="520"></picture></p>
 
-<p align="center"><b>ra-ng aims to be the home for agentic radio astronomy, from first steps to science-grade images and time series. rang-core is its Rust core and Python command line, MeerKAT first.</b></p>
+<p align="center"><b>Flagging, calibration and imaging for MeerKAT on one Rust core, from one <code>pip install</code> and one command line.</b></p>
 
 <p align="center"><a href="https://github.com/gijzelaerr/rang-core/actions/workflows/wheels.yml"><img src="https://github.com/gijzelaerr/rang-core/actions/workflows/wheels.yml/badge.svg?branch=main" alt="wheels"></a> <a href="https://github.com/gijzelaerr/rang-core/actions/workflows/docs.yml"><img src="https://github.com/gijzelaerr/rang-core/actions/workflows/docs.yml/badge.svg?branch=main" alt="docs"></a></p>
 
-<p align="center"><a href="https://pythonic.nl/rang-core/">Documentation</a> · <a href="https://pythonic.nl/rang-core/tutorials/index.html">Tutorials</a> · <a href="https://github.com/gijzelaerr/rang-core/blob/main/research/README.md">Research index</a> · <a href="https://github.com/gijzelaerr/rang-core/blob/main/CHANGELOG.md">Changelog</a></p>
-
-> **Status, December 2026 (0.6.0): a tested research demonstrator, not an
-> operational calibrator.** No novelty is claimed: the goal is better calibration
-> and imaging at comparable cost, or comparable quality at much lower cost, and
-> neither has been shown. MeerKAT UHF and S band (S0 and S1) run and are **not
-> validated**; the L-band acceptance on real data misses some gates, and gate 3c
-> on native data is a recorded limit. Two questions
-> are closed as null, as tested: a gain-TV-guided threshold flagging policy, and beam and pointing. Eight learned flaggers (F1-F8) stopped or failed as frozen; none
-> ships weights. The reference imager GeMClean beats WSClean's time on 16
-> threads, not always on one, at 2.0–2.4 times the memory on the real pilot. [Known limits](https://pythonic.nl/rang-core/limits.html).
+<p align="center"><a href="https://pythonic.nl/rang-core/">Documentation</a> · <a href="https://pythonic.nl/rang-core/tutorials/index.html">Tutorials</a> · <a href="https://pythonic.nl/rang-core/limits.html">Known limits</a> · <a href="https://github.com/gijzelaerr/rang-core/blob/main/research/README.md">Research index</a> · <a href="https://github.com/gijzelaerr/rang-core/blob/main/CHANGELOG.md">Changelog</a></p>
 
 ## What it is
 
-- **A Rust core.** A Measurement Set reader and casacore table writer, zarr
-  ingest with HTTP range fetch, QuartiCal's full-Jones solver, Tricolour's
-  SumThreshold strategies, WSClean's imaging weights and w-stacking gridder (CPU,
-  and GPU in a source build), ducc0's wgridder, CASA's flux standards and a component predictor.
-- **GeMClean, a reference imager.** `gemclean` takes a Measurement Set to FITS with
-  WSClean-style flags, using the exact image-domain value at each minor-cycle step. The wheel
-  installs it as the command `gemclean`.
-- **A Python package and command line.** `import rang` reaches every kernel
-  through the extension `rang._core`, which releases the GIL. `rang-core run config.yaml my.ms` takes your
-  MS to an image; `rang-core research STAGE VERB` replays each chain. Every call writes a receipt.
-- **The tools' file formats.** CASA calibration tables, QuartiCal stores, Tigger,
-  WSClean and BBS sky models, H5parm, killMS solutions, CASA flag versions and
-  MeerKAT MVFv4 archives (`rang-core formats check` and `convert`).
-- **Oracles.** Each port is gated on reproducing the upstream tool's output:
-  QuartiCal, Tricolour, AOFlagger, WSClean, ducc0, casacore, CASA and katdal.
+rang-core takes a MeerKAT Measurement Set from raw visibilities to a calibrated image. It flags with
+Tricolour's strategies, solves CARACal's calibration terms (K, G, B, A, F and polarisation) into CASA
+tables, applies them, self-calibrates with QuartiCal's solver and images with GeMClean, a WSClean-style
+imager. All of it runs on one Rust core, driven from Python (`import rang`) and one command,
+`rang-core`. It is the first package of ra-ng, which aims to be a home for agentic radio astronomy;
+"rang" began as Radio Astronomy Next Generation, and *rang* is Dutch for *rank*.
+
+## Why use it
+
+- **One install, no containers.** `pip install rang-core` gives one wheel per platform with every CPU
+  kernel: Linux, macOS and Windows. No CASA, casacore, Singularity or Docker is needed to run the chain.
+- **Your CARACal configuration carries over.** `rang-core config from-caracal` maps a CARACal YAML onto
+  rang's configuration and names every key it refuses.
+- **Each port is checked against the tool it came from.** QuartiCal's solver reproduces to 1.4e-15,
+  Tricolour's flags are identical, the casacore table writer is byte-identical to casacore 3.8.1, and
+  ducc0's wgridder runs at its speed. The oracles and their frozen tolerances are listed in the
+  [claims rules](https://pythonic.nl/rang-core/developer/claims.html).
+- **Reproducible.** Outputs are bit-identical from 1 to 16 threads and on 1 or 2 processes
+  ([determinism matrix](https://github.com/gijzelaerr/rang-core/blob/main/research/determinism-matrix.md)),
+  every call writes a receipt, and a run resumes where it stopped.
+- **It reads and writes what you already use.** CASA calibration tables, QuartiCal stores, H5parm,
+  killMS solutions, Tigger, WSClean and BBS sky models, CASA flag versions and MVFv4 archives.
+
+## Science grade
+
+**rang-core is a tested research tool, not yet a validated replacement for CARACal.** What is and is
+not shown, December 2026:
+
+- **Shown:** the ports reproduce their upstream tools (above). On two small test sets, CASA's chunked `gaincal` G solve
+  took 75–350 times as long as rang's ([L5c](https://github.com/gijzelaerr/rang-core/blob/main/research/l5c-casa-gaincal.md)).
+  GeMClean is faster than WSClean on 16 threads, not always on one, at 2.0–2.4 times the memory on the
+  real pilot ([G7](https://github.com/gijzelaerr/rang-core/blob/main/research/g7-defaults.md)).
+- **Real data, not passed as frozen:** L band misses some acceptance gates; UHF and S band run end to
+  end but are not validated ([known limits](https://pythonic.nl/rang-core/limits.html)).
+- **Against CARACal (the v0.7.0 gate, [#430](https://github.com/gijzelaerr/rang-core/issues/430)), no
+  verdict yet.** On the first row (a UHF selfcal and imaging cut), rang's self-calibrated data, imaged with
+  WSClean, are within every frozen bound of CARACal and of a QuartiCal + WSClean stand-in. rang's own
+  images are within them too with GeMClean's
+  `-major-iteration-mode single` (WSClean 3.6's behaviour, which CARACal ships); with the default
+  `dual` they leave faint flux in the residual, as WSClean 3.7's default does. These readings are on a
+  branch, not merged. The full UHF chain and the held-out L-band block are not read, the L-band row is
+  reported only (CARACal's own calibration flagged 42 of its 62 antennas), and the frozen cost
+  measurement has not been run.
+- **Closed as null, as tested:** a gain-TV-guided flagging policy, and beam and pointing correction.
+  No learned flagger ships. No novelty is claimed.
 
 ## Install
 
@@ -40,120 +60,70 @@
 pip install rang-core
 ```
 
-One `abi3` wheel per platform serves CPython 3.10 and newer, needs no Rust compiler
-and carries every CPU kernel (the GPU paths need a source build with the core's `gpu` feature): Linux x86_64 and aarch64 (glibc 2.28 or newer), macOS
-arm64 and x86_64, Windows x86_64.
-
-| Extra | For |
-| --- | --- |
-| `notebook`, `mcp` | the tutorials and `rang.notebook`; `rang-core mcp`, the MCP server for agents |
-| `imaging` | nothing since astropy became required; kept so existing install lines work |
-| `pointing`, `beam` | the JAX pointing path; the katbeam and EIDOS beam controls |
-| `meerkat`, `formats`, `msv4` | MVFv4 archives through katdal; H5parm; MSv4 processing sets (Python 3.11+) |
-| `recipes`, `stimela-ninja`, `carta` | the Stimela2 recipes (Python 3.13 or older; installs nothing on 3.14); the Stimela Ninja recipe (Linux or macOS); CARTA from the notebooks |
-| `test`, `docs` | the test suite; the documentation site |
-
-`pip install rang-core` installs 0.6.0 (known limitations in [CHANGELOG.md](https://github.com/gijzelaerr/rang-core/blob/main/CHANGELOG.md)). To follow main, install from source, with Rust 1.89 or newer and `cargo` on `PATH` (more in the [installation guide](https://pythonic.nl/rang-core/installation.html)):
-
-```sh
-git clone https://github.com/gijzelaerr/rang-core && cd rang-core
-python3 -m venv .venv
-.venv/bin/python -m pip install -e '.[notebook,test]'
-```
+One `abi3` wheel per platform serves CPython 3.10 and newer and needs no Rust compiler: Linux x86_64
+and aarch64 (glibc 2.28 or newer), macOS arm64 and x86_64, Windows x86_64. GPU paths need a source
+build. Extras (`notebook`, `mcp`, `meerkat`, `beam`, `recipes`, ...) and building from source are in
+the [installation guide](https://pythonic.nl/rang-core/installation.html).
 
 ## Quick start
 
-[The tutorial](https://pythonic.nl/rang-core/tutorials/notebooks/00-ms-to-image.html) takes a simulated MeerKAT MS
-to an image with `rang-core run config.yaml a1-small.ms` and `gemclean` in under a minute.
-Or load the public 45 MB MeerKAT fixture (four antennas on PKS 1934−638) and solve its
-full-Jones gains on the Rust core. With `pip install 'rang-core[notebook]'`:
-
-```python
-from rang.notebook import data, gains
-
-zip_path = data.download_fixture("rang-cache")   # once; SHA256 checked
-ds = data.load_fixture(zip_path, cache_dir="rang-cache")
-s = data.summary(ds)
-print(s["dataset"], "|", s["antennas"], "|", s["channels"], "channels")
-m = gains.solve(ds)["metrics"]
-print(f"gain TV {m['tv']:.4f}  test MSE {m['losses']['test']:.3f}")
+```sh
+rang-core config defaults > config.yaml     # every key, with its default
+rang-core run config.yaml my.ms             # flag, calibrate, apply, image, selfcal
 ```
 
-After the download it takes about two seconds and prints:
-
-```text
-fixture scan 9 (J1939-6342) | m000, m001, m002, m003 | 4096 channels
-gain TV 0.1474  test MSE 24.920
-```
-
-The command line (`rang-core -h`; `rang-core config defaults` lists every configuration key):
-
-| Command | What it does |
-| --- | --- |
-| `flag`, `calibrate`, `apply`, `image`, `selfcal`, `run` `config.yaml my.ms` | flag (Tricolour port); solve CARACal's K, G, B, A, F and polarisation terms into CASA tables (or `complex` into a QuartiCal store); apply to CORRECTED_DATA; image with `gemclean`; self-calibrate; resume |
-| `research flags`, `gridder`, `wgridder`, `weights`, `imaging` | Tricolour's strategies, gridders, imaging weights, the imaging replay |
-| `research campaign`, `campaign-array`, `campaign-1830`, `campaign-fieldmodel` | the LUNO real-data campaigns |
-| `research injections`, `actions`, `prospective`, `signal`, `trend` | the flagging experiment's tracks |
-| `research ms`, `meerkat`; `formats`; `check` | the readers, the file formats; the full local checks |
+[The first tutorial](https://pythonic.nl/rang-core/tutorials/notebooks/00-ms-to-image.html) takes a
+simulated MeerKAT MS to an image in under a minute. `rang-core -h` lists the commands (`flag`,
+`calibrate`, `apply`, `image`, `selfcal`, `run`, `formats`, `line`, `mcp`); `gemclean -h` the imager's
+options.
 
 ## Documentation
 
-- [The site](https://pythonic.nl/rang-core/): installation, concepts, the command line and the research story.
-- [Tutorials and science notebooks](https://pythonic.nl/rang-core/tutorials/index.html): from a Measurement Set to an image with `rang-core run` (on simulated truth); five tutorials (data and rank, flagging, gains and TV, imaging, the flagging experiment) and two research notebooks (the flagging verdict; beam and pointing), executed on the fixture.
-- [API reference](https://pythonic.nl/rang-core/api/index.html), generated from the docstrings.
+- [The site](https://pythonic.nl/rang-core/): installation, a quick start, how-tos for your own MS,
+  concepts, and [notes for CASA users](https://pythonic.nl/rang-core/casa-users.html).
+- [Tutorials](https://pythonic.nl/rang-core/tutorials/index.html), from a first look at radio data to
+  the chain on real MeerKAT data, executed on public fixtures.
+- [Known limits](https://pythonic.nl/rang-core/limits.html), the
+  [research index](https://github.com/gijzelaerr/rang-core/blob/main/research/README.md) (negative
+  results included) and the latest [STATE](https://github.com/gijzelaerr/rang-core/blob/main/research/STATE.md).
 
-## Research results
+## Credits and papers
 
-| Question | Verdict | Report |
+rang-core ports, translates or follows the work below. If rang helps your research, please cite these
+papers as well as rang ([full list and licences](https://pythonic.nl/rang-core/licence.html)).
+
+| Upstream | What rang takes from it | Cite |
 | --- | --- | --- |
-| Port the pipeline to one Rust core | Done: the archived chains reproduce, the solver to 1.4e-15; engineering, not a scientific claim | [architecture](https://github.com/gijzelaerr/rang-core/blob/main/research/p7-architecture.md), [simplification](https://github.com/gijzelaerr/rang-core/blob/main/research/simplification-review.md) |
-| Does a gain-TV-guided threshold policy improve flagging? | **Null**: 90 pre-registered calls, none better or worse, at 4.6–5.9× the cost of CARACal's first pass | [verdict](https://github.com/gijzelaerr/rang-core/blob/main/research/flagging-verdict.md) |
-| Can a flagger trained on gain TV be faster, with fewer tunable parameters? | **Stopped before training**: on one observation the gradient of gain TV barely ranks injected RFI (patch AUC 0.54–0.64 on four of five patterns, bar 0.80), where a residual score reaches 0.97–1.00. No network was trained, so speed and parameter count were not measured | [F1](https://github.com/gijzelaerr/rang-core/blob/main/research/f1-tv-flagger.md) |
-| Can selected pointing corrections beat the baselines on real data? | **Null**: self-calibration works in simulation (0.62′ to 0.054′), selection adds nothing measurable, and neither arm measures pointing on ESO137 with the self-calibrated model; an external catalogue is the first reopening condition | [B1-3](https://github.com/gijzelaerr/rang-core/blob/main/research/b1-3-pointing-selfcal.md), [B1-2](https://github.com/gijzelaerr/rang-core/blob/main/research/b1-2-identifiability.md), [B1](https://github.com/gijzelaerr/rang-core/blob/main/research/b1-beam-pointing.md) |
-| What is proven about CLEAN? | Data-fit convergence since Schwarz (1978); here a Gram-matrix formalism, Lean proofs and the measured exact-recovery transition | [theory](https://github.com/gijzelaerr/rang-core/blob/main/research/clean-theory.md), [transition](https://github.com/gijzelaerr/rang-core/blob/main/research/clean-phase-transition.md) |
-| Can CLEAN with an exact value at each step beat WSClean? | **No novelty claim.** At matched gridding accuracy WSClean takes 1.21–2.35× as long at `-j 16`, 0.93–2.09× at `-j 1`; WSClean is faster on three of seven skies on one core at its best setting tried. With G7's defaults (coarse gridding) on the real pilot at 512 channels, at matched accuracy: 1.52× faster than WSClean at `-j 16` and 1.31× slower at `-j 1` natively, level at `-j 16` and 1.24× slower at `-j 1` on WSClean's OS layer, at 2.0–2.4× the memory ([defaults](https://github.com/gijzelaerr/rang-core/blob/main/research/g7-defaults.md); 3–5× before G2 and G7). Simulated skies and one real pilot; "4–5 major cycles" failed its held-out test (6, 6, 8, 5) | [GeMClean](https://github.com/gijzelaerr/rang-core/blob/main/research/gemclean.md), [speed](https://github.com/gijzelaerr/rang-core/blob/main/research/gemclean-speed.md), [held-out test](https://github.com/gijzelaerr/rang-core/blob/main/research/gemclean-heldout.md) |
-| An exact gridder | ducc0's wgridder ported at its speed; the w-stacking gridder on a GPU gains 1.2–3.3× over 16 threads | [wgridder](https://github.com/gijzelaerr/rang-core/blob/main/research/df1-wgridder.md), [GPU](https://github.com/gijzelaerr/rang-core/blob/main/research/x2-wgpu.md) |
-| A casacore table writer | Byte-identical to casacore 3.8.1 and CASA 6.7.6, bar uninitialised memory and alignment gaps | [writer](https://github.com/gijzelaerr/rang-core/blob/main/research/e5-table-writer-rest.md), [the last of it](https://github.com/gijzelaerr/rang-core/blob/main/research/e6-table-writer-final.md) |
-| Re-validation against upstream | Tricolour 0.5.0-dev flag-identical; QuartiCal's #452 fix reproduced to 1e-15; AOFlagger agrees at kernel level, differs at stage level; CASA `gaincal` is 75–350× slower | [RV1](https://github.com/gijzelaerr/rang-core/blob/main/research/rv1-revalidate.md), [AOFlagger](https://github.com/gijzelaerr/rang-core/blob/main/research/a-flag-aoflagger.md), [gaincal](https://github.com/gijzelaerr/rang-core/blob/main/research/l5c-casa-gaincal.md) |
+| [QuartiCal](https://github.com/ratt-ru/QuartiCal), J. S. Kenyon et al. | the full-Jones and delay solvers, `mad_flags` | Kenyon et al. ([arXiv:2412.10072](https://arxiv.org/abs/2412.10072)); CubiCal, Kenyon et al. 2018 ([arXiv:1805.03410](https://arxiv.org/abs/1805.03410)); Smirnov & Tasse 2015 ([arXiv:1502.06974](https://arxiv.org/abs/1502.06974)) |
+| [Tricolour](https://github.com/ratt-ru/tricolour), B. V. Hugo et al.; katsdpsigproc (SARAO) | the SumThreshold strategies and static masks | Hugo et al. 2022 ([arXiv:2206.09179](https://arxiv.org/abs/2206.09179)); SumThreshold, Offringa et al. 2010 ([arXiv:1002.1957](https://arxiv.org/abs/1002.1957)) |
+| [WSClean](https://gitlab.com/aroffringa/wsclean) and radler, A. R. Offringa et al. | imaging weights, the w-stacking gridder, the automatic mask, multiscale and joined CLEAN in GeMClean | Offringa et al. 2014 ([arXiv:1407.1943](https://arxiv.org/abs/1407.1943)); Offringa & Smirnov 2017 ([arXiv:1706.06786](https://arxiv.org/abs/1706.06786)) |
+| [ducc0](https://gitlab.mpcdf.mpg.de/mtr/ducc), M. Reinecke | the wgridder | Arras et al. 2021 ([arXiv:2010.10122](https://arxiv.org/abs/2010.10122)); the ES kernel, Barnett et al. 2019 ([arXiv:1808.06736](https://arxiv.org/abs/1808.06736)) |
+| [codex-africanus](https://github.com/ratt-ru/codex-africanus), S. J. Perkins et al. | the component predictor | Perkins et al. ([arXiv:2412.12052](https://arxiv.org/abs/2412.12052)) |
+| [pfb-imaging](https://github.com/ratt-ru/pfb-imaging), H. L. Bester et al. | the PSF Hessian approximation and Newton-type major cycle followed in the research solver | Bester et al. ([arXiv:2412.10073](https://arxiv.org/abs/2412.10073)) |
+| [CARACal](https://github.com/caracal-pipeline/caracal), G. I. G. Józsa et al. | the recipe, configuration keys and reference-antenna rule; the baseline of the v0.7.0 gate | Józsa et al. 2020 ([arXiv:2006.02955](https://arxiv.org/abs/2006.02955)) |
+| [Stimela](https://github.com/caracal-pipeline/stimela), O. M. Smirnov, S. Makhathini et al. | the Stimela2 and Stimela Ninja recipes | Smirnov et al. ([arXiv:2412.10080](https://arxiv.org/abs/2412.10080)) |
+| [casacore](https://github.com/casacore/casacore) and [CASA](https://casa.nrao.edu/) | the table storage managers and MS format; the calibration solves, applycal and flux standards | van Diepen 2015 ([doi:10.1016/j.ascom.2015.06.002](https://doi.org/10.1016/j.ascom.2015.06.002)); CASA Team 2022 ([arXiv:2210.02276](https://arxiv.org/abs/2210.02276)) |
 
-Everything else, including the negative results and the earlier pointing pilots,
-is in the [research index](https://github.com/gijzelaerr/rang-core/blob/main/research/README.md);
-the latest progress is in [STATE](https://github.com/gijzelaerr/rang-core/blob/main/research/STATE.md).
-
-## Repository guide
-
-| Path | Contents |
-| --- | --- |
-| [`core/`](https://github.com/gijzelaerr/rang-core/tree/main/core), [`src/`](https://github.com/gijzelaerr/rang-core/tree/main/src) | the Rust core (`core/py` builds `rang._core`); the root crate with the pointing simulation and gain TV |
-| [`python/rang/`](https://github.com/gijzelaerr/rang-core/tree/main/python/rang) | the Python package, the command line and the JAX reference path |
-| [`notebooks/`](https://github.com/gijzelaerr/rang-core/tree/main/notebooks), [`docs/`](https://github.com/gijzelaerr/rang-core/tree/main/docs) | the tutorials and science notebooks; the documentation site |
-| [`examples/`](https://github.com/gijzelaerr/rang-core/tree/main/examples), [`tests/`](https://github.com/gijzelaerr/rang-core/tree/main/tests) | reproducible experiments and comparators; the test suite |
-| [`recipes/`](https://github.com/gijzelaerr/rang-core/tree/main/recipes) | Stimela2 recipes: `rang-chain.yaml` runs the commands on your MS; `rang_ninja.py`, the same as a Stimela Ninja recipe; `core-*.yaml` are research recipes |
-| [`research/`](https://github.com/gijzelaerr/rang-core/tree/main/research), [`formal/`](https://github.com/gijzelaerr/rang-core/tree/main/formal) | reports and compact result archives; Lean proofs |
-| [`history/`](https://github.com/gijzelaerr/rang-core/tree/main/history), [`data/`](https://github.com/gijzelaerr/rang-core/tree/main/data) | the frozen campaigns; fixture provenance |
-
-## Names
-
-The project, repository, PyPI distribution and command line are **rang-core**; the Python package is **`rang`**.
-"Rang" began as Radio Astronomy Next Generation, and *rang* is Dutch for *rank*, the first thing the identifiability survey measures.
-
-## Contributing
-
-[CONTRIBUTING.md](https://github.com/gijzelaerr/rang-core/blob/main/CONTRIBUTING.md) has the local checks, the release procedure and the reporting rules.
+Also used or checked against: AOFlagger, katdal, breizorro, Tigger, EIDOS, katbeam, killMS, LoSoTo,
+DP3 and xradio. Ported code keeps its upstream notices
+([THIRD-PARTY-NOTICES.txt](https://github.com/gijzelaerr/rang-core/blob/main/THIRD-PARTY-NOTICES.txt)).
 
 ## Licence and data acknowledgements
 
-rang-core as distributed is free software under the [GNU General Public License, version 3](https://github.com/gijzelaerr/rang-core/blob/main/LICENSE). ra-ng's own code is [MIT](https://github.com/gijzelaerr/rang-core/blob/main/LICENSES/MIT.txt), file by file; the parts translated from GPL or LGPL upstreams keep those licences.
-Ported code keeps its upstream notices; no raw visibilities or beam maps are redistributed.
+rang-core as distributed is under the [GNU General Public License, version 3](https://github.com/gijzelaerr/rang-core/blob/main/LICENSE).
+ra-ng's own code is [MIT](https://github.com/gijzelaerr/rang-core/blob/main/LICENSES/MIT.txt), file by
+file; the parts translated from GPL or LGPL upstreams keep those licences. No raw visibilities or beam
+maps are redistributed.
 
-- **MeerKAT data.** The MeerKAT telescope is operated by the South African Radio
-  Astronomy Observatory, which is a facility of the National Research Foundation,
-  an agency of the Department of Science and Innovation.
+- **MeerKAT data.** The MeerKAT telescope is operated by the South African Radio Astronomy Observatory,
+  which is a facility of the National Research Foundation, an agency of the Department of Science and
+  Innovation.
 - **L-band holography beams** (de Villiers 2023, DOI 10.48479/wdb0-h061): CC BY-NC 4.0.
 - **ESO137 field** (Ramatsoku et al. 2020): CC BY 4.0.
 
-Per upstream and dataset: [licence and acknowledgements](https://pythonic.nl/rang-core/licence.html).
+## Citation and contributing
 
-## Citation
-
-Cite the software through [CITATION.cff](https://github.com/gijzelaerr/rang-core/blob/main/CITATION.cff) (GitHub's "Cite this repository").
+Cite the software through [CITATION.cff](https://github.com/gijzelaerr/rang-core/blob/main/CITATION.cff)
+(GitHub's "Cite this repository"), together with the papers above for the parts you use.
+[CONTRIBUTING.md](https://github.com/gijzelaerr/rang-core/blob/main/CONTRIBUTING.md) has the local
+checks, the pull-request route and the reporting rules.

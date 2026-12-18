@@ -6,40 +6,93 @@
 :align: right
 ```
 
-**ra-ng aims to be the home for agentic radio astronomy, MeerKAT first.**
-rang-core is its first package: flagging, calibration and imaging on one Rust
-core, driven from Python and one command line. The PyPI distribution and
-command are `rang-core`, the Python package is `rang`, and the imager is
-`gemclean`. "Rang" began as Radio Astronomy Next Generation; *rang* is Dutch
-for *rank*, the first thing the identifiability survey measures.
+**Flagging, calibration and imaging for MeerKAT on one Rust core, from one
+`pip install` and one command line.**
+
+rang-core takes a MeerKAT Measurement Set from raw visibilities to a
+calibrated image. It flags with Tricolour's strategies, solves CARACal's
+calibration terms (K, G, B, A, F and polarisation) into CASA tables, applies
+them, self-calibrates with QuartiCal's solver and images with GeMClean, a
+WSClean-style imager. All of it runs on one Rust core, driven from Python
+(`import rang`) and one command, `rang-core`.
+
+rang-core is the first package of ra-ng, which aims to be a home for agentic
+radio astronomy, MeerKAT first. The PyPI distribution and command are
+`rang-core`, the Python package is `rang`, and the imager is `gemclean`.
+"Rang" began as Radio Astronomy Next Generation; *rang* is Dutch for *rank*,
+the first thing the identifiability survey measures.
+
+## Why use it
+
+- **One install, no containers.** `pip install rang-core` gives one wheel per
+  platform with every CPU kernel, on Linux, macOS and Windows
+  ({doc}`installation`). No CASA, casacore, Singularity or Docker is needed to
+  run the chain.
+- **Your CARACal configuration carries over.** `rang-core config from-caracal`
+  maps a CARACal YAML onto rang's configuration and names every key it
+  refuses ({doc}`cli`).
+- **Each port is checked against the tool it came from**, within a tolerance
+  written before the run ({doc}`developer/claims`): QuartiCal's solver to
+  1.4e-15, Tricolour's flags cell for cell, the casacore table writer byte for
+  byte against casacore 3.8.1 ({gh}`research/e6-table-writer-final.md`), and
+  ducc0's wgridder at its speed ({gh}`research/df1-wgridder.md`).
+- **Reproducible.** Outputs are bit-identical from 1 to 16 threads and on 1 or
+  2 processes ({gh}`research/determinism-matrix.md`), every call writes a
+  versioned receipt, and a run resumes where it stopped.
+- **It reads and writes what you already use**: CASA calibration tables,
+  QuartiCal stores, H5parm, killMS solutions, Tigger, WSClean and BBS sky
+  models, CASA flag versions and MeerKAT MVFv4 archives.
+
+## Science grade
 
 ```{important}
-**Status, December 2026 (0.6.0): a tested research demonstrator,
-not an operational calibrator.** No novelty is claimed: the goal is better
-calibration and imaging at comparable cost, or comparable quality at much lower
-cost, and neither has been shown. Two questions are closed as null, as tested: a
-gain-TV-guided threshold flagging policy ({gh}`research/flagging-verdict.md`),
-and beam and pointing ({gh}`research/b1-3-pointing-selfcal.md`). Eight learned
-flaggers (F1-F8) stopped or failed as frozen; none ships weights
-({doc}`research/index`, section 7). The reference imager GeMClean is faster than
-WSClean on 16 threads, not always on one
-({gh}`research/wsclean38-rebaseline.md`), at 2.0–2.4 times the memory on the real
-pilot (measured 2026-11-10, {gh}`research/g7-defaults.md`). Acceptance:
+**Status, December 2026: a tested research tool, not an operational calibrator,
+and not yet a validated replacement for CARACal.** No novelty is
+claimed: the goal is better calibration and imaging at comparable cost, or
+comparable quality at much lower cost, and neither has been shown.
+{doc}`limits` lists what is known.
+```
+
+**Shown.** The ports reproduce their upstream tools (above). On two small
+test sets, CASA's chunked `gaincal` G solve took 75–350 times as long as
+rang's ({gh}`research/l5c-casa-gaincal.md`). The reference imager GeMClean is
+faster than WSClean on 16 threads, not always on one
+({gh}`research/wsclean38-rebaseline.md`), at 2.0–2.4 times the memory on the
+real pilot (measured 2026-11-10, {gh}`research/g7-defaults.md`).
+
+**Acceptance on real data, not passed as frozen.**
 
 - MeerKAT UHF runs end to end but is **not validated**: the gate is not met as
   frozen on either track; gate 4 waits for H's CARACal arm ({gh}`research/uhf-gate.md`).
-- S band runs and is **not validated**: both blocks (S0, S1; 1750-2844 MHz) read
-  B, three rows not met; S2-S4 not covered ({gh}`research/sband-gate.md`).
+- S band runs and is **not validated**: both blocks (S0, S1; 1750-2844 MHz)
+  read B, three rows not met; S2-S4 not covered ({gh}`research/sband-gate.md`).
 - L band on processed data (E2-A, E2-B) misses some gates. Native L-band data
-  (E2-N) met 17 of 25 rows as frozen; a corrected CASA rerun, post hoc, puts the
-  3b rows within tolerance ({gh}`research/e2n-followup.md`). Gate 3c (GeMClean
-  against WSClean) stays a limitation: a simulation does not reproduce the
-  difference ({gh}`research/gate3c-attrib.md`).
-- Against CARACal's shipped strategy (E3), E2-B is measured: 6,926 s for CARACal,
-  6,195 s for rang. E2-A has no recorded result.
+  (E2-N) met 17 of 25 rows as frozen; a corrected CASA rerun, post hoc, puts
+  the 3b rows within tolerance ({gh}`research/e2n-followup.md`). Gate 3c
+  (GeMClean against WSClean) stays a limitation: a simulation does not
+  reproduce the difference ({gh}`research/gate3c-attrib.md`).
+- Against CARACal's shipped strategy (E3), E2-B is measured: 6,926 s for
+  CARACal, 6,195 s for rang. E2-A has no recorded result.
 
-{doc}`limits` lists what is known.
-```
+**Against CARACal as shipped (the v0.7.0 gate,
+[#430](https://github.com/gijzelaerr/rang-core/issues/430)): no verdict yet.**
+The protocol is frozen in {gh}`research/caracal-compare-430.md`. Each row
+compares rang with CARACal 1.2.2 and with a QuartiCal + WSClean stand-in.
+
+| Row | Reading so far |
+| --- | --- |
+| R0, a UHF selfcal and imaging cut | rang's self-calibrated data, imaged with WSClean, are within every frozen bound. rang's own images are within them with GeMClean's `-major-iteration-mode single` (WSClean 3.6's behaviour, which CARACal ships). With the default `dual` they are not: faint flux stays in the residual, as with WSClean 3.7's default. Read on a branch, not merged; the planted-source test was not rerun in `single`. |
+| R1, the UHF full chain | not read |
+| R2, the L-band full chain | reported only, never gated: CARACal's own calibration flagged 42 of the 62 antennas, so every arm images a 20-antenna sub-array |
+| R3, a held-out L-band block | fetched and converted, not read |
+| Cost | only indicative timings on a shared host; the frozen (tier-1) cost measurement has not been run |
+
+**Null results.** Two questions are closed as null, as tested: a
+gain-TV-guided threshold flagging policy
+({gh}`research/flagging-verdict.md`), and beam and pointing
+({gh}`research/b1-3-pointing-selfcal.md`). Eight learned flaggers (F1-F8)
+stopped or failed as frozen; none ships weights ({doc}`research/index`,
+section 7).
 
 ## Where to start
 
@@ -60,7 +113,7 @@ pilot (measured 2026-11-10, {gh}`research/g7-defaults.md`). Acceptance:
   - {doc}`installation` (`pip install rang-core`), then {doc}`quickstart`:
     A1 small to a calibrated image with `rang-core run` in under a minute
   - {doc}`howto/index`: your own L-band MS, calibration, flagging,
-    checking the result, and the {doc}`limits`
+    checking the result, and the {doc}`limits`; {doc}`casa-users`
 * - **An algorithm scientist or developer**
   - {doc}`developer/index`: the Rust core and the Python layer, building,
     testing
@@ -82,14 +135,37 @@ pilot (measured 2026-11-10, {gh}`research/g7-defaults.md`). Acceptance:
 - **One command line** ({doc}`cli`): `rang-core flag`, `calibrate`, `apply`,
   `image`, `selfcal` and `run` take a `config.yaml` and your Measurement Set,
   write back into it and resume where a run stopped; `rang-core research STAGE
-  VERB` replays each research chain. Every call writes a versioned receipt.
-- **The tools' file formats**: CASA calibration tables, QuartiCal stores, sky
-  models, H5parm, killMS solutions, CASA flag versions and MVFv4 archives.
-- **Oracles.** Each port is gated on reproducing the upstream tool's output,
-  within a tolerance written before the run.
+  VERB` replays each research chain.
+- **An MCP server** ({doc}`mcp`), so an agent can inspect, configure and run
+  the chain on your data with your confirmation.
 - **Notebooks**: nine introductory ones, the MS-to-image tutorial, five on the
   chain on real data and two on the research questions ({doc}`tutorials/index`);
   [the research story](research/index.md) keeps the negative results.
+
+## Credits and papers
+
+rang-core ports, translates or follows the work below, and is checked against
+it. If rang helps your research, please cite these papers as well as rang
+(`CITATION.cff`). Licences and the per-file provenance are in {doc}`licence`.
+
+| Upstream | What rang takes from it | Cite |
+| --- | --- | --- |
+| [QuartiCal](https://github.com/ratt-ru/QuartiCal), J. S. Kenyon et al. | the full-Jones and delay solvers, `mad_flags` | Kenyon et al., Africanus II ([arXiv:2412.10072](https://arxiv.org/abs/2412.10072)); CubiCal, Kenyon et al. 2018, MNRAS 478, 2399 ([arXiv:1805.03410](https://arxiv.org/abs/1805.03410)); Smirnov & Tasse 2015, MNRAS 449, 2668 ([arXiv:1502.06974](https://arxiv.org/abs/1502.06974)) |
+| [Tricolour](https://github.com/ratt-ru/tricolour), B. V. Hugo et al.; katsdpsigproc (SARAO) | the SumThreshold strategies and static masks | Hugo et al. 2022 ([arXiv:2206.09179](https://arxiv.org/abs/2206.09179)); SumThreshold, Offringa et al. 2010, MNRAS 405, 155 ([arXiv:1002.1957](https://arxiv.org/abs/1002.1957)) |
+| [AOFlagger](https://gitlab.com/aroffringa/aoflagger), A. R. Offringa | an oracle for the flagger | Offringa et al. 2012, A&A 539, A95 ([arXiv:1201.3364](https://arxiv.org/abs/1201.3364)) |
+| [WSClean](https://gitlab.com/aroffringa/wsclean) and radler, A. R. Offringa et al. | imaging weights, the w-stacking gridder, the automatic mask, multiscale and joined CLEAN, beam fitting in GeMClean | Offringa et al. 2014, MNRAS 444, 606 ([arXiv:1407.1943](https://arxiv.org/abs/1407.1943)); Offringa & Smirnov 2017, MNRAS 471, 301 ([arXiv:1706.06786](https://arxiv.org/abs/1706.06786)) |
+| [ducc0](https://gitlab.mpcdf.mpg.de/mtr/ducc), M. Reinecke | the wgridder | Arras et al. 2021, A&A 646, A58 ([arXiv:2010.10122](https://arxiv.org/abs/2010.10122)); the ES kernel, Barnett et al. 2019 ([arXiv:1808.06736](https://arxiv.org/abs/1808.06736)) |
+| [codex-africanus](https://github.com/ratt-ru/codex-africanus), S. J. Perkins et al. | the component predictor | Perkins et al., Africanus I ([arXiv:2412.12052](https://arxiv.org/abs/2412.12052)) |
+| [pfb-imaging](https://github.com/ratt-ru/pfb-imaging), H. L. Bester et al. | the PSF Hessian approximation and Newton-type major cycle followed in the research solver | Bester et al., Africanus III ([arXiv:2412.10073](https://arxiv.org/abs/2412.10073)) |
+| [CARACal](https://github.com/caracal-pipeline/caracal), G. I. G. Józsa et al. | the recipe, configuration keys and reference-antenna rule; the baseline of the v0.7.0 gate | Józsa et al. 2020 ([arXiv:2006.02955](https://arxiv.org/abs/2006.02955)) |
+| [Stimela](https://github.com/caracal-pipeline/stimela), O. M. Smirnov, S. Makhathini et al. | the Stimela2 and Stimela Ninja recipes | Smirnov et al., Africanus IV ([arXiv:2412.10080](https://arxiv.org/abs/2412.10080)) |
+| [casacore](https://github.com/casacore/casacore) | the table storage managers and the MS format | van Diepen 2015, Astronomy and Computing 12, 174 ([doi:10.1016/j.ascom.2015.06.002](https://doi.org/10.1016/j.ascom.2015.06.002)) |
+| [CASA](https://casa.nrao.edu/) | the calibration solves, applycal, flag extension and flux standards | CASA Team 2022, PASP 134, 114501 ([arXiv:2210.02276](https://arxiv.org/abs/2210.02276)) |
+| [breizorro](https://github.com/ratt-ru/breizorro), I. Heywood | the noise map and mask steps | the software |
+| [katdal](https://github.com/ska-sa/katdal) (SARAO) | MVFv4 archives; test helpers adapted for the synthetic MVF writer | the software |
+
+Also used or checked against: Tigger, EIDOS, katbeam, killMS, LoSoTo, DP3
+and xradio.
 
 ```{toctree}
 :hidden:
