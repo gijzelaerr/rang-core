@@ -1,0 +1,10 @@
+K ratio 22.64 ra,dec 231.62664 28.70028
+  sep R 22.51 sep K 0.00 arcsec
+  F R 22.314 F K 0.985 mJy
+  catalogue sources within 40 arcsec (arcsec, mJy): {'R': [(22.5, 22.314)], 'K': [(0.0, 0.985), (22.5, 22.916)]}
+  aperture F R 24.31 K 24.35 mJy
+Q ratio 18.20 ra,dec 231.62664 28.70028
+  sep R 22.51 sep Q 0.46 arcsec
+  F R 22.314 F Q 1.226 mJy
+  catalogue sources within 40 arcsec (arcsec, mJy): {'R': [(22.5, 22.314)], 'Q': [(0.5, 1.226), (22.5, 22.938)]}
+  aperture F R 24.31 Q 24.34 mJy

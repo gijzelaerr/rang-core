@@ -753,3 +753,313 @@ Older rows (also not read by R2 `r`): R0s `post/score-{K,Q,R}.ms` 3 × 48 G, R0s
 `K/target-flagged.ms`, `K/output`, `Q/out` (final image and `gains-2.qc`), and `post/`'s
 JSON, `K.npz`, `Q.npz` and `bounds.json`. Freeing the first two rows (518 G) leaves about
 560 G, enough for R with little margin; the third row too gives about 760 G.
+
+## R2 `r` read, ungated (2026-12-17, nash; amendment 9: reported only, no pass or fail)
+
+`R2/chain.sh r` ran after space was freed on nash (at the read, `post/score-K.ms`,
+`post/score-Q.ms`, `Q/run.ms` and K's target `corr.ms` were gone; quota 9,648 G after):
+arm R (`r.sh R2`, rang `7973a34c`, the same build as R0s; harness `202da8c1`) 09:09-10:34
+SAST, rc 0; `post.sh R2 r` 10:34-11:18, rc 0. Receipts in
+[R2/post-r/](results/caracal-compare-430/R2/post-r/) (`read-K.json` and `read-Q.json` carry
+`bounds.py read`'s verdicts; under amendment 9 they are not a reading and are not used).
+Everything is on K's flag set: the 20-antenna sub-array, about 4 % of the target data.
+
+| Measure | R / K | R / Q | Q / K (R2 kq) | R0s R / K | R0s R / Q |
+| --- | --- | --- | --- | --- | --- |
+| Q1 F (robust rms, R's gains) | 0.9785 | 0.9770 | 1.0016 | 1.0346 | 1.0347 |
+| Q2 (final residual robust rms) | 0.9999 | 0.9985 | 1.0014 | 1.0402 | 1.0438 |
+| Flux M1 (median) | 0.6875 | 0.6893 | 0.9979 | 0.7253 | 0.7249 |
+| Flux PyBDSF (median, 40 matched) | 1.0105 | 1.0122 | 0.9985 | 1.0303 | 1.0328 |
+| Image difference | 0.257σ | 0.269σ | 0.138σ | 0.268σ | 0.266σ |
+| Q3 / M0 median (robust scatter, 41 sources) | 0.8908 (0.111) | 0.8942 (0.101) | 1.0015 (0.016) | 1.0565 (0.065) | 1.0630 (0.064) |
+
+Reported beside it:
+- Q1 robust rms: F 457.8 µJy and N (no gains) 458.2 µJy for R, against K's F 467.8 and
+  N 467.6 µJy and Q's 468.6 and 468.1 µJy. N alone is 0.980 (R/K) and 0.979 (R/Q), so the
+  2 % in Q1 F is already in R's score MS without gains (built from R's own selfcal input),
+  not in R's gains. F/N: R 0.9991, K 1.0005, Q 1.0011. On R0s the offset was also in N, with
+  the opposite sign (N R/K 1.033; F/N R 0.967, K 0.966). No cause for either is established
+  here.
+- flux.py outcome **H2-scale (model)** against both (Q/K was H1). Theil-Sen slope -0.0041
+  (bootstrap 95 % -0.038 to +0.009) against K and -0.0032 (-0.027 to +0.019) against Q,
+  both intervals containing 0; median ΔF -1.24 mJy (K) and -1.18 mJy (Q).
+- `diff`: peak ratio 1.0082 (K) and 1.0101 (Q); model sum ratio 1.0112 (K) and 0.9498 (Q,
+  whose WSClean 3.7 model is 1.065 × K's); residual robust rms ratio 0.9999 and 0.9986;
+  dynamic range ratio 1.0083 and 1.0116.
+- PyBDSF ratios have three outliers (3.50, 1.54, 1.40 against K; 3.54, 1.27, 1.39 against
+  Q); R2 kq had one (1.207). Beam identical to K's within 0.001″.
+- Not read by `post.sh r`: no step compares R's gains with `K.npz` and `Q.npz` (only
+  `gains-R` exports `R.npz`, delay model 177 intervals fitted, none refused), and the
+  calibrator-row measure has no step either (checked in `post.sh`, `r.sh`, `row.py` and
+  `rows.json`; `R/out` holds only flag, split and weight receipts). Both stay open; the R2 kq section's "read with
+  R" was not carried out by the harness as committed.
+
+**Reading (ungated).**
+- On R2, R's final image matches K and Q in noise (Q2 within 0.15 %) where on R0s it was
+  4 % higher. The image difference (0.26-0.27σ) is the same as on R0s and about twice K-Q's
+  0.138σ.
+- The flux picture is mixed and not a clean deficit: PyBDSF reads R 1.1-1.2 % above K and Q
+  (R0s: 3.0-3.3 %), M0/Q3 reads 11 % below with six to seven times K-Q's scatter, and M1 stays at
+  0.69 (R0s 0.73). With 20 antennas and 4 % of the data, the per-source scatter is large.
+- R ran GeMClean at `7973a34c`, where `dual` was the only major-iteration mode, as on R0s.
+  The cloud note on why `dual` loses faint flux (radler's auto-mask frozen after iteration
+  1's first minor loop) is relevant: `research/dual-mask-430.md` on branch
+  `claude/project-thread-fy2x36` (research only, not on main at this commit).
+- Under amendment 9 this row answers nothing for a normal L-band observation; R3 is read
+  against R0s's floors.
+
+Cost, tier 2 on a shared host (indicative): arm R 5,124 s (1 h 25 min), 4.5 CPU-h, peak
+116.0 GB (`rang-core run` 1,097 s at 113.7 GB, `rang-core selfcal` 2,808 s at 32.1 GB; the
+105 G copy 428 s); `post.sh R2 r` 2,609 s, 14.8 GB. nash keeps `R/` (446 G) and
+`post/score-R.ms` (173 G); nothing deleted in this step.
+
+## Amendment 10 (2026-12-17, post hoc: after R2's `r` read; before R2's rerun of R)
+
+**Decision:** the owner left the choice among #430's dual-mode options to the coordinator.
+Option (a) is taken: arm R's GeMClean runs `-major-iteration-mode single`, as arm Q's
+WSClean does (amendment 7.1). This supersedes 7.1's "R is unchanged". **Post hoc:** R0s's R,
+its plant test and R2's R have been read in `dual`.
+
+**Reason:** the frozen-mask mechanism in
+[dual-mask-430.md](https://github.com/gijzelaerr/rang-core/blob/8ceb3fed9443339244130bc3d2c054f07052b73d/research/dual-mask-430.md)
+(branch `claude/project-thread-fy2x36`). In `dual`, radler's Högbom auto-mask is built from
+the model after iteration 1's first minor loop and never grows. Every source below about
+(1 − `mgain`) × peak keeps about 6σ in the residual. GeMClean copies this exactly. R0s's plant
+curve (C 0.54 at 1 mJy to 0.97 at 16 mJy) is that signature. WSClean 3.7 `single` on R's own
+data passed every bound (7.3 on R0s), and #541's host run gives GeMClean `single` equal to
+WSClean `single` and to K on R0's data (major-single-541.md section 9).
+
+**Argv.** `image.extra_args` is the only route to GeMClean's flags in `rang-selfcal-*.yaml`,
+and `rang-core selfcal` has no per-image form of it. So all three images change: the round-1
+and round-2 models too, and with them R's gains. This matches Q, whose three WSClean calls
+all take `single` (7.1). R2's final image, from `R2/post-r/R-selfcal-summary.json` (the
+`rang-core selfcal` summary of the run read above):
+
+- before: `-size 4096 4096 -scale 1.3asec -weight briggs 0.0 -niter 1000000 -gain 0.1
+  -mgain 0.9 -auto-threshold 0.5 -j 16 -wgridder-accuracy 0.0001 -channels-out 3
+  -join-channels -fit-spectral-pol 2 -auto-mask 6.0 -data-column CORRECTED_DATA -field 0
+  -no-update-model-required -memory-limit 48 -no-mf-weighting -padding 1.3`
+- after: the same, followed by `-major-iteration-mode single`.
+- Rounds 1 and 2 differ from the final image only in `-auto-mask 10.0 -data-column DATA`
+  (round 1) and `-auto-mask 6.0` (round 2), and gain the same two words.
+
+The change is one line in `rang-selfcal-r2.yaml`. R1's and R3's selfcal configurations take
+the same line before they run. Nothing else in r.sh, post.sh or the bounds changes.
+
+**Build (a second change, forced).** rang `7973a34c` (the S0 venv used by R0s's R and R2's
+first R) refuses every mode but `dual` (`cli.rs`: "only radler's default, dual"). So R runs
+a new venv, built as S0's `setup.sh` builds it, at origin/main `59f73c17`. That commit holds
+#541's `single` (`03e56614`) and the opt-in `-radler-residual` (`0fd03da7`, not used here).
+`R2/chain.sh` points `RANG_VENV` at it and refuses to start R without that `BUILD_COMMIT`.
+The harness Python (`PY`, `BPY`) stays S0's. The whole arm runs on the new build, 1GC
+included, so arm R is "rang at `59f73c17`" end to end. The new run is not R2's first R with
+only the mode changed: 118 commits between the two builds touch `core_pipeline.py`, the
+selfcal code or GeMClean.
+
+**Rows rerun.**
+
+- **R2: arm R, from a clean `R/`,** then `post.sh R2 r`. It is ungated and reported only,
+  as amendment 9 says. R2's first R reading above stays as the record of `7973a34c`
+  `dual`. Its receipts are in `R2/post-r/`, now with the selfcal summary and receipt.
+- **Why a clean `R/` and not selfcal alone:**
+  - `R/1735268787.ms` is r.sh's working copy, not a staged input. `cp -a` of `ms/`
+    (105 G), then `rang-core run` wrote calibrate and apply into it (241 G, flag versions
+    `rang_calibrate_*` and `rang_apply_*`). Left in place, r.sh skips `stage` and calibrates
+    already-calibrated data.
+  - `R/run.ms` carries selfcal's own flags (flag version `rang_selfcal_*`).
+  - The build changes 1GC too.
+- **R0: not rerun.** It is superseded by R0s and stays the record (Q `dual`, R `dual`).
+- **R0s: arm R must be rerun for the R0 row's verdict to hold.**
+  - The decision rule (section 1) is read per row on arm R as defined. The cost claim rests
+    on R0 and R1 (D5).
+  - R0s's gated R reading ("not comparable") and its plant route R are of `dual` at
+    `7973a34c`, an arm that no longer exists.
+  - The bounds and floors are K-Q only (section 5, 7.2), so `R0s/post/bounds.json` and R3's
+    floors stand without it.
+  - The rerun needs its own `R0s/R`, since `R0s/R` today is a symlink into R0's record. It
+    also needs a `rang-selfcal-r0s.yaml` (r.sh reads `rang-selfcal-<row>.yaml`), which is
+    `rang-selfcal-r0.yaml` plus this line. It is not written here.
+  - Cost: R0's R was 39 G and 35 min, and its score MS 48 G.
+
+**Expected (stated before the rerun; decides nothing):** R's faint-source flux moves toward
+K's. PyBDSF and M1 against K and Q should come near R0s's 7.3 diagnostic, as WSClean
+`single` did on R's data. The image difference is expected to fall from 0.26-0.27σ toward
+K-Q's 0.138σ. On R2 the 20-antenna sub-array limits what any of it means (amendment 9).
+
+**Disk.** At the 15:00 read, quota was 9,648 G. R2's `R/` holds 447 G and
+`post/score-R.ms` holds 173 G. Both are removed before the rerun, leaving about 9,028 G.
+The rerun writes them again to about the same size, so the peak is about 9,650 G. Add about
+5-10 G for the build, about 140 G under the 9,800 G cap.
+
+## R2 `r` read with arm R in `single` (2026-12-17, nash; amendment 9: ungated, reported only)
+
+Arm R rerun under amendment 10 from a clean `R/`: `r.sh R2` (harness `ace733e0`) on the
+`venv-single` build at rang `59f73c17` (`R/provenance.txt`, `R/out/rang-build.txt`),
+15:33-16:45 SAST, rc 0; `post.sh R2 r` 16:45-17:28, rc 0. Checked before reading: all three
+GeMClean calls (round 1, round 2, final `image-report.json` argv) end in
+`-major-iteration-mode single`, and the selfcal summary names `venv-single`'s Python as
+GeMClean. Receipts in [R2/post-r-single/](results/caracal-compare-430/R2/post-r-single/);
+the `dual` read's receipts stay in `R2/post-r/`. `read-K.json` and `read-Q.json` carry
+`bounds.py read`'s verdicts (R/K misses `q1_f` and `imgdiff`, R/Q misses `q1_f`); under
+amendment 9 they are not a reading and are not used. Same footing as the `dual` read: K's
+flag set, the 20-antenna sub-array, about 4 % of the target data.
+
+| Measure | R / K single | R / Q single | Q / K (R2 kq) | R / K dual | R / Q dual |
+| --- | --- | --- | --- | --- | --- |
+| Q1 F (robust rms, R's gains) | 1.0035 | 1.0019 | 1.0016 | 0.9785 | 0.9770 |
+| Q2 (final residual robust rms) | 1.0022 | 1.0008 | 1.0014 | 0.9999 | 0.9985 |
+| Flux M1 (median) | 0.9979 | 1.0001 | 0.9979 | 0.6875 | 0.6893 |
+| Flux PyBDSF (median, matched) | 0.9992 (41) | 1.0018 (41) | 0.9985 | 1.0105 (40) | 1.0122 (40) |
+| Image difference | 0.146σ | 0.092σ | 0.138σ | 0.257σ | 0.269σ |
+| Q3 / M0 median (robust scatter, 41 sources) | 0.9985 (0.016) | 1.0002 (0.011) | 1.0015 (0.016) | 0.8908 (0.111) | 0.8942 (0.101) |
+
+Reported beside it:
+- Q1 robust rms: F 469.4 µJy and N 468.9 µJy for R (K: 467.8, 467.6; Q: 468.6, 468.1).
+  N alone is 1.0028 (R/K) and 1.0019 (R/Q); F/N is 1.0011 (K 1.0005, Q 1.0011). The `dual`
+  read's 2 % offset in N (0.980) is gone; its cause was not established and is not here
+  either.
+- flux.py outcome **H1** against both (the `dual` read was H2-scale). Theil-Sen slope
+  -0.0016 (K) and +0.0015 (Q); median ΔF -27 µJy (K) and +24 µJy (Q), against -1.24 and
+  -1.18 mJy in `dual`.
+- `diff`: peak ratio 0.9980 (K) and 0.9998 (Q); model sum ratio 1.095 (K) and 1.028 (Q);
+  residual robust rms ratio 1.0023 and 1.0009; dynamic range ratio 0.9957 and 0.9989.
+- PyBDSF: 41 matched (40 in `dual`); largest ratios 1.226 and 1.079 against K, 1.078 and
+  1.053 against Q (`dual`: 3.50 and 3.54).
+- Still not read by `post.sh r`: R's gains against `K.npz`/`Q.npz` and the calibrator-row
+  measure (as in the `dual` read).
+
+**Reading (ungated).**
+- `single` closes every gap the `dual` read showed. On each measure R/K now lies within
+  about 0.002 of Q/K, and R/Q within 0.002 of 1. M1 goes from 0.69 to 1.00, and Q3/M0 from
+  0.89 (scatter 0.11) to 1.00 (scatter 0.011-0.016, K-Q's own level). The image difference
+  falls from 0.26-0.27σ to 0.146σ against K, about K-Q's 0.138σ, and to 0.092σ against
+  Q. That makes R closer to Q than Q is to K, which fits R and Q both running `single`.
+- This is what amendment 10 expected: the faint-flux loss of the earlier R2 and R0s arms
+  was the `dual` frozen mask, not calibration. It is not a full attribution. The build
+  changed too (118 commits touching the pipeline, selfcal or GeMClean between `7973a34c`
+  and `59f73c17`), so the mode is not the only difference.
+- Under amendment 9 this row answers nothing for a normal L-band observation (20 antennas).
+  R0s's R in `single` is the rerun that bears on the decision rule (amendment 10).
+
+Cost, tier 2 on a shared host (indicative): arm R 4,310 s (1 h 12 min), 5.0 CPU-h, peak
+107.1 GB, under a 16-slot, 140 GB hold. `rang-core run` took 877 s at 106.1 GB,
+`rang-core selfcal` 2,388 s at 25.7 GB, and the 105 G copy 309 s (`R-steps.tsv`). `post.sh
+R2 r` took 2,612 s at 14.8 GB. The `dual` arm took 5,124 s.
+
+Against K: R took 4,310 s and K 55,624 s (15 h 27 min), about 1/12.9. K's time comes from
+its own earlier run on the same host (nash, 2026-12-16 12:36, the same 36 cores). The load
+was not comparable: `measure.json` gives K's other processes a mean of 6.2 cores (p95 21.9),
+against R's 0.36 (p95 0.83) and Q's 0.35. K ran on a busier host, so the ratio flatters R
+by an amount this run cannot measure. K also used 23.4 CPU-h against R's 5.0 CPU-h (4.7×),
+which depends less on load. Q (WSClean 3.7 `single` + QuartiCal on K's corr.ms, no 1GC)
+took 5,683 s.
+
+nash keeps `R/` and `post/score-R.ms` from this run; nothing deleted in this step.
+
+## R0s arm R rerun in `single` (2026-12-17, nash; amendment 10; R0s's gate in force)
+
+Setup, committed before the run:
+
+- `rang-selfcal-r0s.yaml` is `rang-selfcal-r0.yaml` plus amendment 10's
+  `-major-iteration-mode single` in `image.extra_args`, as `rang-selfcal-r2.yaml`.
+- `R0s/chain.sh s` runs arm R (`timed.sh R0s R`, 16 slots, 48 GB; R0's R peaked at 29.9 GB)
+  on `venv-single` (rang `59f73c17`), then `post.sh R0s r`. It refuses to start without
+  that `BUILD_COMMIT` or while `R/` is still a symlink.
+- On nash, nothing deleted, R0's files untouched: `runs/R` (the symlink into R0's `R/`) is
+  renamed `runs/R-r0-dual-link`, and a new `runs/R/` is made. The `dual` post r outputs
+  (every `*R*` file in `post/` except `score-R.ms`) and a copy of `post/steps.tsv` are moved
+  to `post/r-dual-7973a34c/`. Their rows are dropped from the live `steps.tsv`, which
+  otherwise skips them. `score-R.ms` is made from K's base on this row (`kind: selfcal`), so
+  it does not depend on R and is reused. The `dual` receipts stay in `R0s/post-r/`.
+- The read is by R0s's frozen `post/bounds.json` (section 5, amendment 7.2).
+
+### R0s gated read, arm R in `single` (2026-12-17 20:37 SAST, nash, R0s's frozen bounds)
+
+`R0s/chain.sh s` (harness `0dedef2f`): arm R 19:48-20:17 SAST, rc 0; `post.sh R0s r`
+20:17-20:37, rc 0. Checked before reading: `R/provenance.txt` and `R/out/rang-build.txt`
+name rang `59f73c17`; round 1, round 2 and the final `image-report.json` argv carry
+`-major-iteration-mode single`; the selfcal summary names `venv-single`'s Python;
+`heldout` flagged the same 512 channels as R0's R. Receipts in
+[R0s/post-r-single/](results/caracal-compare-430/R0s/post-r-single/); the `dual` read's
+stay in `R0s/post-r/`.
+
+**Gated reading: R is comparable on R0s against both K and Q** (`read-K.json`,
+`read-Q.json`: `missed: []`, `comparable: true`). This replaces the `dual` arm's "not
+comparable" for the quality leg of the R0 row.
+
+| Measure (bound) | R / K single | R / Q single | Q / K | R / K dual | R / Q dual |
+| --- | --- | --- | --- | --- | --- |
+| Q1 F (0.001) | 0.9996 | 0.9998 | 0.9998 | 1.0346 | 1.0347 |
+| Q2 (0.015) | 0.9958 | 0.9993 | 0.9965 | 1.0402 | 1.0438 |
+| Flux M1 (0.002; gated only against Q) | 1.0007 | 1.0007 | 1.0001 | 0.7253 | 0.7249 |
+| Flux PyBDSF (0.002) | 0.9996 (336) | 1.0001 (338) | 0.9996 (335) | 1.0303 | 1.0328 |
+| Image difference (0.10σ) | 0.083σ | 0.059σ | 0.070σ | 0.268σ | 0.266σ |
+| Q3 / M0 median (robust scatter), reported | 0.9993 (0.011) | 1.0000 (0.004) | 0.9990 (0.009) | 1.0565 (0.065) | 1.0630 (0.064) |
+
+Reported beside it:
+- Q1 robust rms: F 61.91 µJy, N 64.07 µJy for R (K 61.94, 64.15; Q 61.93, 64.11).
+- flux.py: H2-additive against K (Theil-Sen slope -0.0005, median ΔF -6.3 µJy), H1 against
+  Q (slope 0.0000, ΔF -0.3 µJy); `dual` was about -1.2 mJy.
+- `diff`: peak ratio 0.9995 (K), 1.0003 (Q); model sum ratio 1.0017, 1.0019; residual
+  robust rms ratio 0.9958, 0.9994.
+- PyBDSF: one matched pair is about 20× in every arm pair that holds R (22.6 vs K, 18.2 vs
+  Q, 26.1 in `dual`), a cross-match outlier the median ignores; the next largest are 1.12
+  (K) and 1.31 (Q). Not investigated here.
+- Not read by `post.sh r`: R's gains against `K.npz`/`Q.npz` and the calibrator-row measure.
+
+**Not covered by this read.**
+- The build changed too (`7973a34c` to `59f73c17`), so the mode is not the only difference
+  from the `dual` arm. The flip from `dual` to `single` is what amendment 10 expected
+  (and 7.3's WSClean `single` diagnostic on R's own data), not a full attribution.
+- The plant route `R gem` and `diag` are still of the `dual` arm on R0's `R/`. They were not
+  rerun.
+- Cost leg of the decision rule: tier 2 on a shared host only, indicative. Arm R 1,735 s
+  (heldout 108 s, selfcal 1,626 s), 4.5 CPU-h, peak 28.8 GB, neighbour cores mean 0.33.
+  R0's K took 14,481 s and 5.9 CPU-h at 143 GB (neighbour mean 10.9), R0's `dual` R 1,628 s
+  and R0s's Q 2,693 s. The wall ratio K/R (about 8.3) compares runs under very different
+  load. No tier-1 cost exists for this row, so the cost leg is not established here.
+- `post.sh R0s r` took 1,172 s at 4.6 GB.
+
+nash keeps `runs/R/` (39 G) and `post/` (score-R.ms reused); quota 9,721 G after the run.
+Nothing deleted.
+
+## R0s tier-1 cost and the PyBDSF outlier (2026-12-17)
+
+**Tier-1 cost: not run, blocked on nash's quota.** Section 4 and 4.3 of
+`selfcal-caracal-65.md` define tier 1 as an exclusive hold, pinned (`PIN=20-35`, 16 threads),
+three runs per arm, median wall and largest RSS, a run valid at mean neighbour load at most
+4 cores. On R0s that is K, Q and R three times each, about 15-16 h of exclusive holds (K about
+4 h a run). One run of each arm needs its own fresh root (`k.sh`'s `[ -d ... ] ||` guards
+skip staging otherwise), so the disk need is one arm at a time:
+
+| Arm | Peak on disk per run | Fits in 79 G headroom (9,721 G used, ceiling 9,800 G) |
+| --- | --- | --- |
+| K | 82 G (corr.ms 54 G, `target-flagged.ms` snapshot 21 G, `output/` 6.5 G) plus WSClean and CubiCal temporaries | no |
+| Q | 52 G (`run.ms` 48 G, `out/` 3.8 G) | yes |
+| R | 39 G (`run.ms` 34 G, `selfcal/` 3.8 G) | yes |
+
+K, the number the speed claim needs, does not fit, so no hold was taken and nothing was
+written on nash (`20261217-tier1-430` was not created). R and Q alone were not run: a
+partial table would be rerun with K. No staging step was skipped or moved to another disk
+to make room (both would change what the wall measures). Space that would unblock it, the
+coordinator's call: R0s's plant-test copies `runs/plant/K.ms`, `Q.ms`, `R.ms` (41, 34 and
+21 G; the plant test is read). With about 95 G headroom K fits with margin. The cost leg of
+R0s stays tier 2 (indicative): R 1,735 s, R0's K 14,481 s under heavier load.
+
+**PyBDSF outlier: a mismatched pair, not a flux difference.** The about 20× ratio (22.64
+R/K, 18.20 R/Q) is one row of `post/sources.json` at RA 231.62664, Dec 28.70028. K's
+PyBDSF catalogue holds a 0.985 mJy component there (0.0″, it is the row's source) and the
+22.92 mJy source 22.5″ away; Q's holds 1.226 mJy at 0.5″ and 22.94 mJy at 22.5″. R's
+catalogue has only the bright source (22.31 mJy at 22.5″), so `bdsf_ratio` (nearest
+catalogue source within one BMAJ, no one-to-one check) pairs R's bright source with K's
+faint one: the beam is 28.6″ × 10.8″, so 22.5″ is inside the tolerance. The images agree
+there: pixel 0.963 (R), 0.976 (K), 0.963 (Q) mJy/beam at the position, the bright peak
+22.32, 22.33, 22.32 mJy/beam at 22.8″, the profile between them the same to 1 %, and the
+aperture flux of the row 24.31 (R), 24.35 (K), 24.34 (Q) mJy. The profile rises
+monotonically from the faint position to the bright peak (0.96, 1.07, 2.53, ... 22.32), so
+the 1 mJy component is a wing of the bright source that PyBDSF splits off in K's and Q's
+images and keeps in one source in R's; why its grouping differs on images that agree to
+about 1 % is not known (not traced inside PyBDSF). `dual` has one pair of the same size (26.1),
+likely the same row (not checked: its R catalogue is not committed).
+The median, which gates, is not affected. Receipts: `results/caracal-compare-430/R0s/outlier/`
+(`match.py`/`match.out` from the committed catalogues, `pix.py`/`pix.out` read on nash).

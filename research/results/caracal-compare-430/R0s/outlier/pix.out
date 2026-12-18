@@ -1,0 +1,4 @@
+# nash 2026-12-17, pix.py on R0s final MFS images: R runs/R (single, 59f73c17), K R0 K image_3, Q runs/Q img-3
+R BMAJ 28.57" BMIN 10.76" | pix@faint 0.963 mJy/b | bright peak 22.32 mJy/b at 22.8" | profile faint->bright 0.96 1.07 2.53 3.45 9.94 12.44 14.97 22.16 22.32
+K BMAJ 28.57" BMIN 10.77" | pix@faint 0.976 mJy/b | bright peak 22.33 mJy/b at 22.8" | profile faint->bright 0.98 1.09 2.54 3.46 9.98 12.48 15.01 22.18 22.33
+Q BMAJ 28.57" BMIN 10.76" | pix@faint 0.963 mJy/b | bright peak 22.32 mJy/b at 22.8" | profile faint->bright 0.96 1.08 2.53 3.45 9.95 12.45 14.97 22.16 22.32

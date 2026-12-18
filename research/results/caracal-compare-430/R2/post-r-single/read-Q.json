@@ -1,0 +1,44 @@
+{
+ "measures": {
+  "q1_f": {
+   "value": 1.0018687703864735,
+   "deviation": 0.001868770386473484,
+   "bound": 0.0015984091647005538,
+   "within": false,
+   "gated": true
+  },
+  "q2": {
+   "value": 1.000824229766954,
+   "deviation": 0.0008242297669540655,
+   "bound": 0.015,
+   "within": true,
+   "gated": true
+  },
+  "flux_m1": {
+   "value": 1.0001388763647796,
+   "deviation": 0.0001388763647796054,
+   "bound": 0.002,
+   "within": true,
+   "gated": true
+  },
+  "flux_bdsf": {
+   "value": 1.0017700252789263,
+   "deviation": 0.0017700252789263349,
+   "bound": 0.002,
+   "within": true,
+   "gated": true
+  },
+  "imgdiff": {
+   "value": 0.0916143087432434,
+   "deviation": 0.0916143087432434,
+   "bound": 0.13767776138790916,
+   "within": true,
+   "gated": true
+  }
+ },
+ "missed": [
+  "q1_f"
+ ],
+ "comparable": false,
+ "comparator": "Q"
+}

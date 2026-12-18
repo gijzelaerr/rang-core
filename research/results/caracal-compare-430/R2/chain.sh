@@ -11,7 +11,10 @@ set -u
 R=/home/gijs/rang-data/outputs/20261216-caracal-compare-R2/runs
 S=/home/gijs/rang-data/outputs/20261214-caracal-compare-S0
 H=/home/gijs/Worktrees/rang/caracal-430-r2/research/results/caracal-compare-430
-export PY=$S/venv/bin/python BPY=$S/bdsf-venv/bin/python RANG_VENV=$S/venv
+# Amendment 10: arm R runs a build with GeMClean -major-iteration-mode single (#541),
+# origin/main 59f73c17; the harness python (PY, BPY) stays S0's.
+export PY=$S/venv/bin/python BPY=$S/bdsf-venv/bin/python
+export RANG_VENV=/home/gijs/rang-data/outputs/20261216-caracal-compare-R2/venv-single
 L="python3 /home/gijs/Github/rang/tools/heavy_lock.py run --slots 16"
 log() { echo "$(date --iso-8601=seconds) $*"; }
 arm() {  # ARM MEM_GB
@@ -32,6 +35,7 @@ case ${1:-} in
       until [ -f "$FLOOR" ]; do log "waiting for $FLOOR"; sleep 1800; done
       post kq && log R2-KQ-DONE ;;
   r)  [ -f "$H/R2/post/bounds.json" ] || { log "R2 bounds not committed"; exit 1; }
+      [ "$(cat "$RANG_VENV/BUILD_COMMIT" 2>/dev/null)" = 59f73c17451b00c8659f8e1f8c31ea1346ff8d57 ] || { log "no 59f73c17 build in $RANG_VENV"; exit 1; }
       arm R 140 && post r && log R2-R-DONE ;;
   *) echo "stage kq|r"; exit 2 ;;
 esac
