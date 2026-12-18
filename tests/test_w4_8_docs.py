@@ -47,15 +47,14 @@ def test_readme_sections_in_order():
     headings = re.findall(r"^## (.+)$", _readme(), re.MULTILINE)
     assert headings == [
         "What it is",
+        "Why use it",
+        "Science grade",
         "Install",
         "Quick start",
         "Documentation",
-        "Research results",
-        "Repository guide",
-        "Names",
-        "Contributing",
+        "Credits and papers",
         "Licence and data acknowledgements",
-        "Citation",
+        "Citation and contributing",
     ]
 
 
