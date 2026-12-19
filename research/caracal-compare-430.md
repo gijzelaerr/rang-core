@@ -1557,3 +1557,18 @@ every edit branches on `rows.json`'s new `upstream` key (default K).
   chain before a step that would pass 9,800 G.
 - **Tried before R3** (13.5: on fixtures or R2's surviving files only): see the R3 run
   section below.
+
+## R3 harness tries (2026-12-19, nash, nothing of R3 read)
+
+- Driver trace with every `step` stubbed (scratch root, removed): `r.sh R3` with
+  `R_PHASE=1gc` runs stage, run, split, weights, held-out and stops; the second call runs
+  only selfcal; no flag copy on R3. `q.sh R3` makes Q's `run.ms` from `R/target.ms`.
+  `r.sh R2` still runs both flag copies (K path unchanged).
+- `post.sh R3 ROOT q` on R2's surviving Q images (shared 4-slot hold): cat-Q and sources
+  pass (53 sources from cat-Q against R2's 52 from cat-K; `sources.py`'s rule string still
+  reads "on K", cosmetic), gains-Q stops where expected (no `R/target.ms`).
+- `bounds.py read R0s/post/bounds.json` on R2's `post-r-single` files against Q runs
+  (R2's R-Q read under R0s's floors: q1_f 0.0019 over 0.001; that row's bounds are R2's own).
+- `rang-core config check` (main): `rang-r3.yaml` valid for flag, calibrate, apply;
+  `rang-selfcal-r3.yaml` valid for selfcal. The chain checks both again with the
+  59f73c17 build before it starts.
