@@ -27,8 +27,9 @@ done
 S=$T/sbx
 apptainer build --fakeroot --sandbox "$S" "$OLD/images/stimela_cubical_1.7.8-dev.sif"
 apptainer exec --fakeroot --writable "$S" /opt/venv/bin/pip install --no-cache-dir --index-url https://pypi.org/simple tbb==2021.6.0
-apptainer build --fakeroot "$C/images/stimela_cubical_1.7.8-dev.sif" "$S"
-rm -rf -- "/home/gijs/rang-data/outputs/20261219-tier1-K-threaded/sbx"
+apptainer build --force --fakeroot "$C/images/stimela_cubical_1.7.8-dev.sif" "$S"
+# the sandbox is owned by fakeroot subuids: remove it from inside a fakeroot container
+apptainer exec --fakeroot --bind "$T:/w" "$OLD/images/stimela_cubical_1.7.8-dev.sif" rm -rf -- "/w/sbx"
 sha256sum "$OLD/images/stimela_cubical_1.7.8-dev.sif" "$C/images/stimela_cubical_1.7.8-dev.sif"
 # 3. numba's threading layer inside the image
 apptainer exec "$C/images/stimela_cubical_1.7.8-dev.sif" /opt/venv/bin/python -c "
