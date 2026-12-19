@@ -546,4 +546,4 @@ account WSClean #207-#209 used). Each was rechecked on the upstream's current ma
 - Left open: QuartiCal #452 and #459 until 0.2.8 ships; both already say v0.2.8-dev fixes
   them, so no new comment. rang-core #195 closed (aoflagger#44/#45 fixed by !286/!287, not
   yet in a release: rerun the A-FLAG bridge on the first one that has them).
-- AIRI: #3 answered 2026-11-30 (astro shelf licence updated); `upstream-issues/dl-licences.md`.
+- AIRI: #3 answered 2026-11-30 (astro shelf licence "updated"; the new terms not yet read); `upstream-issues/dl-licences.md`.
