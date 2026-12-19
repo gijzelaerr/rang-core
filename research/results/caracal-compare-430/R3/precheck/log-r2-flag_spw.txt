@@ -1,0 +1,58 @@
+WARNING: Overriding HOME environment variable with APPTAINERENV_HOME is not permitted
+
+=========================================
+The start-up time of CASA may vary
+depending on whether the shared libraries
+are cached or not.
+=========================================
+
+IPython 5.1.0 -- An enhanced Interactive Python.
+
+CASA 5.8.0-109   -- Common Astronomy Software Applications
+
+Creating a new telemetry file
+Telemetry initialized. Telemetry will send anonymized usage statistics to NRAO.
+You can disable telemetry by adding the following line to your ~/.casarc file:
+EnableTelemetry: False
+2026-12-18 11:54:55	INFO	::casa	CASA Version  5.8.0-109  
+--> CrashReporter initialized.
+2026-12-18 11:54:58	INFO	flagdata::::	
+2026-12-18 11:54:58	INFO	flagdata::::+	##########################################
+2026-12-18 11:54:58	INFO	flagdata::::+	##### Begin Task: flagdata           #####
+2026-12-18 11:54:58	INFO	flagdata::::	flagdata(vis="/home/gijs/rang-data/outputs/20261218-r3-precheck/r2.ms",mode="manual",autocorr=False,inpfile="",reason="any",
+2026-12-18 11:54:58	INFO	flagdata::::+	        tbuff=0.0,spw="*:856~880MHz , *:1658~1800MHz, *:1419.8~1421.3MHz",field="",antenna="",uvrange="",
+2026-12-18 11:54:58	INFO	flagdata::::+	        timerange="",correlation="",scan="",intent="",array="",
+2026-12-18 11:54:58	INFO	flagdata::::+	        observation="",feed="",clipminmax=[],datacolumn="DATA",clipoutside=True,
+2026-12-18 11:54:58	INFO	flagdata::::+	        channelavg=False,chanbin=1,timeavg=False,timebin="0s",clipzeros=False,
+2026-12-18 11:54:58	INFO	flagdata::::+	        quackinterval=1.0,quackmode="beg",quackincrement=False,tolerance=0.0,addantenna="",
+2026-12-18 11:54:58	INFO	flagdata::::+	        lowerlimit=0.0,upperlimit=90.0,ntime="scan",combinescans=False,timecutoff=4.0,
+2026-12-18 11:54:58	INFO	flagdata::::+	        freqcutoff=3.0,timefit="line",freqfit="poly",maxnpieces=7,flagdimension="freqtime",
+2026-12-18 11:54:58	INFO	flagdata::::+	        usewindowstats="none",halfwin=1,extendflags=True,winsize=3,timedev="",
+2026-12-18 11:54:58	INFO	flagdata::::+	        freqdev="",timedevscale=5.0,freqdevscale=5.0,spectralmax=1000000.0,spectralmin=0.0,
+2026-12-18 11:54:58	INFO	flagdata::::+	        antint_ref_antenna="",minchanfrac=0.6,verbose=False,extendpols=True,growtime=50.0,
+2026-12-18 11:54:58	INFO	flagdata::::+	        growfreq=50.0,growaround=False,flagneartime=False,flagnearfreq=False,minrel=0.0,
+2026-12-18 11:54:58	INFO	flagdata::::+	        maxrel=1.0,minabs=0,maxabs=-1,spwchan=False,spwcorr=False,
+2026-12-18 11:54:58	INFO	flagdata::::+	        basecnt=False,fieldcnt=False,name="Summary",action="apply",display="",
+2026-12-18 11:54:58	INFO	flagdata::::+	        flagbackup=False,savepars=False,cmdreason="",outfile="",overwrite=True,
+2026-12-18 11:54:58	INFO	flagdata::::+	        writeflags=True)
+2026-12-18 11:54:58	INFO	AgentFlagger::open	Table type is Measurement Set
+2026-12-18 11:54:58	INFO	flagdata::::	Manual mode is active
+2026-12-18 11:54:58	INFO	FlagMSHandler::selectData 	 Selected spw-channels ids are Axis Lengths: [3, 4]  (NB: Matrix in Row/Column order)
+2026-12-18 11:54:58	INFO	FlagMSHandler::selectData +	[0, 0, 28, 1
+2026-12-18 11:54:58	INFO	FlagMSHandler::selectData +	 0, 960, 1023, 1
+2026-12-18 11:54:58	INFO	FlagMSHandler::selectData +	 0, 675, 676, 1]
+2026-12-18 11:54:58	INFO	flagdata::::	Initializing the agents
+2026-12-18 11:54:58	INFO	Manual::setAgentParameters 	autocorr is 0
+2026-12-18 11:54:58	INFO	AgentFlagger::initAgents	There are 1 valid agents in list
+2026-12-18 11:54:58	INFO	flagdata::::	Running the agentflagger tool
+2026-12-18 11:54:58	INFO	FlagMSHandler::	Chunk = 1 [progress: 100%], Observation = 0, Array = 0, Scan = 14, Field = 1 (J1939-6342), Spw = 0, Channels = 1024, Corrs = [ XX XY YX YY ], Total Rows = 4514
+2026-12-18 11:54:58	INFO	Manual::chunkSummary	=> Data flagged so far 9.27734%
+2026-12-18 11:54:58	INFO	FlagMSHandler::nextChunk 	==================================================================================== 
+2026-12-18 11:54:58	INFO	Manual::tableSummary	=> Percentage of data flagged in table selection: 9.27734%
+2026-12-18 11:54:58	INFO	AgentFlagger::run	=> Writing flags to the MS
+2026-12-18 11:54:58	INFO	flagdata::::	CASA Version 5.8.0-109  
+2026-12-18 11:54:58	INFO	flagdata::::	
+2026-12-18 11:54:58	INFO	flagdata::::	##### End Task: flagdata             #####
+2026-12-18 11:54:58	INFO	flagdata::::+	##########################################
+INFO:    Terminating squashfuse_ll after timeout
+INFO:    Timeouts can be caused by a running background process

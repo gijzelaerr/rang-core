@@ -1220,3 +1220,180 @@ flag worker also the share of integrations over 80 %):
 | m061 | 2116 | 0.24 | 0.70 | 0.71 | 0.72 | 0.91 | 0.26 | 0.72 / 0.00 | 0.73 | ok | ok |
 | m062 | 2707 | 0.23 | 0.71 | 0.72 | 0.73 | 0.93 | 0.24 | 0.71 / 0.12 | 0.72 | ok | ok |
 | m063 | 3782 | 0.21 | 0.58 | 0.60 | 0.61 | 0.89 | 0.22 | 0.57 / 0.00 | 0.59 | ok | ok |
+
+## R0s tier-1 cost (2026-12-19, nash, rule 4 as frozen; read of the 2026-12-18 holds)
+
+Chain `R0s/tier1.sh` at harness `caa142af` (rang `59f73c17` for R, CARACal 1.2.2 for K,
+WSClean 3.7 `single` + QuartiCal 0.2.7 for Q), run root
+`nash:~/rang-data/outputs/20261217-tier1-430/`: three rounds of R, K, Q, each run under its
+own exclusive hold on nash's lock, pinned to cores 20-35 (16 threads), nice 19, every run rc 0,
+2026-12-18 08:24-23:00 SAST. Neighbour load (other processes, `measure.json`) was 0.24-0.30
+cores mean (p95 0.37-0.66) in all nine runs, under section 4's limit of 4 cores, so all nine
+are valid. The R3 pre-check's shared holds (below) fell between runs, not in one: 13:52:42-13:55:54
+(after r2-R ended 13:52:33, before r2-K started 13:56:04) and 17:32:42-17:32:47 (after r2-K
+ended 17:32:39, before r2-Q started 17:32:55).
+
+| Run | K wall (s) | K CPU-h | K peak RSS (GB) | Q wall (s) | Q CPU-h | Q peak RSS (GB) | R wall (s) | R CPU-h | R peak RSS (GB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 13,751 | 5.70 | 143.3 | 2,331 | 2.62 | 87.4 | 1,660 | 4.50 | 29.3 |
+| 2 | 12,995 | 5.50 | 143.3 | 2,309 | 2.61 | 95.1 | 1,632 | 4.48 | 29.5 |
+| 3 | 13,354 | 5.67 | 143.3 | 2,313 | 2.61 | 87.7 | 1,651 | 4.51 | 29.7 |
+| **Tier 1** (median wall and CPU-h, largest RSS) | **13,354** | **5.67** | **143.3** | **2,313** | **2.61** | **95.1** | **1,651** | **4.50** | **29.7** |
+
+What each wall covers (`steps.tsv`): K is CARACal's phase C (`transform__2` to `flag__2`,
+268-283 s) and phase D (`selfcal`, 12,648-13,356 s, median 13,000 s) plus staging, shape,
+snapshot and held-out channels (about 110-140 s); R is the held-out step (26-28 s) and
+`rang-core selfcal` (1,603-1,634 s, median 1,621 s) on K's target flags; Q is three WSClean
+images (498-522 s each) and two QuartiCal solves (369-378 s each). Selfcal alone, K/R is
+13,000/1,621 = 8.0.
+
+**Verdict (cost leg, section 1's rule on R0s): R's tier-1 cost is lower than K's on all three
+measures.** Wall 1,651 s against 13,354 s (K/R 8.1), peak RSS 29.7 GB against 143.3 GB (4.8),
+CPU 4.50 against 5.67 CPU-h (1.26). With the quality leg's gated read of 2026-12-17 (R
+comparable against K and Q on R0s, `single`), R0s meets both legs of the decision rule. Against
+Q (which decides nothing on cost): R's wall is 0.71 of Q's and its RSS 0.31, but R uses 1.72×
+Q's CPU-hours (4.50 against 2.61).
+
+**The tier-2 CPU ratio of 4.7× does not hold at tier 1.** That ratio (K 23.4 CPU-h against
+R 5.0) was measured on R2 at tier 2, a different row; R2 has no tier-1 run. On R0s the CPU
+ratio was already about 1.3× at tier 2 (K 5.9, R 4.5 CPU-h) and is 1.26× at tier 1. R's
+advantage on R0s is wall time and memory, not CPU: K averages 1.5 busy cores of the 16 (5.67
+CPU-h in 3.7 h; CubiCal and crystalball largely single-threaded), R 9.8 (4.50 CPU-h in
+0.46 h), Q 4.1.
+
+Receipts: [R0s/tier1/](results/caracal-compare-430/R0s/tier1/): `tier1.log`,
+`measure-summary.json` (each run's `measure.json` without its 1 s `samples`, with its
+`provenance.txt` and `steps.tsv`), `receipts.sha256` (SHA-256 of the originals). nash keeps
+the run root (`20261217-tier1-430`, runs and receipts); nothing deleted.
+
+## R3 pre-check: K1 on R3 as shipped (2026-12-19, nash; supersedes "R3: likely, not established" above)
+
+Replay of CARACal 1.2.2's flag worker on copies of the m000 baselines of R3's calibrators
+(1752217944: J0408-6545, J0521+1638) and of R2's J1939-6342 as a check, run root
+`nash:~/rang-data/outputs/20261218-r3-precheck/` (2.5 G), `R3/precheck/chain.sh` in one shared
+4-slot, 16 GB hold (4:19 wall with the lock wait, 1.6 GB peak), 2026-12-18 13:52-13:56 SAST:
+`flag_spw` (CASA 5.8 `flagdata`, the shipped channel ranges), the static mask (`mask_ms.py`,
+`meerkat.rfimask.npy`, uv 0-1,000 m, `or`), AOFlagger 2.13 with K's own
+`firstpass_QUV.rfis` (SHA-256 `edcb4131…`), a FLAG snapshot after each. Inputs: R3's FLAG
+as converted; R2's `flag_before` from K's run.
+
+**Provenance gap, recorded.** As committed, `chain.sh` ran R2's AOFlagger with `-fields 0`,
+which in `r2.ms` is J1744-5144: a no-op (0 baselines). The step was run again by hand with
+`-fields 1` at 17:32:42-17:32:47 under a shared hold (61 baselines) and its snapshot retaken;
+that command line was not logged (`chain-r2-fields1.log` is empty). `chain.sh` carries a dated
+note. The result is checked below.
+
+Then `analyse.py` and `per_scan.py` (shared 1-slot holds, 6 s and a few seconds): flagged
+share per m000 baseline (any correlation, as tfcrop's `extendpols`) after each step, and the
+growfreq-80 extension model of the R2 diagnosis (integrations over 80 % flagged in full, then
+channels over 50 % of the scan flagged in full, per baseline and scan), and K1's loss: an
+antenna is lost in a 60 s interval when its baseline to m000 (the shipped refant) keeps no
+unflagged sample there.
+
+**Validation on R2.** The replayed AOFlagger flags equal K's saved
+`mypipelinerun_flag_after` bit for bit (equal share 1.0, 0 replay-only, 0 saved-only). The
+model on the replay then gives K1's flags antenna by antenna: the 42 antennas within 1 km of
+m000 in all 10 intervals, m045, m046, m059 and m062 in 1 of 10 (K1's `per_ant` 0.1 for exactly
+these four), the other 15 in none: all 61 match `k-crosscal-caltabs.json`.
+
+**R3, J0408-6545 (28,539 rows, scans 1, 11, 19; 31 K1 intervals).** Through the mask R3's m000
+baselines look like R2's: core 0.44 (m006 0.53) to 0.57 (m006 0.64), outer 0.15-0.19 input and 0.17-0.20 after the mask,
+with 3.5 % of integrations over 80 % on every baseline (18.8 % on m006). AOFlagger takes the
+core to 0.90-0.99 with every integration over 80 %, and the outer 19 to 0.63-0.89 with 15-100 %
+of integrations over 80 % (R2's outer: 0.55-0.74, 0-12 %). Whole calibrators: 0.358 input,
+0.454 after the mask, 0.904 after AOFlagger, 0.955 after the extension model.
+
+**Prediction: K1 loses 46 of R3's 63 antennas in all 31 intervals** (all 44 within 1 km of
+m000, and m044 and m053 at 1.1-1.2 km), and every one of the other 17 in at least one
+interval. Per scan, m000's baselines left in each interval: scan 1, 9-10 (the 11th, a short
+tail, 0); scan 11, 2-4; scan 19, 16-17. No antenna keeps a K1 solution throughout; most of the
+17 lose all of scan 1 or all of scan 11 or both. This is worse than R2 (42 lost, 15 untouched).
+
+**R3 is not a usable control as shipped.** K's calibration would again rest on a sub-array of
+at most 17 outer antennas, fewer in two of the three primary scans, so a K-R comparison on R3
+would test CARACal's refant and flag interaction, as on R2, not the calibration and imaging
+it is there to compare. The owner's choice for R2 (amendment 9) is the precedent; R3's is the
+coordinator's and the owner's to make.
+
+Limits: a model of tfcrop's extension, not a replay of tfcrop (no tfcrop flags of its own, no
+round 0 calflag from K0, G0, B0), so the loss is a lower bound; on R2 the same model was exact.
+The secondary J0440-4333 (K's secondary K0, G0, K1, F0) was not replayed; J0521+1638 was
+flagged in the replay but not analysed. Interval edges are taken as 60 s from each scan's
+first sample.
+
+Per antenna, J0408-6545 (flagged share of the antenna's baseline to m000 after each step; for
+AOFlagger also the share of integrations over 80 %; K1 intervals lost, total and per scan):
+
+| Antenna | m000 dist (m) | input | + flag_spw | + mask | + AOFlagger (share / ints > 80 %) | growfreq-80 model | K1 intervals lost (scan 1 / 11 / 19; of 11 / 10 / 10) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| m002 | 29 | 0.44 | 0.45 | 0.57 | 0.98 / 1.00 | 1.00 | all |
+| m001 | 37 | 0.44 | 0.45 | 0.57 | 0.99 / 1.00 | 1.00 | all |
+| m003 | 58 | 0.44 | 0.45 | 0.57 | 0.97 / 1.00 | 1.00 | all |
+| m006 | 89 | 0.53 | 0.54 | 0.64 | 0.96 / 1.00 | 1.00 | all |
+| m029 | 116 | 0.44 | 0.45 | 0.57 | 0.99 / 1.00 | 1.00 | all |
+| m018 | 120 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m005 | 121 | 0.44 | 0.45 | 0.57 | 0.98 / 1.00 | 1.00 | all |
+| m004 | 124 | 0.44 | 0.45 | 0.57 | 0.99 / 1.00 | 1.00 | all |
+| m028 | 128 | 0.44 | 0.45 | 0.57 | 0.95 / 1.00 | 1.00 | all |
+| m020 | 140 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m009 | 169 | 0.44 | 0.45 | 0.57 | 0.95 / 1.00 | 1.00 | all |
+| m011 | 172 | 0.44 | 0.45 | 0.57 | 0.98 / 1.00 | 1.00 | all |
+| m027 | 190 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m019 | 195 | 0.44 | 0.45 | 0.57 | 0.95 / 1.00 | 1.00 | all |
+| m007 | 212 | 0.44 | 0.45 | 0.57 | 0.97 / 1.00 | 1.00 | all |
+| m012 | 219 | 0.44 | 0.45 | 0.57 | 0.97 / 1.00 | 1.00 | all |
+| m015 | 219 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m017 | 229 | 0.44 | 0.45 | 0.57 | 0.91 / 1.00 | 1.00 | all |
+| m026 | 242 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m016 | 297 | 0.44 | 0.45 | 0.57 | 0.97 / 1.00 | 1.00 | all |
+| m014 | 299 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m013 | 308 | 0.44 | 0.45 | 0.57 | 0.95 / 1.00 | 1.00 | all |
+| m021 | 312 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m010 | 320 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m023 | 321 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m008 | 339 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m030 | 368 | 0.44 | 0.45 | 0.57 | 0.92 / 1.00 | 1.00 | all |
+| m031 | 394 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m035 | 395 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m036 | 405 | 0.44 | 0.45 | 0.57 | 0.92 / 1.00 | 1.00 | all |
+| m034 | 408 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m022 | 420 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m038 | 424 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m042 | 435 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m037 | 463 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m039 | 466 | 0.44 | 0.45 | 0.57 | 0.95 / 1.00 | 1.00 | all |
+| m025 | 466 | 0.44 | 0.45 | 0.57 | 0.97 / 1.00 | 1.00 | all |
+| m024 | 495 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m040 | 505 | 0.44 | 0.45 | 0.57 | 0.95 / 1.00 | 1.00 | all |
+| m041 | 533 | 0.44 | 0.45 | 0.57 | 0.93 / 1.00 | 1.00 | all |
+| m032 | 606 | 0.44 | 0.45 | 0.57 | 0.90 / 1.00 | 1.00 | all |
+| m043 | 627 | 0.44 | 0.45 | 0.57 | 0.93 / 1.00 | 1.00 | all |
+| m047 | 649 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m054 | 928 | 0.44 | 0.45 | 0.57 | 0.95 / 1.00 | 1.00 | all |
+| m051 | 1,012 | 0.18 | 0.19 | 0.19 | 0.78 / 0.33 | 0.82 | 11 (1 / 10 / 0) |
+| m053 | 1,097 | 0.18 | 0.20 | 0.20 | 0.89 / 0.95 | 1.00 | all |
+| m052 | 1,108 | 0.18 | 0.19 | 0.19 | 0.86 / 0.68 | 0.93 | 21 (11 / 10 / 0) |
+| m044 | 1,200 | 0.19 | 0.20 | 0.20 | 0.89 / 1.00 | 1.00 | all |
+| m033 | 1,222 | 0.18 | 0.19 | 0.19 | 0.85 / 0.68 | 0.92 | 21 (11 / 10 / 0) |
+| m055 | 1,248 | 0.18 | 0.20 | 0.20 | 0.78 / 0.36 | 0.84 | 12 (2 / 10 / 0) |
+| m056 | 1,742 | 0.18 | 0.19 | 0.19 | 0.85 / 0.49 | 0.88 | 12 (1 / 10 / 1) |
+| m045 | 1,885 | 0.18 | 0.19 | 0.19 | 0.85 / 0.71 | 0.93 | 21 (11 / 10 / 0) |
+| m061 | 2,116 | 0.17 | 0.19 | 0.19 | 0.86 / 0.69 | 0.94 | 21 (11 / 10 / 0) |
+| m050 | 2,141 | 0.17 | 0.18 | 0.18 | 0.86 / 0.73 | 0.93 | 21 (11 / 10 / 0) |
+| m046 | 2,443 | 0.17 | 0.18 | 0.18 | 0.69 / 0.15 | 0.71 | 1 (1 / 0 / 0) |
+| m062 | 2,707 | 0.16 | 0.17 | 0.17 | 0.69 / 0.28 | 0.73 | 11 (1 / 10 / 0) |
+| m057 | 3,480 | 0.17 | 0.18 | 0.18 | 0.81 / 0.44 | 0.90 | 21 (11 / 10 / 0) |
+| m049 | 3,655 | 0.16 | 0.17 | 0.17 | 0.77 / 0.53 | 0.87 | 21 (11 / 10 / 0) |
+| m063 | 3,782 | 0.16 | 0.17 | 0.17 | 0.74 / 0.32 | 0.78 | 11 (1 / 10 / 0) |
+| m060 | 3,797 | 0.16 | 0.17 | 0.17 | 0.72 / 0.24 | 0.77 | 2 (1 / 1 / 0) |
+| m059 | 3,819 | 0.16 | 0.17 | 0.17 | 0.63 / 0.15 | 0.65 | 2 (1 / 1 / 0) |
+| m048 | 4,025 | 0.16 | 0.17 | 0.17 | 0.75 / 0.24 | 0.79 | 2 (1 / 1 / 0) |
+| m058 | 4,037 | 0.15 | 0.17 | 0.17 | 0.70 / 0.26 | 0.78 | 11 (1 / 10 / 0) |
+
+Receipts in [R3/precheck/](results/caracal-compare-430/R3/precheck/): scripts (`chain.sh`,
+`make_copies.py`, `snap.py`, `flag_spw.py`, `analyse.py`, `per_scan.py`; `analyse.py` ran at
+SHA-256 `847240ec…` and was then reformatted for ruff, no logic changed), `chain.log`, the
+CASA, mask and AOFlagger logs, `analyse.log`/`precheck.json`, `per_scan.log`/`per_scan.json`,
+`snapshots.sha256` (the FLAG snapshots and scripts on nash). After the commit, the run root
+`nash:~/rang-data/outputs/20261218-r3-precheck` (2.5 G: the two MS copies and the snapshots)
+was deleted; see below.

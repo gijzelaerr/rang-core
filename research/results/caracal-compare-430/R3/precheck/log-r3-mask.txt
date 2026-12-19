@@ -1,0 +1,14 @@
+2026-12-18 13:55:15,590:	RFI Masker
+2026-12-18 13:55:15,590:	Version 0.0.3-6-g2ba49f4
+2026-12-18 13:55:15,590:	Module installed at /usr/local/bin
+2026-12-18 13:55:15,590:	----------------------------------------
+2026-12-18 13:55:15,609:	Mask /home/gijs/rang-data/outputs/20261216-caracal-compare-R2/runs/K/input/meerkat.rfimask.npy (2 chan) loaded successfully
+2026-12-18 13:55:15,609:	Mask contains 13600 masked channels (41.50 %)
+2026-12-18 13:55:15,758:	MS '/home/gijs/rang-data/outputs/20261218-r3-precheck/r3.ms' SPW 0 contains 451 channels falling within the static masked regions (44.04 %)
+2026-12-18 13:55:15,767:	/home/gijs/rang-data/outputs/20261218-r3-precheck/r3.ms appears to be a valid measurement set with 37989 rows
+2026-12-18 13:55:15,767:	Processing '/home/gijs/rang-data/outputs/20261218-r3-precheck/r3.ms' (1 / 1)
+2026-12-18 13:55:15,769:		Flagging chunk 1 / 1
+2026-12-18 13:55:16,035:			Criteria resulted in 26532 out of 37989 rows being selected for this chunk
+2026-12-18 13:55:16,234:			Saving chunk...
+2026-12-18 13:55:16,300:	[1 / 1]: /home/gijs/rang-data/outputs/20261218-r3-precheck/r3.ms has been flagged
+2026-12-18 13:55:16,312:	RFI Masker terminated successfully

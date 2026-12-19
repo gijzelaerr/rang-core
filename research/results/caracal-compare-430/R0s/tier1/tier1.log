@@ -1,0 +1,21 @@
+2026-12-18T08:24:14+02:00 start r1-R (quota 9625 G)
+2026-12-18T08:51:55+02:00 end r1-R rc=0
+2026-12-18T08:51:56+02:00 start r1-K (quota 9639 G)
+2026-12-18T12:41:07+02:00 end r1-K rc=0
+2026-12-18T12:46:28+02:00 start r1-Q (quota 9639 G)
+2026-12-18T13:25:19+02:00 end r1-Q rc=0
+2026-12-18T13:25:20+02:00 start r2-R (quota 9652 G)
+2026-12-18T13:52:33+02:00 end r2-R rc=0
+2026-12-18T13:52:34+02:00 start r2-K (quota 9652 G)
+heavy_lock: waiting for head 01797594696180807279-linux-760103.json, which fits
+heavy_lock: waiting for shared jobs to fit
+2026-12-18T17:32:39+02:00 end r2-K rc=0
+2026-12-18T17:32:55+02:00 start r2-Q (quota 9655 G)
+2026-12-18T18:11:24+02:00 end r2-Q rc=0
+2026-12-18T18:11:25+02:00 start r3-R (quota 9655 G)
+2026-12-18T18:38:56+02:00 end r3-R rc=0
+2026-12-18T18:38:57+02:00 start r3-K (quota 9655 G)
+2026-12-18T22:21:32+02:00 end r3-K rc=0
+2026-12-18T22:21:48+02:00 start r3-Q (quota 9655 G)
+2026-12-18T23:00:21+02:00 end r3-Q rc=0
+2026-12-18T23:00:22+02:00 TIER1-DONE
