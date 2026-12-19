@@ -30,12 +30,26 @@ def events(log):
     return [json.loads(line) for line in Path(log).read_text().splitlines()]
 
 
+# The guard logs a "sample" only from inside its poll loop, so a child that
+# exits before the guard's first poll (Popen, psutil.Process, an fsynced
+# "start" record) gets none: #600, a stalled fsync or scheduler on a loaded
+# runner outlasting a fixed 0.5 s sleep. The child therefore stays alive until
+# the guard has logged a sample (bounded at 60 s), then exits 3.
+CHILD = (
+    "import sys, time\n"
+    "t = time.time() + 60\n"
+    "while time.time() < t and '\"sample\"' not in open(sys.argv[1]).read():\n"
+    "    time.sleep(0.05)\n"
+    "sys.exit(3)"
+)
+
+
 def test_passes_exit_code_and_records(tmp_path):
     log = tmp_path / "g.jsonl"
     rc = guard.main(
         ["--path", str(tmp_path), "--min-free-gib", "0", "--log", str(log),
          "--every", "0.1", "--record", "0",
-         "--", sys.executable, "-c", "import time, sys; time.sleep(0.5); sys.exit(3)"]
+         "--", sys.executable, "-c", CHILD, str(log)]
     )  # fmt: skip
     assert rc == 3
     ev = events(log)
