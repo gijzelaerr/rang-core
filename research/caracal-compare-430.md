@@ -1267,3 +1267,78 @@ of the solve's 482 s and is not added again.
 - The CubiCal chunking is a harness deviation. CubiCal's single solver thread comes from
   TBB being missing in `stimela_cubical_1.7.8-dev.sif`, as its log says. Why the image
   lacks TBB is not traced.
+
+## Amendment 11 (2026-12-19, post hoc: after the tier-1 read; before any threaded K run): why CubiCal ran on one core
+
+Owner (Gijs, 2026-12-19): share the tier-1 report with Sphe and rerun K "with a properly
+threaded caracal". Before any rerun, the cause of K's single CubiCal core was traced in the
+image, the CubiCal source it holds, the Stimela 1.8.4 cab and CARACal 1.2.2's selfcal
+worker (venv `caracal@3838e747`, as run). Probes ran on nash under shared heavy_lock holds
+on a 6-baseline copy of R0 K's `target-flagged.ms` (`ANTENNA1<3 AND ANTENNA2<4`, all 225
+integrations and 1,024 channels, 156 MB), with K's CubiCal argv (`--out-mode so`) and only
+the chunking, TBB and `--dist-nthread` varied. Scripts and log extracts:
+[R0s/k-threaded/](results/caracal-compare-430/R0s/k-threaded/).
+
+**Cause: four parts, three upstream and one ours.**
+
+1. **The image has no TBB** (Stimela cab image). `stimela_cubical_1.7.8-dev.sif` (Stimela
+   1.8.4) holds CubiCal at `ff219d07` (pip says 1.6.3; master `5686a1dc` has the same
+   threading code), numba 0.55.2, Python 3.8, Ubuntu 20.04. `numba -s`: "TBB Threading Layer
+   Available: False, Disabled due to Unknown import problem"; importing
+   `numba.np.ufunc.tbbpool` fails with `libtbb.so.12: cannot open shared object file`. No
+   `tbb` wheel is installed. Stimela-classic's `cargo/base/cubical/Dockerfile` is
+   `pip install git+https://github.com/ratt-ru/CubiCal.git` on `stimela/ddfacet:1.7.1`, and
+   CubiCal's `setup.py` does not require `tbb`. With the `tbb==2021.6.0` wheel's
+   `libtbb.so.12` on `LD_LIBRARY_PATH`, numba 0.55.2 in the same image reports the TBB layer
+   available and runs a `parallel=True` function under `THREADING_LAYER="safe"`.
+2. **CubiCal threads only when asked, and only with TBB** (CubiCal). `workers.setup_parallelism`
+   sets numba's threading layer to `"safe"` (TBB only); if that fails it logs "Cannot use TBB
+   threading ... dropping to 1 thread per worker" and forces `nthread=1`. With TBB present
+   but `--dist-nthread 0` (the default), `_setup_workers_and_threads` with `--dist-ncpu` set
+   returns "N+1 workers, single thread": N = min(ncpu-1, chunks per tile). The f-slope
+   kernels are `prange` over antennas, so threads would help only with `--dist-nthread` > 1.
+3. **CARACal's selfcal worker passes neither `dist-nthread` nor `dist-nworker`** (CARACal).
+   `selfcal_worker.py` (1.2.2, and master at 1.2.3, `6f878247`) passes `dist-ncpu` and
+   `dist-max-chunks` only; no selfcal config key reaches the thread count (only `ddcal`
+   has `dist_nworker`). So under CARACal, CubiCal's cores = concurrent data chunks, each
+   on one thread, whatever the image.
+4. **Our chunking halved the possible workers** (our harness). R0s has 225 integrations and
+   solves at 120 with the frequency axis whole (f-slope, `chan_chunk` -1 gives 0), so:
+   shipped `cal_timeslots_chunk` 240 gives one chunk; our 120 gives two, and our
+   `dist_max_chunks` 1 puts them in two tiles, one at a time.
+
+**Probe** (CubiCal's own parallelism line, one run each):
+
+| Setting | TBB | CubiCal log |
+| --- | --- | --- |
+| harness: chunk 120, max-chunks 1 (tier 1 as run) | no | Cannot use TBB; 1+1 workers, `--dist-nthread 1` |
+| shipped: chunk 240, max-chunks 4 | no | Cannot use TBB; 1+1 workers, `--dist-nthread 1` |
+| shipped, image with TBB | yes | 1+1 workers, single thread |
+| chunk 120, max-chunks 4 | no | Cannot use TBB; 2+1 workers, `--dist-nthread 1` |
+| chunk 120, max-chunks 4, image with TBB | yes | 2+1 workers, single thread |
+| shipped, image with TBB, `--dist-nthread 15` (not reachable from CARACal's config) | yes | 1+1 workers, `--dist-nthread 15` |
+
+Not measured: how much `--dist-nthread 15` shortens the real solve. Two timed runs on the
+cut with `--sel-chan 0~63` (single thread 76 s, 15 threads 84 s wall, 13.8 GB RSS each)
+found no solution (6 baselines; "G: 0/126 ints", 99.7 % missing), so they time I/O and
+JIT, not the solver; they say nothing about the speed-up. A first full-channel probe was
+stopped after 17 min at 181 GB RSS: CubiCal sizes its solver arrays by the ANTENNA table
+(64), not by the rows selected. The probes' `--mem` booking (16 G, then 40 G) was below
+that first probe's use; the host was otherwise empty.
+
+**Consequences.**
+- The tier-1 K figures are not inflated by our chunking relative to CARACal as shipped:
+  shipped chunking on R0s also gives one worker on one thread. Shipped chunking would
+  hold the whole 225-integration chunk in one solver (CubiCal estimates 113 GiB per solver
+  at 120; about twice that at 240), which is why the harness cut it.
+- **No documented CARACal 1.2.2 knob and no correctly built image alone threads this solve.**
+  A TBB image changes the red log line but not the core count. The most the documented
+  knobs give on R0s is two workers (`cal_timeslots_chunk` 120 with `dist_max_chunks` ≥ 2,
+  about 226 GiB), at most a factor of about 2 on CubiCal's 11,000 s.
+- A "properly threaded" K needs CubiCal's `--dist-nthread` from CARACal, which is a CARACal
+  code change (the upstream PR below), plus a TBB image. Under this note's rule (no ad hoc
+  patches to CARACal) that run is not made here; the choice is the owner's (options in the
+  hand-back to the coordinator).
+
+**Status: no threaded K run has been made.** No quota was spent; tier 1's K stands as
+CARACal 1.2.2 as shipped would run on R0s, one CubiCal core.
