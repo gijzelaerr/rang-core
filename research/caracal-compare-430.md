@@ -1378,3 +1378,106 @@ CARACal 1.2.2 as shipped would run on R0s, one CubiCal core.
 - [caracal-pipeline/caracal#1718](https://github.com/caracal-pipeline/caracal/issues/1718): `refant: '0'` with the <1 km static mask drops all core antennas in K1 on L band (R2 measured, R3 predicted; refers to #1711). Retitled the same day to name refant m000 with the flag worker and the tfcrop extension, not the mask alone.
 
 Probe scratch on nash was deleted after the extracts were copied: `~/Build/tmp/20261219-cubical-tbb` (0.2 GB) and `-tbb2` (the 54 G MS copy and the 5.8 G sandbox). The sandbox can be rebuilt in about a minute (`apptainer build --fakeroot --sandbox`, then `pip install tbb==2021.6.0`).
+
+## Amendment 12 (2026-12-19 10:40 SAST, post hoc: after amendment 11's tile test; before any threaded K run): arm K, "CARACal + #1717, threaded"
+
+Owner (Gijs, 2026-12-19, "Do all 3", answering "run threaded CARACal with PR 1717"): run
+R0s's arm K with CARACal PR #1717 and `dist_nthread` 15 on a CubiCal image with TBB. This
+run is labelled **"CARACal + #1717, threaded"**. It is not CARACal as shipped, and it does
+not replace tier 1's K, which stays the as-shipped figure. Scripts:
+[R0s/kt/](results/caracal-compare-430/R0s/kt/) (`build.sh`, `chain.sh`, `post.sh`). The row
+is `R0s-kt` in `rows.json`.
+
+**What changes against tier-1 K, and nothing else:**
+- **CARACal:** PR #1717's head `c2e268b3`
+  (`gijzelaerr/caracal@selfcal-dist-nthread`), installed `--no-deps` into a new venv. The
+  venv's dependencies are 1.2.2's `venv.freeze.txt` used as the requirement list, so
+  Stimela stays 1.8.4 and every other pin is equal (`build.sh` diffs the two freezes). The
+  PR sits on master (1.2.3), not on 1.2.2. `v1.2.2..c2e268b3` touches:
+  - the PR's two files (schema key `cal_cubical.dist_nthread`; `dist-nthread` passed in
+    `calibrate_cubical` and `restore`);
+  - `dispatch_crew/noisy.py` (the line worker's noise report; selfcal does not import it);
+  - `minitestConfig.yml`, the publish workflow and the version number.
+
+  `meerkat-continuum-defaults.yml` is the same file, and `k.sh` records its SHA-256 again.
+- **Image:** `stimela_cubical_1.7.8-dev.sif` (Stimela 1.8.4's) rebuilt with
+  `tbb==2021.6.0`, the pin of Stimela-classic#819. The rebuild is the tile test's sandbox
+  overlay, not a Docker build of #819's Dockerfile:
+  - `apptainer build --fakeroot --sandbox` from the 1.2.2 sif;
+  - `pip install tbb==2021.6.0` into `/opt/venv`;
+  - `apptainer build` back to a sif of the same name, in the run's own images directory.
+    The other 13 sifs are symlinks to 1.2.2's.
+
+  Both sifs' SHA-256 are recorded. `build.sh` checks inside the image that numba's
+  threading layer is `tbb` on a `parallel=True` function under `THREADING_LAYER="safe"`
+  (CubiCal's setting), and reads `numba -s`.
+- **Threads:** `selfcal.cal_cubical.dist_nthread: 15`. With `dist-ncpu` 16 that is CubiCal's
+  "1+1 workers, `--dist-nthread 15`" (amendment 11's probe).
+- **Chunking: as shipped** (`cal_timeslots_chunk` 240, `dist_max_chunks` 4). R0s-kt drops
+  the harness's two chunking deviations.
+  - Why: amendment 11 shows threads do not need other chunking. Shipped chunking with TBB
+    and `--dist-nthread 15` gives one worker with 15 threads; the 120/1 cut was only
+    for memory on a shared lock.
+  - Memory: CubiCal estimates 211.61 GiB per solver at 240 (113.07 GiB at 120). Tier 1
+    peaked at 143 GB, so a peak of roughly 250-270 GB is expected. Each run is an
+    exclusive hold on a 503 GB host.
+  - Consequence: K's wall, RSS and result against tier-1 K reflect threads **and**
+    chunking together. With 225 integrations and solution interval 120, both chunkings
+    give the same two solution intervals (0-119, 120-224), so the solve itself is the
+    same. MadMax works per chunk, so its flags may differ.
+  - Pre-registered fallback: if round 1 fails on memory (rc ≠ 0 with an OOM or CubiCal
+    memory error), that failure is recorded here as a negative result. Then three rounds
+    run as row `R0s-kt120` (tier-1 chunking 120 / max-chunks 1, 15 threads), and that
+    run's own label says so.
+
+**Cost (as tier 1, `R0s/tier1.sh`):**
+- Three rounds of K, each in a fresh root under
+  `~/rang-data/outputs/20261219-tier1-K-threaded`.
+- Each round takes one exclusive heavy_lock hold, requested only while the lock shows no
+  hold at all. Runs are pinned to cores 20-35 (16 threads), at nice 19 and ionice -c3, under
+  `timed.sh` and `measure.py`, with the harness at this amendment's commit on nash.
+- Quota is checked before each run (used + 100 G ≤ 9,800 G).
+- Reported: the median and range of wall, CPU core-s and peak RSS, plus K/R and K/Q against
+  tier-1 R (1,651 s) and Q (2,313 s). The neighbour-load validity rule is unchanged.
+- The per-step split comes from the CARACal log's cab boundaries ("job started/complete"),
+  not from seg.py's RSS rule, together with CubiCal's own tile lines.
+- After each round, `chain.sh` checks three things in that round's logs. Rounds 2 and 3 run
+  only if round 1 passes:
+  - both gocubical command lines carry `--dist-nthread 15`;
+  - both CubiCal logs say `multi-process mode: ... --dist-nthread 15`;
+  - neither log says "Cannot use TBB".
+
+  The check exists because the PR has not run end to end before.
+
+**Fidelity: rule fixed now, before any threaded result exists.**
+- **Reference.** Tier 1 removed its K run roots, so the as-shipped products are R0's K run
+  (2026-12-14), which R0s's K links to, and R0s's frozen `post/`.
+- **What is copied and what is read.** `post.sh` copies R0s's frozen post files and never
+  writes in `20261216-caracal-compare-R0s`:
+  - `sources.json`, K and Q gains, the K-and-Q mask, F and N of K and Q, and `bounds.json`.
+
+  It then reads round 3's threaded K as arm `Kt`:
+  - Q1, F and N, on a score MS from Kt's own `target-flagged.ms`, with the frozen mask;
+  - Q2;
+  - M1;
+  - the PyBDSF ratio;
+  - the image difference.
+
+  Each measure is read against K and against Q.
+- **The rule.** Threaded K has the same result as K as shipped when every one of the five
+  measures against K lies within R0s's frozen bounds:
+  - Q1: 0.1 %;
+  - Q2: 1.5 %;
+  - M1 and PyBDSF: 0.2 %;
+  - image difference: 0.10σ.
+
+  M1 is gated here too, because both arms use the same WSClean.
+- **Reported, not gated:**
+  - the reading against Q;
+  - the gains: the raw f-slope parameters and masks, Kt against K, and compare.py's
+    phase and delay differences for Kt, K and Q. The tile test found 6.9e-8.
+  - Phase C's flag summary of each round against tier 1's.
+- **Round 3's root.** It keeps `output/` and `target-flagged.ms` until the post is read.
+  Its `msdir` is removed after its receipts are copied.
+
+**Status: amendment written; nothing built or run.**
