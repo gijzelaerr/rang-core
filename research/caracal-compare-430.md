@@ -1398,3 +1398,112 @@ CASA, mask and AOFlagger logs, `analyse.log`/`precheck.json`, `per_scan.log`/`pe
 `nash:~/rang-data/outputs/20261218-r3-precheck` (2.5 G: the two MS copies and the snapshots)
 was deleted at 2026-12-19 05:49 SAST after the push of `489a4636` (`rm -rf` of that exact path; quota
 9,656 G before, 9,654 G after). The tier-1 run root stays.
+
+## Amendment 13 (2026-12-19, post hoc: after the R3 pre-check; before anything of R3 is run): R3 without arm K
+
+Numbered 13 because 10 is on main and 11 and 12 are taken on branch `caracal-430-k-threaded`
+(K's threading). **Post hoc** in the sense of the plan: written after R0s, R2 and the R3
+pre-check were read. Nothing of R3's visibilities has been calibrated or imaged by any arm;
+only the pre-check's m000-baseline flag replay has touched R3's calibrators.
+
+**Owner decision** (Gijs, 2026-12-19, verbatim: "Run #430 r3 with option b"). Option (b):
+R3 stays the held-out row; arm K (CARACal 1.2.2 as shipped) is dropped from it; R (rang, the
+`59f73c17` build of R2 and R0s, amendment 10) is gated against Q alone; CARACal's antenna
+loss on R3 is reported as a finding.
+
+### 13.1 The finding that replaces arm K
+
+The pre-check (section "R3 pre-check" above) **predicts** that CARACal 1.2.2 as shipped
+loses 46 of R3's 63 antennas in every K1 interval, and that each of the other 17 loses at
+least one. It is a prediction from a replay of the flag worker and the growfreq-80 extension
+model, a lower bound, and exact on R2. K was not run on R3, so the loss is not measured on R3.
+It is reported as that prediction, with caracal-pipeline/caracal#1718 as the upstream issue.
+
+### 13.2 What Q and R start from (choice, not in the plan; awaits confirmation)
+
+Every arm of the frozen harness starts from K's outputs: `q.sh` from `K/target-flagged.ms`
+(K's 1GC and K's `flag__2`), `r.sh` copies K's calibrator flags (`K/msdir/<id>-cal.ms`) and
+K's target flags, and `post.sh` takes `sources.json` from K's PyBDSF catalogue, the Q1
+mask from `K.npz` and `Q.npz`, and the Q1 base from `K/target-flagged.ms`. Running K's 1GC
+for these inputs alone would carry the predicted 46-antenna loss into Q and R, which is
+what option (b) avoids. The plan has no fallback for a row without K, so the choice with
+the fewest new free parameters is written here, labelled as a choice:
+
+- **Shared upstream: R's own 1GC and flags.** D2's reported end-to-end route ("rang's own
+  end-to-end run from raw, its own flags") becomes the row's upstream: `rang-core run`
+  (calibrate, apply) on a copy of R3's MS with `rang-r3.yaml` (the CARACal translation, as
+  `rang-r2.yaml`), then the target split and `initweights` as `r.sh` does now, with no K
+  flag copy. That target MS, `R/target.ms`, is both arms' selfcal input: Q's `run.ms` is
+  made from it by `prep.py arm` in place of `K/target-flagged.ms`, and R's as now.
+  Section 2's "same visibilities and same flags" holds for Q and R.
+- **Comparator-side inputs from Q alone:** `sources.json` from Q's PyBDSF catalogue (cat-Q),
+  the Q1 mask from `Q.npz` alone (cells whose gain is invalid in Q; fixed before R's selfcal
+  exists), and the Q1 base `R/target.ms` for both arms.
+- **Order:** R's 1GC (stage, run, split, weights, held-out channels) first; then Q; then
+  `post` for Q alone; then R's selfcal and `post r` against Q. No measure is read before R's
+  selfcal runs except Q's own.
+
+**What R3 then tests, and what it does not.** With a shared upstream, R3 gates selfcal and
+imaging only (as R0 does, on a new sky and a 64-antenna L-band block). rang's 1GC and
+flagging are not gated on R3: the calibrator-row measure (section 4, defined against K, and
+identical for Q and R by construction here) is **not read**, and R-F's flagging comparison
+has no K or Tricolour arm on R3. The alternative of an independent 1GC for Q (CASA crosscal
+by hand, or CARACal with a non-core refant) would be a new, tuned arm with its own free
+parameters, and is not taken.
+
+### 13.3 How each frozen bound reads with K absent
+
+Amendment 9 already fixed R3's bounds: **R3 takes R0s's frozen floors,
+`R0s/post/bounds.json`** (SHA-256
+`d70f8520710cf473464188afe67ffd652a68f5cc331a77da39dd48adb8987e26`), not R2's and not a
+K-Q spread measured on R3. No bound is therefore derived from a K-Q spread on R3, and K's
+absence changes no bound value. R2's K-Q bounds (Q1 F 0.0016, image difference 0.138σ) are
+looser and stay excluded, as amendment 9 says.
+
+| Measure | Gated against | R3 bound (from `R0s/post/bounds.json`) |
+| --- | --- | --- |
+| Q1 F | Q | 0.001 |
+| Q2 | Q | 0.015 |
+| Flux M1 | Q only (amendment 2, floor only) | 0.002 |
+| Flux PyBDSF | Q | 0.002 |
+| Image difference | Q | 0.10σ |
+| Calibrator rows | – | not read (13.2) |
+| Gains, flags | – | reported, R against Q |
+
+`bounds.py read` against Q is used as is; the read against K is not made. Amendment 7.3's
+diagnostic (R's final `CORRECTED_DATA` imaged with WSClean 3.7 `single`) is reported against
+Q only.
+
+### 13.4 What the verdict can and cannot say
+
+- Section 1's rule has two quality halves ("against K and against Q") and a cost leg against
+  K. On R3 the K half, "K decides" for a K-Q disagreement, and the cost leg are **not read**,
+  not passed. D5 already puts R3's cost at tier 2, indicative; the cost claim rests on R0s's
+  tier 1.
+- R3's verdict is therefore at most "**R comparable against Q on R3**" (every gated measure
+  within its bound) or "R not comparable against Q on R3" (the measures that miss). It is
+  not "rang replaces CARACal on R3".
+
+### 13.5 Row settings (amendment 5, unchanged)
+
+The 1,024-channel MS as converted (no further channel average, `chan_avg` 1); 4 s dumps, so
+any interval given in dumps or timeslots is doubled against the 8 s rows and intervals in
+seconds are unchanged; Q in `single` (amendment 7.1); R's three images in `single`
+(amendment 10); R on the `59f73c17` build (`BUILD_COMMIT` checked by the chain, as R2's);
+held-out channels as every row. Roles: fcal and bpcal J0408-6545, gcal J0440-4333, target
+ACJ0343M3917 (amendment 5). `rows.json` R3, `rang-r3.yaml`, `rang-selfcal-r3.yaml` and the
+K-absent edits to `q.sh`, `r.sh` and `post.sh` are committed after this amendment and
+before any R3 run, and are tried on fixtures or R2's existing files only, never on R3.
+
+### 13.6 Disk: R3 does not fit now (2026-12-19, nothing run, nothing deleted)
+
+nash's quota read 9,719 G of 10,240 G (`quota -s`), against the 9,800 G cap: about 81 G
+free. R3's converted MS is 195 G
+(`~/rang-data/outputs/20261214-caracal-compare-R3/ms/1752217944.ms`). Scaled from R2's run
+root (source MS 110 G; R 480 G, of it the working copy 241 G, `run.ms` 123 G, `target.ms`
+74 G; each score MS 173 G; Q's `run.ms` about 172 G when present), R3 needs about 195 G for
+its own copy, about 890 G for R, about 320 G for Q's `run.ms` and about 650 G for two score
+MSs: **about 2.0 TB**. Even the first copy does not fit. Largest holders under the same
+user, none deleted here: `20261216-caracal-compare-R2` 1,004 G, `20261216-caracal-compare-R0s`
+245 G, `20261214-caracal-compare-S0` 57 G (its venvs are the harness Python),
+`20261219-tier1-K-threaded` 66 G (kept for after the release, owner).
