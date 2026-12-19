@@ -147,7 +147,9 @@ EOF
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the stand-in is a sh script")
-def test_run_on_an_ms_copy(tmp_path):
+def test_run_on_an_ms_copy(tmp_path, monkeypatch):
+    # The check's Linux leg runs in WSL, which `run` refuses for timings.
+    monkeypatch.setattr(rt, "comparison_host_problem", lambda: None)
     ms = tmp_path / "in" / "d.ms"
     ms.mkdir(parents=True)
     (ms / "table.dat").write_bytes(b"x" * 100)
