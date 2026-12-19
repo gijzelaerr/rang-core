@@ -1063,3 +1063,207 @@ about 1 % is not known (not traced inside PyBDSF). `dual` has one pair of the sa
 likely the same row (not checked: its R catalogue is not committed).
 The median, which gates, is not affected. Receipts: `results/caracal-compare-430/R0s/outlier/`
 (`match.py`/`match.out` from the committed catalogues, `pix.py`/`pix.out` read on nash).
+
+## R0s tier-1 cost per step and per worker (2026-12-19, nash; read of the 2026-12-18 runs)
+
+Asked by Sphe (2026-12-18): where does CARACal 1.2.2 spend its time on #430, and is the
+bottleneck crystalball predict or Tricolour? This supersedes the "Tier-1 cost: not run"
+status of the 2026-12-17 section: after space was freed, `R0s/tier1.sh` (harness `caa142af`,
+rang `59f73c17`) ran three rounds of R, K, Q on 2026-12-18 08:24-23:00, each run in a fresh
+root, one exclusive heavy_lock hold per run, pinned to cores 20-35 (16 threads), nice 19,
+ionice -c3, all rc 0. Neighbour load 0.24-0.30 cores mean (p95 at most 0.66), inside the
+4-core validity rule. Q and R start from R0's K `target-flagged.ms` (as on R0s), so neither
+flags; K's total includes its own AOFlagger pass. Run roots were removed after each run;
+receipts are on nash in `~/rang-data/outputs/20261217-tier1-430/receipts/rN-{K,Q,R}/`,
+compact copies in [R0s/tier1/](results/caracal-compare-430/R0s/tier1/).
+
+This is a tier-1 measurement of one row, read without a frozen rule. It is not a recorded
+speed claim (see Claims in `AGENTS.md`).
+
+**Kinds of numbers.** There are three, and each table says which it uses.
+- **Tier-1 measured.** Step walls from each run's `steps.tsv`, totals from `measure.json`.
+- **Tier-1 inferred.** K's phase D is one Stimela run; the tier-1 receipts hold no cab
+  boundaries, so it is split by RSS. A CubiCal solve holds more than 60 GB, WSClean less
+  than 25 GB. [seg.py](results/caracal-compare-430/R0s/tier1/seg.py) gives the rule. On
+  R0's K run, whose CARACal log has the boundaries, it lands within 12 s of them
+  (`seg.json` `R0K_validation`). CPU per step is `measure.py`'s own-core samples (1 s)
+  integrated over the step; the step sums match `cpu_s` within 0.4 %.
+- **Single run, shared host.** Cab internals come from R0's K (2026-12-14, the same K that
+  R0s uses): CubiCal tile times, WSClean's inversion, prediction and deconvolution split,
+  argv. R's sub-stages come from the 2026-12-17 R0s R run (unpinned, 1,735 s), which has
+  the same config (`rang-selfcal-r0s.yaml`, SHA-256 a94ddfea...) and the same build. These
+  numbers are not rescaled to tier 1.
+  Extract: [k-cab-log-extract.txt](results/caracal-compare-430/R0s/tier1/k-cab-log-extract.txt).
+
+**Totals (tier-1 measured, median of 3 [range])**
+
+| Arm | Wall s | CPU core-s | Mean cores | Peak RSS |
+| --- | --- | --- | --- | --- |
+| K (CARACal 1.2.2) | 13,354 [12,995-13,751] | 20,410 [19,783-20,528] | 1.5 | 143 GB |
+| Q (QuartiCal 0.2.7 + WSClean 3.7) | 2,313 [2,309-2,331] | 9,409 [9,394-9,416] | 4.1 | 87-95 GB |
+| R (rang-core selfcal, GeMClean) | 1,651 [1,632-1,660] | 16,203 [16,140-16,239] | 9.8 | 29 GB |
+
+K/Q 5.8, K/R 8.1, Q/R 1.40. K's selfcal alone (phase D, 13,000 s median) is 5.6× Q and
+8.0× R's selfcal stage.
+
+**Arm K: CARACal 1.2.2 (tier 1; phase-D split inferred)**
+
+| Step / worker | Cab | Wall s, median [range] | CPU s | Cores | Share |
+| --- | --- | --- | --- | --- | --- |
+| harness: stage (copy of the cut) | `cp -a` | 29 [23-56] | 21 | 0.7 | 0.2 % |
+| harness: shape | `fixms.sh` | 4 [3-5] | 4 | 1.0 | 0.0 % |
+| C: obsconf + flag__2 | casa listobs, elevation plot, casa flagmanager ×2, **AOFlagger** `firstpass_QUV.rfis`, casa flagdata summary | 271 [268-283] | 1,480 | 5.5 | 2.0 % |
+| harness: snapshot | `cp -a` | 24 [22-26] | 20 | 0.9 | 0.2 % |
+| harness: heldout | `heldout.py` | 26 [26-28] | 28 | 1.1 | 0.2 % |
+| D: selfcal image iter 1 (+ flag save) | WSClean (Stimela `wsclean_1.8.0`) | 715 [712-730] | 2,746 | 3.8 | 5.4 % |
+| D: selfcal calibrate iter 1 | **CubiCal** (`cubical_1.7.8-dev`) | 5,266 [5,027-5,544] | 5,441 | 1.03 | 39.4 % |
+| D: selfcal image iter 2 | WSClean | 622 [616-625] | 2,384 | 3.8 | 4.7 % |
+| D: selfcal calibrate iter 2 | **CubiCal** | 5,900 [5,508-6,014] | 6,069 | 1.03 | 44.2 % |
+| D: selfcal image iter 3 (+ flag save) | WSClean | 557 [546-620] | 2,050 | 3.7 | 4.2 % |
+
+Shares are of the median total. Medians of the steps sum to 61 s more than the median
+total, because each median is taken separately.
+
+Per run, CubiCal takes 11,444, 10,774 and 11,042 s: 83.2 %, 82.9 % and 82.7 % of the run.
+WSClean's three images take 1,912 s (median, 14.3 %) and phase C takes 2.0 %.
+
+Single run, shared host (R0's K, 2026-12-14):
+- Phase C by cab: listobs 11 s, elevation plot 5 s, flagmanager save 13 + 14 s, AOFlagger
+  193 s, flagdata summary 15 s.
+- CubiCal iteration 1 took 5,978 s. Its two solver tiles took 2,633 s and 2,845 s;
+  the remaining 500 s is MS and MODEL_DATA reads, the BITFLAG fill and the CORRECTED_DATA
+  write.
+- CubiCal iteration 2 took 6,107 s, with tiles of 2,666 s and 2,964 s. In both
+  iterations the solver is 92 % of CubiCal.
+- WSClean's own split for images 1, 2 and 3: inversion 365, 314 and 317 s; prediction
+  (writing MODEL_DATA, which CubiCal then reads) 249, 196 and 198 s; deconvolution 48,
+  61 and 62 s.
+
+**Arm Q: QuartiCal + WSClean (tier 1, measured)**
+
+| Step | Tool | Wall s, median [range] | CPU s | Cores | Share |
+| --- | --- | --- | --- | --- | --- |
+| image-1 | WSClean 3.7 | 498 [498-522] | 2,004 | 4.0 | 21.6 % |
+| solve-1 | QuartiCal 0.2.7 | 371 [369-372] | 1,650 | 4.4 | 16.0 % |
+| image-2 | WSClean 3.7 | 518 [517-520] | 2,026 | 3.9 | 22.4 % |
+| solve-2 | QuartiCal 0.2.7 | 374 [374-378] | 1,665 | 4.5 | 16.2 % |
+| image-3 | WSClean 3.7 | 518 [518-519] | 2,022 | 3.9 | 22.4 % |
+| unlogged (`prep.py` copy of the MS) | | 34 | | | 1.5 % |
+
+WSClean takes 1,538 s (66.5 %) and QuartiCal 746 s (32.3 %).
+
+Single run, shared host (R0s Q, 2026-12-16), WSClean's split for images 1, 2 and 3:
+inversion 281, 292 and 277 s; prediction 171, 195 and 170 s; deconvolution 38, 58 and
+60 s.
+
+**Arm R: rang-core selfcal (totals tier 1; sub-stages from one run)**
+
+| Step | Tier 1: wall s, median [range] | CPU s | Share |
+| --- | --- | --- | --- |
+| harness: heldout | 28 [26-28] | 30 | 1.7 % |
+| `rang-core selfcal` | 1,621 [1,603-1,634] | 16,183 | 98.2 % |
+
+The sub-stages below come from the 2026-12-17 run (`R0s/post-r-single/R-selfcal-summary.json`,
+1,611 s in all):
+
+| Sub-stage | Round 1 | Round 2 | Final | Sum | Share of 1,611 s |
+| --- | --- | --- | --- | --- | --- |
+| GeMClean image | 330 | 347 | 342 | 1,019 | 63 % |
+| solve, including the in-memory model predict (88 s and 92 s) | 239 | 244 | | 482 | 30 % |
+| apply | 54 | 40 | | 94 | 6 % |
+
+The model predict runs inside the solve (`core_model.ModelRows`, P9), so its 180 s is part
+of the solve's 482 s and is not added again.
+
+**Settings as run** (from the configs, argv and logs)
+
+- **K.** `run.yml` is generated by `kconfig.py` from the shipped
+  `meerkat-continuum-defaults.yml` (SHA-256 c7657ea7...) with the 17 changes in
+  `rows.json` R0s `deviations`. They are the same 17 as R0's `run.yml.diff`:
+  - obsconf roles set to the target;
+  - transform, prep, flag, crosscal, inspect, transform__2 and prep__2 off, because the
+    row is selfcal-only;
+  - `flag__2.flag_spw` off on UHF;
+  - `selfcal.img_cell` 1.3 → 2.0;
+  - `selfcal.ncpu` 16;
+  - `cal_timeslots_chunk` 240 → 120 and `cal_cubical.dist_max_chunks` → 1, both for
+    CubiCal's memory on nash.
+
+  Settings of each tool:
+  - **AOFlagger 2.13.0** runs strategy `firstpass_QUV.rfis` on DATA. The cab sets no
+    thread count; it averaged 5.5 cores over phase C.
+  - **WSClean** runs `-j 16 -mem 100 -abs-mem 100 -size 4096 4096 -scale 2.0asec -weight
+    briggs 0.0 -no-mf-weighting -channels-out 3 -join-channels -fit-spectral-pol 2
+    -wstack-nwlayers-factor 3 -padding 1.3 -niter 1000000 -gain 0.1 -mgain 0.9
+    -auto-threshold 0.5 -auto-mask 10.0 -parallel-gridding 1 -save-source-list`. The
+    auto-mask is 10 in image 1 and 6 after it.
+  - **CubiCal** runs `--sol-jones G --g-type f-slope --g-update-type phase-diag
+    --g-time-int 120 --g-freq-int 0 --data-time-chunk 120 --data-freq-chunk 0 --dist-ncpu
+    16 --dist-max-chunks 1 --sol-term-iters 50 --madmax-enable 1 --madmax-threshold 0,10
+    --g-clip-low 0.5 --g-clip-high 2.0 --model-list MODEL_DATA --weight-column WEIGHT`.
+
+    Its log says "Cannot use TBB threading (check your installation). Reverting to
+    workqueue parallelization and dropping to 1 thread per worker in solvers" and
+    "multi-process mode: 1+1 workers, --dist-nthread 1". It holds 2 tiles of 120 and 105
+    timeslots, estimates 113 GiB per solver, and the data is 74 % flagged.
+
+    So the solver runs on one core: 1.03 own cores measured over both CubiCal steps, of
+    16 pinned. Shipped chunking (240, `dist_max_chunks` 4) was not run, and its cost is
+    not inferred here.
+  - **CASA tasks** that ran: listobs, flagmanager save (four times) and the flagdata
+    summary. No CASA calibration task ran, because crosscal is off on this row.
+  - **crystalball** was not invoked. Shipped `selfcal.transfer_model.enable: false`, and it
+    is the only selfcal path that calls `cab/crystalball` (`selfcal_worker.py`). There is
+    no crystalball cab log.
+  - **Tricolour** was not invoked. Shipped `flag__2.flag_rfi.flagger: aoflagger`, and
+    likewise for `flag`. There is no Tricolour cab log.
+- **Q** (`q.sh`):
+  - **WSClean 3.7** runs `-field 0 -weight briggs 0 -size 4096 4096 -padding 1.3 -scale
+    2.0asec -niter 1000000 -gain 0.1 -mgain 0.9 -pol I -channels-out 3 -join-channels
+    -auto-threshold 0.5 -auto-mask 10|6 -fit-spectral-pol 2 -save-source-list
+    -no-mfs-weighting -nwlayers-factor 3 -j 16 -abs-mem 100 -parallel-gridding 1
+    -major-iteration-mode single`, on DATA in image 1 and CORRECTED_DATA after it.
+  - **QuartiCal 0.2.7** runs `solver.terms=[G] solver.iter_recipe=[50]
+    G.type=delay_and_offset G.time_interval=120 G.freq_interval=0
+    input_ms.time_chunk=120 input_ms.freq_chunk=0 input_ms.weight_column=WEIGHT_SPECTRUM
+    input_model.recipe=MODEL_DATA mad_flags.enable=true mad_flags.threshold_bl=10
+    mad_flags.threshold_global=10 dask.threads=2 solver.threads=8`.
+- **R** (`rang-selfcal-r0s.yaml`):
+  - Two rounds of `Sd` at solint 120, with `solver_flags` mode quartical (sigma 10, global
+    10), `gain_clip` [0.5, 2.0], refant 0, and DATA → CORRECTED_DATA.
+  - Imaging is 4096² at 2″, Briggs 0.0, `niter` 1e6, gain 0.1, mgain 0.9, three channels
+    joined, `fit_spectral_pol` 2, `threads` 16.
+  - Extra args are `-no-mf-weighting -padding 1.3 -major-iteration-mode single`.
+  - `cleanmask_thr` is [10, 6], `clean_cutoff` [0.5, 0.5], and `memory_limit_gb` 48.
+
+**Verdict**
+
+- **K's top three time sinks** are CubiCal calibrate iteration 2 (5,900 s, 44 %), CubiCal
+  calibrate iteration 1 (5,266 s, 39 %) and WSClean image 1 (715 s, 5 %). Together, the two
+  CubiCal solves are 83 % of CARACal's wall. CubiCal runs on one core while 15 of the 16
+  pinned cores sit idle: TBB is unavailable in the Stimela image, and there is one solver
+  worker.
+- **Q's top three** are WSClean images 2 and 3 (518 s each, 22 % each) and image 1 (498 s,
+  22 %). The QuartiCal solves are 371 s and 374 s (16 % each).
+- **R's top three** (sub-stages from one run) are the GeMClean images: final 342 s, round 2
+  347 s, round 1 330 s, 63 % together. The solves follow, at 239 s and 244 s, with the
+  model predict inside them.
+- **Crystalball or Tricolour? Neither, on this row.** With CARACal 1.2.2's shipped MeerKAT
+  continuum defaults, neither is invoked: selfcal's model comes from WSClean's MODEL_DATA,
+  and RFI flagging is AOFlagger. AOFlagger is 2 % of K. WSClean's MODEL_DATA predict is
+  200-250 s per image, about 5 % of K. The bottleneck is CubiCal's gain solve, at about
+  11,000 s on one core. QuartiCal does the same solve (a delay term at 120 integrations,
+  two rounds) in 746 s, about 15× less. A configuration that turns on
+  `transfer_model`/ddcal (crystalball) or `flagger: tricolour` would need its own run;
+  none was made.
+
+**Caveats**
+- One field (R0s: the UHF #65 cut, 63 antennas, 225 integrations, 1,024 channels). One
+  host (nash, 36 cores), exclusive holds, 16 pinned threads, nice 19.
+- Selfcal-only row: CARACal's transform, prep, flag and crosscal (and their CASA tasks) did
+  not run, so the full-pipeline split is not measured here.
+- K's phase-D split is inferred from RSS, within 12 s on the one logged run.
+- R's sub-stages come from one unpinned run.
+- The CubiCal chunking is a harness deviation. CubiCal's single solver thread comes from
+  TBB being missing in `stimela_cubical_1.7.8-dev.sif`, as its log says. Why the image
+  lacks TBB is not traced.
