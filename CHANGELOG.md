@@ -666,6 +666,11 @@ the release notes are the section of this file for that version.
   peak RSS, the `RANG_PROFILE` record, calibrate's per-term timers and GeMClean's phase seconds, written to
   `research/results/release-timing/<version>.json`; `table` prints the CHANGELOG table. A step of the release
   checklist (`research/results/release-timing/README.md`); harness only, no code path changes, not yet run.
+- Release timings on nash (issue #407, follow-up): `release_timing.py run` refuses any host but Linux (WSL included),
+  takes the main checkout's heavy lock itself (exclusive; a shared hold only with `--shared-host`, labelled so),
+  pins itself and every stage to `--cpus` or the first `--threads` CPUs, records host label, hold, niceness and CPUs,
+  checks the user quota as well as the disk, and has `--set uhf-d` / `--set cuts`, `--dry-run` and a `receipt`
+  command for the `research/tool-timings.md` rows. Harness only, not yet run.
 - MS reader off Unix (issue #462): `RANG_READ_SCATTER=1` reads each run of a tile's wanted bytes straight into the
   output with positioned reads instead of reading the tile's span into scratch and copying the pieces out, as Unix
   already does with one vectored read (#439). Off by default, not yet timed (glacier,
