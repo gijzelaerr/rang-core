@@ -232,6 +232,10 @@ learned stage that you can turn on:
   pre-applied tables, `complex` terms mixed with K, G, B, A, F; complex gains
   are never transferred to a target (`rang-core config check --all CONFIG`
   refuses those the configuration sets, for every stage).
+- **SDP solutions (`sdp-cal`, `sdp.cal` K, B, G).** Validated against katdal
+  0.24 on a synthetic MVFv4 archive only, where they agree to 5e-6
+  relative at most. They are not yet checked on a real archive block. That
+  check moves to v0.8.0 (issue #395).
 
 ## Self-calibration
 
