@@ -1419,7 +1419,11 @@ least one. It is a prediction from a replay of the flag worker and the growfreq-
 model, a lower bound, and exact on R2. K was not run on R3, so the loss is not measured on R3.
 It is reported as that prediction, with caracal-pipeline/caracal#1718 as the upstream issue.
 
-### 13.2 What Q and R start from (choice, not in the plan; awaits confirmation)
+### 13.2 What Q and R start from (choice, not in the plan; confirmed by the owner 2026-12-19)
+
+**Confirmed** (Gijs, 2026-12-19, verbatim: "confirm R3 amendment 13.2"). Both arms start
+from R's own 1GC and flags; `sources.json` and the Q1 mask come from Q alone; R3 gates
+selfcal and imaging only; the verdict can say at most "R comparable against Q on R3".
 
 Every arm of the frozen harness starts from K's outputs: `q.sh` from `K/target-flagged.ms`
 (K's 1GC and K's `flag__2`), `r.sh` copies K's calibrator flags (`K/msdir/<id>-cal.ms`) and
@@ -1507,3 +1511,49 @@ MSs: **about 2.0 TB**. Even the first copy does not fit. Largest holders under t
 user, none deleted here: `20261216-caracal-compare-R2` 1,004 G, `20261216-caracal-compare-R0s`
 245 G, `20261214-caracal-compare-S0` 57 G (its venvs are the harness Python),
 `20261219-tier1-K-threaded` 66 G (kept for after the release, owner).
+
+**Disk freed (2026-12-19, owner: "delete the R2, R0 and F8 MSs on nash").** Quota 9,719 G
+before, 8,606 G after (1,113 G freed). Deleted, each listed with `du` first and logged in its
+run root's `logs/coordinator.log`: R2 (933 G) `runs/ms/1735268787.ms` 105 G, `runs/R/run.ms`
+123 G, `runs/R/target.ms` 74 G, `runs/R/1735268787.ms` 241 G, `runs/post/score-R.ms` 173 G,
+`runs/K/msdir/1735268787-cal.ms` 38 G, `runs/K/msdir/1735268787.ms` 105 G,
+`runs/K/target-flagged.ms` 74 G; R0 (184 G) `runs/Q/run.ms` 48 G, `runs/R/run.ms` 34 G,
+`runs/K/msdir/base-ILTJ153010-corr.ms` 54 G, `runs/K/target-flagged.ms` 48 G. Logs,
+caltables, images, json and venvs (R2's `venv-single`, arm R's 59f73c17 build) kept.
+`f8-20261128` holds no Measurement Set: its only `*.ms` is a symlink into `dl2-data-20261119`
+(kept); its 917 G are shards and training outputs, not touched (F8's receipts are in
+`results/f8/`). Consequences: rows.json R2's `source_ms` no longer exists (R2/stage.sh
+restages it); R0s's `runs/K` and `R-r0-dual-link` symlinks now point at MS-less R0
+directories; R0's `K/msdir/base.ms` link dangles.
+
+### 13.7 Harness for R3 and R's flags (2026-12-19, before any R3 run)
+
+Written after 13.2's confirmation, before anything of R3 is run. Rows R0-R2 are unchanged:
+every edit branches on `rows.json`'s new `upstream` key (default K).
+
+- **R's flags (a clarification of 13.2, recorded as a choice).** `rang-r2.yaml` has no flag
+  stage because K's flags stood in for it; taken literally, R3 would enter calibration with
+  only the converted MS's flags. "R's own 1GC and flags" needs a flag stage, so
+  `rang-r3.yaml` runs `[flag, calibrate, apply]`, and its flag section is the frozen E2-N
+  configuration's (`results/e2n-scripts/e2n.yaml`: CARACal's Tricolour calibrator strategy
+  `mk_rfi_flagging_calibrator_fields_firstpass.yaml`, SHA-256 `ce9ac66a…1774`, on DATA,
+  every field), not chosen or tuned on R3. calibrate and apply are `rang-r2.yaml`'s with
+  R3's roles and PKS 0408-65's flux model (`standard: caracal`, CARACal's own 2016 cubic,
+  as `caracal_config.SETJY` maps CARACal's set_model). refant stays CARACal's shipped `0`
+  (m000): the pre-check's m000 loss is CARACal's flag and refant interaction, and on R3 it
+  is upstream of both arms alike. CARACal's A (tfcrop) steps have no term, as on R2.
+- **Intervals (amendment 5):** selfcal's solution interval and Q's `solint` are 240 × 4 s
+  (the shipped 120 × 8 s); `cal_timeslots_chunk` 240.
+- **Drivers.** `r.sh` with `R_PHASE=1gc` stops after the held-out channels; `timed.sh`'s
+  `TAG=-1gc` keeps that phase's `measure-1gc.json` apart; `q.sh` makes Q's `run.ms` from
+  `R/target.ms`; `post.sh` stages `q` (cat-Q, sources from cat-Q, Q1 of Q with the mask of
+  `Q.npz` alone, base `R/target.ms`) and `rq` (cat-R, Q1 of R, the R-Q pair, `bounds.py
+  read` against Q); `R3/chain.sh` copies `R0s/post/bounds.json` and checks its SHA-256;
+  `R3/diag.sh` is 7.3's diagnostic against Q only (`plant-img.sh` with `PLANT_ROW=R3`).
+- **Disk.** Headroom 1,194 G against 13.6's 2.0 TB, so the chain keeps one copy of the input
+  (r.sh's stage copy is the run root's own copy), removes R's working copy once
+  `target.ms` and `run.ms` exist (its calibrator rows are not read, 13.2), and removes each
+  score MS once its Q1 files exist; estimated peak about 1.0 TB. A quota guard stops the
+  chain before a step that would pass 9,800 G.
+- **Tried before R3** (13.5: on fixtures or R2's surviving files only): see the R3 run
+  section below.

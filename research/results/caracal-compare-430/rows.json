@@ -533,5 +533,78 @@
     "crosscal smoke: 40 target integrations"
    ]
   }
+ },
+ "R3": {
+  "kind": "full",
+  "band": "L",
+  "upstream": [
+   "R",
+   "amendment 13.2 (owner-confirmed 2026-12-19): no arm K; R's own 1GC and flags are both arms' upstream, sources and the Q1 mask from Q alone"
+  ],
+  "source_ms": "/home/gijs/rang-data/outputs/20261214-caracal-compare-R3/ms/1752217944.ms",
+  "source_check": "R3/fetch-convert.sh: mvftoms --chanbin 4, scans of amendment 5; 208,630,136,457 B, R3/ms-sha256.txt, flags R3/flaghash-input.json (amendment 6, 2026-12-15); r.sh's stage copy is the run root's own copy",
+  "fields": {
+   "fcal": [
+    "J0408-6545"
+   ],
+   "bpcal": [
+    "J0408-6545"
+   ],
+   "gcal": [
+    "J0440-4333"
+   ],
+   "target": [
+    "ACJ0343M3917"
+   ]
+  },
+  "img_npix": 4096,
+  "deviations": {
+   "obsconf.fcal": [
+    [
+     "J0408-6545"
+    ],
+    "roles named (amendment 5)"
+   ],
+   "obsconf.bpcal": [
+    [
+     "J0408-6545"
+    ],
+    "as fcal"
+   ],
+   "obsconf.gcal": [
+    [
+     "J0440-4333"
+    ],
+    "as fcal"
+   ],
+   "obsconf.target": [
+    [
+     "ACJ0343M3917"
+    ],
+    "as fcal"
+   ],
+   "selfcal.ncpu": [
+    16,
+    "threads"
+   ],
+   "selfcal.calibrate.gsols_timeslots": [
+    [
+     240
+    ],
+    "amendment 5: 4 s dumps, an interval in timeslots doubled to span the shipped 120 x 8 s"
+   ],
+   "selfcal.cal_timeslots_chunk": [
+    240,
+    "as R2 (chunk equals the solution interval), doubled for 4 s dumps"
+   ],
+   "selfcal.cal_cubical.dist_max_chunks": [
+    1,
+    "as cal_timeslots_chunk"
+   ]
+  },
+  "q_major_iteration_mode": [
+   "single",
+   "amendment 7 (2026-12-16), as R0s and R2"
+  ]
  }
 }
