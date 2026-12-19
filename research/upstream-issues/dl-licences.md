@@ -21,7 +21,7 @@ BSD-3-Clause, Apache-2.0), GPL-3.0 still workable; weights under CC BY 4.0 or CC
 | Project | Repository | Licence now | Maintainers (commits) | Issue (2026-11-20) |
 | --- | --- | --- | --- | --- |
 | R2D2-RI | <https://github.com/basp-group/R2D2-RI> | none on `main` (GitHub: none); README badge says GPL-3.0; GPL-3.0 text on branches `r2d2-python-v1.0` and `gh-pages` | Taylor-Chu (35), amiraghabiglou (24), arwina (13) | not opened: GPL-3.0 by the README badge (owner decision) |
-| AIRI astro-trained denoiser shelf | <https://github.com/basp-group/AIRI> (code GPL-3.0); weights: Heriot-Watt portal, DOI [10.17861/aa1f43ee-2950-4fce-9140-5ace995893b0](https://doi.org/10.17861/aa1f43ee-2950-4fce-9140-5ace995893b0) | code GPL-3.0; MRI-trained shelf CC BY; astro-trained (OAID) files have no licence field | ChaoTang0330 (120), arwina (32) | [#3](https://github.com/basp-group/AIRI/issues/3), posted |
+| AIRI astro-trained denoiser shelf | <https://github.com/basp-group/AIRI> (code GPL-3.0); weights: Heriot-Watt portal, DOI [10.17861/aa1f43ee-2950-4fce-9140-5ace995893b0](https://doi.org/10.17861/aa1f43ee-2950-4fce-9140-5ace995893b0) | code GPL-3.0; MRI-trained shelf CC BY; astro-trained (OAID) files had no licence field. **2026-11-30:** arwina replied on #3 that the astro shelf's licence was updated and closed it; the DOI's DataCite record gives CC BY 4.0 for the dataset (read 2026-12-19). The per-file field on the portal was not re-read (the portal refuses automated requests) | ChaoTang0330 (120), arwina (32) | [#3](https://github.com/basp-group/AIRI/issues/3), answered, closed |
 | rcGAN (RI-GAN) | <https://github.com/astro-informatics/rcGAN> (fork of <https://github.com/matt-bendel/rcGAN>) | none on either; weights CC BY 4.0 on Zenodo 16529320 | JessWhitney (192), tobias-liaudat (77), MatthijsMars (21); upstream matt-bendel | [#6](https://github.com/astro-informatics/rcGAN/issues/6), posted (on the fork) |
 | astroNNomy | <https://github.com/LOFAR-VLBI/astroNNomy> | none; weights on a SURF share, licence unstated | LVeefkind (32), robogast (3) | [#1](https://github.com/LOFAR-VLBI/astroNNomy/issues/1), posted |
 
@@ -47,6 +47,8 @@ upstream's terms allow a licence, because the fork carries matt-bendel's code.
 > Thank you.
 
 ## 2. basp-group/AIRI (the astro-trained denoiser shelf): posted as #3
+
+*2026-12-19 (post hoc):* answered and closed 2026-11-30 ("We have updated the license of the astro shelf"); the DOI's DataCite `rightsList` is CC BY 4.0 (`cc-by-4.0`). Read the portal page by hand before using the astro shelf's weights as a comparator.
 
 **Title:** Licence of the astro-trained (OAID) denoiser shelf
 

@@ -10,3 +10,166 @@ url: "https://pythonic.nl/rang-core/"
 license: GPL-3.0-only
 version: 0.6.0
 abstract: "ra-ng: agentic radio astronomy, MeerKAT first. rang-core is its Rust core and Python command line for flagging, calibration and imaging."
+references:
+  - type: article
+    title: "Africanus II. QuartiCal: calibrating radio interferometer data at scale using Numba and Dask"
+    authors:
+      - family-names: "Kenyon"
+        given-names: "Jonathan S."
+      - name: "et al."
+    year: 2024
+    url: "https://arxiv.org/abs/2412.10072"
+  - type: article
+    title: "CubiCal - Fast radio interferometric calibration suite exploiting complex optimisation"
+    authors:
+      - family-names: "Kenyon"
+        given-names: "J. S."
+      - name: "et al."
+    year: 2018
+    doi: "10.1093/mnras/sty1221"
+    url: "https://arxiv.org/abs/1805.03410"
+  - type: article
+    title: "Radio interferometric gain calibration as a complex optimization problem"
+    authors:
+      - family-names: "Smirnov"
+        given-names: "Oleg"
+      - family-names: "Tasse"
+        given-names: "Cyril"
+    year: 2015
+    doi: "10.1093/mnras/stv418"
+    url: "https://arxiv.org/abs/1502.06974"
+  - type: article
+    title: "Tricolour: an optimized SumThreshold flagger for MeerKAT"
+    authors:
+      - family-names: "Hugo"
+        given-names: "Benjamin V."
+      - name: "et al."
+    year: 2022
+    url: "https://arxiv.org/abs/2206.09179"
+  - type: article
+    title: "Post-correlation radio frequency interference classification methods"
+    authors:
+      - family-names: "Offringa"
+        given-names: "A. R."
+      - name: "et al."
+    year: 2010
+    doi: "10.1111/j.1365-2966.2010.16471.x"
+    url: "https://arxiv.org/abs/1002.1957"
+  - type: article
+    title: "A morphological algorithm for improving radio-frequency interference detection"
+    authors:
+      - family-names: "Offringa"
+        given-names: "A. R."
+      - family-names: "van de Gronde"
+        given-names: "J. J."
+      - family-names: "Roerdink"
+        given-names: "J. B. T. M."
+    year: 2012
+    doi: "10.1051/0004-6361/201118497"
+    url: "https://arxiv.org/abs/1201.3364"
+  - type: article
+    title: "WSClean: an implementation of a fast, generic wide-field imager for radio astronomy"
+    authors:
+      - family-names: "Offringa"
+        given-names: "A. R."
+      - name: "et al."
+    year: 2014
+    doi: "10.1093/mnras/stu1368"
+    url: "https://arxiv.org/abs/1407.1943"
+  - type: article
+    title: "An optimized algorithm for multi-scale wideband deconvolution of radio astronomical images"
+    authors:
+      - family-names: "Offringa"
+        given-names: "A. R."
+      - family-names: "Smirnov"
+        given-names: "O."
+    year: 2017
+    doi: "10.1093/mnras/stx1547"
+    url: "https://arxiv.org/abs/1706.06786"
+  - type: article
+    title: "Efficient wide-field radio interferometry response"
+    authors:
+      - family-names: "Arras"
+        given-names: "Philipp"
+      - name: "et al."
+    year: 2020
+    doi: "10.1051/0004-6361/202039723"
+    url: "https://arxiv.org/abs/2010.10122"
+  - type: article
+    title: "A parallel non-uniform fast Fourier transform library based on an \"exponential of semicircle\" kernel"
+    authors:
+      - family-names: "Barnett"
+        given-names: "Alex H."
+      - family-names: "Magland"
+        given-names: "Jeremy F."
+      - family-names: "Klinteberg"
+        given-names: "Ludvig af"
+    year: 2018
+    url: "https://arxiv.org/abs/1808.06736"
+  - type: article
+    title: "Africanus I. Scalable, distributed and efficient radio data processing with Dask-MS and Codex Africanus"
+    authors:
+      - family-names: "Perkins"
+        given-names: "Simon J."
+      - name: "et al."
+    year: 2024
+    url: "https://arxiv.org/abs/2412.12052"
+  - type: article
+    title: "MeerKATHI -- an end-to-end data reduction pipeline for MeerKAT and other radio telescopes"
+    authors:
+      - family-names: "Józsa"
+        given-names: "Gyula I. G."
+      - name: "et al."
+    year: 2020
+    url: "https://arxiv.org/abs/2006.02955"
+  - type: article
+    title: "Africanus IV. The Stimela2 framework: scalable and reproducible workflows, from local to cloud compute"
+    authors:
+      - family-names: "Smirnov"
+        given-names: "Oleg M."
+      - name: "et al."
+    year: 2024
+    url: "https://arxiv.org/abs/2412.10080"
+  - type: article
+    title: "CASA, the Common Astronomy Software Applications for Radio Astronomy"
+    authors:
+      - name: "The CASA Team"
+      - name: "et al."
+    year: 2022
+    doi: "10.1088/1538-3873/ac9642"
+    url: "https://arxiv.org/abs/2210.02276"
+  - type: article
+    title: "Faceting for direction-dependent spectral deconvolution"
+    authors:
+      - family-names: "Tasse"
+        given-names: "C."
+      - name: "et al."
+    year: 2018
+    doi: "10.1051/0004-6361/201731474"
+    url: "https://arxiv.org/abs/1712.02078"
+  - type: article
+    title: "Systematic effects in LOFAR data: A unified calibration strategy"
+    authors:
+      - family-names: "de Gasperin"
+        given-names: "F."
+      - name: "et al."
+    year: 2019
+    doi: "10.1051/0004-6361/201833867"
+    url: "https://arxiv.org/abs/1811.07954"
+  - type: article
+    title: "Primary beam effects of radio astronomy antennas -- II. Modelling the MeerKAT L-band beam"
+    authors:
+      - family-names: "Asad"
+        given-names: "K. M. B."
+      - name: "et al."
+    year: 2021
+    doi: "10.1093/mnras/stab104"
+    url: "https://arxiv.org/abs/1904.07155"
+  - type: article
+    title: "Casacore Table Data System and its use in the MeasurementSet"
+    authors:
+      - family-names: "van Diepen"
+        given-names: "G. N. J."
+    year: 2015
+    journal: "Astronomy and Computing"
+    doi: "10.1016/j.ascom.2015.06.002"

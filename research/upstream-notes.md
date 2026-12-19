@@ -512,3 +512,38 @@ saopicc (DDFacet, killMS):
 - QuartiCal #455: L5-C comment **posted**.
 - killMS 3.3.0: **filed** saopicc/killMS#28 (public: no security policy).
 - casacure 3.8.36: **filed** tmolteno/casacure#24, #25, #26, #28 (casacore cannot read its fixed-shape string columns), #29 (`putcell` refuses arrays for float, int64, short, complex, dcomplex); **PR** #27 (ragged `getcol` raises).
+
+## Upstream batch, 2026-12-19 (owner: "Do all 3")
+
+Filed as gijzelaerr on GitHub and git.astron.nl, and as gijsmolenaar on gitlab.com (the
+account WSClean #207-#209 used). Each was rechecked on the upstream's current master first.
+
+- radler: [RD/radler#2](https://git.astron.nl/RD/radler/-/work_items/2), `dual` freezes the
+  Högbom auto-mask after iteration 1's first minor loop (dual-mask-430.md; still in master
+  `fe609b8`). The draft in `results/dual-mask-430/` is sent.
+- WSClean: [#213](https://gitlab.com/aroffringa/wsclean/-/work_items/213) `-reorder` help;
+  [#214](https://gitlab.com/aroffringa/wsclean/-/work_items/214) 3.8 `-j 1` 6-23 % slower
+  (wsclean38-rebaseline.md section 7).
+- CARACal: [#1719](https://github.com/caracal-pipeline/caracal/issues/1719) `refant: auto`
+  empty on core sub-arrays, and the name-order sort (o-casa.md, e0-refant-extend.md);
+  [#1720](https://github.com/caracal-pipeline/caracal/issues/1720) `get_last_gain` iterates a
+  set (order changes with PYTHONHASHSEED, reproduced); [#1721](https://github.com/caracal-pipeline/caracal/issues/1721)
+  licence question (GPL-2.0-only or or-later) for `cal_refant.py`.
+- python-casacore: [#297](https://github.com/casacore/python-casacore/issues/297)
+  `_format_cell` drops its reshape (reproduced on 3.8.1).
+- maturin: [#3411](https://github.com/PyO3/maturin/issues/3411), a develop `.pdb` named
+  after the lib target is packed by `maturin build` (reproduced on 1.16.0 with a minimal
+  project; #3024's filter matches the module name only).
+- Tricolour: [#116](https://github.com/ratt-ru/tricolour/issues/116), question on input
+  flags inside SumThreshold and the last-iteration return (a-flag-aoflagger.md); #113
+  closed (#114 merged into `0.5.0-dev`).
+- PRs: [eidos#34](https://github.com/ratt-ru/eidos/pull/34) (NumPy 2.4 `np.sum(generator)`,
+  FITS data identical on NumPy 2.2.6 and 2.5.5), [tigger-lsm#60](https://github.com/ratt-ru/tigger-lsm/pull/60)
+  (literal-only `mdlval` parser for #56; 5,387 values equal to `eval` on the repo's model),
+  [crystalball#86](https://github.com/caracal-pipeline/crystalball/pull/86) (pad
+  SpectralIndex lists for #83). dask#12716: no PR, #12727 and #12881 by others already
+  propose the fix.
+- Left open: QuartiCal #452 and #459 until 0.2.8 ships; both already say v0.2.8-dev fixes
+  them, so no new comment. rang-core #195 closed (aoflagger#44/#45 fixed by !286/!287, not
+  yet in a release: rerun the A-FLAG bridge on the first one that has them).
+- AIRI: #3 answered 2026-11-30 (astro shelf licence updated); `upstream-issues/dl-licences.md`.

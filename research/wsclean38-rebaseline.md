@@ -298,6 +298,7 @@ section 6):
     tonight, WSClean's one-run `-mgain 0.9` cell is also faster on S1-S3;
   - whether 3.8 becomes the speed oracle;
   - whether the 3.8 `-j 1` minres slowdown is worth a WSClean issue (U-style finding; not filed).
+    *2026-12-19 (post hoc):* filed on the owner's go-ahead as [WSClean #214](https://gitlab.com/aroffringa/wsclean/-/work_items/214).
 - Run roots kept: `D:\rang\outputs\wsclean38-20261118` (T's FITS, 308 job records) and
   `nash:~/rang-data/outputs/wsclean38-20261118`.
 
