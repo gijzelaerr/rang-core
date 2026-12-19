@@ -1342,3 +1342,11 @@ that first probe's use; the host was otherwise empty.
 
 **Status: no threaded K run has been made.** No quota was spent; tier 1's K stands as
 CARACal 1.2.2 as shipped would run on R0s, one CubiCal core.
+
+**Filed upstream (2026-12-19, as gijzelaerr; owner-approved):**
+- [ratt-ru/CubiCal#485](https://github.com/ratt-ru/CubiCal/issues/485): solver threads need TBB, `tbb` is not a requirement.
+- [ratt-ru/Stimela-classic#819](https://github.com/ratt-ru/Stimela-classic/pull/819) (PR): `tbb==2021.6.0` in the cubical image's Dockerfile, with a build-time import check. The image was not rebuilt here.
+- [caracal-pipeline/caracal#1716](https://github.com/caracal-pipeline/caracal/issues/1716): selfcal never passes `dist-nthread`; with fix PR [#1717](https://github.com/caracal-pipeline/caracal/pull/1717) (`cal_cubical.dist_nthread`, default 0 = unchanged; not run end to end).
+- [caracal-pipeline/caracal#1718](https://github.com/caracal-pipeline/caracal/issues/1718): `refant: '0'` with the <1 km static mask drops all core antennas in K1 on L band (R2 measured, R3 predicted; refers to #1711).
+
+Probe scratch (`nash:~/Build/tmp/20261219-cubical-tbb`, 0.2 GB) was deleted after the extracts were copied.
