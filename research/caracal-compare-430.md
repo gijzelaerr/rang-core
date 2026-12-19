@@ -1318,7 +1318,31 @@ the chunking, TBB and `--dist-nthread` varied. Scripts and log extracts:
 | chunk 120, max-chunks 4, image with TBB | yes | 2+1 workers, single thread |
 | shipped, image with TBB, `--dist-nthread 15` (not reachable from CARACal's config) | yes | 1+1 workers, `--dist-nthread 15` |
 
-Not measured: how much `--dist-nthread 15` shortens the real solve. Two timed runs on the
+**Real tile, threaded and not** (2026-12-19 07:37-08:47, nash, shared 16-slot 150 G holds, nice
+19, unpinned: "single run, shared host"). One CubiCal tile (tile 0 of 2, 120 integrations, K's
+tier-1 argv, `--data-single-tile 0`, `--out-mode so`) on a copy of R0 K's final
+`base-ILTJ153010-corr.ms` (54 G; MODEL_DATA from K's last WSClean predict, non-zero), in an
+apptainer sandbox of the same sif with `pip install tbb==2021.6.0` into `/opt/venv` (no
+`LD_LIBRARY_PATH` change: the image's own path holds `/opt/venv/lib`, as Stimela-classic#819
+does it). Extract: [tile-extract.txt](results/caracal-compare-430/R0s/k-threaded/tile-extract.txt).
+
+| `--dist-nthread` | CubiCal log | Solver tile (submit to finish) | Process wall | CPU core-s | Peak RSS |
+| --- | --- | --- | --- | --- | --- |
+| 0 (CARACal today), TBB present | 1+1 workers, single thread | 2,184 s | 2,364 s | 2,365 | 132 GB |
+| 15, TBB present | 1+1 workers, `--dist-nthread 15` | 1,401 s | 1,571 s | 3,912 | 132 GB |
+
+- **The threaded tile is 1.56× faster (1.50× for the process), not 15×.** The solver's
+  1-minute CPU samples are about 100 % on all but 3 of 24 (1,431 %, 200 %, 1,550 %): most of
+  the tile's time is outside the `prange` kernels (data, model and flag handling, and the
+  dense antenna-by-antenna arrays CubiCal fills serially).
+- **Same result:** chi² 0.434 in both, MadMax 2,610 flags in both, and the G gain, delay and
+  phase solutions agree to 6.9e-8 at most (float32 rounding), with equal masks.
+- For K, the inferred effect of a threaded CubiCal is CubiCal's ~11,000 s times about 0.64,
+  so roughly 7,000 s; K would then be about 9,400 s instead of 13,354 s. **This is an
+  inference from one tile, not a K run.** With `dist_max_chunks` ≥ 2 as well, the two tiles
+  could also run as two workers at once.
+
+The earlier tiny-cut probes also did not time the solver. Two timed runs on the
 cut with `--sel-chan 0~63` (single thread 76 s, 15 threads 84 s wall, 13.8 GB RSS each)
 found no solution (6 baselines; "G: 0/126 ints", 99.7 % missing), so they time I/O and
 JIT, not the solver; they say nothing about the speed-up. A first full-channel probe was
@@ -1329,24 +1353,28 @@ that first probe's use; the host was otherwise empty.
 **Consequences.**
 - The tier-1 K figures are not inflated by our chunking relative to CARACal as shipped:
   shipped chunking on R0s also gives one worker on one thread. Shipped chunking would
-  hold the whole 225-integration chunk in one solver (CubiCal estimates 113 GiB per solver
-  at 120; about twice that at 240), which is why the harness cut it.
+  hold the whole 225-integration chunk in one solver (CubiCal's own estimate: 113.07 GiB per solver
+  at 120, 211.61 GiB at 240), which is why the harness cut it.
 - **No documented CARACal 1.2.2 knob and no correctly built image alone threads this solve.**
   A TBB image changes the red log line but not the core count. The most the documented
-  knobs give on R0s is two workers (`cal_timeslots_chunk` 120 with `dist_max_chunks` ≥ 2,
-  about 226 GiB), at most a factor of about 2 on CubiCal's 11,000 s.
+  knobs give on R0s is two workers (`cal_timeslots_chunk` 120 with `dist_max_chunks` ≥ 2), at most a factor of about 2 on CubiCal's 11,000 s; two 113 GiB solvers at once.
 - A "properly threaded" K needs CubiCal's `--dist-nthread` from CARACal, which is a CARACal
   code change (the upstream PR below), plus a TBB image. Under this note's rule (no ad hoc
-  patches to CARACal) that run is not made here; the choice is the owner's (options in the
-  hand-back to the coordinator).
+  patches to CARACal) that run is not made here; the choice is the owner's. Options:
+  (a) CARACal at PR #1717 with `dist_nthread: 15` and the TBB sandbox (the only one that is
+  "properly threaded"; K about 9,400 s expected from the tile factor);
+  (b) documented knobs only, `cal_timeslots_chunk` 120 with `dist_max_chunks` 2 (two
+  single-thread workers at once);
+  (c) shipped chunking (240/4), as a check that tier 1's single core is what CARACal as
+  shipped gives.
 
-**Status: no threaded K run has been made.** No quota was spent; tier 1's K stands as
+**Status: no threaded K run has been made.** Tier 1's K stands as
 CARACal 1.2.2 as shipped would run on R0s, one CubiCal core.
 
 **Filed upstream (2026-12-19, as gijzelaerr; owner-approved):**
 - [ratt-ru/CubiCal#485](https://github.com/ratt-ru/CubiCal/issues/485): solver threads need TBB, `tbb` is not a requirement.
 - [ratt-ru/Stimela-classic#819](https://github.com/ratt-ru/Stimela-classic/pull/819) (PR): `tbb==2021.6.0` in the cubical image's Dockerfile, with a build-time import check. The image was not rebuilt here.
 - [caracal-pipeline/caracal#1716](https://github.com/caracal-pipeline/caracal/issues/1716): selfcal never passes `dist-nthread`; with fix PR [#1717](https://github.com/caracal-pipeline/caracal/pull/1717) (`cal_cubical.dist_nthread`, default 0 = unchanged; not run end to end).
-- [caracal-pipeline/caracal#1718](https://github.com/caracal-pipeline/caracal/issues/1718): `refant: '0'` with the <1 km static mask drops all core antennas in K1 on L band (R2 measured, R3 predicted; refers to #1711).
+- [caracal-pipeline/caracal#1718](https://github.com/caracal-pipeline/caracal/issues/1718): `refant: '0'` with the <1 km static mask drops all core antennas in K1 on L band (R2 measured, R3 predicted; refers to #1711). Retitled the same day to name refant m000 with the flag worker and the tfcrop extension, not the mask alone.
 
-Probe scratch (`nash:~/Build/tmp/20261219-cubical-tbb`, 0.2 GB) was deleted after the extracts were copied.
+Probe scratch on nash was deleted after the extracts were copied: `~/Build/tmp/20261219-cubical-tbb` (0.2 GB) and `-tbb2` (the 54 G MS copy and the 5.8 G sandbox). The sandbox can be rebuilt in about a minute (`apptainer build --fakeroot --sandbox`, then `pip install tbb==2021.6.0`).
