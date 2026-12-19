@@ -1396,4 +1396,5 @@ SHA-256 `847240ec…` and was then reformatted for ruff, no logic changed), `cha
 CASA, mask and AOFlagger logs, `analyse.log`/`precheck.json`, `per_scan.log`/`per_scan.json`,
 `snapshots.sha256` (the FLAG snapshots and scripts on nash). After the commit, the run root
 `nash:~/rang-data/outputs/20261218-r3-precheck` (2.5 G: the two MS copies and the snapshots)
-was deleted; see below.
+was deleted at 2026-12-19 05:49 SAST after the push of `489a4636` (`rm -rf` of that exact path; quota
+9,656 G before, 9,654 G after). The tier-1 run root stays.
