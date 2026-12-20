@@ -1572,3 +1572,16 @@ every edit branches on `rows.json`'s new `upstream` key (default K).
 - `rang-core config check` (main): `rang-r3.yaml` valid for flag, calibrate, apply;
   `rang-selfcal-r3.yaml` valid for selfcal. The chain checks both again with the
   59f73c17 build before it starts.
+
+**2026-12-21, engineering setting (results unchanged).** R's selfcal stopped on 2026-12-19
+18:45 SAST after 11 min (rc 1, before any solve): `MemoryLimitError: selfcal Sd field 0: one
+solution interval holds 1,981,808,640 visibility cells of 2,268,000 rows and needs 84.290
+GiB, above data.memory_limit_gb 48` (R3's target, 64 antennas, a 240 × 4 s interval solved
+whole). `rang-selfcal-r3.yaml`'s `data.memory_limit_gb` is raised to 110 and the hold to 16
+slots, 160 GB. The limit only refuses a plan and sizes chunks: `core_chunks` (W3, "chunking
+changes no arithmetic", bit-identical at any chunk size, research/w3-chunking.md 3), the
+solver's chunks are whole solution intervals (`solve_chunks`), and GeMClean's
+`-memory-limit` is a check before the PSF pass (`memlimit.rs`: "Nothing here changes what
+the run computes"; its multiscale cache sizing is not reached, no `-multiscale` here). The
+failed run directory is kept as `R/selfcal-fail-20261219`; R-1gc, Q and post q are kept and
+not rerun.

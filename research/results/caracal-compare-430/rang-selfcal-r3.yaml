@@ -10,7 +10,7 @@ fields:
   target: [ACJ0343M3917]
 data:
   weights: as_is
-  memory_limit_gb: 48
+  memory_limit_gb: 110       # 2026-12-21: R3's one Sd interval needs 84.3 GiB (engineering limit; refuses a plan, changes no result)
 image:
   fields: [target]
   size: [4096, 4096]

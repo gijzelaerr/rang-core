@@ -74,7 +74,7 @@ if [ -d "$R/post/score-Q.ms" ]; then
 fi
 # 4. R's selfcal (r.sh again: its 1GC steps are skipped by steps.tsv).
 [ -f "$R/R.ok" ] || guard R 100
-arm R R 140 || exit 1
+arm R R 160 || exit 1
 # 5. post rq: R against Q.
 [ -f "$R/post-rq.ok" ] || guard post-rq 400
 once post-rq 64 "$H/post.sh" R3 "$R" rq || exit 1
