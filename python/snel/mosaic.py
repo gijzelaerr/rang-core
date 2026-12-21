@@ -82,8 +82,7 @@ def beam_katbeam(r_deg, freq_mhz, n_angles=72, band=None):
         from katbeam import JimBeam
     except ImportError as err:
         raise MosaicError(
-            "katbeam is not installed: pip install 'snelkat[beam]', "
-            "or use --beam mauch"
+            "katbeam is not installed: pip install 'snelkat[beam]', or use --beam mauch"
         ) from err
     beam = JimBeam(katbeam_name(freq_mhz, band))
     r = np.asarray(r_deg, dtype=float)
@@ -229,7 +228,9 @@ def pbcor(
     out = wcs.to_header()
     out.update(restoring_beam(header))
     out["BUNIT"] = header.get("BUNIT", "JY/BEAM")
-    out["HISTORY"] = f"snelkat pbcor: {beam_name} beam at {freq:.3f} MHz, cutoff {cutoff}"
+    out["HISTORY"] = (
+        f"snelkat pbcor: {beam_name} beam at {freq:.3f} MHz, cutoff {cutoff}"
+    )
     fits.writeto(out_path, corrected.astype(np.float32), out, overwrite=True)
     pb_path = Path(out_path).with_name(Path(out_path).stem + "-pb.fits")
     fits.writeto(pb_path, b.astype(np.float32), wcs.to_header(), overwrite=True)

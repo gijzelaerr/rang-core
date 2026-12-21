@@ -1,6 +1,6 @@
 # Contributing to snelkat
 
-Contributions should make a scientific claim easier to reproduce, test or reject. Use Rust for numerical kernels and Python for interfaces, experiments and analysis. The documentation is at <https://pythonic.nl/snelkat/>.
+Contributions should make a scientific claim easier to reproduce, test or reject. Use Rust for numerical kernels and Python for interfaces, experiments and analysis. The documentation is at <https://snelkat.github.io/docs/>.
 
 ## The pull-request route
 

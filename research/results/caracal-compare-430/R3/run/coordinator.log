@@ -1,0 +1,4 @@
+2026-12-19T14:39:14+02:00 removing chain scratch /home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/1752217944.ms (448G); quota 9334 G
+2026-12-19T18:33:35+02:00 removing chain scratch /home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/post/score-Q.ms (246G); quota 9380 G
+2026-12-21T01:06:39+02:00 aborted R restart (chain stdout redirected to /dev/null by mistake), killed after 40 s; its 32K selfcal dir removed; steps.tsv row rc 143
+2026-12-21T03:28:13+02:00 removing chain scratch /home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/post/score-R.ms (246G); quota 9456 G

@@ -19,7 +19,7 @@ licence file distributed with that wheel (BSD-3-Clause); see
 byte-for-byte copy of `tricolour/conf/default.yaml` in the same Tricolour
 0.2.1 wheel, under the same `TRICOLOUR-LICENSE` (BSD-3-Clause). It is the
 strategy `flag.strategy: tricolour:default` names (issue #197,
-`rang/strategies.py`). CARACal's strategies are GPL-2.0 and are not copied
+`snel/strategies.py`). CARACal's strategies are GPL-2.0 and are not copied
 here: `caracal:<name>` fetches them at a pinned commit and checks their
 SHA-256.
 

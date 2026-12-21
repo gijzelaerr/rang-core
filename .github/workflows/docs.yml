@@ -13,12 +13,20 @@
 # only (V3's owner decision 3, research/v3-intro-track.md): the nightly build
 # executes them and caches the executed copies, and every other build restores
 # the latest copies and renders them while their code is unchanged
-# (docs/execute_notebooks.py). Every push and pull request uploads the site as
-# the `github-pages` artifact; pushes to main and the nightly build deploy it
-# to GitHub Pages
-# (https://pythonic.nl/snelkat/; Pages source "GitHub Actions"). The build job
-# is the gate: on a repository without Pages (a fork, say), the deploy job warns
-# and succeeds without deploying (research/w4-8-readme-docs.md).
+# (docs/execute_notebooks.py). The build job is the gate for every push and
+# pull request.
+#
+# Where the documentation is published (owner, 2026-12-21): at
+# https://snelkat.github.io/docs/, built by the workflow `pages.yml` of the
+# repository snelkat/snelkat.github.io, which checks out this repository's main
+# and runs the same steps. This repository's own GitHub Pages site (the old
+# address https://pythonic.nl/snelkat/) now only serves redirects: on pushes to
+# main and the nightly build, the deploy job publishes one redirect page per page
+# of the built site (tools/docs_redirects.py), then asks the website to rebuild
+# when the secret SNELKAT_SITE_TOKEN (a token allowed to run workflows on
+# snelkat/snelkat.github.io) is set; without it the website rebuilds nightly.
+# On a repository without Pages (a fork, say), the deploy job warns and
+# succeeds without deploying (research/w4-8-readme-docs.md).
 name: docs
 
 on:
@@ -79,11 +87,11 @@ jobs:
           .venv/bin/python -c "import snel.core as c; print('backend', c.backend_name())"
       - uses: actions/cache@v6
         with:
-          path: ~/.cache/rang-fixture
+          path: ~/.cache/snel-fixture
           key: snel-fixture-d4dae56f7ad1bb4a49ab8c4a3846871d5b8ebb4b731ee958cb9f1baf3306144f
       - name: Download and verify the fixture
         run: |
-          python -c "from snel.notebook.data import download_fixture as d; print(d('$HOME/.cache/rang-fixture'))"
+          python -c "from snel.notebook.data import download_fixture as d; print(d('$HOME/.cache/snel-fixture'))"
       # The executed I6-I8 of the latest nightly build (any branch reads main's).
       - uses: actions/cache/restore@v6
         with:
@@ -98,7 +106,7 @@ jobs:
           SNEL_NOTEBOOK_LUNO: "0"
           SNEL_NOTEBOOK_INTRO_SLOW: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
         run: |
-          export SNEL_FIXTURE="$HOME/.cache/rang-fixture/outer_scans.zip"
+          export SNEL_FIXTURE="$HOME/.cache/snel-fixture/outer_scans.zip"
           export SNEL_NOTEBOOK_CACHE="$RUNNER_TEMP/snel-notebook"
           python docs/execute_notebooks.py --timing "$RUNNER_TEMP/notebook-times.json"
       - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -113,9 +121,11 @@ jobs:
         run: python docs/gen_cli.py --check
       - name: Build the site (warnings are errors)
         run: sphinx-build -W --keep-going -b html docs docs/_build/html
+      - name: Redirect pages for the old address
+        run: python tools/docs_redirects.py docs/_build/html "$RUNNER_TEMP/redirects" https://snelkat.github.io/docs/
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: docs/_build/html
+          path: ${{ runner.temp }}/redirects
 
   deploy:
     if: (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main'
@@ -158,3 +168,12 @@ jobs:
       - if: steps.pages.outputs.enabled == 'true'
         id: deployment
         uses: actions/deploy-pages@v5
+      - name: Ask snelkat.github.io to rebuild the documentation
+        env:
+          GH_TOKEN: ${{ secrets.SNELKAT_SITE_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::SNELKAT_SITE_TOKEN is not set: snelkat.github.io rebuilds the documentation nightly"
+            exit 0
+          fi
+          gh workflow run pages.yml -R snelkat/snelkat.github.io --ref main

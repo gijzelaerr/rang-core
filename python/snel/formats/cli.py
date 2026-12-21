@@ -191,9 +191,7 @@ def _gains_of(path):
         t = (np.asarray(s["Sols"].t0) + np.asarray(s["Sols"].t1)) / 2
         f = np.mean(s["FreqDomains"], axis=1)
         return g, t, f, [str(x) for x in s["StationNames"]], None
-    raise SystemExit(
-        f"snel formats: {kind} is not a gain grid this command converts"
-    )
+    raise SystemExit(f"snel formats: {kind} is not a gain grid this command converts")
 
 
 def convert(src, dst):

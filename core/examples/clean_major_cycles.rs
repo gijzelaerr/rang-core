@@ -23,6 +23,7 @@
 //! crossover and four schemes on one crowded sky, for a thread-count
 //! comparison under `RAYON_NUM_THREADS` (writes `timing-<threads>.json`).
 
+use rustfft::num_complex::Complex;
 use snelkat_core::clean::Psf;
 use snelkat_core::clean_certified::{
     Measurement, WgridMeasurement, psf_from_double, psf_from_image, truncation_bound,
@@ -33,7 +34,6 @@ use snelkat_core::clean_major::{
 };
 use snelkat_core::weights::{WeightClass, WeightSettings, imaging_weights, padded_size};
 use snelkat_core::wgridder::Options;
-use rustfft::num_complex::Complex;
 use std::f64::consts::PI;
 use std::path::Path;
 use std::time::Instant;

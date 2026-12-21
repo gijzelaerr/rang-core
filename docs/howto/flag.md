@@ -53,7 +53,7 @@ Instead of a path, `flag.strategy` (and an `A` term's `strategy`) takes a name
 
 CARACal's files are GPL-2.0, so snelkat does not ship them: the first run (or
 `config check`) downloads the file from CARACal at commit `8f7bb363` into
-`~/.cache/rang/strategies` (`SNEL_STRATEGY_CACHE`) and refuses it unless its
+`~/.cache/snel/strategies` (`SNEL_STRATEGY_CACHE`) and refuses it unless its
 SHA-256 is the recorded one. Without network, download the file yourself and
 give its path; the flags are byte-identical either way. Neither name is
 tuned for UHF or S band.

@@ -22,7 +22,7 @@ learning goals and ends with exercises.
 | 10 | {doc}`I9. Time-domain basics <../tutorials/notebooks/i9-time-domain>` | dispersion, dedispersion, folding, why images average transients away |
 
 Before I2, I3 or I7, the interactive
-[MeerKAT, from voltages to an image](https://pythonic.nl/snelkat/interferometer/)
+[MeerKAT, from voltages to an image](https://snelkat.github.io/docs/interferometer/)
 shows the array in 3D, a live correlator, the uv coverage and a Högbom CLEAN
 you can step, in the browser.
 
@@ -52,4 +52,4 @@ jupyter lab notebooks/intro/
 I5–I7 read the tutorial's configuration from `examples/ms-to-image/`, so
 they need the checkout; the others need only the package. I2, I3 and I5
 download the 45 MB public fixture once (SHA256 checked) into
-`SNEL_NOTEBOOK_CACHE` (default `~/.cache/rang-notebook`).
+`SNEL_NOTEBOOK_CACHE` (default `~/.cache/snel-notebook`).

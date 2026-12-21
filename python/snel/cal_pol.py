@@ -1365,7 +1365,8 @@ def xf_solve(ld):
 BRANCH_WINDOW = 4  # fixed neighbours that predict the next channel
 # A channel whose own Xf SNR (1/err) is below this has a phase noise of more
 # than ~20 degrees: its branch is not determined, and a flip there is noise,
-# not a jump. Such channels are moved by `branch: continuous` but not warned.
+# not a jump. Such channels are not warned under `branch: casa`; under
+# `branch: continuous` they are moved, recorded and marked `low_snr` (#598).
 BRANCH_MIN_SNR = 3.0
 
 
@@ -1427,37 +1428,61 @@ def continuous_branch(x, ok, err, window=BRANCH_WINDOW, min_snr=BRANCH_MIN_SNR):
     return x, flipped
 
 
-def branch_ranges(flipped, freq):
+def _runs(idx):
+    """Runs of consecutive channel numbers in the sorted `idx`."""
+    return np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1) if idx.size else []
+
+
+def branch_ranges(flipped, freq, low=None):
     """`[{"interval", "channels", "from_mhz", "to_mhz"}]`: the runs of
-    channels in `flipped` `(interval, chan)`, for the record and warning."""
+    channels in `flipped` `(interval, chan)`, for the record and warning.
+    With `low` (issue #598, the channels below `BRANCH_MIN_SNR`), each run
+    also has `low_snr`, the number of its channels in `low`, and
+    `low_snr_channels`, their runs as `[first, last]` channel pairs."""
     freq = np.asarray(freq, float)
     out = []
     for t in range(flipped.shape[0]):
-        idx = np.flatnonzero(flipped[t])
-        if idx.size == 0:
-            continue
-        cuts = np.flatnonzero(np.diff(idx) > 1) + 1
-        for run in np.split(idx, cuts):
-            out.append({
+        for run in _runs(np.flatnonzero(flipped[t])):
+            r = {
                 "interval": int(t),
                 "channels": [int(run[0]), int(run[-1])],
                 "from_mhz": round(float(freq[run[0]]) / 1e6, 4),
                 "to_mhz": round(float(freq[run[-1]]) / 1e6, 4),
-            })  # fmt: skip
+            }
+            if low is not None:
+                weak = run[low[t, run]]
+                r["low_snr"] = int(weak.size)
+                r["low_snr_channels"] = [[int(w[0]), int(w[-1])] for w in _runs(weak)]
+            out.append(r)
     return out
 
 
 def branch_message(ranges, field_id, fixed):
-    """The warning for `branch_ranges`' list."""
+    """The warning for `branch_ranges`' list. With `fixed` (branch
+    continuous; issue #598) it gives each interval's whole span, so the last
+    moved channel is always named, and how many are below `BRANCH_MIN_SNR`."""
     n = sum(r["channels"][1] - r["channels"][0] + 1 for r in ranges)
+    if fixed:
+        weak = sum(r.get("low_snr", 0) for r in ranges)
+        spans = {}
+        for r in ranges:
+            lo, hi, k = spans.get(r["interval"], (r["from_mhz"], r["to_mhz"], 0))
+            spans[r["interval"]] = (min(lo, r["from_mhz"]), max(hi, r["to_mhz"]), k + 1)
+        where = "; ".join(
+            f"interval {t} {lo:.2f}-{hi:.2f} MHz ({k} run(s))"
+            for t, (lo, hi, k) in list(spans.items())[:6]
+        ) + ("; ..." if len(spans) > 6 else "")
+        return (
+            f"Xf field {field_id}: {n} channel(s) moved to the continuous branch "
+            f"(branch: continuous), {weak} of them below SNR {BRANCH_MIN_SNR:g}: "
+            f"{where} (issues #527, #598)"
+        )
     where = "; ".join(
         f"interval {r['interval']} {r['from_mhz']:.2f}-{r['to_mhz']:.2f} MHz"
         for r in ranges[:6]
     ) + ("; ..." if len(ranges) > 6 else "")
     what = (
-        "moved to the continuous branch (branch: continuous)"
-        if fixed
-        else "sit on the other 180-degree branch from their neighbours; applied to a "
+        "sit on the other 180-degree branch from their neighbours; applied to a "
         "target they flip the sign of U and V there (set the Xf term's branch: "
         "continuous if the instrument's cross-hand phase is smooth)"
     )
@@ -1482,9 +1507,11 @@ def xf(
     `average_time` (task E2) as `kcross`. `branch` (issue #527): `casa`
     keeps each channel's closed-form branch and warns (`XfBranchJump`) where
     channels sit on the other branch from their neighbours; `continuous`
-    moves them (`continuous_branch`; channels below `BRANCH_MIN_SNR` are moved
-    too, but not warned). The warned channels are in
-    `sol.settings["branch_jumps"]` when there are any."""
+    moves them (`continuous_branch`) and warns. The warned channels are in
+    `sol.settings["branch_jumps"]` when there are any: under `casa` those
+    with SNR at least `BRANCH_MIN_SNR`, under `continuous` every moved
+    channel, those below `BRANCH_MIN_SNR` marked (`low_snr`,
+    `low_snr_channels`; issue #598)."""
     if branch not in ("casa", "continuous"):
         raise ValueError(f"Xf branch {branch!r}: casa or continuous")
     ld, parts = _chunked(
@@ -1517,11 +1544,17 @@ def xf(
     moved, flipped = continuous_branch(sol.x, sol.ok, sol.err)
     snr = 1.0 / np.where(sol.err > 0, sol.err, 1.0)
     sure = flipped & ((sol.err <= 0) | (snr >= BRANCH_MIN_SNR))
+    ranges = None
     if branch == "continuous":
         sol.x = moved
         sol.settings["branch_moved"] = int(flipped.sum())
-    if sure.any():
+        # Issue #598: the record is the move, low-SNR channels marked; it
+        # was built from `sure` and left those out of the warned range.
+        if flipped.any():
+            ranges = branch_ranges(flipped, ld.freq, low=flipped & ~sure)
+    elif sure.any():
         ranges = branch_ranges(sure, ld.freq)
+    if ranges:
         sol.settings["branch_jumps"] = ranges
         warnings.warn(
             branch_message(ranges, field_id, branch == "continuous"),

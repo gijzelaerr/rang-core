@@ -30,6 +30,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import legacy
+
 JOB_SCHEMA = "snel.mcp-job"
 TOKEN_SECONDS = 15 * 60
 MAX_WAIT = 600
@@ -343,7 +345,7 @@ def _read_json(path):
     looked_again = False
     while True:
         try:
-            return json.loads(_read_text(path))
+            return legacy.modern(json.loads(_read_text(path)))
         except PermissionError:
             if os.name != "nt" or time.monotonic() >= sharing_deadline:
                 raise
@@ -605,9 +607,7 @@ class Tools:
                     {"name": n, "comment": c} for n, c in flagversions.versions(ms_path)
                 ]
         receipts = path / "receipts"
-        out["receipts"] = (
-            len(list(receipts.glob("*.snel-receipt.json"))) if receipts.is_dir() else 0
-        )
+        out["receipts"] = len(legacy.receipts(receipts)) if receipts.is_dir() else 0
         from .core_cli import read_receipt_index
 
         index = read_receipt_index(path) or {}
@@ -630,7 +630,7 @@ class Tools:
         if path.is_file():
             return {"path": str(path), "receipt": _read_json(path)}
         folder = path / "receipts" if (path / "receipts").is_dir() else path
-        files = sorted(folder.glob("*.snel-receipt.json"))
+        files = legacy.receipts(folder)
         out = []
         for p in files[-MAX_RECEIPTS:]:
             try:

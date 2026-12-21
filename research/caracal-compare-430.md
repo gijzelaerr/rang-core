@@ -590,6 +590,8 @@ Not established: which samples `tfcrop` removed on the short m000 baselines, and
 version is saved between `tfcrop` and K1, and a growfreq-only model on the incoming flags
 predicts the wrong set (46-49 antennas, m000 among them;
 `k-crosscal-diag2.log`). A rerun of that one step would settle it; none was made.
+Settled by model on 2026-12-18 (section "R2 arm K's crosscal: cause" below): the extension
+runs with growfreq 80, not 50.
 
 **For the frozen plan.** No rule in sections 1-5 or the amendments stops a row or makes it
 invalid on flag fraction, so R2 kq continues and its bounds freeze as written. What the row
@@ -1064,6 +1066,338 @@ likely the same row (not checked: its R catalogue is not committed).
 The median, which gates, is not affected. Receipts: `results/caracal-compare-430/R0s/outlier/`
 (`match.py`/`match.out` from the committed catalogues, `pix.py`/`pix.out` read on nash).
 
+## R2 arm K's crosscal: cause (2026-12-18, nash; diagnosis only, nothing rerun, changes no rule)
+
+Follows the finding of 2026-12-16 above and corrects two details of it. Read on K's R2 run
+(`20261216-caracal-compare-R2/runs/K/`): logs, caltables, the cal MS's saved flag versions,
+under shared 1-slot holds. Scripts, logs and JSON are in
+[R2/k-crosscal/](results/caracal-compare-430/R2/k-crosscal/) (`k-crosscal-diag3.py`,
+`-diag4.py` with SHA-256 in `k-crosscal-diag34.sha256`, `k-crosscal-caltabs.py`). Field
+J1939-6342, scan 14, 139,934 rows, 1,024 channels; flags taken over any correlation.
+
+**Cause.** CARACal 1.2.2 as shipped, on this block's flag load, through four of its own
+settings and one CASA semantic; nothing of ours:
+
+1. **The refant is m000, from CARACal's shipped file, not from us.** `meerkat-continuum-defaults.yml`
+   has `obsconf.refant: '0'` (as do all seven of its MeerKAT sample configurations; the schema's
+   default would be `auto`); `run.yml.diff` changes no obsconf key but the four roles. K1's
+   CASA log resolves it: `refant='m000'`, `refantmode='flex'`.
+2. **The flag worker brings every core baseline to m000 over 80 % in every integration.**
+   On m000's 42 baselines to the antennas within 1 km (table: "m000 bl"), the input flags
+   (the archive's `static,cam,data_lost,ingest_rfi,predicted_rfi`, restored as staged) are
+   0.44-0.45; `flag_spw` (95 channels) and the static mask (443 channels, projected uv
+   0-1,000 m) take them to 0.55-0.56, with no integration over 80 %. AOFlagger
+   `firstpass_QUV.rfis` then takes them to 0.83-1.00, with every integration over 80 %.
+   On the 19 kept antennas' m000 baselines the same steps end at 0.55-0.74, with 0-12 %
+   of integrations over 80 %. AOFlagger is the step that crosses the line; on the long
+   baselines outside the mask it also adds 0.33-0.47 (all J1939-6342: 0.337 in, 0.772 out).
+3. **tfcrop's flag extension wipes those baselines.** The primary's `A` step is CASA 5.8
+   `flagdata(mode='tfcrop', extendflags=True, extendpols=True, ntime='scan')`. Its log
+   prints the extension agent's parameters as `growtime is 50` and **`growfreq is 80`**
+   (the task's `growfreq=50` argument is not what the tfcrop extension uses; the 2026-12-16
+   finding's growfreq-50 model was therefore wrong, which is why it predicted 46-49
+   antennas). A model of that extension alone (no tfcrop flags of its own) on the flags
+   entering the step (`crosscal_before` plus round 0's calflag from K0, G0, B0: 0.7844
+   against applycal's logged 0.7833) gives 0.8426 flagged (applycal logs 0.855 entering K1;
+   tfcrop's own flags are the difference) and leaves **no unflagged sample on m000's
+   baseline for exactly K1's 42 antennas** (`equals_K1: true`, none missing, none extra).
+   The 42 are exactly the antennas within 1 km of m000 by position. With growfreq 50 the
+   model would leave every antenna without a refant baseline (61). This is a model of the
+   step, not a replay of it.
+4. **K solves on refant baselines only.** The 40 of the 42 not already flagged in round 0
+   (m001, m029: K0, G0, B0) keep unflagged data on 4-29 other baselines in the model state,
+   all at least `minblperant` 4, so `minblperant` does not explain K1; the absence of any
+   refant-baseline sample does (CASA's K estimator: [k-casa-fft-100.md](k-casa-fft-100.md),
+   identified on 6.7.6.14; this run is 5.8.0, and the exact model match is the evidence
+   for 5.8). K1 writes SNR 0 for the 42 in all 10 intervals.
+5. **Propagation** (caltables, `k-crosscal-caltabs.log`): K0, G0, B0 flag m001 and m029;
+   K1, G1, B1, the appended G1 and the secondary's K0, G0, K1, F0 all flag the same 42.
+   `applycal(applymode='calflag')` takes J1939-6342 to 0.9695 (all short baselines 1.0),
+   and the target to K's 95.8 % (finding above).
+
+**A different refant would not have been enough under CARACal's own `auto` rule.** In the
+model state, the antennas that would lose their refant baseline are 39-45 for the core
+antennas as refant (57 for m010; 61 for m001 and m029, flagged in round 0), 32 for m054, 9-20 for m033, m044, m051-m053, m055, and
+2-4 for the outer antennas (`lost_per_refant`). CARACal's `auto` rule keeps antennas within
+`maxdist` 1,000 m of the centre with baselines over `minbase` 150 m (E0, o-casa.md), so it
+picks a core antenna and loses about the same set.
+
+**Classification: expected behaviour of CARACal 1.2.2 as shipped on this observation.**
+- Not a configuration error of ours: no deviation touches obsconf.refant, flag or crosscal
+  (the 4 role keys only). The staged flags are E2-N's archive flags, SHA-256 equal to E2-N
+  gate 2a's reference (amendment 8).
+- Not a data defect: m000 and every antenna are healthy (the long baselines solve; the 19
+  kept antennas have 19-59 live baselines). What the data supplies is its flag load:
+  ingest flags of 0.44 on the core baselines and what AOFlagger's QUV strategy finds on top.
+- Whether AOFlagger's 0.3-0.45 on short and long baselines alike is RFI in this block or
+  the QUV strategy's response to uncalibrated data is **not established**; it does not
+  change the classification, since both are CARACal as shipped acting on this block.
+- Correction to amendment 8: E2-N's `mvftoms.py` command has no `--chanbin`; 1735268787 is a
+  native 1K block (836 kHz channels in K's listobs). The staged MS is as described otherwise.
+
+**What it means for R2.** R2 is not invalid under the frozen rules (none tests flag fraction),
+and its K row is what CARACal as shipped gives here. It is not a normal-L-band control:
+K's target keeps a 20-antenna sub-array, no core antenna but m000, about 4 % of the data,
+and under 3.2 and D2 every gated arm starts selfcal from those flags. The owner's choice
+before R2's `r` (finding above, amendment 9) stands as written.
+
+**R3 (1752217944, held out): likely, not established.** The data-independent part is the
+same: R3's J0408-6545 m000 baselines (FLAG as converted, 28,539 rows, `r3-m000-static.log`)
+carry input flags 0.44 on the core (R2: 0.44-0.45), 0.57 after `flag_spw` (94 channels) and
+the mask (451), with 3.5 % of integrations over 80 % (the 100 lost-flag dumps, amendment 6);
+the outer antennas 0.17-0.20. Same shipped `refant: '0'`, same tfcrop step. Whether R3 then
+loses its core depends on whether AOFlagger adds about 0.25 or more on R3's core baselines in
+every integration, as it did on R2 (0.27-0.45). Not measured: AOFlagger was not run on R3
+data. A replay of the flag worker's AOFlagger step on a copy of R3's J0408-6545 m000
+baselines (about 1 GB) would settle it before K runs.
+
+Per antenna, J1939-6342 (all baselines: input = `caracal_legacy`, flag worker =
+`flag_after` = `crosscal_before`, round 0 calflag, tfcrop model = the growfreq-80 extension
+model, `crosscal_after`; m000 bl = the antenna's baseline to m000, flagged share, and for the
+flag worker also the share of integrations over 80 %):
+
+| Antenna | m000 dist (m) | input | flag worker | round 0 calflag | tfcrop model | crosscal_after | m000 bl: input+spw+mask | m000 bl: flag worker | m000 bl: tfcrop model | K0/G0/B0 | K1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| m000 | 0 | 0.38 | 0.83 | 0.83 | 0.90 | 0.91 | - | - | - | ok | refant |
+| m001 | 37 | 0.38 | 0.83 | 1.00 | 1.00 | 1.00 | 0.55 | 1.00 / 1.00 | 1.00 | flagged | flagged |
+| m002 | 29 | 0.38 | 0.83 | 0.84 | 0.91 | 1.00 | 0.55 | 0.94 / 1.00 | 1.00 | ok | flagged |
+| m003 | 58 | 0.38 | 0.83 | 0.83 | 0.90 | 1.00 | 0.56 | 1.00 / 1.00 | 1.00 | ok | flagged |
+| m004 | 124 | 0.38 | 0.84 | 0.84 | 0.91 | 1.00 | 0.55 | 0.96 / 1.00 | 1.00 | ok | flagged |
+| m005 | 121 | 0.39 | 0.84 | 0.84 | 0.91 | 1.00 | 0.56 | 0.96 / 1.00 | 1.00 | ok | flagged |
+| m006 | 89 | 0.38 | 0.84 | 0.84 | 0.90 | 1.00 | 0.55 | 0.99 / 1.00 | 1.00 | ok | flagged |
+| m007 | 212 | 0.39 | 0.82 | 0.83 | 0.91 | 1.00 | 0.56 | 0.92 / 1.00 | 1.00 | ok | flagged |
+| m008 | 339 | 0.39 | 0.82 | 0.82 | 0.91 | 1.00 | 0.56 | 0.92 / 1.00 | 1.00 | ok | flagged |
+| m009 | 169 | 0.39 | 0.83 | 0.84 | 0.91 | 1.00 | 0.56 | 0.90 / 1.00 | 1.00 | ok | flagged |
+| m010 | 320 | 0.39 | 0.92 | 0.92 | 0.98 | 1.00 | 0.56 | 0.96 / 1.00 | 1.00 | ok | flagged |
+| m011 | 172 | 0.38 | 0.84 | 0.84 | 0.91 | 1.00 | 0.56 | 0.93 / 1.00 | 1.00 | ok | flagged |
+| m012 | 219 | 0.38 | 0.82 | 0.83 | 0.90 | 1.00 | 0.56 | 0.90 / 1.00 | 1.00 | ok | flagged |
+| m013 | 308 | 0.38 | 0.82 | 0.82 | 0.90 | 1.00 | 0.56 | 0.90 / 1.00 | 1.00 | ok | flagged |
+| m014 | 299 | 0.38 | 0.82 | 0.83 | 0.90 | 1.00 | 0.56 | 0.93 / 1.00 | 1.00 | ok | flagged |
+| m015 | 219 | 0.38 | 0.83 | 0.83 | 0.90 | 1.00 | 0.56 | 1.00 / 1.00 | 1.00 | ok | flagged |
+| m016 | 297 | 0.38 | 0.82 | 0.83 | 0.90 | 1.00 | 0.56 | 0.88 / 1.00 | 1.00 | ok | flagged |
+| m017 | 229 | 0.38 | 0.83 | 0.83 | 0.90 | 1.00 | 0.56 | 0.87 / 1.00 | 1.00 | ok | flagged |
+| m018 | 120 | 0.38 | 0.83 | 0.84 | 0.90 | 1.00 | 0.56 | 0.94 / 1.00 | 1.00 | ok | flagged |
+| m019 | 195 | 0.38 | 0.83 | 0.84 | 0.90 | 1.00 | 0.56 | 0.93 / 1.00 | 1.00 | ok | flagged |
+| m020 | 140 | 0.38 | 0.83 | 0.84 | 0.90 | 1.00 | 0.56 | 1.00 / 1.00 | 1.00 | ok | flagged |
+| m021 | 312 | 0.38 | 0.81 | 0.81 | 0.90 | 1.00 | 0.56 | 0.88 / 1.00 | 1.00 | ok | flagged |
+| m022 | 420 | 0.38 | 0.81 | 0.81 | 0.90 | 1.00 | 0.56 | 0.86 / 1.00 | 1.00 | ok | flagged |
+| m023 | 321 | 0.38 | 0.82 | 0.82 | 0.91 | 1.00 | 0.56 | 0.94 / 1.00 | 1.00 | ok | flagged |
+| m024 | 495 | 0.38 | 0.80 | 0.81 | 0.90 | 1.00 | 0.56 | 0.85 / 1.00 | 1.00 | ok | flagged |
+| m025 | 466 | 0.38 | 0.81 | 0.82 | 0.91 | 1.00 | 0.56 | 0.86 / 1.00 | 1.00 | ok | flagged |
+| m026 | 242 | 0.38 | 0.82 | 0.82 | 0.90 | 1.00 | 0.56 | 0.90 / 1.00 | 1.00 | ok | flagged |
+| m027 | 190 | 0.38 | 0.82 | 0.82 | 0.90 | 1.00 | 0.56 | 0.96 / 1.00 | 1.00 | ok | flagged |
+| m029 | 116 | 0.38 | 0.83 | 1.00 | 1.00 | 1.00 | 0.56 | 1.00 / 1.00 | 1.00 | flagged | flagged |
+| m030 | 368 | 0.38 | 0.81 | 0.82 | 0.90 | 1.00 | 0.56 | 0.86 / 1.00 | 1.00 | ok | flagged |
+| m031 | 394 | 0.38 | 0.81 | 0.81 | 0.90 | 1.00 | 0.56 | 0.87 / 1.00 | 1.00 | ok | flagged |
+| m032 | 606 | 0.37 | 0.79 | 0.80 | 0.89 | 1.00 | 0.56 | 0.85 / 1.00 | 1.00 | ok | flagged |
+| m033 | 1222 | 0.27 | 0.72 | 0.73 | 0.76 | 0.91 | 0.27 | 0.73 / 0.00 | 0.74 | ok | ok |
+| m034 | 408 | 0.38 | 0.81 | 0.82 | 0.91 | 1.00 | 0.56 | 0.86 / 1.00 | 1.00 | ok | flagged |
+| m036 | 405 | 0.38 | 0.81 | 0.82 | 0.90 | 1.00 | 0.56 | 0.89 / 1.00 | 1.00 | ok | flagged |
+| m037 | 463 | 0.38 | 0.82 | 0.82 | 0.90 | 1.00 | 0.56 | 0.85 / 1.00 | 1.00 | ok | flagged |
+| m038 | 424 | 0.39 | 0.81 | 0.81 | 0.90 | 1.00 | 0.56 | 0.90 / 1.00 | 1.00 | ok | flagged |
+| m039 | 466 | 0.38 | 0.81 | 0.82 | 0.91 | 1.00 | 0.56 | 0.86 / 1.00 | 1.00 | ok | flagged |
+| m040 | 505 | 0.39 | 0.84 | 0.84 | 0.92 | 1.00 | 0.56 | 0.89 / 1.00 | 1.00 | ok | flagged |
+| m041 | 533 | 0.38 | 0.81 | 0.81 | 0.90 | 1.00 | 0.56 | 0.85 / 1.00 | 1.00 | ok | flagged |
+| m042 | 435 | 0.38 | 0.81 | 0.82 | 0.90 | 1.00 | 0.56 | 0.85 / 1.00 | 1.00 | ok | flagged |
+| m043 | 627 | 0.37 | 0.79 | 0.79 | 0.89 | 1.00 | 0.56 | 0.85 / 1.00 | 1.00 | ok | flagged |
+| m044 | 1200 | 0.27 | 0.72 | 0.73 | 0.76 | 0.91 | 0.55 | 0.72 / 0.00 | 0.73 | ok | ok |
+| m045 | 1885 | 0.24 | 0.69 | 0.70 | 0.71 | 0.93 | 0.26 | 0.71 / 0.10 | 0.72 | ok | ok |
+| m046 | 2443 | 0.23 | 0.64 | 0.65 | 0.67 | 0.92 | 0.24 | 0.63 / 0.10 | 0.65 | ok | ok |
+| m047 | 649 | 0.37 | 0.79 | 0.79 | 0.89 | 1.00 | 0.56 | 0.85 / 1.00 | 1.00 | ok | flagged |
+| m048 | 4025 | 0.20 | 0.56 | 0.58 | 0.59 | 0.89 | 0.22 | 0.56 / 0.00 | 0.57 | ok | ok |
+| m049 | 3655 | 0.21 | 0.58 | 0.60 | 0.61 | 0.89 | 0.22 | 0.55 / 0.00 | 0.57 | ok | ok |
+| m050 | 2141 | 0.23 | 0.64 | 0.66 | 0.67 | 0.90 | 0.24 | 0.67 / 0.00 | 0.68 | ok | ok |
+| m051 | 1012 | 0.30 | 0.74 | 0.75 | 0.79 | 0.91 | 0.27 | 0.73 / 0.08 | 0.75 | ok | ok |
+| m052 | 1108 | 0.28 | 0.74 | 0.75 | 0.78 | 0.92 | 0.27 | 0.73 / 0.00 | 0.74 | ok | ok |
+| m053 | 1097 | 0.29 | 0.75 | 0.76 | 0.80 | 0.91 | 0.55 | 0.74 / 0.00 | 0.74 | ok | ok |
+| m054 | 928 | 0.34 | 0.76 | 0.77 | 0.85 | 1.00 | 0.56 | 0.83 / 1.00 | 1.00 | ok | flagged |
+| m055 | 1248 | 0.27 | 0.72 | 0.73 | 0.76 | 0.92 | 0.26 | 0.71 / 0.00 | 0.71 | ok | ok |
+| m056 | 1742 | 0.24 | 0.67 | 0.68 | 0.69 | 0.90 | 0.25 | 0.65 / 0.00 | 0.66 | ok | ok |
+| m057 | 3480 | 0.23 | 0.68 | 0.69 | 0.70 | 0.90 | 0.25 | 0.68 / 0.00 | 0.68 | ok | ok |
+| m058 | 4037 | 0.21 | 0.60 | 0.62 | 0.64 | 0.89 | 0.22 | 0.59 / 0.04 | 0.62 | ok | ok |
+| m059 | 3819 | 0.20 | 0.57 | 0.59 | 0.61 | 0.90 | 0.22 | 0.61 / 0.10 | 0.63 | ok | ok |
+| m060 | 3797 | 0.20 | 0.58 | 0.60 | 0.61 | 0.88 | 0.23 | 0.57 / 0.00 | 0.57 | ok | ok |
+| m061 | 2116 | 0.24 | 0.70 | 0.71 | 0.72 | 0.91 | 0.26 | 0.72 / 0.00 | 0.73 | ok | ok |
+| m062 | 2707 | 0.23 | 0.71 | 0.72 | 0.73 | 0.93 | 0.24 | 0.71 / 0.12 | 0.72 | ok | ok |
+| m063 | 3782 | 0.21 | 0.58 | 0.60 | 0.61 | 0.89 | 0.22 | 0.57 / 0.00 | 0.59 | ok | ok |
+
+## R0s tier-1 cost (2026-12-19, nash, rule 4 as frozen; read of the 2026-12-18 holds)
+
+Chain `R0s/tier1.sh` at harness `caa142af` (rang `59f73c17` for R, CARACal 1.2.2 for K,
+WSClean 3.7 `single` + QuartiCal 0.2.7 for Q), run root
+`nash:~/rang-data/outputs/20261217-tier1-430/`: three rounds of R, K, Q, each run under its
+own exclusive hold on nash's lock, pinned to cores 20-35 (16 threads), nice 19, every run rc 0,
+2026-12-18 08:24-23:00 SAST. Neighbour load (other processes, `measure.json`) was 0.24-0.30
+cores mean (p95 0.37-0.66) in all nine runs, under section 4's limit of 4 cores, so all nine
+are valid. The R3 pre-check's shared holds (below) fell between runs, not in one: 13:52:42-13:55:54
+(after r2-R ended 13:52:33, before r2-K started 13:56:04) and 17:32:42-17:32:47 (after r2-K
+ended 17:32:39, before r2-Q started 17:32:55).
+
+| Run | K wall (s) | K CPU-h | K peak RSS (GB) | Q wall (s) | Q CPU-h | Q peak RSS (GB) | R wall (s) | R CPU-h | R peak RSS (GB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 13,751 | 5.70 | 143.3 | 2,331 | 2.62 | 87.4 | 1,660 | 4.50 | 29.3 |
+| 2 | 12,995 | 5.50 | 143.3 | 2,309 | 2.61 | 95.1 | 1,632 | 4.48 | 29.5 |
+| 3 | 13,354 | 5.67 | 143.3 | 2,313 | 2.61 | 87.7 | 1,651 | 4.51 | 29.7 |
+| **Tier 1** (median wall and CPU-h, largest RSS) | **13,354** | **5.67** | **143.3** | **2,313** | **2.61** | **95.1** | **1,651** | **4.50** | **29.7** |
+
+What each wall covers (`steps.tsv`): K is CARACal's phase C (`transform__2` to `flag__2`,
+268-283 s) and phase D (`selfcal`, 12,648-13,356 s, median 13,000 s) plus staging, shape,
+snapshot and held-out channels (about 110-140 s); R is the held-out step (26-28 s) and
+`rang-core selfcal` (1,603-1,634 s, median 1,621 s) on K's target flags; Q is three WSClean
+images (498-522 s each) and two QuartiCal solves (369-378 s each). Selfcal alone, K/R is
+13,000/1,621 = 8.0.
+
+**Verdict (cost leg, section 1's rule on R0s): R's tier-1 cost is lower than K's on all three
+measures.** Wall 1,651 s against 13,354 s (K/R 8.1), peak RSS 29.7 GB against 143.3 GB (4.8),
+CPU 4.50 against 5.67 CPU-h (1.26). With the quality leg's gated read of 2026-12-17 (R
+comparable against K and Q on R0s, `single`), R0s meets both legs of the decision rule. Against
+Q (which decides nothing on cost): R's wall is 0.71 of Q's and its RSS 0.31, but R uses 1.72×
+Q's CPU-hours (4.50 against 2.61).
+
+**The tier-2 CPU ratio of 4.7× does not hold at tier 1.** That ratio (K 23.4 CPU-h against
+R 5.0) was measured on R2 at tier 2, a different row; R2 has no tier-1 run. On R0s the CPU
+ratio was already about 1.3× at tier 2 (K 5.9, R 4.5 CPU-h) and is 1.26× at tier 1. R's
+advantage on R0s is wall time and memory, not CPU: K averages 1.5 busy cores of the 16 (5.67
+CPU-h in 3.7 h; CubiCal and crystalball largely single-threaded), R 9.8 (4.50 CPU-h in
+0.46 h), Q 4.1.
+
+Receipts: [R0s/tier1/](results/caracal-compare-430/R0s/tier1/): `tier1.log`,
+`measure-summary.json` (each run's `measure.json` without its 1 s `samples`, with its
+`provenance.txt` and `steps.tsv`), `receipts.sha256` (SHA-256 of the originals). nash keeps
+the run root (`20261217-tier1-430`, runs and receipts); nothing deleted.
+
+## R3 pre-check: K1 on R3 as shipped (2026-12-19, nash; supersedes "R3: likely, not established" above)
+
+Replay of CARACal 1.2.2's flag worker on copies of the m000 baselines of R3's calibrators
+(1752217944: J0408-6545, J0521+1638) and of R2's J1939-6342 as a check, run root
+`nash:~/rang-data/outputs/20261218-r3-precheck/` (2.5 G), `R3/precheck/chain.sh` in one shared
+4-slot, 16 GB hold (4:19 wall with the lock wait, 1.6 GB peak), 2026-12-18 13:52-13:56 SAST:
+`flag_spw` (CASA 5.8 `flagdata`, the shipped channel ranges), the static mask (`mask_ms.py`,
+`meerkat.rfimask.npy`, uv 0-1,000 m, `or`), AOFlagger 2.13 with K's own
+`firstpass_QUV.rfis` (SHA-256 `edcb4131…`), a FLAG snapshot after each. Inputs: R3's FLAG
+as converted; R2's `flag_before` from K's run.
+
+**Provenance gap, recorded.** As committed, `chain.sh` ran R2's AOFlagger with `-fields 0`,
+which in `r2.ms` is J1744-5144: a no-op (0 baselines). The step was run again by hand with
+`-fields 1` at 17:32:42-17:32:47 under a shared hold (61 baselines) and its snapshot retaken;
+that command line was not logged (`chain-r2-fields1.log` is empty). `chain.sh` carries a dated
+note. The result is checked below.
+
+Then `analyse.py` and `per_scan.py` (shared 1-slot holds, 6 s and a few seconds): flagged
+share per m000 baseline (any correlation, as tfcrop's `extendpols`) after each step, and the
+growfreq-80 extension model of the R2 diagnosis (integrations over 80 % flagged in full, then
+channels over 50 % of the scan flagged in full, per baseline and scan), and K1's loss: an
+antenna is lost in a 60 s interval when its baseline to m000 (the shipped refant) keeps no
+unflagged sample there.
+
+**Validation on R2.** The replayed AOFlagger flags equal K's saved
+`mypipelinerun_flag_after` bit for bit (equal share 1.0, 0 replay-only, 0 saved-only). The
+model on the replay then gives K1's flags antenna by antenna: the 42 antennas within 1 km of
+m000 in all 10 intervals, m045, m046, m059 and m062 in 1 of 10 (K1's `per_ant` 0.1 for exactly
+these four), the other 15 in none: all 61 match `k-crosscal-caltabs.json`.
+
+**R3, J0408-6545 (28,539 rows, scans 1, 11, 19; 31 K1 intervals).** Through the mask R3's m000
+baselines look like R2's: core 0.44 (m006 0.53) to 0.57 (m006 0.64), outer 0.15-0.19 input and 0.17-0.20 after the mask,
+with 3.5 % of integrations over 80 % on every baseline (18.8 % on m006). AOFlagger takes the
+core to 0.90-0.99 with every integration over 80 %, and the outer 19 to 0.63-0.89 with 15-100 %
+of integrations over 80 % (R2's outer: 0.55-0.74, 0-12 %). Whole calibrators: 0.358 input,
+0.454 after the mask, 0.904 after AOFlagger, 0.955 after the extension model.
+
+**Prediction: K1 loses 46 of R3's 63 antennas in all 31 intervals** (all 44 within 1 km of
+m000, and m044 and m053 at 1.1-1.2 km), and every one of the other 17 in at least one
+interval. Per scan, m000's baselines left in each interval: scan 1, 9-10 (the 11th, a short
+tail, 0); scan 11, 2-4; scan 19, 16-17. No antenna keeps a K1 solution throughout; most of the
+17 lose all of scan 1 or all of scan 11 or both. This is worse than R2 (42 lost, 15 untouched).
+
+**R3 is not a usable control as shipped.** K's calibration would again rest on a sub-array of
+at most 17 outer antennas, fewer in two of the three primary scans, so a K-R comparison on R3
+would test CARACal's refant and flag interaction, as on R2, not the calibration and imaging
+it is there to compare. The owner's choice for R2 (amendment 9) is the precedent; R3's is the
+coordinator's and the owner's to make.
+
+Limits: a model of tfcrop's extension, not a replay of tfcrop (no tfcrop flags of its own, no
+round 0 calflag from K0, G0, B0), so the loss is a lower bound; on R2 the same model was exact.
+The secondary J0440-4333 (K's secondary K0, G0, K1, F0) was not replayed; J0521+1638 was
+flagged in the replay but not analysed. Interval edges are taken as 60 s from each scan's
+first sample.
+
+Per antenna, J0408-6545 (flagged share of the antenna's baseline to m000 after each step; for
+AOFlagger also the share of integrations over 80 %; K1 intervals lost, total and per scan):
+
+| Antenna | m000 dist (m) | input | + flag_spw | + mask | + AOFlagger (share / ints > 80 %) | growfreq-80 model | K1 intervals lost (scan 1 / 11 / 19; of 11 / 10 / 10) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| m002 | 29 | 0.44 | 0.45 | 0.57 | 0.98 / 1.00 | 1.00 | all |
+| m001 | 37 | 0.44 | 0.45 | 0.57 | 0.99 / 1.00 | 1.00 | all |
+| m003 | 58 | 0.44 | 0.45 | 0.57 | 0.97 / 1.00 | 1.00 | all |
+| m006 | 89 | 0.53 | 0.54 | 0.64 | 0.96 / 1.00 | 1.00 | all |
+| m029 | 116 | 0.44 | 0.45 | 0.57 | 0.99 / 1.00 | 1.00 | all |
+| m018 | 120 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m005 | 121 | 0.44 | 0.45 | 0.57 | 0.98 / 1.00 | 1.00 | all |
+| m004 | 124 | 0.44 | 0.45 | 0.57 | 0.99 / 1.00 | 1.00 | all |
+| m028 | 128 | 0.44 | 0.45 | 0.57 | 0.95 / 1.00 | 1.00 | all |
+| m020 | 140 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m009 | 169 | 0.44 | 0.45 | 0.57 | 0.95 / 1.00 | 1.00 | all |
+| m011 | 172 | 0.44 | 0.45 | 0.57 | 0.98 / 1.00 | 1.00 | all |
+| m027 | 190 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m019 | 195 | 0.44 | 0.45 | 0.57 | 0.95 / 1.00 | 1.00 | all |
+| m007 | 212 | 0.44 | 0.45 | 0.57 | 0.97 / 1.00 | 1.00 | all |
+| m012 | 219 | 0.44 | 0.45 | 0.57 | 0.97 / 1.00 | 1.00 | all |
+| m015 | 219 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m017 | 229 | 0.44 | 0.45 | 0.57 | 0.91 / 1.00 | 1.00 | all |
+| m026 | 242 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m016 | 297 | 0.44 | 0.45 | 0.57 | 0.97 / 1.00 | 1.00 | all |
+| m014 | 299 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m013 | 308 | 0.44 | 0.45 | 0.57 | 0.95 / 1.00 | 1.00 | all |
+| m021 | 312 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m010 | 320 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m023 | 321 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m008 | 339 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m030 | 368 | 0.44 | 0.45 | 0.57 | 0.92 / 1.00 | 1.00 | all |
+| m031 | 394 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m035 | 395 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m036 | 405 | 0.44 | 0.45 | 0.57 | 0.92 / 1.00 | 1.00 | all |
+| m034 | 408 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m022 | 420 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m038 | 424 | 0.44 | 0.45 | 0.57 | 0.96 / 1.00 | 1.00 | all |
+| m042 | 435 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m037 | 463 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m039 | 466 | 0.44 | 0.45 | 0.57 | 0.95 / 1.00 | 1.00 | all |
+| m025 | 466 | 0.44 | 0.45 | 0.57 | 0.97 / 1.00 | 1.00 | all |
+| m024 | 495 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m040 | 505 | 0.44 | 0.45 | 0.57 | 0.95 / 1.00 | 1.00 | all |
+| m041 | 533 | 0.44 | 0.45 | 0.57 | 0.93 / 1.00 | 1.00 | all |
+| m032 | 606 | 0.44 | 0.45 | 0.57 | 0.90 / 1.00 | 1.00 | all |
+| m043 | 627 | 0.44 | 0.45 | 0.57 | 0.93 / 1.00 | 1.00 | all |
+| m047 | 649 | 0.44 | 0.45 | 0.57 | 0.94 / 1.00 | 1.00 | all |
+| m054 | 928 | 0.44 | 0.45 | 0.57 | 0.95 / 1.00 | 1.00 | all |
+| m051 | 1,012 | 0.18 | 0.19 | 0.19 | 0.78 / 0.33 | 0.82 | 11 (1 / 10 / 0) |
+| m053 | 1,097 | 0.18 | 0.20 | 0.20 | 0.89 / 0.95 | 1.00 | all |
+| m052 | 1,108 | 0.18 | 0.19 | 0.19 | 0.86 / 0.68 | 0.93 | 21 (11 / 10 / 0) |
+| m044 | 1,200 | 0.19 | 0.20 | 0.20 | 0.89 / 1.00 | 1.00 | all |
+| m033 | 1,222 | 0.18 | 0.19 | 0.19 | 0.85 / 0.68 | 0.92 | 21 (11 / 10 / 0) |
+| m055 | 1,248 | 0.18 | 0.20 | 0.20 | 0.78 / 0.36 | 0.84 | 12 (2 / 10 / 0) |
+| m056 | 1,742 | 0.18 | 0.19 | 0.19 | 0.85 / 0.49 | 0.88 | 12 (1 / 10 / 1) |
+| m045 | 1,885 | 0.18 | 0.19 | 0.19 | 0.85 / 0.71 | 0.93 | 21 (11 / 10 / 0) |
+| m061 | 2,116 | 0.17 | 0.19 | 0.19 | 0.86 / 0.69 | 0.94 | 21 (11 / 10 / 0) |
+| m050 | 2,141 | 0.17 | 0.18 | 0.18 | 0.86 / 0.73 | 0.93 | 21 (11 / 10 / 0) |
+| m046 | 2,443 | 0.17 | 0.18 | 0.18 | 0.69 / 0.15 | 0.71 | 1 (1 / 0 / 0) |
+| m062 | 2,707 | 0.16 | 0.17 | 0.17 | 0.69 / 0.28 | 0.73 | 11 (1 / 10 / 0) |
+| m057 | 3,480 | 0.17 | 0.18 | 0.18 | 0.81 / 0.44 | 0.90 | 21 (11 / 10 / 0) |
+| m049 | 3,655 | 0.16 | 0.17 | 0.17 | 0.77 / 0.53 | 0.87 | 21 (11 / 10 / 0) |
+| m063 | 3,782 | 0.16 | 0.17 | 0.17 | 0.74 / 0.32 | 0.78 | 11 (1 / 10 / 0) |
+| m060 | 3,797 | 0.16 | 0.17 | 0.17 | 0.72 / 0.24 | 0.77 | 2 (1 / 1 / 0) |
+| m059 | 3,819 | 0.16 | 0.17 | 0.17 | 0.63 / 0.15 | 0.65 | 2 (1 / 1 / 0) |
+| m048 | 4,025 | 0.16 | 0.17 | 0.17 | 0.75 / 0.24 | 0.79 | 2 (1 / 1 / 0) |
+| m058 | 4,037 | 0.15 | 0.17 | 0.17 | 0.70 / 0.26 | 0.78 | 11 (1 / 10 / 0) |
+
+Receipts in [R3/precheck/](results/caracal-compare-430/R3/precheck/): scripts (`chain.sh`,
+`make_copies.py`, `snap.py`, `flag_spw.py`, `analyse.py`, `per_scan.py`; `analyse.py` ran at
+SHA-256 `847240ec…` and was then reformatted for ruff, no logic changed), `chain.log`, the
+CASA, mask and AOFlagger logs, `analyse.log`/`precheck.json`, `per_scan.log`/`per_scan.json`,
+`snapshots.sha256` (the FLAG snapshots and scripts on nash). After the commit, the run root
+`nash:~/rang-data/outputs/20261218-r3-precheck` (2.5 G: the two MS copies and the snapshots)
+was deleted at 2026-12-19 05:49 SAST after the push of `489a4636` (`rm -rf` of that exact path; quota
+9,656 G before, 9,654 G after). The tier-1 run root stays.
 ## R0s tier-1 cost per step and per worker (2026-12-19, nash; read of the 2026-12-18 runs)
 
 Asked by Sphe (2026-12-18): where does CARACal 1.2.2 spend its time on #430, and is the
@@ -1481,3 +1815,439 @@ is `R0s-kt` in `rows.json`.
   Its `msdir` is removed after its receipts are copied.
 
 **Status: amendment written; nothing built or run.**
+
+## Amendment 13 (2026-12-19, post hoc: after the R3 pre-check; before anything of R3 is run): R3 without arm K
+
+Numbered 13 because 10 is on main and 11 and 12 are taken on branch `caracal-430-k-threaded`
+(K's threading). **Post hoc** in the sense of the plan: written after R0s, R2 and the R3
+pre-check were read. Nothing of R3's visibilities has been calibrated or imaged by any arm;
+only the pre-check's m000-baseline flag replay has touched R3's calibrators.
+
+**Owner decision** (Gijs, 2026-12-19, verbatim: "Run #430 r3 with option b"). Option (b):
+R3 stays the held-out row; arm K (CARACal 1.2.2 as shipped) is dropped from it; R (rang, the
+`59f73c17` build of R2 and R0s, amendment 10) is gated against Q alone; CARACal's antenna
+loss on R3 is reported as a finding.
+
+### 13.1 The finding that replaces arm K
+
+The pre-check (section "R3 pre-check" above) **predicts** that CARACal 1.2.2 as shipped
+loses 46 of R3's 63 antennas in every K1 interval, and that each of the other 17 loses at
+least one. It is a prediction from a replay of the flag worker and the growfreq-80 extension
+model, a lower bound, and exact on R2. K was not run on R3, so the loss is not measured on R3.
+It is reported as that prediction, with caracal-pipeline/caracal#1718 as the upstream issue.
+
+### 13.2 What Q and R start from (choice, not in the plan; confirmed by the owner 2026-12-19)
+
+**Confirmed** (Gijs, 2026-12-19, verbatim: "confirm R3 amendment 13.2"). Both arms start
+from R's own 1GC and flags; `sources.json` and the Q1 mask come from Q alone; R3 gates
+selfcal and imaging only; the verdict can say at most "R comparable against Q on R3".
+
+Every arm of the frozen harness starts from K's outputs: `q.sh` from `K/target-flagged.ms`
+(K's 1GC and K's `flag__2`), `r.sh` copies K's calibrator flags (`K/msdir/<id>-cal.ms`) and
+K's target flags, and `post.sh` takes `sources.json` from K's PyBDSF catalogue, the Q1
+mask from `K.npz` and `Q.npz`, and the Q1 base from `K/target-flagged.ms`. Running K's 1GC
+for these inputs alone would carry the predicted 46-antenna loss into Q and R, which is
+what option (b) avoids. The plan has no fallback for a row without K, so the choice with
+the fewest new free parameters is written here, labelled as a choice:
+
+- **Shared upstream: R's own 1GC and flags.** D2's reported end-to-end route ("rang's own
+  end-to-end run from raw, its own flags") becomes the row's upstream: `rang-core run`
+  (calibrate, apply) on a copy of R3's MS with `rang-r3.yaml` (the CARACal translation, as
+  `rang-r2.yaml`), then the target split and `initweights` as `r.sh` does now, with no K
+  flag copy. That target MS, `R/target.ms`, is both arms' selfcal input: Q's `run.ms` is
+  made from it by `prep.py arm` in place of `K/target-flagged.ms`, and R's as now.
+  Section 2's "same visibilities and same flags" holds for Q and R.
+- **Comparator-side inputs from Q alone:** `sources.json` from Q's PyBDSF catalogue (cat-Q),
+  the Q1 mask from `Q.npz` alone (cells whose gain is invalid in Q; fixed before R's selfcal
+  exists), and the Q1 base `R/target.ms` for both arms.
+- **Order:** R's 1GC (stage, run, split, weights, held-out channels) first; then Q; then
+  `post` for Q alone; then R's selfcal and `post r` against Q. No measure is read before R's
+  selfcal runs except Q's own.
+
+**What R3 then tests, and what it does not.** With a shared upstream, R3 gates selfcal and
+imaging only (as R0 does, on a new sky and a 64-antenna L-band block). rang's 1GC and
+flagging are not gated on R3: the calibrator-row measure (section 4, defined against K, and
+identical for Q and R by construction here) is **not read**, and R-F's flagging comparison
+has no K or Tricolour arm on R3. The alternative of an independent 1GC for Q (CASA crosscal
+by hand, or CARACal with a non-core refant) would be a new, tuned arm with its own free
+parameters, and is not taken.
+
+### 13.3 How each frozen bound reads with K absent
+
+Amendment 9 already fixed R3's bounds: **R3 takes R0s's frozen floors,
+`R0s/post/bounds.json`** (SHA-256
+`d70f8520710cf473464188afe67ffd652a68f5cc331a77da39dd48adb8987e26`), not R2's and not a
+K-Q spread measured on R3. No bound is therefore derived from a K-Q spread on R3, and K's
+absence changes no bound value. R2's K-Q bounds (Q1 F 0.0016, image difference 0.138σ) are
+looser and stay excluded, as amendment 9 says.
+
+| Measure | Gated against | R3 bound (from `R0s/post/bounds.json`) |
+| --- | --- | --- |
+| Q1 F | Q | 0.001 |
+| Q2 | Q | 0.015 |
+| Flux M1 | Q only (amendment 2, floor only) | 0.002 |
+| Flux PyBDSF | Q | 0.002 |
+| Image difference | Q | 0.10σ |
+| Calibrator rows | – | not read (13.2) |
+| Gains, flags | – | reported, R against Q |
+
+`bounds.py read` against Q is used as is; the read against K is not made. Amendment 7.3's
+diagnostic (R's final `CORRECTED_DATA` imaged with WSClean 3.7 `single`) is reported against
+Q only.
+
+### 13.4 What the verdict can and cannot say
+
+- Section 1's rule has two quality halves ("against K and against Q") and a cost leg against
+  K. On R3 the K half, "K decides" for a K-Q disagreement, and the cost leg are **not read**,
+  not passed. D5 already puts R3's cost at tier 2, indicative; the cost claim rests on R0s's
+  tier 1.
+- R3's verdict is therefore at most "**R comparable against Q on R3**" (every gated measure
+  within its bound) or "R not comparable against Q on R3" (the measures that miss). It is
+  not "rang replaces CARACal on R3".
+
+### 13.5 Row settings (amendment 5, unchanged)
+
+The 1,024-channel MS as converted (no further channel average, `chan_avg` 1); 4 s dumps, so
+any interval given in dumps or timeslots is doubled against the 8 s rows and intervals in
+seconds are unchanged; Q in `single` (amendment 7.1); R's three images in `single`
+(amendment 10); R on the `59f73c17` build (`BUILD_COMMIT` checked by the chain, as R2's);
+held-out channels as every row. Roles: fcal and bpcal J0408-6545, gcal J0440-4333, target
+ACJ0343M3917 (amendment 5). `rows.json` R3, `rang-r3.yaml`, `rang-selfcal-r3.yaml` and the
+K-absent edits to `q.sh`, `r.sh` and `post.sh` are committed after this amendment and
+before any R3 run, and are tried on fixtures or R2's existing files only, never on R3.
+
+### 13.6 Disk: R3 does not fit now (2026-12-19, nothing run, nothing deleted)
+
+nash's quota read 9,719 G of 10,240 G (`quota -s`), against the 9,800 G cap: about 81 G
+free. R3's converted MS is 195 G
+(`~/rang-data/outputs/20261214-caracal-compare-R3/ms/1752217944.ms`). Scaled from R2's run
+root (source MS 110 G; R 480 G, of it the working copy 241 G, `run.ms` 123 G, `target.ms`
+74 G; each score MS 173 G; Q's `run.ms` about 172 G when present), R3 needs about 195 G for
+its own copy, about 890 G for R, about 320 G for Q's `run.ms` and about 650 G for two score
+MSs: **about 2.0 TB**. Even the first copy does not fit. Largest holders under the same
+user, none deleted here: `20261216-caracal-compare-R2` 1,004 G, `20261216-caracal-compare-R0s`
+245 G, `20261214-caracal-compare-S0` 57 G (its venvs are the harness Python),
+`20261219-tier1-K-threaded` 66 G (kept for after the release, owner).
+
+**Disk freed (2026-12-19, owner: "delete the R2, R0 and F8 MSs on nash").** Quota 9,719 G
+before, 8,606 G after (1,113 G freed). Deleted, each listed with `du` first and logged in its
+run root's `logs/coordinator.log`: R2 (933 G) `runs/ms/1735268787.ms` 105 G, `runs/R/run.ms`
+123 G, `runs/R/target.ms` 74 G, `runs/R/1735268787.ms` 241 G, `runs/post/score-R.ms` 173 G,
+`runs/K/msdir/1735268787-cal.ms` 38 G, `runs/K/msdir/1735268787.ms` 105 G,
+`runs/K/target-flagged.ms` 74 G; R0 (184 G) `runs/Q/run.ms` 48 G, `runs/R/run.ms` 34 G,
+`runs/K/msdir/base-ILTJ153010-corr.ms` 54 G, `runs/K/target-flagged.ms` 48 G. Logs,
+caltables, images, json and venvs (R2's `venv-single`, arm R's 59f73c17 build) kept.
+`f8-20261128` holds no Measurement Set: its only `*.ms` is a symlink into `dl2-data-20261119`
+(kept); its 917 G are shards and training outputs, not touched (F8's receipts are in
+`results/f8/`). Consequences: rows.json R2's `source_ms` no longer exists (R2/stage.sh
+restages it); R0s's `runs/K` and `R-r0-dual-link` symlinks now point at MS-less R0
+directories; R0's `K/msdir/base.ms` link dangles.
+
+### 13.7 Harness for R3 and R's flags (2026-12-19, before any R3 run)
+
+Written after 13.2's confirmation, before anything of R3 is run. Rows R0-R2 are unchanged:
+every edit branches on `rows.json`'s new `upstream` key (default K).
+
+- **R's flags (a clarification of 13.2, recorded as a choice).** `rang-r2.yaml` has no flag
+  stage because K's flags stood in for it; taken literally, R3 would enter calibration with
+  only the converted MS's flags. "R's own 1GC and flags" needs a flag stage, so
+  `rang-r3.yaml` runs `[flag, calibrate, apply]`, and its flag section is the frozen E2-N
+  configuration's (`results/e2n-scripts/e2n.yaml`: CARACal's Tricolour calibrator strategy
+  `mk_rfi_flagging_calibrator_fields_firstpass.yaml`, SHA-256 `ce9ac66a…1774`, on DATA,
+  every field), not chosen or tuned on R3. calibrate and apply are `rang-r2.yaml`'s with
+  R3's roles and PKS 0408-65's flux model (`standard: caracal`, CARACal's own 2016 cubic,
+  as `caracal_config.SETJY` maps CARACal's set_model). refant stays CARACal's shipped `0`
+  (m000): the pre-check's m000 loss is CARACal's flag and refant interaction, and on R3 it
+  is upstream of both arms alike. CARACal's A (tfcrop) steps have no term, as on R2.
+- **Intervals (amendment 5):** selfcal's solution interval and Q's `solint` are 240 × 4 s
+  (the shipped 120 × 8 s); `cal_timeslots_chunk` 240.
+- **Drivers.** `r.sh` with `R_PHASE=1gc` stops after the held-out channels; `timed.sh`'s
+  `TAG=-1gc` keeps that phase's `measure-1gc.json` apart; `q.sh` makes Q's `run.ms` from
+  `R/target.ms`; `post.sh` stages `q` (cat-Q, sources from cat-Q, Q1 of Q with the mask of
+  `Q.npz` alone, base `R/target.ms`) and `rq` (cat-R, Q1 of R, the R-Q pair, `bounds.py
+  read` against Q); `R3/chain.sh` copies `R0s/post/bounds.json` and checks its SHA-256;
+  `R3/diag.sh` is 7.3's diagnostic against Q only (`plant-img.sh` with `PLANT_ROW=R3`).
+- **Disk.** Headroom 1,194 G against 13.6's 2.0 TB, so the chain keeps one copy of the input
+  (r.sh's stage copy is the run root's own copy), removes R's working copy once
+  `target.ms` and `run.ms` exist (its calibrator rows are not read, 13.2), and removes each
+  score MS once its Q1 files exist; estimated peak about 1.0 TB. A quota guard stops the
+  chain before a step that would pass 9,800 G.
+- **Tried before R3** (13.5: on fixtures or R2's surviving files only): see the R3 run
+  section below.
+
+## R3 harness tries (2026-12-19, nash, nothing of R3 read)
+
+- Driver trace with every `step` stubbed (scratch root, removed): `r.sh R3` with
+  `R_PHASE=1gc` runs stage, run, split, weights, held-out and stops; the second call runs
+  only selfcal; no flag copy on R3. `q.sh R3` makes Q's `run.ms` from `R/target.ms`.
+  `r.sh R2` still runs both flag copies (K path unchanged).
+- `post.sh R3 ROOT q` on R2's surviving Q images (shared 4-slot hold): cat-Q and sources
+  pass (53 sources from cat-Q against R2's 52 from cat-K; `sources.py`'s rule string still
+  reads "on K", cosmetic), gains-Q stops where expected (no `R/target.ms`).
+- `bounds.py read R0s/post/bounds.json` on R2's `post-r-single` files against Q runs
+  (R2's R-Q read under R0s's floors: q1_f 0.0019 over 0.001; that row's bounds are R2's own).
+- `rang-core config check` (main): `rang-r3.yaml` valid for flag, calibrate, apply;
+  `rang-selfcal-r3.yaml` valid for selfcal. The chain checks both again with the
+  59f73c17 build before it starts.
+
+**2026-12-21, engineering setting (results unchanged).** R's selfcal stopped on 2026-12-19
+18:45 SAST after 11 min (rc 1, before any solve): `MemoryLimitError: selfcal Sd field 0: one
+solution interval holds 1,981,808,640 visibility cells of 2,268,000 rows and needs 84.290
+GiB, above data.memory_limit_gb 48` (R3's target, 64 antennas, a 240 × 4 s interval solved
+whole). `rang-selfcal-r3.yaml`'s `data.memory_limit_gb` is raised to 110 and the hold to 16
+slots, 160 GB. The limit only refuses a plan and sizes chunks: `core_chunks` (W3, "chunking
+changes no arithmetic", bit-identical at any chunk size, research/w3-chunking.md 3), the
+solver's chunks are whole solution intervals (`solve_chunks`), and GeMClean's
+`-memory-limit` is a check before the PSF pass (`memlimit.rs`: "Nothing here changes what
+the run computes"; its multiscale cache sizing is not reached, no `-multiscale` here). The
+failed run directory is kept as `R/selfcal-fail-20261219`; R-1gc, Q and post q are kept and
+not rerun.
+
+## R3 read (2026-12-21, nash, amendment 13; R0s's frozen bounds in force)
+
+**Verdict: R comparable against Q on R3.** Every gated measure is within its bound
+(`missed: []`). Arm K (CARACal) was dropped from this row (amendment 13), so R3 makes **no
+claim about CARACal**: not on quality, not on cost, and not "rang replaces CARACal". R's own
+1GC and flags are the upstream of both arms, so the row tests selfcal and imaging only;
+rang's 1GC and flagging were compared with nothing here.
+
+Run root `nash:~/rang-data/outputs/20261219-caracal-compare-R3/`, `R3/chain.sh`, R at rang
+`59f73c17`, no random seeds set. Receipts in
+[R3/run/](results/caracal-compare-430/R3/run/).
+
+| Measure (R / Q) | Value | Deviation | Bound | Within |
+| --- | --- | --- | --- | --- |
+| Q1 F (robust rms, held-out channels) | 0.99967 | 0.00033 | 0.001 | yes |
+| Q2 (final residual robust rms) | 0.99982 | 0.00018 | 0.015 | yes |
+| Flux M1 (median, 541 sources) | 1.00006 | 0.00006 | 0.002 | yes |
+| Flux PyBDSF (median, 537 matched) | 1.0000016 | 0.0000016 | 0.002 | yes |
+| Image difference | 0.0334σ | 0.0334σ | 0.10σ | yes |
+| Calibrator rows; anything against K; cost leg | not read (13.2-13.4) | | | |
+
+**Reported, not gated.**
+- Diagnostic 7.3 (R's final `CORRECTED_DATA` imaged with WSClean 3.7 `single`, against Q):
+  Q2 1.00010, M1 1.000007, PyBDSF 1.0000009 (538 matched), image difference 0.0245σ.
+- Q1 robust rms: F 23.156 (R) and 23.164 µJy (Q); N 23.279 and 23.284 µJy. F/N is 0.9947
+  and 0.9948: selfcal lowers the held-out rms by 0.5 % in both arms.
+- Final images: residual robust rms 22.83 µJy in both; peak ratio 0.99985; model sum ratio
+  1.00038; Q3/M0 median 0.99993 (scatter 0.0020); flux.py outcome H1.
+- Gains and flags (`R3/gainflag.py`, written after the gated read): the valid cells are the
+  same in both arms (86.4 %); phase R - Q median 0.017°, p99 0.18°, maximum 0.31°; flags
+  after selfcal Jaccard 0.9999966.
+
+**What limits the row.**
+- Flags: rang's flag stage took the MS from 31.3 % to 63.1 % flagged (target scans 59-61 %).
+  It warned that the strategy was written for 209 kHz channels and this MS has 836 kHz, so
+  its frequency windows span four times more MHz than tuned. Both arms carry the same flags,
+  so R/Q does not see this; the images are not evidence for the flagging.
+- No antenna was wholly flagged in K1, B2, Ks2 or F. rang warned of delays within a quarter
+  period of the ±1/(2 dν) ambiguity on J0440-4333 (m005, two intervals); not followed up.
+- R's two Sd solves stopped at 50 iterations with `converged_fraction` 0.12 (the stop is
+  0.99). Q's converged share was not read.
+
+**Runs, failures included.**
+1. 2026-12-19 13:24-18:33 SAST: R's 1GC, Q and post q, rc 0 (harness `cde76bfc`).
+2. 18:34-18:45: R's selfcal stopped, rc 1, after 670 s: `MemoryLimitError`, one Sd interval
+   needs 84.29 GiB against `memory_limit_gb` 48. Cause and fix above (110 GiB, hold 160 GB).
+3. 2026-12-21 01:05: a restart with the chain's stdout sent to `/dev/null` by mistake was
+   killed after about 40 s (rc 143 in `R-steps.tsv`) and its 32 K run directory removed.
+4. 01:06-04:03: R's selfcal, post rq and the diagnostic, rc 0 (harness `7062023d`). It
+   used the `run.ms` that runs 2 and 3 had opened; neither reached a solve, and the final
+   flags agree with Q's as above.
+
+**Cost (tier 2, indicative; not read against anything).** Host nash, shared 16-slot holds,
+nice 19 / ionice -c3, neighbours on average 0.3-1.3 cores:
+
+| Arm | Wall | CPU | Peak RSS |
+| --- | --- | --- | --- |
+| R, 1GC phase (copy 592 s, `rang-core run` 3,093 s, split, weights, held-out) | 4,470 s | 5.07 CPU-h | 98.4 GB |
+| R, selfcal | 4,540 s | 9.87 CPU-h | 66.3 GB |
+| Q (three WSClean images, two QuartiCal solves; starts from R's 1GC) | 10,469 s | 12.80 CPU-h | 198.6 GB |
+
+Q's hold was booked at 96 GB and used 198.6 GB: a booking error (R2's Q had already used
+106 GB), harmless only because nothing else ran.
+
+## Correction: host and builds of the timed arms (2026-12-21, read-only check on nash)
+
+Asked by Gijs (2026-12-21): is the comparison with upstream fair, compile flags included?
+**On cost, not fully: arm R was built for AVX2 and FMA, arms K and Q ran WSClean builds
+without them.** The plan's table says Q uses "WSClean 3.7 (native build)". That is wrong for
+every Q run made: `q.sh` takes `$CASA` from `common.sh`, `rang-o-casa_6.7.6.14.sif`, and
+`R0s/tier1.sh` does not override it. No result is rerun or withdrawn here.
+
+**Host.** 2 × Intel Xeon E5-2695 v4 (Broadwell, 2.10 GHz, 3.3 GHz maximum), 18 cores per
+socket, 36 cores, one thread per core, 45 MiB L3 per socket, 2 NUMA nodes, 528 GB (504 GiB)
+RAM; AVX2 and FMA, no AVX-512. Ubuntu 24.04.5 LTS, kernel 6.8.0-149-generic (as of today),
+glibc 2.39, `schedutil` governor, turbo on. Run roots: ext4 on LVM on a Dell PERC H730 Mini
+volume that the kernel reports as rotational; RAID level and drives not read. `PIN=20-35`
+is eight cores on each socket.
+
+| Arm | Tool | Build | AVX (`ymm`) / FMA instructions in the binary |
+| --- | --- | --- | --- |
+| R | rang `59f73c17` | native, `maturin develop --release`: rustc 1.100.0, `target-cpu=x86-64-v3`, thin LTO, one codegen unit | 173,198 / 15,601 |
+| Q | WSClean 3.7 | KERN-10 package 3.7-1kern1, Apptainer | 0 / 0 |
+| K | WSClean 3.6 | Stimela image `wsclean:1.8.0`, GCC 13.3.0, Singularity | 0 / 0 |
+| not used | WSClean 3.7 | built on nash, GCC 13.3.0, `-O3 -march=native` (`PORTABLE=OFF`) | 64,219 / 19,788 |
+| Q | QuartiCal 0.2.7 | numba 0.68.1, compiled at run time for Broadwell | – |
+| K | CubiCal 1.6.3 | numba 0.55.2, Python 3.8, no TBB in the image | – |
+
+The counts are of the main executable or extension (`objdump`), not of its libraries. All
+three WSClean builds link Ubuntu's FFTW 3.3.10 (SSE2 and AVX codelets, no AVX2) and
+reference BLAS.
+
+**Other limits on the cost comparison.**
+- Q's `-parallel-gridding 1` and w-stacking gridder are CARACal's settings, not a search for
+  WSClean's fastest ones.
+- K's CubiCal solves on one thread, as shipped.
+- The rounds always ran in the order R, K, Q, and the page cache was not dropped between runs.
+
+**Size of the build effect.** Not measured on this row. On #65's smoke cut the nash build was
+5-8 % faster in wall than KERN's (native-oracles.md section 6: shared host, two rounds). The
+quality measures are not in question: there the two builds agreed far inside their tolerance.
+
+**Fair rerun (not started; the owner decides).** Q with the nash build (and the one with
+FFTW built for the CPU), after a short search over gridder and parallel settings; R as the
+published wheel as well as the local build; arm order alternated; the same exclusive pinned
+holds.
+
+## Amendment 14 (2026-12-21, frozen before any run of it): fair cost rerun of R0s, arms Q and R
+
+The owner approved the rerun of the section above on 2026-12-21. It is post hoc with
+respect to every R0s result, and frozen before its own first run. It gives a new cost
+table for Q and R on R0s; K is not rerun, and nothing here is a new statement about CARACal.
+Whatever comes out is reported, a smaller lead or none included. Code:
+[R0s/fair/](results/caracal-compare-430/R0s/fair/); run root
+`nash:~/rang-data/outputs/20261221-fair-430/`.
+
+### 14.1 Two corrections found while preparing it
+
+- **Q's gridder was WSClean's wgridder, not w-stacking.** The section above repeats an error
+  that selfcal-caracal-65.md corrected on 2026-12-10: WSClean 3.7's default gridder is
+  `wgridder`, `q.sh` passes no `-gridder`, and `-nwlayers-factor 3` acts on `wstacking` only.
+  `Q/out/image-1.log` has no w-layer lines. So `-parallel-gridding 1` is CARACal's setting
+  that Q kept, and the gridder is not.
+- **The 2026-12-18 tier-1 rounds of Q and R did not work on fresh copies.** `R0s/tier1.sh`
+  gave each run a symlink to R0's `K/target-flagged.ms`, and `prep.py arm` copies with
+  `cp -r`, which copies a symlink as a symlink (tested on nash, 2026-12-21). All six runs
+  therefore wrote FLAG, MODEL_DATA and CORRECTED_DATA into the one shared MS. Evidence: its
+  `.flagversions` holds three `rang_selfcal_20261218T…` backups at the times of r1-R, r2-R
+  and r3-R, and `heldout` took 26-28 s there against 108 s with a real copy. Each run after
+  r1-R thus started from flags the earlier runs had added, r1-R alone had no
+  CORRECTED_DATA to overwrite, and no copy was in the timed span. The size of the effect is not known;
+  the three rounds agree within 2 %. K staged its own copy and is not affected. The quality
+  reads of 2026-12-16 and 2026-12-17 are not affected either: there `K` itself was the
+  link, `target-flagged.ms` inside it a real directory, and `run.ms` is a real copy.
+  `prep.py` now resolves its source.
+
+### 14.2 Input
+
+- `20261219-tier1-K-threaded/r1-K/K/target-flagged.ms` (same step, same base.ms, same shipped
+  file; its `run.yml` differs from R0's only in CubiCal's chunking and threads, which act
+  after the snapshot), copied to the run root; the original is only read.
+- **It is used only if equivalent to R0's deleted original.** R0s's own R copy of that
+  original (`20261216-caracal-compare-R0s/runs/R/run.ms`, a real copy) is the reference:
+  SHA-256 equal for the storage files of UVW, DATA, WEIGHT_SPECTRUM, WEIGHT and SIGMA; every
+  scalar column, CHAN_FREQ, PHASE_DIR and POSITION equal; FLAG with the held-out channels
+  set equal, cell for cell, to the reference's `rang_original` flags, and FLAG_ROW too.
+  Otherwise the chain stops and the input is rebuilt with `k.sh`'s phase C.
+
+### 14.3 Arms
+
+| Arm | What | Build |
+| --- | --- | --- |
+| Q | WSClean 3.7 and QuartiCal 0.2.7, `q.sh`'s five steps, with the settings of 14.4 | WSClean `-march=native` on nash (SHA-256 `d6b77253…91a6`) or that plus FFTW for the CPU (`022dd7f9…67bd`), both as in native-oracles.md; QuartiCal's numba compiles for the host |
+| R-wheel (W) | `snel selfcal`, `rang-selfcal-r0s.yaml` unchanged (SHA-256 `a94ddfea…f293`) | CI artifact of main `4846ab73` (run 50750790406), `target-cpu=x86-64` with run-time dispatch, wheel SHA-256 `612d7c6e…b84e`, rustc 1.100.1 |
+| R-v3 (V) | the same | the same commit built on nash, `target-cpu=x86-64-v3`, rustc 1.100.1 |
+
+R is **not tuned** beyond R0s's configuration. `target-cpu=native` is not repeated: a
+measured null (native-oracles.md 6). nash's CPU has no AVX-512, so it plays no part.
+
+Accuracy. R's logged settings on R0s are `-wgridder-accuracy 0.0001` and single-precision
+gridding (`gridder_single`); WSClean's help gives the same default, 1e-4, and Q does not
+change it. Both are read again from the new runs' logs, and any difference is stated.
+
+One change to Q's sequence is made without a search: image 3 adds
+`-no-update-model-required`, as R's own final image does. It skips writing a model that no
+step reads.
+
+### 14.4 Search for Q's settings
+
+One exclusive hold, one MS copy with MODEL_DATA and CORRECTED_DATA already filled, FLAG
+restored after every solve. Candidates are single steps: image 1 (DATA, auto-mask 10) or
+solve 1. The rule is greedy, in this order; a candidate replaces the current best when it is
+eligible and its wall is lower, by any amount.
+
+1. `-parallel-gridding` 1 (the reference), 3 (one per joined channel), 2, all with `-j 16`;
+   how the threads split is read from the busy cores.
+2. `-gridder wstacking` (with `-wstack-nwlayers-factor 3`).
+3. QuartiCal `dask.threads` × `solver.threads`: 2×8 (the reference) and 1×16. The job has
+   two time chunks, so more than two dask threads cannot run.
+4. The core mask, for both arms (14.5).
+5. `-parallel-deconvolution 2048`; `-parallel-reordering 16` (default 4; the job reorders
+   into three parts); the SIF with FFTW built for the CPU; `-gridder tuned-wgridder`.
+
+No candidate of item 5 starts more than 2 h 15 min after the search began; those left are
+reported as dropped, from the bottom of the list. Every candidate is reported.
+
+**Eligible** means: neighbour load within 14.6's rule, and the product equivalent to the
+reference candidate's. For images this is native-oracles.md section 3's cleaned rule, on the MFS
+and each channel plane: rms of the restored-image difference at most 0.1 × the rms of the
+reference's residual, summed model flux and restored peak each within 1 %. For solves: the same
+valid gains, and max |Δg|/|g| at most 1e-3.
+
+Not tried, and why:
+- `-abs-mem` stays 100 GB: WSClean logs that it loads the visibilities in memory.
+- **BLAS.** `perf` is closed to users on nash, so there is no profile. By its import table
+  the WSClean binary calls no BLAS routine directly, only LAPACK's `zheev_` and GSL's small
+  fits (beam and spectral polynomial). FFTW and the wgridder use neither. What can reach BLAS is
+  thus inside deconvolution and beam fitting; deconvolution was 38-62 s of about 500 s per
+  image. No OpenBLAS build is made.
+- **IDG** is not in the native build, and this job has no a-terms.
+- `-mgain`, `-nmiter` and other options that change the algorithm.
+- `-model-storage-manager` (3.7 can write a smaller model column): QuartiCal's image
+  would have to read it, which is not tested.
+
+### 14.5 Core mask
+
+Cores 20-35 are eight on each socket. The alternative is 16 cores of node 1 (odd cores 5-35)
+with memory bound to it (264 GB; Q's peak was 95 GB). Q: the best image and the best solve
+on both masks, weighted as 3 images + 2 solves. R: the wheel, `snel selfcal` with
+the configuration cut to one round, on both masks. An arm prefers a mask when it is at least 3 %
+faster there. All final arms use one mask: the preferred one; the old one if neither
+arm has a preference; **Q's if they disagree**, and then both arms' times on both masks are
+reported beside the result.
+
+### 14.6 Timed rounds
+
+- Three rounds, orders Q W V, W V Q, V Q W, so each arm is once first, second and last. One
+  exclusive hold per run, 16 threads, the mask of 14.5, nice 19, ionice -c3, fresh run root.
+- **Timed span:** the arm's own steps only. Staging (a real copy, then the held-out
+  channels flagged) and `sync` happen before it, under the same mask, for every arm alike.
+- **Page cache, every arm:** after staging, `run.ms` and the arm's program files (SIFs or
+  venv) are read in full, then the clock starts. The cache is not dropped (no root).
+- QuartiCal's numba cache is warm (a copy of the one the 2026-12-18 runs used, kept
+  through the search), as R is compiled ahead.
+- Recorded per run: wall, CPU, peak RSS and neighbour load (`measure.py`), step walls,
+  `numastat` before and after, the binding.
+- **Valid** at a mean neighbour load of at most 4 cores (selfcal-caracal-65.md 4.3). An
+  invalid run is kept in the record and repeated; if a lasting load breaks the rule, the
+  chain waits.
+
+### 14.7 Quality
+
+`post.sh` on round 1, with the harness as it is: R-wheel against the new Q, gated by R0s's
+frozen `post/bounds.json`. The source list, K's catalogue and K's gain mask are R0s's
+committed ones (K is not re-scored). R-wheel and R-v3 are compared by SHA-256 of every FITS
+file; if they differ, both are read against Q. The new Q's image 3 is also compared with
+R0s's Q (`imgdiff.py`, bound 0.10σ). If R misses a bound, the times are reported as not
+comparing equal products.
+
+### 14.8 Reading
+
+Per arm: median and range of wall, CPU-hours and peak RSS. The ratio Q/R is the ratio of medians, with the range
+from min Q / max R to max Q / min R. "Faster" is written only when the
+ranges of the two arms do not overlap. The KERN numbers of 2026-12-18 stand beside them, labelled
+as such and with 14.1's caveat. For like-for-like spans their step sums are used:
+the five steps for Q, `selfcal` for R.
+
+This is one field on one host. It is a cost comparison at equal products, not a novelty claim.

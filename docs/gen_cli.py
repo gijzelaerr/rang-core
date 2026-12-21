@@ -105,7 +105,7 @@ Protocol (stdio, extra `snelkat[mcp]`); `--allow-write` adds `run` and
 `gemclean`, each confirmed by a token and preceded by a flag-version backup.
 
 `snel check` runs the full local checks on any platform. Every call
-writes a receipt (schema `rang.receipt` version 6: the command, its inputs,
+writes a receipt (schema `snel.receipt` version 7: the command, its inputs,
 the environment with every recorded `SNEL_*` variable, the versions of
 NumPy, astropy, its IERS tables and the optional libraries the command
 imported, the CPU model and the SIMD level each kernel family chose, the
@@ -250,7 +250,7 @@ def environment_section():
         "Every `SNEL_*` variable that the package or the Rust core reads. "
         "Each receipt records the current value of every variable of the "
         "kinds result, input, speed, output, process and refused, null when "
-        "unset (`environment.rang_environment`); the campaign receipts "
+        "unset (`environment.snel_environment`); the campaign receipts "
         "record the same under `snel_environment`. Kinds:\n\n"
         f"{kinds}\n\n{environment_markdown()}"
     )

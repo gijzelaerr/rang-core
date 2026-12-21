@@ -21,7 +21,7 @@ import pytest
 from snel import core
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = re.compile(r"RANG_[A-Z0-9_]*[A-Z0-9]")
+NAME = re.compile(r"(?:SNEL|RANG)_[A-Z0-9_]*[A-Z0-9]")
 SOURCES = ("python/snel", "core/src", "core/py/src", "src", "tools/heavy_lock.py")
 
 needs_core = pytest.mark.skipif(
@@ -146,6 +146,8 @@ def _source_names():
         base = ROOT / top
         for path in [base] if base.is_file() else sorted(base.rglob("*")):
             if path.suffix not in (".py", ".rs") or "__pycache__" in path.parts:
+                continue
+            if path.stem == "legacy":  # the names of before the rename
                 continue
             for name in NAME.findall(path.read_text(encoding="utf-8")):
                 found.setdefault(name, set()).add(path.relative_to(ROOT).as_posix())

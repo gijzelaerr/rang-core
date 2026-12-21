@@ -97,6 +97,7 @@ core/src/ism.rs,2173,b-copyleft,casacore,LGPL-2.0-or-later,"casacore 3.8.1 ISMBa
 core/src/jones.rs,83,a,-,-,-,0,-,-
 core/src/learned.rs,678,c,-,-,"onnx.proto field numbers (onnx 1.23.2, Apache-2.0; interface)",0,ONNX ModelProto reader (format),-
 core/src/learned_interp.rs,581,a,-,-,-,0,-,-
+core/src/legacy.rs,68,a,-,-,-,0,-,-
 core/src/lib.rs,78,a,-,-,-,0,-,-
 core/src/lightcurve.rs,426,a,-,-,-,0,-,-
 core/src/ms.rs,2430,c-src,casacore,LGPL-2.0-or-later,casacore 3.8.1 table format sources (core-e-ms-reader.md),0,MS table format reader (format),-
@@ -241,6 +242,7 @@ python/snel/gemclean.py,33,a,-,-,-,0,-,-
 python/snel/ingest.py,535,c,-,-,"katdal 0.24 mvftoms.py and ms_extra.py MS values (BSD-3-Clause; read as a specification, no code)",0,-,-
 python/snel/learned.py,537,a,-,-,-,0,-,-
 python/snel/learned_torch.py,130,a,-,-,-,0,-,-
+python/snel/legacy.py,167,a,-,-,-,0,-,-
 python/snel/lightcurve.py,701,a,-,-,-,0,-,-
 python/snel/listobs.py,546,c,-,-,CASA listobs output layout,0,-,-
 python/snel/lsm.py,38,a,-,-,-,0,-,-
@@ -297,6 +299,7 @@ src/trend.rs,202,a,-,-,-,0,-,-
 src/tv.rs,142,a,-,-,-,0,-,-
 tests/conftest.py,72,a,-,-,-,0,-,-
 tests/data/heavy_lock_main_32c46fc3.py,1296,a,-,-,-,0,-,-
+tests/legacy/rang.py,35,a,-,-,-,0,-,-
 tests/test_agent_bench.py,226,a,-,-,-,0,-,-
 tests/test_a1_simtruth.py,234,a,-,-,-,0,-,-
 tests/test_a3_casa_phase_weights.py,274,c-src,CASA,LGPL-2.0-or-later,divideCorrByModel in NumPy,27,divideCorrByModel reference,-
@@ -443,6 +446,7 @@ tests/test_pointing_example.py,37,a,-,-,-,0,-,-
 tests/test_pointing_sim.py,89,a,-,-,-,0,-,-
 tests/test_projector.py,106,a,-,-,-,0,-,-
 tests/test_provenance_check.py,107,a,-,-,-,0,-,-
+tests/test_rename_snelkat.py,179,a,-,-,-,0,-,-
 tests/test_rv1_revalidate.py,130,a,-,-,-,0,-,-
 tests/test_selfcal_arms.py,171,a,-,-,-,0,-,-
 tests/test_selfcal_io.py,288,a,-,-,-,0,-,-
@@ -486,6 +490,7 @@ tools/dl1_runtimes/burn/build.rs,12,a,-,-,-,0,-,-
 tools/dl1_runtimes/burn/src/lib.rs,41,a,-,-,-,0,-,-
 tools/dl1_runtimes/src/lib.rs,224,a,-,-,-,0,-,-
 tools/dl1_runtimes/src/main.rs,148,a,-,-,-,0,-,-
+tools/docs_redirects.py,67,a,-,-,-,0,-,-
 tools/e2e/run.py,267,a,-,-,-,0,-,-
 tools/gain_hash_gate.py,200,a,-,-,-,0,-,-
 tools/heavy_lock.py,1860,a,-,-,-,0,-,-
@@ -634,6 +639,7 @@ tools/prepush_check.py,143,a,-,-,-,0,-,-
 tools/provenance_check.py,282,a,-,-,-,0,-,-
 tools/provenance_inject.py,531,a,-,-,-,0,-,-
 tools/provenance_score.py,234,a,-,-,-,0,-,-
+tools/rename_to_snelkat.py,400,a,-,-,-,0,-,-
 tools/wheel/build-inside.sh,97,a,-,-,-,0,-,-
 tools/wheel/build.py,125,a,-,-,-,0,-,-
 tools/wheel/build.sh,59,a,-,-,-,0,-,-
@@ -864,6 +870,8 @@ tools/determinism/selfcal-sd.yaml,7,a,-,-,-,0,-,-
 tools/determinism/selfcal-sp-sa.yaml,6,a,-,-,-,0,-,-
 python/snel/cal_refant_quality.py,190,a,-,-,-,0,-,-
 python/snel/cal_kfft.py,102,a,-,-,-,0,-,-
+tools/rang-core-notice/src/rang/__init__.py,6,a,-,-,-,0,-,-
+tools/rang-core-notice/src/rang_core_notice.py,19,a,-,-,-,0,-,-
 tools/release_timing.py,425,a,-,-,-,0,-,-
 python/snel/report.py,1008,a,-,-,-,0,-,-
 python/snel/qa.py,625,a,-,-,-,0,-,-

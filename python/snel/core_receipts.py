@@ -10,7 +10,7 @@ wheel raised FileNotFoundError on `Cargo.lock`, and the recipe and
 manifests of `core.checkout_root`), the receipts cover what they covered
 on disk before (`python/snel/*.py`, `src/*.rs`, the root manifests and the
 loaded extension); outside one, every file of the installed package and
-the extension. The CLI receipt format (`rang.receipt`, version 3 since
+the extension. The CLI receipt format (`snel.receipt`, version 3 since
 W4-1) is `core_cli`'s, not this module's.
 """
 

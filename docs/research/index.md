@@ -158,7 +158,8 @@ GeMClean is the reference imager: WSClean-style options, Högbom minor cycles
 with the exact image-domain value at each step, multiscale, masks, Stokes
 IQUV, model writing ({gh}`research/gemclean.md`, {gh}`research/g5-multiscale.md`,
 {gh}`research/g9-stokes.md`, {gh}`research/g6-predict.md`). With G7's defaults
-on the real ESO 137-006 pilot at 512 channels and matched accuracy, it is 1.52×
+on the real ESO 137-006 pilot at 512 channels and matched accuracy, on one Windows desktop with WSL 2
+(glacier; a rerun on nash, Linux, is planned after 0.7.0), it is 1.52×
 faster than WSClean at `-j 16` and 1.31× slower at `-j 1` natively; on
 WSClean's OS layer it is level at `-j 16` and 1.24× slower at `-j 1`; memory is
 2.0–2.4× WSClean's ({gh}`research/g7-defaults.md`). No novelty claim.

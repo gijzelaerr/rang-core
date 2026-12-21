@@ -359,7 +359,7 @@ ENVIRONMENT = (
     ),
     _v(
         "SNEL_STRATEGY_CACHE",
-        "unset (~/.cache/rang/strategies)",
+        "unset (~/.cache/snel/strategies)",
         "input",
         "where a `caracal:<name>` strategy is fetched to once, checked by SHA-256 "
         "(issue #197)",
@@ -368,7 +368,7 @@ ENVIRONMENT = (
     ),
     _v(
         "SNEL_NOTEBOOK_CACHE",
-        "unset (~/.cache/rang-notebook)",
+        "unset (~/.cache/snel-notebook)",
         "process",
         "the notebook's download cache",
         "d2-notebook",
@@ -597,7 +597,7 @@ ENVIRONMENT = (
         "core/src/ms.rs",
     ),
 )
-# `RANG_` names in the sources that are not environment variables.
+# `SNEL_` and `RANG_` names in the sources that are not environment variables.
 NOT_ENVIRONMENT = {
     "SNEL_E3": "a Measurement Set keyword written by a Rust test",
     "SNEL_MODEL_SUBTRACTED": "a column keyword of `snel line subtract`",

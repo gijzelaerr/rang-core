@@ -45,6 +45,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from . import legacy
+
 REPORT_SCHEMA = "snel.replay"
 REPORT_VERSION = 1
 
@@ -97,7 +99,7 @@ def _sha256(path):
 
 def load(path):
     try:
-        receipt = json.loads(Path(path).read_text(encoding="utf-8"))
+        receipt = legacy.modern(json.loads(Path(path).read_text(encoding="utf-8")))
     except (OSError, ValueError) as exc:
         raise ReplayError(f"{path}: not a readable receipt ({exc})") from None
     if receipt.get("schema") != "snel.receipt" or not receipt.get("command"):
@@ -307,8 +309,8 @@ def _strip(value, roots):
 def _same_file(a, b, roots):
     if a.suffix == ".json":
         try:
-            left = json.loads(a.read_text(encoding="utf-8"))
-            right = json.loads(b.read_text(encoding="utf-8"))
+            left = legacy.modern(json.loads(a.read_text(encoding="utf-8")))
+            right = legacy.modern(json.loads(b.read_text(encoding="utf-8")))
         except (OSError, ValueError):
             pass
         else:
@@ -450,12 +452,19 @@ def replay(receipt_path, into=None, given=None, cwd=None, check_only=False, log=
         else:
             shutil.copy2(source, target)
     work.mkdir(parents=True, exist_ok=True)
+    for target in places.values():
+        # A run of before the rename: with its directory there the rerun
+        # writes to it (`legacy.run_dir`), and the outputs compare by path.
+        for path in (target, *target.parents):
+            if path.name.endswith(legacy.OLD_RUN_SUFFIX):
+                path.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     for name, value in (
         (receipt.get("environment") or {}).get("snel_environment") or {}
     ).items():
         if value is None:
             env.pop(name, None)
+            env.pop(legacy.old_variable(name), None)  # or the child takes it over
         else:
             env[name] = value
     # The rerun imports this snelkat (a relative PYTHONPATH would not resolve

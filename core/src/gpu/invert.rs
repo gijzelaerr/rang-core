@@ -92,7 +92,7 @@ pub(super) fn reals(values: &[f64], precision: Precision) -> Vec<u8> {
 }
 
 fn env_usize(name: &str) -> Result<Option<usize>, String> {
-    match std::env::var(name) {
+    match crate::legacy::var(name) {
         Ok(v) if !v.trim().is_empty() => v
             .trim()
             .parse::<usize>()

@@ -213,7 +213,7 @@ def test_run_drives_a_command_with_a_budget(tmp_path):
         "import json, sys, time\n"
         "ws, instruction, mcp = sys.argv[1:4]\n"
         "assert open(instruction).read().startswith('# AB-01')\n"
-        "server = json.load(open(mcp))['mcpServers']['rang']\n"
+        "server = json.load(open(mcp))['mcpServers']['snelkat']\n"
         "assert '--allow-write' not in server['args']\n"
         "print('stand-in agent in', ws)\n"
         "if len(sys.argv) > 4:\n"

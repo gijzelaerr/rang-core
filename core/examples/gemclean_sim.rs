@@ -299,7 +299,10 @@ fn sparse_subset(
                 if q < nant {
                     uvw.extend_from_slice(&data.uvw[3 * row..3 * row + 3]);
                     vis.extend(data.vis[row * nchan..(row + 1) * nchan].iter().map(|v| {
-                        snelkat_core::clean_certified::Complex::new(f64::from(v.re), f64::from(v.im))
+                        snelkat_core::clean_certified::Complex::new(
+                            f64::from(v.re),
+                            f64::from(v.im),
+                        )
                     }));
                     for &w in &data.weight[row * nchan..(row + 1) * nchan] {
                         wgt.push(f64::from(w));

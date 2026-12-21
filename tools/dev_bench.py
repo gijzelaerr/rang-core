@@ -241,7 +241,7 @@ def tree_hashes(root, out=None):
 # A stage's flag version is named after the time it was saved
 # (`snel_<stage>_<UTC time>`, core_pipeline._version_name); the name is in
 # the version's directory, its table.dat and FLAG_VERSION_LIST.
-VERSION_TIME = re.compile(rb"(rang_[a-z0-9_]+?_)\d{8}T\d{6}Z")
+VERSION_TIME = re.compile(rb"((?:snel|rang)_[a-z0-9_]+?_)\d{8}T\d{6}Z")
 
 
 def _untimed(match):
@@ -545,6 +545,16 @@ def _python_of(snel_cli):
     return sys.executable
 
 
+# The package was `rang` up to 0.6.0: a bench of an old build still names it.
+VERSION_CODE = """
+try:
+    import snel as package
+except ImportError:
+    import rang as package
+print(package.__version__)
+"""
+
+
 def compare(new, old):
     diffs = []
     for stage, rec in new["stages"].items():
@@ -657,7 +667,7 @@ def main(argv=None):
         env["RAYON_NUM_THREADS"] = env["OMP_NUM_THREADS"] = str(a.threads)
     run_dir = out / "run"
     version = subprocess.run(
-        [_python_of(a.snel_cli), "-c", "import snel; print(snel.__version__)"],
+        [_python_of(a.snel_cli), "-c", VERSION_CODE],
         capture_output=True,
         text=True,
         check=False,
@@ -672,7 +682,7 @@ def main(argv=None):
         "snel_cli": a.snel_cli,
         "snel_version": version or None,
         "snel_commit": _commit(a.snel_cli),
-        "env": {k: v for k, v in sorted(env.items()) if k.startswith("RANG_")},
+        "env": {k: v for k, v in sorted(env.items()) if k.startswith(("SNEL_", "RANG_"))},
         "config": str(config),
         "set": extra,
         "copy_seconds": round(copy_s, 1),

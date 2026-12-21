@@ -1,0 +1,8 @@
+r2 J1939-6342 scan 14 intervals 10 kept [19, 19, 19, 19, 19, 18, 19, 19, 19, 16]
+  lost in part of the scan: {'m062': 1, 'm045': 1, 'm046': 1, 'm059': 1}
+r3 J0408-6545 scan 1 intervals 11 kept [9, 10, 10, 10, 10, 10, 10, 10, 10, 10, 0]
+  lost in part of the scan: {'m055': 2, 'm046': 1, 'm048': 1, 'm051': 1, 'm056': 1, 'm058': 1, 'm059': 1, 'm060': 1, 'm062': 1, 'm063': 1}
+r3 J0408-6545 scan 11 intervals 10 kept [4, 4, 4, 4, 4, 4, 2, 4, 4, 3]
+  lost in part of the scan: {'m048': 1, 'm059': 1, 'm060': 1}
+r3 J0408-6545 scan 19 intervals 10 kept [17, 17, 17, 17, 17, 17, 17, 17, 17, 16]
+  lost in part of the scan: {'m056': 1}

@@ -144,4 +144,4 @@ On nash, R0s's R final-image `*-mask.json` gives the phase-1 σ of each cycle; t
 plant deficit should be about 5.5-6× that σ. `results/dual-mask-430/run.sh` with
 `GEM=<gemclean built with diag-grow-mask.patch>` and mode `grow` on R's final MS and
 argv should recover the plants as `single` does.
-- Draft upstream report for radler (owner files it): [radler-upstream-draft.md](results/dual-mask-430/radler-upstream-draft.md).
+- Upstream report for radler: filed 2026-12-19 as [RD/radler#2](https://git.astron.nl/RD/radler/-/work_items/2) (first draft: [radler-upstream-draft.md](results/dual-mask-430/radler-upstream-draft.md)).

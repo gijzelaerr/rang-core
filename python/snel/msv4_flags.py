@@ -30,7 +30,7 @@ import shutil
 import socket
 from pathlib import Path
 
-from . import core_writeback
+from . import core_writeback, legacy
 from .formats import flagversions
 
 DEFAULT_BACKUP = core_writeback.DEFAULT_BACKUP
@@ -149,7 +149,7 @@ def save(store, name, comment=""):
     if (
         any(c in name for c in '/\\:*?"<>|')
         or " : " in name
-        or name.endswith(PARTIAL)
+        or name.endswith((PARTIAL, legacy.OLD_PARTIAL))
         or not name.strip()
     ):
         raise ValueError(f"flag version name {name!r} is not allowed")
@@ -202,7 +202,7 @@ def save(store, name, comment=""):
 
 
 def manifest(store, name):
-    path = root(store) / f"flags.{name}" / MANIFEST
+    path = root(store) / f"flags.{flagversions.saved_name(store, name)}" / MANIFEST
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -224,7 +224,7 @@ def restore(store, name):
     store = Path(store)
     if not exists(store, name):
         raise ValueError(f"flag version {name!r} of {store} does not exist")
-    version = root(store) / f"flags.{name}"
+    version = root(store) / f"flags.{flagversions.saved_name(store, name)}"
     entries = manifest(store, name)["partitions"]
     bad = _differs(version, entries)
     if bad:

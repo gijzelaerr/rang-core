@@ -66,7 +66,7 @@ def test_versions_agree():
     assert cff and cff.group(1) == version, "CITATION.cff"
     crates = {
         "Cargo.toml": "snelkat-sim",
-        "core/Cargo.toml": "snel",
+        "core/Cargo.toml": "snelkat-core",
         "core/py/Cargo.toml": "snelkat-core-py",
     }
     for manifest, name in crates.items():

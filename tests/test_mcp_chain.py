@@ -287,7 +287,7 @@ def test_agent_runs_the_chain_over_stdio(fixture_scan, tmp_path):
                 "clientInfo": {"name": "snel-test-script", "version": "1"},
             },
         )
-        assert init["serverInfo"]["name"] == "snel"
+        assert init["serverInfo"]["name"] == "snelkat"
         client.notify("notifications/initialized")
         names = {t["name"] for t in client.request("tools/list")["tools"]}
         assert {"listobs", "config_check", "run", "run_status"} <= names

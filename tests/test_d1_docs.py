@@ -100,9 +100,9 @@ def test_site_builds_without_warnings(tmp_path):
     assert done.returncode == 0, done.stderr[-4000:]
     assert "WARNING" not in done.stderr
     api = tmp_path / "html" / "api" / "generated"
-    pages = {p.name for p in api.glob("rang.*.html")}
+    pages = {p.name for p in api.glob("snel.*.html")}
     for module in ("core", "core_ms", "core_flag", "core_wgridder", "notebook.survey"):
-        assert f"rang.{module}.html" in pages
+        assert f"snel.{module}.html" in pages
     index = (tmp_path / "html" / "index.html").read_text(encoding="utf-8")
     assert "not an operational calibrator" in index
     assert "closed as null" in index

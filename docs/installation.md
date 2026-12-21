@@ -7,14 +7,15 @@ pip install snelkat
 ```
 
 ```{note}
-`snel` is on [PyPI](https://pypi.org/project/snelkat/); the wheels are also attached to each
+`snelkat` is on [PyPI](https://pypi.org/project/snelkat/); the wheels are also attached to each
 [GitHub release](https://github.com/gijzelaerr/snelkat/releases). To build it yourself, install
 [from source](#from-source).
 
-The current release is **0.6.0** (2026-12-09). Its known
+The current release is **0.7.0** (2026-12-21). Its known
 limitations are in the
 [changelog](https://github.com/gijzelaerr/snelkat/blob/main/CHANGELOG.md).
-0.6.0 adds S-band runs (not validated: outcome B on both blocks, issue #18),
+0.7.0 renames the project (it was `rang-core`) and adds a spectral-line stage, `snel split` and `snel ingest`
+without CASA, and a converter for CARACal configurations; 0.6.0 (2026-12-09) added S-band runs (not validated: outcome B on both blocks, issue #18),
 faster multiscale imaging, Stokes V light curves, a Dask executor and an MSv2 ↔
 MSv4 converter; 0.5.0 (2026-12-02) added MeerKAT UHF runs (not validated,
 issue #11) and calibrate, apply and image on MSv4 stores; 0.4.0
@@ -28,7 +29,7 @@ flagging chain, imaging and the tutorials. Every kernel is inside the
 extension `snel._core`, including the root crate's (gain TV, phase trend,
 anchored response, projector, the pointing simulation), the exact wgridder
 (`snel.core_wgridder`), the closure statistic (`snel.core_closure`) and the
-Rust path of the flux standards (`snel.fluxstd`). Neither importing `snelkat`
+Rust path of the flux standards (`snel.fluxstd`). Neither importing `snel`
 nor calling a kernel runs Cargo, and the extension releases the GIL around
 every kernel.
 
@@ -51,7 +52,7 @@ Each wheel is built for the platform's baseline CPU and tested on CPython
 3.10 and 3.14 on its own operating system with `cargo` absent from `PATH`.
 On GitHub, a `v*` tag that equals the `pyproject.toml` version attaches the
 wheels and the sdist to a GitHub release, with the version's
-{gh}`CHANGELOG.md` section as its notes, and publishes `snel` to PyPI by
+{gh}`CHANGELOG.md` section as its notes, and publishes `snelkat` to PyPI by
 trusted publishing ([Releases](#releases)). The macOS and Windows wheels are
 newer than the Linux ones; the frozen campaigns' guards still assume POSIX
 ({gh}`research/x1-crossplatform.md`).
@@ -146,7 +147,7 @@ without docker ({gh}`research/wheel.md`).
 ## Check the install
 
 ```sh
-snel --version                                           # snelkat 0.6.0
+snel --version                                           # snelkat 0.7.0
 python -c "import snel; print(snel.__version__)"
 python -c "import snel.core as c; print(c.backend_name())"   # extension
 snel -h

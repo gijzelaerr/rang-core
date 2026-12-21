@@ -56,9 +56,9 @@ import time
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial import cKDTree
 from snel import core_ms, core_weights, core_wgridder
 from snel.core_imaging import read_fits
-from scipy.spatial import cKDTree
 
 ARCSEC = math.pi / (180.0 * 3600.0)
 ROBUST = 0.5

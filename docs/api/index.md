@@ -65,7 +65,7 @@ The identifiability survey's native status codes, per gain bin:
    :toctree: generated
    :recursive:
 
-   snelkat
+   snel
 ```
 
 ## Frozen flagging policy (`snel.core_campaign`)

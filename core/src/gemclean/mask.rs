@@ -193,11 +193,7 @@ pub fn write_masks(
     for (i, &s) in masks.scales.iter().enumerate() {
         cards.push(card(&format!("SCALE{i:03}"), Value::Float(s), "pixels"));
     }
-    cards.push(card(
-        "ORIGIN",
-        Value::Str("gemclean (snelkat)".into()),
-        "",
-    ));
+    cards.push(card("ORIGIN", Value::Str("gemclean (snelkat)".into()), ""));
     fits::write_planes_u8(path, n, n, &planes, &cards)
 }
 

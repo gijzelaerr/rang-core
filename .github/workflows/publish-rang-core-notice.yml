@@ -1,0 +1,58 @@
+# The last release of rang-core on PyPI: the notice in tools/rang-core-notice
+# that the project is now snelkat. Started by hand, once, after snelkat 0.7.0
+# is on PyPI (the owner confirms both). Trusted publishing, no token: the
+# publisher on pypi.org's existing project rang-core names owner gijzelaerr,
+# repository snelkat, workflow publish-rang-core-notice.yml, environment pypi.
+name: rang-core notice
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # The notice sends people to snelkat, so snelkat must be there first.
+      - name: Check that snelkat 0.7.0 is on PyPI
+        run: curl -fsS -o /dev/null https://pypi.org/pypi/snelkat/0.7.0/json
+      - name: Build
+        run: |
+          python -m pip install --index-url https://pypi.org/simple build
+          python -m build --outdir dist tools/rang-core-notice
+          ls -l dist
+      - name: Install the wheel and read the notice
+        run: |
+          python -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/pip" install --no-index dist/*.whl
+          ! "$RUNNER_TEMP/v/bin/rang-core" 2> "$RUNNER_TEMP/out"
+          grep -q "pip install snelkat" "$RUNNER_TEMP/out"
+          test ! -e "$RUNNER_TEMP/v/bin/gemclean"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rang-core-notice
+          path: dist
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: rang-core-notice
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/

@@ -31,7 +31,7 @@ logs in OUT_DIR (which must not exist), wall times in OUT_DIR/timings.tsv:
            and of the flux-standard kernel (`snel.fluxstd.core_log10_poly`,
            within 1e-13 of the Python evaluator); both built a standalone
            library with cargo before task W4-3 (research/w4-3-kernels.md)
-  gemclean the wheel holds no gemclean executable (only rang/gemclean.py and
+  gemclean the wheel holds no gemclean executable (only snel/gemclean.py and
            the extension; the installer writes the console script), and
            the venv's console script `gemclean -version` exits 0 with
            `gemclean <version>` in the same environment (task G8,
@@ -120,13 +120,13 @@ def venv_gemclean(venv):
 
 def gemclean_entries(wheel):
     """Entries of the wheel that are a gemclean file other than the module
-    rang/gemclean.py, and every script the wheel carries (task G8): both
+    snel/gemclean.py, and every script the wheel carries (task G8): both
     must be empty, the console script being the installer's."""
     names = zipfile.ZipFile(wheel).namelist()
     return [
         n
         for n in names
-        if ("gemclean" in n.lower() and n != "rang/gemclean.py")
+        if ("gemclean" in n.lower() and n != "snel/gemclean.py")
         or ".data/scripts/" in n
     ]
 
@@ -136,7 +136,7 @@ def without_cargo(environ):
     env = {
         k: v
         for k, v in environ.items()
-        if not k.startswith("RANG_")
+        if not k.startswith(("SNEL_", "RANG_"))
         and k not in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV", "CONDA_PREFIX")
     }
     key = next((k for k in env if k.upper() == "PATH"), "PATH")

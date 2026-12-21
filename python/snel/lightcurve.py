@@ -60,7 +60,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core, core_grid, core_model, core_ms, core_weights, core_wgridder
+from . import core, core_grid, core_model, core_ms, core_weights, core_wgridder, legacy
 
 __all__ = [
     "LightcurveError",
@@ -343,7 +343,7 @@ def model_provenance(ms, field_id, model_column):
     Only MODEL_DATA is tracked: the image stage writes it with
     `image.write_model`; the selfcal stage's final image writes no model, so
     after selfcal the column holds an earlier model."""
-    run = Path(str(Path(ms).resolve()) + ".snel-run")
+    run = legacy.run_dir(Path(ms).resolve())
     out = {"column": model_column, "run_state": None, "status": "unknown"}
     path = run / "state.json"
     if model_column is None or not path.is_file():

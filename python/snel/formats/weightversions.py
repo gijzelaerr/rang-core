@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import core, core_ms, core_ms_write
+from .. import core, core_ms, core_ms_write, legacy
 from . import flagversions
 
 COLUMNS = ("WEIGHT", "SIGMA", "WEIGHT_SPECTRUM", "SIGMA_SPECTRUM")
@@ -35,8 +35,16 @@ PARTIAL = flagversions.PARTIAL
 
 
 def path(ms, name):
-    """The directory of weight version `name` of `ms`."""
-    return flagversions.root(ms) / f"{PREFIX}{name}"
+    """The directory of weight version `name` of `ms`; for the original
+    weights the one saved under `rang_original` before the project's rename,
+    when only that exists."""
+    top, other = flagversions.root(ms), legacy.version_alias(name)
+    own = top / f"{PREFIX}{name}"
+    if other is not None and not (own / "table.dat").is_file():
+        held = top / f"{PREFIX}{other}"
+        if (held / "table.dat").is_file():
+            return held
+    return own
 
 
 def exists(ms, name):
@@ -53,7 +61,7 @@ def versions(ms):
         p.name[len(PREFIX) :]
         for p in top.iterdir()
         if p.name.startswith(PREFIX)
-        and not p.name.endswith(PARTIAL)
+        and not p.name.endswith((PARTIAL, legacy.OLD_PARTIAL))
         and (p / "table.dat").is_file()
     )
 

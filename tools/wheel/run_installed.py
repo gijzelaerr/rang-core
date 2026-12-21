@@ -50,9 +50,9 @@ def point_at_checkout(checkout):
     print(f"shim: snel.core.core_root -> {checkout / 'core'}")
     for name in CHECKOUT_MODULES:
         try:
-            module = importlib.import_module(f"rang.{name}")
+            module = importlib.import_module(f"snel.{name}")
         except ImportError as exc:  # an extra the driver does not need
-            print(f"shim: snelkat.{name} not importable ({exc}); left alone")
+            print(f"shim: snel.{name} not importable ({exc}); left alone")
             continue
         old = Path(module.__file__).resolve().parents[2]
         for key, value in list(vars(module).items()):

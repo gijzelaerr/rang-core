@@ -25,7 +25,7 @@ driver in `examples/` unchanged (a checkout is needed); the others call the
 package. `snel STAGE archive RUN OUT.json` writes a `snel.archive`
 (version 1) that every comparator accepts as an oracle.
 
-Every invocation writes a `rang.receipt` (version 3): command, commit (null
+Every invocation writes a `snel.receipt` (version 3): command, commit (null
 outside a source checkout), source (checkout, distribution version and
 extension SHA256), environment (interpreter, platform, the extension, every
 thread setting and every recorded `SNEL_*` variable of `core.ENVIRONMENT`),
@@ -71,6 +71,8 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
 
+from . import legacy
+
 ROOT = Path(__file__).resolve().parents[2]
 RECEIPT_SCHEMA = "snel.receipt"
 # Version 2 (task P12, research/p12-rename.md): environment.rangtoy became
@@ -89,7 +91,11 @@ RECEIPT_SCHEMA = "snel.receipt"
 # Version 6 (issue #315): environment.dependencies (library and IERS table
 # versions), environment.cpu (model, features, SIMD level per kernel family)
 # and `cwd`, the directory the command's relative paths resolve against.
-RECEIPT_VERSION = 6
+# Version 7 (the rename to snelkat, 2026-12-21): the schema was `rang.receipt`,
+# environment.rang_core became environment.snelkat and environment.
+# rang_environment environment.snel_environment with SNEL_* names
+# (`snel.legacy.modern` reads the older versions).
+RECEIPT_VERSION = 7
 ARCHIVE_SCHEMA = "snel.archive"
 ARCHIVE_VERSION = 1
 # The cab `compare` (legacy form): stage -> comparator script in examples/.
@@ -397,7 +403,7 @@ def _snel_modules():
     modules = {}
     for name, module in sorted(sys.modules.items()):
         file = getattr(module, "__file__", None)
-        if (name == "rang" or name.startswith("rang.")) and file:
+        if (name == "snel" or name.startswith("snel.")) and file:
             # The extension module snel._core is a binary
             # (research/core-j-packaging.md): recorded, not read as text.
             binary = Path(file).suffix != ".py"
@@ -580,7 +586,7 @@ def archive(stage, run_dir, out, status=None, comparisons=()):
             payload["run_files"][name] = json.loads(
                 (run_dir / name).read_text(encoding="utf-8")
             )
-    for path in sorted(run_dir.parent.glob(f"{run_dir.name}.*.snel-receipt.json")):
+    for path in legacy.receipts(run_dir.parent, f"{run_dir.name}.*"):
         payload["run_files"][path.name] = json.loads(path.read_text(encoding="utf-8"))
     for path in map(Path, comparisons):
         payload["comparisons"][path.name] = json.loads(path.read_text(encoding="utf-8"))
@@ -1580,9 +1586,8 @@ def _stage_attempts(run_dir):
 def read_receipt_index(run_dir):
     """A run directory's receipt index (issue #280), or None."""
     try:
-        return json.loads(
-            (Path(run_dir) / "receipts" / RECEIPT_INDEX).read_text(encoding="utf-8")
-        )
+        text = (Path(run_dir) / "receipts" / RECEIPT_INDEX).read_text(encoding="utf-8")
+        return legacy.modern(json.loads(text))
     except (OSError, ValueError):
         return None
 
@@ -2422,8 +2427,7 @@ def dispatch(argv=None):
         return _research(argv[1:], options, pinned)
     if argv[0] in STAGES or argv[0] in RESEARCH_TOP_LEVEL:
         print(
-            f"snel: {argv[0]} is a research stage now: "
-            f"snel research {' '.join(argv)}",
+            f"snel: {argv[0]} is a research stage now: snel research {' '.join(argv)}",
             file=sys.stderr,
         )
         raise SystemExit(2)
@@ -2440,9 +2444,7 @@ def _research(argv, options, pinned):
         return _legacy_compare(argv[1:], options, pinned)
     command = ["snel", "research", *argv]
     if argv[0] == "environment":
-        args = _parse(
-            "snel research environment", _configure_environment, argv[1:]
-        )
+        args = _parse("snel research environment", _configure_environment, argv[1:])
         receipt = Receipt(command, "environment", None, [args["run_dir"]], pinned)
         return _call(
             options,
@@ -2455,9 +2457,7 @@ def _research(argv, options, pinned):
     argv = _legacy(argv)
     stage = argv[0]
     if stage not in STAGES:
-        print(
-            f"snel: unknown stage {stage!r}\n\n{research_usage()}", file=sys.stderr
-        )
+        print(f"snel: unknown stage {stage!r}\n\n{research_usage()}", file=sys.stderr)
         raise SystemExit(2)
     if len(argv) == 1 or argv[1] in ("-h", "--help"):
         print(stage_usage(stage))
@@ -2466,9 +2466,7 @@ def _research(argv, options, pinned):
         return None
     verb, rest = argv[1], argv[2:]
     if verb == "help" or verb not in STAGES[stage]:
-        raise SystemExit(
-            f"snel: {stage} has no verb {verb!r}\n\n{stage_usage(stage)}"
-        )
+        raise SystemExit(f"snel: {stage} has no verb {verb!r}\n\n{stage_usage(stage)}")
     spec = STAGES[stage][verb]
     prog = f"snel research {stage} {verb}"
     if spec["kind"] == "function":

@@ -27,7 +27,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import core
+from . import core, legacy
 
 MODES = ("off", "propose", "settings", "replace")
 FORMAT = "snel.learned/1"
@@ -84,7 +84,7 @@ class Header:
     def from_dict(cls, d):
         if not isinstance(d, dict):
             raise Refused("header: not a JSON object")
-        if d.get("format") != FORMAT:
+        if legacy.schema(d.get("format")) != FORMAT:
             raise Refused(
                 f"header: format {d.get('format')!r}, this snelkat reads {FORMAT}"
             )
@@ -161,7 +161,8 @@ def load(path):
         meta, inputs, outputs, ops = core.extension().learned_onnx_metadata(payload)
     except ValueError as e:
         raise Refused(f"weights {path}: {e}") from e
-    text = dict(meta).get(HEADER_KEY)
+    meta = dict(meta)
+    text = meta.get(HEADER_KEY, meta.get(legacy.OLD_LEARNED_KEY))
     if text is None:
         raise Refused(f"weights {path}: no {HEADER_KEY} header in metadata_props")
     try:
@@ -428,9 +429,7 @@ def config_refusals(config, stages, weights_base=None):
             out.append((where, str(e)))
             continue
         if not d.tenant.pipeline:
-            out.append(
-                (where, f"tenant {d.tenant.name} does not run in snel {stage}")
-            )
+            out.append((where, f"tenant {d.tenant.name} does not run in snel {stage}"))
     return out
 
 

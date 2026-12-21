@@ -50,7 +50,7 @@ def held(monkeypatch):
 
 
 def made_up():
-    from rang.formats import caltable
+    from snel.formats import caltable
 
     ants = list(range(NANT))
     freq = 1.75e9 + 1e6 * np.arange(NCHAN)
@@ -71,8 +71,8 @@ def made_up():
 @pytest.mark.parametrize("case", list(LISTS))
 def test_rang_arm(held, monkeypatch, tmp_path, case):
     import e2_transfer as T
-    from rang import cal_apply, cal_chain, core_chunks
-    from rang.formats import caltable
+    from snel import cal_apply, cal_chain, core_chunks
+    from snel.formats import caltable
 
     freq, tabs = made_up()
     tabs.update({n: object() for n in ("Kcross", "Xf", "Df")})

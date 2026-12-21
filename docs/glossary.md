@@ -128,8 +128,8 @@ PSF
   the uv coverage and weights.
 
 receipt
-  The JSON record every `rang-core` call writes (schema `rang.receipt`,
-  version 6): command, inputs, environment, commit, and the hashes of what
+  The JSON record every `snel` call writes (schema `snel.receipt`,
+  version 7): command, inputs, environment, commit, and the hashes of what
   it wrote.
 
 reference antenna

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from snel import caracal_config, core_config
+from snel import caracal_config, core_config, legacy
 from snel.core_cli import main
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,10 +58,12 @@ def _diff(a, b, path=""):
     return [] if a == b else [path]
 
 
-@pytest.mark.parametrize(("caracal", "rang"), PAIRS)
+@pytest.mark.parametrize(("caracal", "snel"), PAIRS)
 def test_the_gate_pairs_agree_apart_from_listed_keys(caracal, snel):
     converted = caracal_config.convert(caracal_config.load(RESULTS / caracal))
     hand = yaml.safe_load((RESULTS / snel).read_text(encoding="utf-8"))
+    # The archived hand-written files are from before the rename.
+    hand["schema"] = legacy.schema(hand["schema"])
     differ = _diff(converted.config, hand)
     listed = LISTED | LISTED_PER_PAIR[snel]
     assert [
@@ -69,7 +71,7 @@ def test_the_gate_pairs_agree_apart_from_listed_keys(caracal, snel):
     ] == []
 
 
-@pytest.mark.parametrize(("caracal", "rang"), PAIRS)
+@pytest.mark.parametrize(("caracal", "snel"), PAIRS)
 def test_the_conversion_validates_for_its_stages(caracal, snel):
     converted = caracal_config.convert(caracal_config.load(RESULTS / caracal))
     config = converted.config

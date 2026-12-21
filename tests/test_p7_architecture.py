@@ -25,11 +25,11 @@ import importlib, pkgutil, sys
 import numpy as np
 import snel
 skipped = []
-for info in pkgutil.iter_modules(snel.__path__, "rang."):
+for info in pkgutil.iter_modules(snel.__path__, "snel."):
     try:
         importlib.import_module(info.name)
     except ModuleNotFoundError as exc:  # an optional third-party extra
-        if exc.name and exc.name.split(".")[0] != "rang":
+        if exc.name and exc.name.split(".")[0] != "snel":
             skipped.append(info.name)
         else:
             raise
@@ -76,11 +76,11 @@ def test_no_cargo_at_import_or_kernel_call(tmp_path):
 
 
 def test_every_module_imports_without_build():
-    for info in pkgutil.iter_modules(snel.__path__, "rang."):
+    for info in pkgutil.iter_modules(snel.__path__, "snel."):
         try:
             importlib.import_module(info.name)
         except ModuleNotFoundError as exc:
-            assert exc.name and exc.name.split(".")[0] != "rang", exc
+            assert exc.name and exc.name.split(".")[0] != "snel", exc
     assert not hasattr(snel, "build")
 
 

@@ -60,7 +60,7 @@ def test_the_pbs_script():
         "pbs", SPOOL, 3, threads=4, mem_gb=1.5, walltime="1:00:00",
         python=PY, logdir=LOG, extra=["-q normal", "-P ASTR1234"],
     )  # fmt: skip
-    head = text.split("# snelkat")[0]
+    head = text.split("# snel")[0]
     assert head == (
         "#!/bin/bash\n"
         "#PBS -J 0-2\n"
@@ -90,7 +90,7 @@ def test_the_torque_script():
     text = core_launch.script(
         "torque", SPOOL, 2, threads=8, mem_gb=32, python=PY, logdir=LOG
     )
-    head = text.split("# snelkat")[0]
+    head = text.split("# snel")[0]
     assert head == (
         "#!/bin/bash\n"
         "#PBS -t 0-1\n"

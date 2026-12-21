@@ -67,7 +67,11 @@ B1_TASKS = (
     ("B1-1 (i)", "baseline: the SARAO/SKA Gaussian pointing-offset fit", "measured"),
     ("B1-1 (ii)", "baseline: physical pointing self-calibration", "measured"),
     ("B1-2", "identifiability survey over beam and pointing directions", "measured"),
-    ("B1-3", "pointing self-calibration and snelkat's method at matched cost", "measured"),
+    (
+        "B1-3",
+        "pointing self-calibration and snelkat's method at matched cost",
+        "measured",
+    ),
 )
 
 # The environment switches of the two notebooks. All default off: the

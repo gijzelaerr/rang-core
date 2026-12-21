@@ -61,7 +61,7 @@ def _pipeline_arguments(verb):
 
 def test_user_cabs_are_the_console_commands_with_their_arguments():
     text = (ROOT / "recipes/snel-cabs.yaml").read_text(encoding="utf-8")
-    cabs = dict(re.findall(r"^  (rang-[\w-]+):\n((?:    .*\n)+)", text, re.MULTILINE))
+    cabs = dict(re.findall(r"^  (snel-[\w-]+):\n((?:    .*\n)+)", text, re.MULTILINE))
     assert sorted(cabs) == sorted(f"snel-{v}" for v in VERBS)
     anchor = re.search(r"inputs: &snel-command-inputs\n((?:      .*\n)+)", text)
     inputs = dict(
@@ -95,7 +95,7 @@ def test_chain_recipe_runs_the_four_commands_in_order():
     assert "_include: snel-cabs.yaml" in text
     assert "backend: {select: native}" in text
     assert "DEFAULT: snel-chain" in text
-    steps = re.findall(r"^    (\w+):\n      cab: (rang-\w+)\n", text, re.MULTILINE)
+    steps = re.findall(r"^    (\w+):\n      cab: (snel-\w+)\n", text, re.MULTILINE)
     assert steps == [(v, f"snel-{v}") for v in VERBS]
     params = re.findall(r"^      params: (.*)$", text, re.MULTILINE)
     assert len(set(params)) == 1 and len(params) == len(VERBS)

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
-"""Task P12 (research/p12-rename.md): the package is `snelkat`, the extension
-`snel._core`, the distribution `snel`; the old name `rangtoy` is gone."""
+"""The package is `snel`, the extension `snel._core`, the distribution
+`snelkat`; the old name `rangtoy` (task P12, research/p12-rename.md) is gone."""
 
 import importlib.metadata
 import importlib.util
@@ -16,13 +16,13 @@ def test_package_and_extension_names():
     import snel
     import snel._core
 
-    assert snel.__name__ == "rang"
+    assert snel.__name__ == "snel"
     assert snel._core.__name__ == "snel._core"
 
 
-def test_distribution_is_snelkat_core():
+def test_distribution_is_snelkat():
     dist = importlib.metadata.distribution("snelkat")
-    assert dist.metadata["Name"] == "snel"
+    assert dist.metadata["Name"] == "snelkat"
     scripts = {
         e.name: e.value for e in dist.entry_points if e.group == "console_scripts"
     }

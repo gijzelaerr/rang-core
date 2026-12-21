@@ -67,7 +67,7 @@ pub fn detected() -> Level {
 pub fn level() -> Level {
     static LEVEL: std::sync::OnceLock<Level> = std::sync::OnceLock::new();
     *LEVEL.get_or_init(|| {
-        let cap = match std::env::var("SNEL_GEMCLEAN_SIMD").as_deref() {
+        let cap = match crate::legacy::var("SNEL_GEMCLEAN_SIMD").as_deref() {
             Ok("scalar") | Ok("baseline") => Level::Scalar,
             Ok("avx2") => Level::Avx2,
             _ => Level::Avx512,

@@ -19,8 +19,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from snel import beam_holography as bh
 from scipy import ndimage
+from snel import beam_holography as bh
 
 LSM_SHA256 = "0964b9f4c547bb802bfb16a2e8fdccddff84beeec05b6f3492521a46fa77d101"
 MOON_RADII_ARCMIN = (44.0, 98.0, 149.0)

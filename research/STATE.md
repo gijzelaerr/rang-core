@@ -4,16 +4,17 @@
 
 Update this block when a merge changes it. The log below is the record.
 
-- **What `main` is:** snelkat 0.6.0 (tag `v0.6.0` at `bba1b14d`, 2026-12-09; [release notes](release-060-notes.md)) plus the work under Unreleased in CHANGELOG.md: GeMClean and calibrate speed and memory work, calibrate fixes from the Antigravity audit and #427, non-finite input handling (#381, #507), CARACal's madmax on by default for Sd selfcal (#436), the output-hash gate in CI (#433). S band and UHF run end to end, both **not validated** (#18, #11); gate 3c on native data is a known limitation (#7). No learned stage has passed its gates (F8: outcome F).
+- **What `main` is:** snelkat 0.7.0 in preparation (branch `release-070`, [release notes](release-070-notes.md), not tagged; the owner confirms): the last release is rang-core 0.6.0 (tag `v0.6.0` at `bba1b14d`, 2026-12-09). Since then: the rename to snelkat, the spectral-line stage (gate L-1 read on one MS), `split`, `ingest`, `config from-caracal`, `calibrate.xf_calwt` and madmax for all-Sd selfcal on by default, and speed and memory work (CHANGELOG.md, 0.7.0). S band and UHF run end to end, both **not validated** (#18, #11; open rows #530); gate 3c on native data is a known limitation (#409). No learned stage has passed its gates (F8: outcome F).
 - **History:** `main` was re-rooted on 2026-12-07 (oldest commit `9a22ede5`). Earlier history is reachable through the tags `v0.1.0`-`v0.5.0`, the `archive/*` tags and the parked branches `e3-caracal`, `e2a-kzero` and `gpu-grid` (branch triage 2026-12-14).
 - **Merged:** the port and simplification (P1–P12, W1, X1, X2), the table writer (E3–E6), the exact gridder (DF1, DF2a–c), the deconvolution oracles (DF5-O), the file formats (DF-IO), CLEAN theory and its major cycles, B1-0 to B1-3, the docs (D1–D3), the [final review](w4-review.md) and its fixes W4-1 to W4-8, the reference imager [gemclean](gemclean.md), S band (S0, S1), DD facet calibration (DD16), light curves and Stokes V light curves, the Dask executor, MSv2 ↔ MSv4; see the [research index](README.md).
 - **Claims rule (2026-12-12, [eval-ladder.md](eval-ladder.md)):** scientific work merges behind an option, off by default, on its frozen rule read on a cut, and joins [batch-list.md](batch-list.md); its claim is read at a batch run on `main` (`tools/batch_run.py`, merged 2026-12-12).
 - **Closed as null or failed, as tested:** a gain-TV-guided threshold flagging policy ([verdict](flagging-verdict.md)); beam and pointing at [B1-3](b1-3-pointing-selfcal.md); P12 GPU convolutions ([p12](p12-gpu-conv.md)); self-calibration strategies P3, P4, P6 ([selfcal-strategy](selfcal-strategy.md)); the provenance checker ([provenance-check](provenance-check.md)); the ESO 137 image cut candidate 1 (dev-img-eso).
 - **Flaggers, closed as frozen:** F1 (gain TV), F2, F7 and F8; none ships, the classical flagger stays the default.
 - **To reopen beam and pointing:** first a deeper ESO137 field model (an external catalogue, an owner decision).
-- **In progress (2026-12-14, branches):** `apply-rows-511`, `asec-521`, `parang-483`, `cal-concurrent-budget` (#456, stopped before timing), `two-gcal-1684345924` (blocked on an archive link).
+- **#430, against CARACal as shipped ([caracal-compare-430.md](caracal-compare-430.md)):** R0s comparable with CARACal and the stand-in in GeMClean's `single` mode, not in the default `dual`, tier-1 cost provisional (correction of 2026-12-21, fair rerun queued); R1 and R-F not run; R2 ungated; R3 comparable with the stand-in, no CARACal arm. Owner, 2026-12-21: v0.7.0 ships with this as a partial comparison, no claim to replace CARACal; the missing rows are #605 (v0.8.0).
+- **In progress (2026-12-21):** the #407 release timings on nash (`--set cuts`).
 - **Direction:** [vision.md](vision.md) (2026-11-11).
-- **Next:** v0.7.0, "can I use snelkat instead of CARACal on my MeerKAT data" ([roadmap.md](roadmap.md)); open owner decision: the weekly batch-run set and cadence ([batch-run.md](batch-run.md) sections 5 and 9; proposed set in [batch-set-nash.yaml](batch-set-nash.yaml)).
+- **Next:** the v0.7.0 tag (owner), then reruns of G7 and L5c on nash, and v0.8.0 ([roadmap.md](roadmap.md)); open owner decision: the weekly batch-run set and cadence ([batch-run.md](batch-run.md) sections 5 and 9; proposed set in [batch-set-nash.yaml](batch-set-nash.yaml)).
 - **User items** ([big plan](big-plan.md#user-items-not-blocking)): put the flagger result to Landman; forward the observer's native data when it arrives.
 - **Open items:** the [todo at close](big-plan.md#todo-at-close-2026-11-03).
 - **Older history:** everything before 2026-10-29 is in [STATE-history.md](STATE-history.md), unedited.
@@ -1136,7 +1137,7 @@ C4b and W2b, 2026-11-06 (implemented; measured; frozen run failed, held-out run 
 
 C2a, 2026-11-06 (implemented; measured; class A met, B and T not met as frozen; [c2a-gain.md](c2a-gain.md)): the gain term G in Rust (`core/src/cal/diag.rs`, `reference.rs`; `snel.cal_gain`), QuartiCal 0.2.7's `diag_complex` and `phase` kernels with CASA's solution intervals, `uvrange`, `minblperant`, `minsnr` and reference antenna (flex, strict), pre-apply through `snel.cal_apply`, and CASA `G Jones` tables. Against QuartiCal all seven cases agree to 1.4e-15 with equal flags and iterations. Against `gaincal` the slice passes at 4e-6. On A1, after two post-hoc fixes (CASA solves with SIGMA weights when it pre-applies; a checker margin), a held-out set equals CASA in bins, refant choice and continuity, `minblperant` and `minsnr`, with products within 2.4e-4 median, but solution TIME misses its 0.01 s gate by up to 0.054 s on RFI-flagged scans, and `combine='scan'` differs by about 1 % (CASA averages before solving). Class T failed on one noise-free case because C2a's model left out A1's per-antenna parallactic rotation; with A1's reference model every case passes (3e-8 noise-free, no bias with noise). CASA `applycal` reads snelkat's G tables (3.2 eps). `tools/check-all.sh` now replays the gain hashes (`gain-hashes` step). Coordinator's provisional choices, open to the owner: the TIME failure stands and TIME is reported, not gated, until CASA's centroid rule is found; QuartiCal's estimator for `combine='scan'`; SIGMA weights with a pre-apply, recorded in the receipt. No novelty claim.
 
-W2, 2026-11-06 (implemented and measured; [w2-commands.md](w2-commands.md)). `rang-core flag`, `calibrate`, `apply`, `image`, `selfcal` and `run` take a `config.yaml` (schema `rang-config` version 1; every default printed by `rang-core config defaults`) and an MS. `flag` runs the Tricolour port per field and scan and writes FLAG, `calibrate` solves the `complex` term and writes a QuartiCal gain store, and `image` runs `gemclean`. C1's whole chain and A0's E2-A and E2-B settings can be written in the schema and are refused term by term, naming the plan task that adds each. A run directory holds the state: `run` skips finished stages, resumes at a failed one and refuses a changed configuration unless forced. Flags are saved as `rang_original` before the first write and as `rang_<stage>_<time>` before each writing stage. On A1's small MS: FLAG equals the port's call in every cell, the gain store is byte-identical to `core.solve_complex`, and a resumed run reran only the failed stage. The research stages moved under `rang-core research`. W2 branched before C3a and C4a merged, so wiring models and apply into the commands is a follow-up (W2b). No novelty claim.
+W2, 2026-11-06 (implemented and measured; [w2-commands.md](w2-commands.md)). `snel flag`, `calibrate`, `apply`, `image`, `selfcal` and `run` take a `config.yaml` (schema `rang-config` version 1; every default printed by `snel config defaults`) and an MS. `flag` runs the Tricolour port per field and scan and writes FLAG, `calibrate` solves the `complex` term and writes a QuartiCal gain store, and `image` runs `gemclean`. C1's whole chain and A0's E2-A and E2-B settings can be written in the schema and are refused term by term, naming the plan task that adds each. A run directory holds the state: `run` skips finished stages, resumes at a failed one and refuses a changed configuration unless forced. Flags are saved as `rang_original` before the first write and as `rang_<stage>_<time>` before each writing stage. On A1's small MS: FLAG equals the port's call in every cell, the gain store is byte-identical to `core.solve_complex`, and a resumed run reran only the failed stage. The research stages moved under `snel research`. W2 branched before C3a and C4a merged, so wiring models and apply into the commands is a follow-up (W2b). No novelty claim.
 
 C3a, 2026-11-06 (implemented and measured; [c3a-models.md](c3a-models.md)). `snel.calmodels.set_model` writes calibrator models to MODEL_DATA through W1's write-back: flux standards, `manual`, per-channel Stokes rows and component lists such as CARACal's `pks1934-638.lsm`. Against CASA `setjy` on O-CASA's slice and on A1 small, the real parts differ by 0 float32 ulps; CASA's imaginary parts are at most 1.8e-12 Jy, and other fields' rows are bit-identical to CASA's. The lsm route through `predict_components` is bit-identical to Crystalball 0.4.3, and A1's calibrator sky is reproduced bit for bit. CARACal's own lsm route is MeqTrees, which has no oracle here (open for E3). Polarised `manual` is refused until C7a. No novelty claim.
 
@@ -1443,7 +1444,7 @@ in 61 bytes before, identical after). `outputs/e6-20261031-01`,
 
 W4-1 receipts record what changed the result (big plan wave 4 fix task;
 [w4-1-receipts.md](w4-1-receipts.md)), 2026-10-31 (implemented; measured).
-`rang.receipt` version 3 records the value of every result-affecting
+`snel.receipt` version 3 records the value of every result-affecting
 `RANG_*` variable, from one registry (`snel.core.ENVIRONMENT`, 37 names, 29
 recorded; a grep test fails on any unregistered variable), and a `source`
 record (checkout or distribution, version, extension SHA256). The K, L1, L2,
@@ -1939,7 +1940,7 @@ extension `snel._core`, `python/snel/`); the project, repository and PyPI
 distribution are `snel`; the CLI is still `snel`. The move used
 `git mv` with history (71 × R100). On P9's 20-case suite through `snel`,
 every comparator verdict, count, stdout and receipt is identical. CLI
-receipts are now `rang.receipt` v2 (`environment.rang_core`). The wheel is
+receipts are now `snel.receipt` v2 (`environment.rang_core`). The wheel is
 `snelkat-0.1.0-cp310-abi3-*` and passes the cargo-absent test on Linux and
 Windows, and the full checks pass on both. Archived notes, results and
 `history/` keep `rangtoy`. Windows `snel check` is green again: 18
@@ -2167,7 +2168,7 @@ P9 one CLI (big plan wave 2), 2026-10-30 (implemented; measured;
 comparator and check (`snel -h`); the comparators live in
 `rangtoy.core_compare` and `examples/compare_core_*.py` are thin wrappers;
 every comparator verdict and count is identical through the wrappers and the
-CLI on a 20-case suite. Every CLI call writes a `rang.receipt` v1 beside its
+CLI on a 20-case suite. Every CLI call writes a `snel.receipt` v1 beside its
 output, `STAGE archive` writes a `snel.archive` v1 that the comparators read,
 and the CLI caps the BLAS/XLA pools (opt out with `--no-pin-threads`).
 `snel check` (= `python -m rangtoy.check`, wrapped by

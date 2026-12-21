@@ -3,7 +3,7 @@
 # caracal-compare-430 arm Q: K's 1GC and K's target flags, then CARACal's selfcal
 # sequence by hand with WSClean 3.7 and QuartiCal 0.2.7 delay_and_offset with
 # mad_flags (#65's O-ws: w-stacking, layout L1; research/caracal-compare-430.md 2).
-# Usage: q.sh ROW RUN_ROOT      (after k.sh's phase C; RUN_ROOT/Q is written)
+# Usage: q.sh ROW RUN_ROOT      (after k.sh's phase C, or R's 1GC; RUN_ROOT/Q is written)
 set -euo pipefail
 source "$(dirname "$(realpath "$0")")/common.sh"
 r=$1; root=$(realpath "$2"); run=$root/Q; out=$run/out; steps=$out/steps.tsv
@@ -12,7 +12,9 @@ size=$(row "$r" img_npix); cell=$(row "$r" dev.selfcal.img_cell); cell=${cell:-1
 solint=$(row "$r" solint)
 mim=$(row "$r" q_major_iteration_mode)   # amendment 7: "single" from R0s on; empty keeps WSClean's default
 ms=$run/run.ms
-[ -d "$ms" ] || "$PY" "$S65/prep.py" arm "$root/K/target-flagged.ms" "$ms" > "$out/prep.json"
+# Row upstream R (amendment 13.2, R3): R's own 1GC and flags, R/target.ms, in place of K's.
+base=$root/K/target-flagged.ms; [ "$(row "$r" upstream)" = R ] && base=$root/R/target.ms
+[ -d "$ms" ] || "$PY" "$S65/prep.py" arm "$base" "$ms" > "$out/prep.json"
 export NUMBA_CACHE_DIR=$run/numba-cache; mkdir -p "$NUMBA_CACHE_DIR"
 image() {  # k column automask; CARACal's argv as #65's oracle_arm.sh, field 0 (split MS)
   ( cd "$out" && apptainer exec "$CASA" wsclean -name "$out/img-$1" \

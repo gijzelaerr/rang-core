@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core_chunks, core_ms, core_ms_write, msv4
+from . import core_chunks, core_ms, core_ms_write, legacy, msv4
 
 C = msv4.UNIX_TO_MJD_SECONDS
 SCHEMA = "4.0.1"
@@ -753,7 +753,7 @@ def _open(store):
 
 
 def _snel_attrs(node):
-    attrs = node.attrs.get("snel_msv2")
+    attrs = legacy.modern(dict(node.attrs)).get("snel_msv2")
     return attrs if isinstance(attrs, dict) else None
 
 

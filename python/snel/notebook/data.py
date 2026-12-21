@@ -33,7 +33,7 @@ from pathlib import Path, PurePosixPath
 
 import numpy as np
 
-from .. import core_fetch, core_ms
+from .. import core_fetch, core_ms, legacy
 from ..core_policy import protected_flags, split_holdout
 
 FIXTURE_SHA256 = "d4dae56f7ad1bb4a49ab8c4a3846871d5b8ebb4b731ee958cb9f1baf3306144f"
@@ -176,9 +176,12 @@ def _luno_complete(slice_dir, extra_dir):
 
 
 def default_cache_dir():
-    """`SNEL_NOTEBOOK_CACHE`, else `~/.cache/rang-notebook` (pathlib, any OS)."""
+    """`SNEL_NOTEBOOK_CACHE`, else `~/.cache/snel-notebook` (pathlib, any OS)."""
     configured = os.environ.get("SNEL_NOTEBOOK_CACHE")
-    return Path(configured) if configured else Path.home() / ".cache" / "snel-notebook"
+    if configured:
+        return Path(configured)
+    cache = Path.home() / ".cache"
+    return legacy.existing(cache / "snel-notebook", cache / "rang-notebook")
 
 
 # --- the fixture -------------------------------------------------------------

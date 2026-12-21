@@ -1,5 +1,8 @@
 # Research index
 
+The project was called rang (also rang-core and ra-ng) before 2026-12-21; the
+dated notes and archives below keep the names, commands and paths of their day.
+
 This index routes collaborators to the evidence; it is not a novelty claim.
 Each entry is one report and its verdict, newest first within a section.
 
@@ -115,6 +118,8 @@ Each entry is one report and its verdict, newest first within a section.
 - [GeMClean SIGSEGV on a 10.6 h track (#57)](gemclean-57.md) (open 2026-11-25, **not reproduced**): six simulated runs at the reported rows and 1.12e8 visibilities per channel (Windows, Linux 0.3.0 wheel, flags and NaN, averaging, AVX2, debug build) exit cleanly; no 32-bit index on the path; the reporter's backtrace requested.
 - [snelkat 0.4.0 release notes (draft)](release-040-notes.md) (2026-11-22): highlights, known limitations and the milestone's issue overview for the GitHub release; #42 step 1 pending at drafting.
 - [snelkat 0.5.0 release notes (draft)](release-050-notes.md) (2026-11-30): the UHF wording "not yet validated" (owner, 2026-11-30) with the places the rows go (marker `UHF-PENDING`), the row template, the issue moves and the tag commands; the release body is the CHANGELOG's 0.5.0 section.
+- [snelkat 0.7.0 release notes](release-070-notes.md) (2026-12-21, awaiting the owner's word): what is left before the tag, the tag commands, the v0.7.0 gate item by item as read, the issue moves and what is deferred; the release body is the CHANGELOG's 0.7.0 section.
+- [snelkat 0.7.0, the changelog entries in full](changelog-070-full.md) (2026-12-21): the Unreleased section before it was condensed for the release, unedited.
 - [snelkat 0.6.0 release notes](release-060-notes.md) (2026-12-09): the tag commands (on the merged main commit), the issue moves with the roadmap's done-when, and what is deferred; the release body is the CHANGELOG's 0.6.0 section.
 - [GeMClean memory, phase 4 (#32, #34)](gemclean-mem-32.md) (2026-11-21): E2-N against WSClean 3.7, joined IQUV 2048² 7.4 × (10.43 / 1.41 GB), Stokes I multiscale 4096² 3.6 × (40.2 / 11.0 GB). Beam spectra in the `-reorder` file (arm A): 0.811 × memory, images byte-identical, but 1.140 × wall (limit 1.10): not adopted, kept as a patch. Memory report on the joined-channel path added; case I traced (images 8.7, spectra 5.4, exteriors 4.3, visibilities ~14 GB).
 - [Issue #54: a multiscale scale whose convolved PSF has no positive peak](gemclean-54.md) (bug fix, 2026-11-21): such a scale (not 0) is dropped with a warning and `dropped_scales` in the report instead of stopping the run; radler keeps it with gain g / peak. Reproduced on a T1-like simulation; with nothing dropped all images byte-identical to main.
@@ -258,7 +263,7 @@ snelkat`, extension `snel._core`, `python/snel/`); the command line stays
 `snel`. Notes, receipts, `history/` and `research/results/` written before
 2026-10-30 keep the old package name `rangtoy` (`python/rangtoy/…`,
 `rangtoy.core_cli`, `import rangtoy`): read it as `snelkat` for the current tree.
-CLI receipts are `rang.receipt` version 2 from then on (key
+CLI receipts are `snel.receipt` version 2 from then on (key
 `environment.rang_core`, was `environment.rangtoy`), version 3 since
 [W4-1](w4-1-receipts.md), version 4 since the root crate became `rang-sim` on 2026-11-05 (its old name stays in dated notes and archives).
 
@@ -267,7 +272,7 @@ CLI receipts are `rang.receipt` version 2 from then on (key
 - [W4-2 and W4-7, boundary checks](w4-2-boundaries.md): sized, C-order and overflow checks on every extension binding; `flag_rows` lengths; span-row coverage; zarr order and dtype checks and the out-of-order fallback in `core_fetch`; the `gpu` feature in `snel check`.
 - [W4 final review](w4-review.md): no archived result is affected and the kernels are bit-identical across thread counts; 17 findings (1 high, the solver options missing from receipts; 8 medium; 8 low); v0.1.0 is go after W4-1, W4-3 and W4-5.
 - [W4-3, closure and flux-standard kernels in the extension](w4-3-kernels.md): no kernel call runs Cargo; standalone builders and dead fallbacks deleted; byte-identical, and a wheel without cargo runs both (W4R-06, W4R-16).
-- [W4-1, receipts](w4-1-receipts.md): `rang.receipt` version 3 records the `RANG_*` registry and the source; the solver takes options explicitly; `commit: null` outside a checkout (W4R-01, W4R-02); results unchanged.
+- [W4-1, receipts](w4-1-receipts.md): `snel.receipt` version 3 records the `RANG_*` registry and the source; the solver takes options explicitly; `commit: null` outside a checkout (W4R-01, W4R-02); results unchanged.
 - [PC1, preconditions](pc1-preconditions.md): the L1 and L2 precondition failures traced to two merge interactions and fixed; both now run in the test suite.
 - [P12, the rename](p12-rename.md): package `snelkat`, project and distribution `snel`; everything identical through the CLI; both wheels pass with cargo absent.
 - [P11, extract and retire](p11-extract.md): the 21 frozen modules to `history/`, 127 definitions as verbatim extracts, −7,817 live lines, suite identical.

@@ -20,6 +20,10 @@ import subprocess
 import time
 from pathlib import Path
 
+from . import legacy
+
+legacy.environment()
+
 
 def _version() -> str:
     """The installed distribution's version, else (a checkout on

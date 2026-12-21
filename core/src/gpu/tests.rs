@@ -33,7 +33,7 @@ const F32_FFT_BOUND: f64 = 1e-5;
 const F32_INVERSION_BOUND: f64 = 1e-4;
 
 fn required() -> bool {
-    std::env::var(REQUIRE_ENV).is_ok_and(|v| v == "1")
+    crate::legacy::var(REQUIRE_ENV).is_ok_and(|v| v == "1")
 }
 
 /// Panics under `SNEL_REQUIRE_GPU=1`; otherwise reports the skip on stderr

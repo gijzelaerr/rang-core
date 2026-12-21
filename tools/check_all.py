@@ -382,7 +382,7 @@ def affected_tests(root: Path, changed: list[str]) -> list[str]:
             mod = module_name(p)
             if mod is None:  # a data file: the package that holds it
                 mod = ".".join(p.parent.parts[1:])
-            seeds.add(mod if mod in graph else "rang")
+            seeds.add(mod if mod in graph else "snel")
         elif p.parts[:1] in (("tools",), ("examples",), ("recipes",)):
             patterns.append(re.escape(p.name))
         elif p.parts[:1] in (("core",), ("src",)) or p.name in (
@@ -397,11 +397,11 @@ def affected_tests(root: Path, changed: list[str]) -> list[str]:
             # the docs tests check (CI went red on this twice, 2026-11-17).
             chosen |= {t for t in tests if re.search(r"docs", t.name)}
     reached = dependents(graph, seeds) if seeds else set()
-    named = sorted(m for m in reached if m != "rang")
+    named = sorted(m for m in reached if m != "snel")
     if named:
         patterns.append(r"\b(?:" + "|".join(map(re.escape, named)) + r")\b")
     if EXTENSION in reached:
-        patterns.append(r"\brang\._?core\b|from snel import [^\n]*\b_?core\b")
+        patterns.append(r"\bsnel\._?core\b|from snel import [^\n]*\b_?core\b")
     text_hit = re.compile("|".join(patterns)) if patterns else None
     modules = set(graph)
     for t, text in texts.items():

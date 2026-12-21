@@ -20,11 +20,11 @@ import time
 from pathlib import Path
 
 import numpy as np
+from scipy.ndimage import binary_dilation
 from snel import core_campaign_1830 as l2
 from snel import core_campaign_array as array
 from snel import f2flag as ff
 from snel.core_injection_model import make_injection
-from scipy.ndimage import binary_dilation
 
 MAIN = Path.home() / "Github/rang/outputs"
 ROOTS_1934 = (

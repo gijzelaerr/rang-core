@@ -4,11 +4,11 @@
 # PBS sites (ilifu runs Singularity/Apptainer). From public PyPI only.
 #
 #   apptainer build snelkat.sif snelkat.def
-#   apptainer build --build-arg RANG=0.5.0 snelkat.sif snelkat.def
+#   apptainer build --build-arg SNELKAT=0.5.0 snelkat.sif snelkat.def
 #
 # A wheel built here (tools/wheel/build.sh writes manylinux_2_28 wheels):
 #
-#   apptainer build --build-arg WHEEL=/path/to/snelkat_core-...-manylinux_2_28_x86_64.whl \
+#   apptainer build --build-arg WHEEL=/path/to/snelkat-...-manylinux_2_28_x86_64.whl \
 #       snelkat.sif snelkat.def
 #
 # Run a stage, or a worker, with the MS, the spool and the run directory
@@ -25,7 +25,7 @@ Bootstrap: docker
 From: python:3.12-slim-bookworm
 
 %arguments
-    RANG=0.5.0
+    SNELKAT=0.5.0
     WHEEL=
 
 %setup
@@ -41,10 +41,10 @@ From: python:3.12-slim-bookworm
         python -m pip install /tmp/snelkat-*.whl
         rm -f /tmp/snelkat-*.whl
     else
-        python -m pip install "snelkat=={{ RANG }}"
+        python -m pip install "snelkat=={{ SNELKAT }}"
     fi
     python -m pip install "distributed>=2024.8" "dask-jobqueue>=0.9"
-    python -c "import snel, snel._core; print('rang', snel.__version__)"
+    python -c "import snel, snel._core; print('snelkat', snel.__version__)"
 
 %environment
     export PYTHONNOUSERSITE=1

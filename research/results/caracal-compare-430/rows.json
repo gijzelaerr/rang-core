@@ -275,6 +275,107 @@
    ]
   }
  },
+ "S0-kt": {
+  "kind": "selfcal",
+  "band": "UHF",
+  "source_ms": "/home/gijs/rang-data/outputs/20261214-caracal-compare-S0/smoke-base.ms",
+  "source_check": "step 3 smoke only, scores not read: prep.py smoke of #65's base.ms (base.verified.json against base.ms.manifest.json), first 300 s",
+  "fields": {
+   "target": [
+    "ILTJ153010"
+   ]
+  },
+  "rang_field_id": 3,
+  "img_npix": 1024,
+  "deviations": {
+   "obsconf.target": [
+    [
+     "ILTJ153010"
+    ],
+    "the split-shaped cut has only the target (native-oracles.md 8)"
+   ],
+   "obsconf.fcal": [
+    [
+     "ILTJ153010"
+    ],
+    "obsconf refuses an MS without calibrator roles; only target workers run (native-oracles.md 8)"
+   ],
+   "obsconf.bpcal": [
+    [
+     "ILTJ153010"
+    ],
+    "as fcal"
+   ],
+   "obsconf.gcal": [
+    [
+     "ILTJ153010"
+    ],
+    "as fcal"
+   ],
+   "transform.enable": [
+    false,
+    "R0 starts from the 1GC-corrected cut"
+   ],
+   "prep.enable": [
+    false,
+    "as transform"
+   ],
+   "flag.enable": [
+    false,
+    "as transform"
+   ],
+   "crosscal.enable": [
+    false,
+    "as transform"
+   ],
+   "inspect.enable": [
+    false,
+    "as transform"
+   ],
+   "transform__2.enable": [
+    false,
+    "the cut is already the split target (label corr)"
+   ],
+   "prep__2.enable": [
+    false,
+    "#65's cut keeps its WEIGHT_SPECTRUM (#65 deviation 3)"
+   ],
+   "flag__2.flag_spw.enable": [
+    false,
+    "D4: the shipped L-band ranges are not flagged on UHF"
+   ],
+   "selfcal.img_cell": [
+    6.0,
+    "smoke: as native-oracles.md 8"
+   ],
+   "selfcal.ncpu": [
+    16,
+    "threads"
+   ],
+   "selfcal.cal_timeslots_chunk": [
+    48,
+    "smoke: a multiple of 16 (native-oracles.md 8)"
+   ],
+   "selfcal.cal_cubical.dist_max_chunks": [
+    1,
+    "as cal_timeslots_chunk"
+   ],
+   "selfcal.img_npix": [
+    1024,
+    "smoke: #65's smoke size (native-oracles.md 8)"
+   ],
+   "selfcal.calibrate.gsols_timeslots": [
+    [
+     16
+    ],
+    "smoke: 37 integrations (native-oracles.md 8)"
+   ],
+   "selfcal.cal_cubical.dist_nthread": [
+    15,
+    "amendment 15 smoke: CARACal + PR #1717's option, as R0s-kt; its times are not used"
+   ]
+  }
+ },
  "R1": {
   "kind": "full",
   "band": "UHF",
@@ -533,6 +634,79 @@
     "crosscal smoke: 40 target integrations"
    ]
   }
+ },
+ "R3": {
+  "kind": "full",
+  "band": "L",
+  "upstream": [
+   "R",
+   "amendment 13.2 (owner-confirmed 2026-12-19): no arm K; R's own 1GC and flags are both arms' upstream, sources and the Q1 mask from Q alone"
+  ],
+  "source_ms": "/home/gijs/rang-data/outputs/20261214-caracal-compare-R3/ms/1752217944.ms",
+  "source_check": "R3/fetch-convert.sh: mvftoms --chanbin 4, scans of amendment 5; 208,630,136,457 B, R3/ms-sha256.txt, flags R3/flaghash-input.json (amendment 6, 2026-12-15); r.sh's stage copy is the run root's own copy",
+  "fields": {
+   "fcal": [
+    "J0408-6545"
+   ],
+   "bpcal": [
+    "J0408-6545"
+   ],
+   "gcal": [
+    "J0440-4333"
+   ],
+   "target": [
+    "ACJ0343M3917"
+   ]
+  },
+  "img_npix": 4096,
+  "deviations": {
+   "obsconf.fcal": [
+    [
+     "J0408-6545"
+    ],
+    "roles named (amendment 5)"
+   ],
+   "obsconf.bpcal": [
+    [
+     "J0408-6545"
+    ],
+    "as fcal"
+   ],
+   "obsconf.gcal": [
+    [
+     "J0440-4333"
+    ],
+    "as fcal"
+   ],
+   "obsconf.target": [
+    [
+     "ACJ0343M3917"
+    ],
+    "as fcal"
+   ],
+   "selfcal.ncpu": [
+    16,
+    "threads"
+   ],
+   "selfcal.calibrate.gsols_timeslots": [
+    [
+     240
+    ],
+    "amendment 5: 4 s dumps, an interval in timeslots doubled to span the shipped 120 x 8 s"
+   ],
+   "selfcal.cal_timeslots_chunk": [
+    240,
+    "as R2 (chunk equals the solution interval), doubled for 4 s dumps"
+   ],
+   "selfcal.cal_cubical.dist_max_chunks": [
+    1,
+    "as cal_timeslots_chunk"
+   ]
+  },
+  "q_major_iteration_mode": [
+   "single",
+   "amendment 7 (2026-12-16), as R0s and R2"
+  ]
  },
  "R0s-kt": {
   "kind": "selfcal",

@@ -189,6 +189,72 @@ def test_branch_is_absent_from_the_hash_unless_given():
     assert errors
 
 
+def _transition_case(seed=598, nchan=256, noise=0.8):
+    """Issue #598: the calibrator's Q, U fall through zero across 580-780 MHz
+    (scale -1 below, +1 above), so the lower band sits on the other branch
+    and the channels around 680 MHz have an Xf SNR below 3."""
+    rng = np.random.default_rng(seed)
+    nant, ntime = 10, 6
+    a1, a2, t = _array(nant, ntime)
+    nrow = len(a1)
+    freq = 544e6 + 544e6 * (np.arange(nchan) + 0.5) / nchan
+    pa = np.linspace(-1.0, 1.2, ntime)[t]
+    i_jy, p, chi = 10.0, 0.098, 0.576
+    scale = np.clip((freq / 1e6 - 680.0) / 100.0, -1.0, 1.0)
+
+    def coherency(k):
+        out = np.empty((nrow, nchan, 4), complex)
+        for c in range(nchan):
+            s = i_jy * p * k[c] * np.array([0.0, np.cos(2 * chi), np.sin(2 * chi), 0])
+            s[0] = i_jy
+            out[:, c] = simtruth.stokes_coherency(s)[None]
+        return simtruth.rotate(out, pa, pa)
+
+    model = coherency(np.ones(nchan))
+    data = coherency(scale)
+    x = np.exp(1j * (0.6 + 0.8 * np.sin(np.arange(nchan) / 40)))
+    data[..., 1] *= x
+    data[..., 2] *= np.conj(x)
+    data += noise * (rng.normal(size=data.shape) + 1j * rng.normal(size=data.shape))
+    weights = np.full(data.shape, 1.0 / noise**2, np.float32)
+    return _loaded(data, model, a1, a2, freq, nant, weights)
+
+
+def test_continuous_records_every_moved_channel_in_a_noisy_transition(monkeypatch):
+    # Issue #598: the record and the warning listed only the moved channels
+    # with SNR >= 3, so they stopped short of the move's upper end.
+    ld = _transition_case()
+    ref = cal_pol.xf_solve(copy.deepcopy(ld))
+    _, flipped = cal_pol.continuous_branch(ref.x, ref.ok, ref.err)
+    low = flipped & (1.0 / ref.err < cal_pol.BRANCH_MIN_SNR)
+    assert low.sum() >= 3 and (flipped & ~low).sum() >= 10  # not vacuous
+    top = float(ld.freq[np.flatnonzero(flipped[0])[-1]]) / 1e6
+    with pytest.warns(cal_pol.XfBranchJump) as caught:
+        _, sol, _ = _xf(monkeypatch, copy.deepcopy(ld), branch="continuous")
+    jumps = sol.settings["branch_jumps"]
+    n = sum(r["channels"][1] - r["channels"][0] + 1 for r in jumps)
+    assert n == flipped.sum() == sol.settings["branch_moved"]
+    assert sum(r["low_snr"] for r in jumps) == low.sum()
+    marked = [
+        c for r in jumps for a, b in r["low_snr_channels"] for c in range(a, b + 1)
+    ]
+    assert marked == list(np.flatnonzero(low[0]))
+    assert max(r["to_mhz"] for r in jumps) == round(top, 4)
+    text = str(caught[0].message)
+    assert f"{n} channel(s)" in text and f"{low.sum()} of them below SNR 3" in text
+    assert f"-{top:.2f} MHz" in text
+    # Only the record and the warning change: the solution is the move.
+    moved, _ = cal_pol.continuous_branch(ref.x, ref.ok, ref.err)
+    assert np.array_equal(sol.x, moved)
+    # Branch casa keeps its record: the SNR >= 3 channels only, unmarked.
+    with pytest.warns(cal_pol.XfBranchJump):
+        _, kept, _ = _xf(monkeypatch, copy.deepcopy(ld))
+    assert kept.settings["branch_jumps"] == cal_pol.branch_ranges(
+        flipped & ~low, ld.freq
+    )
+    assert np.array_equal(kept.x, ref.x)
+
+
 @pytest.mark.parametrize("seed", [0, 1, 2])
 def test_noisy_stretch_does_not_carry_the_branch_across(seed):
     # At SNR ~2 in the stretch, its low-SNR channels are referred to the

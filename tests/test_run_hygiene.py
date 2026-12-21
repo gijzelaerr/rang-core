@@ -284,8 +284,7 @@ def test_other_code_warns_and_keeps_the_stage(harness):
     ran, lines = harness()
     assert ran == []
     assert any(
-        "warning: flag was made by snelkat 0.6.0, git v0.6.0-1-gabc" in t
-        for t in lines
+        "warning: flag was made by snelkat 0.6.0, git v0.6.0-1-gabc" in t for t in lines
     )
 
 
@@ -303,15 +302,87 @@ def test_a_release_that_changed_the_stage_marks_it_stale(harness):
     assert ran == []
 
 
-def test_a_stage_without_a_recorded_version_is_kept(harness):
+def test_a_stage_without_a_recorded_version_is_0_6_0_or_older(harness):
+    """Releases up to 0.6.0 recorded no code: the rows of later releases
+    apply, those up to 0.6.0 do not (the version is not known)."""
     harness()
     state = json.loads(harness.state.read_text(encoding="utf-8"))
     for entry in state["stages"].values():
         del entry["code"]
-    harness.state.write_text(json.dumps(state), encoding="utf-8")
-    harness.code = dict(CODE, snelkat="9.0.0")
+    text = json.dumps(state)
+    harness.state.write_text(text, encoding="utf-8")
+    ran, lines = harness()  # 0.6.0 itself
+    assert ran == [] and any("rang-core 0.6.0 or earlier" in t for t in lines)
+    harness.state.write_text(text, encoding="utf-8")
+    harness.code = dict(CODE, snelkat="0.7.0")
+    assert harness(keep_stale_code=True)[0] == []
+    harness.state.write_text(text, encoding="utf-8")
     ran, lines = harness()
-    assert ran == [] and not any("warning" in t for t in lines)
+    assert ran == ["image"]
+    assert any("image: stale: snelkat 0.7.0 changed its outputs" in t for t in lines)
+
+
+RUN_060 = ROOT / "tests" / "data" / "run-060"
+CHANGED_070 = ["calibrate", "apply", "image", "selfcal"]
+
+
+def _resume_060(tmp_path, monkeypatch):
+    """`run` in 0.7.0 on the state of a run that rang-core 0.6.0 finished
+    (written by the PyPI wheel), the stages' work replaced."""
+    ms = tmp_path / "x.ms"
+    ms.mkdir()
+    run = tmp_path / "x.ms.rang-run"
+    run.mkdir()
+    state = json.loads((RUN_060 / "state.json").read_text(encoding="utf-8"))
+    assert all("code" not in e for e in state["stages"].values())
+    state["ms"] = str(ms.resolve())
+    (run / "state.json").write_text(json.dumps(state), encoding="utf-8")
+    path = tmp_path / "config.yaml"
+    path.write_bytes((RUN_060 / "config.yaml").read_bytes())
+    (tmp_path / "strategy.yaml").write_text(GOOD, encoding="utf-8")
+    stages = list(state["stages"])
+    config = core_config.validate(core_config.load(path), stages)
+    info = {"ms": ms, "telescope": "MeerKAT", "antennas": ANTENNAS}
+    monkeypatch.setattr(pipe, "inspect_ms", lambda ms: info)
+    for name in ("preflight", "stage_version"):
+        monkeypatch.setattr(pipe, name, lambda *a: None)
+    for name in ("scope_warnings", "image_warnings", "strategy_width_warnings"):
+        monkeypatch.setattr(pipe, name, lambda *a: [])
+    monkeypatch.setattr(pipe, "_missing_model_files", lambda *a: [])
+    monkeypatch.setattr(pipe, "_malloc_limit", lambda *a: 2**33)
+    monkeypatch.setattr(pipe, "code_identity", lambda: dict(CODE, snelkat="0.7.0"))
+    ran, lines = [], []
+    monkeypatch.setattr(
+        pipe,
+        "STAGE_FUNCTIONS",
+        {s: lambda ctx, s=s: ran.append(s) or {"stage": s} for s in stages},
+    )
+    pipe.execute(config, path, ms, stages, log=lines.append)
+    return ran, lines
+
+
+def test_a_finished_0_6_0_run_reruns_the_stages_0_7_0_changed(tmp_path, monkeypatch):
+    ran, lines = _resume_060(tmp_path, monkeypatch)
+    stale = [t.split(": ")[1] for t in lines if ": stale: snelkat 0.7.0 " in t]
+    assert stale == CHANGED_070  # each by the table, before anything runs
+    assert ran == CHANGED_070
+    assert any("flag: done" in t and "skipped" in t for t in lines)
+
+
+def test_0_6_0_stage_hashes_hold_except_for_changed_defaults():
+    """A new key at its default must leave the hash, or a finished 0.6.0
+    stage is refused instead of kept. selfcal differs: the all-Sd default
+    changed (issue #436), and the table reruns it."""
+    state = json.loads((RUN_060 / "state.json").read_text(encoding="utf-8"))
+    config = core_config.validate(
+        core_config.load(RUN_060 / "config.yaml"), list(state["stages"])
+    )
+    differ = [
+        s
+        for s, e in state["stages"].items()
+        if e["config_sha256"] != core_config.stage_hash(config, s)
+    ]
+    assert differ == ["selfcal"]
 
 
 def test_behaviour_changes_table():
@@ -319,6 +390,9 @@ def test_behaviour_changes_table():
     assert core_config.behaviour_changes("0.6.0", "0.5.0", "image") == ["0.6.0"]
     assert core_config.behaviour_changes("0.4.0", "0.6.0", "calibrate") == ["0.5.0"]
     assert core_config.behaviour_changes("0.5.0", "0.6.0", "flag") == []
+    for stage in core_config.STAGES:
+        changed = core_config.behaviour_changes("0.6.0", "0.7.0", stage)
+        assert changed == (["0.7.0"] if stage in CHANGED_070 else [])
     assert core_config.behaviour_changes(None, "0.6.0", "image") == []
     assert core_config.behaviour_changes("0.6.0", "0.6.0", "image") == []
 

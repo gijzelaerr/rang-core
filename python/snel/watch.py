@@ -23,7 +23,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import mcp_tools
+from . import legacy, mcp_tools
 from .core_spool import LEASE_S
 
 SCHEMA = "snel.watch"
@@ -219,7 +219,7 @@ def resolve(path):
     """The directory to watch: a Measurement Set's run directory when it
     exists (`<ms>.snel-run`, the default of `snel run`), else `path`."""
     path = Path(path)
-    beside = path.with_name(path.name + ".snel-run")
+    beside = legacy.run_dir(path)
     if (path / _TABLE_MARK).is_file() and mcp_tools._is_file(beside / "state.json"):
         return beside
     return path
@@ -266,9 +266,7 @@ def snapshot(path, now=None):
         kind="run",
         ms=None,
         stages=[],
-        receipts=len(list(receipts.glob("*.snel-receipt.json")))
-        if receipts.is_dir()
-        else 0,
+        receipts=len(legacy.receipts(receipts)) if receipts.is_dir() else 0,
         current_receipts=_current_receipts(path),
     )
     try:

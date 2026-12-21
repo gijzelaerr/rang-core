@@ -1,0 +1,64 @@
+# caracal-compare-430 arm R, 1GC and flags for row R3 (1752217944, L band, 4 s dumps),
+# amendment 13.2 (owner-confirmed 2026-12-19): no arm K, so this run is both arms' upstream.
+# calibrate and apply: rang-r2.yaml's hand translation of CARACal 1.2.2's
+# meerkat-continuum-defaults.yml crosscal section (caracal-map.md) unchanged but for R3's
+# roles (amendment 5) and J0408-6545's flux model. No solution interval here is in
+# timeslots (amendment 5's doubling touches none). flag: rang's own flag stage, the one of
+# the frozen E2-N configuration (results/e2n-scripts/e2n.yaml: CARACal's Tricolour
+# calibrator strategy on DATA, every field, byte-equal copy beside this file), as R2 had
+# K's flags in its place; CARACal's A (tfcrop) steps have no term here, as on R2.
+schema: rang-config
+version: 1
+fields:
+  fcal: [J0408-6545]
+  bpcal: [J0408-6545]
+  gcal: [J0440-4333]
+  target: [ACJ0343M3917]
+data:
+  weights: uniform          # prep.specweights: uniform (CASA initweights ones)
+  write_weights: true
+  memory_limit_gb: 128      # nash; config check refused the default 8 on R1 (smoke, 2026-12-14)
+flag:
+  strategy: mk_rfi_flagging_calibrator_fields_firstpass.yaml   # e2n.yaml's; SHA-256 ce9ac66a...1774
+calibrate:
+  model: {source: setjy, standard: caracal}   # PKS 0408-65: CARACal's own 2016 cubic (rang.fluxstd; caracal_config.SETJY), as CARACal's set_model
+  refant: 0                 # obsconf.refant: '0'
+  uvrange: ">150"           # crosscal.uvrange
+  average_time: true        # CASA gaincal/bandpass pre-average within the solution interval
+  average_freq: true        # CASA's G-type estimator (G, F); both as the UHF gate and E2-N
+  primary:                  # order KGBAKGB; each term pre-applies the latest table of every other type (CARACal solve())
+    field: [fcal]
+    terms:
+      - {type: K, name: K1, solint: inf}
+      - {type: G, name: G1, solint: inf, calmode: ap, preapply: [K1], interp: [linear]}
+      - {type: B, name: B1, solint: inf, fillgaps: 70, preapply: [K1, G1], interp: [linear, linear]}
+      # A: tfcrop on corrected data; its flags come with K's calibrator flags (D2)
+      - {type: K, name: K2, solint: 60s, preapply: [G1, B1], interp: [linear, linear]}
+      - {type: G, name: G2, solint: 60s, calmode: ap, preapply: [K2, B1], interp: [linear, linear]}
+      - {type: B, name: B2, solint: inf, combine: scan, fillgaps: 70, preapply: [K2, G2], interp: [linear, linear]}
+  secondary:                # order KGAKF, apply B (the primary's last B)
+    field: [gcal]
+    # CARACal pre-applies B with gainfield bpcal; rang uses every row of a table that
+    # has none of the solved field, which for B2 (fcal only) is the same.
+    terms:
+      - {type: K, name: Ks1, solint: inf, preapply: [B2], interp: [linear]}
+      - {type: G, name: Gs1, solint: inf, calmode: ap, preapply: [B2, Ks1], interp: [linear, linear]}
+      # A: as above
+      - {type: K, name: Ks2, solint: inf, preapply: [B2, Gs1], interp: [linear, linear]}
+      - {type: F, name: F, solint: inf, calmode: ap, smodel: [1, 0, 0, 0], preapply: [B2, Ks2], interp: [linear, linear]}
+apply:
+  calwt: false
+  parang: false
+  targets:
+    # crosscal.apply_cal.applyto [gcal, bpcal] and the target callib (transform__2 otfcal):
+    # get_caltab_final(KGAKF) = the latest table of every type but G: B2, Ks2, F
+    - field: [gcal, target]
+      tables: [B2, Ks2, F]
+      gainfield: [J0408-6545, nearest, nearest]
+      interp: [linear, linear, linear]
+    # bpcal: get_caltab_final(KGBAKGB) = K2, G2, B2
+    - field: [fcal]
+      tables: [K2, G2, B2]
+      interp: [linear, linear, linear]
+run:
+  stages: [flag, calibrate, apply]
