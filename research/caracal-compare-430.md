@@ -2176,7 +2176,8 @@ FITS files and over all six runs, so one read covers both.
 | PyBDSF flux | 1.00009 | 0.99973 | 0.002 | yes |
 | Image difference, σ | 0.0590 | 0.0613 | 0.10 | yes |
 
-**R did not move, Q did.** R's scores equal those of 2026-12-17 (F rms 61.9133 µJy both times, model
+**R did not move, Q did.** All 60 of R's FITS images have the same pixels as on 2026-12-17; only the
+`ORIGIN` header differs. Its scores equal those of 2026-12-17 (F rms 61.9133 µJy both times, model
 sum 4.360445 Jy both times). The new Q against the old Q: image difference 0.027σ (bound 0.10σ,
 within), model sum 0.9982, held-out rms 61.981 against 61.925 µJy.
 
