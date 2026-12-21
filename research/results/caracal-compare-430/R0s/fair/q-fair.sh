@@ -13,6 +13,8 @@ export OMP_NUM_THREADS=16 OPENBLAS_NUM_THREADS=16 MKL_NUM_THREADS=16 NUMBA_NUM_T
 gr=(-gridder "$GRIDDER"); [ "$GRIDDER" = wstacking ] && gr+=(-wstack-nwlayers-factor 3)
 [ -n "${PDEC:-}" ] && gr+=(-parallel-deconvolution "$PDEC")
 [ -n "${PREO:-}" ] && gr+=(-parallel-reordering "$PREO")
+last=(); [ -n "${AMN:-}" ] && last=(-auto-mask-nmiter "$AMN")   # amendment 16, Q-conv: image 3 only
+[ -n "${TMPD:-}" ] && gr+=(-temp-dir "$TMPD")            # amendment 16, image 3 alone
 image() {  # k column automask [extra...]
   local k=$1 col=$2 am=$3; shift 3
   ( cd "$out" && apptainer exec "$SIF" wsclean -name "$out/img-$k" \
@@ -48,7 +50,7 @@ for s in "$@"; do
     solve-1) step solve-1 solve 1 ;;
     image-2) step image-2 image 2 CORRECTED_DATA 6 ;;
     solve-2) step solve-2 solve 2 ;;
-    image-3) step image-3 image 3 CORRECTED_DATA 6 -no-update-model-required ;;
+    image-3) step image-3 image 3 CORRECTED_DATA 6 -no-update-model-required "${last[@]}" ;;
     *) echo "step $s"; exit 2 ;;
   esac
 done
