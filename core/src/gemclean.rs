@@ -113,6 +113,27 @@ type C64 = Complex<f64>;
 
 const ZERO: C64 = Complex { re: 0.0, im: 0.0 };
 
+/// A real factor spectrum ([`Convolver::real_spectrum`], `[kx][ky]`) that
+/// multiplies a convolver's own: as computed, or, for a convolver with `f32`
+/// transforms, each value rounded to `f32` once when it was stored. That is
+/// the rounding the multiplication gives an `f64` value on such a convolver,
+/// so both give the same bits there, at half the bytes held and read
+/// (issue #157).
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Factor<'a> {
+    Double(&'a [f64]),
+    Single(&'a [f32]),
+}
+
+impl Factor<'_> {
+    fn len(&self) -> usize {
+        match self {
+            Factor::Double(f) => f.len(),
+            Factor::Single(f) => f.len(),
+        }
+    }
+}
+
 /// How a convolution's result `r` joins its output image
 /// ([`Convolver::apply_combine_with`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -330,11 +351,15 @@ impl Convolver {
         input: &[f64],
         out: &mut [f64],
         buffers: &mut ConvolverBuffers,
-        factor: Option<&[f64]>,
+        factor: Option<Factor<'_>>,
         mode: Combine,
     ) {
         match &self.0 {
             Precise::Double(c) => {
+                assert!(
+                    !matches!(factor, Some(Factor::Single(_))),
+                    "an f32 factor needs f32 transforms"
+                );
                 c.apply_combine_with(input, out, &mut buffers.double, factor, mode)
             }
             Precise::Single(c) => {
@@ -754,12 +779,17 @@ impl Beam {
         self.convolver.apply_in_place_with(buf, buffers, shape)
     }
 
+    /// True when the beam's convolutions use `f32` transforms.
+    pub(crate) fn is_single(&self) -> bool {
+        self.convolver.is_single()
+    }
+
     /// `B x` (with `shape`, `B (S x)`) combined into `out` by `mode`, in the
     /// caller's work space ([`Convolver::apply_combine_with`]).
     pub(crate) fn convolve_combine_with(
         &self,
         x: &[f64],
-        shape: Option<&[f64]>,
+        shape: Option<Factor<'_>>,
         out: &mut [f64],
         mode: Combine,
         buffers: &mut ConvolverBuffers,
@@ -2926,6 +2956,48 @@ mod tests {
     /// research/conv-channel-parallel.md: the in-place and combined forms
     /// give the bits of `apply` followed by the update, with one work space
     /// shared by convolvers of different grids, with and without a factor.
+    /// Issue #157: on a convolver with `f32` transforms, a factor stored as
+    /// `f32` gives the bits of the same factor in `f64`, in every mode.
+    #[test]
+    fn an_f32_factor_gives_the_f64_factors_bits_on_f32_transforms() {
+        for n in [9usize, 16] {
+            let g = Grid { n, cell: 1.0e-4 };
+            let s = sampling(90, 11 + n as u64);
+            let psf = clean::psf(&s, &g);
+            let wide = Convolver::with_band_in(n, &double(&psf), n + 1, true).unwrap();
+            let shape: Vec<f64> = (0..25).map(|i| 1.0 + (i % 7) as f64 / 3.0).collect();
+            let (factor, _) = Convolver::real_spectrum(n, 5, &shape).unwrap();
+            let single: Vec<f32> = factor.iter().map(|&v| v as f32).collect();
+            let x: Vec<f64> = (0..n * n).map(|i| ((i * 37) % 11) as f64 - 5.0).collect();
+            let base: Vec<f64> = (0..n * n).map(|i| (i % 5) as f64 * 0.3).collect();
+            let mut work = ConvolverBuffers::default();
+            for mode in [Combine::Set, Combine::Add, Combine::Sub] {
+                let mut want = base.clone();
+                wide.apply_combine_with(
+                    &x,
+                    &mut want,
+                    &mut work,
+                    Some(Factor::Double(&factor)),
+                    mode,
+                );
+                let mut got = base.clone();
+                wide.apply_combine_with(
+                    &x,
+                    &mut got,
+                    &mut work,
+                    Some(Factor::Single(&single)),
+                    mode,
+                );
+                assert!(
+                    got.iter()
+                        .zip(&want)
+                        .all(|(a, b)| a.to_bits() == b.to_bits()),
+                    "{mode:?}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn in_place_and_combined_convolutions_are_apply_bit_for_bit() {
         for n in [9usize, 16] {
@@ -2958,7 +3030,7 @@ mod tests {
                 );
                 for mode in [Combine::Set, Combine::Add, Combine::Sub] {
                     let mut out = base.clone();
-                    c.apply_combine_with(&x, &mut out, &mut work, f, mode);
+                    c.apply_combine_with(&x, &mut out, &mut work, f.map(Factor::Double), mode);
                     for i in 0..n * n {
                         let want = match mode {
                             Combine::Set => r[i],

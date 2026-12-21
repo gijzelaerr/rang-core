@@ -3671,3 +3671,5 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-21 | fairness-430: arm R, CI wheel ×3, `snel selfcal` of main 4846ab73, `target-cpu=x86-64` with dispatch (**host nash**, same holds) | R0s | median 1,516.8 s (1,512.6 / 1,516.8 / 1,517.9); 4.32 CPU-h | 29.6 GB | `R0s/fair/runs.json` |
 | 2026-12-21 | fairness-430: arm R, local x86-64-v3 build of the same commit ×3 (**host nash**, same holds) | R0s | median 1,506.1 s (1,498.9 / 1,506.1 / 1,508.8); 4.30 CPU-h | 29.0 GB | `R0s/fair/runs.json` |
 | 2026-12-21 | fairness-430: quality read of round 1, `post-fair.sh W` (scores of Q and R, PyBDSF, pair, gate) (**host nash**, shared host, 16-slot hold, 64 GB booked, nice 19) | R0s | 1,904 s (Q 789 s, R 1,115 s) | 4.7 GB | `R0s/fair/post/` |
+| 2026-12-21 | gemclean multiscale, main 97acf148 (**cloud container**, 4 cores, indicative; #157) | sim disc 2048² x 8 ch | 200.1 s, 185.2 s | 5.07 GB | `research/imaging-profile-157.md` |
+| 2026-12-21 | gemclean multiscale, f32 shape spectra (**cloud container**, 4 cores, indicative; #157) | sim disc 2048² x 8 ch | 186.7 s, 189.0 s | 4.87 GB | `research/imaging-profile-157.md` |

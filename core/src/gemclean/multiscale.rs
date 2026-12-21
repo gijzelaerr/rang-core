@@ -56,8 +56,8 @@
 use super::joined::Joined;
 use super::spectral::PolynomialFit;
 use super::{
-    Beam, Combine, Convolver, ConvolverBuffers, Cycle, CycleStop, MinorStop, Outcome, Resyncs,
-    Settings, StopReason, Timings, Work, effective_threshold, kernels, memory,
+    Beam, Combine, Convolver, ConvolverBuffers, Cycle, CycleStop, Factor, MinorStop, Outcome,
+    Resyncs, Settings, StopReason, Timings, Work, effective_threshold, kernels, memory,
 };
 use crate::clean::CleanStep;
 use crate::clean_certified::Measurement;
@@ -541,9 +541,36 @@ fn cache_items(each: usize, bytes: usize, count: usize) -> usize {
     (each / bytes.max(1)).max(1).min(count)
 }
 
-/// One scale's real `2n` half spectrum (`-multiscale-fourier-resync`).
-fn shape2n_bytes(n: usize) -> usize {
-    2 * n * (n + 1) * 8
+/// One scale's real `2n` half spectrum (`-multiscale-fourier-resync`):
+/// `f32` values with `f32` transforms ([`ShapeSpectrum`]).
+fn shape2n_bytes(n: usize, single: bool) -> usize {
+    2 * n * (n + 1) * if single { 4 } else { 8 }
+}
+
+/// A scale's real `2n` half spectrum for the Fourier resync, in the precision
+/// the beams' transforms multiply it in: with `f32` transforms each value
+/// rounded to `f32` once, which is what the multiplication did to the `f64`
+/// value, so the products keep their bits at half the bytes (issue #157).
+enum ShapeSpectrum {
+    Double(Vec<f64>),
+    Single(Vec<f32>),
+}
+
+impl ShapeSpectrum {
+    fn new(spectrum: Vec<f64>, single: bool) -> ShapeSpectrum {
+        if single {
+            ShapeSpectrum::Single(spectrum.iter().map(|&v| v as f32).collect())
+        } else {
+            ShapeSpectrum::Double(spectrum)
+        }
+    }
+
+    fn factor(&self) -> Factor<'_> {
+        match self {
+            ShapeSpectrum::Double(v) => Factor::Double(v),
+            ShapeSpectrum::Single(v) => Factor::Single(v),
+        }
+    }
 }
 
 /// The bytes one channel's lane holds while the channels run at once
@@ -594,11 +621,11 @@ pub fn cache_capacities(
     let twice = twice_bytes(ms, n, kc).max(1);
     let convolvers = cache_items(each, conv, count);
     let (shares, spectra) = if ms.uses_fourier() {
-        (3, cache_items(each, shape2n_bytes(n), count))
+        (3, cache_items(each, shape2n_bytes(n, ms.single), count))
     } else {
         (2, 0)
     };
-    let used = convolvers * conv + spectra * shape2n_bytes(n);
+    let used = convolvers * conv + spectra * shape2n_bytes(n, ms.single);
     let pooled = (shares * each).saturating_sub(used) / twice;
     let twices = pooled.max(cache_items(each, twice, count)).min(count);
     (convolvers, twices, spectra)
@@ -614,7 +641,7 @@ pub fn cache_hold(
     conv: usize,
 ) -> usize {
     let (convolvers, twices, spectra) = cache_capacities(ms, n, kc, count, conv);
-    convolvers * conv + twices * twice_bytes(ms, n, kc) + spectra * shape2n_bytes(n)
+    convolvers * conv + twices * twice_bytes(ms, n, kc) + spectra * shape2n_bytes(n, ms.single)
 }
 
 /// How many of the `kc` channels run at once in the multiscale loop: all
@@ -1179,7 +1206,7 @@ struct Run<'a> {
     work: Vec<ScaleWork>,
     /// The shapes' real half spectra on the `2n` grid
     /// (`-multiscale-fourier-resync`, research/p10-fourier-minor.md).
-    shape2n: Cache<Vec<f64>>,
+    shape2n: Cache<ShapeSpectrum>,
     /// One per channel: the work space of its shape and beam convolutions,
     /// which run for all channels at once (research/conv-channel-parallel.md).
     lanes: Vec<Lane>,
@@ -1647,7 +1674,10 @@ impl Run<'_> {
             let t = Instant::now();
             let sc = &self.scales[s];
             let (spectrum, _) = Convolver::real_spectrum(self.n, sc.kernel_side, &sc.kernel)?;
-            self.shape2n.items[s] = Some(spectrum);
+            // In the precision of the beams it multiplies (the run's own
+            // with the command line's beams).
+            let single = self.beams.iter().all(|b| b.is_single());
+            self.shape2n.items[s] = Some(ShapeSpectrum::new(spectrum, single));
             self.shape2n.built += 1;
             self.split.convolver_builds += t.elapsed().as_secs_f64();
         }
@@ -2517,7 +2547,12 @@ pub fn run_multiscale_masked<M: Measurement>(
                     // (research/conv-channel-parallel.md).
                     let t_beam = Instant::now();
                     let spectrum = if shaped {
-                        Some(run.shape2n.items[sel].as_deref().expect("made above"))
+                        Some(
+                            run.shape2n.items[sel]
+                                .as_ref()
+                                .expect("made above")
+                                .factor(),
+                        )
                     } else {
                         None
                     };
@@ -4421,7 +4456,7 @@ mod tests {
         // A cache holds the item in use even where its budget is smaller.
         assert_eq!(
             cache_hold(&capped, n, 2, 3, 700),
-            700 + 2 * n * n * 8 + shape2n_bytes(n)
+            700 + 2 * n * n * 8 + shape2n_bytes(n, false)
         );
     }
 
