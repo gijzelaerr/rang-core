@@ -284,3 +284,11 @@ one shared 16-slot 160 GB hold (`timed.sh R2 K`), queued from 10:20.
   stopped. Whether R2 is still a fair L-band row is for the coordinator and owner.
 - Disk: X0's `runs/` and `d-cut.ms` (227 G; engineering smoke, archive in [X0/](X0/)) were
   deleted at 20:05 for R2's Q copy and post's score copies.
+
+## R3 without arm K (amendment 13; 2026-12-19 to 2026-12-21, nash)
+
+R comparable against Q (WSClean + QuartiCal) on R3, all five gated measures within R0s's
+bounds; arm K was dropped, so nothing is claimed about CARACal
+([note](../../caracal-compare-430.md), "R3 read"). `R3/chain.sh`, `R3/diag.sh` and
+`R3/gainflag.py` are the drivers; [R3/run/](R3/run/) holds the receipts (large JSON files
+gzipped; `measure.json` samples dropped). Measurement Sets and images stay on nash.

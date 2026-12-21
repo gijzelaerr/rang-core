@@ -1,0 +1,28 @@
+{
+ "gains": {
+  "valid_fraction": {
+   "Q": 0.8636093139648438,
+   "R": 0.8636093139648438
+  },
+  "valid_agree_fraction": 1.0,
+  "cells_compared": 338033,
+  "amplitude_ratio_max_abs_dev": 5.551115123125783e-16,
+  "phase_deg_R_minus_Q": {
+   "median_abs": 0.017396638979609615,
+   "p99_abs": 0.17788758193103502,
+   "max_abs": 0.31293736536002525
+  }
+ },
+ "flags": {
+  "cells": 9289728000,
+  "flagged_fraction": {
+   "target": 0.6268068955302029,
+   "Q": 0.8164706962356701,
+   "R": 0.816470821104773
+  },
+  "note": "target: both arms' common input before the held-out channels are flagged",
+  "Q_only": 1.3352382330246913e-06,
+  "R_only": 1.4601073357583774e-06,
+  "jaccard": 0.9999965763124351
+ }
+}

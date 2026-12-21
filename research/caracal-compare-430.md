@@ -1585,3 +1585,67 @@ solver's chunks are whole solution intervals (`solve_chunks`), and GeMClean's
 the run computes"; its multiscale cache sizing is not reached, no `-multiscale` here). The
 failed run directory is kept as `R/selfcal-fail-20261219`; R-1gc, Q and post q are kept and
 not rerun.
+
+## R3 read (2026-12-21, nash, amendment 13; R0s's frozen bounds in force)
+
+**Verdict: R comparable against Q on R3.** Every gated measure is within its bound
+(`missed: []`). Arm K (CARACal) was dropped from this row (amendment 13), so R3 makes **no
+claim about CARACal**: not on quality, not on cost, and not "rang replaces CARACal". R's own
+1GC and flags are the upstream of both arms, so the row tests selfcal and imaging only;
+rang's 1GC and flagging were compared with nothing here.
+
+Run root `nash:~/rang-data/outputs/20261219-caracal-compare-R3/`, `R3/chain.sh`, R at rang
+`59f73c17`, no random seeds set. Receipts in
+[R3/run/](results/caracal-compare-430/R3/run/).
+
+| Measure (R / Q) | Value | Deviation | Bound | Within |
+| --- | --- | --- | --- | --- |
+| Q1 F (robust rms, held-out channels) | 0.99967 | 0.00033 | 0.001 | yes |
+| Q2 (final residual robust rms) | 0.99982 | 0.00018 | 0.015 | yes |
+| Flux M1 (median, 541 sources) | 1.00006 | 0.00006 | 0.002 | yes |
+| Flux PyBDSF (median, 537 matched) | 1.0000016 | 0.0000016 | 0.002 | yes |
+| Image difference | 0.0334σ | 0.0334σ | 0.10σ | yes |
+| Calibrator rows; anything against K; cost leg | not read (13.2-13.4) | | | |
+
+**Reported, not gated.**
+- Diagnostic 7.3 (R's final `CORRECTED_DATA` imaged with WSClean 3.7 `single`, against Q):
+  Q2 1.00010, M1 1.000007, PyBDSF 1.0000009 (538 matched), image difference 0.0245σ.
+- Q1 robust rms: F 23.156 (R) and 23.164 µJy (Q); N 23.279 and 23.284 µJy. F/N is 0.9947
+  and 0.9948: selfcal lowers the held-out rms by 0.5 % in both arms.
+- Final images: residual robust rms 22.83 µJy in both; peak ratio 0.99985; model sum ratio
+  1.00038; Q3/M0 median 0.99993 (scatter 0.0020); flux.py outcome H1.
+- Gains and flags (`R3/gainflag.py`, written after the gated read): the valid cells are the
+  same in both arms (86.4 %); phase R - Q median 0.017°, p99 0.18°, maximum 0.31°; flags
+  after selfcal Jaccard 0.9999966.
+
+**What limits the row.**
+- Flags: rang's flag stage took the MS from 31.3 % to 63.1 % flagged (target scans 59-61 %).
+  It warned that the strategy was written for 209 kHz channels and this MS has 836 kHz, so
+  its frequency windows span four times more MHz than tuned. Both arms carry the same flags,
+  so R/Q does not see this; the images are not evidence for the flagging.
+- No antenna was wholly flagged in K1, B2, Ks2 or F. rang warned of delays within a quarter
+  period of the ±1/(2 dν) ambiguity on J0440-4333 (m005, two intervals); not followed up.
+- R's two Sd solves stopped at 50 iterations with `converged_fraction` 0.12 (the stop is
+  0.99). Q's converged share was not read.
+
+**Runs, failures included.**
+1. 2026-12-19 13:24-18:33 SAST: R's 1GC, Q and post q, rc 0 (harness `cde76bfc`).
+2. 18:34-18:45: R's selfcal stopped, rc 1, after 670 s: `MemoryLimitError`, one Sd interval
+   needs 84.29 GiB against `memory_limit_gb` 48. Cause and fix above (110 GiB, hold 160 GB).
+3. 2026-12-21 01:05: a restart with the chain's stdout sent to `/dev/null` by mistake was
+   killed after about 40 s (rc 143 in `R-steps.tsv`) and its 32 K run directory removed.
+4. 01:06-04:03: R's selfcal, post rq and the diagnostic, rc 0 (harness `7062023d`). It
+   used the `run.ms` that runs 2 and 3 had opened; neither reached a solve, and the final
+   flags agree with Q's as above.
+
+**Cost (tier 2, indicative; not read against anything).** Host nash, shared 16-slot holds,
+nice 19 / ionice -c3, neighbours on average 0.3-1.3 cores:
+
+| Arm | Wall | CPU | Peak RSS |
+| --- | --- | --- | --- |
+| R, 1GC phase (copy 592 s, `rang-core run` 3,093 s, split, weights, held-out) | 4,470 s | 5.07 CPU-h | 98.4 GB |
+| R, selfcal | 4,540 s | 9.87 CPU-h | 66.3 GB |
+| Q (three WSClean images, two QuartiCal solves; starts from R's 1GC) | 10,469 s | 12.80 CPU-h | 198.6 GB |
+
+Q's hold was booked at 96 GB and used 198.6 GB: a booking error (R2's Q had already used
+106 GB), harmless only because nothing else ran.

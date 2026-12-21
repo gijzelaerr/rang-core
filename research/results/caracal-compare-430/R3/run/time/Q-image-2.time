@@ -1,0 +1,23 @@
+	Command being timed: "bash -c "$@" _ bash -c image 2 CORRECTED_DATA 6"
+	User time (seconds): 8010.39
+	System time (seconds): 540.11
+	Percent of CPU this job got: 405%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 35:06.24
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 13846328
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 408
+	Minor (reclaiming a frame) page faults: 120747799
+	Voluntary context switches: 109686
+	Involuntary context switches: 18714
+	Swaps: 0
+	File system inputs: 95260952
+	File system outputs: 390968824
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
