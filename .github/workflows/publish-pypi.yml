@@ -81,10 +81,12 @@ jobs:
   # The platform list. A push to main leaves out macOS arm64: GitHub often finds
   # no such runner within 15 min, and the cancelled job fails the run and mails
   # the owner (three times on 2026-12-09; continue-on-error does not cover a
-  # cancellation). Tags, pull requests, manual and weekly runs keep it.
-  # A pull request builds and runs e2e on both macOS platforms but leaves them
-  # out of the test matrix (four macOS jobs that queue longest; owner, 2026-12-21:
-  # no full macOS CI). Pushes to main, tags, manual and weekly runs test them.
+  # cancellation). Tags, manual and weekly runs keep it.
+  # A pull request leaves out macOS arm64 the same way (PR 610's own e2e
+  # macos-arm64 job waited over 40 min for a runner), and builds and runs e2e
+  # on macOS x86_64 but leaves it out of the test matrix (owner, 2026-12-21:
+  # no full macOS CI). Tags, manual and weekly runs build and test both macOS
+  # platforms; pushes to main test macOS x86_64.
   plan:
     runs-on: ubuntu-24.04
     outputs:
@@ -95,8 +97,8 @@ jobs:
     steps:
       - id: p
         env:
-          SKIP: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'macos-arm64' || '' }}
-          TEST_SKIP: ${{ github.event_name == 'pull_request' && 'macos-arm64 macos-x86_64' || '' }}
+          SKIP: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'pull_request') && 'macos-arm64' || '' }}
+          TEST_SKIP: ${{ github.event_name == 'pull_request' && 'macos-x86_64' || '' }}
           WHEEL: '[{"platform": "linux-x86_64", "runner": "ubuntu-24.04", "target": "x86_64", "manylinux": "2_28", "cpu": "x86-64"}, {"platform": "linux-aarch64", "runner": "ubuntu-24.04", "target": "aarch64", "manylinux": "2_28", "cpu": "generic"}, {"platform": "macos-arm64", "runner": "macos-15", "target": "aarch64-apple-darwin", "manylinux": "off", "cpu": "apple-m1"}, {"platform": "macos-x86_64", "runner": "macos-15-intel", "target": "x86_64-apple-darwin", "manylinux": "off", "cpu": "x86-64"}, {"platform": "windows-x86_64", "runner": "windows-2022", "target": "x86_64-pc-windows-msvc", "manylinux": "off", "cpu": "x86-64"}]'
           E2E: '[{"platform": "linux-x86_64", "runner": "ubuntu-24.04"}, {"platform": "linux-aarch64", "runner": "ubuntu-24.04-arm"}, {"platform": "macos-arm64", "runner": "macos-15"}, {"platform": "macos-x86_64", "runner": "macos-15-intel"}, {"platform": "windows-x86_64", "runner": "windows-2022"}]'
           RUNNERS: '[{"platform": "linux-x86_64", "runner": "ubuntu-24.04"}, {"platform": "linux-aarch64", "runner": "ubuntu-24.04-arm"}, {"platform": "macos-arm64", "runner": "macos-15"}, {"platform": "macos-x86_64", "runner": "macos-15-intel"}, {"platform": "windows-x86_64", "runner": "windows-2022"}]'
