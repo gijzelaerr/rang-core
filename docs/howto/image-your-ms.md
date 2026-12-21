@@ -98,9 +98,11 @@ Each stage also records the code that made it (snelkat version, `git
 describe` of a checkout, the extension's SHA-256). Resuming with other code
 prints a warning and keeps the stage, unless a release between the two
 versions changed that stage's outputs (the CHANGELOG's Behaviour changes;
-0.5.0: calibrate, image, selfcal; 0.6.0: image, selfcal): then the stage is
+0.5.0: calibrate, image, selfcal; 0.6.0: image, selfcal; 0.7.0:
+calibrate, apply, image, selfcal): then the stage is
 stale and runs again, and the stages after it with it. `--keep-stale-code`
-keeps it instead. The single stages (`snel flag`, `calibrate`, `apply`,
+keeps it instead. Releases up to 0.6.0 recorded no version; a stage without
+one counts as made by 0.6.0 or earlier. The single stages (`snel flag`, `calibrate`, `apply`,
 `image`, `selfcal`) take the same arguments.
 
 **Threads and memory.** `data.memory_limit_gb` (8 GiB by default) bounds what

@@ -29,8 +29,8 @@ count. It agrees with ducc0 to 1e-12 to 1e-14 of the peak away from the
 field edge and is adjoint to 4e-13. The 19 % difference between the
 w-stacking image and a direct Fourier transform turned out to be aliasing of
 WSClean's Kaiser–Bessel kernel at padding 1.2, not a defect
-({gh}`research/df1-wgridder.md`). After DF2a it runs at ducc0's speed on
-whole-array inputs ({gh}`research/df2-wgridder-speed.md`). It is bound in the
+({gh}`research/df1-wgridder.md`). After DF2a it took 1.06–1.07 times ducc0's time
+on a whole-array input on a WSL 2 workstation, more on small ones ({gh}`research/df2-wgridder-speed.md`). It is bound in the
 extension `snel._core` (`snel.core_wgridder`) like every other kernel, so it
 needs no Rust compiler.
 
@@ -55,8 +55,9 @@ value at each step, major cycles in the visibilities, multiscale, automatic
 masks, Stokes IQUV), and `snel image` runs it from a configuration
 ({gh}`research/gemclean.md`, {gh}`research/g8-wheel.md`). Each minor cycle
 ends by a measured stop rule with a floor, `-stale-floor 0.01` by default
-({gh}`research/stale-floor.md`). Against WSClean built for the same CPU it is
-faster on 16 threads, not always on one; with the current defaults it uses
+({gh}`research/stale-floor.md`). Against WSClean built for the same CPU, on one
+Windows desktop with WSL 2 (a rerun on nash, Linux, is planned after 0.7.0), it
+was faster on 16 threads, not always on one; with the current defaults it uses
 2.0-2.4 times WSClean's memory on the real pilot at 512 channels
 ({gh}`research/gemclean-speed.md`, {gh}`research/g7-defaults.md`). The CLEAN study
 ({doc}`../research/index`, {gh}`research/clean-theory.md`) implements Högbom

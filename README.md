@@ -24,7 +24,7 @@ says how to switch.
   snelkat's configuration and names every key it refuses.
 - **Each port is checked against the tool it came from.** QuartiCal's solver reproduces to 1.4e-15,
   Tricolour's flags are identical, the casacore table writer is byte-identical to casacore 3.8.1, and
-  ducc0's wgridder runs at its speed. The oracles and their frozen tolerances are listed in the
+  ducc0's wgridder agrees to 1e-12 of the peak away from the field edge. The oracles and their frozen tolerances are listed in the
   [claims rules](https://pythonic.nl/snelkat/developer/claims.html).
 - **Reproducible.** Outputs are bit-identical from 1 to 16 threads and on 1 or 2 processes
   ([determinism matrix](https://github.com/gijzelaerr/snelkat/blob/main/research/determinism-matrix.md)),
@@ -37,21 +37,24 @@ says how to switch.
 **snelkat is a tested research tool, not yet a validated replacement for CARACal.** What is and is
 not shown, December 2026:
 
-- **Shown:** the ports reproduce their upstream tools (above). On two small test sets, CASA's chunked `gaincal` G solve
-  took 75–350 times as long as snelkat's ([L5c](https://github.com/gijzelaerr/snelkat/blob/main/research/l5c-casa-gaincal.md)).
-  GeMClean is faster than WSClean on 16 threads, not always on one, at 2.0–2.4 times the memory on the
-  real pilot ([G7](https://github.com/gijzelaerr/snelkat/blob/main/research/g7-defaults.md)).
+- **Shown:** the ports reproduce their upstream tools (above).
 - **Real data, not passed as frozen:** L band misses some acceptance gates; UHF and S band run end to
   end but are not validated ([known limits](https://pythonic.nl/snelkat/limits.html)).
-- **Against CARACal (the v0.7.0 gate, [#430](https://github.com/gijzelaerr/snelkat/issues/430)), no
-  verdict yet.** On the first row (a UHF selfcal and imaging cut), snelkat's self-calibrated data, imaged with
-  WSClean, are within every frozen bound of CARACal and of a QuartiCal + WSClean stand-in. snelkat's own
-  images are within them too with GeMClean's
-  `-major-iteration-mode single` (WSClean 3.6's behaviour, which CARACal ships); with the default
-  `dual` they leave faint flux in the residual, as WSClean 3.7's default does. These readings are on a
-  branch, not merged. The full UHF chain and the held-out L-band block are not read, the L-band row is
-  reported only (CARACal's own calibration flagged 42 of its 62 antennas), and the frozen cost
-  measurement has not been run.
+- **Against CARACal 1.2.2 as shipped ([#430](https://github.com/gijzelaerr/snelkat/issues/430)), in
+  part.** On one UHF self-calibration and imaging cut, a development row, snelkat's images are within every
+  frozen bound of CARACal's and of a WSClean + QuartiCal stand-in, with GeMClean's opt-in
+  `-major-iteration-mode single`. With the default `dual` they are not: faint flux stays in the residual, as
+  with WSClean 3.7's default. The cost figures on that cut are provisional
+  ([correction](https://github.com/gijzelaerr/snelkat/blob/main/research/caracal-compare-430.md#correction-host-and-builds-of-the-timed-arms-2026-12-21-read-only-check-on-nash)); a fair rerun is queued. On a held-out L-band
+  block snelkat's selfcal and imaging are comparable with the stand-in; CARACal was not run there. The full UHF
+  chain was not run, and snelkat's calibration and flagging were not gated against CARACal's: the missing
+  rows are [#605](https://github.com/gijzelaerr/snelkat/issues/605), for v0.8.0. snelkat is not claimed to replace CARACal
+  ([report](https://github.com/gijzelaerr/snelkat/blob/main/research/caracal-compare-430.md)).
+- **Speed against WSClean and CASA, not settled.** The timings on record come from one Windows desktop with
+  WSL 2 and are to be rerun on a Linux host (nash) after this release. There, on the real pilot, GeMClean was
+  1.52 times faster than WSClean on 16 threads and 1.31 times slower on one, level and 1.24 times slower on
+  WSClean's own OS layer, at 2.0–2.4 times the memory ([G7](https://github.com/gijzelaerr/snelkat/blob/main/research/g7-defaults.md)). On two small test sets CASA's
+  chunked `gaincal` G solve took 75–350 times as long as snelkat's ([L5c](https://github.com/gijzelaerr/snelkat/blob/main/research/l5c-casa-gaincal.md)).
 - **Closed as null, as tested:** a gain-TV-guided flagging policy, and beam and pointing correction.
   No learned flagger ships. No novelty is claimed.
 

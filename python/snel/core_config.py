@@ -3398,6 +3398,8 @@ HASH_DEFAULTS = {
     "flag": {
         "known_rfi": "none",
         "calibrator_model": {"mode": "none", "width_mhz": 16.0},
+        # Issue #201: no flagdata calls before the strategy leaves flag's hash.
+        "pre": [],
         # Issue #196: line-safe flagging at its default leaves flag's hash.
         "line_safe": {"protect": [], "growfreq": 50.0, "galactic_hi": "none"},
     },
@@ -3474,9 +3476,19 @@ BEHAVIOUR_CHANGES = {
     "0.5.0": ("calibrate", "image", "selfcal"),
     # Multiscale f32 minor loop and Fourier resync; selfcal.write_model.
     "0.6.0": ("image", "selfcal"),
-    # calibrate.xf_calwt on by default (issue #458): Xf solves change.
-    "0.7.0": ("calibrate",),
+    # flag: no change. calibrate: xf_calwt on by default (#458), averaging
+    # (#468), zero and small weights (#537, #427), the A step's interp (#493).
+    # apply: gainfield digits and repeated names (#585), reweight with
+    # non-finite data (#580). image: FITS headers, SPECSYS (#525), non-finite
+    # UVW and weights (#381). selfcal: madmax for all-Sd terms (#436), an empty
+    # model (#502), small weights (#427), averaging (#468), image's changes.
+    "0.7.0": ("calibrate", "apply", "image", "selfcal"),
 }
+
+# Stages record the version that made them since 0.7.0 (issue #272). One
+# without a record was made by this version or an earlier one, so only the
+# rows of later releases certainly apply to it.
+UNRECORDED_VERSION = "0.6.0"
 
 
 def _version_tuple(text):
@@ -3624,6 +3636,7 @@ __all__ = [
     "STAGES",
     "TASKS",
     "TERM_TYPES",
+    "UNRECORDED_VERSION",
     "VERSION",
     "ConfigError",
     "Refusal",

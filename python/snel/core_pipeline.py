@@ -5654,15 +5654,24 @@ def execute(
                 raise Refused(f"{stage} is running in process {entry['pid']}")
             if status != "done" or stage in force:
                 continue
-            made_by = entry.get("code")
-            if made_by and made_by != code:
+            made_by = entry.get("code") or {
+                "snelkat": core_config.UNRECORDED_VERSION,
+                "unrecorded": True,
+            }
+            if made_by != code:
                 # Issue #272: always say so; rerun only where a release in
                 # core_config.BEHAVIOUR_CHANGES changed the stage's outputs.
                 changed = core_config.behaviour_changes(
                     made_by.get("snelkat"), code["snelkat"], stage
                 )
+                made_text = (
+                    f"rang-core {core_config.UNRECORDED_VERSION} or earlier (no "
+                    "recorded code)"
+                    if made_by.get("unrecorded")
+                    else _code_text(made_by)
+                )
                 log(
-                    f"snel: warning: {stage} was made by {_code_text(made_by)}; "
+                    f"snel: warning: {stage} was made by {made_text}; "
                     f"this is {_code_text(code)}"
                 )
                 if changed and not keep_stale_code:

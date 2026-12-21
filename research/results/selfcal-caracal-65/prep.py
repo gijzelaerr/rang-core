@@ -38,7 +38,9 @@ def copy(src, dst):
     dst = Path(dst)
     if dst.exists():
         sys.exit(f"{dst} exists")
-    subprocess.run(["cp", "-r", str(src), str(dst)], check=True)
+    # resolve(): `cp -r` copies a symlink given as SRC as a symlink, and the arm would
+    # then write into the shared input (caracal-compare-430.md, amendment 14).
+    subprocess.run(["cp", "-r", str(Path(src).resolve()), str(dst)], check=True)
     subprocess.run(["chmod", "-R", "u+w", str(dst)], check=True)  # fixtures are r/o
 
 
