@@ -8,7 +8,7 @@ import sys
 import time
 
 import numpy as np
-from rang import cal_bandpass, cal_chain, cal_delay, cal_gain, cal_pol, core_chunks
+from snel import cal_bandpass, cal_chain, cal_delay, cal_gain, cal_pol, core_chunks
 
 ms = sys.argv[1]
 cells = int(sys.argv[2]) if len(sys.argv) > 2 else 20000
@@ -49,7 +49,7 @@ def run(fn, what, **kw):
     return a
 
 
-from rang import cal_fluxscale
+from snel import cal_fluxscale
 
 
 def model(field, stokes=(1, 0, 0, 0)):

@@ -3707,7 +3707,7 @@ mod tests {
             cycle_stop: CycleStop::PeakFraction(0.8),
             ..Settings::default()
         };
-        let path = std::env::temp_dir().join(format!("rang-trace-{}.jsonl", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snel-trace-{}.jsonl", std::process::id()));
         let run = |trace: Option<std::path::PathBuf>| {
             let ms = MultiscaleSettings {
                 scales: vec![0.0, 4.0, 8.0],

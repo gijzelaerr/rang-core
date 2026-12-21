@@ -16,10 +16,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TRACKS = {
-    "injections": "rang.core_injections",
-    "prospective": "rang.core_prospective",
-    "actions": "rang.core_actions",
-    "signal": "rang.core_signal",
+    "injections": "snel.core_injections",
+    "prospective": "snel.core_prospective",
+    "actions": "snel.core_actions",
+    "signal": "snel.core_signal",
 }
 
 

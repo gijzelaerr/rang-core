@@ -2,12 +2,12 @@
 
 ## The solver
 
-`rang.core.solve_complex` is a port of QuartiCal 0.2.7's `complex` term: one
+`snel.core.solve_complex` is a port of QuartiCal 0.2.7's `complex` term: one
 direction-independent full 2×2 complex gain per antenna and solution
 interval, four correlations, starting from the identity, with QuartiCal's
 data flagging and normal-equation inversion
 ({gh}`research/core-phase2.md`). Robust reweighting is off, as in every
-campaign of this project. `rang.core_workflow.core_solve` wraps it with the
+campaign of this project. `snel.core_workflow.core_solve` wraps it with the
 fused residual pass and returns the metrics, residuals and TV that the frozen
 workflow returned, without a Measurement Set or a subprocess.
 
@@ -19,12 +19,12 @@ chi-squared settling while gains keep moving.
 
 ## The unitary gauge
 
-From `rang.notebook.gains.GAUGE_NOTE`:
+From `snel.notebook.gains.GAUGE_NOTE`:
 
 ```{include} ../_generated/gauge_note.md
 ```
 
-The identifiability survey (`rang.notebook.survey`) counts, per gain bin, the
+The identifiability survey (`snel.notebook.survey`) counts, per gain bin, the
 rank of the 32×32 real normal matrix against the `8n − 4` that a scalar model
 can constrain for `n` active stations; a tree-shaped baseline graph falls
 short ({gh}`research/flagging-luno-support.md`).

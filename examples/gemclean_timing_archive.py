@@ -81,7 +81,7 @@ archive = {
     "repeats": len(REPEATS),
     "wsclean": "3.7-1kern1 in rang-o-casa:6.7.6.14; /usr/bin/wsclean holds the gridder, 0 ymm or zmm instructions",
     "gemclean_main": "cargo +1.93, profile gemclean (fat LTO), target-cpu x86-64-v3, kernels at AVX-512",
-    "gemclean_baseline": "same commit, RUSTFLAGS -C target-cpu=x86-64, RANG_WGRIDDER_SIMD=baseline, RANG_GEMCLEAN_SIMD=baseline",
+    "gemclean_baseline": "same commit, RUSTFLAGS -C target-cpu=x86-64, SNEL_WGRIDDER_SIMD=baseline, SNEL_GEMCLEAN_SIMD=baseline",
     "main": main_jobs,
     "baseline": base_jobs,
     "wsclean_over_gemclean_main": ratios(main_jobs, main_jobs),

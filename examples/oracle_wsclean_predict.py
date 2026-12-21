@@ -1,4 +1,4 @@
-"""Africanus oracle for the Rang core component predictor (research/core-phase3c-a.md).
+"""Africanus oracle for the snelkat core component predictor (research/core-phase3c-a.md).
 
 Run once in rang-flagging:local (python-casacore and codex-africanus pinned):
     python examples/oracle_wsclean_predict.py <work.ms> <catalogue> <fresh-output-dir>
@@ -23,7 +23,7 @@ from casacore.tables import table
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "history/tools/flagging/sky"))
 sys.path.insert(0, str(ROOT / "python"))
-from rang.core_response import REFERENCE_HZ, SOURCES
+from snel.core_response import REFERENCE_HZ, SOURCES
 from verify_prediction import read_catalog
 
 ARCMIN = np.pi / 10800

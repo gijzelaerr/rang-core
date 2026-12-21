@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
-"""Host side of the O-CASA oracle: the seed-7 split and the comparisons to rang.
+"""Host side of the O-CASA oracle: the seed-7 split and the comparisons to snelkat.
 
-Runs in the worktree venv (rang importable). Read-only use of
-`rang.core_campaign` (research/o-casa.md, "Comparisons to rang").
+Runs in the worktree venv (snelkat importable). Read-only use of
+`snel.core_campaign` (research/o-casa.md, "Comparisons to snelkat").
   compare.py split <run>     write <run>/split.npz from build_state on the archived tiles
   compare.py compare <run>   CASA applied products and held-out MSE against the core
 """
@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_campaign as cc
+from snel import core_campaign as cc
 
 ARCHIVED_ORIGINAL = {
     "validation": 0.27528890864724964,

@@ -6,11 +6,11 @@ Usage:
     python examples/bench_p4_eigen.py dump <calls.npz> <records.f64>
     python examples/bench_p4_eigen.py diff <a.json> <b.json> <out.json>
 
-`record` wraps `rang.core_influence.anchored_response` before the
+`record` wraps `snel.core_influence.anchored_response` before the
 target runs (no module is edited), so every call made by the target, also
 through `from ... import anchored_response`, is saved with the exact arrays
 handed to `rang_response_step` and the native status it returned under the
-library in `RANG_SIM_LIB`. `replay` calls both libraries directly through
+library in `SNEL_SIM_LIB`. `replay` calls both libraries directly through
 ctypes on every recorded call, compares statuses, ranks, diagnostics and
 deltas, and times the calls in alternating passes. `dump` writes the raw
 records that `src/response.rs`'s ignored `p4_dump_audit` test reads. `diff`
@@ -41,7 +41,7 @@ def loadavg():
 
 
 def record(out, target):
-    from rang import core_influence as influence
+    from snel import core_influence as influence
 
     original = influence.anchored_response
     calls = {k: [] for k in (*FIELDS, "status")}

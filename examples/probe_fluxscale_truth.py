@@ -9,7 +9,7 @@ For each class T dataset of run `<run>` and window `k`: `E_a,h` is the same
 weighted mean of `Re(P_p M P_q^T)` over the cells of antenna `a`'s baselines
 and hand `h`; the per-antenna expectation `E_med` is the square of CASA's
 median (casacore's rule) of `sqrt(E_a,h)`, as `fluxscale` takes the median
-of amplitude ratios. Reported against rang's `fluxd`, with the frozen `E_k`.
+of amplitude ratios. Reported against snelkat's `fluxd`, with the frozen `E_k`.
 """
 
 import json
@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE))
 
 import check_fluxscale as cfx
 from check_gain import a1_model
-from rang.cal_fluxscale import _extension
+from snel.cal_fluxscale import _extension
 
 DATA = {"a1": ("a1", 1), "a1-twin": ("a1-twin", 1), "a1x4": ("a1", 4),
         "a1x4-twin": ("a1-twin", 4), "h1": ("h1", 1), "hx4": ("h1", 4),

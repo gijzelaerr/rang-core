@@ -22,7 +22,7 @@ sys.path.insert(0, str(HERE))
 
 import check_apply as ca
 import check_formats as cf
-from rang.formats import caltable
+from snel.formats import caltable
 
 TAU = 2 * np.pi
 

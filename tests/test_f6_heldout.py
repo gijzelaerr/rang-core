@@ -64,7 +64,7 @@ def test_f4sim_targets_guard(tmp_path, monkeypatch):
     """F8: f4sim-t is a development set for targets only, never with a calibrator scan."""
     from types import SimpleNamespace
 
-    from rang import f2flag_sim as fs
+    from snel import f2flag_sim as fs
 
     w = _wrapper()
     seen, klasses = [], ["target", "target"]

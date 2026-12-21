@@ -72,7 +72,7 @@ at least half of a held-out set of options that read negative on real data, and 
 read positive.
 
 Not claimed: that a simulated "better" predicts a real one; any image or calibration quality
-statement about rang; any speed statement beyond the cut timing of an arm.
+statement about snelkat; any speed statement beyond the cut timing of an arm.
 
 ## 5. Fixture
 
@@ -81,7 +81,7 @@ sky of 40 points, 5 Gaussians and an arc, RFI with a known mask, known Jones ter
 noise), every scan cut to its first 8 integrations:
 
 ```
-python -m rang.simtruth_ms generate full OUT --max-per-scan 8 --seeds 20261106,20261107,20261108,<noise>
+python -m snel.simtruth_ms generate full OUT --max-per-scan 8 --seeds 20261106,20261107,20261108,<noise>
 ```
 
 Four noise seeds: 20261109 (A1's), 20261209, 20261210, 20261211. Jones, sky and RFI seeds are
@@ -177,7 +177,7 @@ solved by the tutorial's chain; 6 % of the point flux is missing), so E is mostl
 artefacts common to arm and control.
 
 Change: image arms and their base run on the target's **truth-calibrated** data.
-`CORRECTED_DATA` of the target is `rang.simtruth.correct(DATA)` with the true Jones terms, on a
+`CORRECTED_DATA` of the target is `snel.simtruth.correct(DATA)` with the true Jones terms, on a
 copy of the control's MS that keeps the control's flags; the base of K1, I1, I4 and I3 is the
 image of that copy with the control's image settings (`controlT`), which also gives I3's mask
 and B's sigma. Flag and selfcal arms are unchanged: they start from the pipeline's own state.
@@ -278,7 +278,7 @@ CI runs the suite).
 - Branch `eval-ladder`, worktree `~/Worktrees/rang/eval-ladder`. Changes: `AGENTS.md` Claims (the
   owner's rule change of 2026-12-12), `docs/agents/propose-and-measure.md`, this note,
   `research/batch-list.md` (empty), `tools/scorecard.py`, `tests/test_scorecard.py`, the archive,
-  index, STATE, CHANGELOG and timing rows. No `core/`, `src/` or `python/rang/` file.
+  index, STATE, CHANGELOG and timing rows. No `core/`, `src/` or `python/snel/` file.
 - Outcome N: the scorecard is not adopted. The rule change is in force once merged: scientific
   work merges behind an option on its cut's reading and gets a row in the batch list.
 - To build, as issues (not filed by this session): (1) the batch runner and its fixed set of

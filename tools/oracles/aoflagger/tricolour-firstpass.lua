@@ -10,7 +10,7 @@
  with the NaN cells, as Tricolour's executor and `_get_flags_impl` do).
 
  Per-stage parameters are read from the Lua table file named by the
- environment variable RANG_AFLAG_PARAMS (written by examples/oracle_aoflagger.py):
+ environment variable SNEL_AFLAG_PARAMS (written by examples/oracle_aoflagger.py):
    ntime, outlier_nsigma, spike_width_time, spike_width_freq, num_major_iterations
 
  Mapping (every place the two algorithms differ is listed in the protocol):
@@ -41,7 +41,7 @@ local function support(sigma)
 end
 
 function execute(input)
-  local P = dofile(os.getenv("RANG_AFLAG_PARAMS"))
+  local P = dofile(os.getenv("SNEL_AFLAG_PARAMS"))
   local sens = SENS_PER_SIGMA * P.outlier_nsigma
   local kx, ky = support(P.spike_width_time), support(P.spike_width_freq)
   local vx, vy = P.spike_width_time ^ 2, P.spike_width_freq ^ 2

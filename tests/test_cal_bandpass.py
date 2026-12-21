@@ -5,8 +5,8 @@ chain driver, on seeded simulated arrays."""
 
 import numpy as np
 import pytest
-from rang import cal_apply, cal_bandpass
-from rang.formats import caltable
+from snel import cal_apply, cal_bandpass
+from snel.formats import caltable
 
 
 def simulate(nant=6, ntime=2, nchan=24, noise=0.0, seed=20261106):
@@ -106,7 +106,7 @@ def test_minsnr_is_per_channel():
     # of its fitted gains below 4, of channel 8's above 48). Its weights set
     # to 1e-8 used to do it only through issue #427's absolute determinant
     # limit, which left that channel's gains at 1; SNR does not depend on
-    # the weights' scale, in CASA or rang.
+    # the weights' scale, in CASA or snelkat.
     rng = np.random.default_rng(9)
     noise = rng.normal(size=s["data"][:, 9].shape)
     noise = noise + 1j * rng.normal(size=noise.shape)

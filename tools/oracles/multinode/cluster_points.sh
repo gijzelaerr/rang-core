@@ -7,8 +7,8 @@
 #
 #   bash cluster_points.sh RUN CASE ARM [ARM ...]
 #
-# Needs: RANG_MN_SHARED (RUN inside it), RANG_MN_MOUNTS, RANG_MN_F, RANG_MN_W,
-# RANG_MN_STRATEGY, RANG_MN_ORACLE, RANG_MN_PYTHON (see run.py).
+# Needs: SNEL_MN_SHARED (RUN inside it), SNEL_MN_MOUNTS, SNEL_MN_F, SNEL_MN_W,
+# SNEL_MN_STRATEGY, SNEL_MN_ORACLE, SNEL_MN_PYTHON (see run.py).
 set -euo pipefail
 source "$HOME/.rang-env.sh"
 RUN=$1
@@ -16,8 +16,8 @@ CASE=$2
 shift 2
 HERE=$(cd "$(dirname "$0")" && pwd)
 LOCK="$HOME/Github/rang/tools/heavy_lock.py"
-PY=${RANG_MN_PYTHON:?}
-export RANG_MN_CLUSTER=1
+PY=${SNEL_MN_PYTHON:?}
+export SNEL_MN_CLUSTER=1
 mkdir -p "$RUN"
 if [ "${ONE_TICKET:-0}" = 1 ] && [ -z "${RANG_HEAVY_LOCK_HELD:-}" ]; then
   # One ticket for every arm, sized to the largest (the arms run one at a

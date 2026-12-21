@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Issue #96: `refant: auto-quality`, a reference antenna chosen by the
-calibrators' data (rang.cal_refant_quality)."""
+calibrators' data (snel.cal_refant_quality)."""
 
 import importlib.util
 import json
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_refant, cal_refant_quality, core_config, core_ms_write
+from snel import cal_refant, cal_refant_quality, core_config, core_ms_write
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -85,18 +85,18 @@ def test_calibrate_records_the_ranking_and_uses_the_names(tmp_path):
     )
     w2.cli("run", config, ms)
     summary = json.loads(
-        (ms.with_name(ms.name + ".rang-run") / "calibrate" / "summary.json").read_text(
+        (ms.with_name(ms.name + ".snel-run") / "calibrate" / "summary.json").read_text(
             "utf-8"
         )
     )
     record = summary["refant_auto"]
     assert record["mode"] == "auto-quality" and "m000" not in record["names"]
     # the K table is referenced to the first chosen antenna
-    from rang import core_ms
+    from snel import core_ms
 
     first = int(record["names"][0][1:])
     with core_ms.open_table(
-        ms.with_name(ms.name + ".rang-run") / "calibrate" / "K"
+        ms.with_name(ms.name + ".snel-run") / "calibrate" / "K"
     ) as t:
         fparam, ant = t.getcol("FPARAM"), t.getcol("ANTENNA1")
     assert np.all(fparam[ant == first] == 0) and np.any(fparam[ant != first] != 0)

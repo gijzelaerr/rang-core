@@ -3,7 +3,7 @@
 Usage: python examples/validate_core_phase3c_a.py <oracle-dir> outputs/<fresh-run>
 
 Compares the core predictor with the africanus oracle produced by
-examples/oracle_wsclean_predict.py, and with rang's NumPy templates, by the
+examples/oracle_wsclean_predict.py, and with snelkat's NumPy templates, by the
 frozen criteria. Writes only result.json in the fresh run directory.
 """
 
@@ -16,10 +16,10 @@ from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
-from rang import core
-from rang.core_catalog import point_catalog_predict
-from rang.core_response import SOURCES as RESPONSE_SOURCES
-from rang.core_templates import spatial_templates
+from snel import core
+from snel.core_catalog import point_catalog_predict
+from snel.core_response import SOURCES as RESPONSE_SOURCES
+from snel.core_templates import spatial_templates
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE = ROOT / "outputs/flagging-sky-inputs/fitted.PKS1934.LBand.wsclean.cat.txt"

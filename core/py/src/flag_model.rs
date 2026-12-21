@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.subtract_smooth_model`: `rang_core::flag_model` for
-//! `rang.core_flag.subtract_calibrator_model` (research/cal-avg-flag.md).
+//! `snel._core.subtract_smooth_model`: `snelkat_core::flag_model` for
+//! `snel.core_flag.subtract_calibrator_model` (research/cal-avg-flag.md).
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -12,7 +12,7 @@
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use rang_core::flag_model::subtract_smooth_model as kernel;
+use snelkat_core::flag_model::subtract_smooth_model as kernel;
 
 /// Subtract the per-baseline smooth model in place; returns the cells changed.
 #[pyfunction]

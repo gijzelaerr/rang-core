@@ -38,8 +38,8 @@ def _pointing_reference(flag):
     jax.config.update("jax_enable_x64", True)
     import jax.numpy as jnp
     import numpy as np
-    from rang import sim_output
-    from rang.pointing import Observation, component_list
+    from snel import sim_output
+    from snel.pointing import Observation, component_list
 
     reference = json.loads(sim_output(flag))
     rows = np.asarray(reference["rows"])

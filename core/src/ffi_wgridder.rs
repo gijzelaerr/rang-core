@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //! C ABI for the exact gridder (`wgridder.rs`), loaded through ctypes by
-//! `python/rang/core_wgridder.py`, in the style of `ffi_grid.rs`.
+//! `python/snel/core_wgridder.py`, in the style of `ffi_grid.rs`.
 //! Status: 0 on success, 1 on invalid arguments (the message is kept for
-//! `rang_core_wgridder_last_error`), 2 on a panic. DF2a added the `_ex`
+//! `snelkat_core_wgridder_last_error`), 2 on a panic. DF2a added the `_ex`
 //! entry points (borrowed inputs of either precision, the PSF in the same
 //! pass); the DF1 entry points are unchanged.
 
@@ -152,7 +152,7 @@ unsafe fn run<T: Real>(
 /// Every pointer must reference live, aligned buffers of those lengths.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn rang_core_wgridder_vis2dirty_f64(
+pub unsafe extern "C" fn snelkat_core_wgridder_vis2dirty_f64(
     opts: *const WgridderOptions,
     nrow: usize,
     nchan: usize,
@@ -182,13 +182,13 @@ pub unsafe extern "C" fn rang_core_wgridder_vis2dirty_f64(
     }
 }
 
-/// As `rang_core_wgridder_vis2dirty_f64` in single precision.
+/// As `snelkat_core_wgridder_vis2dirty_f64` in single precision.
 ///
 /// # Safety
-/// As `rang_core_wgridder_vis2dirty_f64`.
+/// As `snelkat_core_wgridder_vis2dirty_f64`.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn rang_core_wgridder_vis2dirty_f32(
+pub unsafe extern "C" fn snelkat_core_wgridder_vis2dirty_f32(
     opts: *const WgridderOptions,
     nrow: usize,
     nchan: usize,
@@ -222,10 +222,10 @@ pub unsafe extern "C" fn rang_core_wgridder_vis2dirty_f32(
 /// interleaved complex doubles, written).
 ///
 /// # Safety
-/// As `rang_core_wgridder_vis2dirty_f64`.
+/// As `snelkat_core_wgridder_vis2dirty_f64`.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn rang_core_wgridder_dirty2vis_f64(
+pub unsafe extern "C" fn snelkat_core_wgridder_dirty2vis_f64(
     opts: *const WgridderOptions,
     nrow: usize,
     nchan: usize,
@@ -255,13 +255,13 @@ pub unsafe extern "C" fn rang_core_wgridder_dirty2vis_f64(
     }
 }
 
-/// As `rang_core_wgridder_dirty2vis_f64` in single precision.
+/// As `snelkat_core_wgridder_dirty2vis_f64` in single precision.
 ///
 /// # Safety
-/// As `rang_core_wgridder_vis2dirty_f64`.
+/// As `snelkat_core_wgridder_vis2dirty_f64`.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn rang_core_wgridder_dirty2vis_f32(
+pub unsafe extern "C" fn snelkat_core_wgridder_dirty2vis_f32(
     opts: *const WgridderOptions,
     nrow: usize,
     nchan: usize,
@@ -451,7 +451,7 @@ unsafe fn run_ex<T: Real>(
 /// Every pointer must reference live, aligned buffers of those lengths.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn rang_core_wgridder_vis2dirty_ex_f64(
+pub unsafe extern "C" fn snelkat_core_wgridder_vis2dirty_ex_f64(
     opts: *const WgridderOptions,
     nrow: usize,
     nchan: usize,
@@ -487,13 +487,13 @@ pub unsafe extern "C" fn rang_core_wgridder_vis2dirty_ex_f64(
     }
 }
 
-/// As `rang_core_wgridder_vis2dirty_ex_f64`, working in single precision.
+/// As `snelkat_core_wgridder_vis2dirty_ex_f64`, working in single precision.
 ///
 /// # Safety
-/// As `rang_core_wgridder_vis2dirty_ex_f64`.
+/// As `snelkat_core_wgridder_vis2dirty_ex_f64`.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn rang_core_wgridder_vis2dirty_ex_f32(
+pub unsafe extern "C" fn snelkat_core_wgridder_vis2dirty_ex_f32(
     opts: *const WgridderOptions,
     nrow: usize,
     nchan: usize,
@@ -529,17 +529,17 @@ pub unsafe extern "C" fn rang_core_wgridder_vis2dirty_ex_f32(
     }
 }
 
-/// As `rang_core_wgridder_vis2dirty_ex_f64`, with a second weight array
+/// As `snelkat_core_wgridder_vis2dirty_ex_f64`, with a second weight array
 /// (DF2b): with `wgt_kind` = `WGRIDDER_WGT_F32_PRODUCT`, `wgt` and `wgt2`
 /// hold `nrow * nchan` floats each and the weight of a visibility is their
 /// product as one float multiply (bit-identical to passing the product
 /// array as `WGRIDDER_WGT_F32`); other kinds ignore `wgt2`.
 ///
 /// # Safety
-/// As `rang_core_wgridder_vis2dirty_ex_f64`; `wgt2` likewise.
+/// As `snelkat_core_wgridder_vis2dirty_ex_f64`; `wgt2` likewise.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn rang_core_wgridder_vis2dirty_ex2_f64(
+pub unsafe extern "C" fn snelkat_core_wgridder_vis2dirty_ex2_f64(
     opts: *const WgridderOptions,
     nrow: usize,
     nchan: usize,
@@ -564,13 +564,13 @@ pub unsafe extern "C" fn rang_core_wgridder_vis2dirty_ex2_f64(
     }
 }
 
-/// As `rang_core_wgridder_vis2dirty_ex2_f64`, working in single precision.
+/// As `snelkat_core_wgridder_vis2dirty_ex2_f64`, working in single precision.
 ///
 /// # Safety
-/// As `rang_core_wgridder_vis2dirty_ex2_f64`.
+/// As `snelkat_core_wgridder_vis2dirty_ex2_f64`.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn rang_core_wgridder_vis2dirty_ex2_f32(
+pub unsafe extern "C" fn snelkat_core_wgridder_vis2dirty_ex2_f32(
     opts: *const WgridderOptions,
     nrow: usize,
     nchan: usize,
@@ -662,10 +662,10 @@ unsafe fn run_d2v_ex<T: Real>(
 /// read without copies.
 ///
 /// # Safety
-/// As `rang_core_wgridder_vis2dirty_ex_f64`.
+/// As `snelkat_core_wgridder_vis2dirty_ex_f64`.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn rang_core_wgridder_dirty2vis_ex_f64(
+pub unsafe extern "C" fn snelkat_core_wgridder_dirty2vis_ex_f64(
     opts: *const WgridderOptions,
     nrow: usize,
     nchan: usize,
@@ -686,13 +686,13 @@ pub unsafe extern "C" fn rang_core_wgridder_dirty2vis_ex_f64(
     }
 }
 
-/// As `rang_core_wgridder_dirty2vis_ex_f64` in single precision.
+/// As `snelkat_core_wgridder_dirty2vis_ex_f64` in single precision.
 ///
 /// # Safety
-/// As `rang_core_wgridder_vis2dirty_ex_f64`.
+/// As `snelkat_core_wgridder_vis2dirty_ex_f64`.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn rang_core_wgridder_dirty2vis_ex_f32(
+pub unsafe extern "C" fn snelkat_core_wgridder_dirty2vis_ex_f32(
     opts: *const WgridderOptions,
     nrow: usize,
     nchan: usize,
@@ -719,7 +719,7 @@ pub unsafe extern "C" fn rang_core_wgridder_dirty2vis_ex_f32(
 /// # Safety
 /// `out` must hold seven doubles.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_wgridder_kernel_row(index: usize, out: *mut f64) -> i32 {
+pub unsafe extern "C" fn snelkat_core_wgridder_kernel_row(index: usize, out: *mut f64) -> i32 {
     let Some(row) = wgridder::kernel_row(index) else {
         return 1;
     };
@@ -746,7 +746,7 @@ pub unsafe extern "C" fn rang_core_wgridder_kernel_row(index: usize, out: *mut f
 /// # Safety
 /// `buf` must hold `len` bytes or be null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_wgridder_last_error(buf: *mut u8, len: usize) -> usize {
+pub unsafe extern "C" fn snelkat_core_wgridder_last_error(buf: *mut u8, len: usize) -> usize {
     LAST_ERROR.with(|e| {
         let e = e.borrow();
         if !buf.is_null() {

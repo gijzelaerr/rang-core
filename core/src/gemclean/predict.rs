@@ -17,7 +17,7 @@
 //! it out (TiledShapeStMan, DATA's comment).
 //!
 //! The selected rows are predicted in fixed blocks ([`block_rows`]), so that
-//! the binary and `rang-core image` (through the extension) give the same
+//! the binary and `snel image` (through the extension) give the same
 //! bits: the gridder's plan depends on the rows of a call.
 
 use super::fits;

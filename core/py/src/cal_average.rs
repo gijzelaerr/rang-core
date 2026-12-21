@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.cal_average_accumulate`: one block's weighted sums of the
-//! time pre-averaging (`rang_core::cal::average`, research/run-speed.md H2),
-//! for `rang.cal_chunks._load_averaged`; `cal_average_accumulate_gauge`
+//! `snel._core.cal_average_accumulate`: one block's weighted sums of the
+//! time pre-averaging (`snelkat_core::cal::average`, research/run-speed.md H2),
+//! for `snel.cal_chunks._load_averaged`; `cal_average_accumulate_gauge`
 //! the sums of Df's gauge model (issue #80).
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
@@ -9,13 +9,13 @@
 //!
 //! Complex arrays are complex64 (inputs) or complex128 (sums) viewed as
 //! float pairs; every array must be C-contiguous with the length
-//! `rang_core::cal::average::Block` and `Sums` state (a ValueError says
+//! `snelkat_core::cal::average::Block` and `Sums` state (a ValueError says
 //! which is not).
 
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use rang_core::cal::average::{Block, Sums, accumulate, accumulate_gauge};
+use snelkat_core::cal::average::{Block, Sums, accumulate, accumulate_gauge};
 
 /// Add the block's sums to `sw`, `swm`, (with `data`) `swd`, and (with
 /// `seen`) the unflagged sample mask `seen`.
@@ -73,8 +73,8 @@ pub fn cal_average_accumulate(
 }
 
 /// Add the block's sums of Df's gauge model to `sg` and `swg` (issue #80,
-/// `rang.cal_chunks.accumulate_gauge`): cells are (channel, 4
-/// correlations), `rang_core::cal::average::accumulate_gauge`.
+/// `snel.cal_chunks.accumulate_gauge`): cells are (channel, 4
+/// correlations), `snelkat_core::cal::average::accumulate_gauge`.
 #[pyfunction]
 #[pyo3(signature = (nrow, ncell, ntarget, model, weights, flag, skip, target, sg, swg))]
 #[allow(clippy::too_many_arguments)]

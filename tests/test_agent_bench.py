@@ -2,7 +2,7 @@
 """The agent benchmark (research/agent-benchmark.md; issue 27, piece 2):
 `tools/agent_bench.py` on inputs built inside each test.
 
-For every task: rang's scripted reference solution passes the scorer (the
+For every task: snelkat's scripted reference solution passes the scorer (the
 dry run on real outputs), a workspace nobody touched fails, and a
 deliberately wrong output fails. No test starts an agent that reaches a
 model or a network: the one `run` test's "agent" is a Python one-liner."""
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms_write
+from snel import core_ms_write
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -123,7 +123,7 @@ def test_untouched_fails_reference_passes_wrong_fails(task, tmp_path):
 
 def test_what_an_instruction_forbids_fails(tmp_path):
     """AB-03: `config.yaml` edited; AB-06: something written into `obs.ms`."""
-    from rang import core_writeback
+    from snel import core_writeback
 
     assert bench.reference("AB-03", 1, tmp_path)["pass"]
     run = tmp_path / "AB-03-s1"
@@ -149,7 +149,7 @@ def test_every_w4_case_scores_as_the_table_says(tmp_path):
 
 
 def test_a_reference_over_a_real_stdio_server(tmp_path):
-    """A read task and a write task through `rang-core mcp` itself: the
+    """A read task and a write task through `snel mcp` itself: the
     confirmation token and the job pass through the protocol."""
     pytest.importorskip("mcp", reason="the mcp extra is not installed")
     for task in ("AB-01", "AB-04"):
@@ -232,7 +232,7 @@ def test_run_drives_a_command_with_a_budget(tmp_path):
 
 
 def test_a_right_answer_after_the_budget_fails_and_a_running_job_blocks(tmp_path):
-    from rang import mcp_tools
+    from snel import mcp_tools
 
     done = bench.reference("AB-01", 5, tmp_path)
     assert done["pass"]
@@ -242,7 +242,7 @@ def test_a_right_answer_after_the_budget_fails_and_a_running_job_blocks(tmp_path
     bench._annotate(run, "agent", {"command": "x", "timed_out": False})
     assert bench.score_run(run)["pass"]
     # A job file whose process is alive (this one): the workspace is not done.
-    jobs = run / "workspace" / "obs.ms.rang-run" / "mcp" / "jobs"
+    jobs = run / "workspace" / "obs.ms.snel-run" / "mcp" / "jobs"
     jobs.mkdir(parents=True)
     job = {"schema": mcp_tools.JOB_SCHEMA, "pid": os.getpid(), "log": "x.log"}
     (jobs / "run-1.json").write_text(json.dumps(job), encoding="utf-8")
@@ -253,7 +253,7 @@ def test_a_right_answer_after_the_budget_fails_and_a_running_job_blocks(tmp_path
 
 
 def test_the_fixture_task_against_casa_archived_record(tmp_path):
-    """AB-02 (tier A): rang's listobs on the public fixture against CASA's
+    """AB-02 (tier A): snelkat's listobs on the public fixture against CASA's
     archived values. Skipped where the fixture is absent (CI's tests job)."""
     try:
         result = bench.reference("AB-02", 4, tmp_path)

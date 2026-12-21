@@ -4,7 +4,7 @@
 
 import numpy as np
 import pytest
-from rang import _core, core_flag
+from snel import _core, core_flag
 
 
 @pytest.mark.parametrize("nchan", [1, 15, 31, 32, 33, 65])

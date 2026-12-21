@@ -10,7 +10,7 @@
 //! `esknew`, `FunctionApproximator`, `GLFullCorrection`,
 //! `getAvailableKernels`), `gl_integrator` and `fft.h` (`good_size_cmplx`),
 //! read from tag `ducc0_0_42_0` (commit `42ce8ab5`). The translation is part
-//! of Rang (GPL-3.0-or-later). Validation protocol: `research/df1-wgridder.md`
+//! of snelkat (GPL-3.0-or-later). Validation protocol: `research/df1-wgridder.md`
 //! (big-plan task DF1).
 //!
 //! Upstream copyright, verbatim from the ducc0 0.42.0 sources (PyPI sdist
@@ -27,13 +27,13 @@
 //! Reinecke, Peter Bell; BSD-3-Clause OR GPL-2.0-or-later, used under the
 //! GPL.
 //!
-//! Conventions are rang's direct Fourier transform's: pixel `(i, j)` of an
+//! Conventions are snelkat's direct Fourier transform's: pixel `(i, j)` of an
 //! `nx * ny` image stored at `i * ny + j` lies at
 //! `l = lshift + (i - nx/2) dx`, `m = mshift + (j - ny/2) dy`;
 //! `vis2dirty` computes `sum_k wgt_k Re[V_k exp(+2 pi i (u l + v m + w (n-1)))]`
 //! and `dirty2vis` its adjoint `V_k = wgt_k sum I exp(-2 pi i (...))`, uvw in
 //! metres times `f / c`. This is ducc0 with `flip_w = true`; the `flip_w`
-//! option here flips w relative to rang's convention.
+//! option here flips w relative to snelkat's convention.
 //!
 //! Differences from the original, fixed in the protocol: the kernel and
 //! grid choice uses ducc0's cost model with one thread and a SIMD width of
@@ -434,7 +434,7 @@ pub struct Options {
     pub divide_by_n: bool,
     pub flip_u: bool,
     pub flip_v: bool,
-    /// Flip w relative to rang's convention (ducc0's `flip_w` negated).
+    /// Flip w relative to snelkat's convention (ducc0's `flip_w` negated).
     pub flip_w: bool,
     pub center_x: f64,
     pub center_y: f64,
@@ -1607,14 +1607,14 @@ fn w_factor<T: Real, const S: usize>(
 }
 
 /// Instruction set of the gridding loops: 2 AVX-512 with FMA, 1 AVX2 with
-/// FMA, 0 the build's baseline (`RANG_WGRIDDER_SIMD` = `avx512`, `avx2` or
+/// FMA, 0 the build's baseline (`SNEL_WGRIDDER_SIMD` = `avx512`, `avx2` or
 /// `baseline` caps it). Every level performs the same IEEE operations
 /// lane by lane (FMA is exactly rounded everywhere; no reductions across
 /// lanes), so the results do not depend on it, only the speed.
 fn simd_level() -> u8 {
     static LEVEL: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
     *LEVEL.get_or_init(|| {
-        let cap = match std::env::var("RANG_WGRIDDER_SIMD").as_deref() {
+        let cap = match std::env::var("SNEL_WGRIDDER_SIMD").as_deref() {
             Ok("baseline") => 0,
             Ok("avx2") => 1,
             _ => 2,
@@ -1785,7 +1785,7 @@ fn czero<T: Real>() -> Complex<T> {
     Complex::new(T::zero(), T::zero())
 }
 
-/// `RANG_GEMCLEAN_TRACE`: the start of a gridder stage and its plan.
+/// `SNEL_GEMCLEAN_TRACE`: the start of a gridder stage and its plan.
 fn trace_plan(stage: &str, setup: &Setup) {
     if crate::gemclean::memory::tracing() {
         crate::gemclean::memory::trace(&format!(
@@ -1795,7 +1795,7 @@ fn trace_plan(stage: &str, setup: &Setup) {
     }
 }
 
-/// Optional phase-timing report on stderr (`RANG_WGRIDDER_TIMING` set).
+/// Optional phase-timing report on stderr (`SNEL_WGRIDDER_TIMING` set).
 struct Timer {
     on: bool,
     t0: std::time::Instant,
@@ -1805,7 +1805,7 @@ struct Timer {
 impl Timer {
     fn new() -> Timer {
         Timer {
-            on: std::env::var_os("RANG_WGRIDDER_TIMING").is_some(),
+            on: std::env::var_os("SNEL_WGRIDDER_TIMING").is_some(),
             t0: std::time::Instant::now(),
             parts: Vec::new(),
         }
@@ -2282,12 +2282,12 @@ macro_rules! with_supp {
 /// Planes gridded or degridded together when the memory allows.
 pub const PLANE_GROUP: usize = 4;
 
-/// Planes taken together when `RANG_WGRIDDER_PLANE_GROUP` is unset. One in the
+/// Planes taken together when `SNEL_WGRIDDER_PLANE_GROUP` is unset. One in the
 /// library; the `gemclean` binary asks for [`PLANE_GROUP`], the only caller on
 /// which the larger group has been measured (`research/gemclean.md`).
 static DEFAULT_PLANE_GROUP: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
 
-/// Sets the plane group this process uses when `RANG_WGRIDDER_PLANE_GROUP` is
+/// Sets the plane group this process uses when `SNEL_WGRIDDER_PLANE_GROUP` is
 /// unset. Meant to change only memory and speed, but measured not bit-neutral
 /// in the `gemclean` binary (research/g2-memory.md: group 1 on the 512-channel
 /// pilot and group 2 on H3 change the residual's bits; research/g7-defaults.md).
@@ -2302,7 +2302,7 @@ const PLANE_GROUP_BYTES: usize = 1 << 31;
 /// the group, and the visibility's planes in order; meant to leave the results
 /// independent of the size of the group, as the test below checks on a small
 /// case, but not so in every layout: research/g2-memory.md, research/g7-defaults.md):
-/// `RANG_WGRIDDER_PLANE_GROUP` if set, else
+/// `SNEL_WGRIDDER_PLANE_GROUP` if set, else
 /// the process default within [`PLANE_GROUP_BYTES`], and at least one.
 fn plane_group<T>(setup: &Setup, nout: usize) -> usize {
     if !setup.do_wgridding {
@@ -2316,7 +2316,7 @@ fn plane_group<T>(setup: &Setup, nout: usize) -> usize {
         }
     }
     let grid = 2 * std::mem::size_of::<T>() * setup.nu * setup.nv * nout;
-    std::env::var("RANG_WGRIDDER_PLANE_GROUP")
+    std::env::var("SNEL_WGRIDDER_PLANE_GROUP")
         .ok()
         .and_then(|v| v.parse::<usize>().ok())
         .unwrap_or_else(|| {
@@ -4962,7 +4962,7 @@ mod tests {
             .collect();
         assert!(keys.windows(2).all(|p| p[0] <= p[1]));
         assert_eq!(wide.bytes(), 2 * narrow.bytes());
-        let path = std::env::temp_dir().join(format!("rang-wide-order-{}.bin", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snel-wide-order-{}.bin", std::process::id()));
         let file = Arc::new(TempFile::create(path.clone()).expect("temporary file"));
         for o in [&narrow, &wide] {
             let (h, is_wide) = o.write(&file).expect("park");

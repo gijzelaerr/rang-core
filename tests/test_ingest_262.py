@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Issue #262: `rang-core ingest`, an MVF archive into an MS with rang's
+"""Issue #262: `snel ingest`, an MVF archive into an MS with snelkat's
 writer. The katdal tests skip without the `[meerkat]` extra; the mvftoms
 comparison also needs python-casacore (for mvftoms.py itself)."""
 
@@ -9,8 +9,8 @@ import sys
 
 import numpy as np
 import pytest
-from rang import core_ms, meerkat, split
-from rang.core_cli import main
+from snel import core_ms, meerkat, split
+from snel.core_cli import main
 
 MAIN = (
     "ANTENNA1", "ANTENNA2", "TIME", "TIME_CENTROID", "INTERVAL", "EXPOSURE", "UVW",
@@ -126,7 +126,7 @@ def test_averaging_equals_ingest_then_split(archive, tmp_path):
 )  # fmt: skip
 def test_ingest_equals_mvftoms(archive, tmp_path, ours, theirs):
     """Column for column, rows matched by (TIME, ANTENNA1, ANTENNA2); the
-    known differences are row order and FLAG_CATEGORY (rang.ingest)."""
+    known differences are row order and FLAG_CATEGORY (snel.ingest)."""
     theirs_ms, ours_ms = tmp_path / "mvftoms.ms", tmp_path / "rang.ms"
     subprocess.run(
         [sys.executable, "-m", "katdal.scripts.mvftoms", "-f", *theirs,

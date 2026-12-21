@@ -22,8 +22,8 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from rang import f3flag as f3
-from rang import f5flag as f5
+from snel import f3flag as f3
+from snel import f5flag as f5
 
 HERE = Path(__file__).resolve().parent
 
@@ -62,7 +62,7 @@ def load_eso_set(spec, heldout):
     chunks 1, 3, 5, 7, 9, 15, 17 (F5 read 11-13), which `f4flag.load_eso`
     refuses: they are read only by a held-out scoring run with
     `--heldout-read`. Every other chunk keeps F4's guard."""
-    from rang import f4flag as f4
+    from snel import f4flag as f4
 
     chunk = int(spec.split(":")[1])
     if chunk in f4.ESO_RESERVED:
@@ -144,8 +144,8 @@ def f4sim_targets(sim, development):
     calibrator scans are held out: refused here, and their files must not be on the host."""
 
     def run(a):
-        from rang import f2flag_sim as fs
-        from rang import f4flag as f4
+        from snel import f2flag_sim as fs
+        from snel import f4flag as f4
 
         if not (development and a.validation) or a.klass != "target":
             raise PermissionError(

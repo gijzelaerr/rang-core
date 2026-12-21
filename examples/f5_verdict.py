@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from rang import f2flag as ff
+from snel import f2flag as ff
 
 GDROP_BAR = {1: 0.05, 4: 0.20, 8: 0.25}
 

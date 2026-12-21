@@ -7,8 +7,8 @@ them every apply and every configuration's hash is as before."""
 
 import numpy as np
 import pytest
-from rang import applycal, cal_apply, core, core_config, core_ms_write
-from rang.formats import caltable
+from snel import applycal, cal_apply, core, core_config, core_ms_write
+from snel.formats import caltable
 
 NANT, NCHAN = 6, 16
 SEED = 20261210

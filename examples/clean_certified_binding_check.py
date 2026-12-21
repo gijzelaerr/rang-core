@@ -1,4 +1,4 @@
-"""Cross-check of `rang.core_clean.certified_clean` against the Rust example.
+"""Cross-check of `snel.core_clean.certified_clean` against the Rust example.
 
 Research note: research/clean-certified-imaging.md §9. Runs the Python
 binding on the export of `examples/clean_certified_export.py` with the
@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_clean
+from snel import core_clean
 
 
 def main(argv=None):

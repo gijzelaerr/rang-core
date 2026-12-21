@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 import numpy as np
 import pytest
-from rang import core
-from rang.core_influence import training_normals
-from rang.core_policy import residual_features
+from snel import core
+from snel.core_influence import training_normals
+from snel.core_policy import residual_features
 
 
 def _case(seed=3, nchan=6):
@@ -187,8 +187,8 @@ def test_complex_solve_flags_unsupported_antenna():
 
 
 def test_predict_components_matches_numpy_templates():
-    from rang.core_response import SOURCES
-    from rang.core_templates import spatial_templates
+    from snel.core_response import SOURCES
+    from snel.core_templates import spatial_templates
 
     rng = np.random.default_rng(4)
     uvw = rng.uniform(-2000, 2000, (12, 3))
@@ -246,7 +246,7 @@ def test_predict_components_is_bitwise_the_same_at_any_thread_count():
 
 def test_predict_recurrence_within_its_tolerance_of_direct(monkeypatch):
     # speed-research P5: the default phase recurrence against
-    # RANG_PREDICT_METHOD=direct on MeerKAT UHF's 4,096-channel grid; the
+    # SNEL_PREDICT_METHOD=direct on MeerKAT UHF's 4,096-channel grid; the
     # tolerance is max |dV| / (sum of each component's peak |S(nu)|) < 1e-9.
     rng = np.random.default_rng(5)
     nrow, nsrc = 9, 13
@@ -268,12 +268,12 @@ def test_predict_recurrence_within_its_tolerance_of_direct(monkeypatch):
             ]
         ),
     )
-    monkeypatch.delenv("RANG_PREDICT_METHOD", raising=False)
+    monkeypatch.delenv("SNEL_PREDICT_METHOD", raising=False)
     rec, spec = core.predict_components(*args, spectra=True)
-    monkeypatch.setenv("RANG_PREDICT_METHOD", "direct")
+    monkeypatch.setenv("SNEL_PREDICT_METHOD", "direct")
     direct = core.predict_components(*args)
     error = np.abs(rec - direct).max() / np.abs(spec).max(axis=1).sum()
     assert 0 < error < 1e-11
-    monkeypatch.setenv("RANG_PREDICT_METHOD", "fast")
+    monkeypatch.setenv("SNEL_PREDICT_METHOD", "fast")
     with pytest.raises(RuntimeError):
         core.predict_components(*args)

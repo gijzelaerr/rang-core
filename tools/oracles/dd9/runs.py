@@ -675,9 +675,9 @@ def dd8robust(root):
 
 
 def rustbm(root):
-    """bM on O in rang's Rust kernel (no solver change): model columns M0c's
+    """bM on O in snelkat's Rust kernel (no solver change): model columns M0c's
     d0, d1 + d3, d2."""
-    from rang import cal_gain
+    from snel import cal_gain
 
     root = Path(root)
     dd8 = dd9._dd8()

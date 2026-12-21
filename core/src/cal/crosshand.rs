@@ -33,7 +33,7 @@
 //!   conj(lr)|`; a channel is solved when the interval's total weight
 //!   (both hands, all channels) is positive and the amplitude is positive.
 //!
-//! The errors are rang's (CASA writes none it uses): for KCROSS the
+//! The errors are snelkat's (CASA writes none it uses): for KCROSS the
 //! weighted least-squares delay error of the channel phases of `S`
 //! (`var(arg S_nu) = 1 / (W_nu |S_nu|^2)`, `W_nu` the channel's summed
 //! weight; exact for weights `1/sigma^2`), for Xf the phase error
@@ -152,7 +152,7 @@ fn rows_by_interval(p: &Problem) -> Vec<Vec<usize>> {
     rows
 }
 
-/// One KCROSS solution: the delay (ns), whether any data entered, rang's
+/// One KCROSS solution: the delay (ns), whether any data entered, snelkat's
 /// error (ns, 0 when not defined), and the normalised summed spectrum.
 #[derive(Clone, Debug)]
 pub struct KcrossSolution {
@@ -308,7 +308,7 @@ fn delay_error(s: &[C64], sw: &[f64], freq: &[f64]) -> f64 {
 }
 
 /// One Xf solution per interval: `x` per channel (1 where not solved),
-/// whether each channel is solved, and rang's phase error (rad).
+/// whether each channel is solved, and snelkat's phase error (rad).
 #[derive(Clone, Debug)]
 pub struct XfSolution {
     pub x: Vec<C64>,

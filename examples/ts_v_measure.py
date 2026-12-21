@@ -6,7 +6,7 @@ Usage (worktree venv):
     python examples/ts_v_measure.py MS TRUTH_JSON LC_DIR OUT_JSON
         [--wsclean-band DIR] [--wsclean-groups DIR] [--teeth]
 
-LC_DIR is a `rang-core lightcurve --stokes V --channels-out M --fits` output at
+LC_DIR is a `snel lightcurve --stokes V --channels-out M --fits` output at
 the truth's positions (in the truth's role order); its `--weights` names the
 arm (ms or unit). Independently of the Rust binding, in float64 NumPy, from
 the MS's residual (the run's column minus its model column), FLAG, FLAG_ROW
@@ -39,7 +39,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms
+from snel import core_ms
 
 C = 299_792_458.0
 V1_BOUND = 1e-5

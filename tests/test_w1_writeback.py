@@ -15,9 +15,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms, core_ms_write
-from rang import core_writeback as wb
-from rang.formats import _aipsio, flagversions
+from snel import core_ms, core_ms_write
+from snel import core_writeback as wb
+from snel.formats import _aipsio, flagversions
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -46,7 +46,7 @@ def test_columns_added_as_clearcal_and_flags_round_trip(ms):
             w.write_flags(start, rng.random((n, 16, 4)) < 0.5, rng.random(n) < 0.5)
     journal = wb.read_journal(ms)
     assert journal["state"] == "closed" and journal["initialising"] == []
-    assert flagversions.versions(ms)[0][0] == "rang_original"
+    assert flagversions.versions(ms)[0][0] == "snel_original"
     with core_ms.open_table(ms) as t:
         data, model = t.getcol("DATA"), t.getcol("MODEL_DATA")
         assert np.array_equal(t.getcol("CORRECTED_DATA"), data)
@@ -79,7 +79,7 @@ def test_existing_columns_are_kept_and_backup_not_retaken(ms):
         w.ensure_column("CORRECTED_DATA")
         w.write("CORRECTED_DATA", 0, np.full((10, 16, 4), 3 + 1j, np.complex64))
         w.write_flags(0, np.ones((150, 16, 4), bool))
-    saved = flagversions.load(ms, "rang_original")
+    saved = flagversions.load(ms, "snel_original")
     with wb.WriteBack(ms) as w:
         assert w.ensure_column("CORRECTED_DATA") is False
         with pytest.raises(ValueError):
@@ -87,7 +87,7 @@ def test_existing_columns_are_kept_and_backup_not_retaken(ms):
         with pytest.raises(ValueError):
             w.write("NO_SUCH", 0, np.zeros((2, 16, 4), np.complex64))
     assert len(flagversions.versions(ms)) == 1
-    again = flagversions.load(ms, "rang_original")
+    again = flagversions.load(ms, "snel_original")
     assert all(np.array_equal(a, b) for a, b in zip(saved, again))
     with core_ms.open_table(ms) as t:
         assert np.all(t.getcol("CORRECTED_DATA", 0, 10) == 3 + 1j)
@@ -296,7 +296,7 @@ CHILD = textwrap.dedent(
     """
     import os, signal, sys
     import numpy as np
-    from rang import core_writeback as wb
+    from snel import core_writeback as wb
     ms, when, count = sys.argv[1], sys.argv[2], int(sys.argv[3])
     seen = []
     def kill():
@@ -346,7 +346,7 @@ def test_sigkill_leaves_original_flags_recoverable(tmp_path, when, count):
         assert w1.sha(ms, "FLAG") == f0
         with wb.WriteBack(ms) as w:  # a rerun takes the backup afresh
             pass
-        assert flagversions.versions(ms)[0][0] == "rang_original"
+        assert flagversions.versions(ms)[0][0] == "snel_original"
         assert w1.sha(ms, "FLAG") == f0
         return
     journal = wb.read_journal(ms)
@@ -379,14 +379,14 @@ def test_sigkill_leaves_original_flags_recoverable(tmp_path, when, count):
 def test_column_descriptions_read_typed_keywords(tmp_path):
     ms = w1.make_ms(tmp_path / "x.ms", 6, 4)
     with core_ms_write.open_table(ms, readonly=False) as t:
-        t.putcolkeyword("DATA", "RANG_I", np.int32(3))
-        t.putcolkeyword("DATA", "RANG_F", np.float32(1.5))
-        t.putcolkeyword("DATA", "RANG_A", np.array([1.0, 2.0]))
+        t.putcolkeyword("DATA", "SNEL_I", np.int32(3))
+        t.putcolkeyword("DATA", "SNEL_F", np.float32(1.5))
+        t.putcolkeyword("DATA", "SNEL_A", np.array([1.0, 2.0]))
     kw = _aipsio.column_descriptions(ms)["DATA"]["keywords"]
     assert kw["UNIT"] == "Jy"
-    assert kw["RANG_I"].dtype == np.int32 and kw["RANG_I"] == 3
-    assert kw["RANG_F"].dtype == np.float32
-    assert np.array_equal(kw["RANG_A"], [1.0, 2.0])
+    assert kw["SNEL_I"].dtype == np.int32 and kw["SNEL_I"] == 3
+    assert kw["SNEL_F"].dtype == np.float32
+    assert np.array_equal(kw["SNEL_A"], [1.0, 2.0])
     assert (
         _aipsio.column_descriptions(ms)["TIME"]["keywords"]["MEASINFO"]["type"]
         == "epoch"

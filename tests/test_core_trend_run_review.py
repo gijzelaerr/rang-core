@@ -13,8 +13,8 @@ import copy
 
 import numpy as np
 import pytest
-from rang.core_policy import gain_tv
-from rang.core_trend_run import (
+from snel.core_policy import gain_tv
+from snel.core_trend_run import (
     detrended_tv,
     estimate_trend,
     guidance_from_tv,

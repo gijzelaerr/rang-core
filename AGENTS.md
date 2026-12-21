@@ -1,6 +1,6 @@
-# ra-ng working conventions
+# snelkat working conventions
 
-ra-ng is the project; `rang-core` is its first package. The project's
+snelkat is the project; `snel` is its first package. The project's
 direction, audiences and scope are in `research/vision.md`.
 
 This file is for every person and every coding agent (Claude, Codex or any
@@ -46,8 +46,8 @@ instruction; contributors can skip it. Task procedures for agents are in
 - After every push, to `main` or any branch, read that commit's CI runs
   (`gh run list --branch <branch> -L 3`, `gh run view <id> --log-failed`) and
   fix a red run before moving on: each failure mails the owner. Frequent
-  causes: a stale `docs/cli.md` (`python docs/gen_cli.py`), a new `RANG_*`
-  variable missing from `rang.core.ENVIRONMENT`.
+  causes: a stale `docs/cli.md` (`python docs/gen_cli.py`), a new `SNEL_*`
+  variable missing from `snel.core.ENVIRONMENT`.
 - Hand back (or merge) only a head whose `tests` run is green on Linux and
   Windows: `python tools/ci_gate.py --wait <branch>` exits 0 only then; quote
   its run URL in the hand-back (`docs/agents/check-and-ci.md`, issue #526).
@@ -126,8 +126,8 @@ instruction; contributors can skip it. Task procedures for agents are in
 
 | Path | Contents |
 | --- | --- |
-| `python/rang` | the Python package and the `rang-core` command line |
-| `core/`, `src/` | the Rust core (`core/py` builds the extension `rang._core`); the root crate |
+| `python/snel` | the Python package and the `snel` command line |
+| `core/`, `src/` | the Rust core (`core/py` builds the extension `snel._core`); the root crate |
 | `history/` | the frozen campaigns' recipes, containers and modules |
 | `research/` | reports and compact result archives |
 | `docs/`, `formal/` | the documentation site (task procedures in `docs/agents/`); Lean proofs |
@@ -137,7 +137,7 @@ their names say. Raw data and run outputs go in ignored `outputs/`.
 
 ### Scope
 
-- ra-ng aims to be the home for agentic radio astronomy: beginners learn from
+- snelkat aims to be the home for agentic radio astronomy: beginners learn from
   notebooks and by asking questions, astronomers make science-grade images and
   time series, algorithm scientists improve the code and contribute it back.
 - MeerKAT first (`research/meerkat-scope.md`); keep LOFAR in mind, with
@@ -172,11 +172,11 @@ the owner's instruction. They do not apply to contributors.
   checkpoints to origin/main so astronomers can follow progress. Run the full
   local checks before every commit; push normally, never force-push.
 - Always use `gijsmolenaar@gmail.com` for non-Spotify or public work, including
-  this repository. Do not use a Spotify email for Rang commits.
+  this repository. Do not use a Spotify email for snelkat commits.
 - Commits use the owner's Git identity. Do not substitute an agent or bot identity.
 - Never add agent signatures, AI attribution, generated-by footers or co-author
   trailers to commit messages. Never name Codex or OpenAI as a co-author. Never
-  include a Spotify email address in a Rang commit message, author or committer
+  include a Spotify email address in a snelkat commit message, author or committer
   identity.
 - Use public PyPI only, never the Spotify package registry.
 - Follow the owner's global Git and pre-commit verification rules.

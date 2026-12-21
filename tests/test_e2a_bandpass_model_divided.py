@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     cal_apply,
     cal_bandpass,
     cal_chain,

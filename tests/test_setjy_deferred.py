@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: MIT
 """Byte-identity, chunk-I/O count, and journal-recovery tests for
-`setjy-deferred` (`rang.calmodels.set_model` deferred `MODEL_DATA`
+`setjy-deferred` (`snel.calmodels.set_model` deferred `MODEL_DATA`
 initialisation and full-chunk read elision)."""
 
 import shutil
 
 import numpy as np
 import pytest
-from rang import calmodels, core_ms, core_ms_write
-from rang import core_writeback as wb
-from rang.formats import sky
+from snel import calmodels, core_ms, core_ms_write
+from snel import core_writeback as wb
+from snel.formats import sky
 from test_calmodels import FIELDS, make_ms, read
 
 pytestmark = pytest.mark.skipif(

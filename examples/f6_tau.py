@@ -21,8 +21,8 @@ import json
 from pathlib import Path
 
 import numpy as np
-from rang import f3flag as f3
-from rang import f5flag as f5
+from snel import f3flag as f3
+from snel import f5flag as f5
 
 HERE = Path(__file__).resolve().parent
 
@@ -37,7 +37,7 @@ def _module(name, path):
 f5s = _module("f5_shards", HERE / "f5_shards.py")
 f5t = _module("f5_tau", HERE / "f5_tau.py")
 f6h = _module("f6_heldout", HERE / "f6_heldout.py")
-f5net = _module("f5net", HERE.parent / "python/rang/f5net.py")
+f5net = _module("f5net", HERE.parent / "python/snel/f5net.py")
 
 GRID = f5t.GRID
 SARAO_VALIDATION = {"calibrator": (1, 3, 5), "target": (111, 113, 115)}
@@ -90,7 +90,7 @@ def shard_hits(weights, nplanes, shards_dir, hidden=8):
 def setpool_hits(seed_dir, shards_dir):
     """F8 arm A: positives' logits on the set-pool validation shards, full arrays."""
     import torch
-    from rang import f8net
+    from snel import f8net
 
     st = torch.load(Path(seed_dir) / "weights.pt", weights_only=True)
     nin = int(st["enc"]["stem.weight"].shape[1])
@@ -196,7 +196,7 @@ def main():
         w3 = f3.w3_flags(scan)
         el = ~w3
         if runtime:
-            from rang import f8net
+            from snel import f8net
 
             rec = {"runtime": runtime, "level": a.level, "degree": a.degree}
             logit = f8net.method_logits(rec, scan, w3)

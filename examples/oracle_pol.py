@@ -1,4 +1,4 @@
-"""Oracle side of task C6 (research/c6-polterms.md); imports no `rang`.
+"""Oracle side of task C6 (research/c6-polterms.md); imports no `snelkat`.
 
 CASA 6.7.6.14 (`rang-o-casa:6.7.6.14`, run with `/opt/casa/bin/python -I`):
 
@@ -8,7 +8,7 @@ CASA 6.7.6.14 (`rang-o-casa:6.7.6.14`, run with `/opt/casa/bin/python -I`):
 
 `edit` writes MODEL_DATA (adding it with `clearcal(addmodel=True)` if
 absent) from an `.npz` (`rows`, `values` (row, chan, corr)) and ORs FLAG with
-an `.npz` (`rows`, `flag`): the one shared step that gives CASA and rang the
+an `.npz` (`rows`, `flag`): the one shared step that gives CASA and snelkat the
 same model and flags. `tasks` runs a list of `{"task": name, "args": {...}}`
 in order (`gaincal`, `polcal`, `applycal`, `flagdata`, or `copytree` with
 `src`, `dst`) and records each call, its wall time and any error. `export`

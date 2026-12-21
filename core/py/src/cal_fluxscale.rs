@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.cal_fluxscale_*`: CASA's `fluxscale` statistics of
-//! `rang_core::cal::fluxscale` (task C2d, `research/c2d-fluxscale.md`), for
-//! `rang.cal_fluxscale`.
+//! `snel._core.cal_fluxscale_*`: CASA's `fluxscale` statistics of
+//! `snelkat_core::cal::fluxscale` (task C2d, `research/c2d-fluxscale.md`), for
+//! `snel.cal_fluxscale`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -13,7 +13,7 @@ use crate::{Ro, c_slice, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
-use rang_core::cal::fluxscale::{self, Rows, Settings};
+use snelkat_core::cal::fluxscale::{self, Rows, Settings};
 
 fn exact<'a, T: numpy::Element>(a: &'a Ro<'_, T>, name: &str, len: usize) -> PyResult<&'a [T]> {
     let s = c_slice(a, name)?;
@@ -30,7 +30,7 @@ fn indices(a: &[u32]) -> Vec<usize> {
     a.iter().map(|&v| v as usize).collect()
 }
 
-/// The flux scale of `rang_core::cal::fluxscale::scale`: `amp` float32 and
+/// The flux scale of `snelkat_core::cal::fluxscale::scale`: `amp` float32 and
 /// `flag` uint8 `(row, npar)`, `field`, `spw`, `antenna` uint32 per row.
 /// Returns a dict of flat lists: `(spw, field)` for `fd`, `fderr`, `fdrms`,
 /// `mgratio`, `mgrms`, `mgerr`, `numsol`, `ok`; `(field, spw)` for
@@ -99,7 +99,7 @@ pub fn cal_fluxscale_scale<'py>(
     Ok(d)
 }
 
-/// CASA's spectral fit (`rang_core::cal::fluxscale::spectral_fit`) of one
+/// CASA's spectral fit (`snelkat_core::cal::fluxscale::spectral_fit`) of one
 /// field's valid windows. Returns a dict: `order`, `coeffs`, `errors`,
 /// `covar` (flat, row-major), `flux`, `flux_err`, `ref_freq`.
 #[pyfunction]

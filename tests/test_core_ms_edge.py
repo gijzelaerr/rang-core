@@ -7,7 +7,7 @@ by python-casacore 3.8.1, with arcae 0.5.9's cells in `oracle.json`
 (`tools/oracles/msv2-edge/fixture.py`). The writer round trips below cover
 forms the case set lacks (Direct ISM arrays, undefined ISM and TiledCellStMan
 cells, several ISM buckets, big-endian, no rows); they are checked against
-ra-ng's own table writer, whose bytes were compared with casacore's
+snelkat's own table writer, whose bytes were compared with casacore's
 (research/e5-table-writer-rest.md), not against arcae.
 """
 
@@ -16,8 +16,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core, core_ms
-from rang import core_ms_write as w
+from snel import core, core_ms
+from snel import core_ms_write as w
 
 DATA = Path(__file__).resolve().parent / "data" / "msv2-edge"
 ORACLE = json.loads((DATA / "oracle.json").read_text(encoding="utf-8"))["tables"]
@@ -89,7 +89,7 @@ def test_tiled_cell_sliced_read():
 
 
 # ---------------------------------------------------------------------------
-# Round trips through ra-ng's table writer.
+# Round trips through snelkat's table writer.
 
 writer = pytest.mark.skipif(
     not (w.has_writer() and hasattr(core.extension(), "ms_describe")),

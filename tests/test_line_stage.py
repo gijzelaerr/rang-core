@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Issue #218: the line stage of `rang-core run` (rang.line_stage) end to
+"""Issue #218: the line stage of `snel run` (snel.line_stage) end to
 end on a synthetic MS (L5, L7, L6, L8 with the mask loop, L10, L13), the
 CARACal 1.2.2 line keys mapped or refused by name, and the defaults: the
 line stage is not in run.stages and leaves every other stage hash."""
@@ -12,8 +12,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 from astropy.io import fits
-from rang import core_cli, core_config, core_ms_write, line_regrid, line_stage
-from rang import core_writeback as wb
+from snel import core_cli, core_config, core_ms_write, line_regrid, line_stage
+from snel import core_writeback as wb
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "tests" / "data" / "line" / "caracal-1.2.2-line-defaults.json"
@@ -25,7 +25,7 @@ _spec.loader.exec_module(lr)
 
 
 def _config(**line):
-    raw = {"schema": "rang-config", "version": 1, "line": line}
+    raw = {"schema": "snel-config", "version": 1, "line": line}
     config, errors = core_config.resolve(raw)
     assert not errors, errors
     return config
@@ -171,7 +171,7 @@ def test_the_stage_runs_l5_to_l13(tmp_path):
     )
     state = core_cli.dispatch(["--no-receipt", "run", str(config), str(ms)])
     assert state["stages"]["line"]["status"] == "done"
-    run_dir = Path(str(ms) + ".rang-run") / "line"
+    run_dir = Path(str(ms) + ".snel-run") / "line"
     summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
     assert summary["steps"] == ["subtract_model", "uvlin", "doppler", "cube", "qa"]
     runs = summary["cube"]["runs"]
@@ -218,7 +218,7 @@ def test_one_pass_stage_writes_the_same_regridded_ms(tmp_path, capsys):
         )
         state = core_cli.dispatch(["--no-receipt", "run", str(config), str(ms)])
         assert state["stages"]["line"]["status"] == "done"
-        run_dir = Path(str(ms) + ".rang-run") / "line"
+        run_dir = Path(str(ms) + ".snel-run") / "line"
         summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
         assert summary["steps"] == ["subtract_model", "uvlin", "doppler"]
         out[arm] = (ms, run_dir / "in.ms.mst", summary)

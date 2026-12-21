@@ -18,8 +18,8 @@ import json
 from pathlib import Path
 
 import numpy as np
-from rang import f3flag as f3
-from rang import f5flag as f5
+from snel import f3flag as f3
+from snel import f5flag as f5
 
 HERE = Path(__file__).resolve().parent
 
@@ -33,7 +33,7 @@ def _module(name, path):
 
 f6h = _module("f6_heldout", HERE / "f6_heldout.py")
 f6t = _module("f6_tau", HERE / "f6_tau.py")
-f5net = _module("f5net", HERE.parent / "python/rang/f5net.py")
+f5net = _module("f5net", HERE.parent / "python/snel/f5net.py")
 
 GRIDS = {
     "K1": np.arange(-2.0, 12.0001, 0.5),

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """W1 oracles inside the containers (research/w1-writeback.md). Imports no
-rang code. Each mode writes a JSON file.
+snelkat code. Each mode writes a JSON file.
 
     python3 oracle.py casacore <ms> <writes.npz> <pristine.ms> <out.json>
     /opt/casa/bin/python oracle.py casa-list <ms> <out.json>
@@ -37,7 +37,7 @@ def dump(out, record):
 
 def sha_chunks(get, nrow, chunk=1024):
     """SHA-256 of a column's values, read in chunks of 1024 rows (the same
-    bytes as rang's `examples/w1_writeback.py sha`)."""
+    bytes as snelkat's `examples/w1_writeback.py sha`)."""
     h = hashlib.sha256()
     for s in range(0, nrow, chunk):
         h.update(np.ascontiguousarray(get(s, min(chunk, nrow - s))).tobytes())
@@ -93,7 +93,7 @@ def casacore_check(ms, npz, pristine, out):
             np.array_equal(ws, np.repeat(wt[:, None, :], ws.shape[1], axis=1))
         )
     p = pt.table(pristine, ack=False)
-    v = pt.table(ms + ".flagversions/flags.rang_original", ack=False)
+    v = pt.table(ms + ".flagversions/flags.snel_original", ack=False)
     checks["backup FLAG == pristine FLAG"] = bool(
         np.array_equal(v.getcol("FLAG"), p.getcol("FLAG"))
     )

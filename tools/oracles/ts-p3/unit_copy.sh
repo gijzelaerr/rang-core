@@ -5,7 +5,7 @@
 # WEIGHT_SPECTRUM := 1 in every cell (FLAG and FLAG_ROW unchanged), written by
 # python-casacore inside rang-o-casa:6.7.6.14, no network. WSClean then images
 # it with its default weights, which are the unit weights of
-# `rang-core lightcurve --weights unit`.
+# `snel lightcurve --weights unit`.
 #
 #   bash unit_copy.sh SRC_MS EXT4_DIR [RESIDUAL_SOURCE]
 #

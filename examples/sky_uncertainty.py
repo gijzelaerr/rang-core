@@ -12,8 +12,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
-from rang import sim_output
-from rang.pointing import Observation, component_list, predict, solve_pointing
+from snel import sim_output
+from snel.pointing import Observation, component_list, predict, solve_pointing
 
 
 def main():

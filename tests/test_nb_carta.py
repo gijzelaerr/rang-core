@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MIT
-"""Task NB-CARTA: the optional CARTA helper `rang.notebook.carta`
+"""Task NB-CARTA: the optional CARTA helper `snel.notebook.carta`
 (research/nb-carta.md).
 
 The FITS writer, the header of a core image and the unavailable path
 (Windows, a missing or wrong wrapper, no backend, an unreachable backend)
 run everywhere and start nothing. The notebook 04 cell is executed in
 isolation with the switch off and on-but-unavailable. The live path opens an
-image in a running CARTA backend and runs only with `RANG_NOTEBOOK_CARTA=1`
+image in a running CARTA backend and runs only with `SNEL_NOTEBOOK_CARTA=1`
 and `available()`.
 """
 
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang.notebook import carta
+from snel.notebook import carta
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,13 +27,13 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.fixture
 def no_backend(monkeypatch, tmp_path):
     for name in (
-        "RANG_CARTA_URL",
-        "RANG_CARTA_WEBDRIVER",
-        "RANG_CARTA_SESSION_ID",
-        "RANG_CARTA_ROOT",
+        "SNEL_CARTA_URL",
+        "SNEL_CARTA_WEBDRIVER",
+        "SNEL_CARTA_SESSION_ID",
+        "SNEL_CARTA_ROOT",
     ):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("RANG_CARTA_DIR", str(tmp_path / "session"))
+    monkeypatch.setenv("SNEL_CARTA_DIR", str(tmp_path / "session"))
     return tmp_path
 
 
@@ -62,7 +62,7 @@ def fake_wrapper(monkeypatch):
 
 def test_write_fits_image_gains_wsclean_axes(tmp_path):
     fits = pytest.importorskip("astropy.io.fits")
-    from rang import core_grid
+    from snel import core_grid
 
     image = np.arange(12, dtype=np.float64).reshape(3, 4)
     header = core_grid.wcs_header(
@@ -79,7 +79,7 @@ def test_write_fits_image_gains_wsclean_axes(tmp_path):
     np.testing.assert_array_equal(data[0, 0], image.astype(np.float32))
     assert h["CTYPE1"] == "RA---SIN" and h["CTYPE3"] == "FREQ"
     assert h["CRPIX1"] == 3.0 and h["CDELT1"] == pytest.approx(-8.0 / 3600)
-    assert h["ORIGIN"] == "rang.notebook.carta"
+    assert h["ORIGIN"] == "snel.notebook.carta"
 
 
 def test_write_fits_cube_and_plain_array(tmp_path):
@@ -171,7 +171,7 @@ def test_the_unrelated_pypi_carta_is_refused(monkeypatch, no_backend):
 def test_no_backend_configured(monkeypatch, no_backend, fake_wrapper):
     monkeypatch.setattr(carta, "_platform", lambda: "linux")
     reason = carta.problem()
-    assert "RANG_CARTA_URL" in reason and "docker_commands" in reason
+    assert "SNEL_CARTA_URL" in reason and "docker_commands" in reason
     with pytest.raises(carta.CartaUnavailable):
         carta.connect()
     # Nothing was written: the check comes before staging.
@@ -180,7 +180,7 @@ def test_no_backend_configured(monkeypatch, no_backend, fake_wrapper):
 
 def test_unreachable_backend(monkeypatch, no_backend, fake_wrapper):
     monkeypatch.setattr(carta, "_platform", lambda: "linux")
-    monkeypatch.setenv("RANG_CARTA_URL", "http://127.0.0.1:9/?token=x")
+    monkeypatch.setenv("SNEL_CARTA_URL", "http://127.0.0.1:9/?token=x")
     assert "does not answer" in carta.problem(timeout=0.5)
     assert not carta.available(timeout=0.5)
 
@@ -203,7 +203,7 @@ def test_skip_line_and_switch(monkeypatch):
     monkeypatch.setenv(carta.SWITCH, "1")
     assert carta.switch()
     assert carta.skip_line() == (
-        "skipped: set RANG_NOTEBOOK_CARTA=1 to open the images in a running "
+        "skipped: set SNEL_NOTEBOOK_CARTA=1 to open the images in a running "
         "CARTA backend (Linux or macOS)"
     )
     assert carta.skip_line("why").endswith(" (why)")
@@ -226,12 +226,12 @@ def test_notebook_cell_prints_its_skip_line(monkeypatch, no_backend, switch):
     with contextlib.redirect_stdout(out):
         exec(_carta_cell(), {"display": print})  # noqa: S102
     line = out.getvalue().strip()
-    assert line.startswith("skipped: set RANG_NOTEBOOK_CARTA=1")
+    assert line.startswith("skipped: set SNEL_NOTEBOOK_CARTA=1")
     assert (line != carta.skip_line()) == (switch == "1")  # the reason when on
 
 
 @pytest.mark.skipif(
-    os.environ.get("RANG_NOTEBOOK_CARTA") != "1", reason="RANG_NOTEBOOK_CARTA != 1"
+    os.environ.get("SNEL_NOTEBOOK_CARTA") != "1", reason="SNEL_NOTEBOOK_CARTA != 1"
 )
 def test_live_open_and_snapshot(tmp_path):
     if not carta.available():

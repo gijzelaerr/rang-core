@@ -1,5 +1,5 @@
 # E6 C++ casacore oracle image (research/e6-table-writer-final.md). A tool
-# image: nothing in it is copied into rang. Ubuntu 24.04 (Noble) + the KERN-10
+# image: nothing in it is copied into snelkat. Ubuntu 24.04 (Noble) + the KERN-10
 # casacore 3.7.1 development debs and g++, same base digest as the A-FLAG and
 # O-CASA images. python-casacore has no TiledDataStManAccessor and no storage
 # option, so the tables it cannot make (TiledDataStMan hypercubes,

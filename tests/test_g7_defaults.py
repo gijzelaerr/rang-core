@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
-"""Task G7 (research/g7-defaults.md): gemclean's gridder defaults as rang-core sees them."""
+"""Task G7 (research/g7-defaults.md): gemclean's gridder defaults as snelkat sees them."""
 
-from rang import core_config, core_pipeline
+from snel import core_config, core_pipeline
 
 
 def test_image_accuracy_default_is_coarse():

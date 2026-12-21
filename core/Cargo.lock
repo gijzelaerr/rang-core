@@ -574,18 +574,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "rang-core"
+name = "snelkat-core"
 version = "0.6.0"
 dependencies = [
  "pollster",
- "rang-sim",
+ "snelkat-sim",
  "rayon",
  "rustfft",
  "wgpu",
 ]
 
 [[package]]
-name = "rang-sim"
+name = "snelkat-sim"
 version = "0.6.0"
 
 [[package]]

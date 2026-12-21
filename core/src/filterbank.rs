@@ -476,7 +476,7 @@ mod tests {
 
         // Valid files and `(1 << 30, 1 << 30, 16)` headers work cleanly
         // through `read_header` and `read` without panicking.
-        let dir = std::env::temp_dir().join(format!("rang_fb_563_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snel_fb_563_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let valid_path = dir.join("valid.fil");
         let mut file_bytes = header_with_dims(2, 1, 16);

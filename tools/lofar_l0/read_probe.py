@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Read probe (research/lofar-l0.md section 4): rang's reader against a
+"""Read probe (research/lofar-l0.md section 4): snelkat's reader against a
 python-casacore dump, bit for bit; or the refusal it gives.
     read_probe.py <ms> <casacore.npz | -> [--json out]"""
 
@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python"))
-from rang import core_ms
+from snel import core_ms
 
 ms, ref = sys.argv[1], sys.argv[2]
 res = {"ms": ms, "columns": {}}

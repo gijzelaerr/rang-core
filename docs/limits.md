@@ -1,9 +1,9 @@
 # Known limits
 
-What rang-core does not do, and where it is known to differ from the tools it
+What snelkat does not do, and where it is known to differ from the tools it
 was checked against. Each item links the report that measured or decided it
 (owner decisions: {gh}`research/finish-plan.md` section 7). No novelty is
-claimed: rang-core is checked for parity with CASA, QuartiCal, Tricolour and
+claimed: snelkat is checked for parity with CASA, QuartiCal, Tricolour and
 WSClean, not shown to beat them.
 
 ```{important}
@@ -14,7 +14,7 @@ the gates they miss are listed below and in `CHANGELOG.md`
 ({gh}`research/e2b-misses.md`, {gh}`research/e2-acceptance.md` 9.13). E2-A is
 not passed as frozen; its gate 3b is a limitation with its cause
 ({gh}`research/e2a-3b-k.md`). E3 (CARACal's shipped MeerKAT strategy on the
-same data) has measured E2-B (CARACal 6,926 s against rang 6,195 s; branch
+same data) has measured E2-B (CARACal 6,926 s against snelkat 6,195 s; branch
 `e3-caracal`); E2-A (E3-A) was started on nash in November and has no recorded result. E2-N (native data, issue #7) is not met as frozen: 17 of 25 rows
 ({gh}`research/e2n-native.md`). Absolute polarisation angle is stated as a
 limit, not solved (below).
@@ -24,7 +24,7 @@ limit, not solved (below).
 
 - **MeerKAT L band; UHF not yet validated.** The UHF gate
   ({gh}`research/uhf-gate.md`) is not met as frozen: on the two public tracks
-  rang's K, Xf and calibrator composites differ from CASA's by more than the
+  snelkat's K, Xf and calibrator composites differ from CASA's by more than the
   tolerances, while its flags equal Tricolour's cell for cell. Every row of both
   tracks is read (H on 2026-12-04, issue #11); gate 4 waits for H's CARACal arm.
   S band runs and is not validated: both blocks, S0 and S1 (1750-2844 MHz),
@@ -37,7 +37,7 @@ limit, not solved (below).
   page, the band it detected and that band's gate note. PKS 0408−65 has a flux model (setjy standard `caracal`,
   CARACal's 2016 cubic, valid from 843 MHz, so it refuses most of UHF; there
   `calibrate.model.source: manual` with `flux_jy`, `spix` and `reffreq_hz` from
-  `rang.fluxstd.CARACAL_0408` is what CARACal gives CASA), and the UHF gate
+  `snel.fluxstd.CARACAL_0408` is what CARACal gives CASA), and the UHF gate
   calibrates two public UHF tracks with it ({gh}`research/uhf-11.md`,
   {gh}`research/uhf-gate.md`). Data from other
   telescopes runs with a warning, untested ({gh}`research/meerkat-scope.md`).
@@ -48,11 +48,11 @@ limit, not solved (below).
   miss. The data are observatory-phased, so K, KCROSS and Xf are near-null and
   their real-size solve is untested. The CASA reference flagged 19 of 62
   antennas in its delay solve because the oracle gave CASA the post-`extendflags`
-  flags, not those rang solved on, so the K-downstream misses were partly an
+  flags, not those snelkat solved on, so the K-downstream misses were partly an
   oracle defect. The corrected CASA rerun puts the 3b rows within tolerance;
   outside remain the J1744−5144 χ (4.88° against 1°) and the target's compact
   scatter (2.40 % against 1.5 %) ({gh}`research/e2n-followup.md`). Gate 3c
-  is not met with rang's channel averaging; the loss is explained, and
+  is not met with snelkat's channel averaging; the loss is explained, and
   GeMClean reports it ({gh}`research/gate3c-averaging.md`). With a component
   cap that cannot bind, GeMClean against WSClean 3.7 still scatters 1.20 %
   (limit 1 %), 1.00 % above WSClean against itself (limit 0.5 %), and no
@@ -63,7 +63,7 @@ limit, not solved (below).
   ({gh}`research/gate3c-attrib.md` section 11). It stays a known limitation. The polarisation claim still rests on LUNO (processed
   data) plus simulation ({gh}`research/e2n-native.md`, issue #7).
 - **Direction-dependent calibration is library code, not a stage**
-  (`rang.cal_gain.solve_dd`, `rang.dd_facets`; issue #15). On the real
+  (`snel.cal_gain.solve_dd`, `snel.dd_facets`; issue #15). On the real
   ESO 137-006 field it reads at oracle level against QuartiCal 0.2.7 and
   WSClean 3.7, but facets below half the nominal beam hold no calibrated
   flux, and facet flux against RACS is not claimed: single apertures depart
@@ -84,7 +84,7 @@ limit, not solved (below).
   memory limit are refused or unchecked; chunk tasks re-read the store
   (402 s against 25 s at `chunk_rows` 7) ({gh}`research/msv4-calibrate.md`,
   {gh}`research/msv4-apply.md`, {gh}`research/msv4-image.md`).
-- **No learned flagger.** `rang-core flag` runs the Tricolour port only
+- **No learned flagger.** `snel flag` runs the Tricolour port only
   ({gh}`research/f3-flagger.md`). The learned-stage contract is in place
   ({doc}`learned`), but no weights file ships (below).
 - **GPU paths need a source build** with the core's `gpu` feature; the wheels
@@ -93,13 +93,13 @@ limit, not solved (below).
   the image peak on the comparator inputs and 1e-12 on the unit tests
   ({gh}`research/x2-wgpu.md`, criteria 4 and 7); the PSF normalisation is
   derived from the GPU PSF and is not bit-equal (2-4e-16 relative). The f32
-  path (`RANG_GRIDDER_GPU_PRECISION=f32`) is held to 1e-4 of the peak only,
+  path (`SNEL_GRIDDER_GPU_PRECISION=f32`) is held to 1e-4 of the peak only,
   outside the f64 bound. The GPU FFT takes padded sizes whose prime factors
   are at most 13; other sizes are refused, except in lightcurve snapshots,
   which pad up to the next supported size on both devices (issue #400).
 - **GPU parity runs only on a host with an adapter.** CI has none: there the
   GPU tests report `GPU parity: not run` rather than pass, and
-  `RANG_REQUIRE_GPU=1` makes them fail instead (issue #368). The scheduled run
+  `SNEL_REQUIRE_GPU=1` makes them fail instead (issue #368). The scheduled run
   on the GPU host is `tools/gpu_parity.py` (issue #405).
 
 ## Learned stages (0.4.0)
@@ -164,13 +164,13 @@ learned stage that you can turn on:
 - **K reference antenna (issue #53, {gh}`research/k-refant-53.md`).** CASA's
   K uses the first refant only and never re-references, so it flags an antenna
   without an unflagged baseline to it, and a whole interval where the refant
-  has no data. With `refantmode: flex` (the default) rang falls back along the
+  has no data. With `refantmode: flex` (the default) snelkat falls back along the
   refant list (then to the best-connected antenna) per interval, and solves an
-  antenna connected to the reference through other baselines. So rang can
+  antenna connected to the reference through other baselines. So snelkat can
   solve K where CASA leaves it flagged; `refantmode: strict` is CASA's rule.
   The table's reference per interval is in the solve's `refant_used`; the K
   table's `ANTENNA2` stays -1, as CASA's. Measured on native data through
-  `rang-core run` (issue #60, {gh}`research/k-fallback-60.md`): on E2-N with 19
+  `snel run` (issue #60, {gh}`research/k-fallback-60.md`): on E2-N with 19
   antennas cut off from the refant m022, flex flags no K solution and agrees
   with CASA K at m058 to 4.6e-4 ns (median); strict loses those 19 and 31 % of
   G, Gsec and F.
@@ -190,7 +190,7 @@ learned stage that you can turn on:
 - **Unit weights written into the MS (`data.write_weights`, off by default; issue #48,
   {gh}`research/calwt-48.md`).** With `data.weights: uniform` it writes CASA
   `initweights(wtmode='ones', dowtsp=True)` at apply, as CARACal's `prep.specweights:
-  uniform`, equal to CASA bit for bit. CASA removes SIGMA_SPECTRUM; rang cannot remove a
+  uniform`, equal to CASA bit for bit. CASA removes SIGMA_SPECTRUM; snelkat cannot remove a
   column and writes 1 there instead (the same weights after any later calwt). The original
   weights are lost. On native L0 the effect depends on the block ({gh}`research/calwt-l0-48.md`):
   in natural-weighting thermal noise on the target, unit weights were 3.7 % worse than katdal's raw
@@ -198,24 +198,24 @@ learned stage that you can turn on:
   1752418159, whose raw weights over-weight their top quintile by 1.34 there; the dirty V image rms at
   Briggs -0.5 moved by under 3 % on both (on E2-N that image is not noise-limited). Run the
   quintile test of `apply.reweight` on your own block before choosing. Turning the key on for an MS
-  rang already calibrated needs `rang-core run --force all`.
+  snelkat already calibrated needs `snel run --force all`.
 - **Solution TIME** differs from CASA's by up to 0.054 s (0.41 s with
   `combine`); it is reported, not gated, until CASA's centroid weighting is
   ported ({gh}`research/c2a-gain.md`).
 - **Absolute polarisation angle χ is a stated limit, not gated.** On LUNO's
-  3C 286 the RM-corrected χ(λ²=0) is 29.4°, 3.6° from 33°, rang equal to CASA
+  3C 286 the RM-corrected χ(λ²=0) is 29.4°, 3.6° from 33°, snelkat equal to CASA
   ({gh}`research/chi-offset.md` section 11). On LUNO's calibrator product use
   FEED's stored receptor angle 0 (leave `feed_angle_rotation` unset): the
   fitted angle is +8.2°, which excludes CARACal strategy 1's −90; −90 suits
   stores holding −90 such as ESO137. On held-out 3C 286
-  simulations rang's Xf differs from CASA's by 0.054° (median; issue #33).
+  simulations snelkat's Xf differs from CASA's by 0.054° (median; issue #33).
   The cause is CASA's `calwt` weighting of the Xf solve; `calibrate.xf_calwt`,
   on by default since 0.7.0 (issue #458; `false` gives the old weighting),
   takes the gap to 0.012° ({gh}`research/xf-gap.md`;
   the other solve types: {gh}`research/calwt-terms.md`). E2-B's 1830−211 χ, transfer χ and 0.30 %
   leakage misses are in {gh}`research/e2b-misses.md` sections 5-7.
 - **Parallactic angle in memory only.** `feed_angle_rotation` is applied in
-  memory and FEED is not rewritten: CASA reading a rang-calibrated MS whose
+  memory and FEED is not rewritten: CASA reading a snel-calibrated MS whose
   FEED holds 0 applies a different P with `parang=True`
   ({gh}`research/c6w-polwire.md` section 7).
 - **Pre-averaging**, off by default. `calibrate.average_time` and
@@ -230,7 +230,7 @@ learned stage that you can turn on:
   weighting instead of QuartiCal's ({gh}`research/e2b-misses.md` 9.26).
 - Options refused for now: `solnorm: true`, `calmode: a`, `gainfield` on
   pre-applied tables, `complex` terms mixed with K, G, B, A, F; complex gains
-  are never transferred to a target (`rang-core config check --all CONFIG`
+  are never transferred to a target (`snel config check --all CONFIG`
   refuses those the configuration sets, for every stage).
 
 ## Self-calibration
@@ -246,15 +246,15 @@ learned stage that you can turn on:
 
 ## Spectral line (`line` stage, issue #218)
 
-The `line` stage runs CARACal 1.2.2's line worker in rang's steps when
-`run.stages` lists it ({gh}`research/l1-line-gate.md`). `rang-core line caracal
+The `line` stage runs CARACal 1.2.2's line worker in snelkat's steps when
+`run.stages` lists it ({gh}`research/l1-line-gate.md`). `snel line caracal
 FILE` maps a CARACal line section onto the `line` keys and names every key it
 refuses. Refused, by CARACal key:
 
 - **Steps not ported:** `sunblocker`, `sharpener`, `flag_u_zeros` (issue #198),
   `flag_mst_errors` (use `flag.line_safe`, issue #196), `pb_cube` (L11),
-  `addmodelcol` (use `rang-core line subtract --add`), `do_sourcefinding` (use
-  `rang-core line sofia`).
+  `addmodelcol` (use `snel line subtract --add`), `do_sourcefinding` (use
+  `snel line sofia`).
 - **Imaging:** `make_cube.image_with: casa`, `binchans` other than 1,
   `wscl_onlypsf`, `wscl_user_clean_mask`, `wscl_nrdeconvsubimg` other than 1,
   `wscl_beam` (per-plane beams go to the BEAMS table), `wscl_noupdatemod: false`,
@@ -263,7 +263,7 @@ refuses. Refused, by CARACal key:
   other than `radio`, `mstransform.col` other than `corrected`,
   `uvlin.exclude_known_sources` (give `line.uvlin.fitspw`).
 - **Masks:** SoFiA-2's `scaleNoise.mode` other than `spectral`, its
-  reliability, dilation and maximum sizes; the smooth+clip mask is rang's own
+  reliability, dilation and maximum sizes; the smooth+clip mask is snelkat's own
   Rust implementation, checked against a NumPy reference in CI and against
   SoFiA-2 2.7.1 only at gate L-1.
 - **imcontsub:** more than one order or segment length (one iteration).
@@ -272,7 +272,7 @@ Regrid weights follow CASA 6.7 mstransform (`line regrid --weights casa`, the
 default): WEIGHT_SPECTRUM picked or interpolated as the data, times the output
 over the input channel width; `--weights propagated` gives the inverse of the
 propagated variance instead. On an MS with several fields CASA Doppler-corrects
-every row with one direction (not each row's field); rang uses each row's
+every row with one direction (not each row's field); snelkat uses each row's
 field, so compare one field at a time.
 
 `gemclean -doppler-factors` (issue #226, off unless given) grids each
@@ -386,7 +386,7 @@ whole restored cube.
   XY, YX and circular polarisations and `-link-polarizations`
   ({gh}`research/g3-spectral.md`, {gh}`research/g9-stokes.md`).
 - `gemclean` writes the model column by default, as WSClean does; pass
-  `-no-update-model-required` when imaging a shared MS. `rang-core image`
+  `-no-update-model-required` when imaging a shared MS. `snel image`
   writes MODEL_DATA only with `image.write_model: true`
   ({gh}`research/g6-predict.md`).
 
@@ -394,9 +394,9 @@ whole restored cube.
 
 - **Table lock.** Linux and macOS take casacore's `fcntl` lock, Windows a
   `LockFileEx` lock; on Windows a casacore process inside WSL does not see
-  rang's lock ({gh}`research/ms-lock-windows.md`). The macOS lock has passed
+  snelkat's lock ({gh}`research/ms-lock-windows.md`). The macOS lock has passed
   the build and the Linux tests but has not yet run in a two-process test on
-  macOS (issue #370). `rang-core` refuses a second command on the same run
+  macOS (issue #370). `snel` refuses a second command on the same run
   directory on every platform ({doc}`concepts/ingest`).
 - **Memory limit.** `data.memory_limit_gb` is 8 GiB by default (`auto`
   reads the booking, cgroup, Slurm job or host; PBS resources are not read); flag,

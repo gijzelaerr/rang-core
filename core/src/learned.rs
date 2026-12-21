@@ -646,8 +646,8 @@ mod tests {
         field_varint(1, 8, &mut m);
         field_bytes(7, &g, &mut m);
         let mut e = Vec::new();
-        field_bytes(1, b"rang.learned", &mut e);
-        field_bytes(2, b"{\"format\":\"rang.learned/1\"}", &mut e);
+        field_bytes(1, b"snel.learned", &mut e);
+        field_bytes(2, b"{\"format\":\"snel.learned/1\"}", &mut e);
         field_bytes(14, &e, &mut m);
         (m, expect)
     }
@@ -656,7 +656,7 @@ mod tests {
     fn reads_and_maps_dilated_cnn() {
         let (buf, expect) = model(2);
         let m = read(&buf).unwrap();
-        assert_eq!(m.metadata[0].0, "rang.learned");
+        assert_eq!(m.metadata[0].0, "snel.learned");
         assert_eq!(m.inputs, vec!["x"]);
         assert_eq!(m.outputs, vec!["y"]);
         let w = dilated_cnn_weights(&m, 2, 3, &[1, 2]).unwrap();

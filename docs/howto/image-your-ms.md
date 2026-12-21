@@ -1,12 +1,12 @@
 # Image your MeerKAT Measurement Set
 
-From an L-band MS with linear feeds to FITS images, through `rang-core run`.
-Every key is listed by `rang-core config defaults` and on {doc}`../cli`.
+From an L-band MS with linear feeds to FITS images, through `snel run`.
+Every key is listed by `snel config defaults` and on {doc}`../cli`.
 
 ## 1. Before anything is written
 
 - **Work on a copy** unless you mean to write into the original. Before its
-  first write rang-core saves FLAG as the CASA flag version `rang_original`,
+  first write snelkat saves FLAG as the CASA flag version `snel_original`,
   but no visibility column is backed up. CORRECTED_DATA and MODEL_DATA are
   overwritten.
 - **Supported data:** MeerKAT linear feeds (XX, XY, YX, YY); L band is
@@ -16,14 +16,14 @@ Every key is listed by `rang-core config defaults` and on {doc}`../cli`.
   Circular feeds are refused with exit 2 before anything is written; other
   telescopes run with a warning, untested ({gh}`research/meerkat-scope.md`,
   {gh}`research/w4-unsupported.md`).
-- **MVFv4 archives** are read by `rang.meerkat` (the `meerkat` extra) into
+- **MVFv4 archives** are read by `snel.meerkat` (the `meerkat` extra) into
   arrays, not into an MS; the chain itself takes a Measurement Set
   ({gh}`research/mk1-katdal.md`).
 
 ## 2. Write the configuration
 
 ```sh
-rang-core config defaults > config.yaml
+snel config defaults > config.yaml
 ```
 
 Set at least:
@@ -47,7 +47,7 @@ already calibrated (then `image.column: auto` takes CORRECTED_DATA only after
 this run's `apply`, otherwise DATA, so set `image.column: CORRECTED_DATA`).
 
 The calibration sections are the bulk of the file: {doc}`calibrate` gives
-CARACal's 1GC chain and its full-polarisation chain as rang-core configurations.
+CARACal's 1GC chain and its full-polarisation chain as snelkat configurations.
 {gh}`examples/ms-to-image/config.yaml` (Stokes I, the quickstart) and
 {gh}`research/results/e2-acceptance-scripts/e2b.yaml` (full polarisation, the
 frozen E2-B configuration on LUNO) are complete files to start from.
@@ -55,8 +55,8 @@ frozen E2-B configuration on LUNO) are complete files to start from.
 ## 3. Check it against the MS
 
 ```sh
-rang-core config check config.yaml my.ms
-rang-core config check config.yaml my.ms --all    # for every stage, not only run.stages
+snel config check config.yaml my.ms
+snel config check config.yaml my.ms --all    # for every stage, not only run.stages
 ```
 
 It validates the whole file and resolves every field against the MS, reports
@@ -75,15 +75,15 @@ antenna names, a number an antenna index.
 ## 4. Run
 
 ```sh
-rang-core run config.yaml my.ms
+snel run config.yaml my.ms
 ```
 
 | Option | Effect |
 | --- | --- |
-| `--run-dir DIR` | state and outputs in `DIR` instead of `<ms>.rang-run` |
+| `--run-dir DIR` | state and outputs in `DIR` instead of `<ms>.snel-run` |
 | `--force STAGE` | rerun a finished stage (repeatable; `all` for every stage); a forced `flag` first restores the flags saved before its earlier attempt |
 | `--keep-stale-code` | keep a finished stage that a later release would rerun (below) |
-| `rang-core --no-receipt run ...` | write no receipt (a global option, before the command) |
+| `snel --no-receipt run ...` | write no receipt (a global option, before the command) |
 
 A rerun skips every finished stage whose configuration hash is unchanged,
 reruns a failed or interrupted one, and refuses a stage whose configuration
@@ -94,13 +94,13 @@ recorded by SHA-256 in `state.json` (by size and modification time above
 v0.7.0 has no record; it takes the files as they are when the run resumes
 (the flag stage compares its recorded strategy digest first).
 
-Each stage also records the code that made it (rang-core version, `git
+Each stage also records the code that made it (snelkat version, `git
 describe` of a checkout, the extension's SHA-256). Resuming with other code
 prints a warning and keeps the stage, unless a release between the two
 versions changed that stage's outputs (the CHANGELOG's Behaviour changes;
 0.5.0: calibrate, image, selfcal; 0.6.0: image, selfcal): then the stage is
 stale and runs again, and the stages after it with it. `--keep-stale-code`
-keeps it instead. The single stages (`rang-core flag`, `calibrate`, `apply`,
+keeps it instead. The single stages (`snel flag`, `calibrate`, `apply`,
 `image`, `selfcal`) take the same arguments.
 
 **Threads and memory.** `data.memory_limit_gb` (8 GiB by default) bounds what
@@ -124,7 +124,7 @@ CPU OVER.
 
 In the MS: FLAG, CORRECTED_DATA, MODEL_DATA (calibrator models; target model
 only with `image.write_model: true` or in selfcal). Beside it,
-`<ms>.flagversions/`. In `<ms>.rang-run/`:
+`<ms>.flagversions/`. In `<ms>.snel-run/`:
 
 | Path | Contents |
 | --- | --- |

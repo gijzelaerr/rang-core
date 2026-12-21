@@ -8,8 +8,8 @@ array size (the note's expectation, 1/(n - 1) of phi's spread for a mean, agains
 
 import numpy as np
 import pytest
-from rang import f5flag as f5
-from rang import f5net, f8net
+from snel import f5flag as f5
+from snel import f5net, f8net
 
 from tests.test_f4_flag import synthetic
 
@@ -134,7 +134,7 @@ def test_setpool_path_is_invariant_to_relabelling(tmp_path):
 def test_setpool_torch_matches_the_interpreter_path(tmp_path):
     torch = pytest.importorskip("torch")
     pytest.importorskip("onnx")
-    from rang import f3flag as f3
+    from snel import f3flag as f3
 
     scan = _scan()
     fl = _flagged(scan)
@@ -267,7 +267,7 @@ def test_which_per_baseline_planes_move_when_an_antenna_goes(level):
     planes 0-7 do not move at level 20 and move only through the per-observation
     scale at level 70; F4's spectral planes 14-21 move at both levels (their
     normalisation pools over baselines); the mask never moves."""
-    from rang import f3flag as f3
+    from snel import f3flag as f3
 
     scan = _scan(nant=12)
     fl = _flagged(scan)
@@ -298,7 +298,7 @@ def test_a0_inputs_are_exactly_invariant_and_its_path_runs(tmp_path):
     keeps G-perm."""
     pytest.importorskip("torch")
     pytest.importorskip("onnx")
-    from rang import f3flag as f3
+    from snel import f3flag as f3
 
     pl = list(f8net.PLANE_SETS["A0"])
     scan = _scan(nant=9)

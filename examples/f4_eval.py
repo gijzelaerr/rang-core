@@ -27,11 +27,11 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import f2flag as ff
-from rang import f2flag_sim as fs
-from rang import f3flag as f3
-from rang import f3net
-from rang import f4flag as f4
+from snel import f2flag as ff
+from snel import f2flag_sim as fs
+from snel import f3flag as f3
+from snel import f3net
+from snel import f4flag as f4
 
 N3_DEFAULT = {
     "calibrator": "D:/rang/outputs/f3-20261110-17-train-calibrator/seed-3/weights.npz@-2.5",
@@ -304,7 +304,7 @@ def na_delta(args, out):
 def g2(scan, spec, w3, autos, delta, heldout):
     """G2: NA's antenna-domain recall of F1's antenna-local choice, injected
     into the autos (seeds 19-21)."""
-    from rang.core_injection_model import make_injection
+    from snel.core_injection_model import make_injection
 
     eligible = ~w3
     state = {

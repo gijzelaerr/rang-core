@@ -10,7 +10,7 @@ calmode `ap` ignores it; the chain passes it to Gpol only."""
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     cal_chain,
     cal_delay,
     cal_gain,

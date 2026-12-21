@@ -1,4 +1,4 @@
-"""Issue #388: every refusal class of `rang-core run` is raised before
+"""Issue #388: every refusal class of `snel run` is raised before
 anything is written. Each bad configuration runs the whole chain on the w2
 fixture and must exit 2 with the MS's files byte-identical, no flag
 versions and no new columns (the W4 contract in core_pipeline's docstring)."""
@@ -6,8 +6,8 @@ versions and no new columns (the W4 contract in core_pipeline's docstring)."""
 import hashlib
 
 import pytest
-from rang import core_ms
-from rang.formats import flagversions
+from snel import core_ms
+from snel.formats import flagversions
 from test_w2_commands import cli, fake_gemclean, make_ms, pytestmark, write_config  # noqa: F401
 
 STAGES = "run: {stages: [flag, calibrate, apply, image]}\n"

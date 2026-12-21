@@ -1,4 +1,4 @@
-"""rang.mcp_tools (issue #472): a job's liveness on Windows and the gemclean
+"""snel.mcp_tools (issue #472): a job's liveness on Windows and the gemclean
 option allowlist against gemclean's usage text.
 
 On Windows `OpenProcess` fails with ERROR_ACCESS_DENIED for a live process
@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from rang import mcp_tools
+from snel import mcp_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 

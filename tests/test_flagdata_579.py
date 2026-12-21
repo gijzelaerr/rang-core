@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Issue #579: `rang.flagdata` raises `SelectionError` (not `KeyError`) on an
+"""Issue #579: `snel.flagdata` raises `SelectionError` (not `KeyError`) on an
 unknown `datacolumn`; `shadow_rows` is byte-identical to the pre-#579
 algorithm where each TIME has one field, and on TIMEs shared by fields
 follows CASA's FlagAgentShadow (one iterator buffer per field: only that
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms_write, core_writeback, flagdata, tasks
+from snel import core_ms_write, core_writeback, flagdata, tasks
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -122,7 +122,7 @@ def test_tasks_flagdata_manual_invalid_datacolumn_raises_value_error(
         tasks.flagdata(
             ms, mode="manual", antenna="0", datacolumn="BOGUS", flagbackup=False
         )
-    assert not list(tmp_path.glob("*.rang-receipt.json"))
+    assert not list(tmp_path.glob("*.snel-receipt.json"))
 
 
 def _synthetic_meta(shared):

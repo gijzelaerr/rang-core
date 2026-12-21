@@ -7,13 +7,13 @@ jax = pytest.importorskip("jax")
 jax.config.update("jax_enable_x64", True)
 import jax.numpy as jnp
 import numpy as np
-from rang.gauge import gaussian_gauge, predict_channels
-from rang.observability import (
+from snel.gauge import gaussian_gauge, predict_channels
+from snel.observability import (
     channel_design,
     sky_locked_information,
     solve_sky_locked,
 )
-from rang.pointing import (
+from snel.pointing import (
     component_list,
     image_components,
     predict,

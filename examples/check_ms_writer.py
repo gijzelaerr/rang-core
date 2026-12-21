@@ -15,7 +15,7 @@ Usage, on the host (the core writes; python-casacore runs in the container
 
 `<oracle-dir>` is the output of `examples/oracle_ms_write.py write` (cases)
 and `scale-build`/`scale-write` (scale). `cases` replays every frozen case
-of `<oracle-dir>/cases.json` with `rang.core_ms_write` on a fresh copy of
+of `<oracle-dir>/cases.json` with `snel.core_ms_write` on a fresh copy of
 its input and compares every file with casacore's copy (criterion 1). The
 other steps are criteria 2 to 8 in the order of the protocol. Each step
 writes `<step>.json` into `<out>` with its wall time; `summary` combines them
@@ -40,7 +40,7 @@ sys.path.insert(0, str(ROOT / "python"))
 
 from check_ms_reader import compare_arrays, compare_strings
 from oracle_ms_write import apply
-from rang import core, core_ms, core_ms_write
+from snel import core, core_ms, core_ms_write
 
 IMAGE = "rang-ms-reader:local"
 LOCK_REQUESTS = 260
@@ -48,7 +48,7 @@ WRITABLE = ("StandardStMan", "TiledShapeStMan", "TiledColumnStMan")
 
 
 def outputs_root():
-    return Path(os.environ.get("RANG_OUTPUTS", ROOT / "outputs")).resolve()
+    return Path(os.environ.get("SNEL_OUTPUTS", ROOT / "outputs")).resolve()
 
 
 def host_path(path):
@@ -632,7 +632,7 @@ def step_reader(out, task_e_oracle):
             "--quiet",
             "f36ff80",
             "--",
-            "python/rang/core_ms.py",
+            "python/snel/core_ms.py",
             "examples/check_ms_reader.py",
             "examples/oracle_ms_columns.py",
         ]
@@ -683,12 +683,12 @@ def step_reader(out, task_e_oracle):
 ADDED = {
     # case: (column, first row, rows); F-add-shape's row 3 has another shape,
     # so casacore reads and rewrites the uniform rows after it.
-    "F-add-default": ("RANG_MODEL_DATA", 0, -1),
+    "F-add-default": ("SNEL_MODEL_DATA", 0, -1),
     "F-add-group": ("CORRECTED_DATA", 0, -1),
-    "F-add-shape": ("RANG_MODEL_DATA", 4, -1),
-    "F-add-tcs": ("RANG_TCS", 0, -1),
-    "F-add-tss": ("RANG_TSS", 0, -1),
-    "F-add-ssm-new": ("RANG_SSM", 0, -1),
+    "F-add-shape": ("SNEL_MODEL_DATA", 4, -1),
+    "F-add-tcs": ("SNEL_TCS", 0, -1),
+    "F-add-tss": ("SNEL_TSS", 0, -1),
+    "F-add-ssm-new": ("SNEL_SSM", 0, -1),
 }
 
 
@@ -865,7 +865,7 @@ def step_locks(out, ms):
     holder = (
         "import sys, time\n"
         f"sys.path.insert(0, {str(ROOT / 'python')!r})\n"
-        "from rang import core_ms_write\n"
+        "from snel import core_ms_write\n"
         f"t = core_ms_write.open_table({str(core_held)!r}, readonly=False)\n"
         "print('held', flush=True)\n"
         f"time.sleep({hold})\n"

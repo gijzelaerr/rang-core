@@ -6,10 +6,10 @@ through `cal_pol`, a NaN or Inf cell gives the result of flagging it."""
 
 import numpy as np
 import pytest
-from rang import cal_pol
+from snel import cal_pol
 from test_cal_pol import RNG, _array, _loaded, _polarised_model
 
-pytest.importorskip("rang._core")
+pytest.importorskip("snel._core")
 
 BAD = ((3, 10, 1, np.nan), (5, 0, 2, np.inf), (7, 20, 1, complex(np.nan, 0.0)))
 

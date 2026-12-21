@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //! Per-baseline robust log-amplitude scores, matching
-//! `rang.flagging.residual_features`.
+//! `snel.flagging.residual_features`.
 
 /// NumPy-compatible median: the mean of the two middle values for even counts.
 pub fn median(values: &mut [f64]) -> Option<f64> {

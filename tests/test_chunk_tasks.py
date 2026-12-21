@@ -13,9 +13,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_chunks, core_config, core_ms, core_ms_write, core_tasks
-from rang import core_pipeline as pipe
-from rang import core_writeback as wb
+from snel import core_chunks, core_config, core_ms, core_ms_write, core_tasks
+from snel import core_pipeline as pipe
+from snel import core_writeback as wb
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -194,13 +194,13 @@ def test_an_overlapped_map_raises_a_failed_read_in_its_turn(tmp_path):
 def test_the_solve_trace_needs_one_process(tmp_path, monkeypatch):
     ms = w2.make_ms(tmp_path / "x.ms")
     config = w3._config(tmp_path, w3.CONFIG, "data: {processes: 2}\n")
-    monkeypatch.setenv("RANG_SOLVE_TRACE", str(tmp_path / "trace.json"))
+    monkeypatch.setenv("SNEL_SOLVE_TRACE", str(tmp_path / "trace.json"))
     with pytest.raises(SystemExit) as exit_:
         w2.cli("calibrate", str(config), str(ms))
     assert exit_.value.code == 2
-    assert not ms.with_name("x.ms.rang-run").exists()
+    assert not ms.with_name("x.ms.snel-run").exists()
     parsed = core_config.validate_file(config, ["calibrate"])
-    assert any("RANG_SOLVE_TRACE" in p for p in core_tasks.problems(parsed))
+    assert any("SNEL_SOLVE_TRACE" in p for p in core_tasks.problems(parsed))
 
 
 @needs_writer
@@ -234,7 +234,7 @@ VOLATILE = (
     "receipt",
     "path",
     "chunking",
-    "rang_original_saved_now",
+    "snel_original_saved_now",
     "restored_before",
 )
 
@@ -256,7 +256,7 @@ def _run(work, ms, config, stages, columns):
     for stage in stages:
         state = w2.cli(stage, str(config), str(ms))
         assert state["stages"][stage]["status"] == "done", stage
-    run = ms.with_name(ms.name + ".rang-run")
+    run = ms.with_name(ms.name + ".snel-run")
     return {
         "columns": w3._columns(ms, *columns),
         "stores": {
@@ -310,7 +310,7 @@ def test_the_stages_do_not_depend_on_the_process_count(tmp_path):
 
 
 def _fixture_zip():
-    configured = os.environ.get("RANG_FIXTURE")
+    configured = os.environ.get("SNEL_FIXTURE")
     if configured and configured.endswith(".zip") and Path(configured).is_file():
         return Path(configured)
     candidate = ROOT / "outputs" / "ska-pointing" / "outer_scans.zip"

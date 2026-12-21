@@ -24,9 +24,9 @@ import types
 from pathlib import Path
 
 import numpy as np
-from rang import f3flag as f3
-from rang import f5flag as f5
-from rang import f5net, learned
+from snel import f3flag as f3
+from snel import f5flag as f5
+from snel import f5net, learned
 
 
 def timed(fn, repeats):

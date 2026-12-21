@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_config, core_ms, core_ms_write, line_flag
+from snel import core_config, core_ms, core_ms_write, line_flag
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -29,7 +29,7 @@ needs_writer = pytest.mark.skipif(
 
 def _config(**flag):
     raw = {
-        "schema": "rang-config",
+        "schema": "snel-config",
         "version": 1,
         "flag": {"strategy": "s.yaml", **flag},
     }
@@ -143,7 +143,7 @@ def test_flag_stage_protects_extends_and_flags_hi_on_calibrators(tmp_path):
     config.write_text(text, encoding="utf-8")
     w2.cli("flag", config, ms)
     summary = json.loads(
-        (tmp_path / "x.ms.rang-run" / "flag" / "summary.json").read_text(
+        (tmp_path / "x.ms.snel-run" / "flag" / "summary.json").read_text(
             encoding="utf-8"
         )
     )

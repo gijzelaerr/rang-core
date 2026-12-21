@@ -3,7 +3,7 @@ every baseline of MeerKAT UHF data (research/gsec-scan3.md, `staticall`)."""
 
 import numpy as np
 import pytest
-from rang import core_config, core_flag, core_pipeline, meerkat
+from snel import core_config, core_flag, core_pipeline, meerkat
 
 
 def _uhf(nchan=1024):
@@ -103,7 +103,7 @@ def test_pass_flags_every_baseline_and_records_the_preset():
 
 
 def _config(**flag):
-    raw = {"schema": "rang-config", "version": 1, "flag": {"strategy": "s.yaml"}}
+    raw = {"schema": "snel-config", "version": 1, "flag": {"strategy": "s.yaml"}}
     raw["flag"].update(flag)
     config, errors = core_config.resolve(raw)
     assert not errors, errors

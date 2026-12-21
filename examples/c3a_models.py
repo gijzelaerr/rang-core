@@ -124,14 +124,14 @@ def tree_sha(path):
 
 
 def column(ms, name):
-    from rang import core_ms
+    from snel import core_ms
 
     with core_ms.open_table(ms) as t:
         return t.getcol(name)
 
 
 def main_columns(ms, skip=("MODEL_DATA",)):
-    from rang import core_ms
+    from snel import core_ms
 
     with core_ms.open_table(ms) as t:
         names = [c for c in t.colnames() if c not in skip and c != "FLAG_CATEGORY"]
@@ -155,9 +155,9 @@ def f32_ulps(a, b):
     return int(np.abs(ia - ib).max()) if ia.size else 0
 
 
-def point_vs_casa(rang, casa, rows):
+def point_vs_casa(snel, casa, rows):
     """C3a parts 1-3 on the selected rows (XX, XY, YX, YY)."""
-    r, c = rang[rows], casa[rows]
+    r, c = snel[rows], casa[rows]
     i = np.abs(r[..., 0].real).astype(np.float64)
     res = {
         "rows": int(rows.sum()),
@@ -189,8 +189,8 @@ def point_vs_casa(rang, casa, rows):
     return res
 
 
-def lsm_vs_cb(rang, cb, rows, flux_sum):
-    r, c = rang[rows], cb[rows]
+def lsm_vs_cb(snel, cb, rows, flux_sum):
+    r, c = snel[rows], cb[rows]
     peak = float(np.abs(c).max())
     diff = np.abs(r.astype(np.complex128) - c.astype(np.complex128))
     bound = 2.0**-22 * flux_sum
@@ -214,8 +214,8 @@ def lsm_vs_cb(rang, cb, rows, flux_sum):
 
 def run(run_dir):
     sys.path.insert(0, str(ROOT / "python"))
-    from rang import calmodels, fluxstd, simtruth
-    from rang.formats import sky
+    from snel import calmodels, fluxstd, simtruth
+    from snel.formats import sky
 
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=False)
@@ -307,14 +307,14 @@ def run(run_dir):
         result.setdefault("crystalball", {})[tag] = json.loads(
             (run_dir / f"{tag}.ms.crystalball.json").read_text()
         )["wall_s"]
-    # Rang.
+    # snelkat.
     rec = {}
     rec["S-rang-sr"] = timed(
-        "rang SR2016 slice", calmodels.set_model, copies["S-rang-sr"], FCAL,
+        "snelkat SR2016 slice", calmodels.set_model, copies["S-rang-sr"], FCAL,
         {"standard": "Stevens-Reynolds 2016"},
     )  # fmt: skip
     rec["S-rang-man"] = timed(
-        "rang manual slice", calmodels.set_model, copies["S-rang-man"], FCAL,
+        "snelkat manual slice", calmodels.set_model, copies["S-rang-man"], FCAL,
         {"standard": "manual", "fluxdensity": fluxstd.CARACAL_1934["fluxdensity"],
          "reffreq": "1.400000GHz", "spix": CARACAL_SPIX},
     )  # fmt: skip
@@ -326,19 +326,19 @@ def run(run_dir):
                        "reffreq": "1.47GHz", "spix": list(x["spix"])}),
     ]  # fmt: skip
     rec["A-rang"] = [
-        timed(f"rang {f} A1", calmodels.set_model, copies["A-rang"], f, spec)
+        timed(f"snelkat {f} A1", calmodels.set_model, copies["A-rang"], f, spec)
         for f, spec in a_specs
     ]
     for tag in ("S-rang-list", "A-rang-list"):
         rec[tag] = timed(
-            f"rang lsm list {tag}",
+            f"snelkat lsm list {tag}",
             calmodels.set_model,
             copies[tag],
             FCAL,
             {"skymodel": str(wlist)},
         )
     rec["S-rang-lsm"] = timed(
-        "rang lsm slice",
+        "snelkat lsm slice",
         calmodels.set_model,
         copies["S-rang-lsm"],
         FCAL,
@@ -356,7 +356,7 @@ def run(run_dir):
         return cal[1]
 
     rec["A-stokes"] = timed(
-        "rang PointStokes 3C286-SIM", calmodels.set_model, copies["A-stokes"], "3C286-SIM",
+        "snelkat PointStokes 3C286-SIM", calmodels.set_model, copies["A-stokes"], "3C286-SIM",
         calmodels.PointStokes(stokes_3c286, "A1 truth 3C286-SIM"),
     )  # fmt: skip
     result["receipts"] = rec

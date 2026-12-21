@@ -15,12 +15,12 @@
 //! the envelope `(|Δm| ⋆ g)(q)`, and the exact column maxima of the brightest
 //! pixels. Prints the table, the exact columns against it, and writes JSON.
 
-use rang_core::clean_certified::{Complex, Measurement};
-use rang_core::gemclean::json::{arr, num, obj};
-use rang_core::gemclean::measure::GridMeasurement;
-use rang_core::gemclean::stale_bound::{BoundKind, StaleBound, StopBound};
-use rang_core::gemclean::{self, Beam, Convolver, CycleStop, Settings};
-use rang_core::wgridder::Options;
+use snelkat_core::clean_certified::{Complex, Measurement};
+use snelkat_core::gemclean::json::{arr, num, obj};
+use snelkat_core::gemclean::measure::GridMeasurement;
+use snelkat_core::gemclean::stale_bound::{BoundKind, StaleBound, StopBound};
+use snelkat_core::gemclean::{self, Beam, Convolver, CycleStop, Settings};
+use snelkat_core::wgridder::Options;
 use std::path::Path;
 use std::time::Instant;
 

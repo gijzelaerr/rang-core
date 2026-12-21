@@ -4,7 +4,7 @@
 
 import numpy as np
 import pytest
-from rang import reweight
+from snel import reweight
 
 
 @pytest.mark.parametrize("statistic", ["classic", "mad", "clipped"])

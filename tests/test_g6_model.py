@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_model, core_ms, core_ms_write, core_writeback
+from snel import core_model, core_ms, core_ms_write, core_writeback
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(

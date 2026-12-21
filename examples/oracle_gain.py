@@ -1,4 +1,4 @@
-"""Oracle side of task C2a (research/c2a-gain.md); imports no `rang`.
+"""Oracle side of task C2a (research/c2a-gain.md); imports no `snelkat`.
 
 QuartiCal 0.2.7 (`rang-formats-oracle:20261030`, run with `/opt/qc/bin/python -I`):
 
@@ -68,7 +68,7 @@ def qc_copy(src, dst, *pairs):
                 0j,
                 ndim=2,
                 valuetype="complex",
-                comment="C2a/C2b: an array written by rang",
+                comment="C2a/C2b: an array written by snelkat",
             )
             t.addcols(maketabdesc(desc))
             t.putcol(name, values.astype(np.complex64))

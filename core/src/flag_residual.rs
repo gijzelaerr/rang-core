@@ -3,7 +3,7 @@
 //!
 //! Two rules on one block of rows (a field's scan, chosen by the caller):
 //!
-//! - [`flags_rang`]: per channel block and correlation, a noise level per
+//! - [`flags_snel`]: per channel block and correlation, a noise level per
 //!   antenna fitted so that a baseline's median |r| is the product of its two
 //!   antennas' levels (least squares on the logarithms); z = |r| / σ with
 //!   σ = level / sqrt(2 ln 2) (the median of a Rayleigh amplitude); a cell is
@@ -49,19 +49,19 @@
 //! > OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 //! > USE OR OTHER DEALINGS IN THE SOFTWARE.
 //!
-//! The translation and the rest of this file are part of Rang (MIT).
+//! The translation and the rest of this file are part of snelkat (MIT).
 //!
 //! Arrays: residual `(row, chan, corr)` complex64 as interleaved f32 pairs;
-//! flags `(row, chan, corr)` bytes (0 or 1) for [`flags_rang`] and
+//! flags `(row, chan, corr)` bytes (0 or 1) for [`flags_snel`] and
 //! `(row, chan)` bytes for [`flags_quartical`], as QuartiCal's flag column;
 //! the result is `(row, chan)` bytes of new flags (cells to flag in every
 //! correlation).
 
 use rayon::prelude::*;
 
-/// Settings of [`flags_rang`].
+/// Settings of [`flags_snel`].
 #[derive(Clone, Copy, Debug)]
-pub struct RangSettings {
+pub struct SnelSettings {
     pub sigma: f64,
     pub persist: f64,
     /// Channels per noise block.
@@ -70,9 +70,9 @@ pub struct RangSettings {
     pub guard: f64,
 }
 
-/// What [`flags_rang`] did.
+/// What [`flags_snel`] did.
 #[derive(Clone, Debug, Default)]
-pub struct RangCounts {
+pub struct SnelCounts {
     pub cells: u64,
     pub cell_rule: u64,
     pub persist_chan: u64,
@@ -178,10 +178,10 @@ fn fit_antenna_levels(nant: usize, bl: &[(usize, usize, f64)]) -> Vec<f64> {
     l
 }
 
-/// The rang rule on one block of rows (see the module docs). `dump` is each
+/// The snelkat rule on one block of rows (see the module docs). `dump` is each
 /// row's dump index (0..ndump) for the persistence rule over the band.
 #[allow(clippy::too_many_arguments)]
-pub fn flags_rang(
+pub fn flags_snel(
     res: &[f32],
     flag: &[u8],
     nrow: usize,
@@ -191,8 +191,8 @@ pub fn flags_rang(
     a2: &[u32],
     dump: &[u32],
     nant: usize,
-    s: &RangSettings,
-) -> Result<(Vec<u8>, RangCounts), String> {
+    s: &SnelSettings,
+) -> Result<(Vec<u8>, SnelCounts), String> {
     check(nrow, nchan, ncorr, res, a1, a2)?;
     if flag.len() != nrow * nchan * ncorr || dump.len() != nrow || s.block == 0 {
         return Err("flag must be (row, chan, corr), dump one per row, block > 0".into());
@@ -266,7 +266,7 @@ pub fn flags_rang(
         }
     });
     let mut new = vec![0u8; nrow * nchan];
-    let mut counts = RangCounts::default();
+    let mut counts = SnelCounts::default();
     for (i, &v) in z.iter().enumerate() {
         if v.is_finite() {
             counts.cells += 1;
@@ -775,7 +775,7 @@ pub fn diag_residual(
 }
 
 /// The `(row, chan)` cells of a chunk that take no part in the flags at the
-/// gain solve (issue #435; `rang.solver_flags._excluded` without the per-row
+/// gain solve (issue #435; `snel.solver_flags._excluded` without the per-row
 /// FLAG_ROW and autocorrelation terms): flagged in any of the four
 /// correlations, or in a parallel hand (0 or 3) a data or model value with a
 /// non-finite part or equal to zero, or a zero weight. `data` and `model` are
@@ -818,14 +818,14 @@ pub fn diag_excluded(
 /// Settings of [`solver_flags`] (`calibrate.solver_flags`).
 #[derive(Clone, Copy, Debug)]
 pub struct SolverSettings {
-    /// QuartiCal's `mad_flags` rule; otherwise the rang rule.
+    /// QuartiCal's `mad_flags` rule; otherwise the snelkat rule.
     pub quartical: bool,
     pub sigma: f64,
     /// QuartiCal's `threshold_global` (quartical only).
     pub global_sigma: f64,
-    /// The rang rule's persistence factor (rang only).
+    /// The snelkat rule's persistence factor (snelkat only).
     pub persist: f64,
-    /// The rang rule's channels per noise block (rang only).
+    /// The snelkat rule's channels per noise block (snelkat only).
     pub block: usize,
     /// Largest flagged fraction new flags may take a baseline to within the
     /// chunk (1 or more: no guard).
@@ -852,7 +852,7 @@ pub struct SolverCounts {
 /// part (nonzero), then `min_cells` and `guard` per baseline. Returns the
 /// `(row, chan)` bytes of cells to flag (none already flagged, none on an
 /// autocorrelation) and the counts. `dump` is each row's dump index (the
-/// rang rule's persistence over the band).
+/// snelkat rule's persistence over the band).
 #[allow(clippy::too_many_arguments)]
 pub fn solver_flags(
     res: &[f32],
@@ -890,13 +890,13 @@ pub fn solver_flags(
         )?
     } else {
         let per_corr: Vec<u8> = input.iter().flat_map(|&f| [f, f]).collect();
-        let rs = RangSettings {
+        let rs = SnelSettings {
             sigma: s.sigma,
             persist: s.persist,
             block: s.block,
             guard: 1.0,
         };
-        flags_rang(res, &per_corr, nrow, nchan, 2, a1, a2, dump, nant, &rs)?.0
+        flags_snel(res, &per_corr, nrow, nchan, 2, a1, a2, dump, nant, &rs)?.0
     };
     let mut counts = SolverCounts {
         cells: (nrow * nchan) as u64,
@@ -970,7 +970,7 @@ mod tests {
     /// Noise with antenna-dependent levels and a few strong RFI cells:
     /// the rule flags the RFI, not the warm antenna's baselines.
     #[test]
-    fn rang_rule_flags_rfi_not_a_warm_antenna() {
+    fn snel_rule_flags_rfi_not_a_warm_antenna() {
         let (nant, ndump, nchan, ncorr) = (8usize, 40usize, 32usize, 4usize);
         let level: Vec<f64> = (0..nant).map(|a| if a == 3 { 3.0 } else { 1.0 }).collect();
         let mut a1 = Vec::new();
@@ -1004,14 +1004,14 @@ mod tests {
             res[((r * nchan + c) * ncorr) * 2] += (40.0 * s) as f32;
         }
         let flag = vec![0u8; nrow * nchan * ncorr];
-        let st = RangSettings {
+        let st = SnelSettings {
             sigma: 5.0,
             persist: 3.0,
             block: 16,
             guard: 0.8,
         };
         let (new, counts) =
-            flags_rang(&res, &flag, nrow, nchan, ncorr, &a1, &a2, &dump, nant, &st).unwrap();
+            flags_snel(&res, &flag, nrow, nchan, ncorr, &a1, &a2, &dump, nant, &st).unwrap();
         for &(r, c) in &rfi {
             assert_eq!(new[r * nchan + c], 1, "RFI cell ({r}, {c}) not flagged");
         }
@@ -1063,14 +1063,14 @@ mod tests {
         }
         let flag = vec![0u8; nrow * nchan * ncorr];
         let rows01: Vec<usize> = (0..nrow).filter(|&r| a1[r] == 0 && a2[r] == 1).collect();
-        let st = RangSettings {
+        let st = SnelSettings {
             sigma: 5.0,
             persist: 1e9,
             block: 16,
             guard: 1.0,
         };
         let (new, _) =
-            flags_rang(&res, &flag, nrow, nchan, ncorr, &a1, &a2, &dump, nant, &st).unwrap();
+            flags_snel(&res, &flag, nrow, nchan, ncorr, &a1, &a2, &dump, nant, &st).unwrap();
         let hit: usize = rows01
             .iter()
             .map(|&r| {
@@ -1084,9 +1084,9 @@ mod tests {
             hit as f64 > 0.8 * (rows01.len() * nchan) as f64,
             "without the guard: {hit}"
         );
-        let st = RangSettings { guard: 0.8, ..st };
+        let st = SnelSettings { guard: 0.8, ..st };
         let (new, counts) =
-            flags_rang(&res, &flag, nrow, nchan, ncorr, &a1, &a2, &dump, nant, &st).unwrap();
+            flags_snel(&res, &flag, nrow, nchan, ncorr, &a1, &a2, &dump, nant, &st).unwrap();
         assert!(
             rows01
                 .iter()

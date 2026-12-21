@@ -7,9 +7,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_pol, core_config, simtruth
+from snel import cal_pol, core_config, simtruth
 
-pytest.importorskip("rang._core")
+pytest.importorskip("snel._core")
 
 
 def _array(nant, ntime):
@@ -162,7 +162,7 @@ def _config(xf=None):
     if xf:
         term.update(xf)
     raw = {
-        "schema": "rang-config",
+        "schema": "snel-config",
         "version": 1,
         "calibrate": {"polcal": {"terms": [term]}},
     }

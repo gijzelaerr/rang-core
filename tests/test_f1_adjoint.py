@@ -6,9 +6,9 @@ import pytest
 
 pytest.importorskip("jax")
 
-from rang import core
-from rang import tvflag_adjoint as ta
-from rang.core_policy import axis_weights, gain_tv, polar_gauge
+from snel import core
+from snel import tvflag_adjoint as ta
+from snel.core_policy import axis_weights, gain_tv, polar_gauge
 
 
 def scan(nant=6, ndump=8, nchan=64, seed=3):

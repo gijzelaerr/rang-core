@@ -1,13 +1,13 @@
 # Quickstart
 
 From nothing to a calibrated, deconvolved MeerKAT image in about a minute, on
-A1 small: rang's simulated L-band observation (16 antennas, 64 channels,
+A1 small: snelkat's simulated L-band observation (16 antennas, 64 channels,
 41 MB, written from seeds; {gh}`research/a1-simtruth.md`), so every number can
 be checked against the truth. The same chain runs in CI on all five wheels
 ({gh}`tools/e2e/run.py`).
 
 ```{note}
-Use rang-core 0.7.0 or later for `rang-core example`. Everything below runs
+Use snelkat 0.7.0 or later for `snel example`. Everything below runs
 from the wheel: no source checkout, no Rust.
 ```
 
@@ -17,7 +17,7 @@ Linux or macOS:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install --index-url https://pypi.org/simple 'rang-core[notebook]'
+.venv/bin/python -m pip install --index-url https://pypi.org/simple 'snelkat[notebook]'
 source .venv/bin/activate
 ```
 
@@ -25,7 +25,7 @@ Windows (PowerShell):
 
 ```powershell
 py -3.14 -m venv .venv
-.venv\Scripts\python -m pip install --index-url https://pypi.org/simple "rang-core[notebook]"
+.venv\Scripts\python -m pip install --index-url https://pypi.org/simple "snelkat[notebook]"
 .venv\Scripts\Activate.ps1
 ```
 
@@ -33,31 +33,31 @@ Wheels exist for five platforms ({doc}`installation`).
 Check the install:
 
 ```sh
-rang-core -h
+snel -h
 gemclean -h
 ```
 
-To work on rang itself, install from a clone instead ({doc}`installation`,
+To work on snelkat itself, install from a clone instead ({doc}`installation`,
 "From source"); that needs Rust 1.89 or newer and `cargo`, because maturin builds the
-extension `rang._core` during the install.
+extension `snel._core` during the install.
 
 ## 2. Write A1 small
 
 ```sh
-rang-core example ms-to-image work
+snel example ms-to-image work
 cd work
 ```
 
 This writes `a1-small.ms`, the truth (`truth.json`, `truth.npz`), the RFI mask
 (`a1-small.rfi_mask.npz`), the provenance with seeds and hashes, and the
 tutorial's `config.yaml` and `strategy.yaml`, in about 5 s. The generator is
-also `python -m rang.simtruth_ms generate small DIR`; a checkout's
+also `python -m snel.simtruth_ms generate small DIR`; a checkout's
 `examples/a1_simtruth.py` does the same.
 
 ## 3. Configure and check
 
 ```sh
-rang-core config check config.yaml a1-small.ms
+snel config check config.yaml a1-small.ms
 ```
 
 `config.yaml` ({gh}`examples/ms-to-image/config.yaml` in the repository) is CARACal's continuum chain in
@@ -70,11 +70,11 @@ MS and reports every problem at once, exit 2 if there is one.
 ## 4. Run
 
 ```sh
-rang-core run config.yaml a1-small.ms
+snel run config.yaml a1-small.ms
 ```
 
 The MS is written in place (FLAG, MODEL_DATA, CORRECTED_DATA); everything else
-goes into `a1-small.ms.rang-run/`:
+goes into `a1-small.ms.snel-run/`:
 
 | Path | Contents |
 | --- | --- |
@@ -84,7 +84,7 @@ goes into `a1-small.ms.rang-run/`:
 | `receipts/` | one `rang.receipt` (version 6) per command, and `index.json`: the receipt that counts per stage |
 
 Beside the MS, `a1-small.ms.flagversions/` holds the CASA flag versions:
-`rang_original`, saved before the first write, and one per writing stage.
+`snel_original`, saved before the first write, and one per writing stage.
 
 Run the same command again: every finished stage with an unchanged
 configuration is skipped. A changed one is refused unless you pass

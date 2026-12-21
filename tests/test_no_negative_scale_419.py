@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MIT
-"""`-no-negative-from-scale` through `rang._core.multiscale_image` (issue #419,
+"""`-no-negative-from-scale` through `snel._core.multiscale_image` (issue #419,
 research/no-negative-scale-419.md): off and above every scale it is the default to the bit; on, the
 broad scales pick no negative component."""
 
 import numpy as np
 import pytest
 
-_core = pytest.importorskip("rang._core")
+_core = pytest.importorskip("snel._core")
 
 
 def _bm(model, psf2n):

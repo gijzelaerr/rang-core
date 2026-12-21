@@ -23,8 +23,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import f3flag as f3
-from rang import f5flag as f5
+from snel import f3flag as f3
+from snel import f5flag as f5
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("f5_shards", HERE / "f5_shards.py")
@@ -64,7 +64,7 @@ def setpool_write(path, sc, flags, lab, x_of, seed, meta, kind):
     """Arm A's shards: `x` (nbl, nt, W, 17) float16 per-baseline planes of every
     baseline, `y` labels, `e` eligible cells, `a1`/`a2` antennas, on
     SETPOOL_CROPS seeded channel crops of width SETPOOL_WIDTH."""
-    from rang import f8net
+    from snel import f8net
 
     ix = f3.index(sc)
     nbl, nc = len(ix["ubl"]), flags.shape[1]

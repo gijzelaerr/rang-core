@@ -23,12 +23,12 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import f2flag as ff
-from rang import f2flag_sim as fs
-from rang import f3flag as f3
-from rang import f3net
-from rang import f4flag as f4
-from rang import f5flag as f5
+from snel import f2flag as ff
+from snel import f2flag_sim as fs
+from snel import f3flag as f3
+from snel import f3net
+from snel import f4flag as f4
+from snel import f5flag as f5
 
 N4_WEIGHTS = "outputs/f4-20261111-08-train-calibrator/seed-2/weights.npz"
 N4_TAU = -1.0
@@ -60,7 +60,7 @@ class Method:
 
     def arms(self, scan, w3, data=None):
         if self.runtime:
-            from rang import f8net
+            from snel import f8net
 
             logit = f8net.method_logits(self.rec, scan, w3, data)
             anom = np.zeros_like(logit)

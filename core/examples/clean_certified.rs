@@ -16,12 +16,12 @@
 //! diagnostics and `OUTDIR/<config>-{model,residual}.npy` (gridder layout:
 //! `[i, j]` with `i` along `l`; the transpose is WSClean's FITS order).
 
-use rang_core::clean::Psf;
-use rang_core::clean_certified::{
+use snelkat_core::clean::Psf;
+use snelkat_core::clean_certified::{
     Certified, DriverSettings, Measurement, MinorRule, WgridMeasurement, erc_certificate,
     misfit_floor, psf_from_image, run,
 };
-use rang_core::wgridder::Options;
+use snelkat_core::wgridder::Options;
 use rustfft::num_complex::Complex;
 use std::path::Path;
 use std::time::Instant;
@@ -264,7 +264,7 @@ fn main() {
                 ("peak", num(b.peak())),
                 (
                     "f_vs_exact_full",
-                    num(rang_core::clean_certified::truncation_bound(
+                    num(snelkat_core::clean_certified::truncation_bound(
                         &exact_w, b, None,
                     )),
                 ),
@@ -510,7 +510,7 @@ fn main() {
                 ("outside_128", num(exact_w.outside_patch(128))),
                 (
                     "now_vs_w_max_abs_difference",
-                    num(rang_core::clean_certified::truncation_bound(
+                    num(snelkat_core::clean_certified::truncation_bound(
                         &exact_w, &exact_nw, None,
                     )),
                 ),

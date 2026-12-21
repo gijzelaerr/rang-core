@@ -7,7 +7,7 @@
 //! `main/wsclean.cpp` of WSClean 3.6 (André Offringa and contributors,
 //! GPL-3.0; <https://gitlab.com/aroffringa/wsclean>), as read from the verified
 //! Debian source in `outputs/wsclean-3.6-1-source-20261029/`. The translation
-//! is part of Rang (GPL-3.0-or-later).
+//! is part of snelkat (GPL-3.0-or-later).
 //!
 //! WSClean's source files carry no copyright line; `gridding/wstackinggridder.h`
 //! says "This file was written by André Offringa and is published under the
@@ -32,7 +32,7 @@
 //! projected image, and the projected images are added to the result in
 //! layer order, so the sum is the serial one and the result does not depend
 //! on the thread count. Only the real (non-complex) image path, one
-//! polarization and one pass are ported, which is how rang runs WSClean.
+//! polarization and one pass are ported, which is how snelkat runs WSClean.
 
 use rayon::prelude::*;
 use rustfft::num_complex::Complex;
@@ -897,7 +897,7 @@ pub fn invert_on(device: Device, settings: &Settings, inputs: &Inputs) -> Result
         }
         #[cfg(not(feature = "gpu"))]
         Device::GpuF64 | Device::GpuF32 => {
-            Err("the GPU gridder is not compiled in (cargo feature `gpu` of rang-core)".into())
+            Err("the GPU gridder is not compiled in (cargo feature `gpu` of snelkat)".into())
         }
     }
 }

@@ -20,7 +20,7 @@ No case reads a table inside its write session: values that depend on an
 input are read before the session, in a separate read-only open (oracle
 side only; the core side gets the stored values). The host checker
 (`examples/check_ms_rest.py`) replays the same functions with
-`rang.core_ms_write` as `pt`. `readback` dumps every column cell by cell
+`snel.core_ms_write` as `pt`. `readback` dumps every column cell by cell
 (definedness included), the keywords, column keywords and `table.info`;
 MemoryStMan columns are skipped there (casacore aborts after reading one)
 and read by `read-column` in a process of their own.

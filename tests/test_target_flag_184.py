@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_config, core_ms, core_ms_write
+from snel import core_config, core_ms, core_ms_write
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -43,7 +43,7 @@ def test_default_leaves_the_apply_hash_unchanged():
 
 
 def _summary(ms):
-    path = ms.with_name(ms.name + ".rang-run") / "apply" / "summary.json"
+    path = ms.with_name(ms.name + ".snel-run") / "apply" / "summary.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -93,7 +93,7 @@ def test_subtract_model_needs_model_data_and_subtracts_it(tmp_path, capsys):
         w2.cli("run", w2.write_config(one, extra), ms)
     assert "subtract_model: the MS has no MODEL_DATA" in capsys.readouterr().err
     # A zero MODEL_DATA flags as no subtraction does.
-    from rang import core_writeback as wb
+    from snel import core_writeback as wb
 
     other = two / "x.ms"
     with wb.WriteBack(other, stage="test") as w:

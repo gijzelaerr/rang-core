@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
 """Issue #428 (research/phase-lsq-428.md, rule frozen at ed3f508f):
 `calibrate.phase_least_squares`. The CASA phase-only datum with weight |X|
-instead of |X|^2 makes rang's phase kernel minimise the weighted
+instead of |X|^2 makes snelkat's phase kernel minimise the weighted
 least-squares cost; on the frozen cut its phases are within 1e-3 deg of a
 coordinate-descent minimum of that cost at every noise level."""
 
 import numpy as np
 import pytest
-from rang import cal_chain, cal_gain, core_config, core_ms_write
+from snel import cal_chain, cal_gain, core_config, core_ms_write
 from test_e2_average_time import cal_ms  # noqa: F401
 
 NANT, NT, NCHAN, SEED = 7, 30, 8, 428

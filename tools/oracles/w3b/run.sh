@@ -23,14 +23,14 @@ if [ "$arm" = U ]; then
   : "${W3B_ORACLE:?set W3B_ORACLE to the ba65792 checkout}"
   env=(env "PYTHONPATH=$W3B_ORACLE/python")
 fi
-"${env[@]}" "$py" -c "import rang, rang._core; print(rang.__file__, rang._core.__file__)" > "$dir/logs/rang-path.txt"
+"${env[@]}" "$py" -c "import snel, snel._core; print(snel.__file__, snel._core.__file__)" > "$dir/logs/rang-path.txt"
 ms="$dir/work.ms"
 cp -r "$src" "$ms"
 "$py" "$code/compare.py" config "$case" "$arm" "$ms" "$dir/config.yaml"
 "$py" "$code/compare.py" hashes "$ms" "$dir/hashes/pristine.json"
 if [ "$case" = W ]; then stages=(calibrate); else stages=(calibrate apply); fi
 for stage in "${stages[@]}"; do
-  /usr/bin/time -v -o "$dir/timing/$stage.txt" "${env[@]}" "$py" -m rang.core_cli \
+  /usr/bin/time -v -o "$dir/timing/$stage.txt" "${env[@]}" "$py" -m snel.core_cli \
     "$stage" "$dir/config.yaml" "$ms" --run-dir "$dir/run" > "$dir/logs/$stage.log" 2>&1
   status=$?
   echo "$status" > "$dir/logs/$stage.exit"

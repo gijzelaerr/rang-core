@@ -44,7 +44,7 @@ from (all BSD-3-Clause; notices below):
 > (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
 > THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-The port and its integration are part of Rang (GPL-3.0-or-later).
+The port and its integration are part of snelkat (GPL-3.0-or-later).
 
 Usage:
     python examples/b1_baselines.py --fixture outputs/ska-pointing/outer_scans.zip \
@@ -96,7 +96,7 @@ def read_scan(ms_path):
     weight (T, B, F, 4) from the per-row WEIGHT broadcast over channels,
     frequency (F,), antenna count, SOURCE_OFFSET (nants, ntimes, 2) in
     degrees and pointing TIME (ntimes,) of one antenna."""
-    from rang import core_ms
+    from snel import core_ms
 
     main = core_ms.open_table(ms_path)
     interval = main.getcol("INTERVAL")
@@ -661,7 +661,7 @@ def main(argv=None):
     }
     if args.beam:
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
-        from rang.beam_holography import HolographyBeam
+        from snel.beam_holography import HolographyBeam
 
         beam = HolographyBeam(args.beam, flip=args.flip)
         injections = (

@@ -299,7 +299,7 @@ def untrusted(gains, flags):
 def solve_cycle(ctx, models, kind, second):
     """One solve of a cycle: `gs` (DD10's scored solver), `phase` (Jacobi
     phase-only, section 4), `gs16` (GS at 16 x 8 s)."""
-    from rang import cal_gain
+    from snel import cal_gain
 
     c = ctx["c"]
     block = ctx["block16"] if kind == "gs16" else ctx["block"]

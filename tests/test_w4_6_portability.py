@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Task W4-6 (research/w4-6-portability.md): text files in `python/rang` name
+"""Task W4-6 (research/w4-6-portability.md): text files in `python/snel` name
 their encoding, whatever the locale of the host.
 
 Ruff's PLW1514 recognises `Path(...)` literals, not `path.read_text()` on a
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PKG = ROOT / "python" / "rang"
+PKG = ROOT / "python" / "snel"
 
 # `.open` methods of these names are not text files.
 NOT_FILES = {"fits", "katdal", "os"}  # os.open returns a descriptor, no text
@@ -23,9 +23,9 @@ NOT_FILES = {"fits", "katdal", "os"}  # os.open returns a descriptor, no text
 # frozen. Each one handles JSON from `json.dump(s)`, which is ASCII, so the code
 # page does not change a character; on Windows the two writers end lines with CRLF.
 VERBATIM = {
-    "python/rang/core_response.py": 1,
-    "python/rang/core_state.py": 1,
-    "python/rang/core_trend_run.py": 1,
+    "python/snel/core_response.py": 1,
+    "python/snel/core_state.py": 1,
+    "python/snel/core_trend_run.py": 1,
 }
 
 
@@ -149,7 +149,7 @@ def test_sky_model_reads_utf8_in_a_non_utf8_locale(tmp_path):
     )
     script = (
         "import sys\n"
-        "from rang.formats import sky\n"
+        "from snel.formats import sky\n"
         "sources = sky.load_wsclean(sys.argv[1])\n"
         "assert sys.flags.utf8_mode == 0\n"
         "print(ascii(sources[0].name))\n"

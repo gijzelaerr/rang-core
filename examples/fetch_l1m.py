@@ -2,7 +2,7 @@
 
 Usage: python examples/fetch_l1m.py outputs/l1m-<date>-00-fieldmodel
 
-The file is GPL-2.0 (CARACal) and is not committed to Rang; it is downloaded
+The file is GPL-2.0 (CARACal) and is not committed to snelkat; it is downloaded
 into the outputs directory and accepted only if its SHA256 equals the pinned
 value. Prints the record and the parsed summary.
 """
@@ -10,8 +10,8 @@ value. Prints the record and the parsed summary.
 import argparse
 import json
 
-from rang import core_campaign_fieldmodel as l1m
-from rang import lsm
+from snel import core_campaign_fieldmodel as l1m
+from snel import lsm
 
 
 def main():

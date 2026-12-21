@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 
 import numpy as np
-from rang import f3flag as f3
+from snel import f3flag as f3
 from scipy.ndimage import binary_dilation
 
 

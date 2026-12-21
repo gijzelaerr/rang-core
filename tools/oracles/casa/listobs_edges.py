@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Write V8a's edge-case MS with rang's table writer (research/v8a-listobs.md,
+"""Write V8a's edge-case MS with snelkat's table writer (research/v8a-listobs.md,
 amendment 1).
 
 Usage: listobs_edges.py OUT.ms
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms_write
+from snel import core_ms_write
 
 ROOT = Path(__file__).resolve().parents[3]
 _spec = importlib.util.spec_from_file_location(

@@ -2,7 +2,7 @@
 """tools/heavy_lock.py: a hold lasts as long as its job's process tree
 (research/lock-lend.md, 2026-11-30).
 
-On nash a borrower's ``heavy_lock.py run`` was killed while its rang-core
+On nash a borrower's ``heavy_lock.py run`` was killed while its snel
 calibrate child ran on for about 25 minutes outside any hold: ``run`` died at
 SIGTERM, its slot file was swept as a dead pid, and the tree was left running.
 ``run`` now forwards SIGTERM/SIGINT/SIGHUP to the command's process group and

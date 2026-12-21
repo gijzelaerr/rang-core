@@ -3,7 +3,7 @@
 
 import numpy as np
 import pytest
-from rang import core_clean
+from snel import core_clean
 
 C = 299_792_458.0
 SIDE = 32

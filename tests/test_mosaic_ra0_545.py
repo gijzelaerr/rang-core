@@ -11,7 +11,7 @@ pytest.importorskip("scipy")
 import test_gc_mosaic as gcm
 from astropy import units as u
 from astropy.coordinates import SkyCoord
-from rang import mosaic
+from snel import mosaic
 
 CASES = {
     # RA 359.85 and 0.15 deg: across 0h

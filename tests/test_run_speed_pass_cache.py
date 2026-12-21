@@ -6,7 +6,7 @@ bit those of reading every chunk twice; the scratch directory is removed."""
 
 import numpy as np
 import pytest
-from rang import cal_chunks, cal_gain, cal_selfcal, core_ms, core_ms_write
+from snel import cal_chunks, cal_gain, cal_selfcal, core_ms, core_ms_write
 from test_selfcal_memory import awkward_ms
 
 pytestmark = pytest.mark.skipif(
@@ -89,4 +89,4 @@ def test_second_pass_from_the_first_is_bit_identical(tmp_path, monkeypatch, aver
     assert np.array_equal(ref.flags, got.flags)
     assert np.array_equal(wref, wgot)
     assert ref.iterations == got.iterations
-    assert not list(tmp_path.glob(".rang-pass-*"))
+    assert not list(tmp_path.glob(".snel-pass-*"))

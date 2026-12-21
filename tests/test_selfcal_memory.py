@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Issue #34 (research/selfcal-memory.md): the streamed Sp and Sa solve
-(`rang.cal_stream`) equals the one-call solve bit for bit, at any block
+(`snel.cal_stream`) equals the one-call solve bit for bit, at any block
 size, with flags, zero weights, zero and non-finite data, a cross-hand
 model and an antenna without data; `stream="auto"` streams only an interval
 that does not fit; the selfcal budget's own figure. Gate G1 (a) and (b)."""
@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_gain, cal_selfcal, cal_stream, core_chunks, core_ms, core_ms_write
-from rang import core_writeback as wb
+from snel import cal_gain, cal_selfcal, cal_stream, core_chunks, core_ms, core_ms_write
+from snel import core_writeback as wb
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -188,7 +188,7 @@ def test_row_weights_and_refusals(tmp_path):
 def test_the_scratch_file_is_removed(tmp_path):
     ms, rows = awkward_ms(tmp_path / "x.ms")
     solve(ms, rows, TERMS[0], stream=True)
-    assert not list(tmp_path.glob(".rang-stream-*"))
+    assert not list(tmp_path.glob(".snel-stream-*"))
 
 
 def test_selfcal_budget_has_its_own_figure():
@@ -209,11 +209,11 @@ def test_selfcal_budget_has_its_own_figure():
 
 
 def test_streamed_equals_whole_on_the_public_fixture(tmp_path_factory, tmp_path):
-    from rang.notebook import data as fixture_data
+    from snel.notebook import data as fixture_data
 
     source = fixture_data.find_fixture()
     if source is None:
-        pytest.skip("public fixture not present (RANG_FIXTURE)")
+        pytest.skip("public fixture not present (SNEL_FIXTURE)")
     if source.suffix == ".zip":
         source = fixture_data.extract_fixture(source, tmp_path_factory.mktemp("fx"))
     ms = tmp_path / "scan9.ms"

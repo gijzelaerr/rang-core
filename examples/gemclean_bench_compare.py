@@ -3,7 +3,7 @@
 Research note: research/gemclean-benchmark.md. Three subcommands:
 
 prepare MS CATALOGUE OUT_DIR
-    Reads the Measurement Set through rang's own reader (`rang.core_ms`),
+    Reads the Measurement Set through snelkat's own reader (`snel.core_ms`),
     forms WSClean's `-pol I` Stokes I and Briggs 0.5 weights on the padded
     weight grid (as examples/clean_certified_export.py), and writes
     uvw.f64, freq.f64, vis.c128, wgt.f64 (gridding weight = Stokes I weight
@@ -11,7 +11,7 @@ prepare MS CATALOGUE OUT_DIR
     PSF (WSClean FITS order) and compares them with WSClean `-niter 0`
     images (`--wsclean-dirty PREFIX`, repeatable): L-inf over the peak, the
     peak position against the brightest catalogue component, WSCNVIS and
-    WSCIMGWG against rang's visibility count and weight sum. With `--noise`
+    WSCIMGWG against snelkat's visibility count and weight sum. With `--noise`
     (the simulator's Stokes I noise, complex64 (row, chan)) it images the
     noise alone with natural and with Briggs weights (measured image noise)
     and records Q_truth = 1/2 sum w |n|^2 / sum w, the misfit of the true
@@ -56,8 +56,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms, core_weights, core_wgridder
-from rang.core_imaging import read_fits
+from snel import core_ms, core_weights, core_wgridder
+from snel.core_imaging import read_fits
 from scipy.spatial import cKDTree
 
 ARCSEC = math.pi / (180.0 * 3600.0)

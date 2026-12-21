@@ -4,8 +4,8 @@ referencing and the table route, on seeded simulated arrays."""
 
 import numpy as np
 import pytest
-from rang import cal_apply, cal_delay
-from rang.formats import caltable
+from snel import cal_apply, cal_delay
+from snel.formats import caltable
 
 
 def simulate(nant=6, ntime=3, nchan=64, noise=0.0, seed=20261106, scale=8.0):
@@ -96,7 +96,7 @@ def test_errors_follow_the_noise():
 
 def test_k_table_applies_back_to_the_model(tmp_path):
     """The solved K written as a CASA `K Jones` table (pivot: the one-channel
-    window at the mean frequency) and applied by `rang.cal_apply` turns the
+    window at the mean frequency) and applied by `snel.cal_apply` turns the
     noise-free data into the model."""
     s = simulate(nant=4, nchan=32, scale=5.0)
     sol = run(s, refant=0, **TIGHT)

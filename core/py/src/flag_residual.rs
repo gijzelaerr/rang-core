@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.flag_residual_rang`, `flag_residual_quartical` and
+//! `snel._core.flag_residual_snel`, `flag_residual_quartical` and
 //! `flag_residual_median_model`: the residual flagging kernels of
-//! `rang_core::flag_residual` (issue #51, `research/flag-residual.md`), for
-//! `rang.flag_residual`; `flag_residual_diag`, `flag_residual_excluded` and
+//! `snelkat_core::flag_residual` (issue #51, `research/flag-residual.md`), for
+//! `snel.flag_residual`; `flag_residual_diag`, `flag_residual_excluded` and
 //! `flag_residual_solver`:
 //! the flags at the gain solve (issue #58, `research/solver-flags.md`), for
-//! `rang.solver_flags`.
+//! `snel.solver_flags`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License; see
 //! `LICENSES/MIT.txt`.
@@ -19,16 +19,16 @@ use numpy::{IntoPyArray, PyArray1};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
-use rang_core::flag_residual::{
-    RangSettings, SolverSettings, diag_excluded, diag_residual, flags_quartical, flags_rang,
+use snelkat_core::flag_residual::{
+    SnelSettings, SolverSettings, diag_excluded, diag_residual, flags_quartical, flags_snel,
     median_model, solver_flags,
 };
 
-/// The rang rule on one block of rows: `(new flags (row*chan,) uint8, counts dict)`.
+/// The snelkat rule on one block of rows: `(new flags (row*chan,) uint8, counts dict)`.
 #[pyfunction]
 #[pyo3(signature = (res, flag, nrow, nchan, ncorr, a1, a2, dump, nant, sigma, persist, block, guard))]
 #[allow(clippy::too_many_arguments)]
-pub fn flag_residual_rang<'py>(
+pub fn flag_residual_snel<'py>(
     py: Python<'py>,
     res: Ro<'py, f32>,
     flag: Ro<'py, u8>,
@@ -50,14 +50,14 @@ pub fn flag_residual_rang<'py>(
         c_slice(&a2, "a2")?,
         c_slice(&dump, "dump")?,
     );
-    let s = RangSettings {
+    let s = SnelSettings {
         sigma,
         persist,
         block,
         guard,
     };
     let (new, c) = detach(py, || {
-        flags_rang(res, flag, nrow, nchan, ncorr, a1, a2, dump, nant, &s)
+        flags_snel(res, flag, nrow, nchan, ncorr, a1, a2, dump, nant, &s)
     })
     .map_err(PyValueError::new_err)?;
     let d = PyDict::new(py);
@@ -168,7 +168,7 @@ pub fn flag_residual_diag<'py>(
 }
 
 /// The cells that take no part in the flags at the gain solve, without the
-/// per-row terms: `(row*chan,) uint8` (issue #435, `rang.solver_flags`).
+/// per-row terms: `(row*chan,) uint8` (issue #435, `snel.solver_flags`).
 #[pyfunction]
 #[pyo3(signature = (data, model, weights, flag, nrow, nchan))]
 pub fn flag_residual_excluded<'py>(

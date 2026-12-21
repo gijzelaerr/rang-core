@@ -9,7 +9,7 @@ import json
 
 import numpy as np
 import pytest
-from rang import beam_holography as bh
+from snel import beam_holography as bh
 
 
 def _gaussian_maps(margin, x0, y0, fwhm, nchan):

@@ -36,7 +36,7 @@ wsc d-nominres-acc6 -niter 0 -make-psf -no-min-grid-resolution -wgridder-accurac
 
 # CLEAN references (settings chosen for this study, research note §3):
 # Högbom-type minor loop, gain 0.1, mgain 0.8, absolute threshold, no mask,
-# major-cycle limit lifted, exact settings matched by the rang driver.
+# major-cycle limit lifted, exact settings matched by the snelkat driver.
 threshold=${CLEAN_CERTIFIED_THRESHOLD:-0.05}
 niter=${CLEAN_CERTIFIED_NITER:-100000}
 # "fast" is WSClean's default sub-minor loop, "hogbom" its plain minor loop

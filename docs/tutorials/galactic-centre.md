@@ -1,6 +1,6 @@
 # The Galactic Centre mosaic: from the SARAO archive to a picture
 
-How to remake, with rang, the MeerKAT 1.28 GHz image of the Galactic Centre
+How to remake, with snelkat, the MeerKAT 1.28 GHz image of the Galactic Centre
 that SARAO released in January 2022
 ([EarthSky's story](https://earthsky.org/space/milky-way-core-revealed-in-new-radio-mosaic-meerkat/),
 image I. Heywood/SARAO): 20 pointings, 200 hours of telescope time,
@@ -9,11 +9,11 @@ ApJ 925, 165 ([arXiv:2201.10541](https://arxiv.org/abs/2201.10541)).
 
 ```{warning}
 **This recipe is proposed, not measured.** No Galactic Centre pointing has
-been through rang yet. Each step below says whether it is *measured* (run by
+been through snelkat yet. Each step below says whether it is *measured* (run by
 the project on real MeerKAT data, with a report), *implemented* (the code
 exists and is tested, but not on this field) or *proposed*. Nothing here
 claims to match the paper's image. Compare your result with the released
-mosaic (step 8) before you trust it. rang is a research demonstrator
+mosaic (step 8) before you trust it. snelkat is a research demonstrator
 ({doc}`../limits`).
 ```
 
@@ -21,23 +21,23 @@ mosaic (step 8) before you trust it. rang is a research demonstrator
 
 Heywood et al. calibrated with CASA (oxkat 0.1), flagged the targets with
 Tricolour, imaged with WSClean and mosaicked with Montage. They did not use
-direction-dependent calibration. That chain matches what rang ports, so most
-of it maps onto `rang-core`:
+direction-dependent calibration. That chain matches what snelkat ports, so most
+of it maps onto `snel`:
 
-| Step | Paper | Here | Status in rang |
+| Step | Paper | Here | Status in snelkat |
 | --- | --- | --- | --- |
-| 1. Archive to MS | katdal | katdal's `mvftoms.py`, or `rang-core ingest` | E2-N used `mvftoms.py` ({gh}`research/e2n-native.md`); `rang-core ingest` writes the same MS without python-casacore (issue #262; equal on a synthetic archive, not yet run on this block) |
-| 2. Flag | CASA, Tricolour | `rang-core flag` (Tricolour port, `known_rfi: meerkat_l`) | implemented; measured on E2-N |
-| 3. 1GC | CASA: K, G, B on PKS B1934−638, gains on PKS B1827−360 | `rang-core calibrate`, `apply` | implemented; measured on E2-N (17 of 25 rows met) |
-| 4. Image | WSClean, multiscale, Briggs −1.5 | `gemclean` through `rang-core image` | implemented; 6,144² untested on this field |
-| 5. Self-cal | phase 64 s, then amplitude and phase per scan | `rang-core selfcal` | implemented; does not meet its limits on simulated truth ({gh}`research/c5-selfcal.md`) |
-| 6. Beam correction | eidos, azimuthal average, cut at B = 0.5 | `rang-core pbcor` (katbeam) | tested on synthetic images |
-| 7. Mosaic | Montage, weights B² | `rang-core mosaic` | tested on synthetic images |
-| 8. Picture | linear grey for faint, square-root heat map for bright | `gc_mosaic.py render` | not rang |
+| 1. Archive to MS | katdal | katdal's `mvftoms.py`, or `snel ingest` | E2-N used `mvftoms.py` ({gh}`research/e2n-native.md`); `snel ingest` writes the same MS without python-casacore (issue #262; equal on a synthetic archive, not yet run on this block) |
+| 2. Flag | CASA, Tricolour | `snel flag` (Tricolour port, `known_rfi: meerkat_l`) | implemented; measured on E2-N |
+| 3. 1GC | CASA: K, G, B on PKS B1934−638, gains on PKS B1827−360 | `snel calibrate`, `apply` | implemented; measured on E2-N (17 of 25 rows met) |
+| 4. Image | WSClean, multiscale, Briggs −1.5 | `gemclean` through `snel image` | implemented; 6,144² untested on this field |
+| 5. Self-cal | phase 64 s, then amplitude and phase per scan | `snel selfcal` | implemented; does not meet its limits on simulated truth ({gh}`research/c5-selfcal.md`) |
+| 6. Beam correction | eidos, azimuthal average, cut at B = 0.5 | `snel pbcor` (katbeam) | tested on synthetic images |
+| 7. Mosaic | Montage, weights B² | `snel mosaic` | tested on synthetic images |
+| 8. Picture | linear grey for faint, square-root heat map for bright | `gc_mosaic.py render` | not snelkat |
 
 ## What you need
 
-- rang from source with the `beam` extra (katbeam) for step 6, `scipy` and
+- snelkat from source with the `beam` extra (katbeam) for step 6, `scipy` and
   `matplotlib` ({doc}`../installation`):
   `pip install -e '.[beam,plot]' scipy`.
 - Linux, or WSL on Windows, for step 1: `mvftoms.py` needs python-casacore.
@@ -128,34 +128,34 @@ mvftoms.py -f -a --chanbin 4 \
     -o gc-1525645867.ms "$RDB" 2>&1 | grep -v token= > mvftoms.log
 ```
 
-- `-f`: all four correlations (XX, XY, YX, YY), which rang expects of
+- `-f`: all four correlations (XX, XY, YX, YY), which snelkat expects of
   MeerKAT's linear feeds.
 - `-a`: no autocorrelations.
 - `--flags`: the observatory's online flags.
-- No `-m`: rang writes MODEL_DATA and CORRECTED_DATA itself.
+- No `-m`: snelkat writes MODEL_DATA and CORRECTED_DATA itself.
 - No `--applycal`: the raw data.
 
 These are E2-N's options (measured, {gh}`research/e2n-native.md` section 4)
-plus `--chanbin`. `mvftoms` also writes SIGMA_SPECTRUM, which rang does not
+plus `--chanbin`. `mvftoms` also writes SIGMA_SPECTRUM, which snelkat does not
 read. On E2-N it took a quarter of the MS, so remove it with python-casacore's
 `removecols` if disk is short.
 
-Or with rang, on any platform and without python-casacore (the `meerkat`
+Or with snelkat, on any platform and without python-casacore (the `meerkat`
 extra; issue #262):
 
 ```sh
-rang-core ingest "$RDB" gc-1525645867.ms --no-auto --chanbin 4 \
+snel ingest "$RDB" gc-1525645867.ms --no-auto --chanbin 4 \
     --flags static,cam,data_lost,ingest_rfi,predicted_rfi --no-sigma-spectrum
 ```
 
-Unaveraged, `rang-core ingest` writes what `mvftoms.py` writes, column for
+Unaveraged, `snel ingest` writes what `mvftoms.py` writes, column for
 column (rows in baseline order, no FLAG_CATEGORY); its averaging is
-`rang-core split`'s rule, which keeps the weights of unflagged samples only.
+`snel split`'s rule, which keeps the weights of unflagged samples only.
 
 Then look at what you have:
 
 ```sh
-rang-core listobs gc-1525645867.ms
+snel listobs gc-1525645867.ms
 ```
 
 Note the FIELD names. Your configuration needs them exactly as written:
@@ -166,11 +166,11 @@ and the target.
 
 {gh}`examples/gc-mosaic/config.yaml` is the whole chain for one pointing.
 Copy it beside the MS and set `fields` from `listobs`. It passes
-`rang-core config check --all`; against your MS, run:
+`snel config check --all`; against your MS, run:
 
 ```sh
-rang-core config check config.yaml gc-1525645867.ms
-rang-core run config.yaml gc-1525645867.ms
+snel config check config.yaml gc-1525645867.ms
+snel run config.yaml gc-1525645867.ms
 ```
 
 What it sets, against the paper:
@@ -185,7 +185,7 @@ What it sets, against the paper:
 | self-cal | phase 64 s, then amplitude and phase per scan, no spacings under 300 m | `Sp` at `64s`, then `Sa` at `inf`, `minuvw_m: 300` |
 | final resolution | model convolved to 4″, residual homogenised (pypher) | not done: GeMClean restores with its fitted beam |
 
-The run directory `gc-1525645867.ms.rang-run/` holds:
+The run directory `gc-1525645867.ms.snel-run/` holds:
 
 - the 1GC image in `image/<field>/image-image.fits`;
 - each self-calibration round in `selfcal/<field>/round-<k>/`, and the final
@@ -195,7 +195,7 @@ The run directory `gc-1525645867.ms.rang-run/` holds:
 {doc}`notebooks/08-reports-and-image-quality` show how to read them.
 
 ```{note}
-**Where this field is hard for rang** ({doc}`../limits`):
+**Where this field is hard for snelkat** ({doc}`../limits`):
 - The Galactic Centre is extended emission everywhere. Multiscale with a mask
   can move flux outside the mask and diverge when cleaned deep (issue #35,
   {gh}`research/gemclean-ms-mask.md`). If the residual grows between major
@@ -221,7 +221,7 @@ gemclean -name gc17 -size 6144 6144 -scale 1.2asec -weight briggs -1.5 \
 
 ## 4. Correct for the primary beam
 
-The images are not corrected for the primary beam, and rang does not
+The images are not corrected for the primary beam, and snelkat does not
 correct them. {gh}`examples/gc-mosaic/gc_mosaic.py` does it as the paper did:
 the Stokes I power beam at the image frequency, azimuthally averaged, blanked
 below B = 0.5. The beam comes from SARAO's katbeam model `MKAT-AA-L-JIM-2020`
@@ -232,8 +232,8 @@ analytic beam instead. At 1,284 MHz the two put half power at 0.555° and
 0.560° from the centre.
 
 ```sh
-rang-core pbcor \
-    gc-1525645867.ms.rang-run/selfcal/TARGET/final/image-image.fits TARGET-pbcor.fits
+snel pbcor \
+    gc-1525645867.ms.snel-run/selfcal/TARGET/final/image-image.fits TARGET-pbcor.fits
 ```
 
 It writes the corrected image and the beam (`TARGET-pbcor-pb.fits`). The
@@ -243,7 +243,7 @@ centre.
 ## 5. Mosaic the pointings
 
 ```sh
-rang-core mosaic gc-mosaic.fits --frame galactic \
+snel mosaic gc-mosaic.fits --frame galactic \
     TARGET-image.fits GC23-image.fits GC31-image.fits GC16-image.fits
 ```
 
@@ -303,10 +303,10 @@ no self-calibration.
 
 ```bash
 mvftoms.py -f -a --chanbin 8 -o rcw41.ms '<archive link>'
-rang-core config check examples/gc-mosaic/rcw41.yaml rcw41.ms
-rang-core run examples/gc-mosaic/rcw41.yaml rcw41.ms
-rang-core mosaic rcw41-mosaic.fits \
-    rcw41.ms.rang-run/image/MSGPS_L_0[34]*/image-MFS-image.fits --frame galactic
+snel config check examples/gc-mosaic/rcw41.yaml rcw41.ms
+snel run examples/gc-mosaic/rcw41.yaml rcw41.ms
+snel mosaic rcw41-mosaic.fits \
+    rcw41.ms.snel-run/image/MSGPS_L_0[34]*/image-MFS-image.fits --frame galactic
 python examples/gc-mosaic/gc_mosaic.py render rcw41-mosaic.fits rcw41-mosaic.png
 ```
 
@@ -319,7 +319,7 @@ What the project measured on nash (36 cores, booked 7 slots, see below):
 | Calibrate (1GC) | 16 min | |
 | Apply | 21 min | |
 | Image, 16 pointings at 4,096² × 1.5″, multiscale, 4 channels | 7 h 32 min | |
-| Whole `rang-core run` | 8 h 41 min | 45.9 GiB |
+| Whole `snel run` | 8 h 41 min | 45.9 GiB |
 | Mosaic of 14 pointings (6,849 × 7,840) | 97 s | 3.5 GiB |
 | Render | 29 s | 5.3 GiB |
 

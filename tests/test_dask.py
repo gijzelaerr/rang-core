@@ -20,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_config, core_dask, core_tasks
+from snel import core_config, core_dask, core_tasks
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -33,7 +33,7 @@ _flag_specs = sp._flag_specs
 
 needs_dask = pytest.mark.skipif(
     importlib.util.find_spec("distributed") is None,
-    reason="distributed not installed (pip install 'rang-core[dask]')",
+    reason="distributed not installed (pip install 'snelkat[dask]')",
 )
 needs_jobqueue = pytest.mark.skipif(
     importlib.util.find_spec("dask_jobqueue") is None,
@@ -138,7 +138,7 @@ def test_the_slurm_worker_job_script():
     )
     lines = text.splitlines()
     for want in (
-        "#SBATCH -J rang-worker",
+        "#SBATCH -J snel-worker",
         "#SBATCH -p Main",
         "#SBATCH -A b42",
         "#SBATCH -n 1",
@@ -168,7 +168,7 @@ def test_the_pbs_worker_job_script():
     text = core_dask.job_script(config, "tcp://10.1.2.3:8786", "/opt/py")
     lines = text.splitlines()
     for want in (
-        "#PBS -N rang-worker",
+        "#PBS -N snel-worker",
         "#PBS -q Main",
         "#PBS -A b42",
         "#PBS -l select=1:ncpus=8:mem=24GB",
@@ -385,7 +385,7 @@ def _ticks_inside(call, want=3, cap_s=5.0):
 
 
 def _rotate_call():
-    from rang import cal_pol
+    from snel import cal_pol
 
     rng = np.random.default_rng(1)
     nrow, nchan = 60_000, 64

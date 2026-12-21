@@ -1,5 +1,5 @@
 # DF-IO formats oracle image (research/dfio-formats.md). A tool image: nothing
-# in it is copied into rang. Ubuntu 24.04 (Noble, the O-CASA base digest) with
+# in it is copied into snelkat. Ubuntu 24.04 (Noble, the O-CASA base digest) with
 # Python 3.12 and four venvs from public PyPI, one per conflicting closure:
 #   /opt/qc   QuartiCal 0.2.7 (dask-ms zarr gain stores, load_from apply)
 #   /opt/sky  astro-tigger-lsm 1.8.0 (tigger-convert) and Crystalball 0.4.3

@@ -12,7 +12,7 @@ casa_py() {
     -v "$HERE:/g6:ro" --entrypoint python3 rang-ms-reader:local "$@"
 }
 
-# rang's venv.
+# snelkat's venv.
 rang_py() { nice -n 10 "$WT/.venv/bin/python" "$@"; }
 
 # WSClean 3.7 with the paths as on the host ($O writable, $D read-only).

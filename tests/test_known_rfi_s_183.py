@@ -4,7 +4,7 @@ S-band page) on every baseline of MeerKAT S-band data."""
 
 import numpy as np
 import pytest
-from rang import core_config, core_pipeline, meerkat
+from snel import core_config, core_pipeline, meerkat
 
 # SARAO's S-band sub-bands (MHz), 875 MHz each.
 SUB_BANDS = {"S0": 1750.0, "S1": 1968.75, "S2": 2187.5, "S3": 2406.25, "S4": 2625.0}
@@ -75,7 +75,7 @@ def test_pass_flags_every_baseline_and_records_the_preset():
 
 
 def _config(**flag):
-    raw = {"schema": "rang-config", "version": 1, "flag": {"strategy": "s.yaml"}}
+    raw = {"schema": "snel-config", "version": 1, "flag": {"strategy": "s.yaml"}}
     raw["flag"].update(flag)
     config, errors = core_config.resolve(raw)
     assert not errors, errors

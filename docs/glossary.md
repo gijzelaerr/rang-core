@@ -1,17 +1,17 @@
 # Glossary
 
-Terms as rang and its notes use them. Where a term names a stage or a table,
+Terms as snelkat and its notes use them. Where a term names a stage or a table,
 the page in brackets is where it is defined in full.
 
 ```{glossary}
 A1
-  rang's simulated MeerKAT L-band observation, written from seeds with its
+  snelkat's simulated MeerKAT L-band observation, written from seeds with its
   true instrument and sky saved beside it; `small` has 16 antennas and 64
   channels, `full` 64 antennas and 256 channels ({gh}`research/a1-simtruth.md`).
 
 applying
   Writing calibrated visibilities, CORRECTED_DATA, from DATA and the
-  calibration tables, as CASA's `applycal` does (`rang-core apply`).
+  calibration tables, as CASA's `applycal` does (`snel apply`).
 
 bandpass
   B: the per-channel complex response of each antenna's receiver chain,
@@ -19,11 +19,11 @@ bandpass
 
 Briggs
   The robust weighting between natural (robust 2, best sensitivity) and
-  uniform (robust −2, best resolution and sidelobes); rang's default is
+  uniform (robust −2, best resolution and sidelobes); snelkat's default is
   Briggs 0.
 
 CARACal
-  The MeerKAT pipeline whose shipped strategies rang's chain follows, and
+  The MeerKAT pipeline whose shipped strategies snelkat's chain follows, and
   the state-of-the-art baseline of the v0.2.0 comparison (task E3).
 
 channel
@@ -49,7 +49,7 @@ dirty image
 
 flag version
   A saved copy of the FLAG column in `<ms>.flagversions/`, as CASA's
-  `flagmanager` writes it; rang saves `rang_original` before its first write.
+  `flagmanager` writes it; snelkat saves `snel_original` before its first write.
 
 flagging
   Marking visibilities bad in the FLAG column, so that later stages ignore
@@ -72,7 +72,7 @@ gain calibrator
   tracks the gains in time (role `gcal`).
 
 GeMClean
-  rang's reference imager (`gemclean`): WSClean-style options, Högbom minor
+  snelkat's reference imager (`gemclean`): WSClean-style options, Högbom minor
   cycles with the exact image-domain value at each step
   ({gh}`research/gemclean.md`).
 
@@ -96,7 +96,7 @@ KCROSS
 
 linear feeds
   Receivers with two orthogonal linear polarisations, X and Y, as on
-  MeerKAT; rang refuses circular feeds.
+  MeerKAT; snelkat refuses circular feeds.
 
 major cycle
   A return to the visibilities: predict the model, subtract it, image the
@@ -145,12 +145,12 @@ RFI
   Radio-frequency interference: man-made signals in the band.
 
 run directory
-  `<ms>.rang-run/`: the state, resolved configuration, tables, images and
+  `<ms>.snel-run/`: the state, resolved configuration, tables, images and
   receipts of one chain on one MS.
 
 self-calibration
   Calibration against a model made from the target's own image, in rounds
-  (`rang-core selfcal`; terms Sp, Sa, Sd).
+  (`snel selfcal`; terms Sp, Sa, Sd).
 
 solution interval
   The time (and frequency) span over which one solution of a term is fitted

@@ -1,8 +1,8 @@
 """Task E0's comparisons (research/e0-refant-extend.md sections 3 and 4).
 
-    check_e0.py refant <run> <case> ...   R1-R6: rang.cal_refant against
+    check_e0.py refant <run> <case> ...   R1-R6: snel.cal_refant against
                                           CARACal's own get_refant
-    check_e0.py extend <run> <case> ...   X1-X5: rang.flag_extend against CASA
+    check_e0.py extend <run> <case> ...   X1-X5: snel.flag_extend against CASA
                                           6.7.6.14 flagdata(mode='extend')
 
 Each run directory gets a `.code/` snapshot beside it. The CARACal side runs
@@ -29,7 +29,7 @@ sys.path.insert(0, str(HERE))
 import check_formats as cf
 from check_c2e import snapshot, write
 from check_gain import rfi_flags
-from rang import cal_refant, core_ms, flag_extend
+from snel import cal_refant, core_ms, flag_extend
 
 E0 = ROOT / "tools/oracles/e0"
 OUTPUTS = Path.home() / "Github/rang/outputs"
@@ -267,11 +267,11 @@ def compare(cdir, ids, scans, summary, wall):
     other = ["DATA", "WEIGHT", "SIGMA", "TIME", "SCAN_NUMBER", "ANTENNA1", "ANTENNA2"]
     before = cols(cdir / "prepared.ms", names)
     casa = cols(cdir / "casa.ms", names + other)
-    rang = cols(cdir / "rang.ms", names + other)
+    snel = cols(cdir / "rang.ms", names + other)
     sel = np.isin(before["FIELD_ID"], ids)
     if scans:
         sel &= np.isin(before["SCAN_NUMBER"], scans)
-    cf_, rf_, bf = casa["FLAG"], rang["FLAG"], before["FLAG"]
+    cf_, rf_, bf = casa["FLAG"], snel["FLAG"], before["FLAG"]
     cells = int(sel.sum() * np.prod(bf.shape[1:]))
     added = int((cf_[sel] & ~bf[sel]).sum())
     unflagged = int((~cf_[sel]).sum())
@@ -284,13 +284,13 @@ def compare(cdir, ids, scans, summary, wall):
         "rang_only": int((rf_ & ~cf_).sum()),
         "casa_only": int((cf_ & ~rf_).sum()),
         "flag_row_equal_and_unchanged": bool(
-            np.array_equal(casa["FLAG_ROW"], rang["FLAG_ROW"])
+            np.array_equal(casa["FLAG_ROW"], snel["FLAG_ROW"])
             and np.array_equal(casa["FLAG_ROW"], before["FLAG_ROW"])
         ),
         "outside_selection_unchanged": bool(
             np.array_equal(cf_[~sel], bf[~sel]) and np.array_equal(rf_[~sel], bf[~sel])
         ),
-        "other_columns_equal": {n: sha(casa[n]) == sha(rang[n]) for n in other},
+        "other_columns_equal": {n: sha(casa[n]) == sha(snel[n]) for n in other},
         "selected_cells": cells,
         "flagged_before": int(bf[sel].sum()),
         "casa_added": added,
@@ -344,11 +344,11 @@ calibrate:
          clip: [-0.6, 0.6], preapply: [K, G, B, Kcross, Xf]}
 run: {stages: [calibrate]}
 """
-RANG_CORE = ROOT / ".venv/bin/rang-core"
+SNEL_CORE = ROOT / ".venv/bin/snel"
 
 
 def command(run):
-    """`rang-core calibrate` on A1 small (prepared) with refant auto and
+    """`snel calibrate` on A1 small (prepared) with refant auto and
     extendflags (a), with the names written out (b) and without the
     extension (c): (a) equals (b) in every table and FLAG; (c) differs."""
     mounts = [(run, "/run", "rw"), (E0, "/e0", "ro"), (A1S, "/src/ms", "ro")]
@@ -370,7 +370,7 @@ def command(run):
         config.write_text(COMMAND_CONFIG % {"refant": refant_value, "extend": ext})
         start = time.perf_counter()
         with open(d / "calibrate.log", "w") as fh:
-            done = subprocess.run([str(RANG_CORE), "calibrate", str(config), str(ms),
+            done = subprocess.run([str(SNEL_CORE), "calibrate", str(config), str(ms),
                                    "--run-dir", str(d / "rundir")],
                                   stdout=fh, stderr=subprocess.STDOUT, check=False)  # fmt: skip
         summary = json.loads((d / "rundir/calibrate/summary.json").read_text())

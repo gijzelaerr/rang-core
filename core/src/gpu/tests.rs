@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 //! GPU tests (protocol criterion 7). Without a usable adapter (Linux without
 //! a Vulkan loader, CI) each returns early and writes `GPU parity not run:
-//! <reason>` straight to stderr, past libtest's capture, so `rang.check` can
+//! <reason>` straight to stderr, past libtest's capture, so `snel.check` can
 //! report the skip instead of counting it as a pass (issue #368). With
-//! `RANG_REQUIRE_GPU=1` (set by the check on the hosts it lists with a GPU)
+//! `SNEL_REQUIRE_GPU=1` (set by the check on the hosts it lists with a GPU)
 //! the same condition fails the test.
 //!
 //! Bounds (issue #389): the frozen criterion 7 of research/x2-wgpu.md is
@@ -23,20 +23,20 @@ use std::f64::consts::PI;
 use std::io::Write;
 use std::sync::Arc;
 
-/// `RANG_REQUIRE_GPU=1`: a missing adapter or SHADER_F64 fails the test.
-const REQUIRE_ENV: &str = "RANG_REQUIRE_GPU";
+/// `SNEL_REQUIRE_GPU=1`: a missing adapter or SHADER_F64 fails the test.
+const REQUIRE_ENV: &str = "SNEL_REQUIRE_GPU";
 /// Criterion 7 (frozen): f64 GPU against `rustfft` and the CPU inversion.
 const F64_BOUND: f64 = 1e-12;
 /// The f32 FFT bound, of the largest output.
 const F32_FFT_BOUND: f64 = 1e-5;
-/// The f32 inversion bound, of the peak (`RANG_GRIDDER_GPU_PRECISION=f32`).
+/// The f32 inversion bound, of the peak (`SNEL_GRIDDER_GPU_PRECISION=f32`).
 const F32_INVERSION_BOUND: f64 = 1e-4;
 
 fn required() -> bool {
     std::env::var(REQUIRE_ENV).is_ok_and(|v| v == "1")
 }
 
-/// Panics under `RANG_REQUIRE_GPU=1`; otherwise reports the skip on stderr
+/// Panics under `SNEL_REQUIRE_GPU=1`; otherwise reports the skip on stderr
 /// outside libtest's capture.
 fn not_run(reason: &str) {
     assert!(

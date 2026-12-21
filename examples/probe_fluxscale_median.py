@@ -6,7 +6,7 @@ amplitude and median rules reproduce CASA's `fluxd` exactly?
 For each P case without edits on a CASA input table of run `<run>`, the
 per-(hand, antenna) ratios are recomputed in NumPy from CASA's own table
 (unweighted means over time) with three amplitude rules: `hypot` (float32
-`|z|`, what rang uses), `sqrt32` (`sqrt(re*re + im*im)` in float32) and
+`|z|`, what snelkat uses), `sqrt32` (`sqrt(re*re + im*im)` in float32) and
 `f64` (`|z|` in float64). For each, CASA's `fluxd` is compared with the
 square of the lower middle value, the upper middle value and their mean.
 """
@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from rang.formats import caltable
+from snel.formats import caltable
 
 CASES = {"P-a1": ("a1", 0), "P-a1x4": ("a1x4", 0), "P-full64": ("full64", 0),
          "P-slice2": ("slice2", 1)}  # fmt: skip

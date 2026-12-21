@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """E2: `calibrate.average_time`, CASA's time pre-averaging within each
 solution interval for K, G, B, F, Gpol, KCROSS, Xf and Df
-(`rang.cal_chunks.Average`, `load_averaged`). Off, every solve and the stage
+(`snel.cal_chunks.Average`, `load_averaged`). Off, every solve and the stage
 hash are as before; on, a solve equals a NumPy reference of the averaged
 solve (rows prepared per row, then averaged per interval, baseline, channel
 and correlation), chunked or not; E2's configurations pass the memory
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     cal_bandpass,
     cal_chain,
     cal_chunks,
@@ -25,7 +25,7 @@ from rang import (
     core_ms,
     core_ms_write,
 )
-from rang import core_pipeline as pipe
+from snel import core_pipeline as pipe
 from test_c2e_calibrate import calibrator_ms
 from test_c6w_polwire import _with_feed
 
@@ -96,7 +96,7 @@ def np_average(tb, a1, a2, skip, data, model, weights, flag):
 
 
 def prepared(ms, field_id, solved, *, model, weight_column, gaintable=(), uvrange=""):
-    """`rang.cal_gain._Field`'s per-row arrays of a whole field."""
+    """`snel.cal_gain._Field`'s per-row arrays of a whole field."""
     with core_ms.open_table(ms) as t:
         rows = np.flatnonzero(t.getcol("FIELD_ID") == field_id)
     with core_ms.open_table(ms / "SPECTRAL_WINDOW") as t:
@@ -281,7 +281,7 @@ def pol_ms(cal_ms, tmp_path_factory):
 
 
 def _averaged_loaded(ld):
-    """`ld` (a whole-field `rang.cal_pol.Loaded`) averaged by the reference."""
+    """`ld` (a whole-field `snel.cal_pol.Loaded`) averaged by the reference."""
     import dataclasses
 
     ref, t2, p2, q2, fr = np_average(
@@ -513,7 +513,7 @@ def test_chunked_tables_equal_the_whole_band_path(pol_ms, pre_applied, monkeypat
     nrow, nchan = cal_fluxscale._field_rows(pol_ms, 0, 0)
     assert new_cells == 2 * nrow * nchan
     assert old_cells >= 8 * nrow * nchan  # two chunks or more, four passes
-    assert not list(Path(pol_ms).parent.glob(".rang-pass-*"))
+    assert not list(Path(pol_ms).parent.glob(".snel-pass-*"))
 
 
 # -- the memory plan ----------------------------------------------------------------
@@ -562,7 +562,7 @@ def test_selfcal_average_time_gives_the_gains_back(tmp_path):
     at its default."""
     import importlib.util
 
-    from rang import cal_selfcal, core_config
+    from snel import cal_selfcal, core_config
 
     spec = importlib.util.spec_from_file_location(
         "c5t", Path(__file__).with_name("test_c5_selfcal.py")

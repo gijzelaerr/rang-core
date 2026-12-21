@@ -1,4 +1,4 @@
-"""Issue #213: `rang-core lightcurve` reads the run directory next to the MS
+"""Issue #213: `snel lightcurve` reads the run directory next to the MS
 and refuses a MODEL_DATA that the last image did not write (selfcal's final
 image writes none; the image stage only with image.write_model), unless
 --allow-stale-model; lightcurve.json records the model's provenance."""
@@ -6,8 +6,8 @@ image writes none; the image stage only with image.write_model), unless
 import json
 
 import pytest
-from rang import core_cli, core_ms_write
-from rang import lightcurve as lc
+from snel import core_cli, core_ms_write
+from snel import lightcurve as lc
 from test_w2_commands import cli, make_ms, write_config
 
 pytestmark = pytest.mark.skipif(
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def _state(ms, stages, images=None):
-    run = ms.with_name(ms.name + ".rang-run")
+    run = ms.with_name(ms.name + ".snel-run")
     run.mkdir()
     entries = {
         name: {"status": "done", "finished": f"2026-12-14T10:0{k}:00+00:00"}

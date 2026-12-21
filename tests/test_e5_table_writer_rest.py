@@ -14,8 +14,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core
-from rang import core_ms_write as w
+from snel import core
+from snel import core_ms_write as w
 
 pytestmark = pytest.mark.skipif(
     not (w.has_writer() and hasattr(core.extension(), "ms_describe")),

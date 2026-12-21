@@ -9,11 +9,11 @@ pub trait Runtime: Sync {
     fn run(&self, x: &[f32], nt: usize, nc: usize) -> Result<Vec<f32>, String>;
 }
 
-/// The hand-written kernel (rang_core::f3flag's arithmetic) with weights
+/// The hand-written kernel (snelkat_core::f3flag's arithmetic) with weights
 /// from the ONNX initializers.
 #[cfg(feature = "kernel")]
 pub mod kernel {
-    use rang_core::learned;
+    use snelkat_core::learned;
 
     pub struct Kernel {
         w: Vec<f32>,
@@ -46,10 +46,10 @@ pub mod kernel {
     }
 }
 
-/// rang-core's own ONNX interpreter (amendment 2): the reference runtime.
+/// snelkat's own ONNX interpreter (amendment 2): the reference runtime.
 #[cfg(feature = "interp")]
 pub mod interp {
-    use rang_core::{learned, learned_interp::Interp};
+    use snelkat_core::{learned, learned_interp::Interp};
 
     pub struct Interpreter(Interp);
 

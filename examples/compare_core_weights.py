@@ -14,12 +14,12 @@ Protocol: research/core-b-weighting.md. Two modes:
 """
 
 # Thin wrapper (task P9, research/p9-cli.md): the rules, output, receipt
-# and exit status live in rang.core_compare ("weights"); also
-# `rang-core research weights compare ...`.
+# and exit status live in snel.core_compare ("weights"); also
+# `snel research weights compare ...`.
 
 import sys
 
-from rang.core_compare import main
+from snel.core_compare import main
 
 if __name__ == "__main__":
     sys.exit(main("weights"))

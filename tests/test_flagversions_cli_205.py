@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
-"""Issue #205: `rang-core flagversions MS|STORE list | save | restore |
+"""Issue #205: `snel flagversions MS|STORE list | save | restore |
 delete`, CASA's flagmanager as a command, on an MS and on an MSv4 store."""
 
 import json
 
 import numpy as np
 import pytest
-from rang import core_cli, core_ms, core_ms_write, msv4, msv4_convert
-from rang.formats import flagversions
+from snel import core_cli, core_ms, core_ms_write, msv4, msv4_convert
+from snel.formats import flagversions
 from test_w2_commands import make_ms
 
 
@@ -50,7 +50,7 @@ def test_list_save_restore_delete_on_an_ms(tmp_path, capsys):
     # The flags the restore replaced were saved first.
     names = [n for n, _ in flagversions.versions(ms)]
     backup = names[-1]
-    assert backup.startswith("rang_restore_") and backup in out
+    assert backup.startswith("snel_restore_") and backup in out
     f, r = flagversions.load(ms, backup)
     assert f.tobytes() == flagged[0].tobytes() and r.tobytes() == flagged[1].tobytes()
     _cli(ms, "delete", backup)
@@ -94,7 +94,7 @@ def test_a_store_has_the_same_commands(tmp_path, capsys):
     capsys.readouterr()
     _cli(store, "list", "--json")
     names = [r["name"] for r in json.loads(capsys.readouterr().out)]
-    assert len(names) == 1 and names[0].startswith("rang_restore_")
+    assert len(names) == 1 and names[0].startswith("snel_restore_")
     # Restoring the flags just saved leaves every byte of the store as it was.
     after = {p: p.read_bytes() for p in store.rglob("*") if p.is_file()}
     changed = [p for p in files if after.get(p) != files[p]]

@@ -12,12 +12,12 @@ has `memory_limit_gb: 32` and RAYON_NUM_THREADS=16. `matrix` runs each point
 under its own exclusive hold (`heavy_lock.py run -- ...`). Paths come from the
 environment:
 
-    RANG_CTA_W         the case W MS (w3.ms), read only
-    RANG_CTA_STRATEGY  CARACal's first-pass strategy YAML
-    RANG_CTA_CODE      the pinned branch worktree (abdfb5a)
-    RANG_CTA_ORACLE    main 30d9412's worktree, whose python/rang holds the
-                       same _core build as RANG_CTA_CODE
-    RANG_CTA_PYTHON    the interpreter (RANG_CTA_CODE's venv)
+    SNEL_CTA_W         the case W MS (w3.ms), read only
+    SNEL_CTA_STRATEGY  CARACal's first-pass strategy YAML
+    SNEL_CTA_CODE      the pinned branch worktree (abdfb5a)
+    SNEL_CTA_ORACLE    main 30d9412's worktree, whose python/snel holds the
+                       same _core build as SNEL_CTA_CODE
+    SNEL_CTA_PYTHON    the interpreter (SNEL_CTA_CODE's venv)
     RANG_HEAVY_LOCK_PY the main checkout's tools/heavy_lock.py
 
 Each stage is one reading of tools/oracles/nash/timed.py (wall, CPU, peak
@@ -60,7 +60,7 @@ def _data_lines(config):
 
 
 def config_text(config, ms):
-    harness.STRATEGY = Path(os.environ["RANG_CTA_STRATEGY"])
+    harness.STRATEGY = Path(os.environ["SNEL_CTA_STRATEGY"])
     harness.ARMS["_timing"] = _data_lines(config)
     return harness.config_text("W", "_timing", ms)
 
@@ -84,22 +84,22 @@ def point(run, config, repeat):
         d.rename(d.with_name(f"{d.name}.void-{int(time.time())}-interrupted"))
     d.mkdir(parents=True)
     ms = d / "work.ms"
-    shutil.copytree(os.environ["RANG_CTA_W"], ms)
+    shutil.copytree(os.environ["SNEL_CTA_W"], ms)
     (d / "config.yaml").write_text(config_text(config, ms), encoding="utf-8")
-    code = Path(os.environ["RANG_CTA_ORACLE" if config == "B" else "RANG_CTA_CODE"])
+    code = Path(os.environ["SNEL_CTA_ORACLE" if config == "B" else "SNEL_CTA_CODE"])
     tasklog = d / "tasks.log"
     env = dict(
         os.environ,
         PYTHONPATH=os.pathsep.join([str(HERE / "spawnlog"), str(code / "python")]),
         RAYON_NUM_THREADS=str(THREADS),
-        RANG_CTA_TASKLOG=str(tasklog),
+        SNEL_CTA_TASKLOG=str(tasklog),
     )
-    py = os.environ["RANG_CTA_PYTHON"]
+    py = os.environ["SNEL_CTA_PYTHON"]
     record = {"config": config, "repeat": repeat, "code": str(code),
               "data": _data_lines(config), "stages": {}}  # fmt: skip
     void = False
     for stage in STAGES:
-        harness_cmd = [py, "-m", "rang.core_cli", stage, "config.yaml", "work.ms"]
+        harness_cmd = [py, "-m", "snel.core_cli", stage, "config.yaml", "work.ms"]
         rec = timed.measure(harness_cmd, env, str(d), str(d / f"{stage}.log"),
                             MAX_FOREIGN, 7200)  # fmt: skip
         if tasklog.is_file():
@@ -187,8 +187,8 @@ def _identity(base, d):
             diffs.append("2: flag versions")
         if harness._summary(base, stage) != harness._summary(d, stage):
             diffs.append(f"4: {stage} summary")
-    fb = harness._files(base / "work.ms.rang-run" / "calibrate")
-    fa = harness._files(d / "work.ms.rang-run" / "calibrate")
+    fb = harness._files(base / "work.ms.snel-run" / "calibrate")
+    fa = harness._files(d / "work.ms.snel-run" / "calibrate")
     if fb != fa:
         diffs.append("3: tables")
     return diffs

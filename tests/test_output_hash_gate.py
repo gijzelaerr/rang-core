@@ -54,7 +54,7 @@ def test_fits_header_leaves_out_the_volatile_cards():
     for h, date in ((h1, "2026-12-09T08:00:00"), (h2, "2026-12-10T09:30:00")):
         h["BMAJ"] = 0.008
         h["DATE"] = date
-        h["ORIGIN"] = "rang " + date
+        h["ORIGIN"] = "snelkat " + date
         h.add_history("made at " + date)
     assert gate.fits_header_text(h1) == gate.fits_header_text(h2)
     h2["BMAJ"] = 0.009
@@ -174,7 +174,7 @@ def test_lightcurve_items_leave_out_wall_times_and_the_scratch_path(tmp_path):
 
 
 def test_the_checks_run_the_gate():
-    from rang import check
+    from snel import check
 
     names = [s[0] for s in check.steps("py")]
     assert names[-2:] == ["gain-hashes", "output-hashes"]
@@ -224,7 +224,7 @@ def test_matrix_overlay_merges_mappings_and_replaces_lists(tmp_path):
 def test_matrix_overlays_are_valid_configurations(tmp_path):
     """Every overlay in tools/determinism/ gives a configuration that the
     schema accepts, and the chain ends with the lightcurve case."""
-    from rang import core_config
+    from snel import core_config
 
     overlays = sorted((gate.ROOT / "tools" / "determinism").glob("*.yaml"))
     assert {p.stem for p in overlays} >= {

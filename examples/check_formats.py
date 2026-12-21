@@ -30,7 +30,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 
 import check_ms_create as e4
-from rang.formats import caltable
+from snel.formats import caltable
 
 CASA_IMAGE = "rang-o-casa:6.7.6.14"
 MS_IMAGE = "rang-ms-reader:local"
@@ -140,21 +140,21 @@ def ms_columns(
         "FIELD_ID",
     ),
 ):
-    from rang import core_ms
+    from snel import core_ms
 
     with core_ms.open_table(ms) as t:
         return {c: t.getcol(c) for c in names}
 
 
 def ms_frequencies(ms):
-    from rang import core_ms
+    from snel import core_ms
 
     with core_ms.open_table(Path(ms) / "SPECTRAL_WINDOW") as t:
         return t.getcol("CHAN_FREQ")[0]
 
 
 def field_index(ms, name=FIELD):
-    from rang import core_ms
+    from snel import core_ms
 
     with core_ms.open_table(Path(ms) / "FIELD") as t:
         return [str(x) for x in t.getcol("NAME")].index(name)
@@ -522,7 +522,7 @@ def bins(values, per):
 
 
 def step_qc(run):
-    from rang.formats import quartical_store as qs
+    from snel.formats import quartical_store as qs
 
     started = time.perf_counter()
     run = Path(run)
@@ -777,8 +777,8 @@ def compare_sources(a, b, angle_tol=0.0, shape_rel=0.0):
 
 def step_sky(run):
     import oracle_formats
-    from rang import core, core_ms
-    from rang.formats import sky
+    from snel import core, core_ms
+    from snel.formats import sky
 
     started = time.perf_counter()
     run = Path(run)
@@ -1054,14 +1054,14 @@ def step_sky(run):
 
 
 def antenna_names(ms):
-    from rang import core_ms
+    from snel import core_ms
 
     with core_ms.open_table(Path(ms) / "ANTENNA") as t:
         return [str(x) for x in t.getcol("NAME")], t.getcol("POSITION")
 
 
 def step_h5(run):
-    from rang.formats import h5parm
+    from snel.formats import h5parm
 
     started = time.perf_counter()
     run = Path(run)
@@ -1236,7 +1236,7 @@ def step_h5(run):
 
 def step_kms(run):
     import oracle_formats
-    from rang.formats import killms, sky
+    from snel.formats import killms, sky
 
     started = time.perf_counter()
     run = Path(run)
@@ -1356,7 +1356,7 @@ def step_kms(run):
 
 
 def step_fv(run):
-    from rang.formats import flagversions
+    from snel.formats import flagversions
 
     started = time.perf_counter()
     run = Path(run)

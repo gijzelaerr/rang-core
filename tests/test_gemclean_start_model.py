@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms_write
+from snel import core_ms_write
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -54,7 +54,7 @@ def _run(ms, prefix, *options, size=128, expect=0):
     det._gemclean()
     prefix.parent.mkdir(exist_ok=True)
     argv = [
-        sys.executable, "-m", "rang.gemclean", "-name", str(prefix),
+        sys.executable, "-m", "snel.gemclean", "-name", str(prefix),
         "-size", str(size), str(size), "-scale", "30asec", "-weight", "briggs", "0",
         "-niter", "20000", "-mgain", "0.8", "-j", "4", "-no-update-model-required",
         *options, str(ms),

@@ -1,11 +1,11 @@
 """F6 (research/f6-flagger.md): the weights file in the swap contract's form.
 N5's network exported NCHW, Conv and Relu only, loads through
-`rang.learned.load` (the contract's metadata and interpreter checks), and the
+`snel.learned.load` (the contract's metadata and interpreter checks), and the
 contract's reference runtime matches PyTorch."""
 
 import numpy as np
 import pytest
-from rang import f5net, learned
+from snel import f5net, learned
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("onnx")

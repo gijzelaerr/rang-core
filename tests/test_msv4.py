@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
-"""`rang.msv4`, the MSv4 processing-set reader (research/msv4-interop.md).
+"""`snel.msv4`, the MSv4 processing-set reader (research/msv4-interop.md).
 
 The synthetic store below is written by this test with xarray, so it checks
 the reader's own consistency (layout, pads, refusals), not the schema as
 xradio writes it. `tests/data/msv4/m05.zip` holds an xradio 1.3.1 store and
 the MSv2 it was converted from (the edge-case set's two-window MS); that
-test compares the reader with ra-ng's MSv2 reader bit for bit, as the note's
+test compares the reader with snelkat's MSv2 reader bit for bit, as the note's
 oracle does. Everything skips without the `[msv4]` extra.
 """
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import msv4
+from snel import msv4
 
 pytestmark = pytest.mark.skipif(
     not msv4.has_msv4(), reason="the [msv4] extra is absent"
@@ -138,8 +138,8 @@ def test_dtype_refusal():
 
 def test_xradio_store_equals_msv2(tmp_path):
     """The note's oracle on one case: an xradio 1.3.1 store against the MSv2
-    it came from, read by ra-ng's MSv2 reader, bit for bit."""
-    from rang import core_ms
+    it came from, read by snelkat's MSv2 reader, bit for bit."""
+    from snel import core_ms
 
     if not core_ms.has_reader():
         pytest.skip("core library built without the reader")
@@ -230,7 +230,7 @@ def test_missing_extra_names_it(monkeypatch, tmp_path):
     """research/v030-review.md B-19: without the extra, opening a store says
     which extra to install instead of a bare ModuleNotFoundError."""
     monkeypatch.setattr(msv4, "has_msv4", lambda: False)
-    with pytest.raises(ImportError, match=r"rang-core\[msv4\]"):
+    with pytest.raises(ImportError, match=r"snelkat\[msv4\]"):
         msv4.open_processing_set(tmp_path / "x.ps.zarr")
 
 
@@ -313,7 +313,7 @@ def test_flag_refuses_ids_and_unknown_columns(tmp_path):
     tree, _ = _tree()
     path = tmp_path / "ps.zarr"
     _with_metadata(tree).to_zarr(str(path))
-    from rang import core_config
+    from snel import core_config
 
     config = core_config.validate_file(_config(tmp_path), ["flag"])
     for key, value, message in (
@@ -326,13 +326,13 @@ def test_flag_refuses_ids_and_unknown_columns(tmp_path):
 
 
 def test_flag_equals_the_kernel_on_the_msv2_at_any_process_count(tmp_path):
-    """m05 (two windows, 4 and 8 channels; `rang-core flag` refuses its two
-    cell shapes): `rang.msv4.flag` on the xradio 1.3.1 store equals the
+    """m05 (two windows, 4 and 8 channels; `snel flag` refuses its two
+    cell shapes): `snel.msv4.flag` on the xradio 1.3.1 store equals the
     Tricolour kernel on the MSv2's rows per window, field and scan with the
     MSv2's metadata, by key; a pool of two processes writes the same bytes."""
     import shutil
 
-    from rang import core_flag, core_ms
+    from snel import core_flag, core_ms
 
     if not core_ms.has_reader():
         pytest.skip("core library built without the reader")

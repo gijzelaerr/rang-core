@@ -7,8 +7,8 @@
 Cases C, P, M, W and arms U, P1, P4, P2T as section 2 freezes them. Stage 1's
 harness (`run.py`) does the work: this module sets its cases, sources and
 configurations, and adds criterion 6 (tasks went through the pool). U runs
-main e071bdab's Python (`RANG_CTA_ORACLE`, a detached worktree whose
-`python/rang` holds this checkout's `_core` build).
+main e071bdab's Python (`SNEL_CTA_ORACLE`, a detached worktree whose
+`python/snel` holds this checkout's `_core` build).
 """
 
 import json
@@ -98,7 +98,7 @@ def tasks_check(run):
                 continue
             got = {}
             for stage in ("calibrate", "apply"):
-                path = d / "work.ms.rang-run" / stage / "summary.json"
+                path = d / "work.ms.snel-run" / stage / "summary.json"
                 if not path.is_file():
                     got[stage] = {}
                     continue

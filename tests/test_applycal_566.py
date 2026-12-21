@@ -12,9 +12,9 @@ import shutil
 
 import numpy as np
 import pytest
-from rang import applycal, cal_apply, core_ms, core_ms_write, core_tasks
-from rang import core_writeback as wb
-from rang.formats import caltable
+from snel import applycal, cal_apply, core_ms, core_ms_write, core_tasks
+from snel import core_writeback as wb
+from snel.formats import caltable
 from test_c4b_applycal import NANT, NCHAN, NROW, column, make_ms
 from test_w2_commands import cli, write_config
 from test_w2_commands import make_ms as w2_make_ms
@@ -244,7 +244,7 @@ def test_apply_complex_skips_unselected_chunks_and_matches_prefilled_bytes(tmp_p
     cfg = write_config(tmp_path)
     cli("calibrate", str(cfg), str(ms_cal))
     cal_summary = json.loads(
-        (ms_cal.with_name("cal.ms.rang-run") / "calibrate" / "summary.json").read_text(
+        (ms_cal.with_name("cal.ms.snel-run") / "calibrate" / "summary.json").read_text(
             "utf-8"
         )
     )

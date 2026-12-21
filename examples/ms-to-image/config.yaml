@@ -1,11 +1,11 @@
 # The configuration of the MS-to-image tutorial (task E4,
 # research/e4-tutorial.md; notebooks/00-ms-to-image.ipynb) and of the
-# end-to-end CI job (tools/e2e/run.py): A1 small, rang's simulated MeerKAT
+# end-to-end CI job (tools/e2e/run.py): A1 small, snelkat's simulated MeerKAT
 # L-band observation (research/a1-simtruth.md). CARACal's continuum chain
 # in Stokes I: K, G, B on the flux calibrator, G and the flux scale F on the
 # gain calibrator, applied to the target, then one GeMClean image.
-# `rang-core config defaults` lists every key with its default.
-schema: rang-config
+# `snel config defaults` lists every key with its default.
+schema: snel-config
 version: 1
 
 # FIELD names (or ids) by role. bpcal defaults to the fcal fields.

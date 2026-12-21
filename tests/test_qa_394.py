@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Issue #394: `rang-core qa` cross-matches an image's sources with RACS,
+"""Issue #394: `snel qa` cross-matches an image's sources with RACS,
 NVSS and SUMSS catalogue files. The fixtures in tests/data/qa are small
 synthetic cuts in each survey's export layout (VizieR asu-tsv with
 sexagesimal positions, a CASDA-style CSV, a PyBDSF `.srl`), built from the
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_cli, qa
+from snel import core_cli, qa
 
 DATA = Path(__file__).parent / "data" / "qa"
 FREQ = 1.284e9
@@ -145,7 +145,7 @@ def test_the_command_writes_json(tmp_path, capsys):
 def test_the_command_writes_a_receipt_with_the_summary(tmp_path):
     image = make_image(tmp_path / "b-image.fits")
     assert core_cli.main(["qa", str(image), "--racs", str(DATA / "racs.csv")]) == 0
-    receipt = tmp_path / "b-image.qa.rang-receipt.json"
+    receipt = tmp_path / "b-image.qa.snel-receipt.json"
     rec = json.loads(receipt.read_text(encoding="utf-8"))
     assert rec["stage"] == "qa" and rec["exit"] == 0
     assert rec["qa"]["catalogues"][0]["matched"] == 5
@@ -157,14 +157,14 @@ def test_the_command_writes_a_receipt_with_the_summary(tmp_path):
     with pytest.raises(SystemExit):
         core_cli.main(["qa", str(image), "--nvss", str(tmp_path / "none.tsv"),
                        "--out", str(tmp_path / "c.qa.json")])  # fmt: skip
-    failed = json.loads((tmp_path / "c.qa.rang-receipt.json").read_text("utf-8"))
+    failed = json.loads((tmp_path / "c.qa.snel-receipt.json").read_text("utf-8"))
     assert failed["exit"] == 2 and failed["qa"] is None
     core_cli.main(["--no-receipt", "qa", str(image), "--out", str(tmp_path / "d.json")])
-    assert not (tmp_path / "d.qa.rang-receipt.json").exists()
+    assert not (tmp_path / "d.qa.snel-receipt.json").exists()
 
 
 def test_the_mcp_tool_reads_and_writes_nothing(tmp_path):
-    from rang import mcp_tools
+    from snel import mcp_tools
 
     image = make_image(tmp_path / "e-image.fits")
     before = sorted(p.name for p in tmp_path.iterdir())

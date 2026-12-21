@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""C4b (research/c4b-apply-ms.md): `rang.applycal` on a synthetic MS written
+"""C4b (research/c4b-apply-ms.md): `snel.applycal` on a synthetic MS written
 by the core writer: field maps, weights for `calwt` both ways, chunking, the
 channel median of WEIGHT, and the binned complex apply against a NumPy
 reference. The comparison with CASA `applycal` is
@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import applycal, cal_apply, core_ms, core_ms_write
-from rang.formats import caltable
+from snel import applycal, cal_apply, core_ms, core_ms_write
+from snel.formats import caltable
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(

@@ -19,8 +19,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import f2flag as ff
-from rang import f2flag_sim as fs
+from snel import f2flag as ff
+from snel import f2flag_sim as fs
 
 BATCH = 16
 SCANS = {}  # filled before the fork: name -> TrainScan

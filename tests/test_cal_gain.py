@@ -4,8 +4,8 @@ intervals, uvrange and the table route, on seeded simulated arrays."""
 
 import numpy as np
 import pytest
-from rang import cal_apply, cal_gain
-from rang.formats import caltable
+from snel import cal_apply, cal_gain
+from snel.formats import caltable
 
 
 def simulate(nant=6, ntime=4, nchan=8, noise=0.0, seed=20261106, phase_only=False):
@@ -144,7 +144,7 @@ def test_uvrange():
 
 
 def test_table_applies_back_to_the_model(tmp_path):
-    """The solved G written as a CASA table and applied by `rang.cal_apply`
+    """The solved G written as a CASA table and applied by `snel.cal_apply`
     turns the data into the model (noise-free)."""
     s = simulate(nant=4, ntime=3, nchan=4)
     sol = run(s, refant=0, minblperant=3, stop_fraction=1.0, stop_criterion=1e-10,

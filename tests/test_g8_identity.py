@@ -2,7 +2,7 @@
 """G8 (research/g8-wheel.md): the console script against the source build.
 
 Checkout only (not in the wheel's subset): needs core/target/release/gemclean,
-which `rang.check` builds (step core-build) beside the extension (ext-build).
+which `snel.check` builds (step core-build) beside the extension (ext-build).
 Both are built from the same commit with the same flags, so the FITS files
 must be byte-identical, the exit codes equal and the output equal line by
 line except for times."""
@@ -43,5 +43,5 @@ def test_the_files_and_output_equal_the_source_builds(tmp_path):
     assert lines(a.stdout) == lines(b.stdout)
     assert a.stderr == b.stderr
     for argv in (["-version"], [], ["-nope", "x.ms"]):
-        x, y = run([BINARY, *argv]), run([sys.executable, "-m", "rang.gemclean", *argv])
+        x, y = run([BINARY, *argv]), run([sys.executable, "-m", "snel.gemclean", *argv])
         assert (x.returncode, x.stdout, x.stderr) == (y.returncode, y.stdout, y.stderr)

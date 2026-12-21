@@ -2244,7 +2244,7 @@ impl Tsm {
 /// the span from the first piece's first byte to the last piece's last
 /// byte. On Unix it is vectored, scattering straight into `out` with the
 /// gaps between pieces read into `scratch`; elsewhere the span is read into
-/// `scratch` and the pieces copied out, or, with `RANG_READ_SCATTER=1`
+/// `scratch` and the pieces copied out, or, with `SNEL_READ_SCATTER=1`
 /// (#462, off by default), each piece is read straight into its place
 /// (`read_pieces_direct`). A short read is an error with the message of
 /// `read_at`.
@@ -2338,18 +2338,18 @@ fn read_pieces(
 }
 
 /// When `read_pieces` reads a tile's pieces straight into the output off
-/// Unix (`RANG_READ_SCATTER`, read once per process; [`scatter_share`]).
+/// Unix (`SNEL_READ_SCATTER`, read once per process; [`scatter_share`]).
 /// Off by default: the span is read whole and the pieces copied out. Either
 /// way the output bytes are equal; only the number of reads and copies
 /// differs.
 #[cfg_attr(unix, allow(dead_code))]
 fn direct_share() -> Option<f64> {
     static SHARE: std::sync::OnceLock<Option<f64>> = std::sync::OnceLock::new();
-    *SHARE.get_or_init(|| scatter_share(std::env::var("RANG_READ_SCATTER").ok().as_deref()))
+    *SHARE.get_or_init(|| scatter_share(std::env::var("SNEL_READ_SCATTER").ok().as_deref()))
 }
 
 /// The share of a tile's span at or under which the pieces are read
-/// directly, from the value of `RANG_READ_SCATTER`: unset, `0` or anything
+/// directly, from the value of `SNEL_READ_SCATTER`: unset, `0` or anything
 /// else unknown never (None); `1` always (#462); `auto` at half the span or
 /// less, `auto:<share>` at that share (a number from 0 to 1; #529). Glacier's
 /// #462 timing: direct reads were 30 % faster on a quarter of the channels
@@ -2411,7 +2411,7 @@ fn read_exact_at(
     Ok(())
 }
 
-/// The `RANG_READ_SCATTER=1` path of `read_pieces` (#462): no scratch span
+/// The `SNEL_READ_SCATTER=1` path of `read_pieces` (#462): no scratch span
 /// and no copy, one positioned read per run of pieces that are adjacent
 /// both in the file and in `out`, straight into `out`. The gaps are not
 /// read. A piece past the end of the file is the short read of the whole
@@ -3187,7 +3187,7 @@ mod tests {
 
     #[test]
     fn read_at_into_reuses_and_refuses_short_reads() {
-        let path = std::env::temp_dir().join(format!("rang-read-at-{}.tmp", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snel-read-at-{}.tmp", std::process::id()));
         let bytes: Vec<u8> = (0..=255u8).cycle().take(1000).collect();
         std::fs::write(&path, &bytes).unwrap();
         let mut file = File::open(&path).unwrap();
@@ -3215,7 +3215,7 @@ mod tests {
     #[test]
     fn read_pieces_scatter_the_span_and_refuse_short_reads() {
         let path =
-            std::env::temp_dir().join(format!("rang-read-pieces-{}.tmp", std::process::id()));
+            std::env::temp_dir().join(format!("snel-read-pieces-{}.tmp", std::process::id()));
         let bytes: Vec<u8> = (0..=255u8).cycle().take(1000).collect();
         std::fs::write(&path, &bytes).unwrap();
         let mut file = File::open(&path).unwrap();
@@ -3318,10 +3318,10 @@ mod tests {
 
     #[test]
     fn direct_pieces_equal_the_span_read() {
-        // #462: the `RANG_READ_SCATTER=1` path gives the same bytes and the
+        // #462: the `SNEL_READ_SCATTER=1` path gives the same bytes and the
         // same errors as the default span read, on every platform.
         let path =
-            std::env::temp_dir().join(format!("rang-read-direct-{}.tmp", std::process::id()));
+            std::env::temp_dir().join(format!("snel-read-direct-{}.tmp", std::process::id()));
         let bytes: Vec<u8> = (0..7000u32).map(|i| (i * 7 % 251) as u8).collect();
         std::fs::write(&path, &bytes).unwrap();
         let mut file = File::open(&path).unwrap();
@@ -3427,7 +3427,7 @@ mod tests {
     #[test]
     fn unpack_pieces_read_the_span_and_refuse_short_reads() {
         let path =
-            std::env::temp_dir().join(format!("rang-unpack-pieces-{}.tmp", std::process::id()));
+            std::env::temp_dir().join(format!("snel-unpack-pieces-{}.tmp", std::process::id()));
         let bytes: Vec<u8> = (0..1000u32).map(|i| (i * 37 % 256) as u8).collect();
         std::fs::write(&path, &bytes).unwrap();
         let mut file = File::open(&path).unwrap();
@@ -3510,11 +3510,11 @@ mod tests {
         assert_eq!(json_escape("a\"b\\c\n"), "a\\\"b\\\\c\\u000a");
     }
 
-    /// Smoke test on a real table when `RANG_MS_FIXTURE` names one; the
+    /// Smoke test on a real table when `SNEL_MS_FIXTURE` names one; the
     /// column-exact check is `examples/check_ms_reader.py`.
     #[test]
     fn reads_a_fixture_when_given() {
-        let Ok(path) = std::env::var("RANG_MS_FIXTURE") else {
+        let Ok(path) = std::env::var("SNEL_MS_FIXTURE") else {
             return;
         };
         let table = Table::open(&path).unwrap();

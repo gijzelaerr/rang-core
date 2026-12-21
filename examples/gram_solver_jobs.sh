@@ -89,7 +89,7 @@ base() {
 import sys
 
 import numpy as np
-from rang.core_imaging import read_fits
+from snel.core_imaging import read_fits
 
 out, bench = sys.argv[1:3]
 models = {

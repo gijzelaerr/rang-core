@@ -98,7 +98,7 @@ def test_infrastructure_never_files(given, why):
 
 
 def test_no_adapter_wins_over_failing_tests():
-    """Without an adapter RANG_REQUIRE_GPU=1 makes the tests fail: that is
+    """Without an adapter SNEL_REQUIRE_GPU=1 makes the tests fail: that is
     the host, not parity."""
     given = record(
         rust=1, pytest_status=1, fixture={"status": 1, "error": "not run: x"}

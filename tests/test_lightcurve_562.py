@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Issue #562: `rang-core lightcurve` must treat stale or failed imaging /
+"""Issue #562: `snel lightcurve` must treat stale or failed imaging /
 downstream stages in `state.json` as `stale` (so issue #213's refusal fires
 instead of reporting `"unknown"` or a false `"current"`), and `--weights ms`
 must check whether `WEIGHT_SPECTRUM` cells are defined (issue #382) instead of
@@ -10,8 +10,8 @@ import shutil
 
 import numpy as np
 import pytest
-from rang import core_cli, core_ms, core_ms_write
-from rang import lightcurve as lc
+from snel import core_cli, core_ms, core_ms_write
+from snel import lightcurve as lc
 from test_w2_commands import cli, make_ms, write_config
 
 pytestmark = pytest.mark.skipif(
@@ -20,7 +20,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def _write_state(ms, entries, images=None):
-    run = ms.with_name(ms.name + ".rang-run")
+    run = ms.with_name(ms.name + ".snel-run")
     run.mkdir(parents=True, exist_ok=True)
     (run / "state.json").write_text(json.dumps({"stages": entries}), "utf-8")
     if images is not None:
@@ -137,7 +137,7 @@ def test_cli_refuses_stale_image_after_flag_rerun_and_failed_later_stage(
     ok = _lightcurve(ms, tmp_path / "lc_ok")
     assert ok["model_provenance"]["status"] == "current"
 
-    # Rerunning `flag --force` marks `image` stale in `<ms>.rang-run/state.json`.
+    # Rerunning `flag --force` marks `image` stale in `<ms>.snel-run/state.json`.
     cfg_flag = write_config(
         tmp_path,
         "  write_model: true\nrun: {stages: [flag]}\n",
@@ -145,7 +145,7 @@ def test_cli_refuses_stale_image_after_flag_rerun_and_failed_later_stage(
     )
     cli("run", cfg_flag, ms, "--force", "flag")
     state = json.loads(
-        (ms.with_name("x.ms.rang-run") / "state.json").read_text("utf-8")
+        (ms.with_name("x.ms.snel-run") / "state.json").read_text("utf-8")
     )
     assert state["stages"]["image"]["status"] == "stale"
 
@@ -166,7 +166,7 @@ def test_cli_refuses_stale_image_after_flag_rerun_and_failed_later_stage(
     assert (
         _lightcurve(ms, tmp_path / "lc_ok2")["model_provenance"]["status"] == "current"
     )
-    state_path = ms.with_name("x.ms.rang-run") / "state.json"
+    state_path = ms.with_name("x.ms.snel-run") / "state.json"
     state = json.loads(state_path.read_text("utf-8"))
     state["stages"]["apply"] = {
         "status": "failed",

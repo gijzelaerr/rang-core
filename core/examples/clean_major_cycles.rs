@@ -17,22 +17,22 @@
 //! sources; complex visibility noise scaled to an image rms of 5 mJy
 //! (0.5 % of the brightest source). Threshold 3σ = 15 mJy, gain 0.1. Every
 //! seed is fixed. Schemes: WSClean's (image-size PSF, mgain 0.8) and the
-//! variants of `rang_core::clean_major`. Optional environment variables:
+//! variants of `snelkat_core::clean_major`. Optional environment variables:
 //! `CLEAN_MAJOR_CG` (CG iterations for `Q_∞`, default 20), `CLEAN_MAJOR_WIDE=0`
 //! to skip the 1024² field. `CLEAN_MAJOR_TIMING=1` instead runs only the FFT
 //! crossover and four schemes on one crowded sky, for a thread-count
 //! comparison under `RAYON_NUM_THREADS` (writes `timing-<threads>.json`).
 
-use rang_core::clean::Psf;
-use rang_core::clean_certified::{
+use snelkat_core::clean::Psf;
+use snelkat_core::clean_certified::{
     Measurement, WgridMeasurement, psf_from_double, psf_from_image, truncation_bound,
 };
-use rang_core::clean_major::{
+use snelkat_core::clean_major::{
     Beams, CycleRule, CycleRun, CycleSettings, FftConvolver, OptPhase, Subtraction, mean_abs_w,
     run_cycles, w_term_bound,
 };
-use rang_core::weights::{WeightClass, WeightSettings, imaging_weights, padded_size};
-use rang_core::wgridder::Options;
+use snelkat_core::weights::{WeightClass, WeightSettings, imaging_weights, padded_size};
+use snelkat_core::wgridder::Options;
 use rustfft::num_complex::Complex;
 use std::f64::consts::PI;
 use std::path::Path;
@@ -494,7 +494,7 @@ fn w_probes(op: &Operator, side: usize) -> (String, f64, f64) {
         delta[p] = 1.0;
         let column = op.m.gram_apply(&delta).unwrap();
         let mut shifted = vec![0.0; n * n];
-        rang_core::clean::subtract(&mut shifted, &op.double, p, -1.0, None);
+        snelkat_core::clean::subtract(&mut shifted, &op.double, p, -1.0, None);
         let mut dev = 0.0_f64;
         let mut sq = 0.0;
         for (a, e) in column.iter().zip(&shifted) {
@@ -714,13 +714,13 @@ fn timing(outdir: &str) {
         let mut image = vec![0.0; side * side];
         let t = Instant::now();
         for &(p, c) in &comps {
-            rang_core::clean::subtract(&mut image, &op.double, p, c, None);
+            snelkat_core::clean::subtract(&mut image, &op.double, p, c, None);
         }
         let direct = t.elapsed().as_secs_f64() / comps.len() as f64;
         let t = Instant::now();
         let mut peak = 0.0;
         for _ in 0..comps.len() {
-            peak += rang_core::clean::argmax_abs(&image).1;
+            peak += snelkat_core::clean::argmax_abs(&image).1;
         }
         let argmax = t.elapsed().as_secs_f64() / comps.len() as f64;
         let t = Instant::now();
@@ -875,7 +875,7 @@ fn main() {
                     make(&mut op.m);
                     make(&mut planar.m);
                     let (dirty, q0) = op.m.residual(&vec![0.0; side * side]).unwrap();
-                    let (floor, _) = rang_core::clean_certified::misfit_floor(
+                    let (floor, _) = snelkat_core::clean_certified::misfit_floor(
                         &op.m,
                         &dirty,
                         cg_iterations,

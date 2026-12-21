@@ -1,17 +1,17 @@
 [package]
-name = "rang-sim"
+name = "snelkat-sim"
 version = "0.6.0"
 edition = "2024"
 license = "MIT"
 publish = false
 
 [lib]
-name = "rang_sim"
+name = "snelkat_sim"
 path = "src/lib.rs"
 crate-type = ["rlib"]
 
 [[bin]]
-name = "rang-sim"
+name = "snelkat-sim"
 path = "src/main.rs"
 
 [profile.release]

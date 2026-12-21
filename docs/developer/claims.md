@@ -32,7 +32,7 @@ row in {gh}`research/tool-timings.md`.
 
 ## Ports: parity, not novelty
 
-Most of rang is ports, each gated on reproducing its upstream tool within a
+Most of snelkat is ports, each gated on reproducing its upstream tool within a
 tolerance written first:
 
 | Port | Oracle | Gate as measured |
@@ -60,6 +60,6 @@ is still worth a pull request with its note and archive.
 ## Where ideas come from
 
 A weekly literature digest writes dated digests and proposal stubs
-({ghdir}`research/digests`, the `rang-digest` skill). A stub is a proposal, not
+({ghdir}`research/digests`, the `snelkat-digest` skill). A stub is a proposal, not
 a plan: the owner approves one before it is built, and building it follows the
 procedure above.

@@ -5,7 +5,7 @@ Usage:
     python examples/oracle_quartical_028.py prepare outputs/<fresh>
     # one upstream arm, in that arm's venv (goquartical beside the interpreter)
     python examples/oracle_quartical_028.py solve outputs/<run> <fixture|luno> <arm> [key=value ...]
-    # one core arm, in the worktree venv; RANG_SOLVE_OPTIONS taken from the environment
+    # one core arm, in the worktree venv; SNEL_SOLVE_OPTIONS taken from the environment
     python examples/oracle_quartical_028.py core outputs/<run> <fixture|luno> <arm>
     # the comparison, in the worktree venv
     python examples/oracle_quartical_028.py compare outputs/<run> outputs/<fresh>
@@ -113,8 +113,8 @@ def prepare(out):
             "FLAG": bool(np.array_equal(t.getcol("FLAG"), z["FLAG"])),
             "FLAG_ROW": bool(np.array_equal(t.getcol("FLAG_ROW"), z["FLAG_ROW"])),
             "DATA": bool(np.array_equal(t.getcol("DATA"), s["data"])),
-            "RANG_MODEL_DATA": bool(
-                np.array_equal(t.getcol("RANG_MODEL_DATA"), s["model"])
+            "SNEL_MODEL_DATA": bool(
+                np.array_equal(t.getcol("SNEL_MODEL_DATA"), s["model"])
             ),
             "WEIGHT_SPECTRUM": bool(
                 np.array_equal(t.getcol("WEIGHT_SPECTRUM"), s["weights"])
@@ -327,7 +327,7 @@ def reference(name):
 def core_arm(run, name, arm):
     import resource
 
-    from rang import core
+    from snel import core
 
     out = run / name / arm
     out.mkdir(parents=True, exist_ok=False)
@@ -355,7 +355,7 @@ def core_arm(run, name, arm):
     summary = {
         "arm": arm,
         "input": name,
-        "rang_solve_options": os.environ.get("RANG_SOLVE_OPTIONS"),
+        "rang_solve_options": os.environ.get("SNEL_SOLVE_OPTIONS"),
         "core_extension_sha256": file_sha256(core.library_path()),
         "conv_iter": int(rust.iterations),
         "conv_perc": float(rust.converged_fraction),

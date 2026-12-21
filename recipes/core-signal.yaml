@@ -1,6 +1,6 @@
-# rang-recipe: research
+# snel-recipe: research
 # A research recipe: it replays a frozen campaign and compares it with its
-# archive; it is not a recipe for your own Measurement Set (rang-chain.yaml).
+# archive; it is not a recipe for your own Measurement Set (snel-chain.yaml).
 # Core-native signal track: Rust core and Rust component predictor, no
 # Measurement Set, no solver subprocess. Sits beside the frozen
 # recipes/tv-flagging-signal-guard.yaml and never replaces it
@@ -11,9 +11,9 @@ opts:
   log: {nest: 1}
 
 cabs:
-  rang-core-signal:
+  snel-signal:
     flavour: python
-    command: rang.core_cli.signal
+    command: snel.core_cli.signal
     inputs:
       run_dir: {dtype: str, required: true}
       inputs_dir: {dtype: Directory, required: true}
@@ -35,18 +35,18 @@ core-signal:
     comparison: {dtype: File, implicit: '{recipe.run-dir}/compare-archive.json', path_policies: {mkdir_parent: false}}
   steps:
     measure:
-      cab: rang-core-signal
+      cab: snel-signal
       params:
         run_dir: =recipe.run-dir
         inputs_dir: =recipe.inputs-dir
         uvw_dir: =recipe.uvw-dir
         iterations: =recipe.iterations
     environment:
-      cab: rang-core-environment
+      cab: snel-environment
       params:
         run_dir: =recipe.run-dir
     compare:
-      cab: rang-core-compare
+      cab: snel-compare
       params:
         stage: signal
         result: '{recipe.run-dir}/result.json'

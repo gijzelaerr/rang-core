@@ -173,7 +173,7 @@ mod fcntl {
 /// They are mandatory and per handle, unlike fcntl's advisory per-process
 /// locks, so they are taken on bytes far beyond the end of `table.lock`
 /// (`BASE + start`): reads of the file's request list and sync record, from
-/// any handle, are never refused. They exclude other rang processes on
+/// any handle, are never refused. They exclude other snelkat processes on
 /// Windows; a casacore (WSL) process's fcntl lock on the same file is not
 /// seen.
 #[cfg(windows)]
@@ -6533,7 +6533,7 @@ fn extracted(dir: &Path) -> Result<PathBuf> {
     use std::sync::atomic::{AtomicU64, Ordering};
     static N: AtomicU64 = AtomicU64::new(0);
     let tmp = std::env::temp_dir().join(format!(
-        "rang-mf-{}-{}",
+        "snel-mf-{}-{}",
         std::process::id(),
         N.fetch_add(1, Ordering::Relaxed)
     ));
@@ -6790,7 +6790,7 @@ mod tests {
 
     #[test]
     fn the_lock_file_keeps_its_bytes_readable_and_survives_reassert() {
-        let dir = std::env::temp_dir().join(format!("rang-lock-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snel-lock-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("table.lock"), vec![0u8; LOCK_REQUESTS + 4]).unwrap();
         let zero = std::time::Duration::ZERO;
@@ -6848,7 +6848,7 @@ mod tests {
 
     #[test]
     fn real_tsm_headers_round_trip_when_given() {
-        let Ok(path) = std::env::var("RANG_MS_FIXTURE") else {
+        let Ok(path) = std::env::var("SNEL_MS_FIXTURE") else {
             return;
         };
         let dir = PathBuf::from(path);
@@ -6923,7 +6923,7 @@ mod tests {
     }
 
     fn scratch_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("rang-e3-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snel-e3-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -7187,11 +7187,11 @@ mod tests {
     }
 
     /// `serialise(parse(x)) == x` and a write round trip on a copy of a real
-    /// table when `RANG_MS_FIXTURE` names one (the checker covers all three
+    /// table when `SNEL_MS_FIXTURE` names one (the checker covers all three
     /// MSs against casacore).
     #[test]
     fn real_table_writes_round_trip_when_given() {
-        let Ok(path) = std::env::var("RANG_MS_FIXTURE") else {
+        let Ok(path) = std::env::var("SNEL_MS_FIXTURE") else {
             return;
         };
         let check = check_serialisation(&path).unwrap();
@@ -7210,13 +7210,13 @@ mod tests {
         let flipped: Vec<u8> = rows.bytes.iter().map(|&b| 1 - b).collect();
         let mut w = TableWriter::open(&copy, 1, std::time::Duration::ZERO).unwrap();
         w.put_column("FLAG_ROW", 0, 0, &[], &flipped).unwrap();
-        w.put_keyword(None, &["RANG_E3"], KeywordValue::String("test".into()))
+        w.put_keyword(None, &["SNEL_E3"], KeywordValue::String("test".into()))
             .unwrap();
         w.close().unwrap();
         let after = crate::ms::Table::open(&copy).unwrap();
         assert_eq!(after.read_column("FLAG_ROW", 0, 0).unwrap().bytes, flipped);
         let dat = TableDat::parse(&std::fs::read(copy.join("table.dat")).unwrap()).unwrap();
-        assert!(dat.keywords.field("RANG_E3").is_some());
+        assert!(dat.keywords.field("SNEL_E3").is_some());
         std::fs::remove_dir_all(dir).unwrap();
     }
 

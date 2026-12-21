@@ -1,5 +1,5 @@
 """Host checker of task C4b (research/c4b-apply-ms.md, sections 3.1 and 3.2):
-`rang.applycal.applycal` against CASA `applycal` on Measurement Sets.
+`snel.applycal.applycal` against CASA `applycal` on Measurement Sets.
 
     python examples/check_apply_ms.py <run> [--outputs <dir>]
 
@@ -7,7 +7,7 @@
 O-CASA's `c.ms` and E4's CASA tables under `<dir>` (default
 `~/Github/rang/outputs`) and A1's small MS. Writes the synthetic tables
 (seed 20261109), the prepared copies (weights and FLAG_ROW edited with
-casatools), one CASA and one rang copy per case, the exports of every
+casatools), one CASA and one snelkat copy per case, the exports of every
 compared column read with casatools, and `<run>/c4b.json` with every
 criterion and verdict. The MS copies are removed at the end; the exports
 stay.
@@ -27,8 +27,8 @@ sys.path.insert(0, str(HERE))
 
 import check_apply as ca
 import check_formats as cf
-from rang import applycal, cal_apply, core_ms
-from rang.formats import caltable
+from snel import applycal, cal_apply, core_ms
+from snel.formats import caltable
 
 SEED = 20261109
 A1_SMALL = Path("/mnt/d/rang/outputs/fp-a1-20261106-simtruth/small/a1-small.ms")
@@ -153,7 +153,7 @@ def a_tables(ms, rng, interleave=False):
 
 
 def cases(e4):
-    """(MS variant, CASA field, rang field, [(table, interp, gainfield)], calwt)."""
+    """(MS variant, CASA field, snelkat field, [(table, interp, gainfield)], calwt)."""
     cal = "J1939-6342"
     return {
         "s-chain": (
@@ -301,7 +301,7 @@ def main(argv):
     cf.TIMINGS.clear()
     cf.docker(cf.CASA_IMAGE, ["sh", "-c", " && ".join(steps)], mounts, "casa prepare")
 
-    # The copies of each case: CASA's, rang's, and the extra rang variants.
+    # The copies of each case: CASA's, snelkat's, and the extra snelkat variants.
     copies = []
     for case, (variant, *_rest) in plan.items():
         copies.append(("casa", case, variant))
@@ -333,7 +333,7 @@ def main(argv):
         f"casa applycal x{len(plan)}",
     )
 
-    # rang arm.
+    # snelkat arm.
     rang_runs = {}
     for arm, case, variant in copies:
         if arm != "rang":
@@ -459,7 +459,7 @@ def main(argv):
             tsel = c["FIELD_ID"] == info["fields"].index("SIM-TARGET")
             target_cd[case] = c["CORRECTED_DATA"][tsel]
         # Criterion 10: the flag version equals the input flags.
-        fv = run / "rang" / f"{case}.ms.flagversions" / "flags.rang_original"
+        fv = run / "rang" / f"{case}.ms.flagversions" / "flags.snel_original"
         v = read_cols(fv, ["FLAG", "FLAG_ROW"])
         res["10_flag_backup_equal"] = bool(
             np.array_equal(v.get("FLAG"), p["FLAG"])

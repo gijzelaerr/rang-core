@@ -2,7 +2,7 @@
 """Issue #97 (research/polcal-strategies-97.md): CASA's polcal strategies for
 a calibrator of unknown polarisation. `Xfparang+QU` fits the cross-hand
 phase per channel and the calibrator's Q, U from parallactic coverage;
-`Dflls` is rang's Df solve written as `DfLLS Jones`, applied by its full
+`Dflls` is snelkat's Df solve written as `DfLLS Jones`, applied by its full
 inverse, with no reference antenna on a polarised calibrator. The parity
 with CASA 6.7.6 is the note's oracle run (research/results/polcal-97/), not
 a unit test."""
@@ -12,10 +12,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_apply, cal_pol, core_config, core_ms_write, core_pipeline
-from rang.formats import caltable
+from snel import cal_apply, cal_pol, core_config, core_ms_write, core_pipeline
+from snel.formats import caltable
 
-pytest.importorskip("rang._core")
+pytest.importorskip("snel._core")
 
 
 def _loaded(data, model, a1, a2, time, angle, nant, nchan):

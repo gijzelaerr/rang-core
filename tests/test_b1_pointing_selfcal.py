@@ -6,9 +6,9 @@ import math
 
 import numpy as np
 import pytest
-from rang import beam_holography as bh
-from rang import beam_identifiability as bi
-from rang import pointing_selfcal as ps
+from snel import beam_holography as bh
+from snel import beam_identifiability as bi
+from snel import pointing_selfcal as ps
 from scipy import ndimage
 
 LIGHT = bi.LIGHTSPEED
@@ -343,7 +343,7 @@ def test_jax_reference_path_gradient():
     jax = pytest.importorskip("jax")
     jax.config.update("jax_enable_x64", True)
     import jax.numpy as jnp
-    from rang import pointing
+    from snel import pointing
 
     d = _small_scan(nant=4, ntime=2, nchan=3, seed=5)
     q = float(d["q_bins"][0])
@@ -430,7 +430,7 @@ def test_physical_pointing_recovers_offsets_noise_free():
     assert np.max(np.abs(got - delta)) < 2e-3, (got, delta)
 
 
-def test_rang_recovers_contrasts_noise_free():
+def test_snel_recovers_contrasts_noise_free():
     d, sky, beams, delta, nu0 = _small_problem(seed=1)
     sc = ps.prepare_scan(d, [1e-6, 1e-6])  # tiny noise scale: every direction passes
     prob = ps.Problem([sc], sky, beams, nu0, nproc=1)

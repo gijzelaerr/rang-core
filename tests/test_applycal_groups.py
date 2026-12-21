@@ -9,7 +9,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from rang import applycal, cal_delay, cal_gain, core_ms, core_ms_write, core_tasks
+from snel import applycal, cal_delay, cal_gain, core_ms, core_ms_write, core_tasks
 from test_c2e_calibrate import calibrator_ms
 from test_w3b_chainchunks import unit
 

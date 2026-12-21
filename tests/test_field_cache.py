@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Issue #78 (research/cal-io-fast.md): `rang.core_fieldcache` serves a
+"""Issue #78 (research/cal-io-fast.md): `snel.core_fieldcache` serves a
 calibrate run's field columns from one read per field, follows every FLAG
 write, and leaves every table and MS column bit for bit as without it."""
 
@@ -8,9 +8,9 @@ import shutil
 
 import numpy as np
 import pytest
-from rang import cal_chain, core_fieldcache, core_ms, core_ms_write, core_profile
-from rang import core_writeback as wb
-from rang.formats import flagversions
+from snel import cal_chain, core_fieldcache, core_ms, core_ms_write, core_profile
+from snel import core_writeback as wb
+from snel.formats import flagversions
 from test_c2e_calibrate import calibrator_ms, reference_terms, same_table
 
 pytestmark = pytest.mark.skipif(
@@ -72,7 +72,7 @@ def test_reads_equal_the_ms_and_follow_writes(src, tmp_path):
         with core_ms.open_table(ms) as t:
             assert np.array_equal(t.getcol_rows("FLAG", rows[:5]), new)
             # ... and a restore of the flag version (putcol) too.
-        flagversions.restore(ms, "rang_original")
+        flagversions.restore(ms, "snel_original")
         with core_ms.open_table(ms) as t:
             assert np.array_equal(
                 t.getcol_rows("FLAG", rows[:5]), want["FLAG"][rows[:5]]
@@ -90,10 +90,10 @@ def test_reads_equal_the_ms_and_follow_writes(src, tmp_path):
 def test_off_and_nested(src, tmp_path, monkeypatch):
     ms = tmp_path / "x.ms"
     rows = np.arange(3)
-    monkeypatch.setenv("RANG_FIELD_CACHE", "0")
+    monkeypatch.setenv("SNEL_FIELD_CACHE", "0")
     with core_fieldcache.active(ms, rows, rows, {"DATA"}) as c:
         assert c is None
-    monkeypatch.delenv("RANG_FIELD_CACHE")
+    monkeypatch.delenv("SNEL_FIELD_CACHE")
     shutil.copytree(src, ms)
     with (
         core_fieldcache.active(ms, rows, rows, {"DATA"}) as c,
@@ -126,7 +126,7 @@ def test_the_chain_is_bit_for_bit_with_and_without_the_cache(
         kw["solver_flags"] = _cfg(min_cells=0, tripwire=1.0)
     arms = {}
     for arm in ("on", "off"):
-        monkeypatch.setenv("RANG_FIELD_CACHE", "1" if arm == "on" else "0")
+        monkeypatch.setenv("SNEL_FIELD_CACHE", "1" if arm == "on" else "0")
         ms = shutil.copytree(src, tmp_path / arm / "x.ms")
         # With solver flags, the C2e chain: its G and B solves write FLAG as
         # they go and A reads it. (B2 after A with solver flags failed the
@@ -246,7 +246,7 @@ def test_a_solve_with_tables_does_not_read_the_weight_column(
     """Issue #477: a term with pre-applied tables takes its weights from
     SIGMA, so its field asks for no weight column and the cache fills none
     for it; the tables and the MS are those of the chain that read it."""
-    from rang import cal_gain
+    from snel import cal_gain
 
     real_init = cal_gain._Field.__init__
     real_fill = core_fieldcache.FieldCache._fill

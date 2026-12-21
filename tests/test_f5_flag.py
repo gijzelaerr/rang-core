@@ -6,9 +6,9 @@ injection, and the helpers of the gates, on small synthetic scans."""
 
 import numpy as np
 import pytest
-from rang import f3flag as f3
-from rang import f5flag as f5
-from rang import f5net
+from snel import f3flag as f3
+from snel import f5flag as f5
+from snel import f5net
 
 from tests.test_f4_flag import synthetic
 

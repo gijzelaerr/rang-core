@@ -1,4 +1,4 @@
-"""Host side of task C2e (research/c2e-calibrate.md): `rang-core calibrate`
+"""Host side of task C2e (research/c2e-calibrate.md): `snel calibrate`
 with K, G, B, A and F against the library chain (gate 1) and against CASA's
 chain (gate 2). Worktree venv; every container step is one network-less run
 (`check_formats.docker`), timed.
@@ -28,8 +28,8 @@ sys.path.insert(0, str(HERE))
 
 import check_formats as cf
 from check_gain import a1_model, rfi_flags
-from rang import applycal, cal_apply, cal_chain, calmodels, core_flag, core_ms
-from rang.formats import caltable
+from snel import applycal, cal_apply, cal_chain, calmodels, core_flag, core_ms
+from snel.formats import caltable
 
 CASA = "/opt/casa/bin/python"
 OUTPUTS = Path.home() / "Github/rang/outputs"
@@ -38,9 +38,9 @@ STRATEGY = (
     OUTPUTS
     / "caracal-strategy-inputs-8f7bb363/mk_rfi_flagging_calibrator_fields_firstpass.yaml"
 )
-# The worktree venv's console script; C2E_RANG_CORE overrides it (the run's
+# The worktree venv's console script; C2E_SNEL_CORE overrides it (the run's
 # log records which was used).
-RANG_CORE = Path(os.environ.get("C2E_RANG_CORE", ROOT / ".venv/bin/rang-core"))
+SNEL_CORE = Path(os.environ.get("C2E_SNEL_CORE", ROOT / ".venv/bin/snel"))
 TOL = {"median": 7e-4, "p95": 3e-3, "fd": 1e-3}
 COLUMNS = (
     "DATA",
@@ -67,7 +67,7 @@ def _default(x):
 
 
 def copy_ms(src, dst):
-    shutil.copytree(src, dst)  # with table.lock: rang's writer needs it
+    shutil.copytree(src, dst)  # with table.lock: snelkat's writer needs it
     return Path(dst)
 
 
@@ -120,16 +120,16 @@ def table_equal(a, b):
     return {"equal": not diffs, "differences": diffs, "files_identical": same_files}
 
 
-def rang_core(*argv, log):
+def snel_cli(*argv, log):
     with open(log, "w", encoding="utf-8") as fh:
         done = subprocess.run(
-            [str(RANG_CORE), *map(str, argv)],
+            [str(SNEL_CORE), *map(str, argv)],
             check=False,
             stdout=fh,
             stderr=subprocess.STDOUT,
         )
     if done.returncode:
-        raise SystemExit(f"rang-core {argv[0]} failed, see {log}")
+        raise SystemExit(f"snel {argv[0]} failed, see {log}")
 
 
 # --- gate 1 ------------------------------------------------------------------------
@@ -296,9 +296,9 @@ def identity(run, case):
     ref = copy_ms(src, run / "lib" / name)
     config = run / "config.yaml"
     config.write_text(config_text, encoding="utf-8")
-    rang_core("run", config, cmd, log=run / "rang-core.log")
+    snel_cli("run", config, cmd, log=run / "snelkat.log")
     summary = json.loads(
-        (run / "cmd" / f"{name}.rang-run/calibrate/summary.json").read_text()
+        (run / "cmd" / f"{name}.snel-run/calibrate/summary.json").read_text()
     )
     out = run / "lib" / "tables"
     result, extra = identity_reference(case, ref, out, scans)
@@ -307,7 +307,7 @@ def identity(run, case):
     made += [f"{t['name']}.append" for t in summary["tables"] if t["type"] == "F"]
     for n in made:
         report["tables"][n] = table_equal(
-            run / "cmd" / f"{name}.rang-run/calibrate" / n, out / n
+            run / "cmd" / f"{name}.snel-run/calibrate" / n, out / n
         )
     if extra.get("primary_dir"):
         for k in ("K", "G", "B"):
@@ -317,9 +317,9 @@ def identity(run, case):
     for c in COLUMNS:
         a, b = column_sha(cmd, c), column_sha(ref, c)
         report["columns"][c] = {"cmd": a, "lib": b, "equal": a == b}
-    from rang.formats import flagversions
+    from snel.formats import flagversions
 
-    orig = flagversions.load(cmd, "rang_original")[0]
+    orig = flagversions.load(cmd, "snel_original")[0]
     with core_ms.open_table(src) as t:
         report["rang_original_equals_input"] = bool(
             np.array_equal(orig, t.getcol("FLAG"))
@@ -504,7 +504,7 @@ def casa(run, case, h128):
         spec["flag"] = "/run/edits/rfi.npz"
     write(edits / "edit.json", spec)
     steps = [f"{CASA} -I /ex/oracle_gain.py qc-copy /src/ms /run/prepared.ms"]
-    # Always: CASA's read-write open writes the table.lock rang's writer needs.
+    # Always: CASA's read-write open writes the table.lock snelkat's writer needs.
     if True:
         steps.append(
             f"{CASA} -I /ex/oracle_fluxscale.py edit /run/prepared.ms /run/edits/edit.json"
@@ -521,8 +521,8 @@ def casa(run, case, h128):
               mounts, f"{case} casa chain")  # fmt: skip
     config = run / "config.yaml"
     config.write_text(casa_config(d, names), encoding="utf-8")
-    rang_core("run", config, run / "rang.ms", log=run / "rang-core.log")
-    rdir = run / "rang.ms.rang-run/calibrate"
+    snel_cli("run", config, run / "rang.ms", log=run / "snelkat.log")
+    rdir = run / "rang.ms.snel-run/calibrate"
     summary = json.loads((rdir / "summary.json").read_text())
     rt = {n: caltable.read(rdir / n) for n in ("K", "G", "B")}
     ct = {n: caltable.read(run / "casa" / n) for n in ("K", "G", "B")}

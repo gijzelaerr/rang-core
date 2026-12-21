@@ -1,4 +1,4 @@
-"""Oracle side of task C2d (research/c2d-fluxscale.md); imports no `rang`.
+"""Oracle side of task C2d (research/c2d-fluxscale.md); imports no `snelkat`.
 CASA 6.7.6.14 (`rang-o-casa:6.7.6.14`, run with `/opt/casa/bin/python -I`):
 
     oracle_fluxscale.py slice2 <src.ms> <dst.ms> <first_int> <factor>

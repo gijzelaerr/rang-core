@@ -24,11 +24,11 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_campaign, core_flag
-from rang import core_campaign_1830 as l2mod
-from rang import core_campaign_array as l1mod
-from rang.core_campaign import STRATEGIES, STRATEGY_DIR, array_sha256
-from rang.core_workflow import gain_grid
+from snel import core_campaign, core_flag
+from snel import core_campaign_1830 as l2mod
+from snel import core_campaign_array as l1mod
+from snel.core_campaign import STRATEGIES, STRATEGY_DIR, array_sha256
+from snel.core_workflow import gain_grid
 
 ROOT = core_campaign.ROOT
 NF = 64

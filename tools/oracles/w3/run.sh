@@ -31,7 +31,7 @@ if [ "$arm" = U ]; then
   : "${W3_ORACLE:?set W3_ORACLE to the 5ec40e3 checkout}"
   env=(env "PYTHONPATH=$W3_ORACLE/python")
 fi
-"${env[@]}" "$py" -c "import rang, sys; print(rang.__file__)" > "$dir/logs/rang-path.txt"
+"${env[@]}" "$py" -c "import snel, sys; print(snel.__file__)" > "$dir/logs/rang-path.txt"
 if [ "$case" = L ]; then
   ms=$src
   stages=(calibrate)
@@ -40,13 +40,13 @@ else
   cp -r "$src" "$ms"
   stages=(flag calibrate apply)
 fi
-nrows=$("$py" -c "from rang import core_ms; t = core_ms.open_table('$ms'); print(t.nrows); t.close()")
+nrows=$("$py" -c "from snel import core_ms; t = core_ms.open_table('$ms'); print(t.nrows); t.close()")
 "$py" "$code/compare.py" config "$case" "$arm" "$nrows" "$dir/config.yaml" "$dir/strategy.yaml"
 if [ "$case" != L ]; then
   "$py" "$code/compare.py" hashes "$ms" "$dir/hashes/pristine.json"
 fi
 for stage in "${stages[@]}"; do
-  /usr/bin/time -v -o "$dir/timing/$stage.txt" "${env[@]}" "$py" -m rang.core_cli \
+  /usr/bin/time -v -o "$dir/timing/$stage.txt" "${env[@]}" "$py" -m snel.core_cli \
     "$stage" "$dir/config.yaml" "$ms" --run-dir "$dir/run" > "$dir/logs/$stage.log" 2>&1
   status=$?
   echo "$case-$arm $stage exit $status $(grep -E 'Maximum resident' "$dir/timing/$stage.txt" | awk '{print $NF}') KB $(grep -E 'Elapsed' "$dir/timing/$stage.txt" | awk '{print $NF}')"

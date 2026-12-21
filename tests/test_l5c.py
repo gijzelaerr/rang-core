@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang.formats import caltable
+from snel.formats import caltable
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "research/results/l5c-casa-gaincal.json"

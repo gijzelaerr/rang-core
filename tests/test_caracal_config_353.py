@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Issue #353: `rang-core config from-caracal`."""
+"""Issue #353: `snel config from-caracal`."""
 
 import subprocess
 import sys
@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 import yaml
-from rang import caracal_config, core_config
-from rang.core_cli import main
+from snel import caracal_config, core_config
+from snel.core_cli import main
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "research" / "results"
-# The three frozen pairs: CARACal's arm and rang's hand-written configuration.
+# The three frozen pairs: CARACal's arm and snelkat's hand-written configuration.
 PAIRS = [
     ("uhf-gate/caracal-uhf-dev.yml", "uhf-gate/uhf-dev.yaml"),
     ("uhf-gate/caracal-uhf-heldout.yml", "uhf-gate/uhf-heldout.yaml"),
@@ -24,7 +24,7 @@ LISTED = {
     # the gates flag every field in one pass; CARACal's flag worker flags
     # the calibrators (its flag__2 the target)
     "flag.fields",
-    # CARACal's b_fillgaps: 70; the gates left rang's default
+    # CARACal's b_fillgaps: 70; the gates left snelkat's default
     "calibrate.primary.terms.2.fillgaps",
     # the gates image and self-calibrate; these CARACal arms do not
     "image",
@@ -59,18 +59,18 @@ def _diff(a, b, path=""):
 
 
 @pytest.mark.parametrize(("caracal", "rang"), PAIRS)
-def test_the_gate_pairs_agree_apart_from_listed_keys(caracal, rang):
+def test_the_gate_pairs_agree_apart_from_listed_keys(caracal, snel):
     converted = caracal_config.convert(caracal_config.load(RESULTS / caracal))
-    hand = yaml.safe_load((RESULTS / rang).read_text(encoding="utf-8"))
+    hand = yaml.safe_load((RESULTS / snel).read_text(encoding="utf-8"))
     differ = _diff(converted.config, hand)
-    listed = LISTED | LISTED_PER_PAIR[rang]
+    listed = LISTED | LISTED_PER_PAIR[snel]
     assert [
         d for d in differ if not any(d == x or d.startswith(x + ".") for x in listed)
     ] == []
 
 
 @pytest.mark.parametrize(("caracal", "rang"), PAIRS)
-def test_the_conversion_validates_for_its_stages(caracal, rang):
+def test_the_conversion_validates_for_its_stages(caracal, snel):
     converted = caracal_config.convert(caracal_config.load(RESULTS / caracal))
     config = converted.config
     core_config.validate(config, config["run"]["stages"])
@@ -137,7 +137,7 @@ def a1_small(tmp_path_factory):
         [
             sys.executable,
             "-m",
-            "rang.simtruth_ms",
+            "snel.simtruth_ms",
             "generate",
             "small",
             str(out),
@@ -188,7 +188,7 @@ def test_by_intent_with_selfcal(a1_small, tmp_path):
     core_config.validate(config, config["run"]["stages"], source=out)
     text = out.read_text(encoding="utf-8")
     assert "flag__2.flag_rfi" in text  # AOFlagger is listed, not mapped
-    assert "sofia is not in rang" in text
+    assert "sofia is not in snelkat" in text
 
 
 def test_selectors_without_an_ms_are_named(tmp_path):
@@ -199,7 +199,7 @@ def test_selectors_without_an_ms_are_named(tmp_path):
 
 def test_refuses_what_is_not_caracal(tmp_path, capsys):
     bad = tmp_path / "x.yml"
-    bad.write_text("schema: rang-config\nversion: 1\n", encoding="utf-8")
+    bad.write_text("schema: snel-config\nversion: 1\n", encoding="utf-8")
     with pytest.raises(SystemExit) as exc:
         main(["config", "from-caracal", str(bad)])
     assert exc.value.code == 2

@@ -25,7 +25,7 @@ wsc "$L" -predict -gridder wgridder -no-min-grid-resolution -wgridder-accuracy 1
 { date -Iseconds; cat /proc/loadavg; } >> "$O/$L-load.txt"
 flock -u 9
 casa_py /g6/compare.py "$O/$L.ms" --field 0 --before "$O/$L-before.json" --out "$O/$L-compare.json" > /dev/null
-rang_py "$HERE/rang_hash.py" "$O/$L.ms" MODEL_DATA > "$O/$L-rang-hash.json"
+rang_py "$HERE/snel_hash.py" "$O/$L.ms" MODEL_DATA > "$O/$L-rang-hash.json"
 case " ${EXTRA[*]} " in
   *-channels-out*) ;;
   *) rang_py "$HERE/dft.py" "$O/$L.ms" "$M-model.fits" --field 0 --out "$O/$L-dft.json" > /dev/null ;;

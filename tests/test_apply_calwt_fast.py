@@ -11,8 +11,8 @@ repeated over the channels, `np.sort`), and on the dev fixtures by
 
 import numpy as np
 import pytest
-from rang import applycal, cal_apply, core_ms, core_ms_write, core_tasks
-from rang import core_writeback as wb
+from snel import applycal, cal_apply, core_ms, core_ms_write, core_tasks
+from snel import core_writeback as wb
 from test_c4b_applycal import NCHAN, NROW, column, g_table, make_ms
 
 pytestmark = pytest.mark.skipif(

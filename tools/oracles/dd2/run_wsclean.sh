@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # DD2 oracle (research/dd2-facet-imaging.md, section 4): WSClean 3.7
 # (rang-wsclean-native:3.7) predict and image with -facet-regions and
-# -apply-facet-solutions on rang's H5parms; controls C0-C2, arms P and I.
+# -apply-facet-solutions on snelkat's H5parms; controls C0-C2, arms P and I.
 # Usage (WSL): bash tools/oracles/dd2/run_wsclean.sh SIMDIR RUN SCRATCH
 #   SIMDIR   DD1's simulation (dd1.ms)        e.g. /mnt/d/rang/outputs/dd1-20261123-01
 #   RUN      DD2's run (prepare's outputs)    e.g. /mnt/d/rang/outputs/dd2-20261123-01

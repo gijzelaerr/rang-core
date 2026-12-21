@@ -8,8 +8,8 @@ import warnings
 
 import numpy as np
 import pytest
-from rang import cal_gain
-from rang.formats import caltable
+from snel import cal_gain
+from snel.formats import caltable
 
 
 @pytest.mark.parametrize(

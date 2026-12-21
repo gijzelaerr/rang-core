@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
-"""Issue #395: `rang-core sdp-cal` writes SDP's `sdp.cal` K, B, G solutions
-as CASA tables; applied by rang they reproduce katdal 0.24's own
+"""Issue #395: `snel sdp-cal` writes SDP's `sdp.cal` K, B, G solutions
+as CASA tables; applied by snelkat they reproduce katdal 0.24's own
 `applycal` on a synthetic MVFv4 archive with a `cal` stream (split B,
 flux-scaled G, an invalid bandpass channel, a cal channelisation coarser
 than the data's). Skipped without the `[meerkat]` extra."""
@@ -9,9 +9,9 @@ import json
 
 import numpy as np
 import pytest
-from rang import applycal, core_ms, meerkat, sdp_cal
-from rang.core_cli import main
-from rang.formats import caltable
+from snel import applycal, core_ms, meerkat, sdp_cal
+from snel.core_cli import main
+from snel.formats import caltable
 
 NA, NCH, NCAL = 4, 24, 12
 
@@ -80,7 +80,7 @@ def test_the_tables_reproduce_katdal_applycal(archive, tmp_path):
     den = np.abs(ref["DATA"][ok])
     rel = np.abs(got["CORRECTED_DATA"][ok] - ref["DATA"][ok]) / den
     assert np.median(rel) < 1e-6 and rel.max() < 1e-5
-    # Flags: rang's are a subset of katdal's; the rest are the channels
+    # Flags: snelkat's are a subset of katdal's; the rest are the channels
     # katdal flags (POSTPROC) and a 'linear' table bridges, listed.
     assert not (got["FLAG"] & ~ref["FLAG"]).any()
     extra = np.unique(np.nonzero(~got["FLAG"] & ref["FLAG"])[1])

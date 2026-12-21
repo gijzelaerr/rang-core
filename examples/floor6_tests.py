@@ -33,8 +33,8 @@ sys.path.insert(0, str(HERE))
 import floor3_score as f3
 import floor5_tests as f5
 import floor_tests as ft
-from rang import cal_selfcal, core_ms
-from rang.core_imaging import read_fits
+from snel import cal_selfcal, core_ms
+from snel.core_imaging import read_fits
 
 _spec = importlib.util.spec_from_file_location("ghr", HERE / "gemclean_heldout_real.py")
 ghr = importlib.util.module_from_spec(_spec)

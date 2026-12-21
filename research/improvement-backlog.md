@@ -23,7 +23,7 @@ says so. Expected gains are the inventories' estimates; a measured number names 
   (proposal note, frozen tolerance, oracle); Later is blocked on scope, data or an owner decision.
   **Split 2026-12-09 (owner):** v0.7.0 keeps what the CARACal replacement needs (the first wave, the
   survey items, the UHF/S-band/3c misses, bugs, day-one configuration items); the rest moved to
-  **v0.9.0** ("Polish: is rang the fastest, easiest and most correct tool at every step?"). The Release
+  **v0.9.0** ("Polish: is snelkat the fastest, easiest and most correct tool at every step?"). The Release
   column below is after the split; the log is `outputs/improvements/split.tsv` (ignored).
 - **Review.** Antigravity (another local agent) reviewed the backlog on 2026-12-09
   (`outputs/agent-mail/from-antigravity.md`): its 17 proposals are filed with credit, its file:line
@@ -58,7 +58,7 @@ Issues by area and kind:
 
 ## v0.7.0 and the CARACal comparator
 
-v0.7.0 asks "Can I use rang instead of CARACal on my MeerKAT data, continuum and spectral line?"
+v0.7.0 asks "Can I use snelkat instead of CARACal on my MeerKAT data, continuum and spectral line?"
 (owner, 2026-12-09; [roadmap.md](roadmap.md)). Spectral line is in scope from the same date; its
 issues come from `research/spectral-line-scope.md`, written separately, and are not in this backlog.
 
@@ -71,9 +71,9 @@ oracle arm (survey gap G16).
 
 Survey top 10 (items 1-8 and 10 on v0.7.0, item 9 on v0.8.0), as filed:
 
-- 1 `rang-core split`: #363
+- 1 `snel split`: #363
 - 2 CARACal config import, field roles: #353
-- 3 `rang-core qa`: #394
+- 3 `snel qa`: #394
 - 4 `pbcor` and `mosaic`: #168
 - 5 SDP calibration solutions: #395
 - 6 MVF to MS without casacore: #262
@@ -145,7 +145,7 @@ Antigravity is implementing #410 (`heavy_lock` on Windows, branch `heavy-lock-wi
 
 Not merged (closing is the coordinator's call): the spectral-line issues (#192-#226) and the MIT
 clean-room issues (#252-#326) were filed alongside. Overlaps: #204 Doppler regrid into a new MS and
-#363 `rang-core split`; #194 MVF ingest with a channel range and #262 MVF without casacore; #208
+#363 `snel split`; #194 MVF ingest with a channel range and #262 MVF without casacore; #208
 cubes within the memory limit and #171 spectral cubes in one FITS; #259 (MIT M4, ducc0 gridder)
 and #422 (clean-room gridder from the ES kernel); #294 (MIT M22, automatic refant) and #96.
 
@@ -171,7 +171,7 @@ Open:
 - **Data-centre GPU:** access to one before GPU gridding reopens for the 2n w-stack (#161).
 - **Holography coefficients, CC BY-NC:** #61's open licence decision; blocks shipping coefficients for full-Stokes PB correction and holography `pbcor` (#169, #168).
 - **AOFlagger upstream reports:** file the two AOFlagger 3.5.0 kernel bugs on its GitLab (the no-report rule is CASA's only) (#195).
-- **Container image and cult-cargo:** publish an OCI image of the wheels; offer rang's cabs to cult-cargo (#317, #360).
+- **Container image and cult-cargo:** publish an OCI image of the wheels; offer snelkat's cabs to cult-cargo (#317, #360).
 - **conda-forge and KERN:** ask the KERN maintainers about a package (#320).
 - **Default `run.stages`:** drop selfcal from the default stage list (a behaviour change for configs without `run.stages`) (#362).
 - **SARAO archive access:** a real-data light-curve control with a known variable or pulsar (#234).
@@ -192,23 +192,23 @@ Open:
 | #115 calibrate: several spectral windows in one MS | io: ms: run stages on Measurement Sets with several data descriptions; usability: io: accept MSs with several data descriptions (spectral windows) |
 | #117 selfcal: retest the channel-averaged target copy (P4) with a corrected measure | io: selfcal: retest the solve on a channel-averaged copy (P4) |
 | #160 memory: Clean up `-reorder` temp files after a killed run and check disk space … | io: gemclean: make temporary files that a killed run cannot leave behind; usability: defaults: clean up GeMClean temporary files after a killed run, and say where … |
-| #168 primary beam: A linear mosaic tool in the package (from the Galactic Centre … | survey: mosaic: `rang-core pbcor` and `rang-core mosaic` commands |
+| #168 primary beam: A linear mosaic tool in the package (from the Galactic Centre … | survey: mosaic: `snel pbcor` and `snel mosaic` commands |
 | #187 flag: run AOFlagger-style strategies on the port's kernels | survey: flag: AOFlagger `firstpass_QUV` strategy at parity |
 | #197 flag: ship ready-to-use strategies, or fetch CARACal's by name and hash | usability: install: ship CARACal's MeerKAT Tricolour strategies, or name them as presets |
-| #205 flag: a `rang-core flagversions` command (list, save, restore, delete) | usability: flags: `rang-core flags list \| save \| restore` (docs audit L2, still open) |
+| #205 flag: a `snel flagversions` command (list, save, restore, delete) | usability: flags: `snelkat flags list \| save \| restore` (docs audit L2, still open) |
 | #251 data: accept `memory_limit_gb: auto` from the booking, cgroup or batch job | usability: defaults: scale `data.memory_limit_gb` to the host when it is not set |
-| #262 meerkat: add `rang-core ingest` from an MVF archive to an MS with rang's writer | survey: meerkat: write MVF archives to MSv2 and MSv4 without casacore |
+| #262 meerkat: add `snel ingest` from an MVF archive to an MS with snelkat's writer | survey: meerkat: write MVF archives to MSv2 and MSv4 without casacore |
 | #278 run: resume calibrate by term and selfcal by round after a kill | selfcal: selfcal: resume an interrupted selfcal at the last finished round |
 | #286 executor: send KCROSS, Xf, Df, F and the selfcal solve through the executor | flagging: calibrate: run solver_flags with data.processes above 1 |
 | #289 executor: accept `processes` and `threads: auto` from the booking or batch job | calibration: calibrate: make data.processes default to the booked slots (chunk tasks); flagging: flag: choose data.processes for flag automatically on large hosts |
 | #307 ci: freeze a Windows-Linux tolerance for images and check it in CI | imaging: correctness: A measured Windows-Linux image tolerance in CI |
-| #323 config check: check that strategy, LSM and mask files exist | flagging: flag: parse and encode the strategy in `rang-core check`, with readable errors |
+| #323 config check: check that strategy, LSM and mask files exist | flagging: flag: parse and encode the strategy in `snel check`, with readable errors |
 | #331 config check: range-check every number (correctness audit row 13, still open) | calibration: config: range-check calibration and selfcal term numbers |
-| #342 reports: an HTML and JSON QA report per run (`rang-core report RUN`) | survey: report: CARACal `inspect` plots in the run report |
-| #353 migration: `rang-core config from-caracal` for CARACal YAML | survey: config: import CARACal configurations and derive field roles from scan intents |
-| #363 io: `rang-core split`/`average` for MeerKAT 4k/32k data before the chain | survey: split: `rang-core split` to a new MS (field, scan, SPW, averaging, apply on the … |
+| #342 reports: an HTML and JSON QA report per run (`snel report RUN`) | survey: report: CARACal `inspect` plots in the run report |
+| #353 migration: `snel config from-caracal` for CARACal YAML | survey: config: import CARACal configurations and derive field roles from scan intents |
+| #363 io: `snel split`/`average` for MeerKAT 4k/32k data before the chain | survey: split: `snel split` to a new MS (field, scan, SPW, averaging, apply on the … |
 | #366 CI: a nightly oracle job (CASA, WSClean, QuartiCal, casacore) on public runners | infrastructure: ci: run the full check with the oracles nightly on a self-hosted runner; calibration: Oracles: a scheduled oracle job for calibration parity (CASA, QuartiCal) on … |
-| #391 reproducibility: a receipt-replay command (`rang-core replay RECEIPT`) | infrastructure: receipts: add `rang-core reproduce RECEIPT` to check and rerun a command |
+| #391 reproducibility: a receipt-replay command (`snel replay RECEIPT`) | infrastructure: receipts: add `snelkat reproduce RECEIPT` to check and rerun a command |
 | #402 writer: take casacore's fcntl lock on macOS too | correctness: parity: the table lock on macOS (fcntl, as Linux) |
 | #404 executor: run independent fields' image and selfcal as parallel tasks | selfcal: selfcal: image and solve the fields of a mosaic concurrently |
 | #405 ci: schedule a GPU parity job on glacier | correctness: GPU: a scheduled parity run on the GPU host with archived results |
@@ -235,12 +235,12 @@ to #15, #32 and #57.
 From the calibration inventory: fluxscale itself, KCROSS and Gpol beyond their parity rows; the
 short-baseline cost of `apply.reweight` (5 % rms); the `minsnr` and `minblperant` defaults (None
 against CASA's 3 and 4); calibration notebooks and MCP use; `research/w4-unsupported.md` and
-`rang-core config check --all`. Spectral line is inventoried by its own scope note.
+`snel config check --all`. Spectral line is inventoried by its own scope note.
 
 ## Quickstart probes (2026-12-09)
 
 Measured on glacier (Windows, main checkout `.venv`, 2 shared slots); cited by the configuration
-issues. A1 small generation 4.7 s; `config check` 0.6 s, valid; `rang-core run` 11.1 s (flag 2.5,
+issues. A1 small generation 4.7 s; `config check` 0.6 s, valid; `snel run` 11.1 s (flag 2.5,
 calibrate 2.3, apply 2.1, image 3.1 s), exit 0; rerun 0.75 s, every stage skipped.
 
 Three bad configurations, each on a fresh copy of the MS, each passing `config check` first:
@@ -289,16 +289,16 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #113 | K: write the delay offsets into a companion table, or say plainly that K alone lacks them | usability | S | v0.9.0 | no silent phase offset from a K-only apply |
 | #114 | Stream Sd and CASA-rule solve intervals larger than the memory budget | usability | M | v0.9.0 | long-scan K/Sd/G at `solint: inf` within 8 GiB instead of a refusal |
 | #116 | calibrate: per-term diagnostics in the receipt and the watch page | usability | S | v0.9.0 | faster diagnosis for users and agents; profiles without a profiler |
-| #322 | config check: validate explicit reference antenna names against ANTENNA | usability (bug) | S | v0.7.0 | `refant: m999` is accepted by config check, then `rang-core run` writes FLAG (flag versions `rang_flag_*` and `rang_calibrate_*` saved). It dies in calibrate with a … |
+| #322 | config check: validate explicit reference antenna names against ANTENNA | usability (bug) | S | v0.7.0 | `refant: m999` is accepted by config check, then `snel run` writes FLAG (flag versions `rang_flag_*` and `rang_calibrate_*` saved). It dies in calibrate with a … |
 | #327 | config check: suppress cascaded errors from one bad term | usability | S | v0.7.0 | 10 lines become 1. |
 | #334 | config: a starter configuration generated from the MS | usability | M | v0.9.0 | the first working configuration in seconds instead of an hour of reading the calibrate how-to. |
-| #353 | migration: `rang-core config from-caracal` for CARACal YAML | usability | M | v0.7.0 | CARACal users get a starting configuration in seconds; they are the main audience (vision.md). |
-| #395 | calibrate: read and apply SDP calibration solutions (`sdp.cal` K, B, G) | usability | M | v0.7.0 | users can start from SARAO's solutions, and every block gets an independent check of rang's 1GC. |
+| #353 | migration: `snel config from-caracal` for CARACal YAML | usability | M | v0.7.0 | CARACal users get a starting configuration in seconds; they are the main audience (vision.md). |
+| #395 | calibrate: read and apply SDP calibration solutions (`sdp.cal` K, B, G) | usability | M | v0.7.0 | users can start from SARAO's solutions, and every block gets an independent check of snelkat's 1GC. |
 | #92 | Xf, Df: flag polarisation solutions in channels where B was gap-filled | correctness (bug) | S | v0.7.0 | UHF D Xf p95 10.7 -> about 0.7 deg (predicted by uhf-3b-diag, not re-solved) |
 | #100 | K: an opt-in CASA FFT delay estimator for parity | correctness | S | v0.7.0 | UHF 3b K row met against CASA (predicted); no truth gain |
 | #101 | K: fix the delay error estimate (low by 1.5-2x) | correctness (bug) | S | v0.7.0 | honest K errors (used by `minsnr` and diagnostics) |
 | #102 | Solution TIME: port CASA's centroid weighting | correctness | S | v0.9.0 | TIME equal to CASA's; interpolation identical when tables are mixed with CASA's |
-| #103 | Polarisation: an option to write FEED's receptor angle when feed_angle_rotation is set | correctness | S | v0.9.0 | CASA and WSClean see the same P as rang |
+| #103 | Polarisation: an option to write FEED's receptor angle when feed_angle_rotation is set | correctness | S | v0.9.0 | CASA and WSClean see the same P as snelkat |
 | #104 | Gain-hash gate: cover every solve type, not only the complex solve | correctness | S | v0.9.0 | catches result changes in every term in CI (today only on a full local check) |
 | #105 | bandpass: replace FFI asserts and cryptic errors with checked errors | correctness (bug) | S | v0.7.0 | clear errors on odd data |
 | #106 | Platforms: measure calibration tables Windows against Linux and write a tolerance | correctness | S | v0.9.0 | a stated reproducibility claim for calibration |
@@ -309,7 +309,7 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #94 | calibrate: decide the defaults of k_zero_start and bandpass_model_divided | quality | M | v0.8.0 | K outliers on sparse intervals removed (not measured at full size) |
 | #98 | DD: spectral smoothness constraint for weak off-axis directions | quality | L | v0.8.0 | not measured; facet rms and off-axis gain noise on DD16's field at fixed model (step 1: off-axis gain scatter against the noise prediction on DD16's run root) |
 | #99 | DD: facet flux against RACS with RACS image tiles for broad sources | quality | M | v0.8.0 | a facet-flux claim, or a measured limit |
-| #396 | DD: pipeline DD stage against DDFacet + killMS and QuartiCal + WSClean facets at matched cost | quality | L | v0.8.0 | the one candidate in the survey where rang could beat the state of the art at matched cost: rms and DR in annuli around off-axis sources, injected-source flux, … |
+| #396 | DD: pipeline DD stage against DDFacet + killMS and QuartiCal + WSClean facets at matched cost | quality | L | v0.8.0 | the one candidate in the survey where snelkat could beat the state of the art at matched cost: rms and DR in annuli around off-axis sources, injected-source flux, … |
 | #417 | apply.reweight: estimate the noise from time-differenced Stokes V to stop short-baseline flux loss (#48) | quality | S | v0.8.0 | the noise gains kept with short-baseline flux bias from 5 % to under 0.2 % (estimate); a candidate quality win over CARACal. |
 | #418 | Df: an exact 2x2 leakage solve and apply beyond CASA's linear approximation | quality | S | v0.8.0 | 3-10x lower on-axis instrumental polarisation where \|d\| >= 0.05 (estimate). |
 | #88 | DD: accelerate the diag_dd fixed-point iteration (Anderson or over-relaxation) | speed | M | Later | not measured; step 1 counts iterations to 0.99 converged cells on DD16's run root (an Anderson-type gain of 3-10x in iterations is typical in the literature; citation to … |
@@ -330,7 +330,7 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #128 | selfcal: gain and image diagnostics on the watch page | usability | S | v0.9.0 | users and agents see a failing round without opening FITS or stores |
 | #362 | defaults: `run.stages` without selfcal, and selfcal as an explicit choice | usability | S | v0.7.0 | a first run takes minutes, not hours, and gives the 1GC image to check first. |
 | #125 | selfcal: thread-count and chunking identity tests in CI on the public fixture | correctness | S | v0.9.0 | regressions in the chunked and parallel paths caught in CI |
-| #397 | selfcal: QuartiCal parity of Sp, Sa, Sd as a scheduled oracle check | correctness | S | v0.9.0 | oracle drift (QuartiCal releases, rang kernels) caught weekly |
+| #397 | selfcal: QuartiCal parity of Sp, Sa, Sd as a scheduled oracle check | correctness | S | v0.9.0 | oracle drift (QuartiCal releases, snelkat kernels) caught weekly |
 | #121 | selfcal: solution interval chosen per round from the antenna-based SNR | quality | M | v0.8.0 | not measured; truth-gate phase p95 and image rms on held-out sims and D |
 | #124 | selfcal: attribute the truth-gate miss (model absorption) before more loop features | quality | M | v0.8.0 | none directly; picks which of the quality entries can work |
 | #129 | selfcal: polarisation self-calibration (Stokes Q, U, V models and Df on the target) | usability | L | Later | new capability for polarisation science on bright fields |
@@ -358,7 +358,7 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #147 | multiscale: Local-RMS thresholding and masking (`-local-rms`) | quality | M | v0.9.0 | parity first. Then, on ESO 137-006, fewer deep negatives at equal ring rms [E]. |
 | #151 | joined channels: Logarithmic spectral fit (`-fit-spectral-log-pol`) | quality | M | v0.9.0 | parity; physically interpretable α maps. |
 | #152 | joined polarisations: Squared-sum joining (`-squared-channel-joining`) against WSClean 3.8 | quality | M | v0.9.0 | cleans Faraday-rotated polarised emission that the linear join misses. |
-| #394 | qa: `rang-core qa` for astrometry and flux against RACS, NVSS and SUMSS | quality | M | v0.7.0 | a quantitative image check per run, as CARACal users have. |
+| #394 | qa: `snel qa` for astrometry and flux against RACS, NVSS and SUMSS | quality | M | v0.7.0 | a quantitative image check per run, as CARACal users have. |
 | #135 | gridding: Accept several Measurement Sets (and fields of one mosaic) in one gemclean run | usability | M | v0.7.0 | removes a CASA `concat` (hours of I/O on full tracks); enables deep multi-track images. |
 | #136 | gridding: Rectangular images (`-size W H`, W ≠ H) | usability | M | v0.9.0 | up to 2 × fewer pixels on elongated fields. |
 | #137 | gridding: Phase-centre shift (`-shift RA DEC`) | usability | S | v0.9.0 | no MS rewrite; a prerequisite for cheap facet or cutout images. |
@@ -371,7 +371,7 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #159 | memory: A memory estimate on every path, and a refusal message that says what to change | usability | M | v0.9.0 | no swap thrash on shared hosts; a self-service fix for users. |
 | #160 | memory: Clean up `-reorder` temp files after a killed run and check disk space first | usability | S | v0.9.0 | no lost disk and no late EDQUOT failures. |
 | #165 | usability: `image.size: auto` and `image.scale: auto` from the MS | usability | S | v0.9.0 | one less expert decision; correct sampling by default. |
-| #166 | primary beam: Write PB and PB-corrected images from `gemclean` and `rang-core image` | usability | M | v0.7.0 | the product every astronomer needs, without a separate script. |
+| #166 | primary beam: Write PB and PB-corrected images from `gemclean` and `snel image` | usability | M | v0.7.0 | the product every astronomer needs, without a separate script. |
 | #168 | primary beam: A linear mosaic tool in the package (from the Galactic Centre example) | usability | M | v0.7.0 | mosaics such as the GC RCW 41 tutorial from one command. |
 | #170 | products: Component source list (`-save-source-list`) | usability | M | v0.9.0 | interop with DP3, killMS and the DD library without re-fitting images. |
 | #171 | products: Spectral cubes in one FITS file, with per-plane beams | usability | S | v0.7.0 | no external stacking step for spectral and polarisation users. |
@@ -419,11 +419,11 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #199 | flag: accept one strategy per field role in a single flag stage | usability | S | v0.7.0 | one run instead of two configs; matches CARACal's recipe. |
 | #201 | flag: run flagdata pre-steps (shadow, quack, elevation, manual) in the stage | usability | M | v0.7.0 | CARACal's and LCP's whole flagging in one stage and one flag version. |
 | #203 | flag: warn when a native-resolution strategy runs on averaged channels | usability | S | v0.9.0 | avoids the showcase's 15-of-61-antenna loss by telling the user before the run. |
-| #205 | flag: a `rang-core flagversions` command (list, save, restore, delete) | usability | S | v0.7.0 | no Python needed to undo a flag stage; agents can undo safely. |
+| #205 | flag: a `snel flagversions` command (list, save, restore, delete) | usability | S | v0.7.0 | no Python needed to undo a flag stage; agents can undo safely. |
 | #207 | flag: write an occupancy report per antenna, baseline length, channel, time | usability | M | v0.9.0 | the first diagnostics an astronomer asks for, without CASA `flagdata summary` passes. |
 | #323 | config check: check that strategy, LSM and mask files exist | usability (bug) | S | v0.7.0 | today `run` fails at the flag stage start, with exit 1 instead of 2 and a clear "not found" message; nothing is written. The fix moves it to config check (an agent or … |
 | #185 | flag: diagnose and close the S-band and A1 cell differences to Tricolour | correctness | M | v0.7.0 | gate 3a met on S band (0 cells) and an exact Tricolour mode. |
-| #193 | flag: carry FLAG_ROW into the flag variable on MSv4 stores | correctness (bug) | S | v0.7.0 | no silently unflagged rows on stores converted by rang. |
+| #193 | flag: carry FLAG_ROW into the flag variable on MSv4 stores | correctness (bug) | S | v0.7.0 | no silently unflagged rows on stores converted by snelkat. |
 | #195 | flag: report the two AOFlagger 3.5.0 bugs upstream (owner's say) | correctness | S | v0.9.0 | a correct second oracle for the masked entry above. |
 | #181 | flag: add an option to treat input flags as missing in SumThreshold | quality | M | v0.8.0 | if the growth is the main excess, calibrators keep 5-20 points more data (to measure). |
 | #186 | flag: detect scan-long antenna-local RFI per antenna (classical task) | quality | M | v0.8.0 | recall of antenna-local RFI at equal false-flag rate (to measure); the port already reaches 0.907 on injections, so the case is real-data occupancy and data kept. |
@@ -442,7 +442,7 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #231 | lightcurve: report per-point uncertainties beyond the image MAD | quality | M | v0.9.0 | honest error bars where the floor varies over the field (the local rms) and on quiet fields (thermal). |
 | #232 | lightcurve: compute variability statistics (V, eta, xi_max) per position | quality | S | v0.9.0 | the first numbers a transient astronomer reads; a false-alarm rate from the controls. |
 | #219 | lightcurve: accept several spectral windows and uneven channel groups | usability | M | v0.9.0 | runs on mstransform-split or S-band sub-band data without a re-split. |
-| #237 | lightcurve: add a `rang-core run` stage and an MCP tool | usability | M | v0.9.0 | one config from raw MS to light curve; agents can produce light curves for users. |
+| #237 | lightcurve: add a `snel run` stage and an MCP tool | usability | M | v0.9.0 | one config from raw MS to light curve; agents can produce light curves for users. |
 | #238 | lightcurve: take positions from the model image or a catalogue file | usability | S | v0.9.0 | light curves of every source in a field in one call (the TRON style use). |
 | #239 | lightcurve: write plots and tables with units | usability | S | v0.9.0 | readable output without writing a script. |
 | #213 | lightcurve: subtract the model that matches the data after selfcal | correctness (bug) | M | v0.7.0 | removes a silent model mismatch from the default chain (size not measured; P1's run arm shows model errors reach several sigma). |
@@ -468,7 +468,7 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #245 | selfcal: time GeMClean's apply-on-read at D size, then decide its default | speed | S | v0.9.0 | 0.15-0.7 ks per run on D [E, the note's]; zero for two-round runs. Small; listed because the decision is open, not because the gain is large. |
 | #246 | writer: write disjoint tiles from several threads in one process | speed | M | v0.9.0 | apply 1.5-3 x where storage bandwidth allows (to be measured on dev-cal and the w3 cut on nash's disks and glacier's NVMe); also lifts the spool/Dask apply scaling above … |
 | #247 | writer: measure and batch the per-chunk flush and fsync | speed | S | v0.9.0 | unknown locally; on network storage possibly 10-30 % of apply and flag write time with small chunks (to be measured on a cluster filesystem when #4's allocation exists). |
-| #248 | writer: offer channel-splitting tile shapes for the columns rang adds | speed | M | v0.9.0 | channel-chunked solves read 1/k of the column per chunk (k chunks); 0 for row-wise reads; to be measured. |
+| #248 | writer: offer channel-splitting tile shapes for the columns snelkat adds | speed | M | v0.9.0 | channel-chunked solves read 1/k of the column per chunk (k chunks); 0 for row-wise reads; to be measured. |
 | #249 | writer: save a flag version with one read of the MS's FLAG, not two | speed | S | v0.9.0 | one full read of FLAG and FLAG_ROW, and all per-chunk reopenings, per flag-writing stage (flag, calibrate's A steps, apply, selfcal); size to be measured once the time … |
 | #253 | msv4: open each partition once per worker instead of per chunk task | speed | S | v0.9.0 | c6x at `chunk_rows: 7` from 402 s towards the 25 s of one-chunk reads; real stores with chunks of a few hundred rows, several x on flag, calibrate and apply. |
 | #260 | msv4: measure zarr chunk shape and codec for visibilities and flags | speed | M | v0.9.0 | flags 4-8 x smaller with bitshuffle [E, from the 0/1 bytes], visibilities 10-30 % smaller [E] (noise-like floats compress little); faster cold reads where storage is the … |
@@ -476,14 +476,14 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #416 | calibrate: read MS tiles straight into solve problems in Rust (memory-mapped, fused selection and weights) | speed | M | v0.9.0 | 3-5x faster calibrate (about 1,500 s -> 350-450 s on dev-cal) and over 50 % lower peak RSS (estimate; overlaps the field cache and Df entries). |
 | #250 | data: add one scratch directory setting for every temporary file of a run | usability | S | v0.9.0 | no scratch on the MS's filesystem when a fast local disk exists; fewer quota failures. |
 | #251 | data: accept `memory_limit_gb: auto` from the booking, cgroup or batch job | usability | S | v0.7.0 | fewer chunk passes on large hosts without editing configs; fewer OOM kills in jobs. |
-| #256 | msv4: add a `rang-core convert` command for MSv2 <-> MSv4 | usability | S | v0.9.0 | the round trip (bit-identical on 13 of 13 cases) usable without Python. |
+| #256 | msv4: add a `snelkat convert` command for MSv2 <-> MSv4 | usability | S | v0.9.0 | the round trip (bit-identical on 13 of 13 cases) usable without Python. |
 | #258 | msv4: convert the POINTING, SOURCE and STATE subtables | usability | M | v0.9.0 | a converted MS keeps its pointing and source tables, so round trips are complete. |
-| #262 | meerkat: add `rang-core ingest` from an MVF archive to an MS with rang's writer | usability | L | v0.7.0 | native Windows and macOS conversion; one pass from the archive into an averaged MS instead of mvftoms then a split (2 x less disk at 4 x channel averaging). |
-| #266 | meerkat: make the `[meerkat]` extra install without a C compiler | usability | M | v0.9.0 | `pip install rang-core[meerkat]` on a machine without compilers. |
+| #262 | meerkat: add `snel ingest` from an MVF archive to an MS with snelkat's writer | usability | L | v0.7.0 | native Windows and macOS conversion; one pass from the archive into an averaged MS instead of mvftoms then a split (2 x less disk at 4 x channel averaging). |
+| #266 | meerkat: make the `[meerkat]` extra install without a C compiler | usability | M | v0.9.0 | `pip install snelkat[meerkat]` on a machine without compilers. |
 | #329 | config check: check that the column exists (`image.column`, `flag.column`, `calibrate.model.column`) | usability (bug) | S | v0.7.0 | today flag, calibrate and apply all write the MS (three flag versions saved, CORRECTED_DATA written) before image fails with "has no NOPE_DATA", exit 1, after 8 s. On a … |
 | #339 | errors: one wording for a missing path | usability | S | v0.9.0 | clearer first-run errors. |
 | #340 | errors: no Python tracebacks for I/O faults in pipeline commands (audit row 12) | usability (bug) | S | v0.7.0 | no tracebacks for data problems. |
-| #363 | io: `rang-core split`/`average` for MeerKAT 4k/32k data before the chain | usability | M | v0.7.0 | no CASA needed before rang; this is the first step every user runs. |
+| #363 | io: `snel split`/`average` for MeerKAT 4k/32k data before the chain | usability | M | v0.7.0 | no CASA needed before snelkat; this is the first step every user runs. |
 | #403 | io: report bytes read and written per stage and per term | usability | S | v0.9.0 | every profile answers "I/O or compute" without py-spy; feeds the reader entries. |
 | #254 | msv4: check GeMClean's memory estimate and limit on a store | correctness | S | v0.9.0 | a store image is refused with the figure instead of being killed by the OOM killer. |
 | #270 | ms: test reader and writer on tables past 4 GiB files and 2^31 cells | correctness | S | v0.9.0 | no silent offset overflow on long tracks (a 10.6 h full-resolution track is about 4e10 cells). |
@@ -506,7 +506,7 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #291 | executor: keep spool and Dask workers' extension and opened tables warm | speed | M | v0.9.0 | one-worker overhead from 1.17 towards 1.05; flag from 1.44 towards 1.1 (on the multinode-2 fixture). |
 | #295 | heavy_lock: let a hold shrink its memory booking after its peak phase | speed | M | v0.9.0 | on the lock-lend example, 125 GB released by H once its peak phase had passed; the head would also need H to rebook its slots (H lent 24 at about 1.8 cores sustained), … |
 | #297 | heavy_lock: backfill on declared durations instead of a drain timer | speed | M | v0.9.0 | short jobs no longer wait behind wide heads; the head's start not delayed. |
-| #299 | check: compile rang-core once per check, with a fast profile for test builds | speed | S | v0.9.0 | cold quick check 919-1,500 s to about 500-700 s [E] (one optimised compile of rang-core less, parallel codegen); warm checks unchanged; measured with the existing … |
+| #299 | check: compile snelkat once per check, with a fast profile for test builds | speed | S | v0.9.0 | cold quick check 919-1,500 s to about 500-700 s [E] (one optimised compile of snelkat less, parallel codegen); warm checks unchanged; measured with the existing … |
 | #305 | ci: build the extension once per push and share it between jobs | speed | S | v0.9.0 | one extension compile less per push on Linux (about 3-5 min of runner time); docs starts its notebooks earlier. |
 | #310 | bench: reuse one working copy per fixture instead of a full copy per arm | speed | S | v0.9.0 | per arm, the copy of DATA and weights saved (about two thirds of dev-cal's 43 GB [E]) and most of the per-stage hashing; minutes per arm on nash. |
 | #311 | bench: mirror the dev fixtures to the Windows host | speed | S | v0.9.0 | Windows regressions and Windows-only I/O costs measured; same-host pairs during the day. |
@@ -516,7 +516,7 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #421 | build: fat LTO and PGO for the shipped wheels | speed | S | v0.7.0 | 6-12 % across Rust kernels in shipped wheels (estimate). |
 | #278 | run: resume calibrate by term and selfcal by round after a kill | usability | M | v0.9.0 | a kill late in calibrate or in selfcal round 2 costs only the unfinished item (on D's 0.4.0 walls up to about 10 h saved per incident). |
 | #282 | run: refuse a stage that will not fit the disk or quota before it writes | usability | S | v0.9.0 | no gate run lost hours into a stage to a full disk. |
-| #284 | run: add `rang-core clean RUN` for intermediate columns, versions and scratch | usability | M | v0.9.0 | hundreds of GB back per finished track without hand work; safe defaults. |
+| #284 | run: add `snelkat clean RUN` for intermediate columns, versions and scratch | usability | M | v0.9.0 | hundreds of GB back per finished track without hand work; safe defaults. |
 | #289 | executor: accept `processes` and `threads: auto` from the booking or batch job | usability | S | v0.7.0 | the 1.65-4.26 x of the chunk and Dask executors (chunk-api-3, multinode-4) without config edits. |
 | #309 | bench: publish a dev fixture that contributors and CI can run | usability | M | v0.9.0 | any contributor or agent gets the byte-identity answer in 10-20 min on a laptop. |
 | #312 | profile: time read, prepare, solve and write per calibrate term | usability | S | v0.7.0 | every calibrate run answers where its time went; no py-spy needed for the common case. |
@@ -530,20 +530,20 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #336 | CLI: override a key from the command line (`--set image.niter=1000`) and pick stages | usability | S | v0.9.0 | quick experiments and agent runs without file edits. |
 | #337 | CLI: `--dry-run` for `run` prints the plan without writing | usability | S | v0.9.0 | users see what a resume will do before it runs. |
 | #338 | CLI: progress, ETA and a one-line summary at the end of each stage | usability | S | v0.9.0 | an astronomer knows within a minute whether a stage is sane. |
-| #342 | reports: an HTML and JSON QA report per run (`rang-core report RUN`) | usability | M | v0.7.0 | replaces CARACal's diagnostic plots and reports for a first look; the most requested thing after an image. |
+| #342 | reports: an HTML and JSON QA report per run (`snel report RUN`) | usability | M | v0.7.0 | replaces CARACal's diagnostic plots and reports for a first look; the most requested thing after an image. |
 | #343 | reports: put a science summary into the receipt's `verdict` | usability | S | v0.9.0 | an agent or a tester sees whether a run is plausible from one file. |
 | #345 | live view: write the event record (`events.jsonl` plus snapshots) proposed in live-view-scope | usability | M | v0.9.0 | progress, not only liveness, for every reader; the basis of the report and the browser view. |
-| #346 | live view: `rang-core view`, a local web page over the record | usability | M | v0.9.0 | follow a 2-hour selfcal from a browser. |
+| #346 | live view: `snelkat view`, a local web page over the record | usability | M | v0.9.0 | follow a 2-hour selfcal from a browser. |
 | #347 | watch: MCP tools for events and snapshots | usability | S | v0.9.0 | agents can judge a run while it is running. |
 | #356 | MCP: job cancel, image preview and table summaries | usability | S | v0.9.0 | an agent can stop a bad run and judge images and solutions. |
 | #357 | MCP: stages and overrides on the `run` tool; a configuration-writing tool | usability | S | v0.9.0 | an agent can drive the chain end to end with MCP alone. |
-| #360 | Stimela: selfcal, lightcurve, mask and gemclean cabs, and contribute them to cult-cargo | usability | S | v0.9.0 | rang drops into existing Stimela recipes. |
+| #360 | Stimela: selfcal, lightcurve, mask and gemclean cabs, and contribute them to cult-cargo | usability | S | v0.9.0 | snelkat drops into existing Stimela recipes. |
 | #361 | Stimela: run the Stimela 2 recipe test in CI (Ninja already runs there) | usability | S | v0.9.0 | the recipes don't rot between releases. |
 | #364 | run: name the changed keys when a finished stage is refused | usability | S | v0.9.0 | the user sees what changed. |
-| #424 | run: `rang-core auto <ms>` data probe and a calibration health check before apply | usability | M | v0.9.0 | multi-hour apply/image/selfcal runs on broken solutions avoided; agent fault-recovery tasks pass. |
+| #424 | run: `snelkat auto <ms>` data probe and a calibration health check before apply | usability | M | v0.9.0 | multi-hour apply/image/selfcal runs on broken solutions avoided; agent fault-recovery tasks pass. |
 | #272 | run: mark a finished stage stale when the code that made it changed | correctness (bug) | S | v0.7.0 | no mixed-version run directories without a warning. |
 | #274 | run: include the contents of referenced files in the stage hash | correctness (bug) | S | v0.7.0 | edited catalogues, masks and strategies are never silently ignored. |
-| #276 | run: detect an MS changed outside rang between stages | correctness | M | v0.9.0 | external edits reported before they mix into results. |
+| #276 | run: detect an MS changed outside snelkat between stages | correctness | M | v0.9.0 | external edits reported before they mix into results. |
 | #280 | run: keep one receipt per stage across a resumed run | correctness (bug) | S | v0.7.0 | resumed runs score as uninterrupted ones when their outputs are the same. |
 | #293 | executor: test apply's recovery after a worker is killed mid-task | correctness | S | v0.9.0 | the recovery claim covers every stage. |
 | #303 | ci: run the full matrix weekly against the latest dependencies | correctness | S | v0.9.0 | dependency breakage found before a user hits it. |
@@ -563,11 +563,11 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #385 | parity: compare the five wheels' e2e outputs against each other | correctness | S | v0.9.0 | platform drift in a release is caught at build time. |
 | #388 | config: a test that every refusal is raised before anything is written | correctness | S | v0.7.0 | the "refused before writing" promise is enforced for every class. |
 | #390 | reproducibility: a thread and process determinism matrix for every stage | correctness | S | v0.7.0 | parallelism changes cannot change results unseen. This guards the speed work (k-parallel, sd-parallel, conv-channel-parallel). |
-| #391 | reproducibility: a receipt-replay command (`rang-core replay RECEIPT`) | correctness | M | v0.9.0 | anyone can verify a published result from its receipt; the basis of science claims. |
+| #391 | reproducibility: a receipt-replay command (`snel replay RECEIPT`) | correctness | M | v0.9.0 | anyone can verify a published result from its receipt; the basis of science claims. |
 | #405 | ci: schedule a GPU parity job on glacier | correctness | S | v0.9.0 | the GPU path stays within its written tolerance between releases (AGENTS.md: every GPU path has a CPU path with the same result within a written tolerance). |
 | #410 | heavy_lock: treat ERROR_ACCESS_DENIED as alive on Windows and make `status` read-only | correctness (bug) | S | v0.7.0 | no silent lock destruction by concurrent agents on Windows. |
 | #423 | tests: metamorphic gates for adjointness, RIME gauge, feed angle and shift equivariance | correctness | S | v0.7.0 | convention regressions caught on every pull request without oracles. |
-| #301 | check: split rang-core into crates that compile in parallel | speed | L | Later | incremental release builds after a one-module edit 2-4 x faster (to be confirmed by `--timings`); cold builds faster through crate-level parallelism. |
+| #301 | check: split snelkat into crates that compile in parallel | speed | L | Later | incremental release builds after a one-module edit 2-4 x faster (to be confirmed by `--timings`); cold builds faster through crate-level parallelism. |
 | #320 | install: conda-forge recipe and a KERN package | usability | M | Later | install beside the existing radio stack without pip in a conda environment. |
 | #422 | licence: clean-room MIT gridder from the analytic ES kernel, and a two-agent protocol for the table writer | correctness | L | Later | roughly halves the MIT clean-room schedule (estimate). |
 
@@ -578,9 +578,9 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #139 | weighting: Document robust conventions across imagers (Briggs, Obit, CASA) in the how-to | usability | S | v0.9.0 | avoids mismatched comparisons. |
 | #164 | usability: Fix the gemclean help text (garbled `-reorder`/`-temp-dir` block, a broken message) | usability (bug) | S | v0.7.0 | correct help for users and agents (MCP reads it). |
 | #209 | docs: update the flagging how-to for F6-F8, MSv4 and averaged data | usability | S | v0.9.0 | fewer wrong configs; agents answering from docs give current facts. |
-| #211 | docs: add a real-data flagging notebook with before/after occupancy | usability | M | v0.9.0 | astronomers see what rang's flagging does on their kind of data. |
+| #211 | docs: add a real-data flagging notebook with before/after occupancy | usability | M | v0.9.0 | astronomers see what snelkat's flagging does on their kind of data. |
 | #240 | docs: add a how-to page for light curves and dynamic spectra | usability | S | v0.9.0 | fewer biased light curves from misuse. |
-| #316 | install: make the quickstart work from `pip install rang-core` with no Rust | usability | S | v0.7.0 | a new user is running in about 1 minute (the quickstart's own run was 4.7 s generate plus 11.1 s run, measured below). Today they need a Rust toolchain install first, … |
+| #316 | install: make the quickstart work from `pip install snelkat` with no Rust | usability | S | v0.7.0 | a new user is running in about 1 minute (the quickstart's own run was 4.7 s generate plus 11.1 s run, measured below). Today they need a Rust toolchain install first, … |
 | #318 | install: a troubleshooting section and a doctor command | usability | S | v0.9.0 | bug reports carry the build in one paste. Testers (Killick) currently report without it. |
 | #319 | install: drop the no-op `imaging` extra from the recommended install lines | usability | S | v0.9.0 | fewer questions; a one-line install for a full user set-up. |
 | #321 | install: a "verify the install" step runs a 10 s self-test, not only `--version` | usability | S | v0.9.0 | install faults surface before the user's first real MS. |
@@ -590,12 +590,12 @@ Expected gain as the inventory states it, shortened; the issue holds the full te
 | #344 | docs: fix `check-results.md` (stale E3 line, a FLAG read that runs out of memory) | usability (bug) | S | v0.7.0 | correct docs; no OOM from following them. |
 | #348 | concepts: pages for calibration terms, polarisation, self-calibration and weighting (docs audit L6) | usability | M | v0.9.0 | astronomers new to MeerKAT can read the "why" without the research notes. |
 | #349 | tutorials: a real-data end-to-end tutorial on a public MeerKAT block, including selfcal | usability | M | v0.9.0 | the path testers ask for, on public data. |
-| #350 | tutorials: notebooks for light curves, UHF and full polarisation through `rang-core` | usability | M | v0.9.0 | shipped features are findable. |
+| #350 | tutorials: notebooks for light curves, UHF and full polarisation through `snel` | usability | M | v0.9.0 | shipped features are findable. |
 | #351 | examples: separate user examples from ~350 research scripts | usability | M | v0.9.0 | a newcomer finds the two examples. |
 | #352 | docs: a "for WSClean users" page on gemclean option coverage | usability | S | v0.9.0 | WSClean users move with no trial and error. |
 | #354 | migration: a "for oxkat users" page mapping 1GC, 2GC and 3GC steps | usability | S | v0.9.0 | oxkat users can migrate. |
 | #355 | docs: installation page split into user install and developer build | usability | S | v0.9.0 | a two-screen install page. |
-| #358 | MCP: resources and prompts (docs and skills served over MCP) | usability | S | v0.9.0 | any MCP client gets rang's procedures and limits; this is the "agentic radio astronomy" aim (vision.md). |
+| #358 | MCP: resources and prompts (docs and skills served over MCP) | usability | S | v0.9.0 | any MCP client gets snelkat's procedures and limits; this is the "agentic radio astronomy" aim (vision.md). |
 | #359 | skills: test that each skill's commands still run | usability | S | v0.9.0 | skills don't drift from the CLI. |
 
 ## For the coordinator

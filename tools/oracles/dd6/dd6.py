@@ -100,7 +100,7 @@ def parity_gates(
 ):
     """Section 5's cycle-0 parity: flags equal, aggregate converged fractions
     equal to `ftol`, and gain products within `tol` over the pairs whose both
-    cells rang counts as converged (`conv`, (t, f, ant, dir)); the maximum
+    cells snelkat counts as converged (`conv`, (t, f, ant, dir)); the maximum
     over all pairs unflagged in both, the median and the fraction within
     `tol` are reported."""
     gr, go = np.asarray(gr), np.asarray(go)
@@ -148,7 +148,7 @@ def parity_gates(
 def real_ms(run, template=DD5_ROOT / "a", cal2=CAL2):
     """Copy a DD5 simulated subset (the real layout, only DATA replaced),
     write cal2.ms's DATA channels 96-159 into it and check S1."""
-    from rang import core_ms, core_ms_write
+    from snel import core_ms, core_ms_write
 
     t0 = time.perf_counter()
     run = Path(run)
@@ -301,9 +301,9 @@ def model_check(run, out, models, sky=None):
 
 
 def parity(grid_json, scratch, outdir):
-    """The grid point's solve with refant=0 in rang, and QuartiCal 0.2.7's
+    """The grid point's solve with refant=0 in snelkat, and QuartiCal 0.2.7's
     (DD4 arm O steps 0-1) on the same subset, model, interval and pins."""
-    from rang import cal_gain
+    from snel import cal_gain
 
     g = json.loads(Path(grid_json).read_text())
     run, ti, pinned = Path(g["run"]), int(g["ti"]), list(g["pinned"])

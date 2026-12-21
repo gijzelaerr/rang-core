@@ -2,7 +2,7 @@
 //! C ABI for the apply kernel (`cal/apply.rs`, task C4a). Same conventions
 //! as `ffi_closure.rs`: borrowed buffers with explicit lengths, 0 on
 //! success, 1 on invalid arguments (message from
-//! `rang_core_cal_apply_last_error`), 2 on a panic.
+//! `snelkat_core_cal_apply_last_error`), 2 on a panic.
 //!
 //! The terms are packed: per term `t < nterm` its kind, interpolation codes,
 //! `npar` and K pivot; its slots are `slot_offset[t]..slot_offset[t + 1]` of
@@ -88,7 +88,7 @@ fn offsets(o: &[u64], name: &str) -> Result<Vec<usize>, String> {
 /// The chunk and terms of the packed structs, passed to `f`.
 ///
 /// # Safety
-/// As `rang_core_cal_apply`.
+/// As `snelkat_core_cal_apply`.
 unsafe fn with_terms<R>(
     chunk: &ApplyChunkC,
     terms: &ApplyTermsC,
@@ -181,7 +181,7 @@ unsafe fn with_terms<R>(
 }
 
 /// # Safety
-/// As `rang_core_cal_apply`.
+/// As `snelkat_core_cal_apply`.
 unsafe fn run(
     chunk: &ApplyChunkC,
     terms: &ApplyTermsC,
@@ -222,7 +222,7 @@ unsafe fn run(
 }
 
 /// # Safety
-/// As `rang_core_cal_calwt_scale`.
+/// As `snelkat_core_cal_calwt_scale`.
 unsafe fn run_calwt(
     chunk: &ApplyChunkC,
     terms: &ApplyTermsC,
@@ -257,7 +257,7 @@ unsafe fn run_calwt(
 /// Every pointer must hold the lengths the structs document, and the
 /// outputs must not alias the inputs.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_cal_apply(
+pub unsafe extern "C" fn snelkat_core_cal_apply(
     chunk: *const ApplyChunkC,
     terms: *const ApplyTermsC,
     direction: u32,
@@ -292,7 +292,7 @@ pub unsafe extern "C" fn rang_core_cal_apply(
 /// Every pointer must hold the lengths the structs document, and `out`
 /// `4 nrow` writable doubles not aliasing the inputs.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_cal_calwt_scale(
+pub unsafe extern "C" fn snelkat_core_cal_calwt_scale(
     chunk: *const ApplyChunkC,
     terms: *const ApplyTermsC,
     threads: usize,
@@ -321,7 +321,7 @@ pub unsafe extern "C" fn rang_core_cal_calwt_scale(
 /// # Safety
 /// `buf` must be null or hold `len` writable bytes.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_cal_apply_last_error(buf: *mut u8, len: usize) -> usize {
+pub unsafe extern "C" fn snelkat_core_cal_apply_last_error(buf: *mut u8, len: usize) -> usize {
     LAST_ERROR.with(|e| {
         let e = e.borrow();
         if !buf.is_null() {

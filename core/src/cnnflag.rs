@@ -6,8 +6,8 @@
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 //!
-//! The features follow `rang.f2flag.features` (NumPy, float64) and the
-//! network `rang.f2flag.forward` (JAX); `tests/test_f2_cnnflag.py` checks
+//! The features follow `snel.f2flag.features` (NumPy, float64) and the
+//! network `snel.f2flag.forward` (JAX); `tests/test_f2_cnnflag.py` checks
 //! parity. Baselines run in parallel on rayon's pool.
 
 use rayon::prelude::*;
@@ -22,7 +22,7 @@ const PROFILE_HALF: usize = 16;
 const MAD_SCALE: f64 = 1.4826;
 const S_FLOOR: f64 = 1e-3;
 
-/// Weights in `rang.f2flag.flat_weights` order: per layer W (ky, kx, cin,
+/// Weights in `snel.f2flag.flat_weights` order: per layer W (ky, kx, cin,
 /// cout) row-major then b; the head W (8, 1) then b (1).
 pub fn weight_count() -> usize {
     let mut n = 0;

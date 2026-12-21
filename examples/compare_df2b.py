@@ -123,7 +123,7 @@ def cmd_floor(args):
     per archive and on the same input with its rows permuted: the rounding
     floor of a legitimate reordering."""
     _host()
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     rng = np.random.default_rng(PERMUTATION_SEED)
     cases = [("C", C_INPUTS / "c-clean-full.npz"), ("K", K_INPUTS / "k-original.npz")]
@@ -180,7 +180,7 @@ def cmd_floor(args):
 
 def _invert(inp, gridder, groups=1):
     _host()
-    from rang import core_campaign_array, core_grid
+    from snel import core_campaign_array, core_grid
 
     s = dict(inp["settings"])
     image = {
@@ -254,7 +254,7 @@ def cmd_image(args):
     loaded = time.perf_counter()
     rss_loaded = maxrss_mb()
     _host()
-    from rang import core
+    from snel import core
 
     core.library()
     t1 = time.perf_counter()
@@ -297,8 +297,8 @@ def cmd_dump_l1(args):
     run `-01`'s saved gains and additions (the frozen `image_arm` path up to
     the gridder call: `corrected_stokes`, Briggs 0.5 on the padded grid)."""
     _host()
-    from rang import core, core_campaign, core_weights
-    from rang import core_campaign_array as array
+    from snel import core, core_campaign, core_weights
+    from snel import core_campaign_array as array
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=False)
@@ -842,7 +842,7 @@ def gate_g1(run, base):
 
 def _fits_image_of_product(inp, **kw):
     _host()
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     s = inp["settings"]
     return core_wgridder.fits_image(
@@ -970,7 +970,7 @@ def _wsclean_pair(wsdir, name, acc="1e-06", threads=1):
 
 def gate_t3(run, base):
     _host()
-    from rang import core_campaign_array as array
+    from snel import core_campaign_array as array
 
     ws = run / "wsclean"
     rec = {
@@ -1061,14 +1061,14 @@ def gate_t3(run, base):
 
 def l1_metrics(dirty, psf, boxes, model_flux):
     _host()
-    from rang import core_campaign_array as array
+    from snel import core_campaign_array as array
 
     return array.array_image_metrics(dirty, psf, boxes, model_flux)
 
 
 def report_t2_and_l1(run, base):
     _host()
-    from rang import core_campaign
+    from snel import core_campaign
 
     rec = {"c": {}, "i": {}, "k": {}, "l1": {}}
     for name, images, archive in (
@@ -1451,9 +1451,9 @@ def cmd_kdriver(args):
     image dict. Post hoc (labelled): the protocol measured K through
     `invert` on P2's dumps only."""
     _host()
-    from rang import core, core_campaign, core_grid, core_wgridder
-    from rang import core_campaign_1830 as l2
-    from rang import core_campaign_array as array
+    from snel import core, core_campaign, core_grid, core_wgridder
+    from snel import core_campaign_1830 as l2
+    from snel import core_campaign_array as array
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=False)

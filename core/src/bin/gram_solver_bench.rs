@@ -24,15 +24,15 @@
 //! (the penalty), `relax`, `outer_s`, `outer_theta`, `outer_same`. `prior=l1signed` allows
 //! negative pixels, as CLEAN does. Times are CPU and wall of this process.
 
-use rang_core::clean_certified::{Complex, Measurement, WgridMeasurement};
-use rang_core::gemclean::fits::{self, Card};
-use rang_core::gridder_gram::{GramMeasurement, GramOperator, WExpansion};
-use rang_core::prox_solver::{
+use snelkat_core::clean_certified::{Complex, Measurement, WgridMeasurement};
+use snelkat_core::gemclean::fits::{self, Card};
+use snelkat_core::gridder_gram::{GramMeasurement, GramOperator, WExpansion};
+use snelkat_core::prox_solver::{
     self, ActiveSet, Admm, Counted, L1Prior, OuterRecord, OuterSchedule, Prior, Problem, Record,
     Settings,
 };
-use rang_core::sara::Sara;
-use rang_core::wgridder::{Options, Real};
+use snelkat_core::sara::Sara;
+use snelkat_core::wgridder::{Options, Real};
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};

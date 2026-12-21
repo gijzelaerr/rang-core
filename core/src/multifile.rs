@@ -47,7 +47,7 @@ fn err<T>(message: impl Into<String>) -> Result<T> {
 /// The container's name in a table directory.
 pub const CONTAINER: &str = "table.mf";
 /// Where the table writer keeps the logical files while a table is open.
-pub const STAGING: &str = "table.mf.rang-staging";
+pub const STAGING: &str = "table.mf.snel-staging";
 /// casacore's default block size (`table.storage.blocksize`).
 pub const DEFAULT_BLOCK_SIZE: i64 = 4 * 1024 * 1024;
 

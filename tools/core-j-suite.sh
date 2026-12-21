@@ -3,7 +3,7 @@
 # Usage: bash tools/core-j-suite.sh outputs/core-j-<date>-NN
 #
 # Runs every core driver and comparator of research/core-j-packaging.md
-# against its archive, through whichever backend RANG_CORE_BACKEND selects
+# against its archive, through whichever backend SNEL_CORE_BACKEND selects
 # (ctypes or extension), writing each run into a subdirectory of the given
 # fresh output directory and the wall time and peak RSS of every step into
 # timings.tsv there. Exit status 1 when any step fails. Run from the checkout
@@ -26,8 +26,8 @@ run() {
   tail -3 "$out/$name.log"
   [ $status = 0 ] || { echo "FAILED: $name"; fail=1; }
 }
-echo "backend: ${RANG_CORE_BACKEND:-auto} RANG_CORE_LIB=${RANG_CORE_LIB:-}"
-$py -c "from rang import core; print('backend', core.backend_name(), core.library_path())" 2>/dev/null || true
+echo "backend: ${SNEL_CORE_BACKEND:-auto} SNEL_CORE_LIB=${SNEL_CORE_LIB:-}"
+$py -c "from snel import core; print('backend', core.backend_name(), core.library_path())" 2>/dev/null || true
 
 # Phase 2: the complex solver against QuartiCal's archived gains.
 run phase2 $py examples/validate_core_phase2.py "$out/phase2"

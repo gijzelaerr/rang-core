@@ -3,7 +3,7 @@
 Research note: research/g3-spectral.md (the rule, written before any comparison).
 Built on the benchmark's simulator (examples/gemclean_bench_simulate.py): 64
 MeerKAT dishes, exact direct Fourier sums through the core
-(`rang.core.predict_components`), noise on all four correlations, rang's own
+(`snel.core.predict_components`), noise on all four correlations, snelkat's own
 table writer. Here the sources have spectra
 
     S(nu) = S0 (nu / nu0) ** (alpha + beta ln(nu / nu0)),  nu0 = 1.2 GHz,
@@ -42,8 +42,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gemclean_bench_simulate as bench
-from rang import core
-from rang import core_ms_write as tables
+from snel import core
+from snel import core_ms_write as tables
 
 C = 299_792_458.0
 ARCSEC = math.pi / (180.0 * 3600.0)

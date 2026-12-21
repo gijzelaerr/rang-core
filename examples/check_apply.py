@@ -1,5 +1,5 @@
 """Host checker of task C4a (research/c4a-apply.md): the Rust apply kernel
-(`rang.cal_apply`) against CASA `applycal` and `caltable.correct`.
+(`snel.cal_apply`) against CASA `applycal` and `caltable.correct`.
 
     python examples/check_apply.py <run> [--heldout] [--predict] [--outputs <dir>]
 
@@ -31,8 +31,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import check_formats as cf
-from rang import cal_apply
-from rang.formats import caltable
+from snel import cal_apply
+from snel.formats import caltable
 
 SEED_DF = 20261106
 SEED_HELDOUT = 20261107

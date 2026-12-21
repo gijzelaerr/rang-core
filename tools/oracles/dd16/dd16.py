@@ -152,7 +152,7 @@ def setup(root):
     write_json(root / "heldout.json", {"seed": SEED_H, "pairs": pairs.tolist(),
                                        "rows": int(h.sum()), "rule": "section 3"})  # fmt: skip
     # G0: the loop PSF (145 flagged) and the PSF for Omega (145 + H)
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     peak = _rd(root / "psf" / "real.json")["peak"]
     ref = _rd(DD13_ROOT / "psf" / "real.json")["peak"]
@@ -166,7 +166,7 @@ def setup(root):
           "omega": dd14.ap_sum(psf_h, dd4.NY, dd4.NX), "peak_H": float(psf_h.max())}  # fmt: skip
     write_json(root / "gate" / "G0.json", g0)
     # G1: R-Q6's M6 from its M5 and cycle-5 gains under dd_facets' rule Q
-    from rang import dd_facets
+    from snel import dd_facets
 
     psf = np.load(root / "psf" / "real.npy")
     clean, search = masks(ctx)
@@ -343,8 +343,8 @@ def solve_record(sol, sol2, ndir):
 def finish_arm(
     root, d, ctx, ctxh, h, models, gains, flags, info, img_ctx=None, img_models=None
 ):
-    """Clip (section 4's scored gains), image with rang, save, m5."""
-    from rang import dd_facets
+    """Clip (section 4's scored gains), image with snelkat, save, m5."""
+    from snel import dd_facets
 
     ig, bad = dd_facets.pinned_image_gains(gains, flags, 99)
     info["untrusted_share"] = [float(bad[..., k].mean()) for k in range(bad.shape[-1])]
@@ -364,8 +364,8 @@ def finish_arm(
 
 
 def arm(root, point, name):
-    """The rang arms R, Rj, DI, Rx at a point (section 4)."""
-    from rang import dd_facets
+    """The snelkat arms R, Rj, DI, Rx at a point (section 4)."""
+    from snel import dd_facets
 
     root = Path(root)
     d = root / "points" / point / name
@@ -427,7 +427,7 @@ def arm(root, point, name):
 
 def _bnom():
     """B_nom per direction (d0 1) from DD4's catalogue selection (section 2)."""
-    from rang import dd_facets
+    from snel import dd_facets
 
     sel = _rd(dd14.CATSEL)
     rho = [dd["rho_deg"] for dd in sel["directions"][1:]]
@@ -469,9 +469,9 @@ def oqc(root, point, iters=500):
 
 def oimage(root, point, name):
     """O, O2000 (QuartiCal's gains) or RW (R's gains) through WSClean's facet
-    predict and residual image; m5 with rang's predict."""
+    predict and residual image; m5 with snelkat's predict."""
     root = Path(root)
-    from rang import dd_facets
+    from snel import dd_facets
 
     p = root / "points" / point
     d = p / name
@@ -521,14 +521,14 @@ def oimage(root, point, name):
 
 
 def gates(root):
-    from rang import dd_facets
+    from snel import dd_facets
 
     root = Path(root)
     t0 = time.perf_counter()
     ctx, ctxh, _h, _ = contexts(root)
     m6 = np.load(model_path(root, "M6"))
     models = dd4.facet_models(ctx, m6)
-    # G3: WSClean's per-facet predicts against rang's
+    # G3: WSClean's per-facet predicts against snelkat's
     d3_ = root / "gate" / "G3"
     write_models(d3_, m6, ctx)
     run_wsl("step16_predict.sh", SCRATCH, dd3.to_wsl(d3_), 4, 1)
@@ -599,7 +599,7 @@ def gates(root):
 
 
 def loop(root):
-    from rang import dd_facets
+    from snel import dd_facets
 
     root = Path(root)
     for g in ("G0", "G1"):

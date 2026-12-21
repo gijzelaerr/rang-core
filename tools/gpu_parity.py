@@ -1,23 +1,23 @@
 # SPDX-License-Identifier: MIT
 """The scheduled GPU parity run on the GPU host (issue #405; #368).
 
-    python tools/gpu_parity.py [--no-build] [--owner rang] [--out DIR]
+    python tools/gpu_parity.py [--no-build] [--owner snelkat] [--out DIR]
 
 Run it from a checkout kept for this job (a dedicated worktree, for example
 `~/Worktrees/rang/gpu-parity-weekly` detached at `origin/main`): the build
 step installs the extension with the cargo feature `gpu` into that
-checkout's `.venv` and `python/rang/`, which a later default build there
+checkout's `.venv` and `python/snel/`, which a later default build there
 replaces. Three steps:
 
 1. **build**, CPU only, under the main checkout's heavy lock (`run --slots
    4 --mem 8`): `maturin develop --release --features gpu` (skipped by
    `--no-build`) and `cargo test --no-run --features gpu` in the target
-   directory of `rang-core check`'s gpu steps (always, so nothing compiles
+   directory of `snel check`'s gpu steps (always, so nothing compiles
    inside the booking).
 2. inside a 4-slot heavy-lock hold, **book** the GPU through
    `~/.gpu/gpu_run.py run --owner <owner>` and, inside the booking, rerun
    this script with
-   `--inner`, which runs with `RANG_REQUIRE_GPU=1` (a missing adapter fails,
+   `--inner`, which runs with `SNEL_REQUIRE_GPU=1` (a missing adapter fails,
    never skips):
    - the Rust GPU tests (`cargo test --features gpu -- gpu::`), whose
      `GPU parity ran: ...` lines name the adapter;
@@ -114,7 +114,7 @@ def fixture_parity():
     """The public fixture's image on the CPU and on the GPU (f64, f32)."""
     os.environ.setdefault("RAYON_NUM_THREADS", "4")
     import numpy as np
-    from rang.notebook import data, gains, image
+    from snel.notebook import data, gains, image
 
     ds = data.load_fixture(cache_dir=data.default_cache_dir())
     sol = gains.solve(ds)
@@ -146,11 +146,11 @@ def fixture_parity():
 
 
 def inner(out_json):
-    """The booked part: every check with RANG_REQUIRE_GPU=1."""
+    """The booked part: every check with SNEL_REQUIRE_GPU=1."""
     sys.path.insert(0, str(ROOT / "python"))
-    from rang import check, core_grid
+    from snel import check, core_grid
 
-    os.environ["RANG_REQUIRE_GPU"] = "1"
+    os.environ["SNEL_REQUIRE_GPU"] = "1"
     env = dict(os.environ)
     record = {"parts": {}}
     available, adapter = core_grid.gpu_available()
@@ -215,8 +215,8 @@ def main(argv=None):
     parser.add_argument("--out", help="result directory (outputs/gpu-parity)")
     parser.add_argument(
         "--fixture",
-        help="outer_scans.zip of the public fixture (sets RANG_FIXTURE; by "
-        "default RANG_FIXTURE or the notebook cache)",
+        help="outer_scans.zip of the public fixture (sets SNEL_FIXTURE; by "
+        "default SNEL_FIXTURE or the notebook cache)",
     )
     parser.add_argument("--inner", metavar="JSON", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
@@ -231,7 +231,7 @@ def main(argv=None):
     env["PATH"] = os.pathsep.join([str(Path.home() / ".cargo" / "bin"), env["PATH"]])
     env.setdefault("CARGO_BUILD_JOBS", "4")  # the heavy-lock hold's slots
     if args.fixture:
-        env["RANG_FIXTURE"] = str(Path(args.fixture).resolve())
+        env["SNEL_FIXTURE"] = str(Path(args.fixture).resolve())
     started = time.perf_counter()
     record = {
         "time_utc": stamp,

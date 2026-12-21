@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """V8b flagdata (research/v8b-flagdata.md): the CASA keyword layer's
-refusals, the selection parsers, and rang's flags on the synthetic MSs
+refusals, the selection parsers, and snelkat's flags on the synthetic MSs
 against the archive of CASA 6.7.6.14's flags on the same MSs
 (`research/results/v8b-flagdata-casa-synthetic.json`), so CI checks parity
 without CASA."""
@@ -12,8 +12,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms, core_ms_write, flagdata, tasks
-from rang.core_cli import dispatch
+from snel import core_ms, core_ms_write, flagdata, tasks
+from snel.core_cli import dispatch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -119,8 +119,8 @@ def _gated(arch):
 @pytest.mark.parametrize("name", _gated(json.loads(ARCHIVE.read_text(encoding="utf-8")))
                          if ARCHIVE.exists() else [])  # fmt: skip
 def test_matches_casa_archive(built, tmp_path, name):
-    """rang's FLAG and FLAG_ROW on a synthetic case hash to CASA's, and
-    every count of CASA's summaries is rang's."""
+    """snelkat's FLAG and FLAG_ROW on a synthetic case hash to CASA's, and
+    every count of CASA's summaries is snelkat's."""
     arch = _archive()
     entry = arch["cases"][name]
     case = name.split(".", 1)[0]
@@ -152,7 +152,7 @@ def test_a_refused_call_leaves_the_ms_writable(built, tmp_path):
 def test_writing_calls_leave_a_receipt(built, tmp_path):
     ms = _copy(built / "syn-edges.ms", tmp_path / "e.ms")
     got = tasks.flagdata(vis=str(ms), mode="quack", quackinterval=8.0, flagbackup=False)
-    receipts = sorted(tmp_path.glob("e.ms.flagdata-quack-*.rang-receipt.json"))
+    receipts = sorted(tmp_path.glob("e.ms.flagdata-quack-*.snel-receipt.json"))
     assert len(receipts) == 1
     record = json.loads(receipts[0].read_text(encoding="utf-8"))
     assert record["verdict"]["flag_sha256"] == got["flag_sha256"]
@@ -160,7 +160,7 @@ def test_writing_calls_leave_a_receipt(built, tmp_path):
 
 
 def test_tfcrop_reference_runs_when_enabled(built, tmp_path, monkeypatch):
-    from rang import tfcrop
+    from snel import tfcrop
 
     monkeypatch.setattr(tfcrop, "ENABLED", True)
     ms = _copy(built / "syn-rfi.ms", tmp_path / "r.ms")

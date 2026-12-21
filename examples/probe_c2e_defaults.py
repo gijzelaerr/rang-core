@@ -3,10 +3,10 @@ default paths give the same tables before and after C2e's additive edits.
 
     python examples/probe_c2e_defaults.py <code root> <out.json>
 
-Imports `rang` from `<code root>/python` (main's checkout, then this
+Imports `snelkat` from `<code root>/python` (main's checkout, then this
 branch's) and writes SHA-256 hashes of every main-table cell of K, G and B
-from `rang.cal_chain.primary` on O-CASA's slice and of G and F from
-`rang.cal_fluxscale.bootstrap` on A1 small (fields 0 and 2, unit models,
+from `snel.cal_chain.primary` on O-CASA's slice and of G and F from
+`snel.cal_fluxscale.bootstrap` on A1 small (fields 0 and 2, unit models,
 A1's truth K and B pre-applied). Inputs are only read.
 """
 
@@ -19,8 +19,8 @@ ROOT = Path(sys.argv[1]).resolve()
 sys.path.insert(0, str(ROOT / "python"))
 
 import numpy as np
-from rang import cal_chain, cal_fluxscale, cal_gain
-from rang.formats import caltable
+from snel import cal_chain, cal_fluxscale, cal_gain
+from snel.formats import caltable
 
 SLICE = Path.home() / "Github/rang/outputs/o-casa-20261030-01/work.ms"
 A1 = Path("/mnt/d/rang/outputs/fp-a1-20261106-simtruth")

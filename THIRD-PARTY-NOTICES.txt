@@ -1,10 +1,10 @@
-Third-party notices for rang-core
+Third-party notices for snelkat
 
-rang-core as distributed is under the GNU General Public License, version 3
-only (LICENSE). ra-ng's own source files are under the MIT License
+snelkat as distributed is under the GNU General Public License, version 3
+only (LICENSE). snelkat's own source files are under the MIT License
 (LICENSES/MIT.txt); each file's SPDX line names its licence (docs/licence.md).
 Parts of its compiled extension
-rang._core are translations of code under the licences below; their notices
+snel._core are translations of code under the licences below; their notices
 are reproduced here as those licences require for binary distributions. The
 source files carry the same notices.
 
@@ -75,7 +75,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 Tricolour 0.2.1 (BSD-3-Clause), whose SumThreshold kernel derives from
 katsdpsigproc (BSD-3-Clause, National Research Foundation (SARAO))
 Translated in core/src/sumthreshold.rs; the static masks in rang/data ship
-with rang/data/TRICOLOUR-LICENSE.
+with snel/data/TRICOLOUR-LICENSE.
 
 Copyright (c) 2019, National Research Foundation
 (South African Radio Astronomy Observatory)
@@ -117,7 +117,7 @@ file's header names them; see also docs/licence.md)
 - WSClean 3.6 w-stacking gridder (André Offringa and contributors, GPL-3.0;
   wstackinggridder.h says "GPL 3" and is silent on later versions):
   core/src/grid.rs, its WGSL form core/src/gpu/shader.rs, and the kernel
-  transcription kernel_reference in python/rang/core_grid.py (a test
+  transcription kernel_reference in python/snel/core_grid.py (a test
   reference).
 - ducc0 0.42.0 wgridder (Martin Reinecke, Max-Planck-Society,
   GPL-2.0-or-later): core/src/wgridder.rs.
@@ -169,14 +169,14 @@ casatools/src/code/; core/src/cal/fluxscale.rs also cites casa6 6.7.6.14.
 Each file is under the GNU General Public License or the GNU Library or Lesser
 General Public License, version 2 or 2.1 "or (at your option) any later
 version"; the LGPL allows a copy to be put under the GPL, so the translations
-are distributed under GPL-3.0-or-later with rang-core. Their notices, verbatim:
+are distributed under GPL-3.0-or-later with snelkat. Their notices, verbatim:
 
 FlagAgentExtension.cc (flagging/Flagging); followed in core/src/flag_extend.rs.
 GNU Lesser General Public License, version 2.1 or any later version.
 Copyright (C) Associated Universities, Inc. Washington DC, USA 2011, All rights reserved.
 Copyright (C) European Southern Observatory, 2011, All rights reserved.
 
-SolvableVisCal.cc (synthesis/MeasurementComponents); followed in core/src/cal/reference.rs, diag.rs, fluxscale.rs, leakage.rs; python/rang/cal_fluxscale.py.
+SolvableVisCal.cc (synthesis/MeasurementComponents); followed in core/src/cal/reference.rs, diag.rs, fluxscale.rs, leakage.rs; python/snel/cal_fluxscale.py.
 GNU Library General Public License, version 2 or any later version.
 Copyright (C) 1996,1997,1998,1999,2000,2001,2002,2003
 Associated Universities, Inc. Washington DC, USA.
@@ -186,7 +186,7 @@ GNU Library General Public License, version 2 or any later version.
 Copyright (C) 2008
 Associated Universities, Inc. Washington DC, USA.
 
-StandardVisCal.cc (synthesis/MeasurementComponents; B Jones); followed in core/src/cal/bandpass.rs; python/rang/cal_bandpass.py; BJones::calcWtScale (the calwt weight factor) in python/rang/applycal.py and core/src/cal/apply.rs (calwt_scale, used by the calibrate.*_calwt keys).
+StandardVisCal.cc (synthesis/MeasurementComponents; B Jones); followed in core/src/cal/bandpass.rs; python/snel/cal_bandpass.py; BJones::calcWtScale (the calwt weight factor) in python/snel/applycal.py and core/src/cal/apply.rs (calwt_scale, used by the calibrate.*_calwt keys).
 GNU Library General Public License, version 2 or any later version.
 Copyright (C) 1996,1997,1998,1999,2000,2001,2002,2003,2011
 Associated Universities, Inc. Washington DC, USA.
@@ -196,22 +196,22 @@ GNU Library General Public License, version 2 or any later version.
 Copyright (C) 1996,1997,1998,1999,2000,2001,2002,2003,2011
 Associated Universities, Inc. Washington DC, USA.
 
-XJones.cc (synthesis/MeasurementComponents); followed in core/src/cal/crosshand.rs; python/rang/cal_pol.py.
+XJones.cc (synthesis/MeasurementComponents); followed in core/src/cal/crosshand.rs; python/snel/cal_pol.py.
 GNU Library General Public License, version 2 or any later version.
 Copyright (C) 1996,1997,1998,1999,2000,2001,2002,2003,2011
 Associated Universities, Inc. Washington DC, USA.
 
-KJones.cc (synthesis/MeasurementComponents; K and KCROSS); followed in core/src/cal/apply.rs, crosshand.rs; python/rang/cal_delay.py.
+KJones.cc (synthesis/MeasurementComponents; K and KCROSS); followed in core/src/cal/apply.rs, crosshand.rs; python/snel/cal_delay.py.
 GNU Library General Public License, version 2 or any later version.
 Copyright (C) 1996,1997,1998,1999,2000,2001,2002,2003,2011
 Associated Universities, Inc. Washington DC, USA.
 
-Calibrater.cc (synthesis/MeasurementComponents); followed in python/rang/applycal.py, cal_bandpass.py, cal_fluxscale.py.
+Calibrater.cc (synthesis/MeasurementComponents); followed in python/snel/applycal.py, cal_bandpass.py, cal_fluxscale.py.
 GNU General Public License, version 2 or any later version.
 Copyright (C) 1996,1997,1998,1999,2000,2001,2002,2003
 Associated Universities, Inc. Washington DC, USA.
 
-VisCal.cc (synthesis/MeasurementComponents); followed in core/src/cal/apply.rs; python/rang/cal_gain.py.
+VisCal.cc (synthesis/MeasurementComponents); followed in core/src/cal/apply.rs; python/snel/cal_gain.py.
 GNU Library General Public License, version 2 or any later version.
 Copyright (C) 1996,1997,1998,1999,2000,2001,2002,2003
 Associated Universities, Inc. Washington DC, USA.
@@ -221,12 +221,12 @@ GNU Library General Public License, version 2 or any later version.
 Copyright (C) 1996,1997,2000,2001,2002,2003
 Associated Universities, Inc. Washington DC, USA.
 
-VisEquation.cc (synthesis/MeasurementEquations); followed in core/src/cal/crosshand.rs; python/rang/cal_gain.py, cal_pol.py.
+VisEquation.cc (synthesis/MeasurementEquations); followed in core/src/cal/crosshand.rs; python/snel/cal_gain.py, cal_pol.py.
 GNU Library General Public License, version 2 or any later version.
 Copyright (C) 1996,1997,1998,1999,2000,2001,2002,2003
 Associated Universities, Inc. Washington DC, USA.
 
-CTPatchedInterp.cc (synthesis/CalTables); followed in core/src/cal/apply.rs; python/rang/applycal.py, formats/caltable.py.
+CTPatchedInterp.cc (synthesis/CalTables); followed in core/src/cal/apply.rs; python/snel/applycal.py, formats/caltable.py.
 GNU Library General Public License, version 2 or any later version.
 Copyright (C) 1996,1997,1998,1999,2000,2001,2002,2003
 Associated Universities, Inc. Washington DC, USA.
@@ -241,7 +241,7 @@ casacore 3.7.1 scimath/Fitting/LSQFit.cc, followed in core/src/cal/fluxscale.rs
 Copyright (C) 1999,2000,2002,2004-2006,2008
 Associated Universities, Inc. Washington DC, USA.
 
-casacore measures, followed in python/rang/cal_pol.py (parallactic_angle_casa,
+casacore measures, followed in python/snel/cal_pol.py (parallactic_angle_casa,
 research/e2b-misses.md 9.13-9.16): the route J2000 -> APP -> TOPO -> HADEC,
 the TOPO -> HADEC step (the diurnal-aberration shift and polar motion), the
 UT -> ST polynomial and MSDerivedValues::parAngle. Read at casacore master on
@@ -249,7 +249,7 @@ UT -> ST polynomial and MSDerivedValues::parAngle. Read at casacore master on
 record a commit). The code is a translation of the steps and constants; no
 casacore data table is read or shipped: the Earth orientation comes from
 astropy's IERS table (astropy-iers-data, BSD-3-Clause, a dependency that
-rang-core does not redistribute) and erfa. Each file is under the GNU Library
+snelkat does not redistribute) and erfa. Each file is under the GNU Library
 General Public License, version 2 "or (at your option) any later version".
 Their notices, verbatim:
 
@@ -296,7 +296,7 @@ LGPL-3.0 section 2(b) lets a modified version be conveyed "under the GNU
 GPL, with none of the additional permissions of this License applicable to
 that copy", and its section 0 defines the GNU GPL as version 3. So the four
 files are distributed under the GPL, version 3 only for what they derive
-from radler, and so is the extension rang._core while it contains them.
+from radler, and so is the extension snel._core while it contains them.
 
 WSClean 3.7's own sources (among them math/imageoperations.cpp,
 main/wsclean.cpp, main/settings.cpp, gridding/msgridderdata.h and, at
@@ -376,11 +376,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 oxkat 421d14c5 (GPL-3.0, Ian Heywood): oxkat/config.py's MeerKAT L-band
 CAL_1GC_BAD_FREQS, CAL_1GC_BL_FREQS and CAL_1GC_BL_FLAG_UVRANGE (frequency
 ranges citing SARAO's MeerKAT Cookbook), copied with their comments into
-python/rang/meerkat.py (KNOWN_RFI_L_*), which is therefore GPL-3.0-or-later
+python/snel/meerkat.py (KNOWN_RFI_L_*), which is therefore GPL-3.0-or-later
 AND BSD-3-Clause.
 
 katdal 0.23 (BSD-3-Clause): its test helpers, adapted in
-python/rang/meerkat.py. LICENSE.txt, verbatim:
+python/snel/meerkat.py. LICENSE.txt, verbatim:
 
 Copyright (c) 2011-2024, National Research Foundation (SARAO)
 All rights reserved.
@@ -411,7 +411,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Tricolour 0.2.1 (BSD-3-Clause, notice above): its defaults and load_mask
-are also followed in python/rang/core_flag.py.
+are also followed in python/snel/core_flag.py.
 
 fdlibm (netlib.org/fdlibm): k_sin.c, k_cos.c and e_rem_pio2.c, whose
 polynomial coefficients and pi/2 split are in core/src/gpu/shader.rs. The
@@ -427,12 +427,12 @@ is preserved.
 ====================================================
 
 codex-africanus 0.4.4 (BSD-3-Clause, notice above): two regular expressions
-of its WSClean sky-model parser are also in python/rang/formats/sky.py.
+of its WSClean sky-model parser are also in python/snel/formats/sky.py.
 
 Tigger (astro-tigger-lsm) 1.8.0, GPL-2.0-or-later, used under
 GPL-3.0-or-later: Tigger/Models/ModelClasses.py (renderAttrMarkup) and
 Tigger/Models/Formats/ModelHTML.py (save), followed in the .lsm.html writer
-of python/rang/formats/sky.py; its readers follow Tigger's formats
+of python/snel/formats/sky.py; its readers follow Tigger's formats
 (Formats/ASCII.py and others). The notice of each file, verbatim:
 
 Copyright (C) 2002-2011
@@ -474,19 +474,19 @@ License, version 2 or any later version; Associated Universities, Inc.
 Washington DC, USA):
 - scimath/Functionals/Interpolate1D.tcc (3.7.1), in core/src/cal/apply.rs:
   Copyright (C) 1996,1997,2000,2002
-- ms/MeasurementSets/MSIter.cc (3.8.1), in python/rang/flag_extend.py:
+- ms/MeasurementSets/MSIter.cc (3.8.1), in python/snel/flag_extend.py:
   Copyright (C) 1996,1997,1998,1999,2000,2001,2002,2003
-- tables/Tables/BaseTabIter.cc (3.8.1), in python/rang/flag_extend.py:
+- tables/Tables/BaseTabIter.cc (3.8.1), in python/snel/flag_extend.py:
   Copyright (C) 1994,1995,1996,1997
 
 CASA (casa6 mirror dic-case-studies/casa6 at 9269a52), further files followed
 in part, under casatools/src/code/:
 - synthesis/MeasurementEquations/Imager.cc (sjy_setmanualflux), in
-  python/rang/calmodels.py; GNU General Public License, version 2 or any
+  python/snel/calmodels.py; GNU General Public License, version 2 or any
   later version: Copyright (C) 1997-2008 Associated Universities, Inc.
   Washington DC, USA.
 - components/ComponentModels/SpectralIndex.cc, SkyCompRep.cc and Flux.tcc,
-  in python/rang/calmodels.py; GNU Library General Public License, version 2
+  in python/snel/calmodels.py; GNU Library General Public License, version 2
   or any later version: Copyright (C) 1998,1999,2000,2003 (SpectralIndex.cc),
   1996,1997,1998,1999,2000,2001,2002 (SkyCompRep.cc), 1998,1999,2000,2001,2002
   (Flux.tcc), Associated Universities, Inc. Washington DC, USA.
@@ -494,13 +494,13 @@ in part, under casatools/src/code/:
   General Public License, version 2 or any later version: Copyright (C) 2012
   Associated Universities, Inc. Washington DC, USA.
 - flagging/Flagging/FlagDataHandler.cc and FlagMSHandler.cc, in
-  python/rang/flag_extend.py; GNU Lesser General Public License, version 2.1
+  python/snel/flag_extend.py; GNU Lesser General Public License, version 2.1
   or any later version: Copyright (C) Associated Universities, Inc.
   Washington DC, USA 2011, All rights reserved. Copyright (C) European
   Southern Observatory, 2011, All rights reserved.
 
 msutils 1.2.0 (PyPI sdist): MSUtils/flag_stats.py wgs84_to_ecef, followed
-operation by operation in python/rang/cal_refant.py (about 20 lines; the
+operation by operation in python/snel/cal_refant.py (about 20 lines; the
 function cites the HiSPARC coordinates note as its reference). flag_stats.py
 carries no notice; the package's LICENSE is the GPL version 2 text, its
 metadata says "GNU GPL v2", and its setup.py says, verbatim:
@@ -525,13 +525,13 @@ schaapcommon b553fd25 reordering.cc (notice above) is also followed in
 core/src/gemclean/input.rs (stokes_cell).
 
 EIDOS 1.1.2 (PyPI sdist): eidos/spatial.py recon_par, re-expressed in
-python/rang/beam_holography.py (EidosBeam._reconstruct, about 24 lines, a
+python/snel/beam_holography.py (EidosBeam._reconstruct, about 24 lines, a
 comparison control). spatial.py carries no notice; setup.py gives author
 Khan M. B. Asad and license 'GNU GPL v3' (silent on later versions), and the
 sdist has no LICENSE file.
 
 breizorro 0.2.0 (PyPI): breizorro/breizorro.py (make_noise_map and the mask
-steps of main), followed step by step in python/rang/mask.py (about 150
+steps of main), followed step by step in python/snel/mask.py (about 150
 lines; research/breizorro-mask.md). The file carries no notice; the package
 metadata gives authors "Ian Heywood & RATT" and License "GNU GPL v3" (silent
 on later versions), with the GPL version 3 text as LICENSE. Its noise map
@@ -543,9 +543,9 @@ CASA FlagAgentExtension.cc (notice above) is also transcribed, loop by loop,
 as a test reference in tests/test_e0_refant_extend.py (casa_cube).
 
 Formats read and written, no code used: killMS 3.3.0 solution files
-(python/rang/formats/killms.py; killMS is GPL-2.0), losoto 2.7.1 H5parm
-(python/rang/formats/h5parm.py; GPL-3.0-or-later), and the Crystalball 0.4.3
-and DDFacet 1.0 sky-model files read by python/rang/formats/sky.py
+(python/snel/formats/killms.py; killMS is GPL-2.0), losoto 2.7.1 H5parm
+(python/snel/formats/h5parm.py; GPL-3.0-or-later), and the Crystalball 0.4.3
+and DDFacet 1.0 sky-model files read by python/snel/formats/sky.py
 (Crystalball is GPL-2.0-only). Each format was read in the upstream source;
 no code is translated, as research/mit-relicense-audit.md classifies these
 files (format and rules read, "c-src"). The audit names the sky.py readers
@@ -555,7 +555,7 @@ as the weakest such case.
 contsub 1.0.5 (MIT License)
 Its knot rule for the per-pixel B-spline continuum (contsub/fitfuncs.py and
 contsub/image_plane.py: knot spacing, knot jitter and the pixel order) is
-followed in python/rang/line_imcontsub.py.
+followed in python/snel/line_imcontsub.py.
 
 MIT License
 

@@ -5,7 +5,7 @@ commands by hand) of one case (research/w5-stimela.md, gates 1 and 2).
     python tools/oracles/w5/compare.py S_MS H_MS OUT.json
 
 Both arms' MSs have the same basename in different directories and use the
-default run directory `<ms>.rang-run`. Needs casacure and astropy.
+default run directory `<ms>.snel-run`. Needs casacure and astropy.
 """
 
 import hashlib
@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from astropy.io import fits
 from casacure.tables import table
-from rang.formats import caltable
+from snel.formats import caltable
 
 STAGES = ("flag", "calibrate", "apply", "image")
 TIMEY = re.compile(r"(time|seconds|started|finished|utc|when|_at$|wall|cpu|rss|pid)")
@@ -170,7 +170,7 @@ def json_diff(a, b):
 
 def receipts(run_dir, arm_dir):
     out = {}
-    for path in sorted((run_dir / "receipts").glob("*.rang-receipt.json")):
+    for path in sorted((run_dir / "receipts").glob("*.snel-receipt.json")):
         r = json.loads(path.read_text())
         out.setdefault(r["stage"], []).append(
             {"command": scrub(r["command"], arm_dir), "exit": r["exit"]}
@@ -182,7 +182,7 @@ def main(s_ms, h_ms, out):
     s_ms, h_ms = Path(s_ms).resolve(), Path(h_ms).resolve()
     assert s_ms.name == h_ms.name, "the arms' MSs must share a basename"
     s_arm, h_arm = str(s_ms.parent), str(h_ms.parent)
-    s_run, h_run = Path(str(s_ms) + ".rang-run"), Path(str(h_ms) + ".rang-run")
+    s_run, h_run = Path(str(s_ms) + ".snel-run"), Path(str(h_ms) + ".snel-run")
     result = {"s_ms": str(s_ms), "h_ms": str(h_ms)}
 
     # Gate 1: the stages done, and the same command per stage.

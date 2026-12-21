@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.cal_gain_*`: the gain term G of `rang_core::cal::diag` and
-//! CASA's rules around it in `rang_core::cal::reference` (task C2a,
-//! `research/c2a-gain.md`), for `rang.cal_gain`.
+//! `snel._core.cal_gain_*`: the gain term G of `snelkat_core::cal::diag` and
+//! CASA's rules around it in `snelkat_core::cal::reference` (task C2a,
+//! `research/c2a-gain.md`), for `snel.cal_gain`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -13,11 +13,11 @@
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use rang_core::cal::diag::{self, Kind, Settings};
-use rang_core::cal::reference::{self, Mode};
-use rang_core::fused::Model;
-use rang_core::jones::C64;
-use rang_core::solve::Problem;
+use snelkat_core::cal::diag::{self, Kind, Settings};
+use snelkat_core::cal::reference::{self, Mode};
+use snelkat_core::fused::Model;
+use snelkat_core::jones::C64;
+use snelkat_core::solve::Problem;
 
 fn exact<'a, T: numpy::Element>(a: &'a Ro<'_, T>, name: &str, len: usize) -> PyResult<&'a [T]> {
     let s = c_slice(a, name)?;
@@ -364,7 +364,7 @@ pub fn cal_gain_apply_refant(
 }
 
 /// Solve one direction-dependent `diag_complex` term (task DD1,
-/// research/dd1-facet-gains.md; `rang_core::cal::diag_dd`): `model` holds
+/// research/dd1-facet-gains.md; `snelkat_core::cal::diag_dd`): `model` holds
 /// `nrow * nchan * ndir * 8` floats (complex64 per cell, then direction,
 /// then correlation); `pinned` lists QuartiCal's `G.pinned_directions`;
 /// `refant < 0` for no referencing; `kind` 0 `diag_complex`, 1 `phase`
@@ -412,7 +412,7 @@ pub fn cal_gain_solve_dd(
     direction_update: u32,
     mut accepted: Option<Rw<'_, u32>>,
 ) -> PyResult<(usize, f64)> {
-    use rang_core::cal::diag_dd;
+    use snelkat_core::cal::diag_dd;
     let cells = nrow
         .checked_mul(nchan)
         .ok_or_else(|| PyValueError::new_err("nrow * nchan overflows"))?;
@@ -486,7 +486,7 @@ pub fn cal_gain_solve_dd(
 }
 
 /// Divide parallel hands `0` and `3` of `ncell` four-correlation cells by
-/// `model` in place (`rang.cal_gain.model_divided`, issue #569): `data` and
+/// `model` in place (`snel.cal_gain.model_divided`, issue #569): `data` and
 /// `model` are complex64 viewed as float32 (`8 * ncell`), `weights` float32
 /// (`4 * ncell`) and `flag` uint8 (`4 * ncell`).
 #[pyfunction]
@@ -507,7 +507,7 @@ pub fn cal_model_divided(
     let w = exact_mut(&mut weights, "weights", want_r)?;
     let f = exact_mut(&mut flag, "flag", want_r)?;
     detach(py, || {
-        rang_core::cal::model_divided::model_divided(ncell, d, m, w, f)
+        snelkat_core::cal::model_divided::model_divided(ncell, d, m, w, f)
     })
     .map_err(PyValueError::new_err)
 }

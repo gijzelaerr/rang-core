@@ -124,7 +124,7 @@ def archived_arms(name):
 
 
 def load_solve(run, label, arm):
-    from rang import core_campaign
+    from snel import core_campaign
 
     with np.load(run / "gains" / f"{label}.npz") as g:
         gains, valid = g["gains"], g["gain_valid"]
@@ -148,8 +148,8 @@ def load_solve(run, label, arm):
 
 
 def chunk0_state():
-    from rang import core
-    from rang import core_campaign_array as array
+    from snel import core
+    from snel import core_campaign_array as array
 
     core.library()
     integrity = array.verify_inputs()
@@ -162,9 +162,9 @@ def chunk0_state():
 
 
 def l2_state():
-    from rang import core
-    from rang import core_campaign_1830 as l2
-    from rang import core_campaign_array as array
+    from snel import core
+    from snel import core_campaign_1830 as l2
+    from snel import core_campaign_array as array
 
     core.library()
     roots = l2.roots_for(l2.GROUP, L2_FETCH)
@@ -186,7 +186,7 @@ def l2_state():
 def residual_calls(records, residual):
     """Every recorded residual-RMS call (dicts with candidate, reference and
     a residual_rms call), recomputed from `residual` (label -> RMS)."""
-    from rang import core_campaign
+    from snel import core_campaign
 
     out = []
 
@@ -223,8 +223,8 @@ def residual_calls(records, residual):
 
 
 def cmd_replay(args):
-    from rang import core_campaign
-    from rang import core_campaign_array as array
+    from snel import core_campaign
+    from snel import core_campaign_array as array
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=False)

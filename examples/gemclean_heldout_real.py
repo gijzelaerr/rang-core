@@ -22,9 +22,9 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_grid, core_ms, core_weights, core_wgridder, core_zarr
-from rang import core_ms_write as tables
-from rang.core_imaging import read_fits
+from snel import core_grid, core_ms, core_weights, core_wgridder, core_zarr
+from snel import core_ms_write as tables
+from snel.core_imaging import read_fits
 from scipy import ndimage
 
 ARCSEC = math.pi / (180.0 * 3600.0)

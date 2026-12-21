@@ -21,7 +21,7 @@
 //! (a truncated patch, a beam on a smaller grid, approximate gridding).
 //!
 //! `research/clean-theory.md` states and proves the theorems and
-//! `formal/RangFormal/Clean.lean` checks the core of them in Lean; the
+//! `formal/SnelkatFormal/Clean.lean` checks the core of them in Lean; the
 //! example `clean_theory` measures them on MeerKAT sampling.
 
 use rayon::prelude::*;

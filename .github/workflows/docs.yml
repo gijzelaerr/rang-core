@@ -1,14 +1,14 @@
 # The documentation site (big plan task D1, research/d1-docs.md).
 #
-# Builds the extension as wheels.yml does (Rust 1.100.1, maturin 1.16.0, here
+# Builds the extension as publish-pypi.yml does (Rust 1.100.1, maturin 1.16.0, here
 # `maturin develop --release` into a venv), downloads the public tutorial
-# fixture through rang.notebook.data.download_fixture (SHA256 verified),
+# fixture through snel.notebook.data.download_fixture (SHA256 verified),
 # executes the notebooks (tutorials, science and the introductory track I1-I9;
 # 00, task E4, and the A1-based intro notebooks write their own simulated MS)
 # with papermill on the fixture alone
-# (RANG_NOTEBOOK_LUNO=0; without CARACAL's strategy YAMLs the comparator
+# (SNEL_NOTEBOOK_LUNO=0; without CARACAL's strategy YAMLs the comparator
 # sections use the teaching strategy), checks the CLI page against
-# `rang-core -h`, and builds the site with Sphinx, failing on any warning.
+# `snel -h`, and builds the site with Sphinx, failing on any warning.
 # The intro notebooks I6-I8 (calibration, imaging, polarisation) run nightly
 # only (V3's owner decision 3, research/v3-intro-track.md): the nightly build
 # executes them and caches the executed copies, and every other build restores
@@ -16,7 +16,7 @@
 # (docs/execute_notebooks.py). Every push and pull request uploads the site as
 # the `github-pages` artifact; pushes to main and the nightly build deploy it
 # to GitHub Pages
-# (https://pythonic.nl/rang-core/; Pages source "GitHub Actions"). The build job
+# (https://pythonic.nl/snelkat/; Pages source "GitHub Actions"). The build job
 # is the gate: on a repository without Pages (a fork, say), the deploy job warns
 # and succeeds without deploying (research/w4-8-readme-docs.md).
 name: docs
@@ -38,7 +38,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
-  # The toolchain of tools/check-all.sh and wheels.yml.
+  # The toolchain of tools/check-all.sh and publish-pypi.yml.
   RUST_VERSION: "1.100.1"
   MATURIN_VERSION: "1.16.0"
   PYTHON_VERSION: "3.14"
@@ -76,14 +76,14 @@ jobs:
           .venv/bin/python -m pip install "maturin==$MATURIN_VERSION"
           VIRTUAL_ENV=$PWD/.venv .venv/bin/maturin develop --release --locked \
             --extras docs,notebook,imaging,pointing,beam
-          .venv/bin/python -c "import rang.core as c; print('backend', c.backend_name())"
+          .venv/bin/python -c "import snel.core as c; print('backend', c.backend_name())"
       - uses: actions/cache@v6
         with:
           path: ~/.cache/rang-fixture
-          key: rang-fixture-d4dae56f7ad1bb4a49ab8c4a3846871d5b8ebb4b731ee958cb9f1baf3306144f
+          key: snel-fixture-d4dae56f7ad1bb4a49ab8c4a3846871d5b8ebb4b731ee958cb9f1baf3306144f
       - name: Download and verify the fixture
         run: |
-          python -c "from rang.notebook.data import download_fixture as d; print(d('$HOME/.cache/rang-fixture'))"
+          python -c "from snel.notebook.data import download_fixture as d; print(d('$HOME/.cache/rang-fixture'))"
       # The executed I6-I8 of the latest nightly build (any branch reads main's).
       - uses: actions/cache/restore@v6
         with:
@@ -95,11 +95,11 @@ jobs:
           restore-keys: intro-nightly-
       - name: Execute the notebooks
         env:
-          RANG_NOTEBOOK_LUNO: "0"
-          RANG_NOTEBOOK_INTRO_SLOW: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
+          SNEL_NOTEBOOK_LUNO: "0"
+          SNEL_NOTEBOOK_INTRO_SLOW: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
         run: |
-          export RANG_FIXTURE="$HOME/.cache/rang-fixture/outer_scans.zip"
-          export RANG_NOTEBOOK_CACHE="$RUNNER_TEMP/rang-notebook"
+          export SNEL_FIXTURE="$HOME/.cache/rang-fixture/outer_scans.zip"
+          export SNEL_NOTEBOOK_CACHE="$RUNNER_TEMP/snel-notebook"
           python docs/execute_notebooks.py --timing "$RUNNER_TEMP/notebook-times.json"
       - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         uses: actions/cache/save@v6
@@ -109,7 +109,7 @@ jobs:
             docs/tutorials/notebooks/i7-imaging-and-deconvolution.ipynb
             docs/tutorials/notebooks/i8-polarisation.ipynb
           key: intro-nightly-${{ github.run_id }}
-      - name: Check the CLI page against rang-core -h
+      - name: Check the CLI page against snel -h
         run: python docs/gen_cli.py --check
       - name: Build the site (warnings are errors)
         run: sphinx-build -W --keep-going -b html docs docs/_build/html

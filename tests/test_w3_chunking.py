@@ -9,8 +9,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_chunks, core_config, core_flag, core_ms, core_ms_write
-from rang import core_pipeline as pipe
+from snel import core_chunks, core_config, core_flag, core_ms, core_ms_write
+from snel import core_pipeline as pipe
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -322,7 +322,7 @@ def test_the_stages_do_not_depend_on_the_chunking(tmp_path):
         for stage in ("flag", "calibrate", "apply"):
             state = w2.cli(stage, str(config), str(ms))
             assert state["stages"][stage]["status"] == "done", stage
-        run = ms.with_name("x.ms.rang-run")
+        run = ms.with_name("x.ms.snel-run")
         out[arm] = {
             "columns": _columns(ms, "FLAG", "MODEL_DATA", "CORRECTED_DATA"),
             "stores": {
@@ -363,7 +363,7 @@ def test_a_solution_interval_above_the_limit_is_refused_before_writing(tmp_path)
     after = _columns(ms, "FLAG", "DATA")
     assert all(before[k].tobytes() == after[k].tobytes() for k in before)
     assert not ms.with_name("x.ms.flagversions").exists()
-    assert not ms.with_name("x.ms.rang-run").exists()
+    assert not ms.with_name("x.ms.snel-run").exists()
     info = pipe.inspect_ms(ms)
     problems = pipe.memory_problems(
         core_config.validate_file(config, ["calibrate"]), info, ["calibrate"]

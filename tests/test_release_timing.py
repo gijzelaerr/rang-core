@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """tools/release_timing.py (issue #407): what it reads from a run directory,
 the CHANGELOG table, the disk check, and a whole `run` with a stand-in
-rang-core (POSIX: the stand-in is a shell script)."""
+snelkat (POSIX: the stand-in is a shell script)."""
 
 import importlib.util
 import json
@@ -25,7 +25,7 @@ def _write(path, value):
 
 
 def test_build_spec():
-    assert rt.build("0.7.0=/v/bin/rang-core") == ("0.7.0", "/v/bin/rang-core")
+    assert rt.build("0.7.0=/v/bin/snel") == ("0.7.0", "/v/bin/snel")
     for bad in ("0.7.0", "=x", "0.7.0="):
         with pytest.raises(Exception, match="VERSION=PATH"):
             rt.build(bad)
@@ -129,7 +129,7 @@ def test_run_refuses_bad_arguments(tmp_path):
 
 
 FAKE = """#!/bin/sh
-# rang-core <stage> CONFIG MS --run-dir RUN: a stage that records itself.
+# snel <stage> CONFIG MS --run-dir RUN: a stage that records itself.
 exec {python} - "$@" <<'EOF'
 import json, os, sys
 stage, config, ms, _, run = sys.argv[1:6]
@@ -137,7 +137,7 @@ os.makedirs(os.path.join(run, "profile"), exist_ok=True)
 path = os.path.join(run, "state.json")
 state = json.load(open(path)) if os.path.exists(path) else {{"stages": {{}}}}
 state["stages"][stage] = {{"status": "done", "seconds": 0.1,
-                          "profile_env": os.environ.get("RANG_PROFILE")}}
+                          "profile_env": os.environ.get("SNEL_PROFILE")}}
 json.dump(state, open(path, "w"))
 json.dump({{"cpu": {{}}, "memory": {{}}}},
           open(os.path.join(run, "profile", stage + ".json"), "w"))
@@ -155,7 +155,7 @@ def test_run_on_an_ms_copy(tmp_path):
     config.write_text("run: {}\n", encoding="utf-8")
     exes = {}
     for version in ("0.6.0", "0.7.0"):
-        exe = tmp_path / version / "rang-core"
+        exe = tmp_path / version / "snel"
         exe.parent.mkdir()
         exe.write_text(FAKE.format(python=sys.executable, version=version))
         exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
@@ -198,4 +198,4 @@ def test_run_on_an_ms_copy(tmp_path):
         assert not (out / version / "d.ms").exists()  # the copy is removed
     # The input MS is untouched.
     assert sorted(p.name for p in ms.iterdir()) == ["table.dat"]
-    assert result["builds"]["0.7.0"]["rang_core"] == str(exes["0.7.0"])
+    assert result["builds"]["0.7.0"]["snel_cli"] == str(exes["0.7.0"])

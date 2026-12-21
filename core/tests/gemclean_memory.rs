@@ -10,8 +10,8 @@
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 
-use rang_core::gemclean::input::{MsArrays, write_ms};
-use rang_core::gemclean::sim::{antennas, baseline_uvw, enu};
+use snelkat_core::gemclean::input::{MsArrays, write_ms};
+use snelkat_core::gemclean::sim::{antennas, baseline_uvw, enu};
 use std::path::Path;
 use std::process::Command;
 
