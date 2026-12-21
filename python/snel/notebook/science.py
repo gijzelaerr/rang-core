@@ -48,7 +48,7 @@ B1_2_DECISION_RULE = (
     "directions; if none is constrainable on any set, B1 closes null at B1-2."
 )
 B1_3_DECISION_RULE = (
-    "rang wins only if it improves 2 or 3 over both baselines with 1 no "
+    "Rang wins only if it improves 2 or 3 over both baselines with 1 no "
     "worse, at matched cost (the novelty rule); otherwise the result is "
     "recorded as null."
 )

@@ -72,7 +72,7 @@ KEEP_LINE = re.compile(
     r"|`rang\.receipt`|^    \"rang_(?:environment|core_lib|core_backend)\",$"
     r"|`rang-config` is read|`rang_original` before the|saved under `rang_original`"
     r"|which `import rang`|RANG_\* names|\(\?:snel\|rang\)_|The package was `rang`"
-    r"|rang wins only if it improves"  # quoted verbatim from a frozen note
+    r"|Rang wins only if it improves"  # quoted verbatim from a frozen note
     r"|import rang as package|command were `rang-core`|\(\"rang-core\", \"rang-core\"\)"
 )
 # research/ is a record except these; in them only the project's names change.
