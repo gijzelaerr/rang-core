@@ -533,7 +533,7 @@ impl Convolver {
         let n = self.n;
         assert_eq!(input.len(), n * n, "input must be n × n");
         assert_eq!(out.len(), n * n, "output must be n × n");
-        self.spectral_pass(input, buffers, factor);
+        self.spectral_pass(input, buffers, factor.map(Factor::Double));
         self.rows_to_image(&buffers.rows[..self.n * self.keep], out, Combine::Set, None);
     }
 
@@ -546,7 +546,7 @@ impl Convolver {
         input: &[f64],
         out: &mut [f64],
         buffers: &mut ConvolverBuffers,
-        factor: Option<&[f64]>,
+        factor: Option<Factor<'_>>,
         mode: Combine,
     ) {
         let n = self.n;
@@ -575,13 +575,18 @@ impl Convolver {
         if let Some(f) = factor {
             assert!(f.len() >= self.keep * self.m, "factor must be keep × m");
         }
-        self.spectral_pass(buf, buffers, factor);
+        self.spectral_pass(buf, buffers, factor.map(Factor::Double));
         self.rows_to_image(&buffers.rows[..self.n * self.keep], buf, Combine::Set, None);
     }
 
     /// The forward row pass and the column pass of a convolution of `input`;
     /// [`Convolver::rows_to_image`] finishes it from `buffers.rows`.
-    fn spectral_pass(&self, input: &[f64], buffers: &mut ConvolverBuffers, factor: Option<&[f64]>) {
+    fn spectral_pass(
+        &self,
+        input: &[f64],
+        buffers: &mut ConvolverBuffers,
+        factor: Option<Factor<'_>>,
+    ) {
         let n = self.n;
         let m = self.m;
         let keep = self.keep;
@@ -638,8 +643,18 @@ impl Convolver {
                                     *v *= k * scale;
                                 }
                             }
-                            Some(f) => {
+                            Some(Factor::Double(f)) => {
                                 let f = &f[(c0 + c) * m..(c0 + c + 1) * m];
+                                for ((v, k), g) in col.iter_mut().zip(spec).zip(f) {
+                                    *v *= k * (*g as R * scale);
+                                }
+                            }
+                            // The values of the arm above with `f32`
+                            // transforms: each `g` was rounded to `f32` once
+                            // when the factor was stored (issue #157).
+                            Some(Factor::Single(f)) => {
+                                let f = &f[(c0 + c) * m..(c0 + c + 1) * m];
+                                #[allow(clippy::unnecessary_cast)]
                                 for ((v, k), g) in col.iter_mut().zip(spec).zip(f) {
                                     *v *= k * (*g as R * scale);
                                 }

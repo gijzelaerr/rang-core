@@ -45,4 +45,25 @@ section 1), and the cut-based estimate for 0.7.0 is 15-20 h, so one pair of
 builds is one to three days of exclusive host, not one night; `--set cuts` is
 the night-sized alternative.
 
-No release has been timed this way yet.
+## 0.7.0 against 0.6.0 (2026-12-21, `--set cuts`)
+
+Cut timings, not full size: the dev-img-3k and dev-cal fixtures (cuts of UHF gate run D).
+nash, exclusive hold, nice 19, 36 threads on 36 CPUs, three interleaved pairs, medians;
+run root `nash:~/rang-data/outputs/20261221-release-timing-0.7.0/`.
+
+| input | stage | 0.6.0 wall s | 0.7.0 wall s | 0.7.0 / 0.6.0 | CPU s 0.6.0 → 0.7.0 | peak RSS GB 0.6.0 → 0.7.0 |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| dev-img-3k | image | 530.2 | 430.5 | 0.81 | 9,242 → 9,673 | 18.39 → 18.21 |
+| dev-cal | calibrate | 1,268.8 | 217.2 | 0.17 | 3,558 → 1,575 | 5.47 → 4.58 |
+
+- Ranges over the three runs: image 526.9-530.9 and 425.1-433.8 s; calibrate 1,258.7-1,280.3
+  and 212.4-218.4 s. All twelve runs rc 0.
+- "0.7.0" is a wheel of main `2fea8783`, before the 0.7.0 tag and before the rename to
+  snelkat (its package still says 0.6.0; the JSON's `version` and `commit` fields therefore
+  do not identify it). 0.6.0 is the PyPI wheel. `tools/wheel/build.py` built the new one for
+  the baseline x86-64 CPU. Same Python 3.12.3, NumPy 2.5.5 and configuration in both.
+- Image: GeMClean's read fell from about 60 to 5 s and its weights from 38 to 6 s; CPU
+  seconds rose by 5 %. The causes of the calibrate change were not separated.
+- One thread count only; the ratios need not hold at fewer threads. Outputs were not
+  compared (a release changes results).
+- Not timed: flag, apply and selfcal, and anything at full size (run D, next release).
