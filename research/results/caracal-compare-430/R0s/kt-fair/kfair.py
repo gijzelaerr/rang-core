@@ -3,6 +3,7 @@
 
     python kfair.py run rN        # one timed run, inside an exclusive heavy_lock hold
     python kfair.py smoke         # row S0-kt (300 s cut), shared hold; times not used
+    python kfair.py check MS      # the input check alone, read only
     python kfair.py evidence DIR  # threads and memory per cab of a finished run
 
 A run: k.sh up to the held-out flags (stage, shape, phase C, snapshot; not timed), the
@@ -154,6 +155,12 @@ def evidence(k):
             ]
             if v:
                 c[f"node{n}_anon_shmem_peak_gb"] = round(max(v) * 1048576 / 1e9, 1)
+                c[f"node{n}_file_pages_peak_gb"] = round(
+                    max(int(r[5]) for r in mem if r[1] == n and a <= float(r[0]) <= b)
+                    * 1048576
+                    / 1e9,
+                    1,
+                )
         res["cabs"].append(c)
     want = 2
     res["threaded"] = (
@@ -222,5 +229,7 @@ if __name__ == "__main__":
     elif what == "smoke":
         fair.need(20)
         one("smoke", "S0-kt", "k", False)
+    elif what == "check":
+        print(json.dumps(input_check(a[0]), indent=1))
     else:
         print(json.dumps(evidence(a[0]), indent=1))

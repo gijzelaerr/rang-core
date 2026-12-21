@@ -21,25 +21,35 @@ receipts() {
     [ -f "$f" ] && gzip -c "$f" > "$d/$(basename "$f").gz"; done
   [ -f "$k/out/phase-D.log" ] && gzip -c "$k/out/phase-D.log" > "$d/phase-D.log.gz"
 }
-for id in r1 r2 r3; do
-  [ -f "$T/$id.ok" ] && continue
-  log "queue $id"
-  $LOCK -- nice -n 19 ionice -c3 "$S/venv/bin/python" "$F/kfair.py" run "$id"; rc=$?
-  log "end $id rc=$rc"
-  receipts "$id"
+# An invalid run (rc 5, neighbour load) keeps its receipts and is repeated as rNb, then rNc.
+# The amendment 12 fallback is started by hand: KROW=R0s-kt120 SUF=-120 bash chain.sh
+export KROW=${KROW:-R0s-kt}; SUF=${SUF:-}
+for n in 1 2 3; do
+  [ -f "$T/r$n$SUF.ok" ] && continue
+  for try in "" b c; do
+    id=r$n$SUF$try
+    [ -f "$T/$id.invalid" ] && continue
+    log "queue $id ($KROW)"
+    $LOCK -- nice -n 19 ionice -c3 "$S/venv/bin/python" "$F/kfair.py" run "$id"; rc=$?
+    log "end $id rc=$rc"
+    receipts "$id"
+    [ $rc = 5 ] || break
+    touch "$T/$id.invalid"; bash "$F/clean-run.sh" "$id"
+  done
   [ $rc = 0 ] || exit $rc
-  case $id in r3) bash "$F/clean-run.sh" r3-msdir ;; *) bash "$F/clean-run.sh" "$id" ;; esac
-  touch "$T/$id.ok"
+  if [ $n = 3 ]; then bash "$F/clean-run.sh" "$id-msdir"; echo "$id" > "$T/post-root$SUF"
+  else bash "$F/clean-run.sh" "$id"; fi
+  touch "$T/r$n$SUF.ok"
 done
 log ROUNDS-DONE
-[ -f "$T/post.ok" ] && exit 0
+[ -f "$T/post$SUF.ok" ] && exit 0
 used=$(quota -w 2>/dev/null | awk '$1 ~ /^\// {print int($2/1048576); exit}')
 if [ -z "$used" ] || [ $((used + 50)) -gt 9800 ]; then log "STOP post: quota ${used:-?} G + 50 G"; exit 3; fi
 export PY=$S/venv/bin/python BPY=$S/bdsf-venv/bin/python
 export CARACAL_IMAGES=/home/gijs/rang-data/outputs/20261219-tier1-K-threaded/caracal-1717/images
 log "queue post (quota $used G)"
-$LOCK --slots 16 --mem 64 -- nice -n 19 ionice -c3 /usr/bin/time -v -o "$T/post.time" \
-  bash "$H/R0s/kt/post.sh" "$T/r3" "$T/post" > "$T/post.log" 2>&1; rc=$?
+$LOCK --slots 16 --mem 64 -- nice -n 19 ionice -c3 /usr/bin/time -v -o "$T/post$SUF.time" \
+  bash "$H/R0s/kt/post.sh" "$T/$(cat "$T/post-root$SUF")" "$T/post$SUF" > "$T/post$SUF.log" 2>&1; rc=$?
 log "end post rc=$rc"
 [ $rc = 0 ] || exit $rc
-touch "$T/post.ok"
+touch "$T/post$SUF.ok"

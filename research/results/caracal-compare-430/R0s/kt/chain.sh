@@ -10,6 +10,9 @@
 # K/target-flagged.ms for the post (its msdir is removed).
 #   setsid nohup bash chain.sh ROW >> chain.log 2>&1 &      ROW R0s-kt (R0s-kt120 fallback)
 set -u
+# Superseded by R0s/kt-fair/chain.sh (amendment 15). r1-K here is another campaign's input and
+# cleanup() below would remove it, so this chain no longer runs.
+echo 'superseded by R0s/kt-fair/chain.sh (amendment 15)'; exit 1
 ROW=${1:-R0s-kt}
 T=/home/gijs/rang-data/outputs/20261219-tier1-K-threaded
 S=/home/gijs/rang-data/outputs/20261214-caracal-compare-S0
