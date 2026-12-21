@@ -11,10 +11,11 @@ pip install snelkat
 [GitHub release](https://github.com/gijzelaerr/snelkat/releases). To build it yourself, install
 [from source](#from-source).
 
-The current release is **0.6.0** (2026-12-09). Its known
+The current release is **0.7.0** (2026-12-21). Its known
 limitations are in the
 [changelog](https://github.com/gijzelaerr/snelkat/blob/main/CHANGELOG.md).
-0.6.0 adds S-band runs (not validated: outcome B on both blocks, issue #18),
+0.7.0 renames the project (it was `rang-core`) and adds a spectral-line stage, `snel split` and `snel ingest`
+without CASA, and a converter for CARACal configurations; 0.6.0 (2026-12-09) added S-band runs (not validated: outcome B on both blocks, issue #18),
 faster multiscale imaging, Stokes V light curves, a Dask executor and an MSv2 ↔
 MSv4 converter; 0.5.0 (2026-12-02) added MeerKAT UHF runs (not validated,
 issue #11) and calibrate, apply and image on MSv4 stores; 0.4.0
@@ -146,7 +147,7 @@ without docker ({gh}`research/wheel.md`).
 ## Check the install
 
 ```sh
-snel --version                                           # snelkat 0.6.0
+snel --version                                           # snelkat 0.7.0
 python -c "import snel; print(snel.__version__)"
 python -c "import snel.core as c; print(c.backend_name())"   # extension
 snel -h

@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "snelkat"
-version = "0.6.0"
+version = "0.7.0"
 description = "MeerKAT flagging, calibration and imaging on one Rust core, driven from Python (import snel)"
 requires-python = ">=3.10"
 license = "GPL-3.0-only"
@@ -39,7 +39,7 @@ classifiers = [
 dependencies = ["numpy>=1.26", "pyyaml>=6", "astropy>=6"]
 
 [project.urls]
-Documentation = "https://pythonic.nl/snelkat/"
+Documentation = "https://snelkat.github.io/docs/"
 Repository = "https://github.com/gijzelaerr/snelkat"
 Issues = "https://github.com/gijzelaerr/snelkat/issues"
 Changelog = "https://github.com/gijzelaerr/snelkat/blob/main/CHANGELOG.md"

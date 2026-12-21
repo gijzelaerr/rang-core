@@ -794,7 +794,7 @@ checksum = "d0d5d4b1981b8bbbb7aed204cae5726d683d5d6ac7e74ec54122ea28f315e7c8"
 
 [[package]]
 name = "snelkat-core"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "pollster",
  "rayon",
@@ -805,7 +805,7 @@ dependencies = [
 
 [[package]]
 name = "snelkat-core-py"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "numpy",
  "pyo3",
@@ -814,7 +814,7 @@ dependencies = [
 
 [[package]]
 name = "snelkat-sim"
-version = "0.6.0"
+version = "0.7.0"
 
 [[package]]
 name = "spirv"

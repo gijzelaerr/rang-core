@@ -490,6 +490,7 @@ tools/dl1_runtimes/burn/build.rs,12,a,-,-,-,0,-,-
 tools/dl1_runtimes/burn/src/lib.rs,41,a,-,-,-,0,-,-
 tools/dl1_runtimes/src/lib.rs,224,a,-,-,-,0,-,-
 tools/dl1_runtimes/src/main.rs,148,a,-,-,-,0,-,-
+tools/docs_redirects.py,67,a,-,-,-,0,-,-
 tools/e2e/run.py,267,a,-,-,-,0,-,-
 tools/gain_hash_gate.py,200,a,-,-,-,0,-,-
 tools/heavy_lock.py,1860,a,-,-,-,0,-,-

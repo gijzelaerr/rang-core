@@ -22,7 +22,7 @@ learning goals and ends with exercises.
 | 10 | {doc}`I9. Time-domain basics <../tutorials/notebooks/i9-time-domain>` | dispersion, dedispersion, folding, why images average transients away |
 
 Before I2, I3 or I7, the interactive
-[MeerKAT, from voltages to an image](https://pythonic.nl/snelkat/interferometer/)
+[MeerKAT, from voltages to an image](https://snelkat.github.io/docs/interferometer/)
 shows the array in 3D, a live correlator, the uv coverage and a Högbom CLEAN
 you can step, in the browser.
 
