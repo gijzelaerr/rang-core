@@ -244,6 +244,11 @@ and `same` again before trusting a shared run.
 
 ## 9. The nash set file (2026-12-14, proposed, owner to confirm)
 
+**Decided 2026-12-21** (chosen by the coordinator on the owner's go-ahead, reversible): the weekly set is the
+ESO 137-006 entry alone, on its own copy under `~/rang-data/batch-set/`. It starts from the flags that copy
+carries; they are the same for every arm. The UHF entry leaves the weekly set (about 50 h per chain). The run
+takes shared slots and never an exclusive hold. The text below is the proposal as it was.
+
 [batch-set-nash.yaml](batch-set-nash.yaml) writes out section 5's proposal: `eso137-l` (ESO
 137-006, L band, flag to selfcal) and `uhf-1752418159` (the block of UHF gate run D, flag to
 selfcal), both scored on `image-terms`. **It is a proposal: the owner has not chosen the

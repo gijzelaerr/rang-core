@@ -28,7 +28,8 @@ release"). The plan approved on 2026-11-13 is kept below as history. Every item 
 | **v0.5.0** | **Can I calibrate and image a MeerKAT UHF track with rang, and how does it compare with CARACal and CASA?** | The UHF gate (#11) is read on D and H |
 | v0.6.0 | **Does rang handle all of MeerKAT: L, UHF and S band, wide fields, and time-domain products?** | S band is read; DD facets are measured on a real field; light curves pass their oracles; F8 is read |
 | v0.7.0 | **Can I use rang instead of CARACal on my MeerKAT data, continuum and spectral line?** | A CARACal config runs through rang against CARACal as shipped (of record) and QuartiCal + Tricolour, from CARACal's target flags, with frozen tolerances; spectral-line gate L-1 is read; the UHF, S-band and gate-3c misses are fixed or attributed; #65 is read at tier 1; the improvement backlog's first wave is in (115 issues after the 2026-12-09 split) |
-| v0.8.0 | **Is any part of rang better than the state of the art at matched cost?** | Every comparison has a measured outcome; winners ship behind an option, the rest are recorded null; the MIT L units and the switch (#326) |
+| v0.8.0 | **Is any part of rang better than the state of the art at matched cost?** | Every comparison has a measured outcome; winners ship behind an option, the rest are recorded null; the imaging speed items below are measured |
+| MIT rewrite (own track, no release) | Every part of snelkat MIT-licensed | Every unit of #326 has landed under the rule in its section, then the switch #308 |
 | v0.9.0 | **Polish: is rang the fastest, easiest and most correct tool at every step?** | The improvement issues moved off v0.7.0 on 2026-12-09 have each merged or been closed with a reason; cluster and MSv4 (#4, #5) measured |
 | Later | Other telescopes and instruments | Each needs its own data, oracle and owner decision |
 
@@ -156,11 +157,33 @@ CARACal. Nothing is promised.
 | #20 | Method proposals from the literature digest | Each measured, or declined by the owner |
 | #396 | DD in the pipeline against DDFacet + killMS and QuartiCal + WSClean facets (survey item 9) | Read once, frozen first |
 | #44, #45, #46 | Learned stages: screenings, the learned selfcal loop, retraining for agents (#46 needs a passed stage, so it waits on F8) | Each measured or recorded null |
-| #326 | MIT: the four L units M1 #252, M2 #255, M4 #259, M7 #265, and the switch M29 #308 | Each unit at its gate; the switch after every unit ([mit-rewrite-plan.md](mit-rewrite-plan.md)) |
+| #605 | The rows of the CARACal comparison that v0.7.0 shipped without | Each row read under its frozen rule, or recorded as not possible |
+| #133, #134, #411 | Imaging speed: CPU time per image, scaling above 16 threads, faster FFTs | Each merged with a timing on nash, or recorded null |
+| #155 | Multiscale CLEAN: cost of finding the maxima | The same |
+| #157, #32 | Imaging memory: joined-channel Stokes I, joined IQUV | Peak memory measured against WSClean |
+| #406 | Nightly dev fixtures on main, with the v0.7.0 tag as the reference | A history exists and a regression is reported |
 
-MIT runs in parallel with v0.7.0 at lower priority (owner, 2026-12-09). Open point: the switch M29 comes
-after every unit, but eight S/M units are now on v0.9.0; either they land before v0.8.0 ships or M29
-moves to v0.9.0 (owner decision; nothing moved).
+Changed 2026-12-21: #133, #134, #411, #155, #157, #32 and #406 came from v0.9.0; #479 closed (measured null
+after #552: the shipped wheel is within 1 % of an AVX2 build on nash); the MIT units left for a track of their own (next section).
+
+**Hosts** (2026-12-21): nash's exclusive hold is for timings, one window per merge batch. Correctness runs
+(the untimed rows of #605, the gates of the MIT units) go to glacier where the data fits.
+
+**Weekly batch run** (2026-12-21, reversible): the set is the ESO 137-006 L-band entry only; the full UHF
+entry is left out because it takes about 50 h per chain. See [batch-run.md](batch-run.md) section 9.
+
+## MIT rewrite (milestone MIT rewrite)
+
+Owner, 2026-12-21: the rewrite is a track of its own and holds up no release. #326 and its 29 issues, the
+switch #308 included, moved there from v0.8.0 and v0.9.0.
+
+**Rule for landing a unit:** its output is bit-equal with the current code, and it is no slower on nash. This
+is stricter than some unit gates in [mit-rewrite-plan.md](mit-rewrite-plan.md) section 5, which allow a written
+tolerance or, for tables, exact read-back (M1, M3, M4, M7, M10, among others). Where the two differ this rule
+holds; a unit that cannot meet it goes to the owner and is not merged on the older gate.
+
+Order: [mit-rewrite-plan.md](mit-rewrite-plan.md) section 6. The switch #308 comes after the last unit, which
+settles the open point of 2026-12-09.
 
 ## Later: other telescopes (milestone Later)
 

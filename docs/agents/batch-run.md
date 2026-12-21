@@ -18,11 +18,10 @@ note's frozen rule, by the session that owns the note.
   Windows a running stage holds `_core.pyd` open, so the coordinator's check
   cannot rebuild it.
 - The set file of the host: the entries the options are read on (fields in
-  the docstring of `tools/batch_run.py`). The fixed set is an owner decision
-  (`research/batch-run.md` section 5). For nash,
-  `research/batch-set-nash.yaml` is **proposed, owner to confirm**: do not
-  call a run on it the weekly batch run before the owner has fixed it, and
-  read its open points first (both MS are another task's working copies).
+  the docstring of `tools/batch_run.py`). For nash it is
+  `research/batch-set-nash.yaml`: the ESO 137-006 entry, weekly, decided
+  2026-12-21 (`research/batch-run.md` section 9). It reads its own copy in
+  `~/rang-data/batch-set/`; make that copy before the first run.
 - `python tools/batch_run.py plan --set <set.yaml>` lists the options, names
   two that cannot both be on, and checks that every MS is there.
 - A run root on the data disk (`~/rang-data/outputs/<date>-batch` on nash,
