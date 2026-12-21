@@ -371,6 +371,14 @@ def search():
         d.mkdir(exist_ok=True)
         e = q_env(s, layout)
         r = json.loads((d / "result.json").read_text()) if (d / "result.json").exists() else None
+        if r and r["rc"] and r["env"] == e and r["mask"] == mask:
+            # The tool itself refused the setting: recorded, never a candidate.
+            r.update(step=step, settings=s, layout=layout, valid=True, eligible=False,
+                     failed=(d / "out" / f"{step}.log").read_text()[-600:])  # fmt: skip
+            st["runs"].append(r)
+            dump(S / "results.json", st)
+            log("candidate", name, "does not run, rc", r["rc"])
+            return r
         if r and r["rc"] == 0 and r["env"] == e and r["mask"] == mask:
             r["valid"] = r["neighbour_mean"] <= MAX_NEIGHBOUR  # finished before a restart
         else:
