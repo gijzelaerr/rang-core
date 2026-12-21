@@ -1,0 +1,37 @@
+# The last release of `rang-core` on PyPI: a notice that the project is now
+# `snelkat`, and nothing else. Published by hand with
+# .github/workflows/publish-rang-core-notice.yml, once, after snelkat 0.7.0.
+#
+# No dependency on snelkat, on purpose. pip installs a dependency before it
+# removes the old rang-core, and that removal would delete the `gemclean`
+# command snelkat had just installed.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rang-core"
+version = "0.7.0"
+description = "Renamed to snelkat: pip uninstall rang-core, then pip install snelkat"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{name = "Gijs Molenaar"}]
+classifiers = [
+    "Development Status :: 7 - Inactive",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Astronomy",
+]
+
+[project.urls]
+"New project" = "https://pypi.org/project/snelkat/"
+Repository = "https://github.com/gijzelaerr/snelkat"
+Documentation = "https://pythonic.nl/snelkat/"
+
+[project.scripts]
+rang-core = "rang_core_notice:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+packages = ["rang"]
+py-modules = ["rang_core_notice"]

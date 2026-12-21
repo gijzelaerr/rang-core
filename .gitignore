@@ -12,6 +12,8 @@ __pycache__/
 /python/snel/*.pdb
 /python/snel.egg-info/
 /python/snelkat.egg-info/
+/tools/rang-core-notice/src/*.egg-info/
+/tools/rang-core-notice/build/
 # Lean: Mathlib and build products of the formal proofs (research/clean-theory.md).
 /formal/.lake/
 # LaTeX build products of research/paper (keep the sources, rebuild the PDF).
