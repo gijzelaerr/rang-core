@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "snelkat"
-version = "0.6.0"
+version = "0.7.0"
 description = "MeerKAT flagging, calibration and imaging on one Rust core, driven from Python (import snel)"
 requires-python = ">=3.10"
 license = "GPL-3.0-only"

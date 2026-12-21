@@ -7,7 +7,7 @@ claimed: snelkat is checked for parity with CASA, QuartiCal, Tricolour and
 WSClean, not shown to beat them.
 
 ```{important}
-**Acceptance on real data, L band, as of 2026-12-09** ({gh}`research/v030-readiness.md`;
+**Acceptance on real data, L band, as of 2026-12-21** ({gh}`research/v030-readiness.md`;
 UHF is under Scope).
 E2-B (LUNO, full polarisation) and E2-A (ESO 137-006, Stokes I) have reported:
 the gates they miss are listed below and in `CHANGELOG.md`
@@ -22,11 +22,19 @@ limit, not solved (below).
 
 ## Scope
 
+- **Not a validated replacement for CARACal (issue #430,
+  {gh}`research/caracal-compare-430.md`).** Comparable with CARACal 1.2.2 on one
+  UHF selfcal and imaging cut, a development row, and only with GeMClean's
+  `-major-iteration-mode single`. The full UHF chain (R1) and the flagging
+  comparison (R-F) were not run, the L-band chain (R2) is not gated, and the
+  held-out L-band block (R3) has no CARACal arm. snelkat's calibration and
+  flagging were not gated against CARACal's.
 - **MeerKAT L band; UHF not yet validated.** The UHF gate
   ({gh}`research/uhf-gate.md`) is not met as frozen: on the two public tracks
   snelkat's K, Xf and calibrator composites differ from CASA's by more than the
   tolerances, while its flags equal Tricolour's cell for cell. Every row of both
   tracks is read (H on 2026-12-04, issue #11); gate 4 waits for H's CARACal arm.
+  The missed rows without a known cause are issue #530.
   S band runs and is not validated: both blocks, S0 and S1 (1750-2844 MHz),
   read B by {gh}`research/sband-gate.md` section 9, with three rows not met
   (3a, S0 460 of 4.33e9 cells and S1 46 of 2.18e9; 3c dirty L∞ 6.4e-4 and
@@ -218,6 +226,16 @@ learned stage that you can turn on:
   memory and FEED is not rewritten: CASA reading a snel-calibrated MS whose
   FEED holds 0 applies a different P with `parang=True`
   ({gh}`research/c6w-polwire.md` section 7).
+- **Xf branch jumps at UHF (issue #527).** Where a calibrator's polarised
+  fraction is low (3C 286, 680-750 MHz) the cross-hand phase can jump by 180°,
+  which flips Stokes U and V on the target. The solve warns and records
+  `branch_jumps`; `branch: continuous` on the Xf term joins the branches and is
+  off by default. The cause is open.
+- **Overwritten weights (issue #540).** snelkat keeps the MS's own weights as
+  `snel_original` before it changes them. Weights that rang-core 0.6.0 or
+  another tool overwrote are not rebuilt from SIGMA_SPECTRUM.
+- **Unknown-polarisation strategies (issue #97)** match CASA on a simulation;
+  the whole chain on real data is not run.
 - **Pre-averaging**, off by default. `calibrate.average_time` and
   `selfcal.average_time` average in time before a solve, as CASA does, which
   differs from CubiCal's estimator. Gpol, KCROSS, Xf and Df with the
@@ -239,9 +257,13 @@ learned stage that you can turn on:
 
 ## Self-calibration
 
+- **Sd can stall (issue #534).** The delay-and-offset step shrinks with the
+  visibilities' signal-to-noise, so noisy solves stop at 50 iterations before
+  they converge (12 % of the solutions converged on #430's R3). Read
+  `converged_fraction` in the selfcal summary.
 - **Model absorption.** On simulated truth the loop does not meet its truth
   limits: the model absorbs part of the gain error, and masks do not lift it.
-  Accepted for 0.2.0 ({gh}`research/c5-selfcal.md`,
+  Accepted for 0.2.0 (issue #124; {gh}`research/c5-selfcal.md`,
   {gh}`research/c5b-selfcal-masks.md`).
   More rounds, longer first intervals and a phase-only first round do not
   meet the truth gate either ({gh}`research/selfcal-arms.md`).
@@ -253,7 +275,16 @@ learned stage that you can turn on:
 The `line` stage runs CARACal 1.2.2's line worker in snelkat's steps when
 `run.stages` lists it ({gh}`research/l1-line-gate.md`). `snel line caracal
 FILE` maps a CARACal line section onto the `line` keys and names every key it
-refuses. Refused, by CARACal key:
+refuses. Gate L-1 (issue #192) read the chain on one ESO 137-006 cut, where
+every row that was run passes; SoFiA-2 parity, injected sources, cost and the
+second data set (MIGHTEE COSMOS) were not run.
+
+**32k data (issue #194).** There is no ingest that cuts a channel range from a
+32k archive with SDP's L1 calibration applied, checked against `mvftoms -C -p
+--applycal`. `snel ingest --channels` cuts channels without applying it, and
+`snel sdp-cal` writes the solutions as tables.
+
+Refused, by CARACal key:
 
 - **Steps not ported:** `sunblocker`, `sharpener`, `flag_u_zeros` (issue #198),
   `flag_mst_errors` (use `flag.line_safe`, issue #196), `pb_cube` (L11),
@@ -290,7 +321,7 @@ input channels behave as regridding first, then averaging
 ({gh}`research/gridder-doppler-226.md`). Nearest regridding onto CARACal's
 `changrid: auto` grid shifts a line by half the track's Doppler drift (0.33
 km/s at 26 kHz channels in the simulation) unless the drift spans a whole
-channel.
+channel (issue #539; `linear` interpolates).
 
 Differences from CARACal's defaults: `line.qa` is on (CARACal's
 `predict_noise` is off), and the stage images the run's MS (one field,
@@ -299,6 +330,13 @@ whole restored cube.
 
 ## Imaging (GeMClean)
 
+- **The default `dual` major-iteration mode leaves faint flux in the residual
+  (issue #596)**, as WSClean 3.7's default does: the automatic mask freezes after
+  the first minor loop, and on #430's R0 11 % of the model flux stays behind.
+  `-major-iteration-mode single` (in a run: `image.extra_args`), WSClean 3.6's
+  behaviour, closes it.
+- **A crash on a 10.6 h track (issue #57)**, 3.6e9 visibilities, seen by one user
+  and not reproduced. Worker stacks are 64 MiB since 0.6.0; the cause is open.
 - **The imaging floor, in part unexplained.** On the real pilot the residual
   floor is 40-60 × thermal in every imager tried, WSClean included. Steady
   antenna gains are its main cause: on floor-3's subset one phase-only
@@ -312,7 +350,8 @@ whole restored cube.
   {gh}`research/floor-5.md`, {gh}`research/floor-6.md`,
   {gh}`research/imaging-floor.md`).
 - **Memory** is 2.0-2.4 × WSClean's on the pilot at 512 channels in Stokes I
-  ({gh}`research/g7-defaults.md`). Joined IQUV at 2048², 8 channels on E2-B's
+  ({gh}`research/g7-defaults.md`, on glacier, a Windows desktop with WSL 2; a rerun
+  on nash is planned). Joined IQUV at 2048², 8 channels on E2-B's
   fields peaks at 7.7 GiB on the large fields and 5.7 GiB on J1833−2103:
   `-reorder` is the default with `-join-polarizations`, and writes temporary
   files beside `-name` (or in `-temp-dir`), about 28 GB on the large fields,
@@ -379,7 +418,7 @@ whole restored cube.
   do: with `-pol QU -join-polarizations`, components whose Q and U cancel are
   not cleaned ({gh}`research/g9-stokes.md`, {gh}`research/v030-readiness.md`
   section 4).
-- **Cleaned images against WSClean (gate 3c)**: compact-source scatter 1.18 %
+- **Cleaned images against WSClean (gate 3c, issue #409)**: compact-source scatter 1.18 %
   on E2-B with the mask (bound 1 %), and 3.6 % on E2-A, where 512- against
   4,096-channel smearing lowers the ratios with radius
   ({gh}`research/e2b-misses.md` 9.29, {gh}`research/e2-acceptance.md` 9.14).

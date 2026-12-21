@@ -52,12 +52,17 @@ comparable quality at much lower cost, and neither has been shown.
 {doc}`limits` lists what is known.
 ```
 
-**Shown.** The ports reproduce their upstream tools (above). On two small
-test sets, CASA's chunked `gaincal` G solve took 75–350 times as long as
-snelkat's ({gh}`research/l5c-casa-gaincal.md`). The reference imager GeMClean is
-faster than WSClean on 16 threads, not always on one
-({gh}`research/wsclean38-rebaseline.md`), at 2.0–2.4 times the memory on the
-real pilot (measured 2026-11-10, {gh}`research/g7-defaults.md`).
+**Shown.** The ports reproduce their upstream tools (above).
+
+**Speed against WSClean and CASA, not settled.** The timings on record come
+from one Windows desktop with WSL 2 (glacier); a rerun on a Linux host (nash)
+is planned after 0.7.0. On the real pilot GeMClean was 1.52 times faster than
+WSClean on 16 threads and 1.31 times slower on one; on WSClean's own OS layer
+it was level and 1.24 times slower; memory was 2.0–2.4 times WSClean's
+(2026-11-10, {gh}`research/g7-defaults.md`; also
+{gh}`research/wsclean38-rebaseline.md`). On two small test sets, CASA's chunked
+`gaincal` G solve took 75–350 times as long as snelkat's
+({gh}`research/l5c-casa-gaincal.md`).
 
 **Acceptance on real data, not passed as frozen.**
 
@@ -74,17 +79,19 @@ real pilot (measured 2026-11-10, {gh}`research/g7-defaults.md`).
   CARACal, 6,195 s for snelkat. E2-A has no recorded result.
 
 **Against CARACal as shipped (the v0.7.0 gate,
-[#430](https://github.com/gijzelaerr/snelkat/issues/430)): no verdict yet.**
-The protocol is frozen in {gh}`research/caracal-compare-430.md`. Each row
-compares snelkat with CARACal 1.2.2 and with a QuartiCal + WSClean stand-in.
+[#430](https://github.com/gijzelaerr/snelkat/issues/430)): read in part.**
+The protocol and every reading are in {gh}`research/caracal-compare-430.md`.
+Each row compares snelkat with CARACal 1.2.2 and with a WSClean 3.7 + QuartiCal
+0.2.7 stand-in, within bounds frozen before snelkat's result.
 
-| Row | Reading so far |
+| Row | Reading |
 | --- | --- |
-| R0, a UHF selfcal and imaging cut | snelkat's self-calibrated data, imaged with WSClean, are within every frozen bound. snelkat's own images are within them with GeMClean's `-major-iteration-mode single` (WSClean 3.6's behaviour, which CARACal ships). With the default `dual` they are not: faint flux stays in the residual, as with WSClean 3.7's default. Read on a branch, not merged; the planted-source test was not rerun in `single`. |
-| R1, the UHF full chain | not read |
-| R2, the L-band full chain | reported only, never gated: CARACal's own calibration flagged 42 of the 62 antennas, so every arm images a 20-antenna sub-array |
-| R3, a held-out L-band block | fetched and converted, not read |
-| Cost | only indicative timings on a shared host; the frozen (tier-1) cost measurement has not been run |
+| R0s, a UHF selfcal and imaging cut (development row) | Comparable with CARACal and with the stand-in on every measure, with GeMClean's opt-in `-major-iteration-mode single` (WSClean 3.6's behaviour, which CARACal ships): residual rms 0.996, flux 1.001, image difference 0.083σ against CARACal. With the default `dual`, **not comparable**: residual rms 1.040, flux 0.725; faint flux stays in the residual, as with WSClean 3.7's default. `single` was read after `dual` (post hoc); the planted-source test failed in `dual` and was not rerun. |
+| Cost, on R0s | Exclusive runs on nash (Linux), 16 threads, medians of 3: snelkat 1,651 s, 29.7 GB, 4.50 CPU-h; CARACal 13,354 s, 143.3 GB, 5.67 CPU-h; the stand-in 2,313 s, 95.1 GB, 2.61 CPU-h. CARACal's CubiCal solves ran on one thread, as shipped. |
+| R1, the UHF full chain | not run |
+| R2, the L-band full chain | reported, not gated: CARACal's own calibration flagged 42 of the 62 antennas, so every arm images a 20-antenna sub-array |
+| R3, a held-out L-band block | Comparable with the stand-in (selfcal and imaging, `single`): residual rms 0.9998, flux 1.0001, image difference 0.033σ. CARACal was not run, so this row says nothing about it. |
+| Flagging | not run; snelkat's calibration and flagging were not gated against CARACal's on any row |
 
 **Null results.** Two questions are closed as null, as tested: a
 gain-TV-guided threshold flagging policy

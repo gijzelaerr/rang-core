@@ -1,0 +1,76 @@
+# snelkat 0.7.0: release notes (for the tag)
+
+Prepared 2026-12-21 on branch `release-070` from `merge-batch43` (`d2e6c617`). **Not approved: the owner confirms before the
+tag.** The GitHub release body is the `## 0.7.0` section of `CHANGELOG.md` (the `release` job of
+`.github/workflows/publish-pypi.yml` extracts it at the tag); this note holds the gate's status, the tag commands, the issue
+moves and what is deferred.
+
+**snelkat 0.7.0 (2026-12-23, a placeholder)**: `pip install snelkat==0.7.0`
+
+## 1. Before the tag
+
+1. **#407**: the CHANGELOG section holds one `TODO(coordinator, #407)`. Replace it with the table of `tools/release_timing.py
+   table` (0.6.0 against 0.7.0, `--set cuts`, nash). `grep -n TODO CHANGELOG.md` must be empty.
+2. **Date**: if it is not 2026-12-23, change it in `CHANGELOG.md` (the `## 0.7.0` heading), `docs/installation.md` ("The current
+   release is") and the line above.
+3. **Gate** (section 3): the owner decides whether v0.7.0 ships on it.
+4. **PyPI** (owner, on pypi.org): the pending trusted publisher for the new project `snelkat`: owner `gijzelaerr`, repository
+   `snelkat`, workflow `publish-pypi.yml`, environment `pypi`. On 2026-12-21 `pypi.org/pypi/snelkat/json` answered 404, so the
+   first upload creates the project; the GitHub environment `pypi` exists after the rename and has no protection rules. The
+   pending publisher itself cannot be checked from the repository.
+5. Merge to main, one full check (`python tools/check_all.py`), and green `tests`, `docs` and `wheels` runs on that commit.
+
+## 2. Tag and publish
+
+The tag goes on the merged main commit. Entries another branch adds under `## Unreleased` before the merge move into
+`## 0.7.0` or stay for 0.8.0.
+
+```sh
+git -C ~/Github/rang fetch origin
+git -C ~/Github/rang tag -a v0.7.0 -m "snelkat 0.7.0: renamed from rang-core, spectral line, split and ingest, CARACal configurations" <merged-main-commit>
+git -C ~/Github/rang push origin v0.7.0   # builds, creates the GitHub release, publishes to PyPI
+gh run watch -R gijzelaerr/snelkat
+```
+
+Pushing the tag is the publish step: the workflow wants five wheels and one sdist whose version equals the tag's and
+`pyproject.toml`'s, creates the GitHub release with the CHANGELOG section, then uploads to PyPI. An upload cannot be taken back.
+
+Afterwards, each on the owner's word:
+
+- `pip install snelkat==0.7.0` in a new environment, and the PyPI page's rendering;
+- the last `rang-core` 0.7.0, a notice only: run `.github/workflows/publish-rang-core-notice.yml` by hand from main. It refuses
+  until snelkat 0.7.0 is on PyPI and needs a trusted publisher on the existing PyPI project `rang-core`;
+- STATE.md's "What `main` is" line, and the issue moves of section 4.
+
+## 3. The v0.7.0 gate, as read
+
+The roadmap's done-when ([roadmap.md](roadmap.md)), item by item. Whether this meets the gate is the owner's decision;
+[caracal-compare-430.md](caracal-compare-430.md) gives no overall verdict.
+
+| Done-when | Status |
+| --- | --- |
+| A CARACal configuration runs through snelkat against CARACal as shipped (K) and the QuartiCal stand-in (Q), frozen tolerances | **in part.** R0s (UHF selfcal and imaging cut, development): comparable with K and Q with the opt-in `single`, not with the default `dual`; tier-1 cost below K's. R1 (full UHF chain): **not run**. R2 (full L band): ungated, 20 of 62 antennas. R3 (held-out L band): comparable with Q; arm K **dropped**, no claim about CARACal |
+| Cost claim on R0 and R1 (decision D5) | R0s only |
+| Flagging compared separately (R-F) | **not run** |
+| Calibrator rows against K | **not read** on any row |
+| Planted-source test | failed in `dual` (B 1.0284, limit 0.02); not rerun in `single` |
+| Spectral-line gate L-1 (#192) | read; closed by the owner 2026-12-16. Every row run on the ESO 137-006 cut passes, L6 linear after a post hoc change from 1e-4 to 1e-3. **Not run**: the second MS (MIGHTEE COSMOS), which the note's rule asks for, SoFiA-2 parity, injected sources, cost |
+| UHF (#11), S band (#18), gate 3c (#408, #409) fixed or attributed | #408 attributed; #11 and #18 closed as accepted, rows without a cause in #530; #409 accepted, on v0.8.0 |
+| #65 read at tier 1 | not under #65 (moved to v0.8.0); #430's R0s has tier-1 selfcal times |
+
+## 4. Issue moves (from `gh issue list`, 2026-12-21)
+
+| # | At the tag | Move |
+| --- | --- | --- |
+| #600 | fixed in `merge-batch43` | close at the merge |
+| #407 | harness merged; the cuts run on nash | close when the table is in; the full-size run goes to v0.8.0 |
+| #430 | section 3 | owner: close, or move to v0.8.0 for R1, R-F and a threaded CubiCal arm |
+
+## 5. Deferred (Known limitations in the CHANGELOG)
+
+- #430's R1 and R-F; `single` as the default (#596); a threaded CARACal arm (branch `caracal-430-k-threaded`, inferred about
+  9,400 s against 13,354 s, not run).
+- Full-size timings, and the reruns on nash of G7 (GeMClean against WSClean) and L5c (CASA `gaincal`). Until then the README and
+  the docs name the Windows and WSL host and do not list them under "Shown".
+- Spectral line: #194, #198, #210, #539. Real-archive checks: #395, #394, #97.
+- UHF and S band stay not validated. No learned stage ships.
