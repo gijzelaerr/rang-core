@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-RES = HERE.parents[1]
+RES = HERE.parents[2]
 O = Path("/home/gijs/rang-data/outputs")
 T = O / "20261221-fair-430"
 CAND = O / "20261219-tier1-K-threaded/r1-K/K/target-flagged.ms"
