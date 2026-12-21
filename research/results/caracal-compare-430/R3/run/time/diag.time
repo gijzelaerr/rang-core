@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Worktrees/rang/caracal-430-r3/research/results/caracal-compare-430/R3/diag.sh /home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs"
+	User time (seconds): 140.60
+	System time (seconds): 18.36
+	Percent of CPU this job got: 141%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:52.43
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1808160
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 7461874
+	Voluntary context switches: 76567
+	Involuntary context switches: 702
+	Swaps: 0
+	File system inputs: 54504
+	File system outputs: 2264
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,0 +1,30 @@
+rang-core: warning: flag.strategy: mk_rfi_flagging_calibrator_fields_firstpass.yaml (a copy of caracal:calibrator_firstpass) was written for 208.984 kHz channels (MeerKAT 4k L band) and /home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/1752217944.ms has 835.938 kHz, 4x wider: its frequency windows count channels, so each spans 4x more MHz than it was tuned for (8x averaged calibrators flagged 96-97 % this way, research/cal-avg-flag.md). Flag at the native resolution first, then average with `rang-core split --chanbin N` (an averaged cell is flagged when every cell in it is)
+rang-core: flag: running
+rang-core: flag: done in 1092.8 s
+rang-core: calibrate: running
+rang-core: calibrate: K K1 on fields [0]
+rang-core: calibrate: K K1: 137.6 s (read 125.8, prepare 10.1, solve 1.7, write 0.0)
+rang-core: calibrate: G G1 on fields [0]
+rang-core: calibrate: G G1: 19.6 s (read 5.0, prepare 14.6, solve 0.0, write 0.0)
+rang-core: calibrate: B B1 on fields [0]
+rang-core: calibrate: B B1: 19.3 s (read 4.5, prepare 13.5, solve 1.3, write 0.1)
+rang-core: calibrate: K K2 on fields [0]
+rang-core: calibrate: K K2: 49.1 s (read 4.1, prepare 30.4, solve 14.3, write 0.3)
+rang-core: calibrate: G G2 on fields [0]
+rang-core: calibrate: G G2: 45.8 s (read 4.8, prepare 40.7, solve 0.0, write 0.3)
+rang-core: calibrate: B B2 on fields [0]
+rang-core: calibrate: B B2: 16.8 s (read 4.1, prepare 12.1, solve 0.6, write 0.0)
+rang-core: calibrate: K Ks1 on fields [2]
+/home/gijs/Worktrees/rang/build-59f73c17/python/rang/cal_chain.py:223: HalfPeriodDelay: gaincal K field 2: 2 delay(s) within a quarter period of +-1/(2 dnu) (m005 interval 3 (scan 6); m005 interval 4 (scan 8); -434.51 ns, -437.07 ns): the data may alternate in sign channel to channel, and interpolating this K across intervals is then wrong; check the scans with research/results/k-ambiguity/ka_scan.py (research/k-ambiguity.md)
+  return cal_delay.gaincal(
+rang-core: calibrate: K Ks1: 103.7 s (read 67.9, prepare 26.7, solve 8.9, write 0.1)
+rang-core: calibrate: G Gs1 on fields [2]
+rang-core: calibrate: G Gs1: 34.9 s (read 3.2, prepare 31.6, solve 0.0, write 0.1)
+rang-core: calibrate: K Ks2 on fields [2]
+rang-core: calibrate: K Ks2: 36.0 s (read 2.6, prepare 24.5, solve 8.7, write 0.1)
+rang-core: calibrate: F F on fields [2]
+rang-core: calibrate: F F: 34.0 s (read 3.1, prepare 30.1, solve 0.0, write 0.9)
+rang-core: calibrate: done in 810.8 s
+rang-core: apply: running
+rang-core: apply: done in 937.2 s
+rang-core: receipt /home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/receipts/run-20261219T113436Z.rang-receipt.json

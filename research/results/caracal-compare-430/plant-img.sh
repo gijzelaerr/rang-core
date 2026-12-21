@@ -12,7 +12,8 @@
 set -euo pipefail
 source "$(dirname "$(realpath "$0")")/common.sh"
 route=$1; pre=$2; ms=$3; col=$4
-size=$(row R0s img_npix); cell=$(row R0s dev.selfcal.img_cell)asec
+pr=${PLANT_ROW:-R0s}   # R3's diagnostic (amendment 13.3): PLANT_ROW=R3
+size=$(row "$pr" img_npix); cell=$(row "$pr" dev.selfcal.img_cell); cell=${cell:-1.3}asec
 mkdir -p "$(dirname "$pre")"; cd "$(dirname "$pre")"
 wsc=(-name "$pre" -field 0 -data-column "$col" -weight briggs 0 -size "$size" "$size" -padding 1.3
   -scale "$cell" -niter 1000000 -gain 0.1 -mgain 0.9 -pol I -channels-out 3 -join-channels

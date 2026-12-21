@@ -57,6 +57,8 @@ SKIP_FILES = re.compile(
     r"^(?:history/|tests/data/|CHANGELOG\.md$|LICENSE$|formal/lake-manifest\.json$"
     r"|docs/logo/.*\.svg$|python/(?:rang|snel)/legacy\.py$|core/src/legacy\.rs$"
     r"|tests/test_rename_snelkat\.py$|tests/legacy/|tools/rename_to_snelkat\.py$"
+    # The last rang-core release, a notice about the rename.
+    r"|tools/rang-core-notice/|\.github/workflows/publish-rang-core-notice\.yml$"
     # Tests of archived scripts, which read and write the old names.
     r"|tests/test_(?:e2_post_inplace|e2a_post_reads|e2a_score3c|gate3c_nominres"
     r"|interp_flagged|sband_heldout)\.py$)"

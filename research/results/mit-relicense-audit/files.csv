@@ -869,6 +869,8 @@ tools/determinism/selfcal-sd.yaml,7,a,-,-,-,0,-,-
 tools/determinism/selfcal-sp-sa.yaml,6,a,-,-,-,0,-,-
 python/snel/cal_refant_quality.py,190,a,-,-,-,0,-,-
 python/snel/cal_kfft.py,102,a,-,-,-,0,-,-
+tools/rang-core-notice/src/rang/__init__.py,6,a,-,-,-,0,-,-
+tools/rang-core-notice/src/rang_core_notice.py,19,a,-,-,-,0,-,-
 tools/release_timing.py,425,a,-,-,-,0,-,-
 python/snel/report.py,1008,a,-,-,-,0,-,-
 python/snel/qa.py,625,a,-,-,-,0,-,-

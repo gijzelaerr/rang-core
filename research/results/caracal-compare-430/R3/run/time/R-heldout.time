@@ -1,0 +1,23 @@
+	Command being timed: "bash -c "$@" _ /home/gijs/rang-data/outputs/20261214-caracal-compare-S0/venv/bin/python /home/gijs/Worktrees/rang/caracal-430-r3/research/results/caracal-compare-430/../selfcal-caracal-65/prep.py arm /home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/target.ms /home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run.ms"
+	User time (seconds): 125.74
+	System time (seconds): 113.26
+	Percent of CPU this job got: 87%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:33.44
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 297572
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 44
+	Minor (reclaiming a frame) page faults: 4568588
+	Voluntary context switches: 4925
+	Involuntary context switches: 916
+	Swaps: 0
+	File system inputs: 105816
+	File system outputs: 222572208
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

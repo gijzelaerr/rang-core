@@ -1,0 +1,36 @@
+2026-12-19T13:24:42+02:00 harness cde76bfc8f95ffb6ede10a767af923baa82f79c3
+/home/gijs/Worktrees/rang/caracal-430-r3/research/results/caracal-compare-430/rang-r3.yaml: valid for flag, calibrate, apply
+/home/gijs/Worktrees/rang/caracal-430-r3/research/results/caracal-compare-430/rang-selfcal-r3.yaml: valid for selfcal
+2026-12-19T13:24:43+02:00 quota 8605 G before R-1gc (est +900 G)
+2026-12-19T13:24:43+02:00 start R-1gc (16 slots 140 GB)
+2026-12-19T14:39:14+02:00 end R-1gc rc=0
+2026-12-19T14:39:54+02:00 R working copy removed; quota 8887 G
+2026-12-19T14:39:54+02:00 quota 8887 G before Q (est +350 G)
+2026-12-19T14:39:54+02:00 start Q (16 slots 96 GB)
+2026-12-19T17:34:25+02:00 end Q rc=0
+/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/post/bounds.json: OK
+2026-12-19T17:34:25+02:00 quota 9134 G before post-q (est +400 G)
+2026-12-19T17:34:25+02:00 start post-q (16 slots 64 GB)
+2026-12-19T18:33:35+02:00 end post-q rc=0
+2026-12-19T18:34:18+02:00 quota 9134 G before R (est +100 G)
+2026-12-19T18:34:18+02:00 start R (16 slots 140 GB)
+2026-12-19T18:45:28+02:00 end R rc=1
+heavy_lock: keeping the hold until the job's process group 3007338 has exited
+Terminated
+2026-12-21T01:06:39+02:00 restart from R (memory_limit_gb 110, hold 160 GB, harness 7062023d)
+2026-12-21T01:06:39+02:00 harness 7062023d6764c679f736e4a66367c67264f58610
+/home/gijs/Worktrees/rang/caracal-430-r3/research/results/caracal-compare-430/rang-r3.yaml: valid for flag, calibrate, apply
+/home/gijs/Worktrees/rang/caracal-430-r3/research/results/caracal-compare-430/rang-selfcal-r3.yaml: valid for selfcal
+/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/post/bounds.json: OK
+2026-12-21T01:06:39+02:00 quota 9136 G before R (est +100 G)
+2026-12-21T01:06:39+02:00 start R (16 slots 160 GB)
+2026-12-21T02:22:20+02:00 end R rc=0
+2026-12-21T02:22:20+02:00 quota 9211 G before post-rq (est +400 G)
+2026-12-21T02:22:20+02:00 start post-rq (16 slots 64 GB)
+2026-12-21T03:28:13+02:00 end post-rq rc=0
+2026-12-21T03:28:52+02:00 R3-RQ-DONE
+2026-12-21T03:28:52+02:00 start diag-img (16 slots 100 GB)
+2026-12-21T04:01:26+02:00 end diag-img rc=0
+2026-12-21T04:01:26+02:00 start diag (16 slots 16 GB)
+2026-12-21T04:03:18+02:00 end diag rc=0
+2026-12-21T04:03:18+02:00 R3-DONE
