@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
-"""Compare rang's listobs with CASA's on the V8a MSs (research/v8a-listobs.md).
+"""Compare snelkat's listobs with CASA's on the V8a MSs (research/v8a-listobs.md).
 
 Usage: compare_listobs.py CASA_DIR OUT.json NAME=MS [NAME=MS ...]
 
 CASA_DIR is a `listobs.sh` run directory (NAME.json, NAME.msmd.json,
-NAME.txt per MS). For each NAME=MS it runs `rang.listobs.summary(MS)`
-(timed), compares with `rang.oracles.casa_listobs.compare` and writes one
+NAME.txt per MS). For each NAME=MS it runs `snel.listobs.summary(MS)`
+(timed), compares with `snel.oracles.casa_listobs.compare` and writes one
 verdict file: per MS the differences, the number of values compared and
-rang's wall time. Exit 0 when no MS has a difference, 1 otherwise.
+snelkat's wall time. Exit 0 when no MS has a difference, 1 otherwise.
 """
 
 import json
@@ -15,8 +15,8 @@ import sys
 import time
 from pathlib import Path
 
-from rang import listobs
-from rang.oracles import casa_listobs
+from snel import listobs
+from snel.oracles import casa_listobs
 
 
 def main(argv):

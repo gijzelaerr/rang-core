@@ -10,7 +10,7 @@
 Cases: F (the public fixture, chunk-task-api's case F configuration) and W
 (w3.ms, its case W configuration). Arms:
 
-    O      the oracle: RANG_MN_ORACLE's Python at default data settings
+    O      the oracle: SNEL_MN_ORACLE's Python at default data settings
     Sp2    F: spool, 2 workers x 1 thread
     Sp4T   F: spool, 4 workers x 1 thread, chunk_rows 7 (many tasks)
     Kill   F: spool, 2 workers x 1 thread, chunk_rows 7; the worker of the
@@ -23,11 +23,11 @@ Every worker is a child of `stage` in a session (POSIX) or process group
 (Windows) of its own: one "node" each. On Linux each stage is one reading of
 tools/oracles/nash/timed.py, whose wait4 covers the workers. The environment:
 
-    RANG_MN_F, RANG_MN_W   the source MSs (read only; copied per arm)
-    RANG_MN_STRATEGY       CARACal's first-pass strategy YAML
-    RANG_MN_ORACLE         a checkout of origin/main whose python/rang holds the
+    SNEL_MN_F, SNEL_MN_W   the source MSs (read only; copied per arm)
+    SNEL_MN_STRATEGY       CARACal's first-pass strategy YAML
+    SNEL_MN_ORACLE         a checkout of origin/main whose python/snel holds the
                            same _core build as this checkout
-    RANG_MN_PYTHON         the interpreter (default: this one)
+    SNEL_MN_PYTHON         the interpreter (default: this one)
 """
 
 import json
@@ -92,12 +92,12 @@ def _protected(path):
 
 def _code(arm):
     if arm == "O":
-        return Path(os.environ["RANG_MN_ORACLE"]) / "python"
+        return Path(os.environ["SNEL_MN_ORACLE"]) / "python"
     return CHECKOUT / "python"
 
 
 def _python():
-    return os.environ.get("RANG_MN_PYTHON") or sys.executable
+    return os.environ.get("SNEL_MN_PYTHON") or sys.executable
 
 
 def config_text(case, arm, d, ms, dask_port=None):
@@ -107,7 +107,7 @@ def config_text(case, arm, d, ms, dask_port=None):
     if workers:
         spool = (d / "spool").resolve().as_posix()
         lines = ["executor: spool", f"spool: {json.dumps(spool)}"] + lines
-    cta.STRATEGY = Path(os.environ["RANG_MN_STRATEGY"])
+    cta.STRATEGY = Path(os.environ["SNEL_MN_STRATEGY"])
     cta.ARMS["_mn"] = lines
     return cta.config_text(case, "_mn", ms)
 
@@ -115,8 +115,8 @@ def config_text(case, arm, d, ms, dask_port=None):
 # The build of a checkout that may predate core_spool (the oracle): as
 # core_spool.build().
 BUILD_SNIPPET = (
-    "import hashlib, json; from pathlib import Path; import rang; "
-    "from rang import _core; print(json.dumps({'version': rang.__version__, "
+    "import hashlib, json; from pathlib import Path; import snel; "
+    "from snel import _core; print(json.dumps({'version': snel.__version__, "
     "'core_sha256': hashlib.sha256(Path(_core.__file__).read_bytes()).hexdigest()}))"
 )
 
@@ -141,7 +141,7 @@ def _start_worker(py, spool, threads, env, log):
         kw["start_new_session"] = True
     else:
         kw["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
-    cmd = [py, "-m", "rang.core_spool", "worker", str(spool), "--threads", str(threads)]
+    cmd = [py, "-m", "snel.core_spool", "worker", str(spool), "--threads", str(threads)]
     return subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, **kw)
 
 
@@ -186,7 +186,7 @@ def stage(d, name):
     procs, logs = [], []
     if a["workers"]:
         sys.path.insert(0, str(code))
-        from rang import core_spool
+        from snel import core_spool
 
         core_spool.prepare(spool)
         for i in range(a["workers"]):
@@ -201,7 +201,7 @@ def stage(d, name):
         killer.start()
     t0 = time.time()
     proc = subprocess.run(
-        [py, "-m", "rang.core_cli", name, "config.yaml", "work.ms"],
+        [py, "-m", "snel.core_cli", name, "config.yaml", "work.ms"],
         cwd=d,
         env=env,
         check=False,
@@ -238,7 +238,7 @@ def arm(run, case, arm_name):
     if d.exists():  # an interrupted attempt: kept, renamed
         d.rename(d.with_name(f"{d.name}.void-{int(time.time())}-interrupted"))
     d.mkdir(parents=True)
-    source = Path(os.environ[f"RANG_MN_{case}"])
+    source = Path(os.environ[f"SNEL_MN_{case}"])
     ms = d / "work.ms"
     if _protected(ms):
         raise SystemExit(f"refused: {ms} is under a protected path")
@@ -305,7 +305,7 @@ def _stages(d, ms, py, record):
 
 
 def _summary_raw(d, stage):
-    path = d / "work.ms.rang-run" / stage / "summary.json"
+    path = d / "work.ms.snel-run" / stage / "summary.json"
     return json.loads(path.read_text()) if path.is_file() else None
 
 
@@ -341,8 +341,8 @@ def verdict(run):
                     diffs.append("2: flag versions")
                 if cta._summary(o, stage) != cta._summary(d, stage):
                     diffs.append(f"4: {stage} summary")
-            fo = cta._files(o / "work.ms.rang-run" / "calibrate")
-            fa = cta._files(d / "work.ms.rang-run" / "calibrate")
+            fo = cta._files(o / "work.ms.snel-run" / "calibrate")
+            fa = cta._files(d / "work.ms.snel-run" / "calibrate")
             if fo != fa:
                 bad = sorted(k for k in set(fo) | set(fa) if fo.get(k) != fa.get(k))
                 diffs.append("3: tables " + ", ".join(bad))

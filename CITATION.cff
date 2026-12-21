@@ -1,15 +1,15 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it with these metadata."
-title: "rang-core"
+title: "snelkat"
 type: software
 authors:
   - family-names: "Molenaar"
     given-names: "Gijs"
-repository-code: "https://github.com/gijzelaerr/rang-core"
-url: "https://pythonic.nl/rang-core/"
+repository-code: "https://github.com/gijzelaerr/snelkat"
+url: "https://pythonic.nl/snelkat/"
 license: GPL-3.0-only
 version: 0.6.0
-abstract: "ra-ng: agentic radio astronomy, MeerKAT first. rang-core is its Rust core and Python command line for flagging, calibration and imaging."
+abstract: "snelkat: agentic radio astronomy, MeerKAT first. snelkat is its Rust core and Python command line for flagging, calibration and imaging."
 references:
   - type: article
     title: "Africanus II. QuartiCal: calibrating radio interferometer data at scale using Numba and Dask"

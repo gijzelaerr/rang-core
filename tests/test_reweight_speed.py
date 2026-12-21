@@ -2,7 +2,7 @@
 """Bit-identity tests for `reweight` fast paths (`02-reweight-speed`)."""
 
 import numpy as np
-from rang import reweight
+from snel import reweight
 
 
 def _reference_regularise(var, smooth):

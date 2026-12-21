@@ -4,7 +4,7 @@
 
 Every case below ran at `5965d37` under both backends of that commit (the
 extension and the ctypes C ABI of `core/`; the root-crate kernels through
-ctypes on `librang_sim` in both runs) with byte-identical results, and those
+ctypes on `libsnelkat_sim` in both runs) with byte-identical results, and those
 results were archived in `tests/data/core-backends-golden.npz` (arrays) and
 `.json` (scalars, strings and the SHA-256 of every array). The ctypes path
 is gone; each case now runs on the extension and must reproduce the archive
@@ -16,7 +16,7 @@ which uses no libm), so floating-point arrays must agree within a labelled
 tolerance (relative 1e-9, absolute 1e-12 of the array's largest value), not
 bit for bit, and error messages only in their exception class.
 
-`RANG_GOLDEN_WRITE=1` writes the archive (into `RANG_GOLDEN_DIR`, default
+`SNEL_GOLDEN_WRITE=1` writes the archive (into `SNEL_GOLDEN_DIR`, default
 `tests/data`) instead of checking it; do that only for a deliberate,
 documented change of a kernel.
 """
@@ -32,15 +32,15 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core, core_flag, core_grid, core_ms, core_weights, core_zarr
+from snel import core, core_flag, core_grid, core_ms, core_weights, core_zarr
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = Path(os.environ.get("RANG_GOLDEN_DIR", ROOT / "tests" / "data"))
+DATA = Path(os.environ.get("SNEL_GOLDEN_DIR", ROOT / "tests" / "data"))
 GOLDEN_NPZ = DATA / "core-backends-golden.npz"
 GOLDEN_JSON = DATA / "core-backends-golden.json"
-HAS_EXTENSION = importlib.util.find_spec("rang._core") is not None
+HAS_EXTENSION = importlib.util.find_spec("snel._core") is not None
 C_LIGHT = 299792458.0
-WRITE = os.environ.get("RANG_GOLDEN_WRITE") == "1"
+WRITE = os.environ.get("SNEL_GOLDEN_WRITE") == "1"
 EXACT = sys.platform == "linux" and platform.machine().lower() in ("x86_64", "amd64")
 # Leaves whose bits come from NumPy's bundled LAPACK (lstsq, qr, svd), not from
 # a kernel of this project: they differ in the last bits between NumPy wheels
@@ -51,7 +51,7 @@ NUMPY_LAPACK = {"root_projector"}
 _written_arrays = {}
 _written_scalars = {}
 
-pytestmark = pytest.mark.skipif(not HAS_EXTENSION, reason="rang._core is not built")
+pytestmark = pytest.mark.skipif(not HAS_EXTENSION, reason="snel._core is not built")
 
 
 def _flatten(value, prefix):
@@ -228,7 +228,7 @@ def test_solve_complex(golden):
 
 
 def test_predict_components(golden, monkeypatch):
-    # The archive is the africanus loop (RANG_PREDICT_METHOD=direct); the
+    # The archive is the africanus loop (SNEL_PREDICT_METHOD=direct); the
     # default channel recurrence (speed-research P5) agrees with it within
     # 1e-9 of the summed component flux.
     rng = np.random.default_rng(4)
@@ -246,10 +246,10 @@ def test_predict_components(golden, monkeypatch):
         np.full(2, 1.284e9),
         np.array([[0.0, 0.0, 0.0], [3 * arcmin, 2 * arcmin, 0.3]]),
     )
-    monkeypatch.setenv("RANG_PREDICT_METHOD", "direct")
+    monkeypatch.setenv("SNEL_PREDICT_METHOD", "direct")
     vis, spec = core.predict_components(*args, spectra=True)
     _check(golden, "predict", [vis, spec])
-    monkeypatch.delenv("RANG_PREDICT_METHOD")
+    monkeypatch.delenv("SNEL_PREDICT_METHOD")
     rec = core.predict_components(*args)
     scale = np.abs(spec).max(axis=1).sum()
     assert np.abs(rec - vis).max() <= 1e-9 * scale
@@ -396,14 +396,14 @@ def test_flag_rows(golden):
 
 
 def _fixture_antenna(tmp_path):
-    """ms0's ANTENNA from the public fixture zip named by RANG_FIXTURE: scan
+    """ms0's ANTENNA from the public fixture zip named by SNEL_FIXTURE: scan
     9 is ms0 file for file (research/t1-casacure-ci.md), so this runs where
     outputs/ is absent (the wheel test jobs), or None."""
     import zipfile
 
-    from rang.notebook import data as fixture_data
+    from snel.notebook import data as fixture_data
 
-    source = os.environ.get("RANG_FIXTURE")
+    source = os.environ.get("SNEL_FIXTURE")
     if not source or not Path(source).is_file():
         return None
     if fixture_data._sha256(source) != fixture_data.FIXTURE_SHA256:
@@ -474,7 +474,7 @@ def test_errors(golden):
     assert all(c is not None for c in caught[:3])
 
 
-# The root-crate kernels (ctypes on librang_sim at 5965d37, now the extension).
+# The root-crate kernels (ctypes on libsnelkat_sim at 5965d37, now the extension).
 
 
 def _gain_grid(seed, shape=(5, 4, 3)):
@@ -490,7 +490,7 @@ def _gain_grid(seed, shape=(5, 4, 3)):
 
 
 def test_root_gain_tv(golden):
-    from rang import core_policy as flagging
+    from snel import core_policy as flagging
 
     gains, valid, times, frequencies = _gain_grid(5)
     out = flagging.gain_tv(gains, valid, times, frequencies, scale=1.3)
@@ -503,7 +503,7 @@ def test_root_gain_tv(golden):
 
 
 def test_root_trend(golden):
-    from rang import core_trend_run as flagging_trend
+    from snel import core_trend_run as flagging_trend
 
     gains, valid, times, frequencies = _gain_grid(6, (6, 5, 3))
     support = np.random.default_rng(1).uniform(size=valid.shape) > 0.1
@@ -514,7 +514,7 @@ def test_root_trend(golden):
 
 
 def test_root_response(golden):
-    from rang import core_influence as influence
+    from snel import core_influence as influence
 
     rng = np.random.default_rng(8)
 
@@ -547,7 +547,7 @@ def test_root_response(golden):
 
 
 def test_root_projector(golden):
-    from rang import projector
+    from snel import projector
 
     rng = np.random.default_rng(9)
     a = rng.standard_normal((30, 4))

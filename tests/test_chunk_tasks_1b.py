@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     applycal,
     cal_chain,
     cal_chunks,
@@ -196,7 +196,7 @@ def _command(tmp_path, arm, data, config):
     path.write_text(config.replace("version: 1\n", "version: 1\n" + data))
     state = cli("run", path, ms)
     assert state["stages"]["apply"]["status"] == "done"
-    run = ms.with_name("x.ms.rang-run")
+    run = ms.with_name("x.ms.snel-run")
     summaries = {
         s: json.loads((run / s / "summary.json").read_text())
         for s in ("calibrate", "apply")

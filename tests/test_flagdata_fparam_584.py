@@ -6,7 +6,7 @@ and the other complex operators into REAL)."""
 
 import numpy as np
 import pytest
-from rang import core_ms, core_ms_write, tasks
+from snel import core_ms, core_ms_write, tasks
 from test_flagdata_578 import _make_k_table
 
 pytestmark = pytest.mark.skipif(

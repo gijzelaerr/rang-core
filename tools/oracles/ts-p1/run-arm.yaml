@@ -1,9 +1,9 @@
 # TS-P1 section 4.2 (reported, not gated): the real chain's residual. GeMClean
 # images the whole hour of a copy of tsp1-dev from DATA and writes its deep
 # model into MODEL_DATA (replacing the simulation's exact static sky); then
-# `rang-core lightcurve` runs with its defaults apart from the snapshot grid
+# `snel lightcurve` runs with its defaults apart from the snapshot grid
 # (amendment 9.1).
-schema: rang-config
+schema: snel-config
 version: 1
 fields:
   target: [SIM-TARGET]

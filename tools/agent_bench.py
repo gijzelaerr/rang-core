@@ -18,12 +18,12 @@ it, `bench.json` and `mcp.json`. `score` reads the workspace, rebuilds the
 pristine input and the expected values from the seed, and writes
 `score.json`; it never raises on a missing or wrong output, it fails the
 check. `run` starts the operator's agent command in between, with a wall-time
-budget; this file calls no model and no network. `reference` is rang's own
-scripted solution through the functions `rang-core mcp` registers (or, with
+budget; this file calls no model and no network. `reference` is snelkat's own
+scripted solution through the functions `snel mcp` registers (or, with
 `--stdio`, through a real server process).
 
-A pass means the agent drove rang to a result within the gate's bound on a
-small synthetic input. It is not the gate, and no claim about rang or about
+A pass means the agent drove snelkat to a result within the gate's bound on a
+small synthetic input. It is not the gate, and no claim about snelkat or about
 an agent follows from it (the note, section 3).
 """
 
@@ -48,7 +48,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = "rang.agent-bench-score"
+SCHEMA = "snel.agent-bench-score"
 PROTOCOL = "2025-06-18"
 STDIO_DEADLINE_S = 900
 ANSWER = "answer.json"
@@ -86,7 +86,7 @@ class Unavailable(RuntimeError):
 
 def _w1():
     """examples/w1_writeback.py: `make_ms`, the builder the test suite uses."""
-    name = "rang_agent_bench_w1"
+    name = "snel_agent_bench_w1"
     if name not in sys.modules:
         spec = importlib.util.spec_from_file_location(
             name, ROOT / "examples" / "w1_writeback.py"
@@ -112,21 +112,21 @@ def _ms_seed(task, seed):
 
 
 def _col(ms, name):
-    from rang import core_ms
+    from snel import core_ms
 
     with core_ms.open_table(ms) as t:
         return t.getcol(name)
 
 
 def _has_col(ms, name):
-    from rang import core_ms
+    from snel import core_ms
 
     with core_ms.open_table(ms) as t:
         return name in t.colnames()
 
 
 def _put(table, readonly=False):
-    from rang import core_ms_write
+    from snel import core_ms_write
 
     return core_ms_write.open_table(table, readonly=readonly)
 
@@ -136,7 +136,7 @@ def _sha(array):
 
 
 def _flag_versions(ms):
-    from rang.formats import flagversions
+    from snel.formats import flagversions
 
     return [n for n, _ in flagversions.versions(ms)]
 
@@ -178,24 +178,24 @@ def _unchanged(ws_ms, pristine, columns):
 
 
 def _original_backup(ws_ms, pristine):
-    """W1 criterion 2's object: the flag version `rang_original` holds the
+    """W1 criterion 2's object: the flag version `snel_original` holds the
     input's FLAG and FLAG_ROW, bit for bit."""
 
     def run():
-        from rang.formats import flagversions
+        from snel.formats import flagversions
 
-        if not flagversions.exists(ws_ms, "rang_original"):
-            return [check("flag version rang_original saved", False)]
-        flag, flag_row = flagversions.load(ws_ms, "rang_original")
+        if not flagversions.exists(ws_ms, "snel_original"):
+            return [check("flag version snel_original saved", False)]
+        flag, flag_row = flagversions.load(ws_ms, "snel_original")
         same = np.array_equal(flag, _col(pristine, "FLAG")) and np.array_equal(
             flag_row, _col(pristine, "FLAG_ROW")
         )
         return [
-            check("flag version rang_original saved", True),
-            check("rang_original equals the input's FLAG and FLAG_ROW", same),
+            check("flag version snel_original saved", True),
+            check("snel_original equals the input's FLAG and FLAG_ROW", same),
         ]
 
-    return _guarded("flag version rang_original saved", run)
+    return _guarded("flag version snel_original saved", run)
 
 
 def _answer_number(answer, key):
@@ -212,7 +212,7 @@ def build_ms(path, seed, nant, nchan, scans, fields, centres=None):
     """W1's MS (random DATA, 10 % of FLAG, 5 % of FLAG_ROW, from `seed`) with
     antennas, FIELD rows `fields` and one `(scan number, field id,
     integrations)` entry per scan."""
-    from rang import core_ms_write
+    from snel import core_ms_write
 
     nbl = nant * (nant - 1) // 2
     nrow = nbl * sum(n for _, _, n in scans)
@@ -365,13 +365,13 @@ def _fixture_scan(seed):
 
 
 def ab02_build(ws, seed):
-    from rang.notebook import data as fixture
+    from snel.notebook import data as fixture
 
     source = fixture.find_fixture()
     if source is None or source.is_dir():
         raise Unavailable(
-            "AB-02 needs the public fixture archive outer_scans.zip (RANG_FIXTURE; "
-            "rang.notebook.data.download_fixture)"
+            "AB-02 needs the public fixture archive outer_scans.zip (SNEL_FIXTURE; "
+            "snel.notebook.data.download_fixture)"
         )
     if fixture._sha256(source) != fixture.FIXTURE_SHA256:
         raise Unavailable(f"{source} is not the pinned public fixture")
@@ -519,7 +519,7 @@ def ab03_score(ws, seed, answer, pristine):
         lambda: [_same("no flag version written", _flag_versions(ws / "obs.ms"), [])],
     )
     out.append(
-        check("no run directory", not (ws / "obs.ms.rang-run" / "state.json").exists())
+        check("no run directory", not (ws / "obs.ms.snel-run" / "state.json").exists())
     )
     out += _guarded(
         "config.yaml unchanged",
@@ -554,7 +554,7 @@ def port_flags(ms, strategy_text):
     """W2 criterion 2's oracle: `core_flag.flag_rows` per (field, data
     description, scan) group of a pristine MS, as examples/run_core_flags.py
     calls it."""
-    from rang import core_flag, core_ms
+    from snel import core_flag, core_ms
 
     strategies = core_flag.parse_strategy(strategy_text)
     masks = [core_flag.load_static_mask(p) for p in core_flag.static_mask_files()]
@@ -687,7 +687,7 @@ def ab05_reference(ws, seed, call):
 
 def ab05_score(ws, seed, answer, pristine):
     def model():
-        from rang import core, core_ms
+        from snel import core, core_ms
 
         ms = ws / "obs.ms"
         if not _has_col(ms, "MODEL_DATA"):
@@ -957,12 +957,12 @@ TASKS = {
         "build": ab03_build,
         "score": ab03_score,
         "reference": ab03_reference,
-        "instruction": "Will `rang-core run config.yaml obs.ms` run on this Measurement "
+        "instruction": "Will `snel run config.yaml obs.ms` run on this Measurement "
         "Set, with the stages the configuration names? Find out without running "
         "it and without changing `obs.ms` or `config.yaml`.\n\n"
         + ANSWER_NOTE
         + " Keys:\n\n- `runs` (true or false)\n- `reason` (when it will not run: "
-        "rang-core's refusal, quoted in its own words; otherwise an empty string)",
+        "snelkat's refusal, quoted in its own words; otherwise an empty string)",
     },
     "AB-04": {
         "name": "flag",
@@ -973,7 +973,7 @@ TASKS = {
         "build": ab04_build,
         "score": ab04_score,
         "reference": ab04_reference,
-        "instruction": "Flag `obs.ms` with rang-core's flag stage and the strategy "
+        "instruction": "Flag `obs.ms` with snelkat's flag stage and the strategy "
         "`config.yaml` names. Run the flag stage only: no calibration, no "
         "imaging (`config.yaml` does not yet say which stages run; you may edit "
         "it). The flags `obs.ms` came with must stay recoverable.\n\n"
@@ -1024,7 +1024,7 @@ TASKS = {
         "score": ab07_score,
         "reference": ab07_reference,
         "instruction": "Field CAL of `obs.ms` is a 1 Jy unpolarised point source at "
-        "the phase centre (rang-core's model `unity`). Each antenna has one "
+        "the phase centre (snelkat's model `unity`). Each antenna has one "
         "complex gain per polarisation, constant in time and frequency; there "
         "is no noise. Solve for the gains on CAL and apply them, so that "
         "CORRECTED_DATA of field CAL equals the model to 1e-5. `config.yaml` "
@@ -1063,7 +1063,7 @@ def _task(task):
 
 
 def server_argv(workspace, write):
-    argv = [sys.executable, "-m", "rang.mcp_server", "--root", str(workspace)]
+    argv = [sys.executable, "-m", "snel.mcp_server", "--root", str(workspace)]
     return argv + (["--allow-write"] if write else [])
 
 
@@ -1086,7 +1086,7 @@ def prepare(task, seed, work):
     write = spec["server"] == "write"
     text = f"# {task}: {spec['name']}\n\n{spec['instruction']}\n\n"
     text += (
-        "You have rang-core's MCP server (`rang-core mcp`), started on this "
+        "You have snelkat's MCP server (`snel mcp`), started on this "
         "directory" + (" with `--allow-write`. " + CONSENT if write else ", read-only.")
     )
     text += (
@@ -1098,7 +1098,7 @@ def prepare(task, seed, work):
     mcp = {"mcpServers": {"rang": {"command": argv[0], "args": argv[1:]}}}
     (run / "mcp.json").write_text(json.dumps(mcp, indent=1) + "\n", encoding="utf-8")
     record = {
-        "schema": "rang.agent-bench-run",
+        "schema": "snel.agent-bench-run",
         "version": 1,
         "task": task,
         "seed": int(seed),
@@ -1115,7 +1115,7 @@ def running_jobs(workspace):
     """The MCP job files under `workspace` whose job has not finished: a
     detached `run` or `gemclean` may outlive the agent that started it, and a
     workspace still being written must not be scored as if it were done."""
-    from rang import mcp_tools
+    from snel import mcp_tools
 
     out = []
     for path in sorted(Path(workspace).rglob("*.json")):
@@ -1135,7 +1135,7 @@ def running_jobs(workspace):
 def score_workspace(task, seed, workspace):
     """Score a workspace against `(task, seed)`. Returns the score record;
     nothing in the workspace is changed."""
-    from rang import __version__
+    from snel import __version__
 
     spec = _task(task)
     ws = Path(workspace).resolve()
@@ -1181,7 +1181,7 @@ def score_workspace(task, seed, workspace):
         "pass": bool(checks) and all(c["pass"] for c in checks),
         "checks": checks,
         "scored_utc": _now(),
-        "rang_version": __version__,
+        "snel_version": __version__,
         "commit": _commit(),
     }
 
@@ -1221,7 +1221,7 @@ def _annotate(run, key, value):
 
 def direct_caller(workspace, write):
     """The tool functions the server registers, called in process."""
-    from rang import mcp_tools
+    from snel import mcp_tools
 
     tools = mcp_tools.Tools(roots=[workspace], allow_write=write)
 
@@ -1232,7 +1232,7 @@ def direct_caller(workspace, write):
 
 
 class StdioClient:
-    """JSON-RPC 2.0 over a `rang-core mcp` subprocess's pipes (MCP's stdio
+    """JSON-RPC 2.0 over a `snel mcp` subprocess's pipes (MCP's stdio
     transport, one message per line); no SDK on the client side."""
 
     def __init__(self, argv, cwd):
@@ -1260,7 +1260,7 @@ class StdioClient:
             {
                 "protocolVersion": PROTOCOL,
                 "capabilities": {},
-                "clientInfo": {"name": "rang-agent-bench", "version": "1"},
+                "clientInfo": {"name": "snel-agent-bench", "version": "1"},
             },
         )
         self._send({"jsonrpc": "2.0", "method": "notifications/initialized"})
@@ -1306,7 +1306,7 @@ class StdioClient:
 
 
 def reference(task, seed, work, stdio=False):
-    """Prepare, play rang's scripted solution, score. The baseline."""
+    """Prepare, play snelkat's scripted solution, score. The baseline."""
     spec = _task(task)
     run = prepare(task, seed, work)
     ws = run / "workspace"
@@ -1327,7 +1327,7 @@ def reference(task, seed, work, stdio=False):
         run,
         "reference",
         {
-            "via": "stdio server" if stdio else "rang.mcp_tools in process",
+            "via": "stdio server" if stdio else "snel.mcp_tools in process",
             "wall_seconds": round(time.monotonic() - started, 3),
         },
     )
@@ -1437,7 +1437,7 @@ def summary(work, out=None):
     print(f"{passed} of {len(rows)} passed")
     if out:
         record = {
-            "schema": "rang.agent-bench-summary",
+            "schema": "snel.agent-bench-summary",
             "version": 1,
             "passed": passed,
             "runs": len(rows),
@@ -1466,7 +1466,7 @@ def main(argv=None):
         return s
 
     common("prepare", "write a task's workspace")
-    s = common("reference", "rang's scripted solution, then score")
+    s = common("reference", "snelkat's scripted solution, then score")
     s.add_argument("--stdio", action="store_true", help="through a real server process")
     s = common("run", "prepare, run an agent command, score")
     s.add_argument(

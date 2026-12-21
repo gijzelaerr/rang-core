@@ -9,7 +9,7 @@
 `grid-r1`) with the core's exact `fits_image` (eps 1e-9) per channel and for
 the MFS, and finds pfb's FITS orientation. `floor` computes the misfit
 floor `Q_inf` per channel by conjugate gradients
-(`rang.core_clean.certified_clean`) and the truth's misfit. `measure`
+(`snel.core_clean.certified_clean`) and the truth's misfit. `measure`
 scores one arm run (WSClean or pfb, from `run.json`): per truth source the
 aperture flux, centroid and spectral index, the spurious flux, the
 core-recomputed exact residual (RMS, peak), the tool's own residual and its
@@ -29,7 +29,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_wgridder
+from snel import core_wgridder
 
 ARCSEC = math.pi / (180 * 3600)
 CELL = 2.0
@@ -244,7 +244,7 @@ def wsclean_outputs(arm_dir, arm):
     extra = {}
     src = d / f"{arm}-sources.txt"
     if src.exists():
-        from rang.formats import sky
+        from snel.formats import sky
 
         sources = sky.load_wsclean(src)
         list_flux, model_flux = [], []
@@ -414,7 +414,7 @@ def cmd_p2(args):
 
 
 def cmd_floor(args):
-    from rang import core_clean
+    from snel import core_clean
 
     _field, _truth, arrays = load_field(args.field)
     uvw, freqs, vis = arrays["uvw"], arrays["freqs"], arrays["vis_i"]

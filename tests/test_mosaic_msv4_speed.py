@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Byte-identical speed and memory tests for `rang.mosaic` and `rang.msv4`."""
+"""Byte-identical speed and memory tests for `snel.mosaic` and `snel.msv4`."""
 
 import importlib.util
 from pathlib import Path
@@ -10,7 +10,7 @@ import pytest
 import zarr
 from astropy.coordinates import SkyCoord
 from astropy.io import fits
-from rang import mosaic, msv4
+from snel import mosaic, msv4
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(

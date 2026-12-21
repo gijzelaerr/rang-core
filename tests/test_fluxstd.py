@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import fluxstd, lsm
+from snel import fluxstd, lsm
 
 ARCHIVE = (
     Path(__file__).resolve().parents[1] / "research/results/fs1-flux-standards.json"
@@ -221,9 +221,9 @@ def test_0408_against_caracal_manual_fit():
     lim = {(0.544e9, 0.843e9): 1e-8, (0.843e9, 1.712e9): 1e-10}
     for (lo, hi), tol in lim.items():
         nu = np.linspace(lo, hi, 513)
-        rang = fluxstd.flux("0408-65", nu, "caracal", extrapolate=True)[:, 0]
+        snel = fluxstd.flux("0408-65", nu, "caracal", extrapolate=True)[:, 0]
         cara = fluxstd.manual(nu, **fluxstd.CARACAL_0408)
-        assert np.max(np.abs(cara / rang - 1)) < tol
+        assert np.max(np.abs(cara / snel - 1)) < tol
 
 
 def test_caracal_1934_from_the_same_conversion():
@@ -240,7 +240,7 @@ def test_0408_exact_manual_conversion():
 
     c = fluxstd.CARACAL_0408_MHZ
     nu = np.geomspace(0.544e9, 20e9, 201)
-    rang = fluxstd.flux("0408-65", nu, "caracal", extrapolate=True)[:, 0]
+    snel = fluxstd.flux("0408-65", nu, "caracal", extrapolate=True)[:, 0]
     for nu0 in (1.284e9, 0.816e9):
         x0 = np.log10(nu0 / 1e6)
         b = [
@@ -248,4 +248,4 @@ def test_0408_exact_manual_conversion():
             for j in range(4)
         ]
         man = fluxstd.manual(nu, 10 ** b[0], nu0, b[1:])
-        assert np.max(np.abs(man / rang - 1)) < 1e-12
+        assert np.max(np.abs(man / snel - 1)) < 1e-12

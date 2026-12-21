@@ -5,7 +5,7 @@ Usage (worktree venv):
     python examples/ts_p3_measure.py MS TRUTH LC_INJ LC_CONTROL OUT_JSON
         [--wsclean-t1 DIR --wsclean-d2 DIR]
 
-LC_INJ and LC_CONTROL are `rang-core lightcurve --channels-out M` runs of the
+LC_INJ and LC_CONTROL are `snel lightcurve --channels-out M` runs of the
 injected and the uninjected residual with the same `--weights`. The script
 reuses ts_p2_measure.py (independent NumPy DFT per group and over the band,
 expected dirty values from the truth, WSClean pixels) and ts_p1_measure.py

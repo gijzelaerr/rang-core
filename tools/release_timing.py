@@ -3,14 +3,14 @@
 
 The release checklist runs this once per release, in one exclusive night hold
 on nash, so that the release notes give measured full-size times (every
-figure since 0.4.0 came from cuts). Two builds, `--release VERSION=RANG_CORE`
-and `--previous VERSION=RANG_CORE` (each a `rang-core` executable, usually a
+figure since 0.4.0 came from cuts). Two builds, `--release VERSION=SNEL_CORE`
+and `--previous VERSION=SNEL_CORE` (each a `snel` executable, usually a
 venv's; `install` makes one), run on the same input one after the other:
 
 - `--ms MS --config CONFIG`: the full run (UHF gate run D when its MS is
   staged). The MS is copied into `<out>/<version>/` for each build (flag,
   calibrate, apply and selfcal write in place), each stage of `--stages` runs
-  with `rang-core <stage> CONFIG COPY --run-dir RUN` and `RANG_PROFILE=1`, and
+  with `snel <stage> CONFIG COPY --run-dir RUN` and `SNEL_PROFILE=1`, and
   the copy is deleted before the next build (`--keep` keeps it), so the disk
   needs room for one copy, which is checked first.
 - `--fixture NAME` (repeatable; e.g. dev-img-3k and dev-cal, the D imaging
@@ -20,14 +20,14 @@ venv's; `install` makes one), run on the same input one after the other:
 Per stage the record holds the wall seconds, exit code, CPU seconds of the
 stage's processes and peak RSS (`tools/dev_bench.py`'s measure, `/usr/bin/time
 -v` on Linux), and from the run directory: the stage's `seconds` in
-`state.json`, its `RANG_PROFILE` file (`profile/<stage>.json`, from 0.7.0),
+`state.json`, its `SNEL_PROFILE` file (`profile/<stage>.json`, from 0.7.0),
 calibrate's per-term timers (`calibrate/summary.json` steps, issue #312) and
 GeMClean's phase seconds (`*-report.json` under `image/` and `selfcal/`).
 Outputs are not compared: a release changes results, which its notes list.
 
     python tools/release_timing.py install 0.6.0 --venv ~/Build/tmp/rt/venv-0.6.0
     python3 tools/release_timing.py run --set uhf-d --dry-run \\
-      --release 0.7.0=<venv>/bin/rang-core --previous 0.6.0=<venv>/bin/rang-core \\
+      --release 0.7.0=<venv>/bin/snel --previous 0.6.0=<venv>/bin/snel \\
       --threads 36 --host-label nash --out ~/rang-data/outputs/<date>-release-timing-0.7.0
     (the same without --dry-run)
     python tools/release_timing.py table research/results/release-timing/0.7.0.json
@@ -93,7 +93,7 @@ LOCK = Path.home() / "Github" / "rang" / "tools" / "heavy_lock.py"
 
 
 def build(spec):
-    """`VERSION=RANG_CORE` as (version, path)."""
+    """`VERSION=SNEL_CORE` as (version, path)."""
     version, sep, path = spec.partition("=")
     if not sep or not version or not path:
         raise argparse.ArgumentTypeError(f"{spec!r}: give VERSION=PATH-TO-RANG-CORE")
@@ -256,7 +256,7 @@ def _json(path):
 
 def stage_details(run_dir, stage):
     """What the run directory says about `stage`: `state.json`'s status and
-    seconds, the RANG_PROFILE CPU and memory, calibrate's per-term seconds and
+    seconds, the SNEL_PROFILE CPU and memory, calibrate's per-term seconds and
     GeMClean's phase seconds. Missing pieces are left out (an older release
     writes no profile)."""
     run_dir = Path(run_dir)
@@ -292,16 +292,16 @@ def stage_details(run_dir, stage):
     return out
 
 
-def rang_version(rang_core):
-    """`rang.__version__` and the build's commit as the build reports them."""
+def snel_version(snel_cli):
+    """`snel.__version__` and the build's commit as the build reports them."""
     sys.path.insert(0, str(ROOT / "tools"))
     try:
         import dev_bench
     finally:
         sys.path.pop(0)
-    python = dev_bench._python_of(rang_core)
+    python = dev_bench._python_of(snel_cli)
     got = subprocess.run(
-        [python, "-c", "import rang; print(rang.__version__)"],
+        [python, "-c", "import snel; print(snel.__version__)"],
         capture_output=True,
         text=True,
         check=False,
@@ -309,11 +309,11 @@ def rang_version(rang_core):
     return {
         "python": python,
         "version": got.stdout.strip() or None,
-        "commit": dev_bench._commit(rang_core),
+        "commit": dev_bench._commit(snel_cli),
     }
 
 
-def run_ms(version, rang_core, args, out):
+def run_ms(version, snel_cli, args, out):
     """One build on a copy of the MS: each stage timed, the copy removed."""
     sys.path.insert(0, str(ROOT / "tools"))
     try:
@@ -334,13 +334,13 @@ def run_ms(version, rang_core, args, out):
     if flags.is_dir():
         shutil.copytree(flags, ms.with_name(ms.name + ".flagversions"), symlinks=True)
     rec = {"copy_seconds": round(time.time() - t0, 1), "stages": {}}
-    env = dict(os.environ, RANG_PROFILE="1")
+    env = dict(os.environ, SNEL_PROFILE="1")
     if args.threads:
         env["RAYON_NUM_THREADS"] = env["OMP_NUM_THREADS"] = str(args.threads)
     run_dir = where / "run"
     for stage in args.stages:
         got = dev_bench.run_stage(
-            rang_core,
+            snel_cli,
             stage,
             Path(args.config).expanduser(),
             ms,
@@ -365,7 +365,7 @@ def run_ms(version, rang_core, args, out):
     return rec
 
 
-def run_fixture(version, rang_core, fixture, args, out):
+def run_fixture(version, snel_cli, fixture, args, out):
     """One build on a dev fixture through tools/dev_bench.py."""
     where = out / version / fixture
     cmd = [
@@ -374,14 +374,14 @@ def run_fixture(version, rang_core, fixture, args, out):
         fixture,
         "--out",
         str(where),
-        "--rang-core",
-        rang_core,
+        "--snel-cli",
+        snel_cli,
     ]
     if args.threads:
         cmd += ["--threads", str(args.threads)]
     if args.fixtures:
         cmd += ["--fixtures", args.fixtures]
-    env = dict(os.environ, RANG_PROFILE="1")
+    env = dict(os.environ, SNEL_PROFILE="1")
     rc = subprocess.run(cmd, env=env, check=False).returncode
     bench = _json(where / "bench.json") or {"stages": {}}
     stages = {}
@@ -424,7 +424,7 @@ def plan(args, cpus, threads):
     out = Path(args.out).expanduser()
     (release, new), (previous, old) = args.release, args.previous
     steps = []
-    for k, (version, rang_core) in enumerate(
+    for k, (version, snel_cli) in enumerate(
         [(previous, old), (release, new)] * args.pairs
     ):
         label = version if args.pairs == 1 else f"{version}-{k // 2 + 1}"
@@ -442,7 +442,7 @@ def plan(args, cpus, threads):
                 }
             )
             for stage in args.stages:
-                cmd = [rang_core, stage, str(Path(args.config).expanduser()), str(ms)]
+                cmd = [snel_cli, stage, str(Path(args.config).expanduser()), str(ms)]
                 steps.append(
                     {
                         "label": label,
@@ -467,8 +467,8 @@ def plan(args, cpus, threads):
                     fx,
                     "--out",
                     str(where / fx),
-                    "--rang-core",
-                    rang_core,
+                    "--snel-cli",
+                    snel_cli,
                 ]
                 if threads:
                     cmd += ["--threads", str(threads)]
@@ -608,16 +608,16 @@ def cmd_run(args, argv=()):
 
     # The previous release first, then this one, each `--pairs` times.
     order = [(previous, old), (release, new)] * args.pairs
-    for k, (version, rang_core) in enumerate(order):
+    for k, (version, snel_cli) in enumerate(order):
         result["builds"].setdefault(
-            version, {"rang_core": rang_core, **rang_version(rang_core)}
+            version, {"snel_cli": snel_cli, **snel_version(snel_cli)}
         )
         label = version if args.pairs == 1 else f"{version}-{k // 2 + 1}"
         if args.ms:
-            rec = run_ms(label, rang_core, args, out)
+            rec = run_ms(label, snel_cli, args, out)
         else:
             rec = {
-                fx: run_fixture(label, rang_core, fx, args, out) for fx in args.fixture
+                fx: run_fixture(label, snel_cli, fx, args, out) for fx in args.fixture
             }
         result["runs"][label] = {"version": version, "result": rec}
         save()
@@ -717,7 +717,7 @@ def receipt(result):
     for label, run in result["runs"].items():
         built = (result.get("builds") or {}).get(run["version"]) or {}
         commit = built.get("commit")
-        name = f"rang-core {run['version']}" + (f" ({commit[:8]})" if commit else "")
+        name = f"snel {run['version']}" + (f" ({commit[:8]})" if commit else "")
         for where, stage, got in _stage_rows(run["result"]):
             what = Path(inp["ms"]).name if where == "MS" and inp.get("ms") else where
             wall = (
@@ -751,8 +751,8 @@ def cmd_table(args):
 
 
 def cmd_install(args):
-    """A venv with `rang-core==VERSION` from PyPI (or `--wheel`) and PyYAML,
-    for `run --previous VERSION=<venv>/bin/rang-core`."""
+    """A venv with `snelkat==VERSION` from PyPI (or `--wheel`) and PyYAML,
+    for `run --previous VERSION=<venv>/bin/snel`."""
     venv = Path(args.venv).expanduser()
     if venv.exists():
         raise SystemExit(f"release_timing: {venv} exists")
@@ -760,9 +760,9 @@ def cmd_install(args):
     bindir = venv / ("Scripts" if os.name == "nt" else "bin")
     pip = [str(bindir / "python"), "-m", "pip", "install", "-q"]
     subprocess.run(
-        [*pip, args.wheel or f"rang-core=={args.version}", "pyyaml"], check=True
+        [*pip, args.wheel or f"snelkat=={args.version}", "pyyaml"], check=True
     )
-    exe = bindir / ("rang-core.exe" if os.name == "nt" else "rang-core")
+    exe = bindir / ("snel.exe" if os.name == "nt" else "snel")
     print(f"{args.version}={exe}")
     return 0
 
@@ -771,8 +771,8 @@ def parser():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="command", required=True)
     r = sub.add_parser("run", help="time both builds on one input")
-    r.add_argument("--release", type=build, required=True, help="VERSION=RANG_CORE")
-    r.add_argument("--previous", type=build, required=True, help="VERSION=RANG_CORE")
+    r.add_argument("--release", type=build, required=True, help="VERSION=SNEL_CORE")
+    r.add_argument("--previous", type=build, required=True, help="VERSION=SNEL_CORE")
     r.add_argument("--ms", help="the full-size MS (copied per build)")
     r.add_argument("--config", help="the run's configuration, with --ms")
     r.add_argument("--stages", nargs="+", default=list(STAGES), choices=STAGES)
@@ -816,7 +816,7 @@ def parser():
     c = sub.add_parser("receipt", help="the research/tool-timings.md rows of a result")
     c.add_argument("json")
     c.set_defaults(func=cmd_receipt)
-    i = sub.add_parser("install", help="a venv with a released rang-core")
+    i = sub.add_parser("install", help="a venv with a released snelkat")
     i.add_argument("version")
     i.add_argument("--venv", required=True)
     i.add_argument("--wheel", help="a wheel file instead of PyPI")

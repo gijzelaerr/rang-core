@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import line_cube, line_qa, line_stage
+from snel import line_cube, line_qa, line_stage
 
 fits = pytest.importorskip("astropy.io.fits")
 

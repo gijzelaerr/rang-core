@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.clean_certified`: the certified CLEAN driver of
-//! `rang_core::clean_certified` on the exact wgridder
-//! (`research/clean-certified-imaging.md`), for `rang.core_clean`.
+//! `snel._core.clean_certified`: the certified CLEAN driver of
+//! `snelkat_core::clean_certified` on the exact wgridder
+//! (`research/clean-certified-imaging.md`), for `snel.core_clean`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -14,15 +14,15 @@
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use rang_core::clean_certified::{
+use snelkat_core::clean_certified::{
     Complex, DriverSettings, Measurement, MinorRule, MinorStop, StopReason, WgridMeasurement,
     erc_certificate, misfit_floor, psf_from_image, run,
 };
-use rang_core::wgridder::Options;
+use snelkat_core::wgridder::Options;
 
-/// Values per major-cycle row (see `rang.core_clean.CYCLE_FIELDS`).
+/// Values per major-cycle row (see `snel.core_clean.CYCLE_FIELDS`).
 pub const CYCLE_COLUMNS: usize = 17;
-/// Summary values (see `rang.core_clean.SUMMARY_FIELDS`).
+/// Summary values (see `snel.core_clean.SUMMARY_FIELDS`).
 pub const SUMMARY: usize = 16;
 
 fn minor_code(stop: MinorStop) -> f64 {

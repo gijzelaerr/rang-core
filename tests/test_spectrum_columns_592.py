@@ -8,8 +8,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_bandpass, cal_delay, cal_gain, core_ms_write, core_writeback
-from rang.formats import caltable
+from snel import cal_bandpass, cal_delay, cal_gain, core_ms_write, core_writeback
+from snel.formats import caltable
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(

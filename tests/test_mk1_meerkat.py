@@ -2,7 +2,7 @@
 """MK1: the MVFv4 loader's conventions on a synthetic archive (research/mk1-katdal.md).
 
 The archive is written with katdal's own chunk store and telstate writers
-(`rang.meerkat.write_synthetic_mvf`); no public MVF archive exists. The
+(`snel.meerkat.write_synthetic_mvf`); no public MVF archive exists. The
 katdal tests skip without the `[meerkat]` extra; the mvftoms comparison also
 needs python-casacore. katdal 0.24 dropped pkg_resources, so no setuptools pin.
 """
@@ -13,7 +13,7 @@ import sys
 
 import numpy as np
 import pytest
-from rang import meerkat
+from snel import meerkat
 
 
 def test_import_without_katdal_and_flag_masks():
@@ -187,7 +187,7 @@ def test_iter_chunks_follow_store_chunks_and_save(archive, tmp_path):
     reason="mvftoms needs the [meerkat] extra and python-casacore",
 )
 def test_mvftoms_ms_matches_loader(archive, tmp_path):
-    from rang import core_ms
+    from snel import core_ms
 
     if not core_ms.has_reader():
         pytest.skip("the core MS reader is missing")
@@ -256,7 +256,7 @@ def test_band_detection():
 
 
 def test_band_warning_names_the_band():
-    from rang import core_pipeline as pipe
+    from snel import core_pipeline as pipe
 
     assert pipe.band_warning(np.linspace(856e6, 1711.79e6, 8)) is None
     text = pipe.band_warning(np.linspace(544e6, 1087.87e6, 8))

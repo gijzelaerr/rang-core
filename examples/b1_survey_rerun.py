@@ -32,9 +32,9 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import b1_identifiability as b12
-from rang import beam_holography, core, rusage
-from rang import beam_identifiability as bi
-from rang import pointing_selfcal as ps
+from snel import beam_holography, core, rusage
+from snel import beam_identifiability as bi
+from snel import pointing_selfcal as ps
 
 ROOT = b12.ROOT
 NAMES = ROOT / "outputs/b1-3-20261030-00-probe-names/names.json"

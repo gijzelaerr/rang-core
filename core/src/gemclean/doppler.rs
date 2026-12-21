@@ -5,8 +5,8 @@
 //! its own topocentric uv coordinates, so no resampled MS is written.
 //!
 //! The frame factor k = f_frame / f_topo of every MS row comes from a
-//! sidecar that `rang-core line doppler-factors` writes
-//! (`rang.line_regrid.row_factors`): the magic `RANGDPF1`, a little-endian
+//! sidecar that `snel line doppler-factors` writes
+//! (`snel.line_regrid.row_factors`): the magic `RANGDPF1`, a little-endian
 //! `u64` row count, the frame name in 8 bytes (ASCII, space padded), then
 //! one `f64` per row.
 

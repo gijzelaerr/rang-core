@@ -1,7 +1,7 @@
-# rang-core
+# snelkat
 
 ```{image} logo/logo-256.png
-:alt: the rang-core mark, an interferogram with one amber source
+:alt: the snelkat mark, an interferogram with one amber source
 :width: 160px
 :align: right
 ```
@@ -9,27 +9,27 @@
 **Flagging, calibration and imaging for MeerKAT on one Rust core, from one
 `pip install` and one command line.**
 
-rang-core takes a MeerKAT Measurement Set from raw visibilities to a
+snelkat takes a MeerKAT Measurement Set from raw visibilities to a
 calibrated image. It flags with Tricolour's strategies, solves CARACal's
 calibration terms (K, G, B, A, F and polarisation) into CASA tables, applies
 them, self-calibrates with QuartiCal's solver and images with GeMClean, a
 WSClean-style imager. All of it runs on one Rust core, driven from Python
-(`import rang`) and one command, `rang-core`.
+(`import snel`) and one command, `snel`.
 
-rang-core is the first package of ra-ng, which aims to be a home for agentic
+snelkat is the first package of snelkat, which aims to be a home for agentic
 radio astronomy, MeerKAT first. The PyPI distribution and command are
-`rang-core`, the Python package is `rang`, and the imager is `gemclean`.
+`snel`, the Python package is `snelkat`, and the imager is `gemclean`.
 "Rang" began as Radio Astronomy Next Generation; *rang* is Dutch for *rank*,
 the first thing the identifiability survey measures.
 
 ## Why use it
 
-- **One install, no containers.** `pip install rang-core` gives one wheel per
+- **One install, no containers.** `pip install snelkat` gives one wheel per
   platform with every CPU kernel, on Linux, macOS and Windows
   ({doc}`installation`). No CASA, casacore, Singularity or Docker is needed to
   run the chain.
-- **Your CARACal configuration carries over.** `rang-core config from-caracal`
-  maps a CARACal YAML onto rang's configuration and names every key it
+- **Your CARACal configuration carries over.** `snel config from-caracal`
+  maps a CARACal YAML onto snelkat's configuration and names every key it
   refuses ({doc}`cli`).
 - **Each port is checked against the tool it came from**, within a tolerance
   written before the run ({doc}`developer/claims`): QuartiCal's solver to
@@ -55,7 +55,7 @@ comparable quality at much lower cost, and neither has been shown.
 
 **Shown.** The ports reproduce their upstream tools (above). On two small
 test sets, CASA's chunked `gaincal` G solve took 75–350 times as long as
-rang's ({gh}`research/l5c-casa-gaincal.md`). The reference imager GeMClean is
+snelkat's ({gh}`research/l5c-casa-gaincal.md`). The reference imager GeMClean is
 faster than WSClean on 16 threads, not always on one
 ({gh}`research/wsclean38-rebaseline.md`), at 2.0–2.4 times the memory on the
 real pilot (measured 2026-11-10, {gh}`research/g7-defaults.md`).
@@ -72,16 +72,16 @@ real pilot (measured 2026-11-10, {gh}`research/g7-defaults.md`).
   (GeMClean against WSClean) stays a limitation: a simulation does not
   reproduce the difference ({gh}`research/gate3c-attrib.md`).
 - Against CARACal's shipped strategy (E3), E2-B is measured: 6,926 s for
-  CARACal, 6,195 s for rang. E2-A has no recorded result.
+  CARACal, 6,195 s for snelkat. E2-A has no recorded result.
 
 **Against CARACal as shipped (the v0.7.0 gate,
-[#430](https://github.com/gijzelaerr/rang-core/issues/430)): no verdict yet.**
+[#430](https://github.com/gijzelaerr/snelkat/issues/430)): no verdict yet.**
 The protocol is frozen in {gh}`research/caracal-compare-430.md`. Each row
-compares rang with CARACal 1.2.2 and with a QuartiCal + WSClean stand-in.
+compares snelkat with CARACal 1.2.2 and with a QuartiCal + WSClean stand-in.
 
 | Row | Reading so far |
 | --- | --- |
-| R0, a UHF selfcal and imaging cut | rang's self-calibrated data, imaged with WSClean, are within every frozen bound. rang's own images are within them with GeMClean's `-major-iteration-mode single` (WSClean 3.6's behaviour, which CARACal ships). With the default `dual` they are not: faint flux stays in the residual, as with WSClean 3.7's default. Read on a branch, not merged; the planted-source test was not rerun in `single`. |
+| R0, a UHF selfcal and imaging cut | snelkat's self-calibrated data, imaged with WSClean, are within every frozen bound. snelkat's own images are within them with GeMClean's `-major-iteration-mode single` (WSClean 3.6's behaviour, which CARACal ships). With the default `dual` they are not: faint flux stays in the residual, as with WSClean 3.7's default. Read on a branch, not merged; the planted-source test was not rerun in `single`. |
 | R1, the UHF full chain | not read |
 | R2, the L-band full chain | reported only, never gated: CARACal's own calibration flagged 42 of the 62 antennas, so every arm images a 20-antenna sub-array |
 | R3, a held-out L-band block | fetched and converted, not read |
@@ -110,8 +110,8 @@ section 7).
   - {doc}`concepts/basics`, the {doc}`glossary`, and an agent in a checkout
     that answers from the notebooks and reports ({doc}`agents/answer-a-question`)
 * - **An astronomer with a MeerKAT MS**
-  - {doc}`installation` (`pip install rang-core`), then {doc}`quickstart`:
-    A1 small to a calibrated image with `rang-core run` in under a minute
+  - {doc}`installation` (`pip install snelkat`), then {doc}`quickstart`:
+    A1 small to a calibrated image with `snel run` in under a minute
   - {doc}`howto/index`: your own L-band MS, calibration, flagging,
     checking the result, and the {doc}`limits`; {doc}`casa-users`
 * - **An algorithm scientist or developer**
@@ -123,7 +123,7 @@ section 7).
 
 ## What is in it
 
-- **A Rust core**, reached through the compiled extension `rang._core`: a
+- **A Rust core**, reached through the compiled extension `snel._core`: a
   Measurement Set reader and casacore table writer, zarr ingest with HTTP range
   fetch, QuartiCal's full-Jones solver, CASA's K, G, B, F and polarisation
   solves and applycal, Tricolour's SumThreshold strategies, WSClean's imaging
@@ -132,9 +132,9 @@ section 7).
 - **GeMClean**, a reference imager: `gemclean` takes a Measurement Set to FITS
   with WSClean-style options, using the exact image-domain value at each
   minor-cycle step ({gh}`research/gemclean.md`).
-- **One command line** ({doc}`cli`): `rang-core flag`, `calibrate`, `apply`,
+- **One command line** ({doc}`cli`): `snel flag`, `calibrate`, `apply`,
   `image`, `selfcal` and `run` take a `config.yaml` and your Measurement Set,
-  write back into it and resume where a run stopped; `rang-core research STAGE
+  write back into it and resume where a run stopped; `snel research STAGE
   VERB` replays each research chain.
 - **An MCP server** ({doc}`mcp`), so an agent can inspect, configure and run
   the chain on your data with your confirmation.
@@ -144,11 +144,11 @@ section 7).
 
 ## Credits and papers
 
-rang-core ports, translates or follows the work below, and is checked against
-it. If rang helps your research, please cite these papers as well as rang
+snelkat ports, translates or follows the work below, and is checked against
+it. If snelkat helps your research, please cite these papers as well as snelkat
 (`CITATION.cff`). Licences and the per-file provenance are in {doc}`licence`.
 
-| Upstream | What rang takes from it | Cite |
+| Upstream | What snelkat takes from it | Cite |
 | --- | --- | --- |
 | [QuartiCal](https://github.com/ratt-ru/QuartiCal), J. S. Kenyon et al. | the full-Jones and delay solvers, `mad_flags` | Kenyon et al., Africanus II ([arXiv:2412.10072](https://arxiv.org/abs/2412.10072)); CubiCal, Kenyon et al. 2018, MNRAS 478, 2399 ([arXiv:1805.03410](https://arxiv.org/abs/1805.03410)); Smirnov & Tasse 2015, MNRAS 449, 2668 ([arXiv:1502.06974](https://arxiv.org/abs/1502.06974)) |
 | [Tricolour](https://github.com/ratt-ru/tricolour), B. V. Hugo et al.; katsdpsigproc (SARAO) | the SumThreshold strategies and static masks | Hugo et al. 2022 ([arXiv:2206.09179](https://arxiv.org/abs/2206.09179)); SumThreshold, Offringa et al. 2010, MNRAS 405, 155 ([arXiv:1002.1957](https://arxiv.org/abs/1002.1957)) |
@@ -169,7 +169,7 @@ it. If rang helps your research, please cite these papers as well as rang
 | [oxkat](https://github.com/IanHeywood/oxkat), I. Heywood | the MeerKAT known-RFI frequency lists | Heywood 2020, ASCL 2009.003 ([ascl:2009.003](https://ascl.net/2009.003)) |
 | [msutils](https://github.com/SpheMakh/msutils) (SKA South Africa) | the antenna flag statistics and the WGS84 conversion behind `refant: auto` | the software |
 | [c-blosc](https://github.com/Blosc/c-blosc), F. Alted and the Blosc Development Team | Blosc-1 chunk decoding for Zarr ingest (`blosc_d`, the SSE2 shuffle) | the software |
-| [ska-sdp-wflow-pointing-offset](https://gitlab.com/ska-telescope/sdp/science-pipeline-workflows/ska-sdp-wflow-pointing-offset) (SKAO) | the Gaussian pointing-offset fit, the baseline of rang's pointing study; the tutorial fixture `outer_scans.zip` | the software |
+| [ska-sdp-wflow-pointing-offset](https://gitlab.com/ska-telescope/sdp/science-pipeline-workflows/ska-sdp-wflow-pointing-offset) (SKAO) | the Gaussian pointing-offset fit, the baseline of snelkat's pointing study; the tutorial fixture `outer_scans.zip` | the software |
 | [casacore-data](https://tracker.debian.org/pkg/casacore-data) (the casacore measures data, Debian/Ubuntu package) | the observatory positions (`casacore_observatories.json`, from 20250826) | the data |
 
 Also used or checked against: katbeam, DP3 and xradio.

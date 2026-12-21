@@ -3,7 +3,7 @@
 
 import numpy as np
 import pytest
-from rang import cal_refant, cal_selfcal
+from snel import cal_refant, cal_selfcal
 
 
 @pytest.mark.parametrize("freqint", [True, False, 2.5, "x", -1])

@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 
 import pytest
-import rang
+import snel
 
-DATA = Path(rang.__file__).with_name("data")
+DATA = Path(snel.__file__).with_name("data")
 
 
 def test_the_observatory_table_has_its_source_and_hash():
@@ -25,10 +25,10 @@ def test_the_observatory_table_has_its_source_and_hash():
 
 
 def test_a_run_without_run_stages_runs_the_whole_chain(tmp_path, monkeypatch):
-    """E5-28 (owner: "All six stages"): with no `run.stages`, `rang-core run`
+    """E5-28 (owner: "All six stages"): with no `run.stages`, `snel run`
     runs flag, calibrate, apply and image, so it never images uncalibrated
     DATA; selfcal only when named (issue #362, owner decision 2026-12-14)."""
-    from rang import core_ms_write
+    from snel import core_ms_write
 
     if not core_ms_write.has_creator():
         pytest.skip("extension built without the table writer")
@@ -50,7 +50,7 @@ def test_a_run_without_run_stages_runs_the_whole_chain(tmp_path, monkeypatch):
     # Issue #502: the selfcal images of this noise-only MS have no clean
     # component, so every round skips its solve with a warning (unit gains
     # applied, the old no-op) instead of solving against a zero model.
-    run = Path(str(ms) + ".rang-run")
+    run = Path(str(ms) + ".snel-run")
     summary = json.loads((run / "selfcal" / "summary.json").read_text("utf-8"))
     rounds = [r for f in summary["fields"] for r in f["rounds"]]
     assert rounds and {r["skipped"] for r in rounds} == {"empty model"}

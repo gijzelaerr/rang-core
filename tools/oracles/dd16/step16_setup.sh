@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 # DD16 set-up (sections 3-5): a copy of the real subset on WSL's ext4 with
-# rang's FLAG (received flags, the 145 bad baselines and H) written in,
+# snelkat's FLAG (received flags, the 145 bad baselines and H) written in,
 # MODEL_D0..MODEL_D{N-1} for QuartiCal, and DD4 A5's matched four-correlation
 # copy sub4.ms with CORRECTED_DATA; gate G2 (flags) checked on both copies.
 # Usage: step16_setup.sh SUBMS SCRATCH NDIR FLAG_NPY OUT_JSON

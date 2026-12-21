@@ -11,7 +11,7 @@ import os
 import time
 from pathlib import Path
 
-from rang import f2flag_sim
+from snel import f2flag_sim
 
 
 def main():

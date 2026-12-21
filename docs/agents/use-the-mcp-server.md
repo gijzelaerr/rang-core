@@ -1,6 +1,6 @@
 # Use the MCP server
 
-For: an agent that has rang-core's MCP server ({doc}`../mcp`) among its tools
+For: an agent that has snelkat's MCP server ({doc}`../mcp`) among its tools
 and a user with a Measurement Set. Ends in answers drawn from the read tools
 and, only after the user agreed to a plan, a run or an image with its receipts
 and flag backups. Assumes `AGENTS.md`, Part 1.
@@ -48,6 +48,6 @@ command unless the user asks.
 
 ## 4. Say what it is
 
-rang-core is a tested research demonstrator, not an operational calibrator
+snelkat is a tested research demonstrator, not an operational calibrator
 ({doc}`../limits`). Say so, and suggest comparing an image with the user's
 usual pipeline (CARACal, WSClean) before relying on it.

@@ -13,7 +13,7 @@
 `oracle` runs `examples/oracle_ms_rest.py write` and `write-mf` in the
 pinned python-casacore container into `<run>/oracle[-<label>]` (with
 environment variables such as `MALLOC_PERTURB_=85`). `cases` replays every
-frozen case (or the named ones) with `rang.core_ms_write` into
+frozen case (or the named ones) with `snel.core_ms_write` into
 `<run>/core[-<label>]/<case>` with the oracle's stored values and compares
 every file with casacore's (criterion 1: `table.lock` from offset 260; the
 two exceptions of the protocol masked, nothing else). The other steps check
@@ -36,7 +36,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import oracle_ms_rest as oracle
-from rang import core, core_ms_write
+from snel import core, core_ms_write
 
 LOCK_REQUESTS = 260
 MS_IMAGE = "rang-ms-reader:local"

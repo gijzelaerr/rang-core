@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Task D3: the science notebooks and `rang.notebook.science`
+"""Task D3: the science notebooks and `snel.notebook.science`
 (research/d3-science-notebooks.md).
 
 The archive readers are checked against the committed JSON (no data needed);
@@ -23,7 +23,7 @@ import pytest
 pytest.importorskip("pandas")
 pytest.importorskip("matplotlib")
 
-from rang.notebook import science
+from snel.notebook import science
 
 ROOT = Path(__file__).resolve().parents[1]
 SCIENCE = ROOT / "notebooks" / "science"
@@ -32,9 +32,9 @@ BOOKS = (
     "07-beam-and-pointing.ipynb",
 )
 SWITCHES_OFF = {
-    "RANG_NOTEBOOK_LUNO": "0",
-    "RANG_NOTEBOOK_SLOW": "0",
-    "RANG_NOTEBOOK_HOLOGRAPHY": "0",
+    "SNEL_NOTEBOOK_LUNO": "0",
+    "SNEL_NOTEBOOK_SLOW": "0",
+    "SNEL_NOTEBOOK_HOLOGRAPHY": "0",
 }
 EXECUTION_BUDGET_S = 300
 
@@ -55,7 +55,7 @@ def test_call_table_matches_the_verdict_archive():
     calls = science.calls_table(record)
     assert len(calls) == len(record["calls"])
     # every call is re-derived from its ratio with the frozen band
-    from rang.core_campaign import BETTER, WORSE
+    from snel.core_campaign import BETTER, WORSE
 
     for _, row in calls.iterrows():
         ratio = row["ratio"]
@@ -104,7 +104,7 @@ def test_context_and_fixture_era_readers():
 
 
 def test_flagging_rules_are_the_frozen_constants():
-    from rang import core_campaign as cc
+    from snel import core_campaign as cc
 
     rules = science.flagging_rules()
     assert rules["thresholds τ"] == cc.THRESHOLDS
@@ -265,7 +265,7 @@ def executed(tmp_path_factory):
     pytest.importorskip("papermill")
     pytest.importorskip("ipykernel")
     pytest.importorskip("jax")
-    from rang.notebook import data
+    from snel.notebook import data
 
     if data.find_fixture() is None:
         pytest.skip("fixture archive not present")
@@ -276,7 +276,7 @@ def executed(tmp_path_factory):
     science.pointing_fixture(cache)
     env = {
         **SWITCHES_OFF,
-        "RANG_NOTEBOOK_CACHE": str(cache),
+        "SNEL_NOTEBOOK_CACHE": str(cache),
         "MPLBACKEND": "Agg",
         "RAYON_NUM_THREADS": os.environ.get("RAYON_NUM_THREADS", "2"),
         "JAX_PLATFORMS": "cpu",
@@ -321,7 +321,7 @@ def test_notebook_06_executes_with_switches_off(executed):
     assert not errors
     assert seconds[BOOKS[0]] < EXECUTION_BUDGET_S
     assert images >= 4
-    assert "skipped: set RANG_NOTEBOOK_LUNO=1" in text
+    assert "skipped: set SNEL_NOTEBOOK_LUNO=1" in text
     record = _results("flagging-verdict.json")
     assert f"**{record['summary']['by_call']['null']} are null**" in text
     assert "up to date" in text
@@ -333,7 +333,7 @@ def test_notebook_07_executes_with_switches_off(executed):
     assert not errors
     assert seconds[BOOKS[1]] < EXECUTION_BUDGET_S
     assert images >= 4
-    assert "skipped: set RANG_NOTEBOOK_SLOW=1" in text
-    assert "skipped: set RANG_NOTEBOOK_HOLOGRAPHY=1" in text
+    assert "skipped: set SNEL_NOTEBOOK_SLOW=1" in text
+    assert "skipped: set SNEL_NOTEBOOK_HOLOGRAPHY=1" in text
     assert "gate G1a" in text
     assert science.B1_2_DECISION_RULE.split(" ")[0] in text

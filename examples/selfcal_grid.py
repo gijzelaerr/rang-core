@@ -1,6 +1,6 @@
 """selfcal-defaults (research/selfcal-defaults.md): the frozen selfcal grid on the pilot, held out by channel.
 
-Stages (OUT holds one directory per run; RANG_FLOOR_HELD as in floor4_tests):
+Stages (OUT holds one directory per run; SNEL_FLOOR_HELD as in floor4_tests):
 
     f3 ...          floor3_score.py with the nash paths (G1: copy P, g0, score P, summary)
     base            the four-correlation pilot copy, once (floor3_score's rewrite) into OUT/base
@@ -11,7 +11,7 @@ Stages (OUT holds one directory per run; RANG_FLOOR_HELD as in floor4_tests):
     summary         gates and the frozen rule of section 5
 
 Runs: D (the current default), L60 ... L600, N60 ..., M60 ..., and X (the absorption check,
-`--cell` and `--minuvw 400`). `rang-core selfcal OUT/RUN/config.yaml OUT/RUN/pilot.ms --run-dir
+`--cell` and `--minuvw 400`). `snel selfcal OUT/RUN/config.yaml OUT/RUN/pilot.ms --run-dir
 OUT/RUN/run` runs between prepare and score.
 """
 
@@ -29,8 +29,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import floor3_score as f3
 import floor4_tests as f4  # sets the nash paths
 import floor_tests as ft
-from rang import core_ms
-from rang import core_ms_write as tables
+from snel import core_ms
+from snel import core_ms_write as tables
 
 REPO = Path(__file__).resolve().parents[1]
 P1_YAML = REPO / "research/results/floor-3/p1.yaml"

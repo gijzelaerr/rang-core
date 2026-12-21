@@ -46,23 +46,23 @@ honest figures (the main checkout's `tools/heavy_lock.py`):
 B=~/Build/tmp/$(date +%Y%m%d)-<what>
 python3 ~/Github/rang/tools/heavy_lock.py run --slots 8 --mem 48 -- \
   nice -n 19 ionice -c3 <main-venv>/bin/python tools/dev_bench.py dev-cal \
-  --rang-core <main-venv>/bin/rang-core --threads 8 --out $B/main
+  --snel-cli <main-venv>/bin/snel --threads 8 --out $B/main
 python3 ~/Github/rang/tools/heavy_lock.py run --slots 8 --mem 48 -- \
   nice -n 19 ionice -c3 <branch-venv>/bin/python tools/dev_bench.py dev-cal \
-  --rang-core <branch-venv>/bin/rang-core --threads 8 --out $B/branch \
+  --snel-cli <branch-venv>/bin/snel --threads 8 --out $B/branch \
   --expect $B/main/bench.json
 ```
 
 `tools/dev_bench.py` copies the fixture's MS into `--out`, writes the
 fixture's configuration there (D's `cfg/uhf-dev.yaml` with the overrides in
 `CONFIGS`; the lsm catalogue and the CARACal strategy are read from D's
-directory, not committed), runs each stage with `rang-core <stage>`, and
+directory, not committed), runs each stage with `snel <stage>`, and
 writes `bench.json`: per stage the exit code, wall time, peak RSS and the
 SHA-256 of every file the stage wrote, and of every file of the MS copy after
 the stage (flag, apply and selfcal write there). JSON reports are hashed
 without their wall times, dates, hosts and time-stamped names, so main
-against main gives `differences: []`; `bench.json` also records the `RANG_*`
-environment (an arm such as `RANG_PREDICT_METHOD=direct`) and the build's
+against main gives `differences: []`; `bench.json` also records the `SNEL_*`
+environment (an arm such as `SNEL_PREDICT_METHOD=direct`) and the build's
 commit. `--expect` lists the files whose hashes
 differ from the other arm; `--stages` runs a subset; `--keep` keeps the MS
 copy. The copy is deleted at the end otherwise.
@@ -127,8 +127,8 @@ this code, writes about 12 GB:
 
 ```sh
 CLEAN="-mgain 0.9 -auto-threshold 3.0 -join-channels -fit-spectral-pol 2   -auto-mask 5.0 -multiscale -multiscale-cache-gb 24 -j 16"
-python -m rang.gemclean -name dump/dump -size 6144 6144 -scale 3asec   -weight briggs 0.5 -niter 1 -nmiter 1 $CLEAN -wgridder-accuracy 0.0001   -average-channels 4 -channels-out 8 -data-column CORRECTED_1GC -field 3   -unit-weights -no-update-model-required   -replay-dump ~/rang-data/dev-fixtures/dev-img-replay-2n <D>/1752418159.ms
-python -m rang.gemclean -name r1 -niter 1000000 -nmiter 1 $CLEAN   -replay ~/rang-data/dev-fixtures/dev-img-replay-2n
+python -m snel.gemclean -name dump/dump -size 6144 6144 -scale 3asec   -weight briggs 0.5 -niter 1 -nmiter 1 $CLEAN -wgridder-accuracy 0.0001   -average-channels 4 -channels-out 8 -data-column CORRECTED_1GC -field 3   -unit-weights -no-update-model-required   -replay-dump ~/rang-data/dev-fixtures/dev-img-replay-2n <D>/1752418159.ms
+python -m snel.gemclean -name r1 -niter 1000000 -nmiter 1 $CLEAN   -replay ~/rang-data/dev-fixtures/dev-img-replay-2n
 ```
 
 `CORRECTED_1GC` is round 1's input (D's selfcal moved it there). Check the

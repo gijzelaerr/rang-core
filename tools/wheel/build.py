@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Build the native rang wheel on the current OS, without docker.
+"""Build the native snelkat wheel on the current OS, without docker.
 
 Usage:
     python tools/wheel/build.py OUT_DIR [--sdist] [--no-ctypes] [--target-cpu CPU]
@@ -41,7 +41,7 @@ def baseline_cpu():
     On x86-64 the crate baseline stays SSE2 (`x86-64`) so distributable wheels
     run on every x86-64 CPU; hot kernels select AVX2 (without FMA contraction,
     issue #552) or AVX-512 at run time via `is_x86_feature_detected!` and
-    report their choices in `rang._core.simd_dispatch()`.
+    report their choices in `snel._core.simd_dispatch()`.
     """
     machine = platform.machine().lower()
     if machine in ("x86_64", "amd64"):

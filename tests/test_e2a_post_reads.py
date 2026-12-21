@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
-"""E2-A's reads of rang's columns after gate 2b in e2_post.py (research/
+"""E2-A's reads of snelkat's columns after gate 2b in e2_post.py (research/
 e2-acceptance.md 9.10): gate 3c's WSClean command from the image stage's
 argv, the self-calibration row's averaged QuartiCal inputs (layout, sums,
-apply flags, the whole qc-avg step on stand-ins for rang's reader and
+apply flags, the whole qc-avg step on stand-ins for snelkat's reader and
 predictor), the class B measure, the order and the guards. Nothing here
 runs a container or reads a real MS."""
 
@@ -43,7 +43,7 @@ def test_order_puts_the_reads_after_2b_and_before_restore():
 
 
 def fake_colnames(monkeypatch, cols):
-    from rang import core_ms
+    from snel import core_ms
 
     class T:
         nrows = 0
@@ -61,7 +61,7 @@ def fake_colnames(monkeypatch, cols):
 
 
 def test_restore_refuses_the_matched_state(tmp_path, monkeypatch):
-    from rang import core_writeback
+    from snel import core_writeback
 
     fake_colnames(monkeypatch, ["DATA", "FLAG", "E2_CASA_FLAG", "E2_WEIGHT", "WEIGHT"])
     monkeypatch.setattr(core_writeback, "restore_flags",
@@ -71,7 +71,7 @@ def test_restore_refuses_the_matched_state(tmp_path, monkeypatch):
 
 
 def test_wsclean_refuses_outside_the_matched_state(tmp_path, monkeypatch):
-    fake_colnames(monkeypatch, ["DATA", "FLAG", "RANG_FLAG", "RANG_CORRECTED_DATA"])
+    fake_colnames(monkeypatch, ["DATA", "FLAG", "SNEL_FLAG", "SNEL_CORRECTED_DATA"])
     with pytest.raises(SystemExit, match="unit-on-a"):
         post.wsclean3c_a_dirty(tmp_path / "e2a.ms", tmp_path)
 
@@ -134,7 +134,7 @@ def test_wsclean_argv_keeps_the_image_stage_settings():
     # the frozen settings as the interrupted run's image stage ran them
     gem = image_argv()
     argv, dropped = post.wsclean_argv(
-        gem, name="/p/w/ESO137m001-clean", column="RANG_CORRECTED_DATA", threads=4,
+        gem, name="/p/w/ESO137m001-clean", column="SNEL_CORRECTED_DATA", threads=4,
         temp="/p/w/tmp", ms_inside="/c/e2a.ms", dirty=False)  # fmt: skip
     assert argv[0] == "wsclean" and argv[-1] == "/c/e2a.ms"
 
@@ -149,7 +149,7 @@ def test_wsclean_argv_keeps_the_image_stage_settings():
         assert value(argv, flag, n) == value(gem, flag, n), flag
     for flag in ("-multiscale", "-join-channels", "-no-update-model-required"):
         assert flag in argv
-    assert value(argv, "-data-column") == ["RANG_CORRECTED_DATA"]
+    assert value(argv, "-data-column") == ["SNEL_CORRECTED_DATA"]
     assert value(argv, "-j") == ["4"] and value(argv, "-gridder") == ["wgridder"]
     assert value(argv, "-name") == ["/p/w/ESO137m001-clean"]
     for flag in ("-average-channels", "-scans", "-unit-weights", "-no-small-inversion"):
@@ -190,7 +190,7 @@ def small_meta(seed=0, nant=4, ntime=(7, 5), autos=True):
 
 @pytest.mark.parametrize("n", [0, 1, 3])
 def test_layout_bins_are_rangs_time_bins(n):
-    from rang import cal_selfcal
+    from snel import cal_selfcal
 
     time, scan, a1, a2 = small_meta()
     lay = post.qc_layout(time, scan, a1, a2, n)
@@ -302,7 +302,7 @@ def test_qc_options():
     assert "G.type=phase" in post.qc_options({"type": "Sp", "solint": 120}, 0)
 
 
-# --- qc-avg end to end on stand-ins for rang's reader, predictor and stores ----------
+# --- qc-avg end to end on stand-ins for snelkat's reader, predictor and stores ----------
 
 NCHAN, NCORR, FID = 6, 4, 1
 
@@ -317,7 +317,7 @@ def make_ms(tmp_path, rng):
             "FIELD_ID": np.r_[np.zeros(len(t0), int), np.full(len(t1), FID)]}  # fmt: skip
     n = len(cols["TIME"])
     cols["UVW"] = rng.normal(size=(n, 3)) * 100
-    cols["RANG_CORRECTED_DATA"] = (rng.normal(size=(n, NCHAN, NCORR))
+    cols["SNEL_CORRECTED_DATA"] = (rng.normal(size=(n, NCHAN, NCORR))
                                    + 1j * rng.normal(size=(n, NCHAN, NCORR))).astype(np.complex64)  # fmt: skip
     return cols
 
@@ -330,8 +330,8 @@ def fake_predict(name, uvw, nchan):
 
 
 def setup_qc_avg(tmp_path, monkeypatch, *, break_model=False):
-    from rang import _core, cal_selfcal, core_model, core_ms, core_pipeline
-    from rang.formats import flagversions
+    from snel import _core, cal_selfcal, core_model, core_ms, core_pipeline
+    from snel.formats import flagversions
 
     rng = np.random.default_rng(7)
     cols = make_ms(tmp_path, rng)
@@ -347,7 +347,7 @@ def setup_qc_avg(tmp_path, monkeypatch, *, break_model=False):
     frow0 = rng.random(n) < 0.05
     ms = tmp_path / "e2a.ms"
     ms.mkdir()
-    rd = Path(str(ms) + ".rang-run")
+    rd = Path(str(ms) + ".snel-run")
     (rd / "apply").mkdir(parents=True)
     (rd / "selfcal").mkdir()
     names = [str(rd / "selfcal" / "f" / f"round-{k}" / "image") for k in (1, 2)]
@@ -361,7 +361,7 @@ def setup_qc_avg(tmp_path, monkeypatch, *, break_model=False):
     model[sel] = m
     if break_model:
         model[sel[3], 0, a] += 1e-3
-    cols["RANG_MODEL_DATA"] = model
+    cols["SNEL_MODEL_DATA"] = model
     lay = post.qc_layout(cols["TIME"][keep], cols["SCAN_NUMBER"][keep],
                          cols["ANTENNA1"][keep], cols["ANTENNA2"][keep], 4)  # fmt: skip
     nbin = len(lay["bin_time"])
@@ -370,7 +370,7 @@ def setup_qc_avg(tmp_path, monkeypatch, *, break_model=False):
     g2 = g1 * 1.1
     f2 = np.zeros((nbin, 1, 5), bool)
     stores = {"s1": (g1, f1), "s2": (g2, f2)}
-    # round 1's apply flags, as rang counted them over every target row
+    # round 1's apply flags, as snelkat counted them over every target row
     rows = np.flatnonzero(keep)
     bad = post.apply_flags(~f1, lay["bin"], np.zeros(NCHAN, int),
                            cols["ANTENNA1"][rows], cols["ANTENNA2"][rows])  # fmt: skip
@@ -390,11 +390,11 @@ def setup_qc_avg(tmp_path, monkeypatch, *, break_model=False):
                    "wgridder_accuracy": 1e-4}}))  # fmt: skip
     (rd / "state.json").write_text(json.dumps({"stages": {
         "apply": {"status": "done", "finished": "T"},
-        "selfcal": {"status": "done", "flag_version": "rang_selfcal_X"}}}))  # fmt: skip
+        "selfcal": {"status": "done", "flag_version": "snel_selfcal_X"}}}))  # fmt: skip
     (rd / "selfcal-input.json").write_text(json.dumps(
         {"column": "CORRECTED_1GC", "copied_from": "CORRECTED_DATA", "apply_finished": "T"}))  # fmt: skip
     (rd / "apply" / "summary.json").write_text(json.dumps(
-        {"column": "CORRECTED_DATA", "flag_version": "rang_apply_Y", "applied": []}))  # fmt: skip
+        {"column": "CORRECTED_DATA", "flag_version": "snel_apply_Y", "applied": []}))  # fmt: skip
 
     class T:
         nrows = n
@@ -442,8 +442,8 @@ def test_qc_avg_on_stand_ins(tmp_path, monkeypatch):
     rec = json.loads((r / "qc-avg.json").read_text())
     assert rec["model_control"]["met"] and rec["model_control"]["elements_differ"] == 0
     assert (
-        rec["data_column"] == "RANG_CORRECTED_DATA"
-        and rec["model_column"] == "RANG_MODEL_DATA"
+        rec["data_column"] == "SNEL_CORRECTED_DATA"
+        and rec["model_column"] == "SNEL_MODEL_DATA"
     )
     assert [x["apply_flags_equal"] for x in rec["rounds"]] == [True, True]
     assert rec["rounds"][0]["apply_flags_recomputed"] > 0
@@ -451,7 +451,7 @@ def test_qc_avg_on_stand_ins(tmp_path, monkeypatch):
     d = r / "qc-selfcal"
     assert np.array_equal(np.load(d / "template_rows.npy"), rows[lay["template"]])
     for k, extra_flag in ((1, np.zeros_like(bad)), (2, bad)):
-        model = cols["RANG_MODEL_DATA"][rows].copy()
+        model = cols["SNEL_MODEL_DATA"][rows].copy()
         c = np.flatnonzero(lay["out"] >= 0)
         vis = fake_predict(names[k - 1], cols["UVW"][rows[c]], NCHAN)
         m = model[c]
@@ -459,7 +459,7 @@ def test_qc_avg_on_stand_ins(tmp_path, monkeypatch):
         m[:, mapped, a] = vis[:, mapped]
         m[:, mapped, b] = vis[:, mapped]
         model[c] = m
-        want = naive_means(lay["out"], cols["RANG_CORRECTED_DATA"][rows], model,
+        want = naive_means(lay["out"], cols["SNEL_CORRECTED_DATA"][rows], model,
                            flag0[rows] | extra_flag, frow0[rows], len(lay["template"]))  # fmt: skip
         for name, arr in want.items():
             assert np.array_equal(np.load(d / f"round-{k}" / f"{name}.npy"), arr), (
@@ -478,8 +478,8 @@ def test_qc_avg_model_control_fails_on_another_model(tmp_path, monkeypatch):
     ctrl = json.loads((r / "qc-avg.json").read_text())["model_control"]
     assert not ctrl["met"] and ctrl["elements_differ"] == 1
     rows = np.flatnonzero(keep)  # the last round averages the MS's own column
-    want = naive_means(lay["out"], cols["RANG_CORRECTED_DATA"][rows],
-                       cols["RANG_MODEL_DATA"][rows], flag0[rows] | bad, frow0[rows],
+    want = naive_means(lay["out"], cols["SNEL_CORRECTED_DATA"][rows],
+                       cols["SNEL_MODEL_DATA"][rows], flag0[rows] | bad, frow0[rows],
                        len(lay["template"]))  # fmt: skip
     got = np.load(r / "qc-selfcal" / "round-2" / "model.npy")
     assert np.array_equal(got, want["model"])
@@ -493,7 +493,7 @@ def test_snapshot_script_packs_in_blocks(tmp_path, monkeypatch):
     n = 9001
     cols = {
         "FLAG": rng.random((n, 3, 4)) < 0.5,
-        "RANG_FLAG": rng.random((n, 3, 4)) < 0.5,
+        "SNEL_FLAG": rng.random((n, 3, 4)) < 0.5,
     }
     for c in ("ANTENNA1", "ANTENNA2", "FIELD_ID", "SCAN_NUMBER", "TIME"):
         cols[c] = np.arange(n)
@@ -513,7 +513,7 @@ def test_snapshot_script_packs_in_blocks(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["snap", "MS", str(out)])
     exec(compile(post.SNAP_PY, "snap", "exec"), {"__name__": "__main__"})  # noqa: S102
     got = np.load(out)
-    for c in ("FLAG", "RANG_FLAG"):
+    for c in ("FLAG", "SNEL_FLAG"):
         assert np.array_equal(got[c], np.packbits(cols[c], axis=-1))
 
 
@@ -528,11 +528,11 @@ def test_launcher_runs_order_inplace_with_a_booking_per_step():
 
 
 def test_qc_selfcal_compares_stored_gains(tmp_path, monkeypatch):
-    from rang import cal_selfcal
+    from snel import cal_selfcal
 
     rng = np.random.default_rng(9)
     ms, r = tmp_path / "e2a.ms", tmp_path / "R"
-    rd = Path(str(ms) + ".rang-run")
+    rd = Path(str(ms) + ".snel-run")
     (rd / "selfcal").mkdir(parents=True)
     (rd / "selfcal" / "summary.json").write_text(json.dumps({"refant": 2}))
     g = np.exp(1j * rng.normal(size=(3, 1, 5, 2)))
@@ -600,7 +600,7 @@ def test_launcher_dry_run_visits_every_step(tmp_path):
 
 
 def test_nosi_follows_the_primary_reading(tmp_path, monkeypatch):
-    fake_colnames(monkeypatch, ["E2_CASA_FLAG", "RANG_CORRECTED_DATA"])
+    fake_colnames(monkeypatch, ["E2_CASA_FLAG", "SNEL_CORRECTED_DATA"])
     with pytest.raises(SystemExit, match="score3c-a"):
         post.wsclean3c_a_nosi_dirty(tmp_path / "e2a.ms", tmp_path)
     (tmp_path / "g3c-a.json").write_text("{}")

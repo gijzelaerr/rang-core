@@ -1,9 +1,9 @@
-# A quick Galactic-plane mosaic with rang-core: SARAO 1658556374 (MMGPS-L,
+# A quick Galactic-plane mosaic with snel: SARAO 1658556374 (MMGPS-L,
 # SCI-20200703-MK-01, public, online in the archive on 2026-11-28): 16
 # ten-minute L-band snapshots at l = 269-273 deg, b = -0.2 to +2.4 deg,
 # around the HII region RCW 41. docs/tutorials/galactic-centre.md, "a quicker
 # field". Fewest steps: 1GC and one image per pointing, no self-calibration.
-schema: rang-config
+schema: snel-config
 version: 1
 
 fields:
@@ -23,7 +23,7 @@ flag:
   known_rfi: meerkat_l
 
 calibrate:
-  # PKS 0408-65: CARACal's 2016 cubic (rang.fluxstd), valid from 843 MHz.
+  # PKS 0408-65: CARACal's 2016 cubic (snel.fluxstd), valid from 843 MHz.
   model: {source: setjy, standard: caracal}
   refant: auto
   uvrange: ">150"

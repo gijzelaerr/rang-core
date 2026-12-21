@@ -7,7 +7,7 @@ import struct
 
 import numpy as np
 import pytest
-from rang import filterbank
+from snel import filterbank
 
 INTS = {
     "telescope_id",

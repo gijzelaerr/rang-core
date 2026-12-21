@@ -1,14 +1,14 @@
 # Tests on every pull request (owner, 2026-11-11): what a contributor's branch
 # must pass before the owner merges it. It runs the parts of the full local
-# check (python -m rang.check) that need no archives or oracles outside the
+# check (python -m snel.check) that need no archives or oracles outside the
 # repository: ruff and ruff format, cargo fmt, clippy and cargo test for the
 # root crate and core/, pytest on Linux and Windows against the extension
 # built from the branch, and the output-hash gate (tools/output_hash_gate.py)
 # on both: GitHub's runners reproduce the references recorded on nash (Linux)
 # and glacier (Windows) bit for bit (issue #433, research/determinism-matrix.md
-# section 9). The archive gates (RANG_ARCHIVE_OUTPUTS) and the
+# section 9). The archive gates (SNEL_ARCHIVE_OUTPUTS) and the
 # oracle tests that need CASA, QuartiCal or WSClean stay in the local check;
-# tests that need them skip here. wheels.yml still builds and tests the five
+# tests that need them skip here. publish-pypi.yml still builds and tests the five
 # wheels when packaging or Rust files change.
 #
 # Pushes to any branch run it too (owner, 2026-11-13,
@@ -45,7 +45,7 @@ env:
   RAYON_NUM_THREADS: "2"
   PYTHONUTF8: "1"
   # The release profile's thin LTO and single codegen unit are for the shipped
-  # wheels (wheels.yml builds and tests those); this workflow builds the same
+  # wheels (publish-pypi.yml builds and tests those); this workflow builds the same
   # code without them, which compiles faster.
   CARGO_PROFILE_RELEASE_LTO: "off"
   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
@@ -100,7 +100,7 @@ jobs:
         run: |
           cargo clippy --locked --all-targets -q -- -D warnings
           cargo clippy --locked --all-targets -q --manifest-path core/Cargo.toml -- -D warnings
-          # The extension crate too, as rang.check's ext-clippy: its lints at
+          # The extension crate too, as snel.check's ext-clippy: its lints at
           # RUST_VERSION reached the batch check before CI (k-delay-error-101).
           PYO3_PYTHON=python3 cargo clippy --locked --all-targets -q --manifest-path core/py/Cargo.toml -- -D warnings
       - name: cargo test
@@ -141,7 +141,7 @@ jobs:
           "$py" -m pip install -q "maturin==$MATURIN_VERSION"
           VIRTUAL_ENV=$PWD/.venv "$py" -m maturin develop --release --locked \
             --extras test,imaging,formats,casacure,pointing,beam,mcp,msv4,stimela-ninja,dask-hpc
-          "$py" -c "import rang.core as c; print('backend', c.backend_name())"
+          "$py" -c "import snel.core as c; print('backend', c.backend_name())"
       # A one-node Slurm cluster, so tests/test_spool_launch.py submits real
       # spool workers with sbatch --array (research/multinode-2.md 1.3). The
       # runner is a VM with systemd, where Ubuntu's Slurm 23.11 runs as is.
@@ -177,7 +177,7 @@ jobs:
           sinfo -h -o %T | grep -q idle
       - name: pytest
         run: |
-          # One worker per runner core (pytest-xdist), as in rang.check.
+          # One worker per runner core (pytest-xdist), as in snel.check.
           "$PY" -m pytest -q -ra -n 4 --durations 15
       # Issue #433: every stage's outputs on A1 small against this platform's
       # reference (tests/data/output-hashes/a1-small.json), reusing the

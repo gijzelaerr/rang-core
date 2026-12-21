@@ -11,10 +11,10 @@ use std::time::Instant;
 use wgpu::util::DeviceExt;
 
 /// Device-memory budget per inversion in MiB (default 256).
-pub const MEMORY_ENV: &str = "RANG_GPU_MEMORY_MB";
+pub const MEMORY_ENV: &str = "SNEL_GPU_MEMORY_MB";
 /// Upper bound on the layers per batch (default: as many as the budget
 /// allows); `1` forces one layer per batch.
-pub const BATCH_ENV: &str = "RANG_GPU_LAYERS_PER_BATCH";
+pub const BATCH_ENV: &str = "SNEL_GPU_LAYERS_PER_BATCH";
 
 const DEFAULT_BUDGET_MIB: usize = 256;
 /// Index words per sample (kernels, cell x) and values (re, im, weight).
@@ -267,9 +267,9 @@ pub(super) fn fft_passes(
 /// Batching options; `invert` reads them from the environment.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Options {
-    /// Device-memory budget in MiB (`RANG_GPU_MEMORY_MB`, default 256).
+    /// Device-memory budget in MiB (`SNEL_GPU_MEMORY_MB`, default 256).
     pub budget_mib: Option<usize>,
-    /// Upper bound on the layers per batch (`RANG_GPU_LAYERS_PER_BATCH`).
+    /// Upper bound on the layers per batch (`SNEL_GPU_LAYERS_PER_BATCH`).
     pub layers_per_batch: Option<usize>,
 }
 

@@ -16,8 +16,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import f2flag_sim as fs
-from rang import f3flag as f3
+from snel import f2flag_sim as fs
+from snel import f3flag as f3
 
 NSEL = 256
 SEEDS = {  # first seed per (class, role, kind); realisation k adds k

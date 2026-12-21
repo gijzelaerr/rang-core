@@ -26,7 +26,7 @@ flock "$HOME/.rang-heavy.lock" bash -c "
   cp -r /mnt/d/rang/outputs/w3/data/w3.ms '$ref/work.ms'
   '$py' '$code/compare.py' hashes '$ref/work.ms' '$ref/hashes/before.json'
   cat > '$ref/config.yaml' <<EOF
-schema: rang-config
+schema: snel-config
 version: 1
 fields: {fcal: [J1939-6342]}
 data: {memory_limit_gb: 2}
@@ -34,7 +34,7 @@ calibrate:
   model: {source: setjy}
   primary: {terms: [{type: complex, solint: inf, freqint: inf}]}
 EOF
-  '$py' -m rang.core_cli calibrate '$ref/config.yaml' '$ref/work.ms' --run-dir '$ref/run' \
+  '$py' -m snel.core_cli calibrate '$ref/config.yaml' '$ref/work.ms' --run-dir '$ref/run' \
     > '$ref/logs/calibrate.log' 2>&1
   echo \"exit \$?\" > '$ref/logs/exit.txt'
   '$py' '$code/compare.py' hashes '$ref/work.ms' '$ref/hashes/after.json'

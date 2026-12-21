@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.flag_extend`: CASA's `flagdata(mode='extend')` of
-//! `rang_core::flag_extend` (task E0, `research/e0-refant-extend.md`), for
-//! `rang.flag_extend`.
+//! `snel._core.flag_extend`: CASA's `flagdata(mode='extend')` of
+//! `snelkat_core::flag_extend` (task E0, `research/e0-refant-extend.md`), for
+//! `snel.flag_extend`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -13,7 +13,7 @@ use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
-use rang_core::flag_extend::{Settings, extend};
+use snelkat_core::flag_extend::{Settings, extend};
 
 /// Extend `flag` in place over the segments `order[starts[k]:starts[k+1]]`
 /// and return the cells each rule added, as a dict.

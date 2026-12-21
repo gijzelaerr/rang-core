@@ -50,7 +50,7 @@ def held(monkeypatch):
 
 
 def made_up():
-    from rang.formats import caltable
+    from snel.formats import caltable
 
     ants = list(range(NANT))
     freq = 1.75e9 + 1e6 * np.arange(NCHAN)
@@ -69,10 +69,10 @@ def made_up():
 
 
 @pytest.mark.parametrize("case", list(LISTS))
-def test_rang_arm(held, monkeypatch, tmp_path, case):
+def test_snel_arm(held, monkeypatch, tmp_path, case):
     import e2_transfer as T
-    from rang import cal_apply, cal_chain, core_chunks
-    from rang.formats import caltable
+    from snel import cal_apply, cal_chain, core_chunks
+    from snel.formats import caltable
 
     freq, tabs = made_up()
     tabs.update({n: object() for n in ("Kcross", "Xf", "Df")})
@@ -86,7 +86,7 @@ def test_rang_arm(held, monkeypatch, tmp_path, case):
     monkeypatch.setattr(held, "dev_refant", lambda r: ["m000"])
     monkeypatch.setattr(held, "image", lambda *a: 0)
     monkeypatch.setattr(held.ug, "field_id", lambda ms, name: 0)
-    monkeypatch.setattr(held.ug, "rang_run", lambda r: Path(r))
+    monkeypatch.setattr(held.ug, "snel_run", lambda r: Path(r))
     monkeypatch.setattr(held.ug, "write", lambda path, rec: got.update(record=rec))
     monkeypatch.setattr(
         core_chunks, "budget", lambda c, i: types.SimpleNamespace(chain=lambda: None)
@@ -105,7 +105,7 @@ def test_rang_arm(held, monkeypatch, tmp_path, case):
         "apply",
         lambda ms, t, names, fid, scan, rec: got.update(names=list(names), tables=t),
     )
-    assert held.rang("ms", "r", tmp_path, "1", case) == 0
+    assert held.snel("ms", "r", tmp_path, "1", case) == 0
     pre, applied = LISTS[case]
     assert got["preapply"] == pre and got["interp"] == ["linear"] * len(pre)
     assert got["names"] == applied and got["record"]["tables"] == applied

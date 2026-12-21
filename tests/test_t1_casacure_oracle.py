@@ -3,12 +3,12 @@
 
 research/t1-casacure-ci.md (task T1). On every platform with a casacure
 3.8.35 wheel (the `casacure` extra; the wheels workflow's test jobs install
-it), and with the public fixture `outer_scans.zip` (`RANG_FIXTURE` or
-`outputs/ska-pointing/outer_scans.zip`; `rang.notebook.data.download_fixture`
+it), and with the public fixture `outer_scans.zip` (`SNEL_FIXTURE` or
+`outputs/ska-pointing/outer_scans.zip`; `snel.notebook.data.download_fixture`
 fetches it):
 
 1. every table and column of the five fixture MSs reads the same in
-   `rang.core_ms` and casacure, and casacure's read of ms0's ANTENNA (scan 9,
+   `snel.core_ms` and casacure, and casacure's read of ms0's ANTENNA (scan 9,
    byte-identical to ms0) equals the golden archive's MS entry;
 2. tables the core writes (E3) and creates (E4) on copies read back in
    casacure with the cells and keywords written. casacure only reads: its
@@ -27,7 +27,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang.oracles import casacure as oracle
+from snel.oracles import casacure as oracle
 
 # casacure 3.8.35 publishes no macOS x86_64 wheel and no cp310 macOS arm64
 # wheel (PyPI, 2026-10-30); the extra's marker skips it there.
@@ -48,8 +48,8 @@ if _version != oracle.PIN:
         allow_module_level=True,
     )
 
-from rang import core_ms, core_ms_write
-from rang.notebook import data as fixture_data
+from snel import core_ms, core_ms_write
+from snel.notebook import data as fixture_data
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "tests" / "data" / "core-backends-golden"
@@ -332,24 +332,24 @@ def test_keyword_writes_read_back(fixture_mss, tmp_path):
     before = _snapshot(ms)
     record = {"a": 1.0, "b": "x"}
     with core_ms_write.open_table(ms, readonly=False) as t:
-        t.putkeyword("RANG_D", 1.5)
-        t.putkeyword("RANG_I", 7)
-        t.putkeyword("RANG_S", "a string keyword")
-        t.putkeyword("RANG_A", np.array([1.0, 2.0, 3.0]))
-        t.putkeyword("RANG_R", record)
-        t.putcolkeyword("DATA", "RANG_UNIT", "Jy")
+        t.putkeyword("SNEL_D", 1.5)
+        t.putkeyword("SNEL_I", 7)
+        t.putkeyword("SNEL_S", "a string keyword")
+        t.putkeyword("SNEL_A", np.array([1.0, 2.0, 3.0]))
+        t.putkeyword("SNEL_R", record)
+        t.putcolkeyword("DATA", "SNEL_UNIT", "Jy")
         t.putcolkeyword("UVW", "QuantumUnits", np.array(["km", "km", "km"]))
     expected = _expected(before)
     expected["keywords"] = dict(before["keywords"])
     expected["keywords"].update(
-        RANG_D=1.5,
-        RANG_I=7,
-        RANG_S="a string keyword",
-        RANG_A=[1.0, 2.0, 3.0],
-        RANG_R=record,
+        SNEL_D=1.5,
+        SNEL_I=7,
+        SNEL_S="a string keyword",
+        SNEL_A=[1.0, 2.0, 3.0],
+        SNEL_R=record,
     )
     expected["colkeywords"] = {k: dict(v) for k, v in before["colkeywords"].items()}
-    expected["colkeywords"]["DATA"]["RANG_UNIT"] = "Jy"
+    expected["colkeywords"]["DATA"]["SNEL_UNIT"] = "Jy"
     expected["colkeywords"]["UVW"]["QuantumUnits"] = ["km", "km", "km"]
     _check(_snapshot(ms), expected, "MAIN")
 
@@ -366,47 +366,47 @@ def test_addcols_read_back(fixture_mss, tmp_path):
     with w.open_table(ms, readonly=False) as t:
         t.addcols(
             w.maketabdesc(
-                w.makearrcoldesc("RANG_MODEL", 0j, ndim=2, valuetype="complex")
+                w.makearrcoldesc("SNEL_MODEL", 0j, ndim=2, valuetype="complex")
             )
         )
-        t.putcol("RANG_MODEL", model)
+        t.putcol("SNEL_MODEL", model)
         t.addcols(
             w.maketabdesc(
                 w.makearrcoldesc(
-                    "RANG_FLAGS", False, shape=[64, 4], valuetype="boolean"
+                    "SNEL_FLAGS", False, shape=[64, 4], valuetype="boolean"
                 )
             ),
             {
                 "TYPE": "TiledColumnStMan",
-                "NAME": "RANG_FLAGS_DM",
+                "NAME": "SNEL_FLAGS_DM",
                 "SPEC": {"DEFAULTTILESHAPE": [4, 16, 8]},
             },
         )
-        t.putcol("RANG_FLAGS", flags)
+        t.putcol("SNEL_FLAGS", flags)
         t.addcols(
             w.maketabdesc(
-                w.makearrcoldesc("RANG_WEIGHTS", 0.0, shape=[64, 4], valuetype="float")
+                w.makearrcoldesc("SNEL_WEIGHTS", 0.0, shape=[64, 4], valuetype="float")
             ),
             {
                 "TYPE": "TiledShapeStMan",
-                "NAME": "RANG_WEIGHTS_DM",
+                "NAME": "SNEL_WEIGHTS_DM",
                 "SPEC": {"DEFAULTTILESHAPE": [4, 16, 8]},
             },
         )
-        t.putcol("RANG_WEIGHTS", weights)
+        t.putcol("SNEL_WEIGHTS", weights)
     expected = _expected(
-        before, RANG_MODEL=model, RANG_FLAGS=flags, RANG_WEIGHTS=weights
+        before, SNEL_MODEL=model, SNEL_FLAGS=flags, SNEL_WEIGHTS=weights
     )
     after = _snapshot(ms)
-    for column in ("RANG_MODEL", "RANG_FLAGS", "RANG_WEIGHTS"):
+    for column in ("SNEL_MODEL", "SNEL_FLAGS", "SNEL_WEIGHTS"):
         expected["colkeywords"][column] = after["colkeywords"][column]
         assert after["colkeywords"][column] == {}, column
     _check(after, expected, "MAIN")
     with oracle.open_table(ms) as cc:
         managers = cc.managers()
-    assert managers["RANG_MODEL"] == "StandardStMan"
-    assert managers["RANG_FLAGS"] == "TiledColumnStMan"
-    assert managers["RANG_WEIGHTS"] == "TiledShapeStMan"
+    assert managers["SNEL_MODEL"] == "StandardStMan"
+    assert managers["SNEL_FLAGS"] == "TiledColumnStMan"
+    assert managers["SNEL_WEIGHTS"] == "TiledShapeStMan"
 
 
 # -- 2. the writer: tables the core creates (E4) ----------------------------

@@ -5,8 +5,8 @@ import sys
 
 import numpy as np
 import pytest
-from rang import core_ms, simtruth_ms
-from rang import core_writeback as wb
+from snel import core_ms, simtruth_ms
+from snel import core_writeback as wb
 from test_g8_gemclean import SMALL, run, tiny_ms
 
 
@@ -22,11 +22,11 @@ def test_git_facts_are_null_outside_a_checkout(tmp_path, monkeypatch):
 
 
 def test_the_tutorial_names_the_receipt_version_the_code_writes():
-    """NEW-04: the tutorial's receipt section follows rang.core_cli."""
+    """NEW-04: the tutorial's receipt section follows snel.core_cli."""
     import json
     from pathlib import Path
 
-    from rang import core_cli
+    from snel import core_cli
 
     path = Path(__file__).resolve().parents[1] / "notebooks" / "00-ms-to-image.ipynb"
     if not path.is_file():
@@ -55,7 +55,7 @@ def test_gemclean_never_writes_data_or_the_column_it_images(tmp_path):
         for i, o in enumerate(update)
         if o != "-data-column" and update[i - 1] != "-data-column"
     ]
-    gemclean = [sys.executable, "-m", "rang.gemclean", "-name", tmp_path / "g"]
+    gemclean = [sys.executable, "-m", "snel.gemclean", "-name", tmp_path / "g"]
     for opts in (
         [*update, "-model-column", "DATA"],
         [*auto, "-model-column", "DATA"],

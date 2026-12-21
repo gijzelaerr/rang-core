@@ -5,8 +5,8 @@ field of view far wider than the primary beam."""
 import math
 
 import pytest
-from rang import core_config, core_ms_write
-from rang import core_pipeline as pipe
+from snel import core_config, core_ms_write
+from snel import core_pipeline as pipe
 from test_w2_commands import make_ms, pytestmark  # noqa: F401
 
 ASEC = math.radians(1 / 3600)

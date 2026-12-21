@@ -12,7 +12,7 @@ import datetime
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     cal_chain,
     cal_fluxscale,
     cal_pol,
@@ -21,7 +21,7 @@ from rang import (
     core_ms,
     core_ms_write,
 )
-from rang import core_writeback as wb
+from snel import core_writeback as wb
 
 # -- scan ------------------------------------------------------------------------------
 
@@ -462,7 +462,7 @@ def test_quoted_yaml_values_are_read_and_unquoted_ones_are_errors():
 
 
 def test_chain_terms_carry_the_selection(two_scans, tmp_path):
-    from rang import core_pipeline
+    from snel import core_pipeline
 
     config, errors = _resolve(core_config.loads(YAML))
     assert errors == []

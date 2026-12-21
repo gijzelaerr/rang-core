@@ -5,7 +5,7 @@ Usage (worktree venv):
     python examples/ts_p2_measure.py MS TRUTH_JSON LC_DIR OUT_JSON
         [--wsclean DIR] [--real --control LC_DIR_UNINJECTED]
 
-LC_DIR is a `rang-core lightcurve --channels-out M` output at the truth's
+LC_DIR is a `snel lightcurve --channels-out M` output at the truth's
 positions (in the truth's role order). Independently of the Rust kernel, in
 float64 NumPy, from the MS's residual formed here (the product's settings'
 column minus its model column, WEIGHT_SPECTRUM, FLAG, FLAG_ROW, Stokes I as
@@ -36,7 +36,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms
+from snel import core_ms
 
 _spec = importlib.util.spec_from_file_location(
     "ts_p1_measure", Path(__file__).with_name("ts_p1_measure.py")

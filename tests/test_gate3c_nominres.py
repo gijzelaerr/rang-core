@@ -49,7 +49,7 @@ def scripts():
 
 
 def summary(r, arm, gem):
-    d = Path(r) / arm / "rang-run" / "image"
+    d = Path(r) / arm / "snel-run" / "image"
     d.mkdir(parents=True)
     entry = {"argv": gem, "field": "A3528S", "field_id": 4}
     (d / "summary.json").write_text(json.dumps({"images": [entry]}))

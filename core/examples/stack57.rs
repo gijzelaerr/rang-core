@@ -14,8 +14,8 @@
 //! `STACK_BYTES` each, printing each step as it ends; a stack overflow
 //! aborts after the last step printed.
 
-use rang_core::gemclean::measure::GridMeasurement;
-use rang_core::gemclean::{self, Beam, multiscale, sim};
+use snelkat_core::gemclean::measure::GridMeasurement;
+use snelkat_core::gemclean::{self, Beam, multiscale, sim};
 use rustfft::num_complex::Complex;
 use std::f64::consts::PI;
 use std::time::Instant;
@@ -74,7 +74,7 @@ fn main() {
         let wgt = vec![1.0f64; rows * nchan];
         let beam = multiscale::theoretic_beam(&uvw, &freq, &wgt, n, cell);
         step("theoretic_beam");
-        let opts = rang_core::wgridder::Options {
+        let opts = snelkat_core::wgridder::Options {
             flip_v: true,
             flip_w: true,
             ..Default::default()

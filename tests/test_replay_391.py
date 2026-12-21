@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Issue #391: `rang-core replay RECEIPT` reruns the quickstart and finds
+"""Issue #391: `snel replay RECEIPT` reruns the quickstart and finds
 the same outputs, apart from run times; a changed output or input is named."""
 
 import json
@@ -9,18 +9,18 @@ import sys
 from pathlib import Path
 
 import pytest
-import rang
-from rang import replay
+import snel
+from snel import replay
 
-CMD = "import sys; from rang.core_cli import main; main(sys.argv[1:])"
+CMD = "import sys; from snel.core_cli import main; main(sys.argv[1:])"
 
 
-# The subprocesses import this checkout's rang from any directory.
+# The subprocesses import this checkout's snelkat from any directory.
 ENV = {
     **os.environ,
     "PYTHONPATH": os.pathsep.join(
         [
-            Path(rang.__file__).resolve().parents[1].as_posix(),
+            Path(snel.__file__).resolve().parents[1].as_posix(),
             os.environ.get("PYTHONPATH", ""),
         ]
     ),
@@ -45,8 +45,8 @@ def quickstart(tmp_path_factory):
     for name in ("work", "fresh"):
         _rang("example", "ms-to-image", root / name, "--workers", "1")
     _rang("run", "config.yaml", "a1-small.ms", cwd=root / "work")
-    (receipt,) = (root / "work" / "a1-small.ms.rang-run" / "receipts").glob(
-        "run-*.rang-receipt.json"
+    (receipt,) = (root / "work" / "a1-small.ms.snel-run" / "receipts").glob(
+        "run-*.snel-receipt.json"
     )
     return root, receipt
 
@@ -64,14 +64,14 @@ def test_the_quickstart_run_reproduces(quickstart):
         f"a1-small.ms={fresh}",
         check=False,
     )
-    assert done.stdout.startswith("rang-core replay: reproduced"), done.stdout
+    assert done.stdout.startswith("snel replay: reproduced"), done.stdout
     report = json.loads((into / "replay.json").read_text(encoding="utf-8"))
     assert report["verdict"] == "reproduced"
     status = {r["path"]: r["status"] for r in report["inputs"]}
     assert status == {"config.yaml": "same", "a1-small.ms": "unverified"}
     assert {r["status"] for r in report["outputs"]} == {"same apart from times"}
     assert report["exit"] == {"recorded": 0, "now": 0}
-    assert (into / "replay.rang-receipt.json").is_file()
+    assert (into / "replay.snel-receipt.json").is_file()
 
 
 def test_a_modified_input_needs_its_state_before_the_command(quickstart):
@@ -90,7 +90,7 @@ def test_a_changed_output_and_a_changed_input_are_named(quickstart, tmp_path):
     import shutil
 
     shutil.copytree(original, work)
-    image = work / "a1-small.ms.rang-run" / "image" / "SIM-TARGET" / "image-image.fits"
+    image = work / "a1-small.ms.snel-run" / "image" / "SIM-TARGET" / "image-image.fits"
     data = bytearray(image.read_bytes())
     data[-1] ^= 1
     image.write_bytes(data)
@@ -103,7 +103,7 @@ def test_a_changed_output_and_a_changed_input_are_named(quickstart, tmp_path):
         log=lambda text: None,
     )
     assert report["verdict"] == "differs"
-    (run,) = [r for r in report["outputs"] if r["path"].endswith(".rang-run")]
+    (run,) = [r for r in report["outputs"] if r["path"].endswith(".snel-run")]
     assert run["files"] == ["image/SIM-TARGET/image-image.fits"], report
 
     (work / "config.yaml").write_text("# changed\n", encoding="utf-8")
@@ -136,7 +136,7 @@ def test_run_times_are_not_results():
     }
     assert replay._strip(left, roots) == replay._strip(right, roots)
     assert replay._strip({**left, "n": 4}, roots) != replay._strip(right, roots)
-    assert replay._normal_name("flags.rang_flag_20261215T025327Z/table.dat") == (
-        "flags.rang_flag_<time>/table.dat"
+    assert replay._normal_name("flags.snel_flag_20261215T025327Z/table.dat") == (
+        "flags.snel_flag_<time>/table.dat"
     )
     assert replay._skipped("receipts/index.json") and replay._skipped("a/table.lock")

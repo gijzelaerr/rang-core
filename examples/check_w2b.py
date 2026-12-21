@@ -1,7 +1,7 @@
 """Host checker of W2b (research/c4b-apply-ms.md, sections 3.3 and 3.4) on
-copies of A1's small MS: `rang-core calibrate` with a setjy model against
-`calmodels.set_model` and `core.solve_complex`, `rang-core apply` of the
-complex term against a float64 NumPy reference, and `rang-core run` through
+copies of A1's small MS: `snel calibrate` with a setjy model against
+`calmodels.set_model` and `core.solve_complex`, `snel apply` of the
+complex term against a float64 NumPy reference, and `snel run` through
 flag, calibrate, apply and image.
 
     python examples/check_w2b.py <run> [--gemclean PATH] [--strategy PATH]
@@ -17,8 +17,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import cal_apply, calmodels, core, core_ms, core_pipeline
-from rang.formats import flagversions, quartical_store
+from snel import cal_apply, calmodels, core, core_ms, core_pipeline
+from snel.formats import flagversions, quartical_store
 
 A1_SMALL = Path("/mnt/d/rang/outputs/fp-a1-20261106-simtruth/small/a1-small.ms")
 STRATEGY = (
@@ -34,7 +34,7 @@ FREQINT = [16]  # --freqint N changes it (reported runs)
 
 def config_text(gemclean, stages, column="auto", fields=(FCAL,)):
     return (
-        "schema: rang-config\nversion: 1\n"
+        "schema: snel-config\nversion: 1\n"
         f"fields: {{fcal: [{FCAL}], target: [SIM-TARGET]}}\n"
         "flag: {strategy: strategy.yaml}\n"
         "calibrate:\n"
@@ -79,7 +79,7 @@ def reference_apply(data, flag, a1, a2, gains, valid, tb, fb):
 def cli(run, name, *argv):
     started = time.perf_counter()
     done = subprocess.run(
-        [sys.executable, "-m", "rang.core_cli", *map(str, argv)],
+        [sys.executable, "-m", "snel.core_cli", *map(str, argv)],
         capture_output=True,
         text=True,
         check=False,
@@ -202,7 +202,7 @@ def main(argv):
     )
     info = core_pipeline.inspect_ms(run / "model.ms")
     fid = info["fields"].index(FCAL)
-    store = run / "model.ms.rang-run" / "calibrate" / "complex.qc"
+    store = run / "model.ms.snel-run" / "calibrate" / "complex.qc"
     same, oracle_parts = [], []
     for p in quartical_store.read(store)["complex"]:
         rows = np.flatnonzero(
@@ -262,7 +262,7 @@ def main(argv):
     stages = ["flag", "calibrate", "apply", "image"]
     (run / "e2e.yaml").write_text(config_text(gemclean, stages), encoding="utf-8")
     out["14_run"] = cli(run, "run", "run", run / "e2e.yaml", run / "e2e.ms")
-    rdir = run / "e2e.ms.rang-run"
+    rdir = run / "e2e.ms.snel-run"
     state = json.loads((rdir / "state.json").read_text(encoding="utf-8"))
     out["14_status"] = {s: e["status"] for s, e in state["stages"].items()}
     out["14_receipts"] = sorted(p.name for p in (rdir / "receipts").glob("*.json"))
@@ -335,7 +335,7 @@ def main(argv):
         run / "data.yaml",
         run / "e2e.ms",
         "--run-dir",
-        run / "data.rang-run",
+        run / "data.snel-run",
     )
     from astropy.io import fits
 
@@ -350,7 +350,7 @@ def main(argv):
     out["14_reported"] = {
         "model_stokes_i_band_centre_jy": float(model_i),
         "corrected_image": peak(rdir / "image" / FCAL / "image-image.fits"),
-        "data_image": peak(run / "data.rang-run" / "image" / FCAL / "image-image.fits"),
+        "data_image": peak(run / "data.snel-run" / "image" / FCAL / "image-image.fits"),
     }
     verdict = {
         "11": all(r["class_c"]["pass"] and r["flags_exact"] for r in res + seeded)

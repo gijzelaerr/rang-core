@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core, core_cli, core_ms_write, simtruth
-from rang import lightcurve as lc
+from snel import core, core_cli, core_ms_write, simtruth
+from snel import lightcurve as lc
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -160,7 +160,7 @@ def test_command_line_writes_outputs_and_receipt(small, tmp_path):
     assert len(rows) == 6 and rows[0]["position"] == "A"
     assert len(list((out / "snapshots").glob("*.fits"))) == 3
     receipt = json.loads(
-        (tmp_path / "lc.lightcurve.rang-receipt.json").read_text(encoding="utf-8")
+        (tmp_path / "lc.lightcurve.snel-receipt.json").read_text(encoding="utf-8")
     )
     assert receipt["exit"] == 0 and receipt["stage"] == "lightcurve"
     with pytest.raises(SystemExit) as exc:  # the output exists
@@ -246,7 +246,7 @@ def test_one_pass_dft_equals_the_two_kernels_bit_for_bit():
     code = """
 import hashlib, sys
 import numpy as np
-from rang import lightcurve as lc
+from snel import lightcurve as lc
 rng = np.random.default_rng(482)
 nrow, nchan = 1000 + 37, 48
 uvw = rng.uniform(-4000.0, 4000.0, (nrow, 3))
@@ -319,7 +319,7 @@ def test_dynamic_spectrum_run_equals_the_two_pass_run(small, monkeypatch):
 
 def test_recurrence_agrees_with_direct_within_the_frozen_tolerance(monkeypatch):
     """Issue #482, the phasor recurrence (the default) against
-    `RANG_LIGHTCURVE_METHOD=direct`: every sum within 1e-9 of the weighted
+    `SNEL_LIGHTCURVE_METHOD=direct`: every sum within 1e-9 of the weighted
     mean amplitude of its samples (research/results/lc-phasor-482), weight
     sums and sample counts bit for bit; the variable is read at each call."""
     rng = np.random.default_rng(482)
@@ -338,9 +338,9 @@ def test_recurrence_agrees_with_direct_within_the_frozen_tolerance(monkeypatch):
 
     def run(method):
         if method is None:
-            monkeypatch.delenv("RANG_LIGHTCURVE_METHOD", raising=False)
+            monkeypatch.delenv("SNEL_LIGHTCURVE_METHOD", raising=False)
         else:
-            monkeypatch.setenv("RANG_LIGHTCURVE_METHOD", method)
+            monkeypatch.setenv("SNEL_LIGHTCURVE_METHOD", method)
         return lc.dft_with_groups(uvw, freq, vis, weight, lm, groups)
 
     (flux, wsum, n), (gflux, gw, gn) = run(None)
@@ -356,8 +356,8 @@ def test_recurrence_agrees_with_direct_within_the_frozen_tolerance(monkeypatch):
     again = run("recurrence")
     assert again[0][0].tobytes() == flux.tobytes()
     assert again[1][0].tobytes() == gflux.tobytes()
-    monkeypatch.setenv("RANG_LIGHTCURVE_METHOD", "fast")
-    with pytest.raises(ValueError, match="RANG_LIGHTCURVE_METHOD"):
+    monkeypatch.setenv("SNEL_LIGHTCURVE_METHOD", "fast")
+    with pytest.raises(ValueError, match="SNEL_LIGHTCURVE_METHOD"):
         lc.dft(uvw, freq, vis, weight, lm)
 
 

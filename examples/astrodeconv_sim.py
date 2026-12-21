@@ -1,4 +1,4 @@
-"""ASTRODECONV2019 regenerated with rang (route b), DL4b step 0.
+"""ASTRODECONV2019 regenerated with snelkat (route b), DL4b step 0.
 
 Specification: research/dl4b-astrodeconv.md (frozen at 0b128ddb).
 
@@ -73,7 +73,7 @@ PRODUCTS = (
     "residual_b",
     "image_b",
 )
-# spiel's data/MeerKAT16_ANTENNAS (ITRF, m), read with rang's table reader
+# spiel's data/MeerKAT16_ANTENNAS (ITRF, m), read with snelkat's table reader
 SPIEL_ANTENNAS = (
     ("m000", 5109224.2440815, 2006790.3296817124, -3239100.601853014),
     ("m002", 5109224.943710827, 2006764.9807025143, -3239115.1928513832),
@@ -298,7 +298,7 @@ def track(xyz, ra0, dec0, ndump, dtime):
 
 
 def write_ms(path, xyz, names, times, uvw, a1, a2, columns, sigma, freq, width):
-    from rang import core_ms_write as w
+    from snel import core_ms_write as w
 
     nrow = len(a1)
     nbl = nrow // len(times)
@@ -394,7 +394,7 @@ def write_ms(path, xyz, names, times, uvw, a1, a2, columns, sigma, freq, width):
         t.putcell("TELESCOPE_NAME", 0, "MeerKAT")
         dt = float(JOB["dtime"])
         t.putcell("TIME_RANGE", 0, np.array([times[0] - dt / 2, times[-1] + dt / 2]))
-        t.putcell("OBSERVER", 0, "rang ASTRODECONV2019 regeneration")
+        t.putcell("OBSERVER", 0, "snelkat ASTRODECONV2019 regeneration")
         t.putcell("PROJECT", 0, "DL4b")
     with w.open_table(f"{path}/FEED", readonly=False) as t:
         t.addrows(nant)
@@ -417,8 +417,8 @@ FIELD_DEC = [0.0]  # set per seed before write_ms (one process, one seed at a ti
 
 def predict(text, uvw_rows, ra0, dec0):
     """Stokes I visibilities (row,) of the sky-model text at freq0 (note 1.2)."""
-    from rang import core
-    from rang.formats import sky
+    from snel import core
+    from snel.formats import sky
 
     ra, dec, flux, ref, spi = parse_skymodel(text)
     freq0 = JOB["freq0"]
@@ -442,7 +442,7 @@ def predict(text, uvw_rows, ra0, dec0):
 def outside_only(text, uvw_rows, ra0, dec0):
     """Pilot diagnostic: noise-free XX = YY of the sources outside the 256²
     image (WSClean's grid: centre pixel n/2, SIN, 1.6 arcsec), flux10."""
-    from rang.formats import sky
+    from snel.formats import sky
 
     ra, dec, *_ = parse_skymodel(text)
     l, m = sky.direction_cosines(np.radians(ra), np.radians(dec), ra0, dec0)

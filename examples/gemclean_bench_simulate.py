@@ -3,9 +3,9 @@
 Research note: research/gemclean-benchmark.md. Builds a 64-dish MeerKAT
 track (data/meerkat.itrf.txt) at declination -30 deg, predicts a sky of
 point sources (and, for S2, a Gaussian disc) exactly by direct Fourier sums
-through the core (`rang.core.predict_components`, f64, positive phase as in
+through the core (`snel.core.predict_components`, f64, positive phase as in
 the MS), adds Gaussian noise from a fixed seed, and writes the Measurement
-Set with rang's own casacore table writer (`rang.core_ms_write`, task E4).
+Set with snelkat's own casacore table writer (`snel.core_ms_write`, task E4).
 
 Skies (all flat spectrum, positions continuous, not on pixel centres):
 
@@ -75,8 +75,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core
-from rang import core_ms_write as tables
+from snel import core
+from snel import core_ms_write as tables
 
 C = 299_792_458.0
 ARCSEC = math.pi / (180.0 * 3600.0)
@@ -492,7 +492,7 @@ def fill_subtables(ms, names, xyz, diameter, freq, ra, dec, times, dt):
     with sub("OBSERVATION", 1) as t:
         t.putcol("TELESCOPE_NAME", np.array(["MeerKAT"]))
         t.putcell("TIME_RANGE", 0, np.array([times[0] - dt / 2, times[-1] + dt / 2]))
-        t.putcol("OBSERVER", np.array(["rang gemclean-bench simulation"]))
+        t.putcol("OBSERVER", np.array(["snelkat gemclean-bench simulation"]))
         t.putcol("PROJECT", np.array(["gemclean-bench"]))
         t.putcol("RELEASE_DATE", np.array([times[0]]))
         t.putcol("SCHEDULE_TYPE", np.array([""]))
@@ -687,7 +687,7 @@ def main(argv=None):
         "max_baseline_m": float(np.linalg.norm(xyz[a1] - xyz[a2], axis=1).max()),
         "dft_check": dft_check,
         "components": comps,
-        "writer": "rang.core_ms_write (rang's casacore table writer, task E4)",
+        "writer": "snel.core_ms_write (snelkat's casacore table writer, task E4)",
         "seconds": {
             **seconds,
             "tables_total": t_end - t_tab0,

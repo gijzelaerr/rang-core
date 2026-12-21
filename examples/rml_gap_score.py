@@ -25,7 +25,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gemclean_bench_compare import Exact, inner_box, truth_image
-from rang.core_imaging import read_fits
+from snel.core_imaging import read_fits
 
 FWHM_TO_SIGMA = 1.0 / (2.0 * math.sqrt(2.0 * math.log(2.0)))
 

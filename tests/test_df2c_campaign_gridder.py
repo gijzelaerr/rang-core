@@ -9,11 +9,11 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_campaign, core_cli, core_grid, core_weights
-from rang import core_campaign_1830 as l2
-from rang import core_campaign_array as array
-from rang import core_campaign_closure as c1
-from rang import core_campaign_fieldmodel as l1m
+from snel import core_campaign, core_cli, core_grid, core_weights
+from snel import core_campaign_1830 as l2
+from snel import core_campaign_array as array
+from snel import core_campaign_closure as c1
+from snel import core_campaign_fieldmodel as l1m
 
 ROOT = Path(__file__).resolve().parents[1]
 C_LIGHT = 299792458.0
@@ -137,7 +137,7 @@ def test_gridder_settings_record_the_plan(monkeypatch):
     assert rec["name"] == "wgrid" and rec["epsilon"] == core_grid.WGRID_EPSILON
     assert rec["nthreads"] == 3 and rec["cpu_count"] >= 1
     assert rec["backend"] == "extension"
-    assert rec["entry_point"].endswith("rang_core_wgridder_vis2dirty_ex2_f64")
+    assert rec["entry_point"].endswith("snelkat_core_wgridder_vis2dirty_ex2_f64")
 
 
 def _synthetic(monkeypatch, nrow=60, nchan=3, seed=11, npix=48, scale=60.0):

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_imaging, core_weights
+from snel import core_imaging, core_weights
 
 ROOT = Path(__file__).resolve().parents[1]
 RECIPE = ROOT / "recipes" / "core-imaging.yaml"
@@ -274,17 +274,17 @@ def test_recipe_cabs_match_the_module_signatures_and_name_no_imager():
     )
     assert "wsclean" not in code.lower() and "quartical" not in code.lower()
     pattern = re.compile(
-        r"^  (?P<cab>rang-core-imaging[\w-]*):\n(?P<body>(?:    .*\n)+)", re.MULTILINE
+        r"^  (?P<cab>snel-imaging[\w-]*):\n(?P<body>(?:    .*\n)+)", re.MULTILINE
     )
     seen = set()
     for match in pattern.finditer(text):
         body = match.group("body")
         command = re.search(r"command: (\S+)", body).group(1)
         module, function = command.rsplit(".", 1)
-        assert module == "rang.core_imaging"
+        assert module == "snel.core_imaging"
         parameters = inspect.signature(getattr(core_imaging, function)).parameters
         names = re.findall(r"\n      ([\w]+): \{", body)
         assert set(names) == set(parameters), (match.group("cab"), function)
         seen.add(function)
     assert seen == {"run", "compare"}
-    assert "rang-core-environment" in text
+    assert "snel-environment" in text

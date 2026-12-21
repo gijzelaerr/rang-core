@@ -4,8 +4,8 @@
 
 import numpy as np
 import pytest
-from rang import cal_apply
-from rang.formats import caltable
+from snel import cal_apply
+from snel.formats import caltable
 
 SEED = 20261106
 NANT, NTIME, NCHAN = 5, 12, 48

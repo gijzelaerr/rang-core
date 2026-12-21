@@ -1,6 +1,6 @@
 # The MCP server
 
-`rang-core mcp` serves rang-core's tools to an agent (Claude, Codex or any
+`snel mcp` serves snelkat's tools to an agent (Claude, Codex or any
 [Model Context Protocol](https://modelcontextprotocol.io) client) over stdio.
 The agent calls typed tools and gets JSON back instead of parsing the command
 line's output. Scope and design: {gh}`research/mcp-server.md`. The server adds
@@ -11,23 +11,23 @@ by W1 and W2, `gemclean` by G2-G9).
 ## Install and start
 
 ```sh
-pip install 'rang-core[mcp]'      # the official MCP Python SDK, 2.x, from PyPI
-rang-core mcp                     # read-only tools
-rang-core mcp --allow-write       # also run and gemclean, each confirmed
-rang-core mcp --root /data/ms     # refuse any path argument outside /data/ms
+pip install 'snelkat[mcp]'      # the official MCP Python SDK, 2.x, from PyPI
+snel mcp                     # read-only tools
+snel mcp --allow-write       # also run and gemclean, each confirmed
+snel mcp --root /data/ms     # refuse any path argument outside /data/ms
 ```
 
 A client starts the server itself. For Claude Code, from the directory with the
 data:
 
 ```sh
-claude mcp add rang -- rang-core mcp --root .
+claude mcp add snelkat -- snel mcp --root .
 ```
 
 Any client's configuration takes the same command, for example:
 
 ```json
-{"mcpServers": {"rang": {"command": "rang-core", "args": ["mcp", "--root", "/data/ms"]}}}
+{"mcpServers": {"rang": {"command": "snel", "args": ["mcp", "--root", "/data/ms"]}}}
 ```
 
 The server writes nothing to stdout except the protocol; its own messages go to
@@ -40,35 +40,35 @@ annotation `readOnlyHint`.
 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
-| `listobs` | `ms`, `text` | CASA `listobs`'s record from rang's reader (0 differences against CASA 6.7.6, {gh}`research/v8a-listobs.md`); `text` adds the report |
+| `listobs` | `ms`, `text` | CASA `listobs`'s record from snel's reader (0 differences against CASA 6.7.6, {gh}`research/v8a-listobs.md`); `text` adds the report |
 | `config_defaults` | | every configuration key with its default, as YAML |
-| `config_check` | `config`, `ms`, `stages`, `all_stages` | `rang-core config check`: valid or not, every error and refusal, warnings for data outside the tested scope |
+| `config_check` | `config`, `ms`, `stages`, `all_stages` | `snel config check`: valid or not, every error and refusal, warnings for data outside the tested scope |
 | `run_status` | `run_dir` or `ms` | `state.json` per stage (status, times, flag backup, error), the MS's flag versions, the receipt count, the jobs started through the server |
 | `receipts` | `path`, `full` | the receipts of a run directory (command, stage, exit, wall time, commit), or one receipt |
 | `job_log` | `job`, `lines` | the end of a job's log and its state |
 | `fits_header` | `path`, `hdu` | the header cards (at most 2,000) |
 | `fits_stats` | `path`, `hdu`, `plane` | shape, min, max, mean, std, RMS, median, NaN count, the peak, its pixel and sky position |
 | `gemclean_options` | | the gemclean options the `gemclean` tool accepts, each with its number of values, and gemclean's usage text |
-| `qa` | `image`, `catalogues`, `residual`, `sources`, `radius_arcsec`, `alpha`, `freq_hz`, `matches` | `rang-core qa` without its JSON file: rms, peak, dynamic range, source count, and per catalogue (RACS, NVSS, SUMSS files) the matched count, offsets and flux ratio |
+| `qa` | `image`, `catalogues`, `residual`, `sources`, `radius_arcsec`, `alpha`, `freq_hz`, `matches` | `snel qa` without its JSON file: rms, peak, dynamic range, source count, and per catalogue (RACS, NVSS, SUMSS files) the matched count, offsets and flux ratio |
 
 Write tools exist only with `--allow-write` and carry `destructiveHint`:
 
 | Tool | Arguments | Runs |
 | --- | --- | --- |
-| `run` | `config`, `ms`, `run_dir`, `force`, `confirm`, `wait_seconds` | `rang-core run CONFIG MS` |
+| `run` | `config`, `ms`, `run_dir`, `force`, `confirm`, `wait_seconds` | `snel run CONFIG MS` |
 | `gemclean` | `ms`, `name`, `options`, `confirm`, `wait_seconds` | `gemclean OPTIONS -name NAME MS`; options from an allowlist of gemclean's own |
 
 ## MSv4 stores
 
-Wherever a tool takes `ms`, an MSv4 store (a zarr directory, `rang.msv4.is_store`)
+Wherever a tool takes `ms`, an MSv4 store (a zarr directory, `snel.msv4.is_store`)
 is taken exactly where the command line takes one (issue 472):
 `config_check`, `run_status` and `run` (flag, calibrate, apply and image only,
-as `rang-core run` refuses the rest; flags saved by `rang.msv4_flags`, in
+as `snel run` refuses the rest; flags saved by `snel.msv4_flags`, in
 `<store>.flagversions/`), and `gemclean`, which reads a store but writes
 nothing into it: it needs `-no-update-model-required`, and `-predict` is
-refused. `listobs` refuses a store (rang's listobs reads Measurement Sets
+refused. `listobs` refuses a store (snelkat's listobs reads Measurement Sets
 only). An image prefix inside a store is refused, as one inside a table is.
-`run` and `gemclean` on a store need the extra `rang-core[msv4]`.
+`run` and `gemclean` on a store need the extra `snelkat[msv4]`.
 
 ## Confirmation
 
@@ -85,14 +85,14 @@ either between the two calls refuses it. Tokens die with the server process.
 ## Flag backups
 
 No tool writes an MS without a flag-version backup. Before `run` starts, the
-server saves `rang_original` (if the MS has none), and the pipeline saves
-`rang_<stage>_<UTC time>` before each stage writes FLAG, as the command does.
+server saves `snel_original` (if the MS has none), and the pipeline saves
+`snel_<stage>_<UTC time>` before each stage writes FLAG, as the command does.
 `gemclean` writes MODEL_DATA after imaging by default (or with `-predict`);
-then the server saves `rang_original` and `rang_mcp_gemclean_<UTC time>`
+then the server saves `snel_original` and `snel_mcp_gemclean_<UTC time>`
 first. With `-no-update-model-required` gemclean leaves the MS alone and no
 version is saved. Visibility columns are not backed up: work on a copy of the
 MS unless you mean to change it. Restore flags with
-`rang.formats.flagversions.restore` or CASA's `flagmanager` ({doc}`howto/flag`).
+`snel.formats.flagversions.restore` or CASA's `flagmanager` ({doc}`howto/flag`).
 
 ## Jobs
 
@@ -117,7 +117,7 @@ receipts are written as usual.
   columns are not backed up).
 - No tools for `flag`, `calibrate`, `apply` or `selfcal` alone: `run` with
   `run.stages` covers them.
-- rang-core is a tested research demonstrator, not an operational calibrator
+- snelkat is a tested research demonstrator, not an operational calibrator
   ({doc}`limits`).
 
 With an agent: {doc}`agents/use-the-mcp-server`.
@@ -126,14 +126,14 @@ With an agent: {doc}`agents/use-the-mcp-server`.
 
 `tools/agent_bench.py` (in a checkout; design, tasks and limits in
 {gh}`research/agent-benchmark.md`) gives an agent small tasks on seeded
-Measurement Sets and scores the result at the bound of one of rang's frozen
+Measurement Sets and scores the result at the bound of one of snelkat's frozen
 gates: describe an MS, say whether a configuration will run, flag, predict a
 model, image a point source, calibrate and apply. It makes no claim about
-rang or about any agent.
+snelkat or about any agent.
 
 ```sh
 python tools/agent_bench.py list
-python tools/agent_bench.py reference all --seed 0 --work DIR     # rang's scripted solution
+python tools/agent_bench.py reference all --seed 0 --work DIR     # snelkat's scripted solution
 python tools/agent_bench.py run AB-04 --seed 3 --work DIR --budget 900 --agent 'CMD'
 python tools/agent_bench.py score DIR/AB-04-s3                    # score what is there
 python tools/agent_bench.py summary DIR
@@ -141,10 +141,10 @@ python tools/agent_bench.py summary DIR
 
 `run` writes `DIR/<task>-s<seed>/workspace/` (the inputs and `TASK.md`, the
 instruction) and beside it `mcp.json`, an MCP client configuration that starts
-`rang-core mcp --root <workspace>` (with `--allow-write` for the tasks that
+`snel mcp --root <workspace>` (with `--allow-write` for the tasks that
 write). It then runs `CMD` in the workspace, kills it at the budget (a run
 past its budget fails), waits for jobs the agent started, and scores. The
-agent needs file tools of its own as well: rang's server writes no
+agent needs file tools of its own as well: snelkat's server writes no
 `answer.json` and edits no configuration. `CMD` is any command line that starts an agent with a prompt and an
 MCP configuration; these placeholders are filled in:
 

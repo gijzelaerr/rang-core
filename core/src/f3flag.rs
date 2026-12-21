@@ -9,8 +9,8 @@
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 //!
-//! The features follow `rang.f3flag.features_numpy` (NumPy, float64) and the
-//! network `rang.f3net.forward` (JAX); `tests/test_f3_flag.py` checks parity.
+//! The features follow `snel.f3flag.features_numpy` (NumPy, float64) and the
+//! network `snel.f3net.forward` (JAX); `tests/test_f3_flag.py` checks parity.
 //! Three passes: per baseline the residual maxima (rayon over baselines),
 //! per cell block the antenna and array medians (rayon over blocks), per
 //! baseline the planes and the network (rayon over baselines).
@@ -29,7 +29,7 @@ pub(crate) const MIN_AGG: usize = 3;
 const MAD_SCALE: f64 = 1.4826;
 const BLOCK: usize = 256;
 
-/// Weights in `rang.f2flag.flat_weights` order: per layer W (ky, kx, cin,
+/// Weights in `snel.f2flag.flat_weights` order: per layer W (ky, kx, cin,
 /// cout) row-major then b; the head W (8, 1) then b (1).
 pub fn weight_count() -> usize {
     weight_count_for(INPUTS)

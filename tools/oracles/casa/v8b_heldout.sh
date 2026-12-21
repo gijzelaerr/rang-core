@@ -7,7 +7,7 @@
 set -euo pipefail
 out=$(realpath -m "${1:-/mnt/d/rang/scratch/v8b-20261113/heldout}")
 raw=/mnt/d/rang/outputs/20261103-gemclean-heldout/real/raw.ms
-image=${RANG_CASA_IMAGE:-rang-o-casa:6.7.6.14}
+image=${SNEL_CASA_IMAGE:-rang-o-casa:6.7.6.14}
 if [ -e "$out/eso137-ho.ms" ]; then echo "$out/eso137-ho.ms exists" >&2; exit 1; fi
 mkdir -p "$out"
 docker run --rm --user "$(id -u):$(id -g)" --network none \

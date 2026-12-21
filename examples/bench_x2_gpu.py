@@ -13,9 +13,9 @@
 
 `k-replay` runs task K's frozen image comparator, `bench_p2_gridder.k_replay`
 (P2), unedited; the device is the one `core_grid.invert` reads from
-`RANG_GRIDDER_DEVICE` / `RANG_GRIDDER_GPU_PRECISION`. On Windows the two
+`SNEL_GRIDDER_DEVICE` / `SNEL_GRIDDER_GPU_PRECISION`. On Windows the two
 POSIX calls of that module (`resource.getrusage`, `/proc/loadavg`) are
-replaced by `rang.rusage` and a constant before it is imported; nothing else
+replaced by `snel.rusage` and a constant before it is imported; nothing else
 of the comparator changes. `array-inputs` saves DF2a's whole-array synthetic
 case (`bench_df2.array_case`, seed 2030) in P2's gridder-input layout. `time`
 inverts every input in this process on one device and records per-image wall
@@ -47,7 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 sys.path.insert(0, str(ROOT / "examples"))
 
-from rang import rusage
+from snel import rusage
 
 # Task A's frozen tolerances (research/core-a-imaging-sensitivity.md) and the
 # X2 agreement bound with the CPU path (research/x2-wgpu.md, criterion 4).
@@ -58,7 +58,7 @@ AGREEMENT_OF_PEAK = 1e-10
 
 def _install_posix_shims():
     """`bench_p2_gridder` and `bench_df2` import `resource` and read
-    `/proc/loadavg` at call time; on Windows supply both from `rang.rusage`
+    `/proc/loadavg` at call time; on Windows supply both from `snel.rusage`
     (peak working set, reported in KiB as Linux `ru_maxrss` is)."""
     try:
         import resource  # noqa: F401
@@ -131,7 +131,7 @@ def k_inputs(out, inputs_dir=None):
     gridder counters, the pixels against the archived FITS and the
     residual-RMS calls of the archived hypotheses, under the same tolerances.
     """
-    from rang import core, core_campaign, core_grid
+    from snel import core, core_campaign, core_grid
 
     p2 = _p2()
     out = Path(out)
@@ -386,7 +386,7 @@ def compare(reference, candidate, output):
 def time_inputs(
     directory, output, device, precision, repeats=1, labels=None, save_images=None
 ):
-    from rang import core, core_grid
+    from snel import core, core_grid
 
     p2 = _p2()
     load_before = loadavg()

@@ -1,6 +1,6 @@
 # The research story
 
-rang is a research project, and its notes are the primary record: each one
+snelkat is a research project, and its notes are the primary record: each one
 states its protocol before the code, separates what was proposed, implemented
 and measured, and keeps negative results. This page summarises the main
 threads and links to the reports and their compact archives in
@@ -28,7 +28,7 @@ nothing runs Cargo at import, the GIL is released, and a wheel-only install
 reproduces every archived verdict ({gh}`research/p7-architecture.md`); one
 command line and receipt format ({gh}`research/p9-cli.md`); wheels for
 Linux, macOS and Windows ({gh}`research/x1-crossplatform.md`); and the
-rename to `rang` / `rang-core` ({gh}`research/p12-rename.md`). These are
+rename to `snelkat` / `snel` ({gh}`research/p12-rename.md`). These are
 reimplementations and engineering, not scientific contributions.
 
 ## 2. The flagging experiment, closed as null
@@ -79,7 +79,7 @@ art ({gh}`research/novelty.md`).
 
 With the flagging experiment closed, B1 takes the question to real data
 ({gh}`research/b1-beam-pointing.md`). SARAO's 2023 holography release is
-rang's reference beam (`rang.beam_holography`, read by HTTP range): katbeam
+snelkat's reference beam (`snel.beam_holography`, read by HTTP range): katbeam
 errs 0.54 times and EIDOS 1.8 times the signal of a 30″ offset at half
 power. The SARAO/SKA Gaussian pointing-offset fit was ported bit for bit
 and reproduces the reference on the five-scan fixture; against the measured
@@ -129,7 +129,7 @@ weights), and six issues and four pull requests on DDFacet and killMS
 ## 7. Learned flaggers, stopped or failed as frozen
 
 Eight follow-ups to the flagging verdict, each with its protocol frozen
-first; none changed `rang-core flag`.
+first; none changed `snel flag`.
 
 - **F1, a flagger trained on gain TV:** NO-GO at its go/no-go test, before any
   training. On LUNO PKS 1934−638 the gradient of gain TV barely ranks injected
@@ -163,7 +163,7 @@ faster than WSClean at `-j 16` and 1.31× slower at `-j 1` natively; on
 WSClean's OS layer it is level at `-j 16` and 1.24× slower at `-j 1`; memory is
 2.0–2.4× WSClean's ({gh}`research/g7-defaults.md`). No novelty claim.
 
-`rang-core run` chains flag, calibrate (CARACal's K, G, B, F and polarisation
+`snel run` chains flag, calibrate (CARACal's K, G, B, F and polarisation
 terms into CASA tables), apply, image and self-calibration. Each port in it is
 gated against its oracle (Tricolour, CASA, QuartiCal, WSClean); the whole chain
 on simulated truth met none of E1's gates as frozen ({gh}`research/e1-chain.md`), and the

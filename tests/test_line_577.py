@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import line_cube, line_imcontsub, line_stage
+from snel import line_cube, line_imcontsub, line_stage
 
 fits = pytest.importorskip("astropy.io.fits")
 
@@ -104,7 +104,7 @@ def test_cube_loop_handles_zero_rms_without_zero_division(tmp_path, monkeypatch)
                 ).writeto(mask_out, overwrite=True)
 
     monkeypatch.setattr(line_cube, "specsys_of_ms", lambda ms: "TOPOCENT")
-    from rang import core_config
+    from snel import core_config
 
     cfg = core_config.resolve(
         {

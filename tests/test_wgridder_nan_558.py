@@ -6,7 +6,7 @@ is bit for bit the one with a finite value in that slot."""
 
 import numpy as np
 import pytest
-from rang import core_wgridder
+from snel import core_wgridder
 
 NROW, NCHAN, N = 200, 1, 64
 

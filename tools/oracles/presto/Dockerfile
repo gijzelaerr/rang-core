@@ -1,6 +1,6 @@
 # PRESTO (Ransom) built from source as the pulsar/transient oracle for #19
 # (research/presto-pin-2026-12-05.md, issue #69). A tool image: nothing in it is
-# copied into rang, and nothing in rang runs it yet.
+# copied into snelkat, and nothing in snelkat runs it yet.
 #
 #   docker build -t rang-presto:6.4.0 tools/oracles/presto
 #   docker build --build-arg PRESTO_TAG=v6.3.3 -t rang-presto:6.3.3 tools/oracles/presto

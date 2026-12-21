@@ -6,7 +6,7 @@ Usage:
 
 `trend` runs the frozen `flagging_trend.run` or `core_trend.run` (the same
 frozen run with ported candidates) and prints the wall time. The signal arms
-are `rang-core signal` with `RANG_P6` unset or `RANG_P6=1`. `identity` checks
+are `snelkat signal` with `SNEL_P6` unset or `SNEL_P6=1`. `identity` checks
 criteria 1 and 2: trend `result.json` and every checkpoint byte-equal, signal
 `result.json` equal after removing the wall-time fields `seconds_total` and
 `seconds` and `acceptance_digest_core` (a SHA256 over the acceptance records
@@ -22,9 +22,9 @@ from pathlib import Path
 
 def trend(implementation, run_dir, mirror_dir):
     if implementation == "frozen":
-        from rang.core_trend_run import run
+        from snel.core_trend_run import run
     elif implementation == "ported":
-        from rang.core_trend import run
+        from snel.core_trend import run
     else:
         raise SystemExit("implementation must be frozen or ported")
     started = time.perf_counter()

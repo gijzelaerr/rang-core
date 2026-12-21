@@ -12,8 +12,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import applycal, core_ms, core_ms_write, core_writeback
-from rang.formats import caltable, weightversions
+from snel import applycal, core_ms, core_ms_write, core_writeback
+from snel.formats import caltable, weightversions
 
 ROOT = Path(__file__).resolve().parents[1]
 _w1_spec = importlib.util.spec_from_file_location(
@@ -85,9 +85,9 @@ def test_applycal_calwt_treats_unpopulated_weight_and_sigma_spectrum_as_absent(
         ms, [gpath], gainfield=[""], calwt=[True], field=["TARGET"]
     )
     assert summary["weights_written"] is True
-    assert weightversions.exists(ms, "rang_original")
+    assert weightversions.exists(ms, "snel_original")
     # Unpopulated spectrum columns are not in the saved weight version and stay undefined in MAIN.
-    assert set(weightversions.columns(ms, "rang_original")) == {"WEIGHT", "SIGMA"}
+    assert set(weightversions.columns(ms, "snel_original")) == {"WEIGHT", "SIGMA"}
     with core_ms.open_table(ms) as t:
         w = t.getcol("WEIGHT")
         with pytest.raises((OSError, ValueError)):
@@ -97,7 +97,7 @@ def test_applycal_calwt_treats_unpopulated_weight_and_sigma_spectrum_as_absent(
     assert np.allclose(w[6:], 0.25)
     # Restoring the saved weight version restores WEIGHT/SIGMA and leaves
     # unpopulated WEIGHT_SPECTRUM/SIGMA_SPECTRUM untouched rather than crashing.
-    restored = core_writeback.restore_weights(ms, "rang_original")
+    restored = core_writeback.restore_weights(ms, "snel_original")
     assert set(restored["columns"]) == {"WEIGHT", "SIGMA"}
     assert restored["spread"] == []
     with core_ms.open_table(ms) as t:
@@ -138,7 +138,7 @@ def test_applycal_calwt_refuses_partially_populated_weight_spectrum(tmp_path):
     shutil.copytree(ms, before)
     with pytest.raises(applycal.ApplyError, match="WEIGHT_SPECTRUM"):
         applycal.applycal(ms, [gpath], gainfield=[""], calwt=[True], field=["TARGET"])
-    assert not weightversions.exists(ms, "rang_original")
+    assert not weightversions.exists(ms, "snel_original")
 
 
 def test_ensure_column_populates_declared_unpopulated_weight_spectrum(tmp_path):

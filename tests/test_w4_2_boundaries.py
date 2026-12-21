@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MIT
-"""Task W4-2 (research/w4-2-boundaries.md): every binding of `rang._core`
+"""Task W4-2 (research/w4-2-boundaries.md): every binding of `snel._core`
 checks its arrays' lengths, C order and size products, and refuses a
 mismatch with a ValueError naming the argument (review finding W4R-04; the
 repro is outputs/w4-review-20261031-02/r01_ffi_bounds.py)."""
 
 import numpy as np
 import pytest
-from rang import core
+from snel import core
 
 
 @pytest.fixture(scope="module")

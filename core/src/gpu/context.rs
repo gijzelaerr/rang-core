@@ -30,7 +30,7 @@ pub(crate) struct Context {
 static CONTEXT: OnceLock<Result<Arc<Context>, String>> = OnceLock::new();
 
 /// Environment override: a case-insensitive substring of the adapter name.
-pub const ADAPTER_ENV: &str = "RANG_GPU_ADAPTER";
+pub const ADAPTER_ENV: &str = "SNEL_GPU_ADAPTER";
 
 fn rank(info: &wgpu::AdapterInfo, f64: bool) -> (u8, u8, u8) {
     let kind = match info.device_type {
@@ -95,7 +95,7 @@ fn create() -> Result<Arc<Context>, String> {
         wgpu::Features::empty()
     };
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-        label: Some("rang gridder"),
+        label: Some("snelkat gridder"),
         required_features: features,
         required_limits: limits.clone(),
         ..Default::default()

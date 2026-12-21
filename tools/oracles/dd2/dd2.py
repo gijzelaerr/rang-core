@@ -8,8 +8,8 @@
 `prepare` solves DD1's DATA with the frozen DD cap (150, 1e-7, 0.99), writes
 the facet regions (RUN/facets.reg), the H5parms (RUN/h5/{unit,c2,solved}.h5),
 the model image (RUN/model.fits, WSClean orientation) and RUN/prepare.json
-(guards, dropped components, P3 under the frozen rule). `rang` computes
-rang's predictions and facet images (RUN/rang.npz). `compare` reads
+(guards, dropped components, P3 under the frozen rule). `snelkat` computes
+snelkat's predictions and facet images (RUN/rang.npz). `compare` reads
 WSClean's outputs (RUN/wsc: MODEL_DATA as .npy, FITS images) and evaluates
 the controls C0-C2 and arms H, P and I into RUN/compare.json.
 """
@@ -46,7 +46,7 @@ def _dd1():
 
 
 def read_ms(ms):
-    from rang import core_ms
+    from snel import core_ms
 
     t = core_ms.open_table(str(ms))
     c = {
@@ -160,7 +160,7 @@ def interval_axes(c, ti=4):
 
 
 def write_h5(path, gains, flags, c, centres_t, centres):
-    from rang.formats import h5parm
+    from snel.formats import h5parm
 
     gains = np.array(gains, complex)
     weights = np.ones(gains.shape)
@@ -180,7 +180,7 @@ def write_h5(path, gains, flags, c, centres_t, centres):
 
 
 def prepare(sim, run):
-    from rang import cal_gain, core_grid
+    from snel import cal_gain, core_grid
 
     run.mkdir(parents=True, exist_ok=False)
     (run / "h5").mkdir()
@@ -229,7 +229,7 @@ def prepare(sim, run):
         for name, g, f in (("unit", unit, None), ("c2", c2, None),
                            ("solved", sol.gains, sol.flags))
     }  # fmt: skip
-    from rang.formats import h5parm
+    from snel.formats import h5parm
 
     names = set(h5parm.read(run / "h5" / "solved.h5")["sol000"].soltabs["amplitude000"]
                 .axis_values["ant"].tolist())  # fmt: skip
@@ -260,7 +260,7 @@ def prepare(sim, run):
     print(json.dumps(record))
 
 
-# -- rang's side ------------------------------------------------------------------
+# -- snelkat's side ------------------------------------------------------------------
 
 
 def facet_masks(centres):
@@ -272,7 +272,7 @@ def facet_masks(centres):
 def predict(c, model, idx, gains, block, nfacet):
     """sum_f G_p,f M_f G_q,f^H (XX, YY; cross hands zero); gains None: the
     whole model, unit gains."""
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     out = np.zeros(c["DATA"].shape, complex)
     a1, a2 = c["ANTENNA1"], c["ANTENNA2"]
@@ -309,7 +309,7 @@ def correction(gp, gq, w, candidate):
 def facet_image(c, idx, gains, block, nfacet, candidate):
     """Stitched (dirty, image) in WSClean's FITS orientation; gains None: no
     facets, no correction."""
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     a1, a2 = c["ANTENNA1"], c["ANTENNA2"]
     w = c["WEIGHT_SPECTRUM"][..., 0].astype(np.float64)

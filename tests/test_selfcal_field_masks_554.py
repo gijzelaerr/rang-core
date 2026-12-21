@@ -6,10 +6,10 @@ before anything runs once the MS's field names are known."""
 import json
 
 import pytest
-from rang import core_config
-from rang import core_pipeline as pipe
+from snel import core_config
+from snel import core_pipeline as pipe
 
-CODE = {"rang_core": "0.6.0", "git": "v0.6.0-1-gabc", "extension_sha256": "e" * 64}
+CODE = {"snelkat": "0.6.0", "git": "v0.6.0-1-gabc", "extension_sha256": "e" * 64}
 INFO = {"telescope": "MeerKAT", "antennas": ["m000", "m001"], "fields": ["CAL", "T1"]}
 SELFCAL = (
     "run: {stages: [selfcal]}\n"

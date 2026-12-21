@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-PKG = ROOT / "python" / "rang"
+PKG = ROOT / "python" / "snel"
 HISTORY = ROOT / "history" / "python"
 SOURCE = re.compile(
     r"from python/rangtoy/(\w+)\.py at commit\s+(\w+)\s+\(now history/python/(\w+)\.py\),"
@@ -101,7 +101,7 @@ def test_extract_is_verbatim_copy_of_history(dest):
             segment = segment.replace(f"from .{new} import", f"from .{old} import")
         # Task P12 renamed the package directory (research/p12-rename.md): the
         # one copied line that names it is mapped back like the imports.
-        segment = segment.replace('(root / "python/rang")', '(root / "python/rangtoy")')
+        segment = segment.replace('(root / "python/snel")', '(root / "python/rangtoy")')
         assert name in original, name
         assert segment == original[name][1], name
         order.append(original[name][0])
@@ -136,9 +136,9 @@ def _frozen_imports(path):
 
 
 # Task C1's branch imports these three names from `.flagging` in this one file;
-# `python/rang/flagging.py` re-exports them from `core_policy` until the
+# `python/snel/flagging.py` re-exports them from `core_policy` until the
 # coordinator switches that line at C1's merge (research/p11-extract.md).
-C1_FILE = "python/rang/core_campaign_closure.py"
+C1_FILE = "python/snel/core_campaign_closure.py"
 C1_NAMES = {"fixed_support_tv", "gain_tv", "polar_gauge"}
 
 
@@ -158,7 +158,7 @@ def _c1_allowed(rel, path, lineno):
 def test_no_live_file_imports_a_frozen_module():
     files = [
         p
-        for tree in ("python/rang", "examples", "tools", "tests")
+        for tree in ("python/snel", "examples", "tools", "tests")
         for p in (ROOT / tree).rglob("*.py")
         if p != PKG / "flagging.py"  # the C1 re-export itself
     ]
@@ -184,7 +184,7 @@ def test_no_live_file_imports_a_frozen_module():
     # Code that hashes or opens a frozen module by file name (campaign
     # CODE_FILES, core_imaging.MODULES) must name the extract instead.
     by_name = re.compile(
-        r"[\"'](python/rang/)?(flagging\w*|imaging_sensitivity)(\.py)?[\"']"
+        r"[\"'](python/snel/)?(flagging\w*|imaging_sensitivity)(\.py)?[\"']"
     )
     named = {
         p.relative_to(ROOT).as_posix()
@@ -199,14 +199,14 @@ import importlib, pkgutil, sys
 class Block:
     def find_spec(self, name, path=None, target=None):
         last = name.rsplit(".", 1)[-1]
-        if name == "rang.flagging":  # the C1 re-export, checked below
+        if name == "snel.flagging":  # the C1 re-export, checked below
             return None
         if name.startswith("rang.") and (last.startswith("flagging") or last == "imaging_sensitivity"):
             raise ImportError(f"frozen module imported: {name}")
 sys.meta_path.insert(0, Block())
-import rang, rang.notebook
-names = [i.name for i in pkgutil.iter_modules(rang.__path__, "rang.") if i.name.startswith("rang.core")]
-names += [i.name for i in pkgutil.iter_modules(rang.notebook.__path__, "rang.notebook.")]
+import snel, snel.notebook
+names = [i.name for i in pkgutil.iter_modules(snel.__path__, "rang.") if i.name.startswith("snel.core")]
+names += [i.name for i in pkgutil.iter_modules(snel.notebook.__path__, "snel.notebook.")]
 skipped = []
 for name in names:
     try:
@@ -216,11 +216,11 @@ for name in names:
             skipped.append(name)
         else:
             raise
-frozen = [m for m in sys.modules if m.startswith("rang.flagging") or m == "rang.imaging_sensitivity"]
-assert set(frozen) <= {"rang.flagging"}, frozen
+frozen = [m for m in sys.modules if m.startswith("snel.flagging") or m == "snel.imaging_sensitivity"]
+assert set(frozen) <= {"snel.flagging"}, frozen
 if frozen:  # only C1's file may import the re-export, and it is core_policy's
     from pathlib import Path
-    import rang.core_policy as policy, rang.flagging as shim
+    import snel.core_policy as policy, snel.flagging as shim
     assert Path(shim.__file__).name == "flagging.py"
     assert Path(shim.__file__).parent == Path(policy.__file__).parent
     for n in ("fixed_support_tv", "gain_tv", "polar_gauge"):

@@ -12,9 +12,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_chunks, cal_selfcal, core_chunks, core_cli, core_ms, core_ms_write
-from rang import core_pipeline as pipe
-from rang import core_writeback as wb
+from snel import cal_chunks, cal_selfcal, core_chunks, core_cli, core_ms, core_ms_write
+from snel import core_pipeline as pipe
+from snel import core_writeback as wb
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -248,7 +248,7 @@ def test_the_stage_copies_inside_round_one_and_reads_the_input_once(tmp_path):
         )
         with wb.WriteBack(ms, stage="test") as w:
             w.ensure_column("CORRECTED_DATA", init="data")
-        run = pipe.RunDir(Path(str(ms) + ".rang-run"), ms)
+        run = pipe.RunDir(Path(str(ms) + ".snel-run"), ms)
         with run.locked():
             run.state["stages"]["apply"] = {"status": "done", "finished": "t1"}
             run.save()

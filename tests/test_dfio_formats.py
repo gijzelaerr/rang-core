@@ -15,8 +15,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms_write
-from rang.formats import caltable, cli, flagversions, killms, quartical_store, sky
+from snel import core_ms_write
+from snel.formats import caltable, cli, flagversions, killms, quartical_store, sky
 
 ROOT = Path(__file__).resolve().parents[1]
 writer = pytest.mark.skipif(
@@ -241,7 +241,7 @@ def test_killms_files_need_no_pickle_and_merge(tmp_path):
 
 def test_h5parm_round_trip(tmp_path):
     pytest.importorskip("h5py")
-    from rang.formats import h5parm
+    from snel.formats import h5parm
 
     rng = np.random.default_rng(4)
     amp = 1 + 0.1 * rng.random((2, 3, 2, 1, 2))
@@ -290,7 +290,7 @@ def test_cli_detects_and_converts_sky(tmp_path):
 
 
 def test_lsm_shim_reexports_everything():
-    from rang import lsm
+    from snel import lsm
 
     for name in lsm.__all__:
         assert getattr(lsm, name) is getattr(sky, name)

@@ -1,20 +1,20 @@
 # SPDX-License-Identifier: MIT
-"""Issue #316: the quickstart from the package alone (`rang-core example`)."""
+"""Issue #316: the quickstart from the package alone (`snel example`)."""
 
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from rang import example
-from rang.core_cli import main
+from snel import example
+from snel.core_cli import main
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.mark.parametrize("name", ["config.yaml", "strategy.yaml"])
 def test_the_packaged_configuration_is_a_byte_copy(name):
-    package = ROOT / "python" / "rang" / "data" / "examples" / "ms-to-image" / name
+    package = ROOT / "python" / "snel" / "data" / "examples" / "ms-to-image" / name
     assert (
         package.read_bytes() == (ROOT / "examples" / "ms-to-image" / name).read_bytes()
     )
@@ -29,7 +29,7 @@ def test_ms_to_image_writes_the_ms_and_its_configuration(tmp_path):
     # A fresh process, as tests/test_a1_simtruth.py: the generator forks a
     # pool, and a fork from a threaded pytest-xdist worker can hang on Linux.
     out = tmp_path / "work"
-    cmd = "from rang.core_cli import main; main(sys.argv[1:])"
+    cmd = "from snel.core_cli import main; main(sys.argv[1:])"
     done = subprocess.run(
         [
             sys.executable,
@@ -48,8 +48,8 @@ def test_ms_to_image_writes_the_ms_and_its_configuration(tmp_path):
     )
     for name in ("a1-small.ms", "config.yaml", "strategy.yaml", "truth.json"):
         assert (out / name).exists(), name
-    assert "rang-core run" in done.stdout
-    from rang import core_config
+    assert "snel run" in done.stdout
+    from snel import core_config
 
     config = core_config.validate(core_config.load(out / "config.yaml"), ["flag"])
     assert Path(config["flag"]["strategy"]).name == "strategy.yaml"

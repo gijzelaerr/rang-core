@@ -3,7 +3,7 @@ inf without `combine: scan` on a field with several scans (solved per scan,
 interpolated in time into the target); a message only."""
 
 import numpy as np
-from rang import core_ms_write, core_pipeline
+from snel import core_ms_write, core_pipeline
 from test_w2_commands import make_ms, pytestmark, write_config  # noqa: F401
 
 TERMS = """\

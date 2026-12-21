@@ -5,8 +5,8 @@ NumPy, and the point model and append helpers."""
 
 import numpy as np
 import pytest
-from rang import cal_fluxscale
-from rang.formats import caltable
+from snel import cal_fluxscale
+from snel.formats import caltable
 
 FIELDS = ["PRIMARY", "SECONDARY", "OTHER"]
 

@@ -70,7 +70,7 @@ unit() { # unit LABEL FIELD
   local name; name=$(casa_py -c "import casacore.tables as ct; print(ct.table('$A1/FIELD', ack=False).getcol('NAME')[$F])")
   g6py /g6/compare.py "$d/u.ms" --hashes "$d/u-before.json"
   cat > "$d/config.yaml" <<EOF
-schema: rang-config
+schema: snel-config
 version: 1
 fields:
   target: [$name]
@@ -88,8 +88,8 @@ image:
 run:
   stages: [image]
 EOF
-  (cd "$d" && nice -n 10 "$WT/.venv/bin/python" -m rang.core_cli image config.yaml u.ms --run-dir "$d/run" > "$d/core.log" 2>&1)
-  echo "rang-core $L exit $?" >> "$O/exits.txt"
+  (cd "$d" && nice -n 10 "$WT/.venv/bin/python" -m snel.core_cli image config.yaml u.ms --run-dir "$d/run" > "$d/core.log" 2>&1)
+  echo "snelkat $L exit $?" >> "$O/exits.txt"
   g6py /g6/compare.py "$d/u.ms" --hashes "$d/u-after.json"
   rec "$L" 2d "$(python3 -c "import json; a=json.load(open('$d/u-before.json')); b=json.load(open('$d/u-after.json')); print(json.dumps({'unchanged': a==b, 'columns': len(a['columns'])}))")"
 }
@@ -108,7 +108,7 @@ fallback() { # WU and NW, field 3
   rec WU 3b "$(cmp bounds "$d/g0/g" "$d/w0/w")"
   for x in wu nw; do
     cat > "$d/config-$x.yaml" <<EOF
-schema: rang-config
+schema: snel-config
 version: 1
 fields:
   target: [SIM-TARGET]
@@ -124,8 +124,8 @@ image:
 run:
   stages: [image]
 EOF
-    (cd "$d" && nice -n 10 "$WT/.venv/bin/python" -m rang.core_cli image "config-$x.yaml" "$x.ms" --run-dir "$d/run-$x" > "$d/core-$x.log" 2>&1)
-    echo "rang-core $x exit $?" >> "$O/exits.txt"
+    (cd "$d" && nice -n 10 "$WT/.venv/bin/python" -m snel.core_cli image "config-$x.yaml" "$x.ms" --run-dir "$d/run-$x" > "$d/core-$x.log" 2>&1)
+    echo "snelkat $x exit $?" >> "$O/exits.txt"
   done
   rec WU 3c "$(cmp same "$d/run-wu/image/SIM-TARGET/image" "$d/run-nw/image/SIM-TARGET/image")"
 }
@@ -135,7 +135,7 @@ e2() { # the E2-A-shaped stand-in
   mkdir -p "$d"; copy "$A1" "$d/e2.ms"
   copy "$A1" "$d/unit.ms"; casa_py /w6/prep.py "$d/unit.ms" --unit > "$d/prep.log"
   cat > "$d/config.yaml" <<EOF
-schema: rang-config
+schema: snel-config
 version: 1
 fields:
   fcal: [J1939-6342]
@@ -156,10 +156,10 @@ image:
 run:
   stages: [image]
 EOF
-  (cd "$d" && nice -n 10 "$WT/.venv/bin/python" -m rang.core_cli image config.yaml e2.ms --run-dir "$d/run" > "$d/core.log" 2>&1)
-  echo "rang-core e2 exit $?" >> "$O/exits.txt"
+  (cd "$d" && nice -n 10 "$WT/.venv/bin/python" -m snel.core_cli image config.yaml e2.ms --run-dir "$d/run" > "$d/core.log" 2>&1)
+  echo "snelkat e2 exit $?" >> "$O/exits.txt"
   local id; id=$(split "$d/unit.ms" "$d/split.ms" "1,4,6" SIM-TARGET)
-  # The argv rang-core gave gemclean, on the split, without -scans and -unit-weights.
+  # The argv snelkat gave gemclean, on the split, without -scans and -unit-weights.
   mapfile -t argv < <(python3 - "$d" "$id" <<'PY'
 import json, sys
 d, fid = sys.argv[1], sys.argv[2]

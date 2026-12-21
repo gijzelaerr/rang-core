@@ -10,7 +10,7 @@ Tricolour applies it per baseline to a polarised intensity, together with
 static masks of known RFI bands, background estimation, flag dilation and
 uniformity rules, in a sequence that a strategy YAML describes.
 
-`rang.core_flag` runs Tricolour 0.2.1's `polarisation` strategy, ported to
+`snel.core_flag` runs Tricolour 0.2.1's `polarisation` strategy, ported to
 Rust (`core/src/sumthreshold.rs`), on in-memory arrays: a strategy YAML of
 the kind CARACAL ships, the two static masks shipped as package data under
 Tricolour's BSD notice, and the rows, flags and metadata of one field and
@@ -35,7 +35,7 @@ validation error; held-out test cells never choose anything
 ({gh}`research/flagging.md`).
 
 The decision rule, frozen before every real-data run
-(`rang.notebook.experiment.DECISION_RULE`):
+(`snel.notebook.experiment.DECISION_RULE`):
 
 ```{include} ../_generated/decision_rule.md
 ```

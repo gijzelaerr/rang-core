@@ -20,7 +20,7 @@
 //! is seeded from (configuration, k, d, trial), so the run is deterministic
 //! under rayon.
 
-use rang_core::clean::{
+use snelkat_core::clean::{
     CleanSettings, Grid, Psf, Sampling, SupportCoefficients, Vis, anchored_bound, argmax_abs,
     convolve, dirty, hogbom, psf, separated_sums, support_coefficients,
 };

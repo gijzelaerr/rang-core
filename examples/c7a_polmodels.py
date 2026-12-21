@@ -121,13 +121,13 @@ TAYLOR_LEGODI = {"J1331+3030": (9.90, 29.2, -0.3), "J0521+1638": (7.71, -15.1, -
 
 
 def manual_spec(model):
-    from rang import calmodels
+    from snel import calmodels
 
     return calmodels.spec_from_config({"standard": "manual", **model})
 
 
 def field_rows(ms, name):
-    from rang import calmodels
+    from snel import calmodels
 
     names = calmodels.metadata(ms)["field_names"]
     return c3a.column(ms, "FIELD_ID") == names.index(name)
@@ -135,14 +135,14 @@ def field_rows(ms, name):
 
 def compare(rang_ms, casa_ms, fields):
     """G1, G2, G3 of section 6 for `fields` [(name, spec)]."""
-    rang, casa = c3a.column(rang_ms, "MODEL_DATA"), c3a.column(casa_ms, "MODEL_DATA")
+    snel, casa = c3a.column(rang_ms, "MODEL_DATA"), c3a.column(casa_ms, "MODEL_DATA")
     freq = c3a.column(Path(rang_ms) / "SPECTRAL_WINDOW", "CHAN_FREQ")[0]
-    out, inside = {}, np.zeros(len(rang), bool)
+    out, inside = {}, np.zeros(len(snel), bool)
     for name, spec in fields:
         rows = field_rows(rang_ms, name)
         inside |= rows
         i = spec.stokes(freq)[:, 0]
-        r, c = rang[rows], casa[rows]
+        r, c = snel[rows], casa[rows]
         diff = np.abs(r.astype(np.complex128) - c.astype(np.complex128))
         g1 = float((diff / i[None, :, None]).max())
         ulps = max(c3a.f32_ulps(r[..., k].real, c[..., k].real) for k in range(4))
@@ -167,7 +167,7 @@ def compare(rang_ms, casa_ms, fields):
         res["pass_g1"] = g1 <= TOL_G1
         res["pass_g2"] = ulps == 0 and imag <= TOL_IMAG
         out[name] = res
-    g3 = bool(np.array_equal(c3a.bits(rang[~inside]), c3a.bits(casa[~inside])))
+    g3 = bool(np.array_equal(c3a.bits(snel[~inside]), c3a.bits(casa[~inside])))
     return {
         "fields": out,
         "g3_other_rows_identical": g3,
@@ -180,7 +180,7 @@ def pol_of(i, q, u):
 
 
 def class_t(casa_m1, casa_m2):
-    from rang import calmodels
+    from snel import calmodels
 
     out = {}
     for src, ms in (("3C286", casa_m1), ("3C138", casa_m2)):
@@ -228,7 +228,7 @@ def frame_checks(a_casa_m3, a_casa_m4, a_casa_p1):
         m = c3a.bits(c3a.column(ms, "MODEL_DATA")[rows])
         return bool(np.all(m == m[:1]))
 
-    # rang's table reader cannot read FEED's string-array POLARIZATION_TYPE,
+    # snelkat's table reader cannot read FEED's string-array POLARIZATION_TYPE,
     # so CASA's casatools reads it (casa-feed, before setjy, into feed.json).
     feed = json.loads((Path(a_casa_m3).parent / "feed.json").read_text())
     p1 = bool(
@@ -243,7 +243,7 @@ def frame_checks(a_casa_m3, a_casa_m4, a_casa_p1):
 
 
 def set_receptor_angle(ms, value):
-    from rang import core_ms_write
+    from snel import core_ms_write
 
     with core_ms_write.open_table(Path(ms) / "FEED", readonly=False) as t:
         ra = np.asarray(t.getcol("RECEPTOR_ANGLE"))
@@ -253,13 +253,13 @@ def set_receptor_angle(ms, value):
 
 def run(run_dir, held_out=False):
     sys.path.insert(0, str(ROOT / "python"))
-    from rang import calmodels
+    from snel import calmodels
 
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=False)
     started = time.perf_counter()
     code = {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest()
-            for p in ("python/rang/calmodels.py", "examples/c7a_polmodels.py", "examples/c3a_models.py")}  # fmt: skip
+            for p in ("python/snel/calmodels.py", "examples/c7a_polmodels.py", "examples/c3a_models.py")}  # fmt: skip
     inputs = {"S": SLICE, "A": A1}
     before = {k: c3a.timed(f"hash {k}", c3a.tree_sha, v) for k, v in inputs.items()}
     result = {"criteria": {"tol_g1": TOL_G1, "tol_imag": TOL_IMAG}, "code_sha256": code,
@@ -304,7 +304,7 @@ def run(run_dir, held_out=False):
         receipts = []
         for name, spec in specs:
             receipts.append(
-                c3a.timed(f"rang set_model {tag} {name}", calmodels.set_model,
+                c3a.timed(f"snelkat set_model {tag} {name}", calmodels.set_model,
                           run_dir / f"{tag}-rang.ms", name, spec)
             )  # fmt: skip
         res = compare(run_dir / f"{tag}-rang.ms", run_dir / f"{tag}-casa.ms", specs)

@@ -19,8 +19,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms
-from rang import simtruth as st
+from snel import core_ms
+from snel import simtruth as st
 
 EPS32 = 2.0**-23
 

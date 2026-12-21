@@ -13,8 +13,8 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from rang import core_response as response
-from rang.core_templates import spatial_templates
+from snel import core_response as response
+from snel.core_templates import spatial_templates
 
 
 def family():

@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
 """The direction-dependent gain term (task DD1, research/dd1-facet-gains.md):
-`rang.cal_gain.solve_dd` on a seeded noiseless array with three facet
+`snel.cal_gain.solve_dd` on a seeded noiseless array with three facet
 directions."""
 
 import numpy as np
 import pytest
-from rang import cal_gain
+from snel import cal_gain
 
 
 def simulate(nant=10, ntime=2, nchan=6, ndir=3, seed=20261123):

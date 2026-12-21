@@ -5,7 +5,7 @@ decoded: the groups stay unread until Stage 5.
 
 Usage: python examples/f4_fetch.py OUT [--head-only]
 
-OUT `RUN` means $RUN_DIR. Refuses any group outside `rang.f4flag.FETCH_GROUPS`
+OUT `RUN` means $RUN_DIR. Refuses any group outside `snel.f4flag.FETCH_GROUPS`
 (MAIN_16-MAIN_19 are E2-B's and are never requested). If the HEAD total
 exceeds 8 GB MAIN_14 is dropped (frozen); if it still does, stops before any GET.
 """
@@ -20,9 +20,9 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from rang import f3flag as f3
-from rang import f4flag as f4
-from rang.core_fetch import Client
+from snel import f3flag as f3
+from snel import f4flag as f4
+from snel.core_fetch import Client
 
 LIMIT = 8_000_000_000
 

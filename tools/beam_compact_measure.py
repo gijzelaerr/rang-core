@@ -24,7 +24,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
 
-from rang import beam_compact as bc
+from snel import beam_compact as bc
 
 USABLE = {"L": np.arange(900), "UHF": np.arange(1024)}
 
@@ -32,8 +32,8 @@ USABLE = {"L": np.arange(900), "UHF": np.arange(1024)}
 def katbeam_name(band):
     """The band's katbeam model, as the pipeline selects it. (The nash run of
     2026-12-05 used the same two names through a local table, because its
-    run-root copy of the package had no `rang.meerkat`.)"""
-    from rang.meerkat import katbeam_model
+    run-root copy of the package had no `snel.meerkat`.)"""
+    from snel.meerkat import katbeam_model
 
     return katbeam_model(band=band)
 

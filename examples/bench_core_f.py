@@ -9,8 +9,8 @@ result hashes every later `check` run must reproduce bit for bit. Targets:
 `solve`, `blosc`, `survey` or `all` (default). Timings are wall seconds from
 `time.perf_counter`, single process; each series reports its minimum and
 median and the 1-minute load average before and after. The core is the
-installed extension `rang._core`, never rebuilt here; the blosc series
-calls its exported C symbol through ctypes as it called `librang_core.so`
+installed extension `snel._core`, never rebuilt here; the blosc series
+calls its exported C symbol through ctypes as it called `libsnelkat_core.so`
 before task P7 (research/p7-architecture.md), so the timed call is unchanged.
 """
 
@@ -30,8 +30,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "examples"))
 
-from rang import core, core_zarr
-from rang.core_influence import anchored_response, training_normals
+from snel import core, core_zarr
+from snel.core_influence import anchored_response, training_normals
 from validate_core_phase2 import (
     FIXTURE,
     FIXTURE_FLAGS,
@@ -178,7 +178,7 @@ def oracle_chunks():
 
 
 def rust_decode_into(lib, payload, out):
-    status = lib.rang_core_blosc_decode(
+    status = lib.snelkat_core_blosc_decode(
         payload, len(payload), out.ctypes.data_as(ctypes.c_char_p), len(out)
     )
     if status:
@@ -190,13 +190,13 @@ def bench_blosc_full():
     from numcodecs import blosc as cblosc
 
     lib = ctypes.CDLL(str(core.library_path()))
-    lib.rang_core_blosc_decode.argtypes = [
+    lib.snelkat_core_blosc_decode.argtypes = [
         ctypes.c_char_p,
         ctypes.c_size_t,
         ctypes.c_char_p,
         ctypes.c_size_t,
     ]
-    lib.rang_core_blosc_decode.restype = ctypes.c_int
+    lib.snelkat_core_blosc_decode.restype = ctypes.c_int
     chunks = oracle_chunks()
     hashes = {}
     sizes = {}

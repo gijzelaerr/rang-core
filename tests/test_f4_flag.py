@@ -7,10 +7,10 @@ import warnings
 
 import numpy as np
 import pytest
-from rang import f3flag as f3
-from rang import f3net
-from rang import f4flag as f4
-from rang.core_injection_model import make_injection
+from snel import f3flag as f3
+from snel import f3net
+from snel import f4flag as f4
+from snel.core_injection_model import make_injection
 
 
 def synthetic(nant=6, nt=7, nc=96, seed=3, source=20.0, phases=False):

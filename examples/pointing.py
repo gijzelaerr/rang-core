@@ -15,8 +15,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
-from rang import sim_output
-from rang.pointing import Observation, component_list, predict, solve_pointing
+from snel import sim_output
+from snel.pointing import Observation, component_list, predict, solve_pointing
 
 
 def trajectory_svg(times, truth, fitted):
@@ -29,7 +29,7 @@ def trajectory_svg(times, truth, fitted):
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="Per-antenna pointing trajectories: truth and spline fit">',
         '<rect width="100%" height="100%" fill="#f8fafc"/>',
         '<g font-family="sans-serif" fill="#172b42">',
-        '<text x="36" y="38" font-size="24" font-weight="bold">Rang · Smooth pointing solutions</text>',
+        '<text x="36" y="38" font-size="24" font-weight="bold">snelkat · Smooth pointing solutions</text>',
         '<text x="36" y="64" font-size="14">Blue: axis 1 · Gold: axis 2 · Dashed: truth · Solid: fit</text>',
     ]
     for antenna in range(truth.shape[1]):

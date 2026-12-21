@@ -88,7 +88,7 @@ def compare(run):
                 h["FLAG"] == before["FLAG"] and h["FLAG_ROW"] == before["FLAG_ROW"]
             )
         listed = load(run / "out" / f"{m}-casa-list.json")["flagmanager_list"]
-        r["casa_lists_rang_original"] = "rang_original" in json.dumps(listed)
+        r["casa_lists_rang_original"] = "snel_original" in json.dumps(listed)
         r["casa_list"] = listed
         for col in ("corrected", "model"):
             r[f"split_{col}"] = load(run / "out" / f"{m}-split-compare-{col}.json")

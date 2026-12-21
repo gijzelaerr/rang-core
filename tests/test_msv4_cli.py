@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""`rang-core flag CONFIG STORE` and the flag versions of an MSv4 store
+"""`snel flag CONFIG STORE` and the flag versions of an MSv4 store
 (research/msv4-cli.md), on the public fixture's xradio 1.3.1 store of m05
 (two partitions: a kill between their writes leaves a mixed store).
 Everything skips without the `[msv4]` extra."""
@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from rang import msv4
+from snel import msv4
 
 pytestmark = pytest.mark.skipif(
     not msv4.has_msv4(), reason="the [msv4] extra is absent"
@@ -48,7 +48,7 @@ def _config(path, extra=""):
 
 @pytest.fixture(scope="module")
 def m05(tmp_path_factory):
-    """(before, api): the store as converted, and as `rang.msv4.flag` leaves it."""
+    """(before, api): the store as converted, and as `snel.msv4.flag` leaves it."""
     top = tmp_path_factory.mktemp("m05")
     with zipfile.ZipFile(DATA / "m05.zip") as z:
         z.extractall(top)
@@ -66,7 +66,7 @@ def _store(tmp_path, m05):
 
 
 def _cli(*argv):
-    from rang import core_cli
+    from snel import core_cli
 
     return core_cli.dispatch(["--no-pin-threads", *[str(a) for a in argv]])
 
@@ -89,13 +89,13 @@ def test_cli_equals_api_and_keeps_a_run_directory(tmp_path, m05):
     state = _cli("flag", _config(tmp_path / "c.yaml"), store)
     assert _files(store) == m05[1]
     entry = state["stages"]["flag"]
-    assert entry["status"] == "done" and entry["flag_version"].startswith("rang_flag_")
-    run = Path(str(store) + ".rang-run")
+    assert entry["status"] == "done" and entry["flag_version"].startswith("snel_flag_")
+    run = Path(str(store) + ".snel-run")
     names = {p.relative_to(run).as_posix() for p in run.rglob("*") if p.is_file()}
     assert {"config.resolved.json", "lock", "state.json", "flag/summary.json"} <= names
     assert any(n.startswith("receipts/flag-") for n in names)
     summary = json.loads((run / "flag" / "summary.json").read_text())
-    assert summary["rang_original_saved_now"] is True
+    assert summary["snel_original_saved_now"] is True
     assert summary["restored_before"] is None
     assert summary["rows_flagged"] == sum(p["rows"] for p in summary["partitions"])
     assert {g["partition"] for g in summary["groups"]} == {
@@ -106,10 +106,10 @@ def test_cli_equals_api_and_keeps_a_run_directory(tmp_path, m05):
     assert {
         (g["field"], g["field_id"], g["store_field"]) for g in summary["groups"]
     } == {("F0", 0, "F0_0")}
-    from rang import msv4_flags
+    from snel import msv4_flags
 
     assert [n for n, _ in msv4_flags.versions(store)] == [
-        "rang_original",
+        "snel_original",
         entry["flag_version"],
     ]
     journal = msv4_flags.read_journal(store)
@@ -131,29 +131,29 @@ def test_run_with_the_flag_stage_only(tmp_path, m05):
 
 
 def test_versions_round_trip(tmp_path, m05):
-    from rang import msv4_flags
+    from snel import msv4_flags
 
     store = _store(tmp_path, m05)
     config = _config(tmp_path / "c.yaml")
     _cli("flag", config, store)
-    msv4_flags.restore_flags(store, "rang_original")
+    msv4_flags.restore_flags(store, "snel_original")
     assert _files(store) == m05[0]
     state = _cli("flag", config, store, "--force")
     assert _files(store) == m05[1]
     entry = state["stages"]["flag"]
     rerun = entry["saved_before_restore"]
-    assert rerun.startswith("rang_rerun_")
+    assert rerun.startswith("snel_rerun_")
     msv4_flags.save(store, "m7_flagged")
     msv4_flags.restore_flags(store, rerun)  # the flags the rerun replaced
     assert _files(store) == m05[0]
     msv4_flags.restore_flags(store, "m7_flagged")
     assert _files(store) == m05[1]
-    msv4_flags.restore_flags(store, "rang_original")
+    msv4_flags.restore_flags(store, "snel_original")
     assert _files(store) == m05[0]
 
 
 def test_restore_refuses_another_array(tmp_path, m05):
-    from rang import msv4_flags
+    from snel import msv4_flags
 
     store = _store(tmp_path, m05)
     msv4_flags.save(store, "v")
@@ -178,7 +178,7 @@ def _kill_after_first_partition(monkeypatch):
 
 
 def test_interrupted_write_is_refused_or_recovered(tmp_path, m05, monkeypatch):
-    from rang import msv4_flags
+    from snel import msv4_flags
 
     store = _store(tmp_path, m05)
     config = _config(tmp_path / "c.yaml")
@@ -204,13 +204,13 @@ def test_interrupted_write_is_refused_or_recovered(tmp_path, m05, monkeypatch):
     _cli("flag", config, store)
     assert _files(store) == m05[1]
     summary = json.loads(
-        (Path(str(store) + ".rang-run") / "flag" / "summary.json").read_text()
+        (Path(str(store) + ".snel-run") / "flag" / "summary.json").read_text()
     )
-    assert summary["restored_before"].startswith("rang_flag_")
+    assert summary["restored_before"].startswith("snel_flag_")
 
 
 def test_explicit_restore_after_a_kill(tmp_path, m05, monkeypatch):
-    from rang import msv4_flags
+    from snel import msv4_flags
 
     store = _store(tmp_path, m05)
     config = _config(tmp_path / "c.yaml")
@@ -227,7 +227,7 @@ def test_explicit_restore_after_a_kill(tmp_path, m05, monkeypatch):
 
 
 def test_kill_before_any_write_is_not_refused(tmp_path, m05, monkeypatch):
-    from rang import msv4_flags
+    from snel import msv4_flags
 
     store = _store(tmp_path, m05)
     config = _config(tmp_path / "c.yaml")
@@ -246,7 +246,7 @@ def test_kill_before_any_write_is_not_refused(tmp_path, m05, monkeypatch):
 
 
 def test_other_stages_and_bad_configs_are_refused_before_writing(tmp_path, m05):
-    from rang import core_config, core_pipeline
+    from snel import core_config, core_pipeline
 
     store = _store(tmp_path, m05)
     config_path = _config(tmp_path / "c.yaml")
@@ -267,7 +267,7 @@ def test_other_stages_and_bad_configs_are_refused_before_writing(tmp_path, m05):
     assert exc.value.code == 2
     assert _files(store) == m05[0]
     assert not Path(str(store) + ".flagversions").exists()
-    assert not (Path(str(store) + ".rang-run") / "state.json").exists()
+    assert not (Path(str(store) + ".snel-run") / "state.json").exists()
     _cli("config", "check", config_path, store, "--stage", "flag")
     with pytest.raises(SystemExit) as exc:
         _cli("config", "check", bad, store, "--stage", "flag")

@@ -1,5 +1,5 @@
 # DF5-O pfb-imaging oracle image (research/df5o-deconv-oracles.md). A tool
-# image: nothing in it is copied into rang. Ubuntu 24.04 (Noble) with its
+# image: nothing in it is copied into snelkat. Ubuntu 24.04 (Noble) with its
 # Python 3.12 and a uv venv at /opt/pfb holding pfb-imaging[full] 0.0.11 and
 # its closure from public PyPI, installed from requirements.lock with hashes
 # (build-essential for the sdists in the closure: python-lzf, wget, ...)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Issue #565: `rang-core lightcurve` reads contiguous MS slabs across
+"""Issue #565: `snel lightcurve` reads contiguous MS slabs across
 consecutive intervals and selects cross-correlations in memory, and `snapshot()`
 passes `complex64` visibilities and `float32` weights straight to the
 double-precision `wgridder` (`single=False`) without `complex128`/`float64`
@@ -12,8 +12,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms, core_ms_write, core_wgridder
-from rang import lightcurve as lc
+from snel import core_ms, core_ms_write, core_wgridder
+from snel import lightcurve as lc
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(

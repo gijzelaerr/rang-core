@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms
+from snel import core_ms
 
 DATA = Path(__file__).resolve().parent / "data" / "strarray"
 ORACLE = json.loads((DATA / "oracle.json").read_text(encoding="utf-8"))
@@ -86,7 +86,7 @@ def test_incremental_string_array(table):
 
 
 def test_polarisation_basis_refuses_circular_feeds(table, tmp_path):
-    from rang import cal_pol
+    from snel import cal_pol
 
     shutil.copytree(DATA / "table", tmp_path / "ms" / "FEED")
     types = cal_pol.feed_types(tmp_path / "ms")
@@ -96,7 +96,7 @@ def test_polarisation_basis_refuses_circular_feeds(table, tmp_path):
 
 
 def test_undefined_cells_row_by_row(table):
-    from rang import cal_pol
+    from snel import cal_pol
 
     want = [
         None if e is None else tuple(e["values"])

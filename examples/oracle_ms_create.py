@@ -17,7 +17,7 @@ close per session, and stores the values it used in
 `<out>/values/<case>.npz` (seeded generator, seed 20261030) and the case
 list with wall times in `<out>/cases.json`. The host checker
 (`examples/check_ms_create.py`) replays the same functions with
-`rang.core_ms_write` as `pt`, reading the stored values. `readback` dumps
+`snel.core_ms_write` as `pt`, reading the stored values. `readback` dumps
 every column cell by cell (definedness included), the keywords, the
 column keywords and `table.info` of the given tables. `casa-solve` makes
 the K, G, B and Df tables of the C cases; `casa-apply` runs `applycal`.
@@ -79,7 +79,7 @@ def numeric(rng, shape, dtype):
 
 # ---------------------------------------------------------------------------
 # The frozen cases. Each is `f(pt, path, v, src)`: `pt` is
-# `casacore.tables` or `rang.core_ms_write`, `path` the table to write,
+# `casacore.tables` or `snel.core_ms_write`, `path` the table to write,
 # `v` the Values, `src` the input copied to `path` first (R cases) or None.
 
 SCALARS = [

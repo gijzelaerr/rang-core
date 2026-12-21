@@ -85,7 +85,7 @@ def fixture_ms(fixture, ms=None):
 
 def command(ms, prefix, extra):
     return [
-        *(sys.executable, "-m", "rang.gemclean", "-name", str(prefix)),
+        *(sys.executable, "-m", "snel.gemclean", "-name", str(prefix)),
         *BEFORE,
         *extra,
         *AFTER,
@@ -145,7 +145,7 @@ def make_masks(out):
     """m1.fits and m2.fits of dev-img-eso.md section 4, from M0's image."""
     out = Path(out)
     image = out / "M0" / "image-MFS-image.fits"
-    mask = [sys.executable, "-m", "rang.core_cli", "mask"]
+    mask = [sys.executable, "-m", "snel.core_cli", "mask"]
     steps = [
         [
             *mask,

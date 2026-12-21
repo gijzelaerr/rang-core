@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""TS-P2 (research/ts-p2.md): dynamic spectra by `rang-core lightcurve
+"""TS-P2 (research/ts-p2.md): dynamic spectra by `snel lightcurve
 --channels-out M`. A small version of the TS-P2 simulation is written inside
 the test (8 antennas, 16 channels, 12 integrations); the frozen sets are
 not."""
@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_cli, core_ms_write
-from rang import lightcurve as lc
+from snel import core_cli, core_ms_write
+from snel import lightcurve as lc
 
 ROOT = Path(__file__).resolve().parents[1]
 

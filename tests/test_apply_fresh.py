@@ -9,9 +9,9 @@ import shutil
 
 import numpy as np
 import pytest
-from rang import applycal, cal_chain, core_ms, core_ms_write, core_tasks
-from rang import core_writeback as wb
-from rang.formats import caltable
+from snel import applycal, cal_chain, core_ms, core_ms_write, core_tasks
+from snel import core_writeback as wb
+from snel.formats import caltable
 from test_c2e_calibrate import calibrator_ms, reference_terms
 
 pytestmark = pytest.mark.skipif(

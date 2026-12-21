@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""`rang-core image CONFIG STORE` (research/msv4-image.md) on a synthetic
+"""`snel image CONFIG STORE` (research/msv4-image.md) on a synthetic
 store written here with xarray (two partitions, one field each, four
 antennas, autocorrelations, a phase centre per field). The gate itself
 (against the MSv2 stage on converted MSs) is the note's harness; these
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import msv4
+from snel import msv4
 
 pytestmark = pytest.mark.skipif(
     not msv4.has_msv4(), reason="the [msv4] extra is absent"
@@ -25,7 +25,7 @@ CENTRES = {"CAL": (5.1, -1.1), "TGT": (5.2, -0.6)}
 
 def _core():
     try:
-        from rang import _core
+        from snel import _core
     except ImportError:
         pytest.skip("the extension is not built")
     if not hasattr(_core, "gemclean_main_source"):
@@ -128,7 +128,7 @@ def store(tmp_path_factory):
 
 
 def test_flag_row_is_read_from_msv2_flag_row_where_the_store_has_it(tmp_path):
-    # Issue #193: one partition keeps the MSv2 FLAG_ROW (as rang's converter
+    # Issue #193: one partition keeps the MSv2 FLAG_ROW (as snelkat's converter
     # writes it), the other has none: GeMClean's reader gives the first's
     # row flags and false for the second, as StoreSource does.
     import xarray as xr
@@ -191,7 +191,7 @@ def _config(path, extra="", run="[image]"):
 
 
 def _cli(*argv):
-    from rang import core_cli
+    from snel import core_cli
 
     return core_cli.main([str(a) for a in argv])
 
@@ -240,7 +240,7 @@ def test_image_stage_on_a_store_writes_nothing_into_it(store, tmp_path):
     before = _files(s)
     _cli("image", _config(tmp_path / "c.yaml"), s)
     assert _files(s) == before
-    out = Path(str(s) + ".rang-run") / "image"
+    out = Path(str(s) + ".snel-run") / "image"
     summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
     assert summary["row_order"].startswith("store")
     for name in ("CAL", "TGT"):
@@ -274,7 +274,7 @@ def test_refused_before_anything_is_written(
 
 def test_gemclean_refuses_to_write_a_store(store, tmp_path, capfd):
     _core()
-    from rang import gemclean
+    from snel import gemclean
 
     s = _copy(store, tmp_path)
     before = _files(s)

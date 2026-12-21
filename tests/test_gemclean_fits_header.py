@@ -10,7 +10,7 @@ import warnings
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms_write
+from snel import core_ms_write
 
 HERE = Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("g8", HERE / "test_g8_gemclean.py")

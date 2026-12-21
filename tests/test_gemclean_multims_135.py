@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import _core, core_ms_write
+from snel import _core, core_ms_write
 
 HERE = Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("g8", HERE / "test_g8_gemclean.py")

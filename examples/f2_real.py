@@ -20,10 +20,10 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_campaign_1830 as l2
-from rang import core_campaign_array as array
-from rang import f2flag as ff
-from rang.core_injection_model import make_injection
+from snel import core_campaign_1830 as l2
+from snel import core_campaign_array as array
+from snel import f2flag as ff
+from snel.core_injection_model import make_injection
 from scipy.ndimage import binary_dilation
 
 MAIN = Path.home() / "Github/rang/outputs"
@@ -41,7 +41,7 @@ STRENGTH = 10.0
 
 def _eso(name, chunk=None):
     """One decoded chunk of ESO137's zarr (examples/b1_identifiability.py)."""
-    from rang import core
+    from snel import core
 
     meta = json.loads((ESO / name / ".zarray").read_text())
     key = chunk or ".".join("0" for _ in meta["shape"])

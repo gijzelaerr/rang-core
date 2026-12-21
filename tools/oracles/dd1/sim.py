@@ -19,10 +19,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
-from rang import core
-from rang import core_ms_write as tables
-from rang import simtruth as st
-from rang import simtruth_ms as stms
+from snel import core
+from snel import core_ms_write as tables
+from snel import simtruth as st
+from snel import simtruth_ms as stms
 
 SEEDS = {"sky": 1501, "gains": 1502, "noise": 1503}
 RA0, DEC0 = 250.0, -60.0  # degrees, near ESO137

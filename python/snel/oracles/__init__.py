@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: MIT
+"""Independent readers used as test oracles for the core's table I/O.
+
+Optional and never imported by the core: `snel.oracles.casacure` needs the
+`casacure` extra (research/t1-casacure-ci.md).
+"""

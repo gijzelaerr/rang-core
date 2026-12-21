@@ -5,7 +5,7 @@ cancel slowly varying V and keep the noise's variance."""
 
 import numpy as np
 import pytest
-from rang import core_config, reweight
+from snel import core_config, reweight
 
 
 def test_differences_pair_each_row_with_the_previous_dump_of_its_group():

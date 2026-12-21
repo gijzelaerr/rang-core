@@ -16,7 +16,7 @@
 //! bit-identical too and resolves ties to the lowest index; the gather sum
 //! adds in a different order per level and agrees to rounding.
 //!
-//! `RANG_GEMCLEAN_SIMD` = `scalar`, `avx2` or `avx512` caps the level of the
+//! `SNEL_GEMCLEAN_SIMD` = `scalar`, `avx2` or `avx512` caps the level of the
 //! process (default: the best the CPU has).
 
 #[cfg(target_arch = "x86_64")]
@@ -63,11 +63,11 @@ pub fn detected() -> Level {
     }
 }
 
-/// The level of this process: [`detected`] capped by `RANG_GEMCLEAN_SIMD`.
+/// The level of this process: [`detected`] capped by `SNEL_GEMCLEAN_SIMD`.
 pub fn level() -> Level {
     static LEVEL: std::sync::OnceLock<Level> = std::sync::OnceLock::new();
     *LEVEL.get_or_init(|| {
-        let cap = match std::env::var("RANG_GEMCLEAN_SIMD").as_deref() {
+        let cap = match std::env::var("SNEL_GEMCLEAN_SIMD").as_deref() {
             Ok("scalar") | Ok("baseline") => Level::Scalar,
             Ok("avx2") => Level::Avx2,
             _ => Level::Avx512,

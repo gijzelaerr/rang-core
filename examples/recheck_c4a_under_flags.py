@@ -20,8 +20,8 @@ sys.path.insert(0, str(HERE))
 
 import check_apply as ca
 import check_formats as cf
-from rang import cal_apply
-from rang.formats import caltable
+from snel import cal_apply
+from snel.formats import caltable
 
 RUNS = {
     "c4a-20261106-01": None,

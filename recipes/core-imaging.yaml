@@ -1,6 +1,6 @@
-# rang-recipe: research
+# snel-recipe: research
 # A research recipe: it replays a frozen campaign and compares it with its
-# archive; it is not a recipe for your own Measurement Set (rang-chain.yaml).
+# archive; it is not a recipe for your own Measurement Set (snel-chain.yaml).
 # Core-native imaging track: the fifteen archived dirty inversions on the
 # Rust core (imaging weights, w-stacking gridder, Measurement Set reader),
 # no WSClean, no container, no MS copy. Sits beside the frozen
@@ -12,18 +12,18 @@ opts:
   log: {nest: 1}
 
 cabs:
-  rang-core-imaging:
+  snel-imaging:
     flavour: python
-    command: rang.core_imaging.run
+    command: snel.core_imaging.run
     inputs:
       run_dir: {dtype: str, required: true}
       archive_dir: {dtype: Directory, required: true}
       export_dir: {dtype: Directory, required: true}
       gridder: {dtype: str, required: false, default: wstack, info: "wstack (the archive reproducer) or wgrid (the exact gridder, research/df2b-wgrid.md)"}
-  rang-core-imaging-compare:
+  snel-imaging-compare:
     info: Compare a core replay with an archived imaging result field by field and, when image directories are given, pixel by pixel; fails the recipe on any difference outside task A's tolerances.
     flavour: python
-    command: rang.core_imaging.compare
+    command: snel.core_imaging.compare
     inputs:
       result: {dtype: File, required: true}
       oracle: {dtype: File, required: true}
@@ -45,17 +45,17 @@ core-imaging:
     comparison: {dtype: File, implicit: '{recipe.run-dir}/compare-archive.json', path_policies: {mkdir_parent: false}}
   steps:
     image:
-      cab: rang-core-imaging
+      cab: snel-imaging
       params:
         run_dir: =recipe.run-dir
         archive_dir: =recipe.archive-dir
         export_dir: =recipe.export-dir
     environment:
-      cab: rang-core-environment
+      cab: snel-environment
       params:
         run_dir: =recipe.run-dir
     compare:
-      cab: rang-core-imaging-compare
+      cab: snel-imaging-compare
       params:
         result: '{recipe.run-dir}/result.json'
         oracle: =recipe.archive

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Byte-identity and call-count tests for `calib-prepack`:
 
-1. `_Field` (`rang.cal_gain`) and `_PolField` (`rang.cal_pol`) pre-pack lower
+1. `_Field` (`snel.cal_gain`) and `_PolField` (`snel.cal_pol`) pre-pack lower
    (data-correcting) and upper (model-corrupting) `cal_apply` tables once per
    field solve instead of re-running `cal_apply.pack` (`table.column(...)` +
    `table.params` / `table.flags` `np.stack`) on every read block and channel
@@ -13,7 +13,7 @@
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     cal_apply,
     cal_bandpass,
     cal_delay,
@@ -530,7 +530,7 @@ def test_multi_chunk_solves_pack_tables_once_per_field_and_match_reference(
 def test_accumulate_seen_in_core_matches_numpy_across_blocks_and_zero_weights(
     with_data,
 ):
-    from rang import cal_chunks
+    from snel import cal_chunks
 
     rng = np.random.default_rng(20261217)
     ntarget, nchan = 19, 7
@@ -596,7 +596,7 @@ def test_averaged_solves_whole_and_sliced_skip_python_accumulate_seen(
     pol_ms,  # noqa: F811
     monkeypatch,
 ):
-    from rang import cal_chunks
+    from snel import cal_chunks
 
     kw0 = {
         "field_id": 0,

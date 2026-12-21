@@ -3,7 +3,7 @@
 
 All runs start together (one kernel process each) so the module stays near
 the slowest notebook's time. The fixture runs switch LUNO sections off
-(`RANG_NOTEBOOK_LUNO=0`), which exercises their skip path; one extra run of
+(`SNEL_NOTEBOOK_LUNO=0`), which exercises their skip path; one extra run of
 notebook 01 with LUNO on is skipped without the local slice. Everything is
 skipped without the fixture or the notebook extra.
 """
@@ -20,7 +20,7 @@ pytest.importorskip("ipykernel")
 pytest.importorskip("matplotlib")
 pytest.importorskip("pandas")
 
-from rang.notebook import data
+from snel.notebook import data
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOKS = sorted(p.name for p in (ROOT / "notebooks").glob("*.ipynb"))
@@ -64,13 +64,13 @@ def executed(tmp_path_factory):
     # Extract once before the kernels start, so they do not race on the cache.
     data.extract_fixture(data.find_fixture(), cache)
     base = {
-        "RANG_NOTEBOOK_CACHE": str(cache),
+        "SNEL_NOTEBOOK_CACHE": str(cache),
         "MPLBACKEND": "Agg",
         "RAYON_NUM_THREADS": os.environ.get("RAYON_NUM_THREADS", "2"),
     }
-    jobs = {name: {**base, "RANG_NOTEBOOK_LUNO": "0"} for name in BOOKS}
+    jobs = {name: {**base, "SNEL_NOTEBOOK_LUNO": "0"} for name in BOOKS}
     if data.find_luno_slice() is not None:
-        jobs["luno:" + LUNO_BOOK] = {**base, "RANG_NOTEBOOK_LUNO": "1"}
+        jobs["luno:" + LUNO_BOOK] = {**base, "SNEL_NOTEBOOK_LUNO": "1"}
     with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
         futures = {
             key: pool.submit(_execute, key.removeprefix("luno:"), env)
@@ -93,7 +93,7 @@ def test_notebook_runs_on_the_fixture(name, executed):
     if name == MS_BOOK:
         text = _text(book)
         assert "valid for flag, calibrate, apply, image" in text
-        assert "rang-core flag: refused" in text
+        assert "snel flag: refused" in text
     elif name in A1_BOOKS:
         assert "noise ratio (robust σ / thermal)" in _text(book)
     else:

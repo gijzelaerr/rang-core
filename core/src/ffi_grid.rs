@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //! C ABI for the w-stacking gridder (`grid.rs`), loaded through ctypes by
-//! `python/rang/core_grid.py`, in the style of `ffi.rs`.
+//! `python/snel/core_grid.py`, in the style of `ffi.rs`.
 
 use crate::grid::{self, Inputs, Settings};
 
@@ -52,7 +52,7 @@ pub const N_STATS: usize = 8;
 /// Every pointer must reference live, aligned, nonoverlapping buffers of the
 /// lengths documented on `GridInputs` and `GridOutputs`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_grid_invert(
+pub unsafe extern "C" fn snelkat_core_grid_invert(
     inputs: *const GridInputs,
     outputs: *mut GridOutputs,
 ) -> i32 {
@@ -148,7 +148,7 @@ pub unsafe extern "C" fn rang_core_grid_invert(
 /// # Safety
 /// `kernel` must hold `kernel_size * oversampling` writable doubles.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_grid_kernel(
+pub unsafe extern "C" fn snelkat_core_grid_kernel(
     kernel_size: usize,
     oversampling: usize,
     kernel: *mut f64,

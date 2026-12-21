@@ -9,7 +9,7 @@
 feasibility study (field 1, cross-correlations, every 16th channel, Stokes I
 `(XX + YY) / 2` as complex64, weight `4 min(w_XX, w_YY)` as float32, zero
 where flagged) as `inputs.npz`, read through the core's own Measurement Set
-reader (python-casacore is not in the rang venv). `dft-slice` computes the
+reader (python-casacore is not in the snelkat venv). `dft-slice` computes the
 float64 direct Fourier transform of the slice's dirty image and PSF on the
 study's 512 x 512 grid at 8 arcsec. `synthetic` writes the seeded
 wide-field cases: point sources, random uvw with large w of both signs,
@@ -18,7 +18,7 @@ ducc0 wheel (`nthreads=1` unless told otherwise) on every case and epsilon,
 captures ducc0's `verbosity=1` report, hashes every output and measures it
 against the DFT.
 
-Conventions (rang's, the DFT's): pixel `(i, j)` of an `(nx, ny)` image is at
+Conventions (snelkat's, the DFT's): pixel `(i, j)` of an `(nx, ny)` image is at
 `l = (i - nx/2) dx`, `m = (j - ny/2) dy` (ducc0's layout, first axis l);
 `dirty(l, m) = sum_k wgt_k Re[V_k exp(+2 pi i (u l + v m + w (n - 1)))]`
 and `V_k = wgt_k sum_lm I(l, m) exp(-2 pi i (u l + v m + w (n - 1)))`, with
@@ -130,7 +130,7 @@ def dft_vis(u, v, w, image, L, M):
 
 
 def cmd_export(args):
-    from rang import core_ms
+    from snel import core_ms
 
     t0 = time.time()
     out = Path(args.out)

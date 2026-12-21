@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """#399 follow-on (research/flag-then-average-399.md): `average` makes
-`rang-core run` flag the MS at its own resolution, average it, and run the
+`snel run` flag the MS at its own resolution, average it, and run the
 later stages on the average, as the three-command recipe does by hand."""
 
 import json
@@ -8,7 +8,7 @@ import shutil
 
 import numpy as np
 import pytest
-from rang import core_cli, core_config, core_ms, core_ms_write, core_pipeline
+from snel import core_cli, core_config, core_ms, core_ms_write, core_pipeline
 
 pytestmark = pytest.mark.skipif(
     not core_ms_write.has_creator(), reason="extension built without the table writer"
@@ -52,16 +52,16 @@ def test_run_equals_the_recipe_by_hand(two, capsys):
     _run("run", with_avg, ms_a)
     out = ms_a.with_name("w2-avg2.ms")
     assert out.is_dir() and (out / core_pipeline.AVERAGE_RECORD).is_file()
-    native = json.loads((ms_a.with_name("w2.ms.rang-run") / "state.json").read_text())
+    native = json.loads((ms_a.with_name("w2.ms.snel-run") / "state.json").read_text())
     assert list(native["stages"]) == ["flag"]
     averaged = json.loads(
-        (out.with_name("w2-avg2.ms.rang-run") / "state.json").read_text()
+        (out.with_name("w2-avg2.ms.snel-run") / "state.json").read_text()
     )
     assert sorted(averaged["stages"]) == ["apply", "calibrate"]
 
     # The recipe: flag, split, then the later stages on the split.
     _run("flag", without, ms_b)
-    from rang import split
+    from snel import split
 
     split.split(ms_b, ms_b.with_name("w2-avg2.ms"), chanbin=2)
     _run("calibrate", without, ms_b.with_name("w2-avg2.ms"))
@@ -87,10 +87,10 @@ def test_a_foreign_or_stale_average_is_refused(two, capsys):
     with pytest.raises(SystemExit) as exc:
         _run("run", with_avg, ms_a)
     assert exc.value.code == 2
-    assert "not written by rang-core run's average step" in capsys.readouterr().err
+    assert "not written by snel run's average step" in capsys.readouterr().err
     shutil.rmtree(out)
     _run("run", with_avg, ms_a)
-    # The MS changes outside rang-core: refused, then --force average.
+    # The MS changes outside snel: refused, then --force average.
     with core_ms_write.open_table(ms_a, readonly=False) as t:
         flag = t.getcol("FLAG")
         flag[0] = True
@@ -101,12 +101,12 @@ def test_a_foreign_or_stale_average_is_refused(two, capsys):
     capsys.readouterr()
     _run("run", with_avg, ms_a, "--force", "average")
     err = capsys.readouterr().err
-    assert "w2-avg2.ms.rang-run kept as w2-avg2.ms.rang-run.replaced-" in err
+    assert "w2-avg2.ms.snel-run kept as w2-avg2.ms.snel-run.replaced-" in err
     assert "calibrate: running\n" in err and "apply: running\n" in err
     assert _columns(out)["FLAG"][0].all()
 
 
-def test_flag_rerun_by_rang_rewrites_the_average(two, capsys):
+def test_flag_rerun_by_snel_rewrites_the_average(two, capsys):
     ms_a, _, with_avg, _ = two
     _run("run", with_avg, ms_a)
     capsys.readouterr()
@@ -129,7 +129,7 @@ def test_average_is_off_by_default_and_checked():
 
 
 def test_from_caracal_maps_a_transform_before_flag_to_average():
-    from rang import caracal_config
+    from snel import caracal_config
 
     caracal = {
         "schema_version": "1.1.0",

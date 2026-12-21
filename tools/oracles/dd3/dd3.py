@@ -14,7 +14,7 @@ QuartiCal) and `step_o2.sh` (corrupted predict, residual column, image).
 ARM (DD3b, research/dd3b-flux-pin.md): `base` (DD3, default), `P` (phase-only
 DD solves in cycles 0 and 1, then amplitude and phase) or `N` (amplitude and
 phase, each direction's mean |g| scaled to 1 after every solve, both arms);
-`Pown` is P with each direction's own gain in the phase J^H r (rang only,
+`Pown` is P with each direction's own gain in the phase J^H r (snelkat only,
 DD3b amendment A1); `C` keeps M0's catalogue fluxes fixed (DD3c).
 """
 
@@ -78,7 +78,7 @@ def normalise(arm, gains, flags):
 
 
 def setup(sim, run, arm="base"):
-    from rang import core_grid, core_wgridder
+    from snel import core_grid, core_wgridder
 
     run.mkdir(parents=True, exist_ok=False)
     if arm not in ("base", "P", "Pown", "N", "C"):
@@ -187,7 +187,7 @@ def save_cycle(d, model, gains, flags, residual, comps, info):
 
 
 def facet_models(c, model, idx):
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     out = np.zeros(c["DATA"].shape[:2] + (NDIR, 4), np.complex64)
     for f in range(NDIR):
@@ -212,7 +212,7 @@ def corrupt(c, models, gains, block):
 
 
 def flat_gain_image(c, data, gains, block, idx):
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     a1, a2 = c["ANTENNA1"], c["ANTENNA2"]
     w = c["WEIGHT_SPECTRUM"][..., 0].astype(np.float64)
@@ -238,7 +238,7 @@ def flat_gain_image(c, data, gains, block, idx):
 
 
 def arm_r(run):
-    from rang import cal_gain
+    from snel import cal_gain
 
     ctx = context(run)
     c, idx, block = ctx["c"], ctx["idx"], ctx["block"]
@@ -295,7 +295,7 @@ def to_wsl(p):
 
 
 def write_fits(path, image, hdr):
-    from rang import core_grid
+    from snel import core_grid
 
     if path.exists():
         path.unlink()
@@ -303,7 +303,7 @@ def write_fits(path, image, hdr):
 
 
 def qc_gains(store):
-    from rang.formats import quartical_store as qs
+    from snel.formats import quartical_store as qs
 
     parts = qs.read_term(store, "G")
     v = parts[0].variables
@@ -321,7 +321,7 @@ def qc_gains(store):
 
 
 def arm_o(run, scratch):
-    from rang.formats import h5parm  # noqa: F401  (needs h5py)
+    from snel.formats import h5parm  # noqa: F401  (needs h5py)
 
     ctx = context(run)
     c, idx = ctx["c"], ctx["idx"]

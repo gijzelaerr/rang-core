@@ -1,8 +1,8 @@
-"""Task C2a (research/c2a-gain.md): CASA reads and applies a table rang wrote.
+"""Task C2a (research/c2a-gain.md): CASA reads and applies a table snelkat wrote.
 
 `applycal` (`rang-o-casa:6.7.6.14`, `interp='linear'`, `calwt=False`,
 `applymode='calflag'`) on a fresh copy of the slice with `c.K0` and run
--05's `B-slice-60s.rang.G`, against `rang.cal_apply` with the same tables;
+-05's `B-slice-60s.rang.G`, against `snel.cal_apply` with the same tables;
 class C of research/c4a-apply.md, flags exact.
 
     python examples/probe_gain_readback.py <run> <run-05>
@@ -20,8 +20,8 @@ sys.path.insert(0, str(HERE))
 
 import check_formats as cf
 import check_gain as cg
-from rang import cal_apply
-from rang.formats import caltable
+from snel import cal_apply
+from snel.formats import caltable
 
 
 def main(argv):
@@ -51,7 +51,7 @@ def main(argv):
             (p["k0"], "/src/c.K0", "ro"),
             (table, "/src/rang.G", "ro"),
         ],
-        "casa applycal of a rang G table",
+        "casa applycal of a snelkat G table",
     )
     c = cg.columns(
         run / "slice.ms",

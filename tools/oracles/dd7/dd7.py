@@ -147,7 +147,7 @@ def read2(
     ),
 ):
     """The subset's columns as stored (two correlations)."""
-    from rang import core_ms
+    from snel import core_ms
 
     t = core_ms.open_table(str(ms))
     c = {k: t.getcol(k) for k in cols}
@@ -156,7 +156,7 @@ def read2(
 
 
 def ant_positions(ms):
-    from rang import core_ms
+    from snel import core_ms
 
     ant = core_ms.open_table(str(Path(ms) / "ANTENNA"))
     pos = np.asarray(ant.getcol("POSITION"), float)
@@ -165,7 +165,7 @@ def ant_positions(ms):
 
 
 def put(ms, **cols):
-    from rang import core_ms_write
+    from snel import core_ms_write
 
     t = core_ms_write.open_table(str(ms), readonly=False)
     for k, v in cols.items():
@@ -542,7 +542,7 @@ def build(root, arm):
             ctx = dd4.context(root / arm, ti=4)
             cc = ctx["c"]
             sky = np.load(base / "sky.npy")
-            from rang import core_wgridder
+            from snel import core_wgridder
 
             v0 = core_wgridder.dirty2vis(
                 uvw=cc["UVW"], freq=cc["freq"],
@@ -622,7 +622,7 @@ def build(root, arm):
             rec["rows_flagged"] = int(rows.sum())
             put(ms, FLAG=flag)
         else:  # R3: the DI pre-solve
-            from rang import cal_gain
+            from snel import cal_gain
 
             ctx = dd4.context(root / arm, di=True)
             cc = ctx["c"]

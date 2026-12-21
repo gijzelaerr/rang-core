@@ -10,8 +10,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms_write, listobs, tasks
-from rang.core_cli import dispatch
+from snel import core_ms_write, listobs, tasks
+from snel.core_cli import dispatch
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -154,7 +154,7 @@ def test_cli_json_and_refusals(ms, tmp_path, capsys):
 
 
 def test_reads_no_visibility_column(ms, monkeypatch):
-    from rang import core_ms
+    from snel import core_ms
 
     seen = []
     original = core_ms.Table.getcol
@@ -169,7 +169,7 @@ def test_reads_no_visibility_column(ms, monkeypatch):
     assert main == set(listobs.MAIN_COLUMNS)
 
 
-# --- rang against CASA's archived output on the public fixture ----------------
+# --- snelkat against CASA's archived output on the public fixture ----------------
 
 ARCHIVE = ROOT / "research/results/v8a-listobs-casa-fixture.json"
 
@@ -178,7 +178,7 @@ ARCHIVE = ROOT / "research/results/v8a-listobs-casa-fixture.json"
 def fixture_mss(tmp_path_factory):
     import zipfile
 
-    from rang.notebook import data as fixture_data
+    from snel.notebook import data as fixture_data
 
     source = fixture_data.find_fixture()
     if source is None:
@@ -196,7 +196,7 @@ def fixture_mss(tmp_path_factory):
 
 @pytest.mark.parametrize("scan", [1, 4, 5, 8, 9])
 def test_fixture_matches_casa_archive(fixture_mss, scan):
-    from rang.oracles import casa_listobs
+    from snel.oracles import casa_listobs
 
     name = f"1672727931_sdp_l0_scan_{scan}.ms"
     if name not in fixture_mss:

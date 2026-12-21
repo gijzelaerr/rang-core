@@ -6,7 +6,7 @@ Usage (WSL host, worktree venv):
 
 CASE is `c5pa`, `c5delay`, `c5pa-held` or `c5delay-held` (C5), or
 `c5pa-held2` or `c5delay-held2` (C5b's held-out pair). Writes
-OUTDIR/<case>[-twin].ms through rang's table writer: the seven target scans
+OUTDIR/<case>[-twin].ms through snelkat's table writer: the seven target scans
 of A1's schedule (16 integrations each) on 32 antennas and 64 channels,
 DATA = S_p M S_q^H + noise, as if 1GC were perfect, M the target's Stokes I
 coherency (A1's sky, unpolarised and flat in frequency) and S the diagonal
@@ -28,10 +28,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import a1_simtruth as a1
-from rang import core_ms_write as tables
-from rang import simtruth as st
+from snel import core_ms_write as tables
+from snel import simtruth as st
 
-# Seeds in rang.simtruth.SEEDS (task C5's four cases, C5b's two).
+# Seeds in snel.simtruth.SEEDS (task C5's four cases, C5b's two).
 CASES = {
     name: name.split("-")[0].removeprefix("c5")
     for name in (
@@ -179,7 +179,7 @@ def generate(args):
     a1.fill_subtables(ms, d, names, xyz, diameter, times, fields)
     with tables.table(str(ms / "OBSERVATION"), readonly=False) as t:
         t.putcol("PROJECT", np.array([f"rang-c5-selfcal-{name}"]))
-        t.putcol("OBSERVER", np.array(["rang C5 simulated truth"]))
+        t.putcol("OBSERVER", np.array(["snelkat C5 simulated truth"]))
     tab = tables.table(str(ms), readonly=False)
     w = np.float32(1.0 / d.sigma**2)
     r0 = 0

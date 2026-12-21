@@ -5,9 +5,9 @@ import math
 
 import numpy as np
 import pytest
-from rang import core_campaign_array as array
-from rang import core_campaign_fieldmodel as l1m
-from rang import lsm
+from snel import core_campaign_array as array
+from snel import core_campaign_fieldmodel as l1m
+from snel import lsm
 
 PHASE = (5.14617966, -1.11198611)
 

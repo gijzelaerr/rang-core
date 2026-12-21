@@ -1,4 +1,4 @@
-"""B1-3 Parts 2-4: pointing self-calibration and the rang method against both
+"""B1-3 Parts 2-4: pointing self-calibration and the snelkat method against both
 baselines at matched cost (research/b1-3-pointing-selfcal.md).
 
 Subcommands (each writes into a fresh OUT under outputs/):
@@ -35,9 +35,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import b1_baselines as b11
 import b1_identifiability as b12
 import b1_survey_rerun as rerun
-from rang import beam_holography, measures, rusage
-from rang import beam_identifiability as bi
-from rang import pointing_selfcal as ps
+from snel import beam_holography, measures, rusage
+from snel import beam_identifiability as bi
+from snel import pointing_selfcal as ps
 
 ROOT = b12.ROOT
 FIXTURE = ROOT / "outputs/ska-pointing/outer_scans.zip"

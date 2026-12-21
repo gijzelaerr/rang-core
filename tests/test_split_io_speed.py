@@ -7,8 +7,8 @@ import sys
 
 import numpy as np
 import pytest
-from rang import core_ms, split
-from rang import core_ms_write as w
+from snel import core_ms, split
+from snel import core_ms_write as w
 
 
 def _ssm_dminfo(columns, **spec):
@@ -152,7 +152,7 @@ def split_ms_pair(tmp_path_factory):
         [
             sys.executable,
             "-m",
-            "rang.simtruth_ms",
+            "snel.simtruth_ms",
             "generate",
             "small",
             str(out),

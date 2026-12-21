@@ -4,15 +4,15 @@
 docs/agents/dev-fixtures.md. The fixture (tools/dev_fixtures.py) is read
 only; this copies its MS into `--out`, writes the fixture's configuration
 there (UHF gate run D's `uhf-dev.yaml` with the fixture's overrides below),
-runs each stage with `rang-core <stage> CONFIG MS --run-dir RUN`, and writes
+runs each stage with `snel <stage> CONFIG MS --run-dir RUN`, and writes
 `<out>/bench.json`: per stage the wall time, exit code, peak RSS (Linux,
 through /usr/bin/time -v) and the SHA-256 of every file the stage wrote in
 its run directory, and of every file of the MS copy after the stage (the
 flag, apply and selfcal stages write there) and of its flag versions
 (`<ms>.flagversions`, the save time in version names left out); a JSON report is hashed without
 its wall times, dates, hosts and time-stamped names (`VOLATILE`). `bench.json` also records the
-`RANG_*` environment and the extension's git commit, so two arms of one
-build (say `RANG_PREDICT_METHOD=direct`) are told apart. `--expect OLD.json` compares those hashes with an earlier
+`SNEL_*` environment and the extension's git commit, so two arms of one
+build (say `SNEL_PREDICT_METHOD=direct`) are told apart. `--expect OLD.json` compares those hashes with an earlier
 run (the other arm: main or a branch) and lists the differences, then each
 stage's wall, CPU and I/O wait in both runs.
 
@@ -34,7 +34,7 @@ changes a hash.
 Run it under the heavy lock with honest figures, for example on nash:
 `python3 ~/Github/rang/tools/heavy_lock.py run --slots 8 --mem 48 -- nice -n 19
 ionice -c3 <venv>/bin/python tools/dev_bench.py dev-cal --threads 8 ...`.
-`rang-core` is the one on PATH or `--rang-core`; its Python needs PyYAML.
+`snel` is the one on PATH or `--snel-cli`; its Python needs PyYAML.
 """
 
 from __future__ import annotations
@@ -178,7 +178,7 @@ def sha256_file(path):
 # Keys of a stage's JSON reports that hold wall times, dates, hosts, names
 # made from the time (`flag_version`) or measured memory; hashed without
 # them, and without the hashes of other JSON reports (`files`). `io` holds a
-# step's read and write counts (issue #312, `rang.core_profile`), which an
+# step's read and write counts (issue #312, `snel.core_profile`), which an
 # I/O change alters without changing a result.
 VOLATILE = re.compile(
     r"(seconds|_utc|elapsed|_bytes$|(^|_)(started|finished|created)$|^(date|host|pid)$"
@@ -239,7 +239,7 @@ def tree_hashes(root, out=None):
 
 
 # A stage's flag version is named after the time it was saved
-# (`rang_<stage>_<UTC time>`, core_pipeline._version_name); the name is in
+# (`snel_<stage>_<UTC time>`, core_pipeline._version_name); the name is in
 # the version's directory, its table.dat and FLAG_VERSION_LIST.
 VERSION_TIME = re.compile(rb"(rang_[a-z0-9_]+?_)\d{8}T\d{6}Z")
 
@@ -252,7 +252,7 @@ def flagversion_hashes(ms, out=None):
     """SHA-256 of every file under `<ms>.flagversions` (issue #457), with
     the save time in version names written as `<time>` in paths and bytes,
     so two runs of one stage compare; the write-back journal
-    (`rang-writeback.json`) as `file_hash` hashes JSON, without its pid,
+    (`snel-writeback.json`) as `file_hash` hashes JSON, without its pid,
     host and times, and with the version name untimed; `out` as in
     `_stable`."""
     root = ms.with_name(ms.name + ".flagversions")
@@ -480,8 +480,8 @@ def sync_fs(path):
     return round(time.time() - t0, 1)
 
 
-def run_stage(rang_core, stage, config, ms, run_dir, log, env):
-    cmd = [rang_core, stage, str(config), str(ms), "--run-dir", str(run_dir)]
+def run_stage(snel_cli, stage, config, ms, run_dir, log, env):
+    cmd = [snel_cli, stage, str(config), str(ms), "--run-dir", str(run_dir)]
     timev = Path("/usr/bin/time")
     tfile = log.with_suffix(".time")
     if timev.exists():
@@ -536,10 +536,10 @@ def io_note(stage, rec):
     )
 
 
-def _python_of(rang_core):
-    """The Python beside a venv's rang-core, else this one."""
+def _python_of(snel_cli):
+    """The Python beside a venv's snelkat, else this one."""
     for name in ("python", "python.exe"):
-        cand = Path(rang_core).parent / name
+        cand = Path(snel_cli).parent / name
         if cand.exists():
             return str(cand)
     return sys.executable
@@ -589,9 +589,9 @@ def compare_times(new, old):
     return lines
 
 
-def _commit(rang_core):
-    """The git commit of the checkout `rang-core` was built in, if any."""
-    for parent in Path(rang_core).resolve().parents:
+def _commit(snel_cli):
+    """The git commit of the checkout `snel` was built in, if any."""
+    for parent in Path(snel_cli).resolve().parents:
         if (parent / ".git").exists():
             return (
                 subprocess.run(
@@ -613,7 +613,7 @@ def main(argv=None):
     )
     p.add_argument("--fixtures", default=str(FIXTURES))
     p.add_argument("--d-cfg", default=str(D_CFG), help="run D's cfg directory")
-    p.add_argument("--rang-core", default=shutil.which("rang-core") or "rang-core")
+    p.add_argument("--snel-cli", default=shutil.which("snel") or "snel")
     p.add_argument("--threads", type=int, help="RAYON_NUM_THREADS and OMP_NUM_THREADS")
     p.add_argument("--stages", nargs="+", help="a subset of the fixture's stages")
     p.add_argument("--expect", help="an earlier bench.json to compare hashes with")
@@ -657,21 +657,21 @@ def main(argv=None):
         env["RAYON_NUM_THREADS"] = env["OMP_NUM_THREADS"] = str(a.threads)
     run_dir = out / "run"
     version = subprocess.run(
-        [_python_of(a.rang_core), "-c", "import rang; print(rang.__version__)"],
+        [_python_of(a.snel_cli), "-c", "import snel; print(snel.__version__)"],
         capture_output=True,
         text=True,
         check=False,
     ).stdout.strip()
     result = {
-        "schema": "rang.dev-bench",
+        "schema": "snel.dev-bench",
         "fixture": a.fixture,
         "fixture_manifest": str(fdir / "manifest.json"),
         "fixture_column_sha256": manifest.get("column_sha256"),
         "host": platform.node(),
         "threads": a.threads,
-        "rang_core": a.rang_core,
-        "rang_version": version or None,
-        "rang_commit": _commit(a.rang_core),
+        "snel_cli": a.snel_cli,
+        "snel_version": version or None,
+        "snel_commit": _commit(a.snel_cli),
         "env": {k: v for k, v in sorted(env.items()) if k.startswith("RANG_")},
         "config": str(config),
         "set": extra,
@@ -683,7 +683,7 @@ def main(argv=None):
     for stage in stages:
         synced = sync_fs(out) if a.sync else None
         rec = run_stage(
-            a.rang_core, stage, config, ms, run_dir, out / f"{stage}.log", env
+            a.snel_cli, stage, config, ms, run_dir, out / f"{stage}.log", env
         )
         if a.sync:
             rec["sync_before_seconds"] = synced

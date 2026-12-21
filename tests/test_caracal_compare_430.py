@@ -231,7 +231,7 @@ plant = _load("plant")
 
 
 def test_plant_sum_matches_the_catalog_predictor():
-    from rang.core_catalog import point_catalog_predict
+    from snel.core_catalog import point_catalog_predict
 
     rng = np.random.default_rng(1)
     uvw = rng.uniform(-8000, 8000, (50, 3))

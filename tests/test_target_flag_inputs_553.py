@@ -7,12 +7,12 @@ import json
 from pathlib import Path
 
 import pytest
-from rang import core_config
-from rang import core_pipeline as pipe
+from snel import core_config
+from snel import core_pipeline as pipe
 
 ROOT = Path(__file__).resolve().parents[1]
 GOOD = (ROOT / "examples" / "ms-to-image" / "strategy.yaml").read_text(encoding="utf-8")
-CODE = {"rang_core": "0.6.0", "git": "v0.6.0-1-gabc", "extension_sha256": "e" * 64}
+CODE = {"snelkat": "0.6.0", "git": "v0.6.0-1-gabc", "extension_sha256": "e" * 64}
 
 
 def _config(tmp_path, text):

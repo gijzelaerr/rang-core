@@ -88,7 +88,7 @@ sdist_build() {
   rm -rf /tmp/sdist && mkdir -p /tmp/sdist
   tar xzf "$dist"/*.tar.gz -C /tmp/sdist
   # From the unpacked sdist's own pyproject.toml (manifest-path core/py).
-  (cd /tmp/sdist/rang_core-* && CARGO_TARGET_DIR=/tmp/sdist-target "$tools/bin/maturin" \
+  (cd /tmp/sdist/snelkat-* && CARGO_TARGET_DIR=/tmp/sdist-target "$tools/bin/maturin" \
     build --release --locked --manylinux 2_28 -i /opt/python/cp310-cp310/bin/python \
     --out "$OUT/from-sdist")
   /opt/python/cp312-cp312/bin/python -m zipfile -e "$OUT"/from-sdist/*.whl /tmp/sdist-unzip

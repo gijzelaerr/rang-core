@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
-"""C2e (research/c2e-calibrate.md): K, G, B, A and F in `rang-core calibrate`
-and their CASA tables in `rang-core apply`. The command must equal
-`rang.cal_chain.run` and `rang.applycal.applycal` called directly, bit for
+"""C2e (research/c2e-calibrate.md): K, G, B, A and F in `snel calibrate`
+and their CASA tables in `snel apply`. The command must equal
+`snel.cal_chain.run` and `snel.applycal.applycal` called directly, bit for
 bit; the library's default paths must not move; refusals name their real
 owners."""
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     applycal,
     cal_bandpass,
     cal_chain,
@@ -22,7 +22,7 @@ from rang import (
     core_ms,
     core_ms_write,
 )
-from rang.formats import caltable
+from snel.formats import caltable
 from test_w2_commands import DATA, STRATEGY, cli, make_ms
 
 pytestmark = pytest.mark.skipif(
@@ -147,7 +147,7 @@ def test_the_command_equals_the_library_chain_bit_for_bit(tmp_path):
     state = cli("run", config, ms)
     assert state["stages"]["calibrate"]["status"] == "done"
     assert state["stages"]["apply"]["status"] == "done"
-    run = ms.with_name("x.ms.rang-run")
+    run = ms.with_name("x.ms.snel-run")
 
     masks = [core_flag.load_static_mask(p) for p in core_flag.static_mask_files()]
     out = tmp_path / "lib-tables"
@@ -234,7 +234,7 @@ def test_library_defaults_are_unchanged_by_the_new_arguments(tmp_path):
     with core_ms.open_table(ms) as t:
         w = t.getcol("WEIGHT")
     spectrum = np.repeat(w[:, None, :], 16, axis=1).astype(np.float32)
-    from rang import core_writeback as wb
+    from snel import core_writeback as wb
 
     with wb.WriteBack(ms) as session:
         session.ensure_column("WEIGHT_SPECTRUM")

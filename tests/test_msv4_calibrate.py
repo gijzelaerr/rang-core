@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""`rang-core calibrate CONFIG STORE` (research/msv4-calibrate.md) on a
+"""`snel calibrate CONFIG STORE` (research/msv4-calibrate.md) on a
 synthetic store written here with xarray (two partitions, one field each,
 four antennas, autocorrelations, a model data group), and the refusals on
 the xradio 1.3.1 store of m05 (two windows). The gate itself (against the
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import msv4
+from snel import msv4
 
 pytestmark = pytest.mark.skipif(
     not msv4.has_msv4(), reason="the [msv4] extra is absent"
@@ -138,7 +138,7 @@ def _config(path, data="", model="", terms=TERMS, field="[all]"):
 
 
 def _cli(*argv):
-    from rang import core_cli
+    from snel import core_cli
 
     return core_cli.dispatch(["--no-pin-threads", *[str(a) for a in argv]])
 
@@ -150,7 +150,7 @@ def _copy(store, tmp_path, name="s.ps.zarr"):
 
 
 def _summary(store):
-    path = Path(str(store) + ".rang-run") / "calibrate" / "summary.json"
+    path = Path(str(store) + ".snel-run") / "calibrate" / "summary.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -167,7 +167,7 @@ def _hashes(summary):
 
 
 def test_store_info_rows_and_fields(store):
-    from rang import core_config
+    from snel import core_config
 
     config = core_config.validate_file(_config(store.parent / "i.yaml"), ["calibrate"])
     info = msv4.calibrate_info(store, config)
@@ -191,7 +191,7 @@ def test_store_info_rows_and_fields(store):
 def test_calibrate_equals_the_kernel_and_writes_nothing(store, tmp_path, model):
     """The store run's gains are those of `solve_partition` fed the store's
     rows by another reader, and the store's files are unchanged."""
-    from rang import core_config, core_pipeline
+    from snel import core_config, core_pipeline
 
     s = _copy(store, tmp_path)
     before = _files(s)
@@ -281,7 +281,7 @@ def test_refused_before_anything_is_written(
     assert exc.value.code == 2
     assert message in capsys.readouterr().err
     assert _files(s) == before
-    assert not (Path(str(s) + ".rang-run") / "state.json").exists()
+    assert not (Path(str(s) + ".snel-run") / "state.json").exists()
 
 
 def test_other_stages_and_two_windows_are_refused(store, tmp_path, capsys):

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
-"""Issue #569: `rang.cal_gain.model_divided` via the Rayon in-place Rust kernel
-(`rang._core.cal_model_divided`) is byte-identical to the NumPy reference
-(`rang.cal_gain._model_divided`) across IEEE-754 special values, flagged and
+"""Issue #569: `snel.cal_gain.model_divided` via the Rayon in-place Rust kernel
+(`snel._core.cal_model_divided`) is byte-identical to the NumPy reference
+(`snel.cal_gain._model_divided`) across IEEE-754 special values, flagged and
 zero-weight mixes, memory layouts, thread counts, and end-to-end phase solves."""
 
 import hashlib
@@ -11,7 +11,7 @@ import sys
 
 import numpy as np
 import pytest
-from rang import cal_gain, core
+from snel import cal_gain, core
 from test_e2_average_time import budget, cal_ms, unit  # noqa: F401
 
 
@@ -228,7 +228,7 @@ def test_every_thread_count_bit_identical():
     script = """
 import hashlib
 import numpy as np
-from rang import cal_gain
+from snel import cal_gain
 
 rng = np.random.default_rng(56902)
 shape = (163, 257, 4)  # 41,891 cells > 2 * 16,384
@@ -303,7 +303,7 @@ def test_end_to_end_casa_phase_weights_solve_bit_identical(
 
 
 def test_cal_model_divided_extension_guards():
-    """`rang._core.cal_model_divided` rejects mismatched lengths, non-contiguous
+    """`snel._core.cal_model_divided` rejects mismatched lengths, non-contiguous
     slices, and read-only buffers."""
     ext = core.extension()
     d = np.zeros(8, np.float32)

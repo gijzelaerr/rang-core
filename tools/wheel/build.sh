@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Usage: bash tools/wheel/build.sh OUT_DIR [x86_64|aarch64]
 #
-# Builds the distributable rang wheel (abi3-py310, manylinux_2_28) and the
+# Builds the distributable snelkat wheel (abi3-py310, manylinux_2_28) and the
 # sdist inside the pinned manylinux container (research/wheel.md). The
 # checkout is mounted read-only at its own path, so nothing is written into
 # the tree; the cargo target directory lives in OUT_DIR/target and is removed
@@ -27,7 +27,7 @@ IMAGE=${WHEEL_IMAGE:-quay.io/pypa/manylinux_2_28_x86_64@sha256:e0adf18521ad35192
 export RUST_VERSION=${RUST_VERSION:-1.100.1}
 export MATURIN_VERSION=${MATURIN_VERSION:-1.16.0}
 export ZIG_VERSION=${ZIG_VERSION:-0.13.0}
-cache=${WHEEL_CACHE:-$HOME/Build/cache/rang-wheel}
+cache=${WHEEL_CACHE:-$HOME/Build/cache/snel-wheel}
 mkdir -p "$cache/rustup" "$cache/cargo" "$cache/pip"
 
 # A worktree's .git is a file naming the main repository's git directory;

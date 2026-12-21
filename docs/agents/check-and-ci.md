@@ -32,7 +32,7 @@ issue #429: on 2026-12-09 a selection by the diff left out the whole-FITS
 comparisons a branch then failed on CI), the gain-hash gate and
 the output-hash gate (`tools/output_hash_gate.py`, about 40-50 s: every stage of
 A1 small, flag to one selfcal round (Sp), one Sd round at the
-`selfcal.solver_flags` default (issue #459) and `rang-core lightcurve` on
+`selfcal.solver_flags` default (issue #459) and `snel lightcurve` on
 image's outputs (issue #515: the CSVs, the snapshot FITS and `lightcurve.json`
 without its wall times and path; about 1 s), hashed against this platform's reference
 in `tests/data/output-hashes/a1-small.json`; `research/determinism-matrix.md`).
@@ -49,7 +49,7 @@ Windows and run on CI's Linux runner (a POSIX or `/proc` skip mark, or
 fixture, which needs Developer Mode on Windows; `linux_only_tests`)
 and that the diff can affect (`affected_tests`: changed tests, tests that
 import a changed module or any module that imports one, directly or not, a
-Rust change reaching every importer of `rang._core`, and tests that name a
+Rust change reaching every importer of `snel._core`, and tests that name a
 changed file, tool or recipe). They run in WSL (`--wsl-distro`, default
 `Ubuntu`) on a mirror of the worktree on WSL's own disk,
 `~/Build/cache/rang-quick-linux` (one leg at a time, `flock`; safe to delete,
@@ -76,7 +76,7 @@ It leaves out the two `gpu` steps. The log is
 `check_all: PASS` or `check_all: FAIL`.
 
 The wrapper also fixes the set-up faults that used to fail checks:
-`RANG_ARCHIVE_OUTPUTS` mangled by Git Bash, or unset (`rang.check` repairs it,
+`SNEL_ARCHIVE_OUTPUTS` mangled by Git Bash, or unset (`snel.check` repairs it,
 or defaults to the WSL checkout's outputs when that exists); target
 directories built by another rustc (E0514); and an outer `VIRTUAL_ENV` that
 would receive the extension instead of this worktree's venv.
@@ -116,8 +116,8 @@ Never leave a red run behind: every failed run mails the owner. Read the
 result of each push (`gh run list --branch <branch> -L 3`; on failure
 `gh run view <id> --log-failed`), fix it and push again. The usual causes: a
 stale `docs/cli.md` (run `python docs/gen_cli.py` after any CLI or help
-change, and after merging main into the branch), a new `RANG_*` variable
-without an entry in `rang.core.ENVIRONMENT`, and new ruff rules (ruff is not
+change, and after merging main into the branch), a new `SNEL_*` variable
+without an entry in `snel.core.ENVIRONMENT`, and new ruff rules (ruff is not
 pinned).
 
 **Hand back only a green head** (issue #526). A branch is handed back, or
@@ -216,9 +216,9 @@ Memory is never lent: book `--mem` at the job's peak. Background:
 `RAYON_NUM_THREADS`, `OMP_NUM_THREADS`, `MKL_NUM_THREADS` and
 `OPENBLAS_NUM_THREADS` equal to `--slots` (an exclusive run: what the lock
 books, the host's cores) unless the command's environment sets them, and lists
-what it set in `RANG_HEAVY_THREADS_SET`. rang's defaults follow them: rayon
+what it set in `RANG_HEAVY_THREADS_SET`. snelkat's defaults follow them: rayon
 pools without an explicit size, GeMClean without `-j`, `image.threads` and
-`data.threads` left null, and `rang.check`'s pytest workers. An explicit value
+`data.threads` left null, and `snel.check`'s pytest workers. An explicit value
 above the booking (`-j 16`, `image.threads: 16`) still runs; `run` and
-`rang-core run` warn at start, and `status` marks the hold `CPU OVER` when its
+`snel run` warn at start, and `status` marks the hold `CPU OVER` when its
 snapshot or the lend meter's sustained figure exceeds 1.1 x slots + 0.5 cores.

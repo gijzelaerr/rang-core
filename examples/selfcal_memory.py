@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """selfcal-memory (issue #34, research/selfcal-memory.md): one self-calibration
-solve on its own, as `rang-core selfcal` runs it, for the peak and the gates.
+solve on its own, as `snel selfcal` runs it, for the peak and the gates.
 
     python examples/selfcal_memory.py solve MS --type Sp --solint inf --limit 8 \\
         --stream auto --out OUT.npz
@@ -25,8 +25,8 @@ import numpy as np
 
 
 def cmd_solve(a):
-    from rang import cal_selfcal, core_chunks
-    from rang import core_pipeline as pipe
+    from snel import cal_selfcal, core_chunks
+    from snel import core_pipeline as pipe
 
     started = time.perf_counter()
     info = pipe.inspect_ms(a.ms)

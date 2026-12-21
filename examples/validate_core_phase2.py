@@ -1,4 +1,4 @@
-"""Validate phase 2 of the Rang core: the ported complex solver (research/core-phase2.md).
+"""Validate phase 2 of the snelkat core: the ported complex solver (research/core-phase2.md).
 
 Usage:
     python examples/validate_core_phase2.py outputs/<fresh-run-dir>
@@ -20,7 +20,7 @@ from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
-from rang import core
+from snel import core
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "outputs/tv-response-wsl-20261029-01/clean"
@@ -108,7 +108,7 @@ def relative(a, b):
 
 
 def fixture():
-    from rang.core_policy import gain_tv, polar_gauge
+    from snel.core_policy import gain_tv, polar_gauge
 
     with np.load(FIXTURE / "state.npz") as z:
         s = {k: z[k] for k in z.files}
@@ -208,7 +208,7 @@ def fixture():
 
 def rank_survey(arrays, gains, flags, tb, fb):
     """examples/survey_luno_solved.py's classification, in memory."""
-    from rang.core_influence import anchored_response, training_normals
+    from snel.core_influence import anchored_response, training_normals
 
     flag, weight, model = (
         arrays["FLAG"],
@@ -504,7 +504,7 @@ def main():
                 for p in sorted((ROOT / "core/src").glob("*.rs"))
                 + [
                     ROOT / "core/Cargo.toml",
-                    ROOT / "python/rang/core.py",
+                    ROOT / "python/snel/core.py",
                     Path(__file__).resolve(),
                 ]
             },

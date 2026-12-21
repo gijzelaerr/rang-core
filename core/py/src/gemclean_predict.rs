@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.gemclean_*`: gemclean's model prediction
-//! (`rang_core::gemclean::predict`, `research/g6-predict.md`) for
-//! `rang.core_model` (the `rang-core image` path through W1's `WriteBack`).
+//! `snel._core.gemclean_*`: gemclean's model prediction
+//! (`snelkat_core::gemclean::predict`, `research/g6-predict.md`) for
+//! `snel.core_model` (the `snel image` path through W1's `WriteBack`).
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -13,7 +13,7 @@
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use rang_core::gemclean::predict::{self, Predictor};
+use snelkat_core::gemclean::predict::{self, Predictor};
 
 /// Selected rows per gridder call for `nchan` channels.
 #[pyfunction]

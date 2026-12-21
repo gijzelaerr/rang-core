@@ -1,6 +1,6 @@
-# Contributing to Rang
+# Contributing to snelkat
 
-Contributions should make a scientific claim easier to reproduce, test or reject. Use Rust for numerical kernels and Python for interfaces, experiments and analysis. The documentation is at <https://pythonic.nl/rang-core/>.
+Contributions should make a scientific claim easier to reproduce, test or reject. Use Rust for numerical kernels and Python for interfaces, experiments and analysis. The documentation is at <https://pythonic.nl/snelkat/>.
 
 ## The pull-request route
 
@@ -21,7 +21,7 @@ alike, contributes through pull requests. The working rules for both are in
    "Measured result"; nulls and failures are reported, not dropped. The
    novelty rule (`AGENTS.md`, "Claims") decides what may be called a gain.
    `docs/agents/propose-and-measure.md` is the procedure.
-4. **Run the full local checks** below (`python -m rang.check`), under
+4. **Run the full local checks** below (`python -m snel.check`), under
    `python tools/heavy_lock.py run -- ...` on a shared host, and paste the
    summary (`overall: PASS`, or the failing steps) into the pull request.
 5. **CI.** The `tests` workflow runs on every pull request: ruff, ruff format,
@@ -69,22 +69,22 @@ cargo fmt --check --manifest-path core/py/Cargo.toml
 git diff --check
 ```
 
-`rang-core check [--rust|--python|--all]` (or `python -m rang.check`, which
+`snel check [--rust|--python|--all]` (or `python -m snel.check`, which
 is what `tools/check-all.sh` runs) is the same check on any platform; on
-Windows run `.venv\Scripts\python -m rang.check`.
+Windows run `.venv\Scripts\python -m snel.check`.
 
 The steps `core-clippy-gpu` and `core-test-gpu` build the core's `gpu`
 feature (wgpu) in their own `core/target/feature-gpu`: about 6 minutes cold, a few
-seconds warm. Leave them out with `rang-core check --skip core-clippy-gpu,core-test-gpu`.
+seconds warm. Leave them out with `snel check --skip core-clippy-gpu,core-test-gpu`.
 The check runs the cheap steps (fmt, ruff, `git diff --check`) first; `--fail-fast`
 stops at the first failure. pytest runs on 8 processes when pytest-xdist (the
 `test` extra) is installed, and `ext-build` skips `maturin develop` when its
 inputs and the installed extension are those of its last successful run
-(`--rebuild` forces it). In a venv without `rang-core` installed yet, run
+(`--rebuild` forces it). In a venv without `snel` installed yet, run
 `.venv/bin/python tools/check.py` (Windows: `.venv\Scripts\python tools\check.py`)
 instead of a separate `maturin develop` first (research/check-speed.md).
 `bash tools/check-all.sh` runs all of the above with the pinned Rust
-(`TOOLCHAIN` in `python/rang/check.py`, 1.100.1; CI's `RUST_VERSION` matches) and reports
+(`TOOLCHAIN` in `python/snel/check.py`, 1.100.1; CI's `RUST_VERSION` matches) and reports
 PASS or FAIL per step. Optional packaging check: `bash tools/wheel/build.sh
 outputs/wheel-<date>-NN` builds the manylinux wheel in docker and
 `bash tools/wheel/test.sh outputs/wheel-<date>-NN outputs/wheel-<date>-MM`
@@ -98,7 +98,7 @@ ctypes oracle, `tests/test_p7_architecture.py` checks no cargo at run time,
 the GIL release and panic handling). Python never runs Cargo: rebuild the
 extension with `maturin develop --release --offline` after a Rust change.
 
-Linux, macOS and Windows are native build and CI targets: `wheels.yml` builds
+Linux, macOS and Windows are native build and CI targets: `publish-pypi.yml` builds
 and tests Linux x86_64 and aarch64, macOS arm64 and x86_64, and Windows x86_64
 (`research/x1-crossplatform.md`). Some tests skip on Windows: those of the
 frozen modules that need `st_blocks` or a POSIX container path, symlinks without
@@ -110,7 +110,7 @@ Development and the full check run natively on Windows (2026-11-09, main
 a checkout older than it keeps CRLF files and fails the verbatim-copy tests. Install the
 test extras (`astropy`, `h5py`, `matplotlib`, `jax`, `scipy`, `katbeam`, `eidos`) or
 their tests fail on import. The gain-hash gate reads the archive from
-`RANG_ARCHIVE_OUTPUTS` (on the development host the WSL checkout's
+`SNEL_ARCHIVE_OUTPUTS` (on the development host the WSL checkout's
 `\\wsl.localhost\Ubuntu\home\gijsm\Github\rang\outputs`). On a host shared by
 Windows and WSL, take the heavy-job lock with
 `python tools/heavy_lock.py run -- <command>` from either side; `flock` inside
@@ -128,9 +128,9 @@ with the core crate's `gpu` feature.
 
 ## Licence headers
 
-Every tracked `.py`, `.rs`, `.sh` and `.cc` file under `python/rang`,
+Every tracked `.py`, `.rs`, `.sh` and `.cc` file under `python/snel`,
 `core/src`, `src` and `tools` starts with an SPDX line, after a shebang or
-encoding line if it has one. ra-ng's own code is MIT:
+encoding line if it has one. snelkat's own code is MIT:
 
 ```python
 # SPDX-License-Identifier: MIT
@@ -152,7 +152,7 @@ rerun that script. `tests/test_spdx_headers.py` checks every line against the
 list it writes (`spdx.csv`): a file not yet listed passes only with a bare
 `MIT`, and no file the audit marks derived may carry one.
 
-Every new source file under `python/rang`, `core/src`, `core/py/src`, `src`
+Every new source file under `python/snel`, `core/src`, `core/py/src`, `src`
 and `tools` also declares its origin with a row in the provenance register
 `research/results/mit-relicense-audit/files.csv`. Own code is one line,
 `<path>,<lines>,a,-,-,-,0,-,-`; derived code gives its class, the upstream
@@ -167,7 +167,7 @@ three `Cargo.toml` package versions with it and refresh the three lock files
 with `cargo metadata --offline --format-version 1 > /dev/null` in `.`,
 `core/` and `core/py/` (CI builds with `--locked`).
 `tests/test_w4_5_release.py` checks that all
-of them, `docs/conf.py` and `rang.__version__` agree. Move the `CHANGELOG.md`
+of them, `docs/conf.py` and `snel.__version__` agree. Move the `CHANGELOG.md`
 entries from "Unreleased" into a section `## <version> (<date>)`, run the
 full local checks, commit and push to `main`, then tag:
 `git tag v<version> && git push origin v<version>`. The `wheels` workflow

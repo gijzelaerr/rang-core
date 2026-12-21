@@ -32,7 +32,7 @@
 //! > OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 //! > USE OR OTHER DEALINGS IN THE SOFTWARE.
 //!
-//! The translation and its integration are part of Rang (MIT).
+//! The translation and its integration are part of snelkat (MIT).
 //!
 //! Scope: one direction-independent term, four correlations (`XX, XY, YX,
 //! YY`), one chunk, parallel hands only, no robust reweighting and no MAD
@@ -96,7 +96,7 @@ pub struct Settings {
 }
 
 impl Settings {
-    /// Rang's frozen QuartiCal settings, with the initial estimate on.
+    /// snelkat's frozen QuartiCal settings, with the initial estimate on.
     pub fn new() -> Self {
         Self {
             max_iterations: 50,
@@ -1150,7 +1150,7 @@ fn error_terms(
     out
 }
 
-/// Rang's delay error per delay and hand (`research/c2b-delay.md` section
+/// snelkat's delay error per delay and hand (`research/c2b-delay.md` section
 /// 1), in seconds: per interval, over the unflagged parallel-hand cells with
 /// positive weight whose antennas' delays are unflagged, `chi2 = sum w |V -
 /// g_p M g_q^*|^2` with `g = exp(2 pi i tau (nu - nu_mid))`, `nWt` their

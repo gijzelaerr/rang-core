@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MIT
-"""rang passes data.memory_limit_gb to gemclean as -memory-limit (issue #34,
+"""snelkat passes data.memory_limit_gb to gemclean as -memory-limit (issue #34,
 research/gemclean-memlimit.md); the binary's own check is tested in
 core/tests/gemclean_memlimit.rs."""
 
-from rang import core_config
-from rang import core_pipeline as pipe
+from snel import core_config
+from snel import core_pipeline as pipe
 
 
 def _config(extra=""):

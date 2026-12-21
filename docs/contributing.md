@@ -54,15 +54,15 @@ Build the environment as in {doc}`installation` (from source), then run every
 check before committing:
 
 ```sh
-bash tools/check-all.sh          # or: rang-core check, python -m rang.check
+bash tools/check-all.sh          # or: snel check, python -m snel.check
 ```
 
-It runs, with the pinned Rust (1.100.1, `rang.check.TOOLCHAIN`): build, test, clippy (`-D warnings`) and `fmt
+It runs, with the pinned Rust (1.100.1, `snel.check.TOOLCHAIN`): build, test, clippy (`-D warnings`) and `fmt
 --check` for the root crate and the core crate; `maturin develop --release`
 and clippy and fmt for the extension crate; ruff and `ruff format --check`;
 `git diff --check`; and pytest. It prints PASS or FAIL per step and
 `overall: PASS` at the end, and takes a lock so that only one runs at a time
-on a shared host. On Windows run `.venv\Scripts\python -m rang.check`.
+on a shared host. On Windows run `.venv\Scripts\python -m snel.check`.
 Rebuild the extension with `maturin develop --release` after a Rust change;
 Python never runs Cargo.
 
@@ -105,4 +105,4 @@ Include the command, configuration and seed, expected and observed
 behaviour, Rust and Python versions, and a minimal reproducer. For a
 scientific discrepancy include the relevant control and say whether the
 metric is measured in visibility or image space. Issues go to
-[gijzelaerr/rang-core](https://github.com/gijzelaerr/rang-core/issues).
+[gijzelaerr/snelkat](https://github.com/gijzelaerr/snelkat/issues).

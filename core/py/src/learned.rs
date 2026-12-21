@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.learned_onnx_metadata` and `learned_dilated_cnn_weights`:
-//! the ONNX weights-file reader of the swap contract (`rang_core::learned`,
-//! task DL1, `research/dl1-contract.md`), for `rang.learned`.
+//! `snel._core.learned_onnx_metadata` and `learned_dilated_cnn_weights`:
+//! the ONNX weights-file reader of the swap contract (`snelkat_core::learned`,
+//! task DL1, `research/dl1-contract.md`), for `snel.learned`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -10,8 +10,8 @@ use crate::{Ro, c_slice, detach};
 use numpy::{IntoPyArray, PyArray1};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use rang_core::learned;
-use rang_core::learned_interp::Interp;
+use snelkat_core::learned;
+use snelkat_core::learned_interp::Interp;
 
 fn model(payload: &[u8]) -> PyResult<learned::Model> {
     learned::read(payload).map_err(|e| PyValueError::new_err(format!("ONNX: {e}")))

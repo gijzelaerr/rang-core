@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# W5: the chain recipe under Stimela (arm S) against the four rang-core
+# W5: the chain recipe under Stimela (arm S) against the four snelkat
 # commands by hand (arm H), cases A and O (research/w5-stimela.md).
 # Usage: bash tools/oracles/w5/run.sh /mnt/d/rang/outputs/w5-20261106-NN
 # Needs .venv313 (Python 3.13, -e .[recipes,casacure,imaging]) and
@@ -21,7 +21,7 @@ git -C "$root" diff HEAD > "$run/.code/diff.patch"
 cp "$root/core/target/release/gemclean" "$run/bin/gemclean"
 cp "$strategy" "$run/strategy.yaml"
 (cd "$run" && sha256sum bin/gemclean strategy.yaml > "$run/out/inputs.sha256")
-{ command -v rang-core stimela; python -c "import sys, importlib.metadata as m; print(sys.version.split()[0], 'stimela', m.version('stimela'))"; } > "$run/out/environment.txt"
+{ command -v snel stimela; python -c "import sys, importlib.metadata as m; print(sys.version.split()[0], 'stimela', m.version('stimela'))"; } > "$run/out/environment.txt"
 
 step() {  # a timed step; records the exit status, never stops the run
   local name=$1; shift
@@ -33,7 +33,7 @@ step() {  # a timed step; records the exit status, never stops the run
 }
 
 cat > "$run/A.yaml" <<EOF
-schema: rang-config
+schema: snel-config
 version: 1
 fields: {fcal: [J1939-6342], gcal: [SIM-GCAL], target: [SIM-TARGET]}
 data: {weights: as_is}
@@ -70,7 +70,7 @@ run: {stages: [flag, calibrate, apply, image]}
 EOF
 
 cat > "$run/O.yaml" <<EOF
-schema: rang-config
+schema: snel-config
 version: 1
 fields: {fcal: [1]}
 flag: {strategy: strategy.yaml}
@@ -114,13 +114,13 @@ for case in A O; do
   cp -r "$src" "$run/$case/S/$name"
   cp -r "$src" "$run/$case/H/$name"
   # The configuration must validate with no refusal before anything runs.
-  if ! step "$case-config-check" rang-core --no-receipt config check "$run/$case.yaml" "$run/$case/H/$name"; then
+  if ! step "$case-config-check" snel --no-receipt config check "$run/$case.yaml" "$run/$case/H/$name"; then
     echo "case $case: configuration refused; nothing run" >&2; status=1; continue
   fi
   (cd "$run/$case/S" && step "$case-S-stimela" stimela -s "opts.log.dir=$run/$case/S/logs" \
-      run "$root/recipes/rang-chain.yaml" "config=$run/$case.yaml" "ms=$run/$case/S/$name") || status=1
+      run "$root/recipes/snel-chain.yaml" "config=$run/$case.yaml" "ms=$run/$case/S/$name") || status=1
   for verb in flag calibrate apply image; do
-    (cd "$run/$case/H" && step "$case-H-$verb" rang-core "$verb" "$run/$case.yaml" "$run/$case/H/$name") || status=1
+    (cd "$run/$case/H" && step "$case-H-$verb" snelkat "$verb" "$run/$case.yaml" "$run/$case/H/$name") || status=1
   done
   step "$case-compare" python "$root/tools/oracles/w5/compare.py" \
     "$run/$case/S/$name" "$run/$case/H/$name" "$run/out/compare-$case.json" || status=1

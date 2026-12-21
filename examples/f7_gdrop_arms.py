@@ -12,15 +12,15 @@ import json
 from pathlib import Path
 
 import numpy as np
-from rang import f3flag as f3
-from rang import f5flag as f5
+from snel import f3flag as f3
+from snel import f5flag as f5
 
 SEEDS = (20265301, 20265302, 20265303)
 
 
 def arms(scan, w3, m, w):
     if m.get("runtime"):  # F8 arms A and C (research/f8-flagger.md)
-        from rang import f8net
+        from snel import f8net
 
         logit = f8net.method_logits(m, scan, w3)
         anom = np.zeros_like(logit)

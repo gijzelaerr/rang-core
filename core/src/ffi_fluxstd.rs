@@ -13,7 +13,7 @@ use crate::fluxstd;
 /// `coeffs` must point to `ncoeff` doubles, `freq` and `out` to `nfreq`
 /// doubles each, `out` not aliasing the inputs.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_fluxstd_eval(
+pub unsafe extern "C" fn snelkat_core_fluxstd_eval(
     ncoeff: usize,
     coeffs: *const f64,
     unit_hz: f64,
@@ -60,21 +60,21 @@ mod tests {
         let freq = [1e9, 1.4e9];
         let mut out = [0.0; 2];
         let rc = unsafe {
-            rang_core_fluxstd_eval(4, coeffs.as_ptr(), 1e9, 2, freq.as_ptr(), out.as_mut_ptr())
+            snelkat_core_fluxstd_eval(4, coeffs.as_ptr(), 1e9, 2, freq.as_ptr(), out.as_mut_ptr())
         };
         assert_eq!(rc, 0);
         assert!((out[0] - 10f64.powf(1.2481)).abs() < 1e-12);
         let bad = [0.0];
         let rc = unsafe {
-            rang_core_fluxstd_eval(4, coeffs.as_ptr(), 1e9, 1, bad.as_ptr(), out.as_mut_ptr())
+            snelkat_core_fluxstd_eval(4, coeffs.as_ptr(), 1e9, 1, bad.as_ptr(), out.as_mut_ptr())
         };
         assert_eq!(rc, 1);
         let rc = unsafe {
-            rang_core_fluxstd_eval(0, coeffs.as_ptr(), 1e9, 1, freq.as_ptr(), out.as_mut_ptr())
+            snelkat_core_fluxstd_eval(0, coeffs.as_ptr(), 1e9, 1, freq.as_ptr(), out.as_mut_ptr())
         };
         assert_eq!(rc, 1);
         let rc = unsafe {
-            rang_core_fluxstd_eval(4, std::ptr::null(), 1e9, 1, freq.as_ptr(), out.as_mut_ptr())
+            snelkat_core_fluxstd_eval(4, std::ptr::null(), 1e9, 1, freq.as_ptr(), out.as_mut_ptr())
         };
         assert_eq!(rc, 1);
     }

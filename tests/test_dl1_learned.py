@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """DL1 (research/dl1-contract.md): the `learned` key, the ONNX weights file
 and its header, refusal, receipts, and F3 through the contract bit-identical
-to `rang.f3flag`. Runs without PyTorch; the PyTorch parity test skips
+to `snel.f3flag`. Runs without PyTorch; the PyTorch parity test skips
 without it."""
 
 import copy
@@ -11,15 +11,15 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_config, learned
-from rang import f3flag as f3
+from snel import core_config, learned
+from snel import f3flag as f3
 from test_f3_flag import synthetic
 
 FIXTURE = Path(__file__).parent / "data" / "learned" / "f3-calibrator-seed3.onnx"
-# sha256 of rang.f3net.flat_weights(load_params(F3 seed 3 weights.npz)).tobytes(),
+# sha256 of snel.f3net.flat_weights(load_params(F3 seed 3 weights.npz)).tobytes(),
 # the npz itself sha256 2cdeee17... (research/f3-flagger.md, stage 4).
 F3_FLAT_SHA = "51672bcb024c5f2ddf246d0a0db6ec842fd1240397d85083517f96ffb33c100b"
-MINIMAL = {"schema": "rang-config", "version": 1, "flag": {"strategy": "x"}}
+MINIMAL = {"schema": "snel-config", "version": 1, "flag": {"strategy": "x"}}
 
 
 def resolved(raw=None):
@@ -168,7 +168,7 @@ def test_bad_files_are_refused(tmp_path):
 
 def test_f3_through_the_contract_is_bit_identical():
     """research/dl1-contract.md section 6 (b): the contract's path (ONNX file,
-    forced, the kernel) against rang.f3flag with F3's flat weights."""
+    forced, the kernel) against snel.f3flag with F3's flat weights."""
     scan = synthetic()
     flagged = scan["input_flags"].any(-1)
     d = learned.select("flag", on(force=True))
@@ -181,7 +181,7 @@ def test_f3_through_the_contract_is_bit_identical():
 
 def test_torch_matches_kernel():
     torch = pytest.importorskip("torch")
-    from rang import learned_torch
+    from snel import learned_torch
 
     scan = synthetic()
     flagged = scan["input_flags"].any(-1)
@@ -198,7 +198,7 @@ def test_torch_matches_kernel():
 
 def test_yaml_off_is_off():
     raw = core_config.loads(
-        "schema: rang-config\nversion: 1\nflag:\n  strategy: x\n  learned:\n    mode: off\n"
+        "schema: snel-config\nversion: 1\nflag:\n  strategy: x\n  learned:\n    mode: off\n"
     )
     config, errors = core_config.resolve(raw)
     assert not errors and config["flag"]["learned"]["mode"] == "off"
@@ -212,7 +212,7 @@ F4_FIXTURE = FIXTURE.parent / "f4-calibrator-seed2.onnx"
 @pytest.mark.parametrize("path", [FIXTURE, F4_FIXTURE])
 def test_kernel_against_reference(path):
     """I5: the contract's kernel path against the interpreter, without PyTorch."""
-    from rang import f4flag
+    from snel import f4flag
 
     w = learned.load(path)
     inputs = w.header.architecture["hyperparameters"]["inputs"]
@@ -238,7 +238,7 @@ def test_reference_refuses_garbage():
 def test_reference_matches_torch(path):
     """I2 (skips without PyTorch, so not in CI)."""
     torch = pytest.importorskip("torch")
-    from rang import learned_torch
+    from snel import learned_torch
 
     w = learned.load(path)
     hp = w.header.architecture["hyperparameters"]

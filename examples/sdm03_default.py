@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
-"""sdm03-default (research/sdm03-default.md): SDm03 against rang-core's shipped image default.
+"""sdm03-default (research/sdm03-default.md): SDm03 against snelkat's shipped image default.
 
-Arms are rang-core `image` sections: the defaults, the required size and scale, `threads: 8` and the
+Arms are snelkat `image` sections: the defaults, the required size and scale, `threads: 8` and the
 arm's keys, turned into gemclean's argv by `core_pipeline.gemclean_arguments` (W-* arms: WSClean 3.7 at
 the same settings). Real data reuse floor-6's `floor6_tests.py` with its MAIN group pointed elsewhere.
 
@@ -84,7 +84,7 @@ def _load(name, path):
 
 
 def image_section(arm, kind, mask=None):
-    from rang import core_config
+    from snel import core_config
 
     size, scale = BASE[kind]
     keys = dict(ARMS[arm.removeprefix("W-")])
@@ -93,7 +93,7 @@ def image_section(arm, kind, mask=None):
             raise SystemExit(f"{arm} needs --mask")
         keys["fits_mask"] = str(Path(mask).resolve())
     raw = {
-        "schema": "rang-config",
+        "schema": "snel-config",
         "version": 1,
         "image": {"size": size, "scale": scale, "threads": 8, **keys},
     }
@@ -111,7 +111,7 @@ def image_section(arm, kind, mask=None):
 
 
 def gemclean_argv(arm, kind, ms, prefix, column, mask=None):
-    from rang import core_pipeline
+    from snel import core_pipeline
 
     img, keys = image_section(arm, kind, mask)
     return core_pipeline.gemclean_arguments(img, column, 0, prefix, ms), keys
@@ -157,7 +157,7 @@ def cmd_image(args):
     build = wsclean_argv if w else gemclean_argv
     argv, keys = build(args.arm, args.kind, args.ms, prefix, args.column, args.mask)
     if not w:
-        argv = [sys.executable, "-m", "rang.gemclean", *argv]
+        argv = [sys.executable, "-m", "snel.gemclean", *argv]
     else:
         Path(str(prefix) + "-tmp").mkdir(exist_ok=True)
     log = Path(str(prefix) + "-imager.log")
@@ -326,7 +326,7 @@ class Scorer:
         self.yy, self.xx = yy, xx
 
     def residual(self, e):
-        from rang import core_wgridder
+        from snel import core_wgridder
 
         r = core_wgridder.vis2dirty(
             uvw=self.ex.uvw,
@@ -349,7 +349,7 @@ class Scorer:
         return [np.arange(k * n // nout, (k + 1) * n // nout) for k in range(nout)]
 
     def predict(self, planes):
-        from rang import core_wgridder
+        from snel import core_wgridder
 
         nout = len(planes)
         M = np.zeros_like(self.ex.vis)
@@ -399,7 +399,7 @@ class Scorer:
 
 
 def planes_of(prefix):
-    from rang.core_imaging import read_fits
+    from snel.core_imaging import read_fits
 
     prefix = Path(prefix)
     one = Path(str(prefix) + "-model.fits")

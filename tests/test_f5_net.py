@@ -1,13 +1,13 @@
 """F5 (research/f5-flagger.md, section 2f): the PyTorch port of F3's and F4's
 network against the Rust kernels (`f3flag_logits`, `f4flag_logits`), its
-initialisation against `rang.f3net`'s, the weight counts, the flat-order round
+initialisation against `snel.f3net`'s, the weight counts, the flat-order round
 trip and the ONNX export, on small synthetic scans."""
 
 import numpy as np
 import pytest
-from rang import f3flag as f3
-from rang import f3net, f5net
-from rang import f4flag as f4
+from snel import f3flag as f3
+from snel import f3net, f5net
+from snel import f4flag as f4
 
 from tests.test_f4_flag import synthetic
 
@@ -95,7 +95,7 @@ def test_onnx_export_carries_the_header(tmp_path):
     model = onnx.load(str(path))
     onnx.checker.check_model(model)
     meta = {p.key: p.value for p in model.metadata_props}
-    assert '"architecture": "f5-n5"' in meta["rang.learned"]
+    assert '"architecture": "f5-n5"' in meta["snel.learned"]
     x = np.random.default_rng(5).normal(0, 1, (1, 6, 64, 33)).astype(np.float32)
     (zo,) = ReferenceEvaluator(model).run(None, {"planes": x})
     _check(zo, _torch_logits(net, x), np.ones((1, 6, 64), bool))

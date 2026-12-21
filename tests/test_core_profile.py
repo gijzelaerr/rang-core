@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MIT
-"""Issue #312: `rang.core_profile`, the per-term seconds of calibrate."""
+"""Issue #312: `snel.core_profile`, the per-term seconds of calibrate."""
 
 import time
 
 import numpy as np
-from rang import core_profile
+from snel import core_profile
 
 
 @core_profile.timed("read")

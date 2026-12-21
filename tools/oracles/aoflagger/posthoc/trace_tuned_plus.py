@@ -13,7 +13,7 @@ for lab, step in (("strategy-00-holdout_masked", "02-sum_threshold"), ("strategy
     vis = np.load(O + lab + "/intensity.npz")["intensity"]
     images, masks, nan = oa.stage_inputs(vis, st[names[k - 1]])
     open("/tmp/p.lua", "w").write(oa.lua_table(dict(ntime=14, outlier_nsigma=10, spike_width_time=12.5, spike_width_freq=10.0, num_major_iterations=1)))
-    os.environ["RANG_AFLAG_PARAMS"] = "/tmp/p.lua"
+    os.environ["SNEL_AFLAG_PARAMS"] = "/tmp/p.lua"
     f = aoflagger.AOFlagger(); s = f.load_strategy_file("/work/tools/oracles/aoflagger/tuned.lua")
     for b in (1, 4):
         it = masks[b].copy(); fr = []

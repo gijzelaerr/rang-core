@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import tfcrop
+from snel import tfcrop
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "research/results/v8-tfcrop-probe-casa.json"

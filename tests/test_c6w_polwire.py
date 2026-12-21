@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 """C6w (research/c6w-polwire.md): Gpol, KCROSS, Xf, Df and P in
-`rang-core calibrate` and `apply`. The configuration takes the polcal
-section with CARACal's defaults and refuses what `rang.cal_pol` cannot run;
-`applycal(parang=True)` equals `rang.cal_pol.apply` bit for bit whatever the
+`snel calibrate` and `apply`. The configuration takes the polcal
+section with CARACal's defaults and refuses what `snel.cal_pol` cannot run;
+`applycal(parang=True)` equals `snel.cal_pol.apply` bit for bit whatever the
 chunking; the KCROSS refinement removes the FFT parabola's bias. The
 command-against-library identity on `poldx` is gate 1 of the note (a run,
 not a unit test)."""
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import applycal, cal_pol, core_config, core_ms, core_ms_write, core_pipeline
+from snel import applycal, cal_pol, core_config, core_ms, core_ms_write, core_pipeline
 from test_w2_commands import make_ms
 
 pytestmark = pytest.mark.skipif(

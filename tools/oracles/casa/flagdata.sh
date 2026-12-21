@@ -11,15 +11,15 @@ code=$(cd "$(dirname "$0")" && pwd)
 run=$(realpath -m "$1")
 plan=$(realpath "$2")
 shift 2
-image=${RANG_CASA_IMAGE:-rang-o-casa:6.7.6.14}
+image=${SNEL_CASA_IMAGE:-rang-o-casa:6.7.6.14}
 if [ -e "$run" ]; then echo "$run exists; choose a fresh run directory" >&2; exit 1; fi
 mkdir -p "$run"
-cases=${RANG_V8B_CASES:-/mnt/d/rang/scratch/v8b-20261113/cases}
+cases=${SNEL_V8B_CASES:-/mnt/d/rang/scratch/v8b-20261113/cases}
 luno=$(realpath "$HOME/Github/rang/outputs/luno-solve-20261029-02/work.ms")
 a1=/mnt/d/rang/outputs/c2a-20261106-03/casa/a1.ms
-fixture=$(realpath "${RANG_FIXTURE_DIR:-$HOME/Github/rang/outputs/b1-20261030-03-fixture/outer_scans}")
+fixture=$(realpath "${SNEL_FIXTURE_DIR:-$HOME/Github/rang/outputs/b1-20261030-03-fixture/outer_scans}")
 df=/mnt/d/rang/outputs/c6-20261106-01/casa
-heldout=${RANG_V8B_HELDOUT:-/mnt/d/rang/scratch/v8b-20261113/heldout}
+heldout=${SNEL_V8B_HELDOUT:-/mnt/d/rang/scratch/v8b-20261113/heldout}
 mkdir -p "$heldout"
 cp "$plan" "$run/plan.json"
 date -u +%FT%TZ > "$run/started.txt"

@@ -17,7 +17,7 @@ def test_command_is_wide_masks_with_the_arm_between():
     cmd = dev_img_cut.command("x.ms", "out/M1/image", ["-fits-mask", "m1.fits"])
     text = " ".join(cmd[1:])
     assert text == (
-        "-m rang.gemclean -name out/M1/image -size 4800 4800 -scale 1.5asec "
+        "-m snel.gemclean -name out/M1/image -size 4800 4800 -scale 1.5asec "
         "-weight briggs -0.5 -niter 3000000 -mgain 0.8 -nmiter 25 -auto-threshold 1.0 "
         "-wgridder-accuracy 0.0001 -channels-out 6 -join-channels -fit-spectral-pol 3 "
         "-fits-mask m1.fits -multiscale -data-column DATA -field 1 -unit-weights "

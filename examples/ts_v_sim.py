@@ -37,9 +37,9 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms_write as tables
-from rang import simtruth as st
-from rang import simtruth_ms
+from snel import core_ms_write as tables
+from snel import simtruth as st
+from snel import simtruth_ms
 
 
 def _load(name):
@@ -176,7 +176,7 @@ def generate(args):
     simtruth_ms.fill_subtables(ms, d, names, xyz, diameter, times, fields)
     with tables.table(str(ms / "OBSERVATION"), readonly=False) as t:
         t.putcol("PROJECT", np.array([f"rang-ts-v-{args.case}"]))
-        t.putcol("OBSERVER", np.array(["rang TS-V simulated truth"]))
+        t.putcol("OBSERVER", np.array(["snelkat TS-V simulated truth"]))
     tab = tables.table(str(ms), readonly=False)
     w = np.float32(1.0 / d.sigma**2)
     r0 = 0

@@ -13,12 +13,12 @@ core output it is the measurement.
 """
 
 # Thin wrapper (task P9, research/p9-cli.md): the rules, output, receipt
-# and exit status live in rang.core_compare ("gridder"); also
-# `rang-core research gridder compare ...`.
+# and exit status live in snel.core_compare ("gridder"); also
+# `snel research gridder compare ...`.
 
 import sys
 
-from rang.core_compare import main
+from snel.core_compare import main
 
 if __name__ == "__main__":
     sys.exit(main("gridder"))

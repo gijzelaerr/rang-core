@@ -205,7 +205,7 @@ def cmd_base(out: Path, chunk_rows, average=False, overlay=None, until=None) -> 
     work.mkdir(parents=True)
     shutil.copytree(out / GATE_MS / gate.MS_NAME, work / gate.MS_NAME)
     ms = work / gate.MS_NAME
-    run_dir = ms.with_name(ms.name + ".rang-run")
+    run_dir = ms.with_name(ms.name + ".snel-run")
     records = _collect("generate", ms, run_dir)
     config = write_config(work, 1, 1, chunk_rows, average=average, overlay=overlay)
     seconds = {}
@@ -282,7 +282,7 @@ def cmd_run(out: Path, label: str, only=None) -> None:
             log = work / f"{stage}.log"
             if log.exists():
                 shutil.copy(log, out / label / f"{stage}.log")
-        run_dir = ms.with_name(ms.name + ".rang-run")
+        run_dir = ms.with_name(ms.name + ".snel-run")
         records += _collect(stage, ms, run_dir)
         # The stage's report says how it chunked and where its tasks ran.
         if (run_dir / stage / "summary.json").exists():

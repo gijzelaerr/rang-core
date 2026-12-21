@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Task W4-5 (research/w4-5-release.md): the release metadata of v0.1.0.
 
-One source of truth for the version (pyproject.toml), `rang.__version__`
-and `rang-core --version`, a README that renders on PyPI with no relative
+One source of truth for the version (pyproject.toml), `snel.__version__`
+and `snel --version`, a README that renders on PyPI with no relative
 URL, a CHANGELOG section per version, the tag-equals-version guard of the
 release workflow and the sdist's exclude list.
 """
@@ -15,8 +15,8 @@ import runpy
 from pathlib import Path
 
 import pytest
-import rang
-from rang import core_cli
+import snel
+from snel import core_cli
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -65,9 +65,9 @@ def test_versions_agree():
     cff = re.search(r"^version: (\S+)$", _text("CITATION.cff"), re.MULTILINE)
     assert cff and cff.group(1) == version, "CITATION.cff"
     crates = {
-        "Cargo.toml": "rang-sim",
-        "core/Cargo.toml": "rang-core",
-        "core/py/Cargo.toml": "rang-core-py",
+        "Cargo.toml": "snelkat-sim",
+        "core/Cargo.toml": "snel",
+        "core/py/Cargo.toml": "snelkat-core-py",
     }
     for manifest, name in crates.items():
         package = _section(_text(manifest), "package")
@@ -79,9 +79,9 @@ def test_versions_agree():
         for name in crates.values():
             if name in locked:
                 assert locked[name] == version, (lock, name)
-    assert lock_versions("core/py/Cargo.lock")["rang-core-py"] == version
-    assert rang.__version__ == version
-    assert importlib.metadata.version("rang-core") == version
+    assert lock_versions("core/py/Cargo.lock")["snelkat-core-py"] == version
+    assert snel.__version__ == version
+    assert importlib.metadata.version("snelkat") == version
 
 
 def test_docs_version_agrees():
@@ -91,7 +91,7 @@ def test_docs_version_agrees():
     assert conf["release"] == conf["version"] == version
     # E5-17: the install check's expected output names the current version.
     install = _text("docs/installation.md")
-    assert re.findall(r"# rang-core (\S+)", install) == [version]
+    assert re.findall(r"# snelkat (\S+)", install) == [version]
 
 
 def test_version_falls_back_to_pyproject(monkeypatch):
@@ -101,14 +101,14 @@ def test_version_falls_back_to_pyproject(monkeypatch):
     monkeypatch.setattr(importlib.metadata, "version", missing)
     # From a checkout the checkout's pyproject.toml; from an installed wheel
     # (no pyproject.toml beside site-packages) "unknown".
-    in_checkout = Path(rang.__file__).resolve().parents[2] == ROOT
-    assert rang._version() == (pyproject_version() if in_checkout else "unknown")
+    in_checkout = Path(snel.__file__).resolve().parents[2] == ROOT
+    assert snel._version() == (pyproject_version() if in_checkout else "unknown")
 
 
 @pytest.mark.parametrize("flag", ["--version", "-V"])
 def test_cli_version(flag, capsys):
     assert core_cli.main([flag]) == 0
-    assert capsys.readouterr().out == f"rang-core {pyproject_version()}\n"
+    assert capsys.readouterr().out == f"snel {pyproject_version()}\n"
 
 
 def test_changelog_has_the_version():
@@ -141,7 +141,7 @@ def test_readme_has_no_relative_url():
     # Images from raw.githubusercontent.com (a blob/ URL serves HTML), or this
     # repository's workflow status badges, which serve SVG.
     badge = re.compile(
-        r"https://github\.com/gijzelaerr/rang-core/actions/workflows/"
+        r"https://github\.com/gijzelaerr/snelkat/actions/workflows/"
         r"[\w.-]+/badge\.svg(\?branch=main)?$"
     )
     for source in re.findall(r'src="([^"]+)"', readme):
@@ -173,7 +173,7 @@ def test_pyproject_metadata():
     # A PEP 639 licence expression: a License classifier would be rejected.
     assert 'license = "GPL-3.0-only"' in project
     # E5: the MIT and BSD notices of the translated code ship in every wheel.
-    # The MIT text of ra-ng's own files (docs/licence.md) ships beside the GPL.
+    # The MIT text of snelkat's own files (docs/licence.md) ships beside the GPL.
     files = '["LICENSE", "LICENSES/MIT.txt", "THIRD-PARTY-NOTICES.txt"]'
     assert f"license-files = {files}" in project
     notices = _text("THIRD-PARTY-NOTICES.txt")
@@ -211,7 +211,7 @@ def test_pyproject_metadata():
         "Copyright (C) 2022 ASTRON (Netherlands Institute for Radio Astronomy)",
     ):
         assert holder in notices, holder
-    assert "MeasTable.cc" in _text("python/rang/cal_pol.py")
+    assert "MeasTable.cc" in _text("python/snel/cal_pol.py")
     for path in ("mask.rs", "joined.rs", "multiscale.rs", "stokes.rs"):
         assert "core/src/gemclean/" in notices and path in notices, path
         assert "radler 76fe4474" in _text(f"core/src/gemclean/{path}"), path
@@ -219,10 +219,10 @@ def test_pyproject_metadata():
     # holder in the notices and in the file that follows it.
     for path, holder in (
         ("core/src/blosc.rs", "Copyright (c) 2009-2018 Francesc Alted"),
-        ("python/rang/meerkat.py", "Copyright (c) 2011-2024, National"),
+        ("python/snel/meerkat.py", "Copyright (c) 2011-2024, National"),
         ("core/src/gpu/shader.rs", "Copyright (C) 1993 by Sun Microsystems, Inc."),
-        ("python/rang/formats/sky.py", "The MeqTree Foundation"),
-        ("python/rang/cal_refant.py", "Copyright (c) 2016 SKA South Africa"),
+        ("python/snel/formats/sky.py", "The MeqTree Foundation"),
+        ("python/snel/cal_refant.py", "Copyright (c) 2016 SKA South Africa"),
         ("core/src/gemclean/input.rs", "Copyright (C) 2024 ASTRON"),
     ):
         assert holder in notices and holder in _text(path), (path, holder)
@@ -231,8 +231,8 @@ def test_pyproject_metadata():
         ("core/src/ms_write.rs", "SSMStringHandler.cc"),
         ("core/src/multifile.rs", "MultiFileBase.cc"),
         ("core/src/tiled.rs", "TiledStMan.cc"),
-        ("python/rang/calmodels.py", "Imager.cc"),
-        ("python/rang/flag_extend.py", "FlagMSHandler.cc"),
+        ("python/snel/calmodels.py", "Imager.cc"),
+        ("python/snel/flag_extend.py", "FlagMSHandler.cc"),
         ("core/src/cal/apply.rs", "CTTimeInterp1.cc"),
     ):
         assert upstream in notices and upstream in _text(path), (path, upstream)
@@ -247,7 +247,7 @@ def test_pyproject_metadata():
     urls = _section(_text("pyproject.toml"), "project.urls")
     for name in ("Documentation", "Repository", "Issues"):
         assert re.search(rf'^{name} = "https://', urls, re.MULTILINE), name
-    assert _field(urls, "Repository") == "https://github.com/gijzelaerr/rang-core"
+    assert _field(urls, "Repository") == "https://github.com/gijzelaerr/snelkat"
     extras = _section(_text("pyproject.toml"), "project.optional-dependencies")
     assert not re.search(r"^flagging = ", extras, re.MULTILINE)
 
@@ -309,7 +309,7 @@ def _job(workflow, name):
 
 
 def test_release_jobs_check_the_tag():
-    workflow = _text(".github/workflows/wheels.yml")
+    workflow = _text(".github/workflows/publish-pypi.yml")
     for name in ("release", "publish"):
         job = _job(workflow, name)
         check = job.index("name: Check that the tag equals the version")
@@ -339,7 +339,7 @@ NODE24 = {
 }
 
 
-@pytest.mark.parametrize("workflow", ["wheels.yml", "docs.yml"])
+@pytest.mark.parametrize("workflow", ["publish-pypi.yml", "docs.yml"])
 def test_actions_run_on_node24(workflow):
     text = _text(f".github/workflows/{workflow}")
     uses = re.findall(r"uses: (actions/[\w-]+)@v(\d+)", text)

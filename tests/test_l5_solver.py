@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Task L5 (research/l5-solver-science.md): the run-time solver options reach
-the core through `RANG_SOLVE_OPTIONS` (one backend since task P7), default to the archived solver,
+the core through `SNEL_SOLVE_OPTIONS` (one backend since task P7), default to the archived solver,
 fail loudly when malformed, and the trace replays the core's stop rule."""
 
 import importlib.util
@@ -8,8 +8,8 @@ import os
 
 import numpy as np
 import pytest
-from rang import core
-from rang import core_solver_study as study
+from snel import core
+from snel import core_solver_study as study
 
 
 def synthetic(seed=5):
@@ -55,10 +55,10 @@ def synthetic(seed=5):
 @pytest.fixture(params=["extension"])
 def backend(request, monkeypatch):
     # The ctypes backend was removed by task P7 (research/p7-architecture.md).
-    if importlib.util.find_spec("rang._core") is None:
-        pytest.skip("rang._core is not built")
-    monkeypatch.delenv("RANG_CORE_BACKEND", raising=False)
-    monkeypatch.delenv("RANG_CORE_LIB", raising=False)
+    if importlib.util.find_spec("snel._core") is None:
+        pytest.skip("snel._core is not built")
+    monkeypatch.delenv("SNEL_CORE_BACKEND", raising=False)
+    monkeypatch.delenv("SNEL_CORE_LIB", raising=False)
     core.reset_backend()
     assert core.backend_name() == request.param
     yield request.param

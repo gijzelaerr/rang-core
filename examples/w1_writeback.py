@@ -32,9 +32,9 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms, core_ms_write
-from rang import core_writeback as wb
-from rang.formats import flagversions
+from snel import core_ms, core_ms_write
+from snel import core_writeback as wb
+from snel.formats import flagversions
 
 CORR4 = [9, 10, 11, 12]
 CORR2 = [9, 12]
@@ -232,7 +232,7 @@ def run_writes(ms, out, seed=7, chunk_rows=48, weights=True):
 
 KILL_CHILD = """
 import sys, time
-from rang import core_writeback as wb
+from snel import core_writeback as wb
 ms, ready = sys.argv[1], sys.argv[2]
 import numpy as np
 rng = np.random.default_rng(1)

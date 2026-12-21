@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     cal_apply,
     cal_bandpass,
     cal_delay,
@@ -17,7 +17,7 @@ from rang import (
     cal_pol,
     core_ms_write,
 )
-from rang.formats import caltable
+from snel.formats import caltable
 from test_c2e_calibrate import calibrator_ms
 from test_c6w_polwire import _with_feed
 from test_xf_avg_fix import POL, cal_pol_budget, unit

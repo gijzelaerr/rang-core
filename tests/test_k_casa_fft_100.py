@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MIT
 """Issue #100: K's opt-in CASA FFT estimator (`estimator: casa`,
-`rang.cal_kfft`); against CASA 6.7.6.14 in research/k-casa-fft-100.md."""
+`snel.cal_kfft`); against CASA 6.7.6.14 in research/k-casa-fft-100.md."""
 
 import numpy as np
 import pytest
-from rang import cal_delay, cal_kfft, core_config
+from snel import cal_delay, cal_kfft, core_config
 from test_cal_delay import run, simulate, with_offsets
 
 

@@ -10,7 +10,7 @@
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the GNU General Public
 //! License, version 3 or (at your option) any later version; see `LICENSE`.
 //!
-//! The model is `rang.formats.caltable.correct`, frozen by DF-IO from CASA's
+//! The model is `snel.formats.caltable.correct`, frozen by DF-IO from CASA's
 //! sources and measured against `applycal` (`research/dfio-formats.md`),
 //! ported step for step:
 //!
@@ -154,7 +154,7 @@ impl Kind {
         match self {
             Kind::P => Some(
                 "P (parallactic angle) is not a table: rotate with cal::parang \
-                 (rang.cal_pol, task C6) after the tables",
+                 (snel.cal_pol, task C6) after the tables",
             ),
             _ => None,
         }
@@ -163,12 +163,12 @@ impl Kind {
 
 /// Time or frequency interpolation. FFI codes 0, 1, 2 and 3.
 ///
-/// `LinearValid` (time only; rang's, not CASA's; `research/calinterp-edge.md`)
+/// `LinearValid` (time only; snelkat's, not CASA's; `research/calinterp-edge.md`)
 /// is `Linear` with the flagged slots left out per solution channel and
 /// parameter: between the nearest unflagged slots on each side, the one
 /// unflagged slot beyond the ends, flagged only where no slot is unflagged.
 /// Where whole slots are flagged it equals CASA's `linear` on the table with
-/// those rows deleted. `NearestValid` (time only; rang's; issue #446) is
+/// those rows deleted. `NearestValid` (time only; snelkat's; issue #446) is
 /// `Nearest` the same way: the nearest unflagged slot per solution channel
 /// and parameter, the earlier one on a tie (CASA's `nearest` moves to the
 /// later slot only when it is strictly nearer, `CTTimeInterp1::
@@ -1365,7 +1365,7 @@ fn apply_dflls<const CORRECT: bool>(
 /// One term's CASA `calcWtScale` at one (antenna, time), per receptor (task
 /// calwt-terms, `research/calwt-terms.md` section 2): for B, G and T the
 /// mean of the squared amplitude over the solution channels unflagged after
-/// time interpolation (`BJones::calcWtScale`, as `rang.applycal._b_scale`;
+/// time interpolation (`BJones::calcWtScale`, as `snel.applycal._b_scale`;
 /// for a one-channel G or T this is `|g|^2`, 1 under a flag), 1 when no
 /// channel is unflagged or the antenna has no solutions. K, KCROSS, Xf, Df
 /// and P force `calWt` off in CASA and scale by 1.
@@ -1480,7 +1480,7 @@ pub fn calwt_scale(
 }
 
 /// A general 2x2 term on its own solution bins (task C4b): the gains of
-/// `rang.core.solve_complex`, `(time_bin, freq_bin, antenna, 2, 2)`.
+/// `snel.core.solve_complex`, `(time_bin, freq_bin, antenna, 2, 2)`.
 pub struct BinnedJones<'a> {
     pub ntime_bins: usize,
     pub nfreq_bins: usize,

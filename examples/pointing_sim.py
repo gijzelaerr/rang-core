@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
-from rang import run_experiment
+from snel import run_experiment
 
 LABELS = {
     "fixed_beam": "Fixed beam",
@@ -134,7 +134,7 @@ def plot(experiments: list[dict], stats: dict, output: Path) -> None:
         ax.grid(axis="y", alpha=0.15)
         ax.set_axisbelow(True)
     fig.suptitle(
-        "Rang | MeerKAT core simulation: Gaussian beam, scalar RIME, known source positions",
+        "snelkat | MeerKAT core simulation: Gaussian beam, scalar RIME, known source positions",
         fontsize=14,
     )
     suffix = (

@@ -18,7 +18,7 @@ and nothing is written beside it; the fixture goes to
 `<out>/<name>/<name>.ms`, its manifest to `<out>/<name>/manifest.json`, and
 the whole fixture directory is made read only when it is complete.
 
-The average (rang's convention for these regression fixtures, not CASA's
+The average (snelkat's convention for these regression fixtures, not CASA's
 mstransform): over each group of `average` adjacent channels and each
 correlation, data and model are the means of the unflagged channels, with unit
 weights (D ran with `data.weights: uniform`); a group with no unflagged channel
@@ -46,7 +46,7 @@ import numpy as np
 
 D_ROOT = Path.home() / "rang-data/outputs/uhf-gate-20261126/D"
 D_MS = D_ROOT / "1752418159.ms"
-D_RUN = D_ROOT / "1752418159.ms.rang-run"
+D_RUN = D_ROOT / "1752418159.ms.snel-run"
 OUT = Path.home() / "rang-data/dev-fixtures"
 # The MS after the last selfcal round of arm B of research/selfcal-warm-start.md
 # (the data of research/wide-mask.md), regenerated as research/dev-img-eso.md
@@ -90,7 +90,7 @@ FIXTURES = {
         "average": 16,
         "data": {"DATA": "DATA"},
         "model": None,
-        "flags": "rang_flag_20261127T155237Z",
+        "flags": "snel_flag_20261127T155237Z",
         "flags_note": "flags before D's flag stage, so the smoke run flags too",
     },
     "dev-tiny": {
@@ -117,7 +117,7 @@ FIXTURES = {
         "average": 4,
         "data": {"DATA": "DATA"},
         "model": "MODEL_DATA",
-        "flags": "rang_calibrate_20261127T170456Z",
+        "flags": "snel_calibrate_20261127T170456Z",
         "flags_note": "flags before D's calibrate stage",
     },
     "dev-img-3k": {
@@ -126,7 +126,7 @@ FIXTURES = {
         "average": 4,
         "data": {"DATA": "DATA", "CORRECTED_DATA": "CORRECTED_1GC"},
         "model": None,
-        "flags": "rang_selfcal_20261128T123304Z",
+        "flags": "snel_selfcal_20261128T123304Z",
         "flags_note": "flags before D's selfcal stage (round 1's image input); "
         "CORRECTED_DATA is D's CORRECTED_1GC (the 1GC corrected data)",
     },
@@ -241,8 +241,8 @@ def build(name, source, out, rows_per_chunk=ROWS_PER_CHUNK):
     runs = [(int(r[0]), len(r)) for r in np.split(rows, breaks)]
 
     # Only the small columns are copied: removing the others afterwards leaves
-    # their slots in a StandardStMan that held them (an MS written by rang
-    # keeps WEIGHT and SIGMA there), which rang's reader refuses.
+    # their slots in a StandardStMan that held them (an MS written by snelkat
+    # keeps WEIGHT and SIGMA there), which snelkat's reader refuses.
     sel = src.selectrows(rows)
     small = sel.select(", ".join(c for c in sel.colnames() if c in SMALL))
     small.copy(str(ms_out), deep=True, valuecopy=True, copynorows=True)
@@ -369,7 +369,7 @@ def build(name, source, out, rows_per_chunk=ROWS_PER_CHUNK):
 
     du = sum(p.stat().st_size for p in ms_out.rglob("*") if p.is_file())
     manifest = {
-        "schema": "rang.dev-fixture",
+        "schema": "snel.dev-fixture",
         "name": name,
         "use": spec["use"],
         "ms": str(ms_out),
@@ -441,7 +441,7 @@ def replay_images(round_dir, out):
         shutil.copy2(p, fdir / p.name)
         rec[p.name] = {"bytes": p.stat().st_size, "sha256": sha256_file(fdir / p.name)}
     manifest = {
-        "schema": "rang.dev-fixture",
+        "schema": "snel.dev-fixture",
         "name": "dev-img-replay",
         "use": "minor-loop changes: round 1's dirty images and PSFs, no visibilities",
         "source": {

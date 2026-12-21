@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //! The weighted sums of CASA's time pre-averaging (task E2,
-//! `calibrate.average_time`; `rang.cal_chunks._load_averaged`), for one
+//! `calibrate.average_time`; `snel.cal_chunks._load_averaged`), for one
 //! block of source rows: research/run-speed.md H2.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
@@ -195,7 +195,7 @@ fn rows_by_target(target: &[i64], ntarget: usize) -> (Vec<usize>, Vec<usize>) {
 }
 
 /// Add block `b`'s sums of Df's gauge model (issue #80,
-/// research/df-gauge.md; `rang.cal_chunks.accumulate_gauge_numpy`) to `s.sw`
+/// research/df-gauge.md; `snel.cal_chunks.accumulate_gauge_numpy`) to `s.sw`
 /// (`sg`) and `s.swm` (`swg`); `b.data` and `s.swd` must be None. Cells are
 /// (channel, 4 correlations). Per cell, `used_k` (correlation `k` and its
 /// row unflagged) gives `w_k` (its weight as f64, or 0); the shared weight

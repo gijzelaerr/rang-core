@@ -9,7 +9,7 @@ import json
 import textwrap
 from pathlib import Path
 
-from rang import core_cli, core_config
+from snel import core_cli, core_config
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("test_mask", ROOT / "tests/test_mask.py")
@@ -98,7 +98,7 @@ def test_the_stage_passes_the_shallow_stop(tmp_path):
         newline="\n",
     )
     core_cli.dispatch(["selfcal", str(config), str(ms)])
-    run = Path(str(ms) + ".rang-run")
+    run = Path(str(ms) + ".snel-run")
     summary = json.loads((run / "selfcal" / "summary.json").read_text(encoding="utf-8"))
     (field,) = summary["fields"]
     one, two = (r["image"] for r in field["rounds"])

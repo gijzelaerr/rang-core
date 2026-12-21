@@ -7,8 +7,8 @@ equals `linear` on the table with those rows deleted."""
 
 import numpy as np
 import pytest
-from rang import cal_apply, core
-from rang.formats import caltable
+from snel import cal_apply, core
+from snel.formats import caltable
 
 NANT, NCHAN = 6, 16
 SEED = 20261205

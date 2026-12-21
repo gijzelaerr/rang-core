@@ -7,7 +7,7 @@ Usage: python examples/f2_params.py OUT.json
 import json
 import sys
 
-from rang import f2flag as ff
+from snel import f2flag as ff
 
 
 def count(steps):

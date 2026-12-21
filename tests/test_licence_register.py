@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """The provenance register research/results/mit-relicense-audit/files.csv
 (research/mit-relicense-audit.md, update 2026-11-26): every tracked source
-file under python/rang, core/src, core/py/src, src and tools has a row that
+file under python/snel, core/src, core/py/src, src and tools has a row that
 declares its origin, and every row names a tracked file. Own new code is one
 row, `<path>,<lines>,a,-,-,-,0,-,-`; derived code names its upstream with
 version, the upstream's licence, the derived lines and the pieces.
@@ -17,7 +17,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTER = ROOT / "research" / "results" / "mit-relicense-audit" / "files.csv"
-DIRS = ("python/rang", "core/src", "core/py/src", "src", "tools")
+DIRS = ("python/snel", "core/src", "core/py/src", "src", "tools")
 SUFFIXES = {".py", ".sh", ".rs", ".cc", ".wgsl"}
 COLUMNS = [
     "path",
@@ -89,7 +89,7 @@ def test_owner_decisions_of_2026_11_26_are_recorded():
     rows = {r["path"]: r for r in _rows()}
     for p in RADLER:
         assert rows[p]["decision"] == "rewrite later (owner 2026-11-26)", p
-    refant = rows["python/rang/cal_refant.py"]
+    refant = rows["python/snel/cal_refant.py"]
     assert "msutils GPL-2.0-or-later" in refant["licence"]
 
 
@@ -107,7 +107,7 @@ def test_prepush_check_agrees_and_catches_a_new_file():
     tracked = _tracked()
     mod = _prepush()
     assert mod.register_gaps(tracked) == ([], [])
-    new = "python/rang/brand_new_module.py"
-    missing, gone = mod.register_gaps([*tracked, new, "python/rang/notes.txt"])
+    new = "python/snel/brand_new_module.py"
+    missing, gone = mod.register_gaps([*tracked, new, "python/snel/notes.txt"])
     assert missing == [new] and gone == []
     assert len(rows) >= len(tracked)

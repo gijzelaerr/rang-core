@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
-"""Gate L0 (research/lofar-l0.md): `rang.lofar` maps DDECal's solint and
-nchan onto rang's G kernel and solves `diagonal`, `diagonalphase` and
+"""Gate L0 (research/lofar-l0.md): `snel.lofar` maps DDECal's solint and
+nchan onto snelkat's G kernel and solves `diagonal`, `diagonalphase` and
 `scalarphase` on noise-free simulated visibilities to the true gains (up to
 the phase gauge); the H5parm it writes reads back."""
 
 import numpy as np
 import pytest
-from rang import lofar
-from rang.formats import h5parm
+from snel import lofar
+from snel.formats import h5parm
 
 
 def simulated(scalar=False, nant=7, nslot=4, nchan=6, seed=11):

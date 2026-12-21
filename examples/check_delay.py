@@ -1,13 +1,13 @@
 """Host side of task C2b (research/c2b-delay.md): the delay term K against
 QuartiCal 0.2.7 `delay` (class A), CASA 6.7.6.14 `gaincal(gaintype='K')`
-and A1's simulated truth (class T), and CASA applying rang's K tables.
+and A1's simulated truth (class T), and CASA applying snelkat's K tables.
 Worktree venv; every container step is one network-less run
 (`check_formats.docker`), timed.
 
     python examples/check_delay.py quartical <run>          # class A
     python examples/check_delay.py casa <run>               # against CASA
     python examples/check_delay.py truth <run>              # class T
-    python examples/check_delay.py readback <run> <casa-run>   # CASA applies rang's tables
+    python examples/check_delay.py readback <run> <casa-run>   # CASA applies snelkat's tables
 
 `<run>` is a fresh `/mnt/d/rang/outputs/c2b-<date>-NN`. Inputs are read in
 place, read-only: O-CASA's slice and `c.K0` (`~/Github/rang/outputs`, or
@@ -31,8 +31,8 @@ sys.path.insert(0, str(HERE))
 
 import check_formats as cf
 import check_gain as cg
-from rang import cal_apply, cal_delay, cal_gain
-from rang.formats import caltable
+from snel import cal_apply, cal_delay, cal_gain
+from snel.formats import caltable
 
 QC_OPTIONS = [
     "input_ms.weight_column=WEIGHT_SPECTRUM",
@@ -123,7 +123,7 @@ def nants(ms):
 
 def pre_arrays(ms, truth, rfi, btab, gtab, fields):
     """A1-style inputs for K: DATA corrected by truth B, A1's parallactic
-    reference model corrupted by truth G (rang's pre-apply), FLAG with the
+    reference model corrupted by truth G (snelkat's pre-apply), FLAG with the
     RFI mask. Rows of other fields keep DATA and a zero model."""
     c = cg.columns(ms, ["DATA", "FLAG", "TIME", "ANTENNA1", "ANTENNA2", "FIELD_ID"])
     tr = dict(np.load(truth))
@@ -159,7 +159,7 @@ def pre_arrays(ms, truth, rfi, btab, gtab, fields):
 
 
 def rang_chunks(cols, rows, ti, freq, nant):
-    """Rang's delay solve per scan (QuartiCal's chunks), stacked in time."""
+    """snelkat's delay solve per scan (QuartiCal's chunks), stacked in time."""
     out = {
         "delays": [],
         "kflags": [],
@@ -455,7 +455,7 @@ def evaluate(run, p, out_name, started):
         results[name] = k_compare(run, case, [tables[k] for k in case[4]], call)
         print(name, "PASS" if results[name]["pass"] else "FAIL",
               json.dumps(results[name]), flush=True)  # fmt: skip
-    # O-CASA's own c.K0 against rang's B-slice-120s table.
+    # O-CASA's own c.K0 against snelkat's B-slice-120s table.
     rt = caltable.read(run / "casa" / "B-slice-120s.rang.K")
     _, rd, rf, _ = k_table(rt, 4)
     _, cd, cfl, cref = k_table(caltable.read(p["k0"]), 4)
@@ -663,7 +663,7 @@ def truth(run, argv):
     return 0 if report["pass"] else 1
 
 
-# --- CASA applies rang's tables ---------------------------------------------------
+# --- CASA applies snelkat's tables ---------------------------------------------------
 
 
 def readback(run, argv):
@@ -693,7 +693,7 @@ def readback(run, argv):
         mounts.append((ms, f"/src/{name}.ms", "ro"))
     cf.TIMINGS.clear()
     cf.docker(cf.CASA_IMAGE, ["sh", "-c", " && ".join(steps)], mounts,
-              "casa applycal of rang K tables")  # fmt: skip
+              "casa applycal of snelkat K tables")  # fmt: skip
     results = {}
     for name, ms, fid, _ in cases:
         c = cg.columns(run / f"{name}.ms", ["DATA", "CORRECTED_DATA", "FLAG", "TIME",

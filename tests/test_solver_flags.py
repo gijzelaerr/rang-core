@@ -10,7 +10,7 @@ import shutil
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     cal_bandpass,
     cal_gain,
     core,
@@ -24,7 +24,7 @@ from rang import (
 
 
 def _config(**extra):
-    raw = {"schema": "rang-config", "version": 1, "flag": {"strategy": "s.yaml"}}
+    raw = {"schema": "snel-config", "version": 1, "flag": {"strategy": "s.yaml"}}
     raw.update(extra)
     config, errors = core_config.resolve(raw)
     assert not errors, errors
@@ -257,7 +257,7 @@ def rfi_ms(tmp_path_factory):
 
 def _cfg(**kw):
     cfg = dict(
-        core_config.resolve({"schema": "rang-config", "version": 1})[0]["calibrate"][
+        core_config.resolve({"schema": "snel-config", "version": 1})[0]["calibrate"][
             "solver_flags"
         ]
     )
@@ -266,7 +266,7 @@ def _cfg(**kw):
 
 
 def _unit(ms):
-    from rang import cal_fluxscale
+    from snel import cal_fluxscale
 
     nrow, nchan = cal_fluxscale._field_rows(ms, 0, 0)
     return cal_fluxscale.smodel_view(nrow, nchan)
@@ -280,7 +280,7 @@ def test_solve_flags_injected_rfi_and_resolves(rfi_ms, tmp_path, solve):
     shutil.copytree(src, ms)
     with core_ms.open_table(ms) as t:
         before = t.getcol("FLAG")
-    write = solver_flags.or_writer(ms, flag_backup="rang_original", stage="calibrate")
+    write = solver_flags.or_writer(ms, flag_backup="snel_original", stage="calibrate")
     # B on this 4-antenna fixture: one RFI cell corrupts its channel's solve
     # (6 baselines), so the pass flags much of that channel and the re-solve
     # loses solutions there; the tripwire is not what this test checks.
@@ -436,7 +436,7 @@ def test_a_second_b_after_a_with_solver_flags_solves(tmp_path):
     step and solver flags (quartical, `min_cells=0`, `tripwire=1.0`) raised
     TypeError in `solution_times` (row weights None) because B2's first
     pass added no flag."""
-    from rang import cal_chain
+    from snel import cal_chain
     from test_c2e_calibrate import calibrator_ms, reference_terms
 
     ms = calibrator_ms(tmp_path / "x.ms", seed=78)

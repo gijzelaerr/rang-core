@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MIT
 """DD12's gate M2: GeMClean's multi-scale minor cycle through
-`rang._core.multiscale_image` on a synthetic image (research/dd12-msclean.md,
+`snel._core.multiscale_image` on a synthetic image (research/dd12-msclean.md,
 section 5)."""
 
 import numpy as np
 import pytest
 
-_core = pytest.importorskip("rang._core")
+_core = pytest.importorskip("snel._core")
 
 
 def _bm(model, psf2n):

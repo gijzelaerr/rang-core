@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.cal_delay_solve`: the delay term K of `rang_core::cal::delay`
-//! (task C2b, `research/c2b-delay.md`), for `rang.cal_delay`.
+//! `snel._core.cal_delay_solve`: the delay term K of `snelkat_core::cal::delay`
+//! (task C2b, `research/c2b-delay.md`), for `snel.cal_delay`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -12,9 +12,9 @@
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use rang_core::cal::delay::{self, Settings};
-use rang_core::fused::Model;
-use rang_core::solve::Problem;
+use snelkat_core::cal::delay::{self, Settings};
+use snelkat_core::fused::Model;
+use snelkat_core::solve::Problem;
 
 fn exact<'a, T: numpy::Element>(a: &'a Ro<'_, T>, name: &str, len: usize) -> PyResult<&'a [T]> {
     let s = c_slice(a, name)?;
@@ -45,7 +45,7 @@ fn exact_mut<'a, T: numpy::Element>(
 /// Solve the delay term. `chan_freq` (float64, `nchan`, Hz); `refant < 0`
 /// for no QuartiCal referencing; `estimate_antenna < 0` for no FFT initial
 /// estimate. Writes `delays` (float64 seconds, `nparam * 2`), `flags` (int8,
-/// `nparam`), `err` (float64 seconds, `nparam * 2`, rang's delay error),
+/// `nparam`), `err` (float64 seconds, `nparam * 2`, snelkat's delay error),
 /// `gain_flags` (int8, `ntime * nchan * nant`) and, unless it is empty,
 /// `gains` (complex128 viewed as float64, `ntime * nchan * nant * 4`).
 /// Returns (iterations, converged fraction).
@@ -130,7 +130,7 @@ pub fn cal_delay_solve(
     let result = detach(py, || {
         let solution = delay::solve(&p, freq, &settings)?;
         let e = delay::delay_errors(&p, freq, &solution.delays, &solution.flags)?;
-        Ok::<_, rang_core::cal::diag::Error>((solution, e))
+        Ok::<_, snelkat_core::cal::diag::Error>((solution, e))
     });
     let (solution, e) = result.map_err(|e| PyValueError::new_err(format!("{e}")))?;
     for (i, d) in solution.delays.iter().enumerate() {

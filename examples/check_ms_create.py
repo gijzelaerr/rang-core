@@ -11,7 +11,7 @@
     python examples/check_ms_create.py summary <out>
 
 `cases` replays every N, R and D case of `examples/oracle_ms_create.py`
-with `rang.core_ms_write` into `<out>/core[-<label>]/<case>` (R cases on
+with `snel.core_ms_write` into `<out>/core[-<label>]/<case>` (R cases on
 copies of casacore's own outputs, as the oracle did) with the oracle's
 stored values, and compares every file with casacore's (criterion 1:
 `table.lock` from offset 260; the alignment gaps of `table.fNi` masked by
@@ -35,7 +35,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import oracle_ms_create as oracle
-from rang import core, core_ms_write
+from snel import core, core_ms_write
 
 LOCK_REQUESTS = 260
 MS_IMAGE = "rang-ms-reader:local"

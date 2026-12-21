@@ -85,7 +85,7 @@ def _group():
 
 
 def _killer(address, record, halt):
-    """Kill the worker that runs the first rang task, once."""
+    """Kill the worker that runs the first snelkat task, once."""
     from distributed import Client
 
     with Client(address, timeout="60s") as client:
@@ -141,7 +141,7 @@ def stage(d, name, a, py, env):
         killer = threading.Thread(target=_killer, args=(address, record, halt))
         killer.start()
     t0 = time.time()
-    proc = subprocess.run([py, "-m", "rang.core_cli", name, "config.yaml", "work.ms"],
+    proc = subprocess.run([py, "-m", "snel.core_cli", name, "config.yaml", "work.ms"],
                           cwd=d, env=env, check=False)  # fmt: skip
     record["driver_wall_s"] = round(time.time() - t0, 2)
     halt.set()

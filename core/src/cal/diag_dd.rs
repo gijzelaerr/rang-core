@@ -32,7 +32,7 @@
 //! > OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 //! > USE OR OTHER DEALINGS IN THE SOFTWARE.
 //!
-//! The translation and its integration are part of Rang (MIT).
+//! The translation and its integration are part of snelkat (MIT).
 //!
 //! What differs from the direction-independent `diag::solve` (which this
 //! module leaves untouched; its small helpers are copied):
@@ -140,7 +140,7 @@ pub struct Settings {
 }
 
 impl Default for Settings {
-    /// Rang's frozen QuartiCal settings (as `diag::Settings::new`), no
+    /// snelkat's frozen QuartiCal settings (as `diag::Settings::new`), no
     /// pinned direction.
     fn default() -> Self {
         Self {

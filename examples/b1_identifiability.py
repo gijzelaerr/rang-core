@@ -26,7 +26,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import (
+from snel import (
     beam_holography,
     core,
     core_campaign,
@@ -36,9 +36,9 @@ from rang import (
     measures,
     rusage,
 )
-from rang import beam_identifiability as bi
-from rang import core_campaign_1830 as l2
-from rang.core_campaign_fieldmodel import LSM_SHA256, verify_lsm
+from snel import beam_identifiability as bi
+from snel import core_campaign_1830 as l2
+from snel.core_campaign_fieldmodel import LSM_SHA256, verify_lsm
 
 ROOT = Path(__file__).resolve().parents[1]
 HOLOGRAPHY = ROOT / "outputs/b1-20261030-05-holography"
@@ -629,7 +629,7 @@ def scan_scale(d, sky):
 def native_anchored(d, sky, rows_t, ch, terms, fac, kappa, survey_nant):
     """S1 only: the native full-Jones anchored response per direction for one
     gain bin, and the NumPy diagonal response on the same samples."""
-    from rang.core_influence import anchored_response, training_normals
+    from snel.core_influence import anchored_response, training_normals
 
     ok = np.ones((len(rows_t), len(ch)), bool)
     for hand, c in HANDS:

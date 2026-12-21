@@ -195,7 +195,7 @@ pub fn write_masks(
     }
     cards.push(card(
         "ORIGIN",
-        Value::Str("gemclean (rang-core)".into()),
+        Value::Str("gemclean (snelkat)".into()),
         "",
     ));
     fits::write_planes_u8(path, n, n, &planes, &cards)
@@ -740,7 +740,7 @@ mod tests {
             scales: vec![0.0, 7.25],
             planes: vec![a, b],
         };
-        let path = std::env::temp_dir().join(format!("rang-masks-{}.fits", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snel-masks-{}.fits", std::process::id()));
         let (scale, centre) = (1e-5, (4.0, -0.6));
         write_masks(&path, n, scale, centre, &masks).unwrap();
         assert_eq!(read_masks(&path, n, scale, centre).unwrap(), masks);

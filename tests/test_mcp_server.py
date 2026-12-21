@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
-"""The MCP server over rang-core (research/mcp-server.md; issue 27, piece 1).
+"""The MCP server over snelkat (research/mcp-server.md; issue 27, piece 1).
 
-The tool functions (`rang.mcp_tools`) on W2's synthetic MS and on the public
+The tool functions (`snel.mcp_tools`) on W2's synthetic MS and on the public
 fixture when it is present; the server through the SDK in process and over a
 real stdio subprocess (skipped without the `mcp` extra)."""
 
@@ -15,8 +15,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms_write, listobs, mcp_tools
-from rang.formats import flagversions
+from snel import core_ms_write, listobs, mcp_tools
+from snel.formats import flagversions
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "python"
@@ -82,7 +82,7 @@ def test_config_check_valid_and_refused(ms, config, tmp_path):
 
 def test_config_check_cli_unchanged(ms, config, capsys):
     """The CLI's `config check` goes through the same function, same output."""
-    from rang import core_cli
+    from snel import core_cli
 
     core_cli.dispatch(["config", "check", str(config), str(ms)])
     assert capsys.readouterr().out == f"{config}: valid for flag\n"
@@ -97,18 +97,18 @@ def test_run_status_creates_nothing(ms, tmp_path):
 
 
 def test_status_and_receipts_after_a_cli_run(ms, config):
-    from rang import core_cli
+    from snel import core_cli
 
     core_cli.dispatch(["run", str(config), str(ms)])
     tools = mcp_tools.Tools()
     status = tools.run_status(ms=ms)
     assert status["stages"]["flag"]["status"] == "done"
-    assert "rang_original" in [v["name"] for v in status["flag_versions"]]
+    assert "snel_original" in [v["name"] for v in status["flag_versions"]]
     assert status["receipts"] == 1
     listed = tools.receipts(status["run_dir"])
     assert listed["count"] == 1 and listed["receipts"][0]["exit"] == 0
     one = tools.receipts(listed["receipts"][0]["path"])
-    assert one["receipt"]["schema"] == "rang.receipt"
+    assert one["receipt"]["schema"] == "snel.receipt"
 
 
 def test_fits_header_and_stats(tmp_path):
@@ -154,10 +154,10 @@ def test_roots_bound_the_paths_tools_read_from_files(ms, config, tmp_path):
     """A run directory or a job file inside the roots cannot send a read tool
     outside them: the MS that state.json names and the log a job file names
     pass the same check as an argument."""
-    from rang import core_cli
+    from snel import core_cli
 
     core_cli.dispatch(["run", str(config), str(ms)])
-    run_dir = Path(str(ms) + ".rang-run")
+    run_dir = Path(str(ms) + ".snel-run")
     inside = tmp_path / "inside"
     inside.mkdir()
     moved = inside / "run"
@@ -171,7 +171,7 @@ def test_roots_bound_the_paths_tools_read_from_files(ms, config, tmp_path):
         tools.run_status(run_dir=moved, ms=ms)
     # Without roots the same call lists the versions.
     names = [v["name"] for v in mcp_tools.Tools().run_status(moved)["flag_versions"]]
-    assert names[0] == "rang_original"
+    assert names[0] == "snel_original"
     secret = tmp_path / "secret.log"
     secret.write_text("not for the client\n", encoding="utf-8")
     job = inside / "job.json"
@@ -215,7 +215,7 @@ def test_no_read_tool_changes_a_file(ms, config, tmp_path):
     (bad_state / "state.json").write_text("{not json", encoding="utf-8")
     not_a_job = tmp_path / "other.json"
     not_a_job.write_text('{"schema": "something.else"}', encoding="utf-8")
-    run_dir = Path(str(ms) + ".rang-run")
+    run_dir = Path(str(ms) + ".snel-run")
     before = _tree(tmp_path)
     read = mcp_tools.Tools()  # no write tools: what a default server has
     calls = {
@@ -262,10 +262,10 @@ def test_token_is_single_use_and_bound(ms, config):
     tools = mcp_tools.Tools(allow_write=True)
     first = tools.run(config, ms)
     assert first["plan"]["stages"] == ["flag"] and first["plan"]["writes_ms"]
-    assert first["plan"]["flag_versions_saved_first"][0] == "rang_original"
+    assert first["plan"]["flag_versions_saved_first"][0] == "snel_original"
     # The plan wrote nothing.
     assert flagversions.versions(ms) == []
-    assert not (Path(str(ms) + ".rang-run")).exists()
+    assert not (Path(str(ms) + ".snel-run")).exists()
     with pytest.raises(mcp_tools.ToolError, match="unknown or used"):
         tools.run(config, ms, confirm="0" * 32)
     with pytest.raises(mcp_tools.ToolError, match="confirms run, not gemclean"):
@@ -297,13 +297,13 @@ def test_confirmed_run_backs_up_then_runs(ms, config):
     job = out["job"]
     log = tools.job_log(out["job_file"])["log"]
     assert job["state"] == "done", log
-    assert job["flag_versions_saved"] == ["rang_original"]
+    assert job["flag_versions_saved"] == ["snel_original"]
     status = tools.run_status(ms=ms)
     assert status["stages"]["flag"]["status"] == "done"
     assert [j["state"] for j in status["jobs"]] == ["done"]
     names = [v["name"] for v in status["flag_versions"]]
-    assert names[0] == "rang_original" and any(
-        n.startswith("rang_flag_") for n in names
+    assert names[0] == "snel_original" and any(
+        n.startswith("snel_flag_") for n in names
     )
     assert status["receipts"] == 1
 
@@ -321,7 +321,7 @@ def test_gemclean_allowlist(ms, tmp_path):
     plan = tools.gemclean(ms, tmp_path / "img", ["-weight", "briggs", "-0.5"])["plan"]
     assert plan["command"][1:4] == ["-weight", "briggs", "-0.5"]
     assert plan["writes_ms"] and plan["ms_columns"] == ["MODEL_DATA"]
-    assert plan["flag_versions_saved_first"][0] == "rang_original"
+    assert plan["flag_versions_saved_first"][0] == "snel_original"
     plan = tools.gemclean(ms, tmp_path / "img", ["-no-update-model-required"])["plan"]
     assert not plan["writes_ms"] and plan["flag_versions_saved_first"] == []
     assert flagversions.versions(ms) == []
@@ -366,7 +366,7 @@ def test_gemclean_prefix_inside_a_table_is_refused(ms):
 
 def test_every_stage_of_run_is_backed_up_before_the_job(ms, tmp_path):
     """The W1 rule for the stages that save no flag version of their own
-    (`image` writes MODEL_DATA, E5-43): the server saves rang_original
+    (`image` writes MODEL_DATA, E5-43): the server saves snel_original
     before the job exists, whatever run.stages holds."""
     w2 = _w2()
     config = w2.write_config(
@@ -385,12 +385,12 @@ def test_every_stage_of_run_is_backed_up_before_the_job(ms, tmp_path):
     plan = tools.run(config, ms)
     assert plan["plan"]["stages"] == ["image"]
     assert plan["plan"]["writes_flags_in"] == []
-    assert plan["plan"]["flag_versions_saved_first"] == ["rang_original"]
+    assert plan["plan"]["flag_versions_saved_first"] == ["snel_original"]
     assert flagversions.versions(ms) == []
     out = tools.run(config, ms, confirm=plan["confirm"], wait_seconds=300)
-    assert seen == [["rang_original"]]
-    assert out["job"]["flag_versions_saved"] == ["rang_original"]
-    saved = flagversions.load(ms, "rang_original")
+    assert seen == [["snel_original"]]
+    assert out["job"]["flag_versions_saved"] == ["snel_original"]
+    saved = flagversions.load(ms, "snel_original")
     assert np.array_equal(saved[0], before[0]) and np.array_equal(saved[1], before[1])
 
 
@@ -408,7 +408,7 @@ def test_confirmed_gemclean(ms, tmp_path, writes):
     assert Path(str(prefix) + "-image.fits").is_file()
     names = [n for n, _ in flagversions.versions(ms)]
     if writes:
-        assert names[0] == "rang_original" and names[1].startswith("rang_mcp_gemclean_")
+        assert names[0] == "snel_original" and names[1].startswith("snel_mcp_gemclean_")
         assert out["job"]["flag_versions_saved"] == names
     else:
         assert names == [] and out["job"]["flag_versions_saved"] == []
@@ -447,11 +447,11 @@ def test_job_file_survives_a_concurrent_reader(tmp_path):
 
 @pytest.fixture(scope="module")
 def fixture_ms(tmp_path_factory):
-    from rang.notebook import data as fixture_data
+    from snel.notebook import data as fixture_data
 
     source = fixture_data.find_fixture()
     if source is None:
-        pytest.skip("fixture MS not present (RANG_FIXTURE)")
+        pytest.skip("fixture MS not present (SNEL_FIXTURE)")
     if source.is_dir():
         return source
     if fixture_data._sha256(source) != fixture_data.FIXTURE_SHA256:
@@ -475,7 +475,7 @@ def test_fixture_listobs_and_status(fixture_ms):
 def test_fixture_through_the_server(fixture_ms):
     _sdk()
     from mcp import Client
-    from rang import mcp_server
+    from snel import mcp_server
 
     async def go():
         async with Client(mcp_server.build([fixture_ms.parent])) as client:
@@ -508,7 +508,7 @@ READ = {
 def test_server_lists_the_tools(allow_write):
     _sdk()
     from mcp import Client
-    from rang import mcp_server
+    from snel import mcp_server
 
     async def go():
         async with Client(mcp_server.build(allow_write=allow_write)) as client:
@@ -525,7 +525,7 @@ def test_server_lists_the_tools(allow_write):
 def test_server_reports_refusals_as_tool_errors(tmp_path):
     _sdk()
     from mcp import Client
-    from rang import mcp_server
+    from snel import mcp_server
 
     async def go():
         async with Client(mcp_server.build()) as client:
@@ -536,14 +536,14 @@ def test_server_reports_refusals_as_tool_errors(tmp_path):
 
 
 def test_stdio_subprocess(ms, config):
-    """A real `rang-core mcp` over stdio: the only test that catches output
+    """A real `snel mcp` over stdio: the only test that catches output
     on stdout, which would corrupt the protocol."""
     _sdk()
     from mcp import Client, StdioServerParameters
 
     params = StdioServerParameters(
         command=sys.executable,
-        args=["-m", "rang.core_cli", "mcp", "--root", str(ms.parent)],
+        args=["-m", "snel.core_cli", "mcp", "--root", str(ms.parent)],
         env=_env(),
     )
 
@@ -563,9 +563,9 @@ def test_stdio_subprocess(ms, config):
 
 
 def test_mcp_help_without_the_sdk():
-    """`rang-core mcp -h` works without the extra (docs/cli.md is built from it)."""
+    """`snel mcp -h` works without the extra (docs/cli.md is built from it)."""
     done = subprocess.run(
-        [sys.executable, "-m", "rang.core_cli", "mcp", "-h"],
+        [sys.executable, "-m", "snel.core_cli", "mcp", "-h"],
         capture_output=True,
         text=True,
         env=_env(),

@@ -24,7 +24,7 @@ running the case functions without a table system, and writes them as
 `<out>/cpp/<case>/<key>.bin` for `tools/oracles/casacore-cpp/oracle.cc`.
 No case reads a table inside its write session. The host checker
 (`examples/check_ms_final.py`) replays the same functions with
-`rang.core_ms_write` as `pt`. `readback` is E5's.
+`snel.core_ms_write` as `pt`. `readback` is E5's.
 """
 
 import json

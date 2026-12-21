@@ -10,7 +10,7 @@ Writes, into a fresh OUT_DIR:
   YX, YY with radiometer noise, WEIGHT_SPECTRUM = 1/sigma^2;
 - `truth-mfs.fits`, `truth-cube.fits` (float64, WSClean's orientation and
   header), `truth.json` (the component list) and `truth-wsclean.txt` (the
-  same as a WSClean source list, `rang.formats.sky.dumps_wsclean`);
+  same as a WSClean source list, `snel.formats.sky.dumps_wsclean`);
 - `field.npz`: Stokes-I visibilities as the tools read them, weights, UVW,
   frequencies, the truth cube, the noise-free visibilities;
 - `field.json`: settings, seeds, the PSF size and the multiscale scales the
@@ -30,8 +30,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core, core_grid, core_ms_write, core_wgridder, rusage
-from rang.formats import sky
+from snel import core, core_grid, core_ms_write, core_wgridder, rusage
+from snel.formats import sky
 
 ROOT = Path(__file__).resolve().parents[1]
 C = 299792458.0
@@ -411,7 +411,7 @@ def write_fits64(path, data, header):
     hdu = fits.PrimaryHDU(data)
     for k, v in header.items():
         hdu.header[k] = v
-    hdu.header["ORIGIN"] = "rang DF5-O truth"
+    hdu.header["ORIGIN"] = "snelkat DF5-O truth"
     hdu.writeto(str(path), overwrite=False)
 
 
@@ -532,7 +532,7 @@ def write_ms(
         t.putcell(
             "TIME_RANGE", 0, np.array([times[0] - DUMP / 2, times[-1] + DUMP / 2])
         )
-        t.putcell("OBSERVER", 0, "rang DF5-O simulation")
+        t.putcell("OBSERVER", 0, "snelkat DF5-O simulation")
         t.putcell("PROJECT", 0, "DF5-O")
     with core_ms_write.open_table(f"{path}/FEED", readonly=False) as t:
         t.addrows(nant)

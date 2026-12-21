@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Every source file carries an SPDX licence line (E5-45, CONTRIBUTING.md
 "Licence headers"), and that line matches the file's provenance class
-(research/mit-relicense-audit.md, "Step 1 done: own code MIT"): ra-ng's own
+(research/mit-relicense-audit.md, "Step 1 done: own code MIT"): snelkat's own
 code is MIT, code translated from a permissive upstream is `MIT AND` that
 licence, and code derived from GPL or LGPL upstreams keeps its GPL line.
 
@@ -20,7 +20,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT = ROOT / "research" / "results" / "mit-relicense-audit"
-DIRS = ("python/rang", "core/src", "src", "tools")
+DIRS = ("python/snel", "core/src", "src", "tools")
 SUFFIXES = {".py": "#", ".sh": "#", ".rs": "//", ".cc": "//"}
 EXPR = r"[A-Za-z0-9.+-]+(?: (?:AND|OR|WITH) [A-Za-z0-9.+-]+)*"
 LINE = re.compile(rf"SPDX-License-Identifier: ({EXPR})")
@@ -155,16 +155,16 @@ def test_ported_files_name_the_upstream_licence_too():
         "core/src/predict.rs": "MIT AND BSD-3-Clause",
         "core/src/sumthreshold.rs": "MIT AND BSD-3-Clause",
         # oxkat 421d14c5 RFI lists (GPL-3.0), class d (audit update 2026-11-26).
-        "python/rang/meerkat.py": "GPL-3.0-or-later AND BSD-3-Clause",
+        "python/snel/meerkat.py": "GPL-3.0-or-later AND BSD-3-Clause",
         "core/src/blosc.rs": "MIT AND BSD-3-Clause",
-        "python/rang/core_flag.py": "MIT AND BSD-3-Clause",
+        "python/snel/core_flag.py": "MIT AND BSD-3-Clause",
         # B-02 (research/v030-review.md): radler 76fe4474 is LGPL-3.0-only.
         "core/src/gemclean/mask.rs": "GPL-3.0-or-later AND LGPL-3.0-only",
         "core/src/gemclean/joined.rs": "GPL-3.0-or-later AND LGPL-3.0-only",
         "core/src/gemclean/multiscale.rs": "GPL-3.0-or-later AND LGPL-3.0-only",
         "core/src/gemclean/stokes.rs": "GPL-3.0-or-later AND LGPL-3.0-only",
         # research/mit-relicense-audit.md section 3.2.
-        "python/rang/formats/sky.py": "GPL-3.0-or-later AND BSD-3-Clause",
+        "python/snel/formats/sky.py": "GPL-3.0-or-later AND BSD-3-Clause",
         "core/src/gpu/shader.rs": "GPL-3.0-or-later AND SunPro",
         "core/src/cal/diag.rs": "GPL-3.0-or-later AND MIT",
     }.items():

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Task C5b (research/c5b-selfcal-masks.md): CARACal's per-image clean
-masks and cut-offs in `rang-core selfcal` (`selfcal.clean_cutoff`,
+masks and cut-offs in `snel selfcal` (`selfcal.clean_cutoff`,
 `cleanmask_method`, `cleanmask_thr`), their validation, the gemclean
 arguments of each image, and the stage with a portable stand-in gemclean.
 """
@@ -14,8 +14,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_cli, core_config
-from rang import core_pipeline as pipe
+from snel import core_cli, core_config
+from snel import core_pipeline as pipe
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -179,7 +179,7 @@ def test_the_stage_passes_each_images_settings(tmp_path):
     config = tmp_path / "config.yaml"
     config.write_text(text, encoding="utf-8")
     core_cli.dispatch(["selfcal", str(config), str(ms)])
-    run = Path(str(ms) + ".rang-run")
+    run = Path(str(ms) + ".snel-run")
     summary = json.loads((run / "selfcal" / "summary.json").read_text())
     (field,) = summary["fields"]
     images = [r["image"] for r in field["rounds"]] + [field["final_image"]]

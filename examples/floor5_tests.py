@@ -1,6 +1,6 @@
 """floor-5 (research/floor-5.md): what is left of the pilot's floor after one Sp round.
 
-Imports floor_tests, floor2_tests and floor3_score unchanged. Paths: RANG_FLOOR_HELD points at
+Imports floor_tests, floor2_tests and floor3_score unchanged. Paths: SNEL_FLOOR_HELD points at
 the copy of `D:/rang/outputs/20261103-gemclean-heldout/real` (on nash
 `~/rang-data/outputs/floor-5-20261117/inputs/20261103-gemclean-heldout/real`). Stages:
 
@@ -32,8 +32,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import floor2_tests as f2
 import floor_tests as ft
-from rang import cal_selfcal, core_ms, core_weights
-from rang.core_imaging import read_fits
+from snel import cal_selfcal, core_ms, core_weights
+from snel.core_imaging import read_fits
 
 REPO = Path(__file__).resolve().parents[1]
 IF_ARCH = REPO / "research/results/imaging-floor"
@@ -58,11 +58,11 @@ ARMS = {
 OWN = {"T_A": "H1bA", "T_Af": "H1a", "T_B|A": "H2", "T8": "H8a", "T_D|A": "H3c"}
 HYP = {"T_A": "H1r", "T_Af": "H1a", "T_B|A": "H2", "T8": "H8", "T_D|A": "H3c"}
 GS_ARMS = {"H2": 25.144, "H8a": 6.38}
-RERUN = Path(os.environ.get("RANG_FLOOR5_G1RERUN", "/nonexistent"))
+RERUN = Path(os.environ.get("SNEL_FLOOR5_G1RERUN", "/nonexistent"))
 
 
 def setpaths():
-    h = os.environ.get("RANG_FLOOR_HELD")
+    h = os.environ.get("SNEL_FLOOR_HELD")
     if not h:
         return
     ft.HELD = Path(h).expanduser()

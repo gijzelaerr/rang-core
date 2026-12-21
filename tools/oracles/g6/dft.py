@@ -5,7 +5,7 @@ against the direct Fourier sum of the model image's nonzero pixels.
     python dft.py MS MODEL.fits --field 3 [--columns MODEL_DATA MODEL_WSCLEAN]
         [--rows 400] [--seed 20261180] [--out result.json]
 
-Run in rang's venv (rang.core.predict_components, rang.core_ms). Each
+Run in snelkat's venv (snel.core.predict_components, snel.core_ms). Each
 nonzero pixel (x, y) (FITS order, 0-based) is a point at
 l = (x - x0) CDELT1, m = (y - y0) CDELT2 (radians, SIN grid, x0 = CRPIX1 - 1).
 predict_components' sign convention is checked against WSClean's column:
@@ -18,7 +18,7 @@ import sys
 
 import numpy as np
 
-from rang import core, core_ms
+from snel import core, core_ms
 
 
 def read_fits(path):

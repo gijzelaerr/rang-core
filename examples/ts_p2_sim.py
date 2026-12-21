@@ -28,9 +28,9 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms_write as tables
-from rang import simtruth as st
-from rang import simtruth_ms
+from snel import core_ms_write as tables
+from snel import simtruth as st
+from snel import simtruth_ms
 
 _spec = importlib.util.spec_from_file_location(
     "ts_p1_sim", Path(__file__).with_name("ts_p1_sim.py")
@@ -197,7 +197,7 @@ def generate(args):
     simtruth_ms.fill_subtables(ms, d, names, xyz, diameter, times, fields)
     with tables.table(str(ms / "OBSERVATION"), readonly=False) as t:
         t.putcol("PROJECT", np.array([f"rang-ts-p2-{args.case}"]))
-        t.putcol("OBSERVER", np.array(["rang TS-P2 simulated truth"]))
+        t.putcol("OBSERVER", np.array(["snelkat TS-P2 simulated truth"]))
     tab = tables.table(str(ms), readonly=False)
     w = np.float32(1.0 / d.sigma**2)
     r0 = 0

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """pinpoint as the bright-source model of the facet DD solve at DD16's M12
-(research/pinpoint-dd.md, frozen at cdc18ecf). Windows side, rang's venv;
+(research/pinpoint-dd.md, frozen at cdc18ecf). Windows side, snelkat's venv;
 the pinpoint, QuartiCal and WSClean steps run in WSL (step_pp.sh, pp_wsl.py).
 
     python tools/oracles/pinpoint_dd/ppdd.py setup ROOT     # reuse, regions, M12 FITS, WSL copies, GF, img.ms
@@ -9,7 +9,7 @@ the pinpoint, QuartiCal and WSClean steps run in WSL (step_pp.sh, pp_wsl.py).
     python tools/oracles/pinpoint_dd/ppdd.py k3pre ROOT     # predict fit1 into img.ms PINPOINT_TEST
     python tools/oracles/pinpoint_dd/ppdd.py k3 ROOT        # refit GeMClean's `rt` images, compare
     python tools/oracles/pinpoint_dd/ppdd.py model ROOT     # mask M12, variants, predicts, export
-    python tools/oracles/pinpoint_dd/ppdd.py arm ROOT ARM   # ARM in C P Ps Pk (rang)
+    python tools/oracles/pinpoint_dd/ppdd.py arm ROOT ARM   # ARM in C P Ps Pk (snelkat)
     python tools/oracles/pinpoint_dd/ppdd.py oracle ROOT ARM  # ARM in O-C O-P
     python tools/oracles/pinpoint_dd/ppdd.py score ROOT     # sections 6 and 7
     python tools/oracles/pinpoint_dd/ppdd.py cleanwsl ROOT  # delete the WSL copies and img.ms
@@ -185,7 +185,7 @@ def k2(root):
     from pinpoint.predict import predict_stokes_i, prepare_components
     from pinpoint.skymodel import Component
     from pinpoint.spectral import Spectrum
-    from rang import core, core_wgridder
+    from snel import core, core_wgridder
 
     t0 = time.perf_counter()
     ctx = dd10.base_ctx(root, "real")
@@ -385,7 +385,7 @@ def k3a(root):
 
 def model(root):
     """Mask M12, make the variants, predict P, Ps, Pk into the WSL copy and
-    export them for rang's arms."""
+    export them for snelkat's arms."""
     root = Path(root)
     t0 = time.perf_counter()
     print(run_wsl("pp", "mask", w(root / "model" / "M12.fits"), w(root / "regions.reg"),
@@ -434,7 +434,7 @@ def model(root):
     write_json(root / "model" / "rows.json", {"uvw_equal": same})
     log_time(root, "model (mask, variants, predicts, export)", time.perf_counter() - t0)
     if not same:
-        raise SystemExit("row order of the WSL copy differs from rang's")
+        raise SystemExit("row order of the WSL copy differs from snel's")
 
 
 def arm_models(root, ctx, name):
@@ -492,7 +492,7 @@ def model_image(root, name):
     return img
 
 
-# -- the rang arms ----------------------------------------------------------------------------
+# -- the snelkat arms ----------------------------------------------------------------------------
 
 
 def arm(root, name):
@@ -513,7 +513,7 @@ def arm(root, name):
     info["seconds_solve"] = res["seconds_solve"]
     info["seconds_second"] = res.get("seconds_second")
     del res
-    from rang import dd_facets
+    from snel import dd_facets
 
     info["plan"] = dd_facets.LowBeamPlan(dd16._bnom()).record()
     dd16.finish_arm(root, d, ctx, ctxh, h, models, g, f, info, ctxh, models)
@@ -526,7 +526,7 @@ def arm(root, name):
 
 
 def oracle(root, name):
-    from rang import dd_facets
+    from snel import dd_facets
 
     root = Path(root)
     d = root / "arms" / name
@@ -675,7 +675,7 @@ def score(root):
         elif pc == "better" and oo == "better" and guard:
             out = "Gain"
         elif pc == "better" and oo != "better":
-            out = "Rang only"
+            out = "snelkat only"
         elif pc == "better":
             out = "Mixed (held-out)"
         elif pc == "parity":

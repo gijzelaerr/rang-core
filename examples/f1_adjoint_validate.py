@@ -20,9 +20,9 @@ os.environ.setdefault(
 import jax
 import jax.numpy as jnp
 import numpy as np
-from rang import core
-from rang import tvflag_adjoint as ta
-from rang.core_policy import (
+from snel import core
+from snel import tvflag_adjoint as ta
+from snel.core_policy import (
     axis_weights,
     fixed_support_tv,
     gain_tv,

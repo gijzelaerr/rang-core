@@ -7,7 +7,7 @@
 //! see `LICENSES/MIT.txt`.
 //!
 //! Two paths are estimated, both of one polarisation: the single-image path
-//! (the path the self-calibration images and rang's default `image` stage
+//! (the path the self-calibration images and snelkat's default `image` stage
 //! take; the cases of the note's section 3), and `-multiscale` with several
 //! output channels ([`multiscale_phases`], issue #71,
 //! `research/multiscale-memlimit.md`). The estimate is a maximum over the phases of the
@@ -38,7 +38,7 @@ pub const FIXED_F64: Fixed = Fixed {
     k_beam: 74.2,
     k_clean: 186.0,
 };
-/// Single precision (rang's default accuracy 1e-4, or `-single`): the larger
+/// Single precision (snelkat's default accuracy 1e-4, or `-single`): the larger
 /// of F3 and F4, rounded up.
 pub const FIXED_F32: Fixed = Fixed {
     k_psf: 10.7,
@@ -182,7 +182,7 @@ pub fn refusal_of(bytes: f64, phase: &str, limit_gib: f64) -> Option<String> {
         let need = (gib * 10.0).ceil() / 10.0;
         format!(
             "the estimated peak memory, {:.2} GiB (in the {}), is above -memory-limit {limit_gib} GiB; \
-             raise the limit to at least {need:.1} (rang-core: data.memory_limit_gb), or image fewer \
+             raise the limit to at least {need:.1} (snel: data.memory_limit_gb), or image fewer \
              pixels or cells (research/gemclean-memlimit.md)",
             gib, phase
         )

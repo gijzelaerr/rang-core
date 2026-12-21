@@ -1,10 +1,10 @@
-"""floor-3 (research/floor-3.md): score `rang-core selfcal` Sp on the pilot with imaging-floor's metric.
+"""floor-3 (research/floor-3.md): score `snel selfcal` Sp on the pilot with imaging-floor's metric.
 
 Stages (ARM is P or PL; OUT/ARM holds the MS copy, the run directory and the scores):
 
     copy ARM     a fresh copy of cal2.ms into OUT/ARM/pilot.ms
     g0           gate G0 on OUT/P's copy before the stage: DATA against the archived pilot model
-    score ARM    after `rang-core selfcal`: B, Fix and Fin, flags, and the solve's health
+    score ARM    after `snel selfcal`: B, Fix and Fin, flags, and the solve's health
     summary      gates and the frozen readings of section 6
     clean ARM    delete the MS copy and the prep scratch of ARM
 
@@ -24,8 +24,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import floor2_tests as f2
 import floor_tests as ft
-from rang import cal_selfcal, core_ms, core_weights
-from rang.core_imaging import read_fits
+from snel import cal_selfcal, core_ms, core_weights
+from snel.core_imaging import read_fits
 
 REPO = Path(__file__).resolve().parents[1]
 F_ARCH = 1073.42e-6  # floor-2 pilot F(none) = imaging-floor's, Jy

@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms_write as tables
-from rang import gemclean, line_regrid
+from snel import core_ms_write as tables
+from snel import gemclean, line_regrid
 
 pytestmark = pytest.mark.skipif(
     not tables.has_creator(), reason="extension built without the table writer"

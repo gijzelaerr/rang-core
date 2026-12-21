@@ -4,7 +4,7 @@ kernel assertion's."""
 
 import numpy as np
 import pytest
-from rang import cal_bandpass, cal_selfcal, core
+from snel import cal_bandpass, cal_selfcal, core
 
 
 def test_freq_bins_of_no_channels_names_the_problem():

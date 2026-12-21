@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
 """G8 (research/g8-wheel.md): gemclean from the wheel, the console script
-`gemclean` and `python -m rang.gemclean` over `rang._core.gemclean_main`.
+`gemclean` and `python -m snel.gemclean` over `snel._core.gemclean_main`.
 
 In the wheel's pytest subset (tools/wheel/test.py), so nothing here skips:
 exit codes and streams, `-version`, a small imaging run on an MS written
 by the core writer, `-j` (fresh and in one process), Ctrl-C (SIGINT on
-POSIX, CTRL_BREAK on Windows) and rang-core's `image.gemclean: auto`.
+POSIX, CTRL_BREAK on Windows) and snelkat's `image.gemclean: auto`.
 The byte-identity of the script's files and the source build's is
 tests/test_g8_identity.py (checkout only)."""
 
@@ -21,8 +21,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import _core, core, core_ms_write
-from rang import core_pipeline as pipe
+from snel import _core, core, core_ms_write
+from snel import core_pipeline as pipe
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -33,7 +33,7 @@ _spec.loader.exec_module(w1)
 
 NANT, NCHAN = 8, 8
 NROW = 28 * 30  # 28 baselines x 30 integrations
-SEED = 20261180  # not in rang.simtruth.SEEDS
+SEED = 20261180  # not in snel.simtruth.SEEDS
 FILES = ("dirty", "psf", "model", "residual", "image")
 SMALL = [
     "-size", "128", "128", "-scale", "4asec", "-weight", "briggs", "0",
@@ -90,7 +90,7 @@ def test_exit_codes_and_streams(tmp_path):
     out = run([script(), "-version"])
     assert out.returncode == 0, out.stderr
     assert out.stdout == f"gemclean {_core_version()}\n" and out.stderr == ""
-    out = run([sys.executable, "-m", "rang.gemclean", "--version"])
+    out = run([sys.executable, "-m", "snel.gemclean", "--version"])
     assert out.returncode == 0 and out.stdout.startswith("gemclean ")
     out = run([script()])
     assert out.returncode == 2 and out.stdout == ""
@@ -147,7 +147,7 @@ def test_threads_fresh_and_in_one_process(tmp_path):
     # Twice in one process: rayon's global pool exists after the first -j, so
     # the second run gets a pool of its own and still reports its -j.
     code = (
-        "import sys; from rang import _core\n"
+        "import sys; from snel import _core\n"
         "a = sys.argv[1:]; ms, p = a[-1], a[-2]\n"
         "opts = a[:-2]\n"
         "r1 = _core.gemclean_main(['-name', p + '-a', *opts, '-j', '1', ms])\n"
@@ -211,15 +211,15 @@ def test_ctrl_c_ends_the_run_at_once(tmp_path):
     assert rc == INTERRUPTED, rc
     assert seconds < 10, seconds
     rc, seconds = interrupt(
-        [sys.executable, "-m", "rang.gemclean", "-name", tmp_path / "m", *LONG, ms]
+        [sys.executable, "-m", "snel.gemclean", "-name", tmp_path / "m", *LONG, ms]
     )
     assert rc == INTERRUPTED, rc
     assert seconds < 10, seconds
 
 
-def test_rang_core_runs_the_extension(tmp_path):
+def test_snelkat_core_runs_the_extension(tmp_path):
     found = pipe.find_gemclean("auto")
-    assert found.argv == [sys.executable, "-m", "rang.gemclean"]
+    assert found.argv == [sys.executable, "-m", "snel.gemclean"]
     assert found.path == core.library_path() and hasattr(_core, "gemclean_main")
     ms = tiny_ms(tmp_path / "x.ms")
     log = tmp_path / "gemclean.log"

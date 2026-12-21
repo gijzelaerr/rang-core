@@ -11,8 +11,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 from astropy.io import fits
-from rang import core_cli, core_ms_write
-from rang import core_writeback as wb
+from snel import core_cli, core_ms_write
+from snel import core_writeback as wb
 
 pytestmark = pytest.mark.skipif(
     not core_ms_write.has_creator(), reason="extension built without the table writer"
@@ -64,7 +64,7 @@ def test_doppler_disabled_images_continuum_subtracted_corrected_data(tmp_path):
     )
     state = core_cli.dispatch(["--no-receipt", "run", str(config), str(ms)])
     assert state["stages"]["line"]["status"] == "done"
-    cube_path = Path(str(ms) + ".rang-run") / "line" / "HI_0.image.fits"
+    cube_path = Path(str(ms) + ".snel-run") / "line" / "HI_0.image.fits"
     with fits.open(cube_path, memmap=False) as h:
         cube = np.asarray(h[0].data)[0]
     peaks = np.nanmax(cube, axis=(1, 2))

@@ -3,7 +3,7 @@ threads per process, at most one process per 2 GiB of the memory limit;
 results do not depend on it (the chunk-task contract)."""
 
 import numpy as np
-from rang import core_chunks, core_config
+from snel import core_chunks, core_config
 from test_w2_commands import cli, column, make_ms, pytestmark, write_config  # noqa: F401
 
 

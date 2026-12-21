@@ -10,7 +10,7 @@ Hypotheses, written here before this probe ran:
    A1's G steps from scan to scan; with `nearest` for G (and K) the composite
    meets the 1e-5 gate.
 
-Rang only (CASA's tables are run -18's); nothing is gated.
+snelkat only (CASA's tables are run -18's); nothing is gated.
 
     python examples/probe_chain_terms.py <run> <run-18>
 """
@@ -27,8 +27,8 @@ sys.path.insert(0, str(HERE))
 
 import check_bandpass as cb
 import check_gain as cg
-from rang import cal_apply
-from rang.formats import caltable
+from snel import cal_apply
+from snel.formats import caltable
 
 
 def composite(msp, fid, tables, interp):
@@ -79,11 +79,11 @@ def main(argv):
         ms, _, _, ktab, btab, gtab = src[key]
         case = (f"T-C-{key}-f0", key, 0, ("inf", "inf", "inf"), "scan", 4, 70, "")
         _, model = cb.truth_ms(p, key, 0)
-        rang = cb.rang_chain(ms, case, model=model, **cb.TWIN)
+        snel = cb.rang_chain(ms, case, model=model, **cb.TWIN)
         truth = [caltable.read(t) for t in (ktab, gtab, btab)]
         res = {}
         for interp in ("linear", "nearest"):
-            a, fa = composite(ms, 0, [rang[t][0] for t in "KGB"], interp)
+            a, fa = composite(ms, 0, [snel[t][0] for t in "KGB"], interp)
             b, fb = composite(ms, 0, truth, interp)
             ok = ~fa & ~fb
             res[interp] = {"max_abs": float(np.abs(a - b)[ok].max())}

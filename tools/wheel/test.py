@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MIT
-"""Test an installed rang wheel on the current OS, cargo absent.
+"""Test an installed snelkat wheel on the current OS, cargo absent.
 
 Usage:
     python tools/wheel/test.py WHEEL_OR_BUILD_DIR OUT_DIR
         [--python VERSION_OR_PATH] [--fixture-cache DIR]
 
 Cross-platform companion of tools/wheel/test.sh (research/x1-crossplatform.md)
-and the test step of .github/workflows/wheels.yml on Linux, macOS and
+and the test step of .github/workflows/publish-pypi.yml on Linux, macOS and
 Windows. WHEEL_OR_BUILD_DIR is a .whl or a directory from
 tools/wheel/build.py (its dist/*.whl is used). Steps,
 logs in OUT_DIR (which must not exist), wall times in OUT_DIR/timings.tsv:
@@ -18,17 +18,17 @@ logs in OUT_DIR (which must not exist), wall times in OUT_DIR/timings.tsv:
            platforms with wheels, and the install refuses to build it)
   fixture  with --fixture-cache DIR only: the public fixture outer_scans.zip
            (45 MB, SHA256 verified) through
-           rang.notebook.data.download_fixture(DIR) in the venv; nothing is
+           snel.notebook.data.download_fixture(DIR) in the venv; nothing is
            downloaded when a verified copy is there (research/t1-casacure-ci.md)
-  import   `import rang._core, rang.core` in isolated mode (-I) from
+  import   `import snel._core, snel.core` in isolated mode (-I) from
            OUT_DIR, with an environment whose PATH has every directory that
-           holds cargo removed (asserted) and no RANG_*, PYTHONPATH or
+           holds cargo removed (asserted) and no SNEL_*, PYTHONPATH or
            VIRTUAL_ENV
   smoke    tools/wheel/smoke.py in the same environment: the extension from
            site-packages is the backend and a fused pass runs
   kernels  in the same environment, one call of the closure kernel
-           (`rang.core_closure.scores`, 8 stations, finite scores asserted)
-           and of the flux-standard kernel (`rang.fluxstd.core_log10_poly`,
+           (`snel.core_closure.scores`, 8 stations, finite scores asserted)
+           and of the flux-standard kernel (`snel.fluxstd.core_log10_poly`,
            within 1e-13 of the Python evaluator); both built a standalone
            library with cargo before task W4-3 (research/w4-3-kernels.md)
   gemclean the wheel holds no gemclean executable (only rang/gemclean.py and
@@ -46,8 +46,8 @@ logs in OUT_DIR (which must not exist), wall times in OUT_DIR/timings.tsv:
            simulation against the binary's archived output, and P7's no-cargo, GIL
            and panic checks (research/p7-architecture.md), and casacure as
            the second oracle of the core's table reader and writer (T1).
-           With --fixture-cache the step gets RANG_FIXTURE=<the zip> (the one
-           RANG_* variable set on purpose) and any skip fails it except
+           With --fixture-cache the step gets SNEL_FIXTURE=<the zip> (the one
+           SNEL_* variable set on purpose) and any skip fails it except
            casacure's frozen no-wheel cells (macOS x86_64, macOS arm64 on
            3.10); without it the skips for a missing MS or fixture are
            allowed too. `--ctypes-lib` and
@@ -75,7 +75,7 @@ TESTS = (
 # The kernels step: the closure and flux-standard kernels from the wheel.
 KERNELS_CODE = """
 import numpy as np
-from rang import core_closure, fluxstd
+from snel import core_closure, fluxstd
 a1, a2 = (x.astype(np.uint32) for x in np.triu_indices(8, 1))
 nrow = len(a1)
 model = np.zeros((nrow, 2, 4), np.complex64)
@@ -101,7 +101,7 @@ ALLOWED_SKIPS = re.compile(
 # Allowed only without --fixture-cache (no fixture, no MS oracle).
 FIXTURE_SKIPS = re.compile(r"MS (oracle|fixture) not present|fixture MS not present")
 FIXTURE_CODE = (
-    "import sys; from rang.notebook.data import download_fixture; "
+    "import sys; from snel.notebook.data import download_fixture; "
     "print(download_fixture(sys.argv[1]))"
 )
 
@@ -132,7 +132,7 @@ def gemclean_entries(wheel):
 
 
 def without_cargo(environ):
-    """A copy of `environ` without cargo on PATH and without rang settings."""
+    """A copy of `environ` without cargo on PATH and without snelkat settings."""
     env = {
         k: v
         for k, v in environ.items()
@@ -253,7 +253,7 @@ def main():
             "-I",
             "-c",
             (
-                "import sys, rang._core, rang.core as c; "
+                "import sys, snel._core, snel.core as c; "
                 "print(sys.version.split()[0], c.backend_name(), c.library_path())"
             ),
         ],
@@ -290,7 +290,7 @@ def main():
     env = dict(clean)
     env["PYTHONPATH"] = str(ROOT / "tools" / "wheel")
     if fixture is not None:
-        env["RANG_FIXTURE"] = str(fixture)
+        env["SNEL_FIXTURE"] = str(fixture)
     run(
         "pytest",
         [python, "-m", "pytest", "-p", "pytest_wheel", "-p", "no:cacheprovider"]

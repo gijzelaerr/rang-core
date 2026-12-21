@@ -32,7 +32,7 @@ test is shown to bite. The whole file takes well under 5 s.
 
 import numpy as np
 import pytest
-from rang import cal_apply, cal_pol, core, core_grid, core_wgridder
+from snel import cal_apply, cal_pol, core, core_grid, core_wgridder
 
 C_LIGHT = 299792458.0
 EPS64 = float(np.finfo(np.float64).eps)
@@ -211,7 +211,7 @@ def _wstack_case(seed=4231):
 
 def _fits_dft(uvw, freq, n, cell, pixels, values):
     """Visibilities of point pixels `(row j, column i)` of a FITS-order image
-    (core_wgridder.fits_image's orientation: the rang image with v and w
+    (core_wgridder.fits_image's orientation: the snelkat image with v and w
     flipped, transposed): `sum x exp(-2 pi i (u l - v m - w (n - 1)))`."""
     u, v, w = (uvw[:, k, None] * freq / C_LIGHT for k in range(3))
     vis = np.zeros(u.shape, np.complex128)

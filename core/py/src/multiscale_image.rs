@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.multiscale_image`: GeMClean's multi-scale minor cycle
-//! (`rang_core::gemclean::multiscale`, `research/g5-multiscale.md`) on a
+//! `snel._core.multiscale_image`: GeMClean's multi-scale minor cycle
+//! (`snelkat_core::gemclean::multiscale`, `research/g5-multiscale.md`) on a
 //! residual image with an image-domain measurement, for DD12's loop
 //! (`research/dd12-msclean.md`).
 //!
@@ -17,12 +17,12 @@ use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
-use rang_core::clean_certified::Measurement;
-use rang_core::gemclean::mask::Masking;
-use rang_core::gemclean::multiscale::{
+use snelkat_core::clean_certified::Measurement;
+use snelkat_core::gemclean::mask::Masking;
+use snelkat_core::gemclean::multiscale::{
     self, FourierResync, MultiscaleEnd, MultiscaleSettings, Shape,
 };
-use rang_core::gemclean::{Beam, CycleStop, Settings, StopReason};
+use snelkat_core::gemclean::{Beam, CycleStop, Settings, StopReason};
 
 /// The residual image as a measurement of the model.
 struct ImageMeasurement<'a> {

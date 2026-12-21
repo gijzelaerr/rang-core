@@ -4,7 +4,7 @@ columns of MAIN_3 to MAIN_7, anonymous whole GETs, with a receipt.
 
 Usage: python examples/f3_fetch.py OUT [--head-only]
 
-OUT `RUN` means $RUN_DIR. Refuses any group outside `rang.f3flag.FETCH_GROUPS`
+OUT `RUN` means $RUN_DIR. Refuses any group outside `snel.f3flag.FETCH_GROUPS`
 (MAIN_16-MAIN_19 are E2-B's and are never requested). Stops before any GET
 if the HEAD total exceeds 5 GB.
 """
@@ -19,8 +19,8 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from rang import f3flag as f3
-from rang.core_fetch import Client
+from snel import f3flag as f3
+from snel.core_fetch import Client
 
 LIMIT = 5_000_000_000
 

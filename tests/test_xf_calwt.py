@@ -8,7 +8,7 @@ and every load path (whole, chunked, time-averaged) carries it."""
 
 import numpy as np
 import pytest
-from rang import cal_bandpass, cal_chain, cal_delay, cal_gain, cal_pol, core_ms_write
+from snel import cal_bandpass, cal_chain, cal_delay, cal_gain, cal_pol, core_ms_write
 from test_c2e_calibrate import calibrator_ms
 from test_c6w_polwire import _with_feed
 from test_xf_avg_fix import POL, cal_pol_budget, unit
@@ -140,7 +140,7 @@ def test_the_chunked_solve_is_several_chunks(solved, monkeypatch):
 
 
 def test_the_key_is_out_of_the_stage_hash_at_its_default():
-    from rang import core_config
+    from snel import core_config
 
     raw = {"version": 1, "fields": {"fcal": ["A"]},
            "calibrate": {"primary": {"terms": [{"type": "G", "name": "G"}]}}}  # fmt: skip

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """The pinpoint side of research/pinpoint-dd.md (frozen at cdc18ecf). Runs in
-WSL in pinpoint's own scratch venv (pinpoint ea38297c; not a rang dependency):
+WSL in pinpoint's own scratch venv (pinpoint ea38297c; not a snelkat dependency):
 
     pp_wsl.py fit PREFIX REGIONS OUTDIR [TYPES_JSON]   # section 3's fit and type rule
     pp_wsl.py mask MODEL_FITS REGIONS OUT_FITS JSON    # zero the regions in M12

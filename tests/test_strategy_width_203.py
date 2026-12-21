@@ -5,7 +5,7 @@ channels more than twice as wide (research/cal-avg-flag.md section 2)."""
 import shutil
 
 import numpy as np
-from rang import core_config, core_pipeline, strategies
+from snel import core_config, core_pipeline, strategies
 
 NATIVE = 856e6 / 4096
 
@@ -43,7 +43,7 @@ def test_eight_times_averaged_warns_and_points_to_split():
         "flag.strategy: tricolour:default was written for 208.984 kHz"
     )
     assert "8x wider" in text
-    assert "rang-core split --chanbin" in text
+    assert "snel split --chanbin" in text
     assert "research/cal-avg-flag.md" in text
 
 
@@ -116,7 +116,7 @@ def _w2():
 
 def test_config_check_and_the_run_warn(tmp_path, capsys):
     import pytest
-    from rang import core_ms_write
+    from snel import core_ms_write
 
     if not core_ms_write.has_creator():
         pytest.skip("extension built without the table writer")
@@ -138,7 +138,7 @@ def test_flag_then_split_gives_the_native_flags_expanded(tmp_path):
     averaged FLAG is the native FLAG expanded by split's rule, an averaged
     cell flagged exactly when every native cell in it is."""
     import pytest
-    from rang import core_ms, core_ms_write, split
+    from snel import core_ms, core_ms_write, split
     from test_w2_commands import cli
 
     if not core_ms_write.has_creator():

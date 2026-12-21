@@ -16,7 +16,7 @@ Each run:
 3. runs that checkout's `tools/gpu_parity.py --fixture ... --out
    <main>/outputs/gpu-parity`, which builds under the heavy lock (shared 4
    slots, 8 GB) and books the GPU through `~/.gpu/gpu_run.py run --owner
-   rang` inside a 4-slot hold. No second lock or booking is taken here: an
+   snelkat` inside a 4-slot hold. No second lock or booking is taken here: an
    outer booking would hold the GPU through the build;
 4. reads the JSON record and classifies the run (`classify`): **pass**,
    **parity** (a GPU test or the fixture comparison ran on an adapter and
@@ -50,7 +50,7 @@ from pathlib import Path
 HOME = Path.home()
 MAIN = HOME / "Github" / "rang"
 WORKTREE = HOME / "Worktrees" / "rang" / "gpu-parity-weekly"
-FIXTURE = HOME / ".cache" / "rang-notebook" / "outer_scans.zip"
+FIXTURE = HOME / ".cache" / "snel-notebook" / "outer_scans.zip"
 FIXTURE_SHA256 = "d4dae56f7ad1bb4a49ab8c4a3846871d5b8ebb4b731ee958cb9f1baf3306144f"
 TITLE = "Weekly GPU parity failed"
 MILESTONE = "v0.7.0"
