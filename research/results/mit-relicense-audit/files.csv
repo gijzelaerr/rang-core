@@ -634,6 +634,7 @@ tools/prepush_check.py,143,a,-,-,-,0,-,-
 tools/provenance_check.py,282,a,-,-,-,0,-,-
 tools/provenance_inject.py,531,a,-,-,-,0,-,-
 tools/provenance_score.py,234,a,-,-,-,0,-,-
+tools/rename_to_snelkat.py,376,a,-,-,-,0,-,-
 tools/wheel/build-inside.sh,97,a,-,-,-,0,-,-
 tools/wheel/build.py,125,a,-,-,-,0,-,-
 tools/wheel/build.sh,59,a,-,-,-,0,-,-
