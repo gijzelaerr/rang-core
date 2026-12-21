@@ -168,7 +168,10 @@ Two comparisons with CARACal on the same data have reported:
   Selfcal took 2,196 s against CARACal's 2,712 s on that cut (a cut timing on
   a shared host; {gh}`research/STATE.md`).
 
-The comparison of the whole chain on more blocks is in progress (issue #430).
+Issue #430 compared more blocks, in part: on a UHF selfcal and imaging cut
+snelkat's images are within the frozen bounds of CARACal's only with
+`-major-iteration-mode single`; the full chain was not run on UHF
+({doc}`../index`, {gh}`research/caracal-compare-430.md`).
 For your own data, run your usual pipeline beside snelkat and compare the
 products above; report a difference with the command, configuration, receipt
 and the numbers ({doc}`../contributing`, "Reporting an issue").
