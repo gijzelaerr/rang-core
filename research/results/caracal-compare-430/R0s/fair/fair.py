@@ -320,6 +320,12 @@ def add_columns(ms):
 
 
 def compare_image(ref, oth):
+    """compare.py's cleaned rule; it reads img-TAG-*.fits, the arm writes img-1-TAG-*."""
+    for d in (ref, oth):
+        for p in Path(d).glob("img-1-*.fits"):
+            q = p.with_name("img-" + p.name[len("img-1-"):])
+            if not q.is_symlink():
+                q.symlink_to(p.name)
     r = out([PY, RES / "native-oracles/compare.py", "wsclean", ref, oth, "clean"])
     return json.loads(r.strip().splitlines()[-1])
 
@@ -360,14 +366,18 @@ def search():
         """One candidate step. Its run directory is S/NAME, whose run.ms is S's."""
         if r := done(name):
             return r
-        if step == "image-1":  # the solves write FLAG
-            restore_flags(ms)
         d = S / name
         d.mkdir(exist_ok=True)
         e = q_env(s, layout)
-        preread(mask, ms, e["SIF"], FMT)
-        cmd = ["env", f"FAIR_MS={ms}", "bash", HERE / "q-fair.sh", d, step]
-        r = measured(name, d, mask, cmd, e)
+        r = json.loads((d / "result.json").read_text()) if (d / "result.json").exists() else None
+        if r and r["rc"] == 0 and r["env"] == e and r["mask"] == mask:
+            r["valid"] = r["neighbour_mean"] <= MAX_NEIGHBOUR  # finished before a restart
+        else:
+            if step == "image-1":  # the solves write FLAG
+                restore_flags(ms)
+            preread(mask, ms, e["SIF"], FMT)
+            cmd = ["env", f"FAIR_MS={ms}", "bash", HERE / "q-fair.sh", d, step]
+            r = measured(name, d, mask, cmd, e)
         r.update(step=step, settings=s, layout=layout)
         if step.startswith("solve"):
             r["numba_cache_files"] = sum(p.is_file() for p in NC.rglob("*"))
