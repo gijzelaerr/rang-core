@@ -179,7 +179,7 @@ def generate(args):
     a1.fill_subtables(ms, d, names, xyz, diameter, times, fields)
     with tables.table(str(ms / "OBSERVATION"), readonly=False) as t:
         t.putcol("PROJECT", np.array([f"rang-c5-selfcal-{name}"]))
-        t.putcol("OBSERVER", np.array(["snelkat C5 simulated truth"]))
+        t.putcol("OBSERVER", np.array(["rang C5 simulated truth"]))
     tab = tables.table(str(ms), readonly=False)
     w = np.float32(1.0 / d.sigma**2)
     r0 = 0

@@ -40,7 +40,7 @@ What an earlier version wrote is still read (`snel.legacy` is the list); everyth
   header, MSv4 stores with `rang_msv2`, and the caches `~/.cache/rang-notebook` and `~/.cache/rang/strategies`.
 
 Unchanged on purpose: configuration values spelled `rang` (solver, mode and frame names), the FITS keywords `RANGGRID`
-and `RANGEPS`, the schema `rang.lightcurve` and the binary dump magics.
+and `RANGEPS`, the schema `rang.lightcurve`, the binary dump magics, and `OBSERVER` in the simulated Measurement Sets.
 
 An MS that snelkat has written should not go back to rang-core 0.6.0 or older: those do not know `snel_original` or the
 `SNEL_*` keywords and would save a second "original" or subtract again.

@@ -492,7 +492,7 @@ def fill_subtables(ms, names, xyz, diameter, freq, ra, dec, times, dt):
     with sub("OBSERVATION", 1) as t:
         t.putcol("TELESCOPE_NAME", np.array(["MeerKAT"]))
         t.putcell("TIME_RANGE", 0, np.array([times[0] - dt / 2, times[-1] + dt / 2]))
-        t.putcol("OBSERVER", np.array(["snelkat gemclean-bench simulation"]))
+        t.putcol("OBSERVER", np.array(["rang gemclean-bench simulation"]))
         t.putcol("PROJECT", np.array(["gemclean-bench"]))
         t.putcol("RELEASE_DATE", np.array([times[0]]))
         t.putcol("SCHEDULE_TYPE", np.array([""]))

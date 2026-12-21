@@ -234,8 +234,10 @@ def fill_subtables(ms, d, names, xyz, diameter, times, fields_present):
         t.putcell(
             "TIME_RANGE", 0, np.array([times[0] - d.dt / 2, times[-1] + d.dt / 2])
         )
-        t.putcol("OBSERVER", np.array(["snelkat A1 simulated truth"]))
-        t.putcol("PROJECT", np.array([f"snel-a1-simtruth-{d.name}"]))
+        # The name of before the rename: images copy it and the output-hash
+        # references hold it.
+        t.putcol("OBSERVER", np.array(["rang A1 simulated truth"]))
+        t.putcol("PROJECT", np.array([f"rang-a1-simtruth-{d.name}"]))
         t.putcol("RELEASE_DATE", np.array([times[0]]))
         t.putcol("SCHEDULE_TYPE", np.array([""]))
         t.putcell("LOG", 0, np.array([""]))

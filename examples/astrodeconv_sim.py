@@ -394,7 +394,7 @@ def write_ms(path, xyz, names, times, uvw, a1, a2, columns, sigma, freq, width):
         t.putcell("TELESCOPE_NAME", 0, "MeerKAT")
         dt = float(JOB["dtime"])
         t.putcell("TIME_RANGE", 0, np.array([times[0] - dt / 2, times[-1] + dt / 2]))
-        t.putcell("OBSERVER", 0, "snelkat ASTRODECONV2019 regeneration")
+        t.putcell("OBSERVER", 0, "rang ASTRODECONV2019 regeneration")
         t.putcell("PROJECT", 0, "DL4b")
     with w.open_table(f"{path}/FEED", readonly=False) as t:
         t.addrows(nant)

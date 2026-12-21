@@ -532,7 +532,7 @@ def write_ms(
         t.putcell(
             "TIME_RANGE", 0, np.array([times[0] - DUMP / 2, times[-1] + DUMP / 2])
         )
-        t.putcell("OBSERVER", 0, "snelkat DF5-O simulation")
+        t.putcell("OBSERVER", 0, "rang DF5-O simulation")
         t.putcell("PROJECT", 0, "DF5-O")
     with core_ms_write.open_table(f"{path}/FEED", readonly=False) as t:
         t.addrows(nant)
