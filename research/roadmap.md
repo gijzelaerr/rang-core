@@ -177,10 +177,16 @@ entry is left out because it takes about 50 h per chain. See [batch-run.md](batc
 Owner, 2026-12-21: the rewrite is a track of its own and holds up no release. #326 and its 29 issues, the
 switch #308 included, moved there from v0.8.0 and v0.9.0.
 
-**Rule for landing a unit:** its output is bit-equal with the current code, and it is no slower on nash. This
-is stricter than some unit gates in [mit-rewrite-plan.md](mit-rewrite-plan.md) section 5, which allow a written
-tolerance or, for tables, exact read-back (M1, M3, M4, M7, M10, among others). Where the two differ this rule
-holds; a unit that cannot meet it goes to the owner and is not merged on the older gate.
+**Rule for landing a unit** (owner, 2026-12-21; keeps the plan's tolerances of 2026-12-09 and adds to them):
+
+- its output is bit-equal with the current code wherever that is possible;
+- where it is not, a written tolerance well below the image noise, with the cause of the difference shown
+  (for example another summation order). An unexplained difference does not land;
+- the table writer's files read back exactly;
+- it is no slower on nash.
+
+Bit-equality is not demanded everywhere because a clean rewrite sums in its own order: matching the last bit would
+mean copying the old code's structure, which the clean-room protocol exists to avoid.
 
 Order: [mit-rewrite-plan.md](mit-rewrite-plan.md) section 6. The switch #308 comes after the last unit, which
 settles the open point of 2026-12-09.

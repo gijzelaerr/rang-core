@@ -562,9 +562,11 @@ Tracking issue: **#326** "MIT: rewrite every non-MIT part" (v0.8.0, with checkbo
 
 ## 9. Owner decisions
 
-**2026-12-21, replaces decisions 2 and 5 below where they differ:** the rewrite is its own track (milestone
-"MIT rewrite"), tied to no release. A unit lands only when it is bit-equal with the current code and no slower
-on nash ([roadmap.md](roadmap.md)). The release named in each heading of section 5 is history.
+**2026-12-21, replaces decision 5 below and adds to the unit gates:** the rewrite is its own track (milestone
+"MIT rewrite"), tied to no release. A unit is bit-equal with the current code where it can be; where it cannot, it has
+a written tolerance well below the image noise and a stated cause for the difference; tables read back exactly
+(decision 2 stands); no unit is slower on nash ([roadmap.md](roadmap.md)). The release named in each heading of
+section 5 is history.
 
 1. **Whole files or pieces.** Rewrite only the derived pieces and the rule-bearing c-src functions (about
    18,200 derived lines plus the c-src rules, excision step), or rewrite all 68 files (66,000 lines).

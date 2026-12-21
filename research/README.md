@@ -548,6 +548,7 @@ The 2026-09 simulations that led here are under [Historical pilots](#historical-
 - [DF1, the exact gridder](df1-wgridder.md): a port of ducc0's wgridder passing all gates; the 19 % w-stacking discrepancy is WSClean's padding-1.2 aliasing, not a defect.
 - [Task C, the w-stacking gridder](core-c-gridder.md): within 6.1e-7 of the peak.
 - [Task B, imaging weights and Stokes I](core-b-weighting.md): bit-identical to WSClean.
+- [Imaging profile on a container cut](imaging-profile-157.md) (issues #133, #155 and #157, measured 2026-12-21, cloud timings, indicative): where GeMClean's CPU time and memory go in a joined multiscale CLEAN; f32 shape spectra lower the peak heap by 4 %, FITS byte-identical.
 - [Task A, WSClean approximation sensitivity](core-a-imaging-sensitivity.md): the phase 4 tolerances.
 
 ## Measurement Set reader and writer
