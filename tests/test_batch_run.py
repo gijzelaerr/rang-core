@@ -128,12 +128,12 @@ def test_the_committed_list_loads():
     assert isinstance(batch_run.load_options(batch_run.LIST), list)
 
 
-def test_the_proposed_nash_set_loads_and_says_it_is_proposed():
+def test_the_nash_set_loads_and_says_it_is_decided():
     path = batch_run.REPO / "research" / "batch-set-nash.yaml"
     entries = batch_run.load_set(path)
-    assert [e["name"] for e in entries] == ["eso137-l", "uhf-1752418159"]
+    assert [e["name"] for e in entries] == ["eso137-l"]
     assert all(set(e["stages"]) <= set(batch_run.STAGES) for e in entries)
-    assert "PROPOSED, OWNER TO CONFIRM" in path.read_text(encoding="utf-8")
+    assert "DECIDED 2026-12-21" in path.read_text(encoding="utf-8")
 
 
 class FakeRun(batch_run.Run):
