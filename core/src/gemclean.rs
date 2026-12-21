@@ -2953,9 +2953,6 @@ mod tests {
         }
     }
 
-    /// research/conv-channel-parallel.md: the in-place and combined forms
-    /// give the bits of `apply` followed by the update, with one work space
-    /// shared by convolvers of different grids, with and without a factor.
     /// Issue #157: on a convolver with `f32` transforms, a factor stored as
     /// `f32` gives the bits of the same factor in `f64`, in every mode.
     #[test]
@@ -2998,6 +2995,9 @@ mod tests {
         }
     }
 
+    /// research/conv-channel-parallel.md: the in-place and combined forms
+    /// give the bits of `apply` followed by the update, with one work space
+    /// shared by convolvers of different grids, with and without a factor.
     #[test]
     fn in_place_and_combined_convolutions_are_apply_bit_for_bit() {
         for n in [9usize, 16] {
