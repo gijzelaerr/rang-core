@@ -1,0 +1,880 @@
+{
+ "issue": 407,
+ "release": "0.7.0",
+ "previous": "0.6.0",
+ "host": "nash",
+ "host_node": "nash",
+ "hold": "exclusive",
+ "shared_host": false,
+ "nice": 19,
+ "cpus": 36,
+ "pinned_cpus": "0-35",
+ "threads": 36,
+ "date": "2026-12-21T08:51:23+0200",
+ "input": {
+  "fixtures": [
+   "dev-img-3k",
+   "dev-cal"
+  ],
+  "set": "cuts"
+ },
+ "builds": {
+  "0.6.0": {
+   "rang_core": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/venv-0.6.0/bin/rang-core",
+   "python": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/venv-0.6.0/bin/python",
+   "version": "0.6.0",
+   "commit": null
+  },
+  "0.7.0": {
+   "rang_core": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/venv-0.7.0/bin/rang-core",
+   "python": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/venv-0.7.0/bin/python",
+   "version": "0.6.0",
+   "commit": null
+  }
+ },
+ "runs": {
+  "0.6.0-1": {
+   "version": "0.6.0",
+   "result": {
+    "dev-img-3k": {
+     "rc": 0,
+     "bench": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/run/0.6.0-1/dev-img-3k/bench.json",
+     "stages": {
+      "image": {
+       "rc": 0,
+       "seconds": 530.2,
+       "cpu_seconds": 9242.5,
+       "max_rss_gb": 18.4,
+       "io_wait_seconds": 0.0,
+       "state_status": "done",
+       "state_seconds": 524.0615826970898,
+       "gemclean_seconds": {
+        "image/ILTJ153010/image-report.json": {
+         "read": 61.137007667,
+         "weights": 38.657601534,
+         "psf_and_beams": 71.254390445,
+         "write": 18.94369125,
+         "wall": 517.974150014
+        }
+       }
+      }
+     }
+    },
+    "dev-cal": {
+     "rc": 0,
+     "bench": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/run/0.6.0-1/dev-cal/bench.json",
+     "stages": {
+      "calibrate": {
+       "rc": 0,
+       "seconds": 1258.7,
+       "cpu_seconds": 3549.4,
+       "max_rss_gb": 5.47,
+       "io_wait_seconds": 3.2,
+       "state_status": "done",
+       "state_seconds": 1251.354388285894
+      }
+     }
+    }
+   }
+  },
+  "0.7.0-1": {
+   "version": "0.7.0",
+   "result": {
+    "dev-img-3k": {
+     "rc": 0,
+     "bench": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/run/0.7.0-1/dev-img-3k/bench.json",
+     "stages": {
+      "image": {
+       "rc": 0,
+       "seconds": 425.1,
+       "cpu_seconds": 9442.2,
+       "max_rss_gb": 18.21,
+       "io_wait_seconds": 1.5,
+       "state_status": "done",
+       "state_seconds": 417.2080606552772,
+       "state_code": {
+        "extension_sha256": "8b1bf8eaec11a186f58e657fa602a43bfb16484348e843f0998f2aeb1eab3ad5",
+        "git": null,
+        "rang_core": "0.6.0"
+       },
+       "profile": {
+        "cpu": {
+         "children": {
+          "system_seconds": 797.279,
+          "user_seconds": 8632.908
+         },
+         "self": {
+          "system_seconds": 0.414,
+          "user_seconds": 5.286
+         }
+        },
+        "memory": {
+         "children_major_faults": 0,
+         "children_peak_rss_bytes": 19555442688,
+         "major_faults": 0,
+         "minor_faults": 477,
+         "peak_rss_bytes": 66494464,
+         "rss_end_bytes": 65413120,
+         "rss_start_bytes": 63459328
+        },
+        "io": {
+         "cancelled_write_bytes": 0,
+         "rchar": 16557685451,
+         "read_bytes": 0,
+         "syscr": 227161,
+         "syscw": 73,
+         "wchar": 1699102005,
+         "write_bytes": 1699139584
+        }
+       },
+       "gemclean_seconds": {
+        "image/ILTJ153010/image-report.json": {
+         "read": 4.981663277,
+         "weights": 6.39729462,
+         "psf_and_beams": 69.633470119,
+         "write": 16.970406193,
+         "wall": 411.057199867
+        }
+       }
+      }
+     }
+    },
+    "dev-cal": {
+     "rc": 0,
+     "bench": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/run/0.7.0-1/dev-cal/bench.json",
+     "stages": {
+      "calibrate": {
+       "rc": 0,
+       "seconds": 212.4,
+       "cpu_seconds": 1572.2,
+       "max_rss_gb": 4.61,
+       "io_wait_seconds": 9.9,
+       "state_status": "done",
+       "state_seconds": 207.62837488483638,
+       "state_code": {
+        "extension_sha256": "8b1bf8eaec11a186f58e657fa602a43bfb16484348e843f0998f2aeb1eab3ad5",
+        "git": null,
+        "rang_core": "0.6.0"
+       },
+       "profile": {
+        "cpu": {
+         "children": {
+          "system_seconds": 61.645,
+          "user_seconds": 783.286
+         },
+         "self": {
+          "system_seconds": 118.991,
+          "user_seconds": 605.026
+         }
+        },
+        "memory": {
+         "children_major_faults": 0,
+         "children_peak_rss_bytes": 4945367040,
+         "major_faults": 0,
+         "minor_faults": 20905404,
+         "peak_rss_bytes": 4824465408,
+         "rss_end_bytes": 288612352,
+         "rss_start_bytes": 70610944
+        },
+        "io": {
+         "cancelled_write_bytes": 2289664,
+         "rchar": 81710357592,
+         "read_bytes": 16384,
+         "syscr": 3686338,
+         "syscw": 121312,
+         "wchar": 67572483476,
+         "write_bytes": 64737861632
+        }
+       },
+       "terms": [
+        {
+         "type": "K",
+         "name": "K",
+         "seconds": {
+          "prepare": 4.113,
+          "read": 33.854,
+          "solve": 1.465,
+          "total": 39.467,
+          "write": 0.034
+         }
+        },
+        {
+         "type": "G",
+         "name": "G",
+         "seconds": {
+          "prepare": 6.103,
+          "read": 2.218,
+          "solve": 0.006,
+          "total": 8.357,
+          "write": 0.03
+         }
+        },
+        {
+         "type": "B",
+         "name": "B",
+         "seconds": {
+          "prepare": 5.141,
+          "read": 0.699,
+          "solve": 0.807,
+          "total": 6.689,
+          "write": 0.042
+         }
+        },
+        {
+         "type": "G",
+         "name": "Gsec",
+         "seconds": {
+          "prepare": 7.55,
+          "read": 8.82,
+          "solve": 0.01,
+          "total": 16.441,
+          "write": 0.061
+         }
+        },
+        {
+         "type": "A",
+         "name": "Asec",
+         "seconds": {
+          "prepare": 13.513,
+          "read": 14.423,
+          "solve": 19.976,
+          "total": 79.802,
+          "write": 31.889
+         }
+        },
+        {
+         "type": "F",
+         "name": "F",
+         "seconds": {
+          "prepare": 6.663,
+          "read": 0.379,
+          "solve": 0.01,
+          "total": 7.179,
+          "write": 0.128
+         }
+        },
+        {
+         "type": "extend",
+         "name": "extendflags",
+         "seconds": {
+          "prepare": 14.331,
+          "read": 5.129,
+          "solve": 0.0,
+          "total": 21.38,
+          "write": 1.92
+         }
+        },
+        {
+         "type": "Gpol",
+         "name": "Gpol",
+         "seconds": {
+          "prepare": 16.958,
+          "read": 20.711,
+          "solve": 0.063,
+          "total": 37.835,
+          "write": 0.102
+         }
+        },
+        {
+         "type": "KCROSS",
+         "name": "Kcross",
+         "seconds": {
+          "prepare": 5.246,
+          "read": 0.414,
+          "solve": 0.093,
+          "total": 5.784,
+          "write": 0.032
+         }
+        },
+        {
+         "type": "Xf",
+         "name": "Xf",
+         "seconds": {
+          "prepare": 6.544,
+          "read": 0.419,
+          "solve": 0.038,
+          "total": 7.031,
+          "write": 0.03
+         }
+        },
+        {
+         "type": "Df",
+         "name": "Df",
+         "seconds": {
+          "prepare": 18.322,
+          "read": 0.776,
+          "solve": 0.08,
+          "total": 19.204,
+          "write": 0.026
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  "0.6.0-2": {
+   "version": "0.6.0",
+   "result": {
+    "dev-img-3k": {
+     "rc": 0,
+     "bench": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/run/0.6.0-2/dev-img-3k/bench.json",
+     "stages": {
+      "image": {
+       "rc": 0,
+       "seconds": 526.9,
+       "cpu_seconds": 9164.9,
+       "max_rss_gb": 18.39,
+       "io_wait_seconds": 0.3,
+       "state_status": "done",
+       "state_seconds": 520.3944079079665,
+       "gemclean_seconds": {
+        "image/ILTJ153010/image-report.json": {
+         "read": 59.843451117,
+         "weights": 37.63500951,
+         "psf_and_beams": 72.483562995,
+         "write": 18.906461538,
+         "wall": 514.313997713
+        }
+       }
+      }
+     }
+    },
+    "dev-cal": {
+     "rc": 0,
+     "bench": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/run/0.6.0-2/dev-cal/bench.json",
+     "stages": {
+      "calibrate": {
+       "rc": 0,
+       "seconds": 1280.3,
+       "cpu_seconds": 3570.5,
+       "max_rss_gb": 5.47,
+       "io_wait_seconds": 5.2,
+       "state_status": "done",
+       "state_seconds": 1273.1708525228314
+      }
+     }
+    }
+   }
+  },
+  "0.7.0-2": {
+   "version": "0.7.0",
+   "result": {
+    "dev-img-3k": {
+     "rc": 0,
+     "bench": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/run/0.7.0-2/dev-img-3k/bench.json",
+     "stages": {
+      "image": {
+       "rc": 0,
+       "seconds": 430.5,
+       "cpu_seconds": 9731.4,
+       "max_rss_gb": 18.21,
+       "io_wait_seconds": 0.0,
+       "state_status": "done",
+       "state_seconds": 424.19959387695417,
+       "state_code": {
+        "extension_sha256": "8b1bf8eaec11a186f58e657fa602a43bfb16484348e843f0998f2aeb1eab3ad5",
+        "git": null,
+        "rang_core": "0.6.0"
+       },
+       "profile": {
+        "cpu": {
+         "children": {
+          "system_seconds": 800.928,
+          "user_seconds": 8918.697
+         },
+         "self": {
+          "system_seconds": 0.335,
+          "user_seconds": 5.262
+         }
+        },
+        "memory": {
+         "children_major_faults": 0,
+         "children_peak_rss_bytes": 19550330880,
+         "major_faults": 0,
+         "minor_faults": 477,
+         "peak_rss_bytes": 66494464,
+         "rss_end_bytes": 65384448,
+         "rss_start_bytes": 63430656
+        },
+        "io": {
+         "cancelled_write_bytes": 0,
+         "rchar": 16557685426,
+         "read_bytes": 0,
+         "syscr": 227161,
+         "syscw": 73,
+         "wchar": 1699102010,
+         "write_bytes": 1699143680
+        }
+       },
+       "gemclean_seconds": {
+        "image/ILTJ153010/image-report.json": {
+         "read": 5.093885086,
+         "weights": 6.72819406,
+         "psf_and_beams": 70.976230482,
+         "write": 16.842556737,
+         "wall": 418.14610952
+        }
+       }
+      }
+     }
+    },
+    "dev-cal": {
+     "rc": 0,
+     "bench": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/run/0.7.0-2/dev-cal/bench.json",
+     "stages": {
+      "calibrate": {
+       "rc": 0,
+       "seconds": 217.2,
+       "cpu_seconds": 1575.3,
+       "max_rss_gb": 4.58,
+       "io_wait_seconds": 9.2,
+       "state_status": "done",
+       "state_seconds": 213.7209907961078,
+       "state_code": {
+        "extension_sha256": "8b1bf8eaec11a186f58e657fa602a43bfb16484348e843f0998f2aeb1eab3ad5",
+        "git": null,
+        "rang_core": "0.6.0"
+       },
+       "profile": {
+        "cpu": {
+         "children": {
+          "system_seconds": 62.645,
+          "user_seconds": 783.369
+         },
+         "self": {
+          "system_seconds": 117.827,
+          "user_seconds": 608.176
+         }
+        },
+        "memory": {
+         "children_major_faults": 0,
+         "children_peak_rss_bytes": 4915224576,
+         "major_faults": 0,
+         "minor_faults": 19932791,
+         "peak_rss_bytes": 4854222848,
+         "rss_end_bytes": 271929344,
+         "rss_start_bytes": 70590464
+        },
+        "io": {
+         "cancelled_write_bytes": 482254848,
+         "rchar": 81710368903,
+         "read_bytes": 16384,
+         "syscr": 3694945,
+         "syscw": 121312,
+         "wchar": 67572483479,
+         "write_bytes": 64675880960
+        }
+       },
+       "terms": [
+        {
+         "type": "K",
+         "name": "K",
+         "seconds": {
+          "prepare": 4.174,
+          "read": 35.015,
+          "solve": 1.478,
+          "total": 40.701,
+          "write": 0.034
+         }
+        },
+        {
+         "type": "G",
+         "name": "G",
+         "seconds": {
+          "prepare": 5.859,
+          "read": 2.14,
+          "solve": 0.006,
+          "total": 8.036,
+          "write": 0.031
+         }
+        },
+        {
+         "type": "B",
+         "name": "B",
+         "seconds": {
+          "prepare": 4.84,
+          "read": 0.68,
+          "solve": 0.794,
+          "total": 6.358,
+          "write": 0.044
+         }
+        },
+        {
+         "type": "G",
+         "name": "Gsec",
+         "seconds": {
+          "prepare": 7.714,
+          "read": 8.595,
+          "solve": 0.01,
+          "total": 16.389,
+          "write": 0.069
+         }
+        },
+        {
+         "type": "A",
+         "name": "Asec",
+         "seconds": {
+          "prepare": 14.563,
+          "read": 14.972,
+          "solve": 19.276,
+          "total": 84.507,
+          "write": 35.696
+         }
+        },
+        {
+         "type": "F",
+         "name": "F",
+         "seconds": {
+          "prepare": 7.694,
+          "read": 0.383,
+          "solve": 0.009,
+          "total": 8.219,
+          "write": 0.133
+         }
+        },
+        {
+         "type": "extend",
+         "name": "extendflags",
+         "seconds": {
+          "prepare": 14.109,
+          "read": 5.201,
+          "solve": 0.0,
+          "total": 21.15,
+          "write": 1.841
+         }
+        },
+        {
+         "type": "Gpol",
+         "name": "Gpol",
+         "seconds": {
+          "prepare": 17.379,
+          "read": 20.241,
+          "solve": 0.061,
+          "total": 39.054,
+          "write": 1.374
+         }
+        },
+        {
+         "type": "KCROSS",
+         "name": "Kcross",
+         "seconds": {
+          "prepare": 7.193,
+          "read": 0.473,
+          "solve": 0.097,
+          "total": 7.793,
+          "write": 0.031
+         }
+        },
+        {
+         "type": "Xf",
+         "name": "Xf",
+         "seconds": {
+          "prepare": 5.346,
+          "read": 0.402,
+          "solve": 0.039,
+          "total": 5.816,
+          "write": 0.03
+         }
+        },
+        {
+         "type": "Df",
+         "name": "Df",
+         "seconds": {
+          "prepare": 15.526,
+          "read": 0.771,
+          "solve": 0.283,
+          "total": 16.836,
+          "write": 0.256
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  "0.6.0-3": {
+   "version": "0.6.0",
+   "result": {
+    "dev-img-3k": {
+     "rc": 0,
+     "bench": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/run/0.6.0-3/dev-img-3k/bench.json",
+     "stages": {
+      "image": {
+       "rc": 0,
+       "seconds": 530.9,
+       "cpu_seconds": 9293.8,
+       "max_rss_gb": 18.39,
+       "io_wait_seconds": 0.2,
+       "state_status": "done",
+       "state_seconds": 524.4208993748762,
+       "gemclean_seconds": {
+        "image/ILTJ153010/image-report.json": {
+         "read": 59.883591925,
+         "weights": 38.310101188,
+         "psf_and_beams": 72.54622053,
+         "write": 18.928988353,
+         "wall": 518.374323059
+        }
+       }
+      }
+     }
+    },
+    "dev-cal": {
+     "rc": 0,
+     "bench": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/run/0.6.0-3/dev-cal/bench.json",
+     "stages": {
+      "calibrate": {
+       "rc": 0,
+       "seconds": 1268.8,
+       "cpu_seconds": 3558.5,
+       "max_rss_gb": 5.47,
+       "io_wait_seconds": 2.8,
+       "state_status": "done",
+       "state_seconds": 1261.3433039179072
+      }
+     }
+    }
+   }
+  },
+  "0.7.0-3": {
+   "version": "0.7.0",
+   "result": {
+    "dev-img-3k": {
+     "rc": 0,
+     "bench": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/run/0.7.0-3/dev-img-3k/bench.json",
+     "stages": {
+      "image": {
+       "rc": 0,
+       "seconds": 433.8,
+       "cpu_seconds": 9672.8,
+       "max_rss_gb": 18.21,
+       "io_wait_seconds": 0.6,
+       "state_status": "done",
+       "state_seconds": 425.74226364772767,
+       "state_code": {
+        "extension_sha256": "8b1bf8eaec11a186f58e657fa602a43bfb16484348e843f0998f2aeb1eab3ad5",
+        "git": null,
+        "rang_core": "0.6.0"
+       },
+       "profile": {
+        "cpu": {
+         "children": {
+          "system_seconds": 789.476,
+          "user_seconds": 8871.355
+         },
+         "self": {
+          "system_seconds": 0.389,
+          "user_seconds": 5.293
+         }
+        },
+        "memory": {
+         "children_major_faults": 0,
+         "children_peak_rss_bytes": 19554959360,
+         "major_faults": 0,
+         "minor_faults": 476,
+         "peak_rss_bytes": 66498560,
+         "rss_end_bytes": 65536000,
+         "rss_start_bytes": 63586304
+        },
+        "io": {
+         "cancelled_write_bytes": 0,
+         "rchar": 16557685482,
+         "read_bytes": 0,
+         "syscr": 227161,
+         "syscw": 73,
+         "wchar": 1699102066,
+         "write_bytes": 1699139584
+        }
+       },
+       "gemclean_seconds": {
+        "image/ILTJ153010/image-report.json": {
+         "read": 5.09385174,
+         "weights": 6.364779702,
+         "psf_and_beams": 72.218210854,
+         "write": 16.685646592,
+         "wall": 419.58569239
+        }
+       }
+      }
+     }
+    },
+    "dev-cal": {
+     "rc": 0,
+     "bench": "/home/gijs/rang-data/outputs/20261221-release-timing-0.7.0/run/0.7.0-3/dev-cal/bench.json",
+     "stages": {
+      "calibrate": {
+       "rc": 0,
+       "seconds": 218.4,
+       "cpu_seconds": 1590.7,
+       "max_rss_gb": 4.58,
+       "io_wait_seconds": 11.0,
+       "state_status": "done",
+       "state_seconds": 213.8224582998082,
+       "state_code": {
+        "extension_sha256": "8b1bf8eaec11a186f58e657fa602a43bfb16484348e843f0998f2aeb1eab3ad5",
+        "git": null,
+        "rang_core": "0.6.0"
+       },
+       "profile": {
+        "cpu": {
+         "children": {
+          "system_seconds": 69.382,
+          "user_seconds": 777.467
+         },
+         "self": {
+          "system_seconds": 121.304,
+          "user_seconds": 619.324
+         }
+        },
+        "memory": {
+         "children_major_faults": 0,
+         "children_peak_rss_bytes": 4921249792,
+         "major_faults": 0,
+         "minor_faults": 23129286,
+         "peak_rss_bytes": 4857249792,
+         "rss_end_bytes": 293892096,
+         "rss_start_bytes": 70475776
+        },
+        "io": {
+         "cancelled_write_bytes": 482254848,
+         "rchar": 81710367076,
+         "read_bytes": 20480,
+         "syscr": 3693845,
+         "syscw": 121312,
+         "wchar": 67572483478,
+         "write_bytes": 64937410560
+        }
+       },
+       "terms": [
+        {
+         "type": "K",
+         "name": "K",
+         "seconds": {
+          "prepare": 4.209,
+          "read": 34.076,
+          "solve": 1.491,
+          "total": 39.807,
+          "write": 0.031
+         }
+        },
+        {
+         "type": "G",
+         "name": "G",
+         "seconds": {
+          "prepare": 5.779,
+          "read": 2.157,
+          "solve": 0.006,
+          "total": 7.973,
+          "write": 0.031
+         }
+        },
+        {
+         "type": "B",
+         "name": "B",
+         "seconds": {
+          "prepare": 5.017,
+          "read": 0.713,
+          "solve": 0.834,
+          "total": 6.617,
+          "write": 0.052
+         }
+        },
+        {
+         "type": "G",
+         "name": "Gsec",
+         "seconds": {
+          "prepare": 7.993,
+          "read": 8.087,
+          "solve": 0.01,
+          "total": 17.221,
+          "write": 1.131
+         }
+        },
+        {
+         "type": "A",
+         "name": "Asec",
+         "seconds": {
+          "prepare": 17.092,
+          "read": 14.358,
+          "solve": 19.475,
+          "total": 82.406,
+          "write": 31.482
+         }
+        },
+        {
+         "type": "F",
+         "name": "F",
+         "seconds": {
+          "prepare": 8.433,
+          "read": 0.369,
+          "solve": 0.01,
+          "total": 8.945,
+          "write": 0.134
+         }
+        },
+        {
+         "type": "extend",
+         "name": "extendflags",
+         "seconds": {
+          "prepare": 14.491,
+          "read": 5.233,
+          "solve": 0.0,
+          "total": 21.566,
+          "write": 1.842
+         }
+        },
+        {
+         "type": "Gpol",
+         "name": "Gpol",
+         "seconds": {
+          "prepare": 20.642,
+          "read": 19.124,
+          "solve": 0.058,
+          "total": 39.924,
+          "write": 0.1
+         }
+        },
+        {
+         "type": "KCROSS",
+         "name": "Kcross",
+         "seconds": {
+          "prepare": 7.434,
+          "read": 0.462,
+          "solve": 0.106,
+          "total": 8.064,
+          "write": 0.062
+         }
+        },
+        {
+         "type": "Xf",
+         "name": "Xf",
+         "seconds": {
+          "prepare": 5.271,
+          "read": 0.401,
+          "solve": 0.066,
+          "total": 5.768,
+          "write": 0.03
+         }
+        },
+        {
+         "type": "Df",
+         "name": "Df",
+         "seconds": {
+          "prepare": 17.18,
+          "read": 0.81,
+          "solve": 0.085,
+          "total": 18.102,
+          "write": 0.027
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ }
+}

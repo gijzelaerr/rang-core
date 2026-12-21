@@ -1,18 +1,17 @@
 # snelkat 0.7.0: release notes (for the tag)
 
-Prepared 2026-12-21 on branch `release-070` from `merge-batch43` (`d2e6c617`). **Not approved: the owner confirms before the
-tag.** The GitHub release body is the `## 0.7.0` section of `CHANGELOG.md` (the `release` job of
+Prepared 2026-12-21 on branch `release-070` from `merge-batch43` (`d2e6c617`). **The owner approved publishing on
+2026-12-21, once the timings, the full check and CI are done and green.** The GitHub release body is the `## 0.7.0` section of `CHANGELOG.md` (the `release` job of
 `.github/workflows/publish-pypi.yml` extracts it at the tag); this note holds the gate's status, the tag commands, the issue
 moves and what is deferred.
 
-**snelkat 0.7.0 (2026-12-23, a placeholder)**: `pip install snelkat==0.7.0`
+**snelkat 0.7.0 (2026-12-21)**: `pip install snelkat==0.7.0`
 
 ## 1. Before the tag
 
-1. **#407**: the CHANGELOG section holds one `TODO(coordinator, #407)`. Replace it with the table of `tools/release_timing.py
-   table` (0.6.0 against 0.7.0, `--set cuts`, nash). `grep -n TODO CHANGELOG.md` must be empty.
-2. **Date**: if it is not 2026-12-23, change it in `CHANGELOG.md` (the `## 0.7.0` heading), `docs/installation.md` ("The current
-   release is") and the line above.
+1. **#407**: done. The table is in the CHANGELOG (nash, three pairs, `--set cuts`).
+2. **Date**: 2026-12-21. If the tag slips, change it in `CHANGELOG.md` (the `## 0.7.0` heading), `docs/installation.md` ("The
+   current release is") and the line above.
 3. **Gate** (section 3): decided. The owner chose "Release as partial" on 2026-12-21 (relayed by the coordinator); this does
    not approve the tag.
    `fairness-430`, which holds the correction the README, docs and CHANGELOG link to, must be on main before the tag.

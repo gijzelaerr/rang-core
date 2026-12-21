@@ -11,7 +11,7 @@ pip install snelkat
 [GitHub release](https://github.com/gijzelaerr/snelkat/releases). To build it yourself, install
 [from source](#from-source).
 
-The current release is **0.7.0** (2026-12-23). Its known
+The current release is **0.7.0** (2026-12-21). Its known
 limitations are in the
 [changelog](https://github.com/gijzelaerr/snelkat/blob/main/CHANGELOG.md).
 0.7.0 renames the project (it was `rang-core`) and adds a spectral-line stage, `snel split` and `snel ingest`

@@ -10,7 +10,7 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
-## 0.7.0 (2026-12-23)
+## 0.7.0 (2026-12-21)
 
 The project has a new name, **snelkat** (command and package `snel`), a spectral-line chain, `split` and `ingest`
 without CASA, a converter for CARACal configurations, and a faster calibrate, apply and imager read. **Not yet a
@@ -70,8 +70,16 @@ An MS that snelkat has written should not go back to rang-core 0.6.0 or older: t
 
 ### Timings against 0.6.0
 
-**TODO(coordinator, #407): paste here the table that `tools/release_timing.py table` prints for 0.6.0 against 0.7.0** (dev-img-3k
-and dev-cal cuts, nash, exclusive). The full-size timing (UHF gate run D) is left to the next release.
+| input | stage | 0.6.0 wall s | 0.7.0 wall s | 0.7.0 / 0.6.0 | CPU s 0.6.0 → 0.7.0 | peak RSS GB 0.6.0 → 0.7.0 |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| dev-img-3k | image | 530.2 | 430.5 | 0.81 | 9,242 → 9,673 | 18.39 → 18.21 |
+| dev-cal | calibrate | 1,268.8 | 217.2 | 0.17 | 3,558 → 1,575 | 5.47 → 4.58 |
+
+Medians of three alternating pairs on two development cuts (#407), on an exclusive host with 36 threads: 2 × Intel Xeon
+E5-2695 v4 (2.10 GHz, 36 cores, AVX2, no AVX-512), 528 GB RAM, Ubuntu 24.04.5 LTS. 0.6.0 is the PyPI release; 0.7.0 is main
+at `2fea8783`, before the rename to snelkat; the later code changes are the rename and the resume rules. The full-size timing
+(UHF gate run D) is left to the next release. Archive:
+[0.7.0.json](https://github.com/gijzelaerr/snelkat/blob/main/research/results/release-timing/0.7.0.json).
 
 ### Behaviour changes (changes results)
 
