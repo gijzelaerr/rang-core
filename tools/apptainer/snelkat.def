@@ -8,7 +8,7 @@
 #
 # A wheel built here (tools/wheel/build.sh writes manylinux_2_28 wheels):
 #
-#   apptainer build --build-arg WHEEL=/path/to/snelkat_core-...-manylinux_2_28_x86_64.whl \
+#   apptainer build --build-arg WHEEL=/path/to/snelkat-...-manylinux_2_28_x86_64.whl \
 #       snelkat.sif snelkat.def
 #
 # Run a stage, or a worker, with the MS, the spool and the run directory

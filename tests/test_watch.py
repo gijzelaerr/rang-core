@@ -148,7 +148,7 @@ def test_command_line(tmp_path):
     assert _listing(tmp_path) == before
 
 
-def test_through_snelkat_core(tmp_path):
+def test_through_snel(tmp_path):
     done = subprocess.run(
         [sys.executable, "-m", "snel.core_cli", "watch", "--once", str(tmp_path)],
         capture_output=True,
