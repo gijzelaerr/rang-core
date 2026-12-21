@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""`rang-core config check`, `run` and `execute` hygiene (v0.7.0 first wave):
+"""`snel config check`, `run` and `execute` hygiene (v0.7.0 first wave):
 missing or malformed strategy, LSM and mask files refused without an MS
 (#323); explicit reference antennas checked against ANTENNA (#322); the
 contents of referenced files compared when a run resumes (#274); a stage
@@ -9,8 +9,8 @@ import json
 from pathlib import Path
 
 import pytest
-from rang import core_config
-from rang import core_pipeline as pipe
+from snel import core_config
+from snel import core_pipeline as pipe
 
 ROOT = Path(__file__).resolve().parents[1]
 STRATEGY = ROOT / "examples" / "ms-to-image" / "strategy.yaml"
@@ -146,7 +146,7 @@ def test_preflight_refuses_an_unknown_refant(monkeypatch):
 
 # -- #274 and #272: resuming a run -------------------------------------------------
 
-CODE = {"rang_core": "0.6.0", "git": "v0.6.0-1-gabc", "extension_sha256": "e" * 64}
+CODE = {"snelkat": "0.6.0", "git": "v0.6.0-1-gabc", "extension_sha256": "e" * 64}
 
 
 @pytest.fixture
@@ -263,7 +263,7 @@ def test_an_ms_changed_after_a_stage_warns_or_refuses(harness):
     (ms / "table.lock").write_bytes(b"lock")
     ran, lines = harness(stages=("flag", "image"))
     assert ran == ["image"] and not any("changed after" in t for t in lines)
-    # a write outside rang-core: another size of a storage manager's file
+    # a write outside snel: another size of a storage manager's file
     (ms / "table.f0").write_bytes(b"0" * 16)
     with pytest.raises(pipe.Refused, match="changed after image finished"):
         harness(stages=("image",), force=("image",), strict_inputs=True)
@@ -284,19 +284,18 @@ def test_other_code_warns_and_keeps_the_stage(harness):
     ran, lines = harness()
     assert ran == []
     assert any(
-        "warning: flag was made by rang-core 0.6.0, git v0.6.0-1-gabc" in t
-        for t in lines
+        "warning: flag was made by snelkat 0.6.0, git v0.6.0-1-gabc" in t for t in lines
     )
 
 
 def test_a_release_that_changed_the_stage_marks_it_stale(harness):
-    harness.code = dict(CODE, rang_core="0.5.0")
+    harness.code = dict(CODE, snelkat="0.5.0")
     harness()
     harness.code = dict(CODE)
     ran, lines = harness()
     assert ran == ["image"]  # 0.6.0 changed image, not flag
-    assert any("image: stale: rang-core 0.6.0 changed its outputs" in t for t in lines)
-    harness.code = dict(CODE, rang_core="0.5.0")
+    assert any("image: stale: snelkat 0.6.0 changed its outputs" in t for t in lines)
+    harness.code = dict(CODE, snelkat="0.5.0")
     harness()
     harness.code = dict(CODE)
     ran, _ = harness(keep_stale_code=True)
@@ -309,7 +308,7 @@ def test_a_stage_without_a_recorded_version_is_kept(harness):
     for entry in state["stages"].values():
         del entry["code"]
     harness.state.write_text(json.dumps(state), encoding="utf-8")
-    harness.code = dict(CODE, rang_core="9.0.0")
+    harness.code = dict(CODE, snelkat="9.0.0")
     ran, lines = harness()
     assert ran == [] and not any("warning" in t for t in lines)
 
@@ -348,17 +347,17 @@ def test_stage_inputs_name_the_masks_and_the_sky_model(tmp_path):
     assert pipe.stage_inputs(config, path, "apply") == {}
 
 
-def test_rang_profile_off_writes_nothing(harness, monkeypatch):
+def test_snel_profile_off_writes_nothing(harness, monkeypatch):
     # Issue #443: unset, the run directory and state.json are as before.
-    monkeypatch.delenv("RANG_PROFILE", raising=False)
+    monkeypatch.delenv("SNEL_PROFILE", raising=False)
     harness()
     state = json.loads(harness.state.read_text(encoding="utf-8"))
     assert not (harness.tmp / "run" / "profile").exists()
     assert all("profile" not in e for e in state["stages"].values())
 
 
-def test_rang_profile_writes_a_file_per_stage(harness, monkeypatch):
-    monkeypatch.setenv("RANG_PROFILE", "1")
+def test_snel_profile_writes_a_file_per_stage(harness, monkeypatch):
+    monkeypatch.setenv("SNEL_PROFILE", "1")
     assert harness()[0] == ["flag", "image"]
     state = json.loads(harness.state.read_text(encoding="utf-8"))
     for stage in ("flag", "image"):
@@ -374,8 +373,8 @@ def test_rang_profile_writes_a_file_per_stage(harness, monkeypatch):
         assert record["memory"]["peak_rss_bytes"] > 0
 
 
-def test_rang_profile_spy_without_py_spy_says_so(harness, monkeypatch):
-    monkeypatch.setenv("RANG_PROFILE", "spy")
+def test_snel_profile_spy_without_py_spy_says_so(harness, monkeypatch):
+    monkeypatch.setenv("SNEL_PROFILE", "spy")
     monkeypatch.setattr("shutil.which", lambda name: None)
     harness(stages=("flag",))
     record = json.loads(
@@ -385,29 +384,29 @@ def test_rang_profile_spy_without_py_spy_says_so(harness, monkeypatch):
     assert "not on the PATH" in record["spy"]["note"]
 
 
-def test_rang_profile_refuses_an_unknown_value(harness, monkeypatch):
-    monkeypatch.setenv("RANG_PROFILE", "yes")
-    with pytest.raises(pipe.Refused, match="RANG_PROFILE"):
+def test_snel_profile_refuses_an_unknown_value(harness, monkeypatch):
+    monkeypatch.setenv("SNEL_PROFILE", "yes")
+    with pytest.raises(pipe.Refused, match="SNEL_PROFILE"):
         harness()
 
 
 def test_the_pipeline_imports_without_resource():
-    # X1 (python/rang/rusage.py): Windows has no `resource` module; nothing
+    # X1 (python/snel/rusage.py): Windows has no `resource` module; nothing
     # the commands import may need it at load (issue #443's first hand-back).
     import subprocess
     import sys
 
     code = (
         "import sys; sys.modules['resource'] = None; "
-        "import rang.core_pipeline, rang.core_stage_profile"
+        "import snel.core_pipeline, snel.core_stage_profile"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
 
 
-def test_rang_profile_on_windows_has_no_posix_fields(harness, monkeypatch):
-    from rang import core_stage_profile, rusage
+def test_snel_profile_on_windows_has_no_posix_fields(harness, monkeypatch):
+    from snel import core_stage_profile, rusage
 
-    monkeypatch.setenv("RANG_PROFILE", "1")
+    monkeypatch.setenv("SNEL_PROFILE", "1")
     monkeypatch.setitem(__import__("sys").modules, "resource", None)
     monkeypatch.setattr(core_stage_profile.sys, "platform", "win32")
     monkeypatch.setattr(rusage, "peak_rss_bytes", lambda: 123)

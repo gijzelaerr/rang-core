@@ -1,5 +1,5 @@
 """Post-hoc re-evaluation for task C4b (research/c4b-apply-ms.md): the
-current `rang.applycal` against the CASA exports of an earlier run of
+current `snel.applycal` against the CASA exports of an earlier run of
 `examples/check_apply_ms.py`, for the cases whose input is an unedited copy
 (`S-plain`, `A-plain`), which can be rebuilt without CASA.
 
@@ -20,8 +20,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import check_apply_ms as cam
-from rang import applycal, cal_apply, core_ms
-from rang.formats import caltable
+from snel import applycal, cal_apply, core_ms
+from snel.formats import caltable
 
 
 def main(argv):

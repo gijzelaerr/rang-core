@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import test_msv4_calibrate as cal_tests
-from rang import core_writeback, msv4
+from snel import core_writeback, msv4
 
 pytestmark = pytest.mark.skipif(
     not msv4.has_msv4(), reason="the [msv4] extra is absent"
@@ -45,7 +45,7 @@ def store(tmp_path_factory):
 
 
 def _cli(*argv):
-    from rang import core_cli
+    from snel import core_cli
 
     return core_cli.dispatch(["--no-pin-threads", *[str(a) for a in argv]])
 
@@ -56,12 +56,12 @@ def _flags(s):
 
 
 def _state(s):
-    run = Path(str(s) + ".rang-run")
+    run = Path(str(s) + ".snel-run")
     return json.loads((run / "state.json").read_text(encoding="utf-8"))["stages"]
 
 
 def test_a_store_write_session_counts_its_flag_writes(store, tmp_path):
-    from rang import msv4_flags
+    from snel import msv4_flags
 
     s = tmp_path / "s.ps.zarr"
     shutil.copytree(store, s)
@@ -81,7 +81,7 @@ def test_flag_after_apply_on_a_store_keeps_its_flags_through_apply_rerun(
     config.write_text(CONFIG, encoding="utf-8")
     _cli("calibrate", config, s)
     _cli("apply", config, s)
-    assert _state(s)["apply"]["flag_version"].startswith("rang_apply_")
+    assert _state(s)["apply"]["flag_version"].startswith("snel_apply_")
     before_flag = _flags(s)
     _cli("flag", config, s)  # its first run on the store: nothing restored
     stages = _state(s)

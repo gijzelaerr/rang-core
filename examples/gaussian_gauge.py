@@ -12,10 +12,10 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
-from rang import core, sim_output
-from rang.gauge import gaussian_gauge, predict_channels
-from rang.observability import sky_locked_information
-from rang.pointing import Observation, component_list
+from snel import core, sim_output
+from snel.gauge import gaussian_gauge, predict_channels
+from snel.observability import sky_locked_information
+from snel.pointing import Observation, component_list
 
 
 def gauge_svg(orbit):
@@ -227,9 +227,9 @@ def main():
                 name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
                 for name in [
                     "examples/gaussian_gauge.py",
-                    "python/rang/gauge.py",
-                    "python/rang/pointing.py",
-                    "python/rang/observability.py",
+                    "python/snel/gauge.py",
+                    "python/snel/pointing.py",
+                    "python/snel/observability.py",
                 ]
             },
         },

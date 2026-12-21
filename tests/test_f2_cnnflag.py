@@ -7,7 +7,7 @@ import pytest
 
 jax = pytest.importorskip("jax")
 
-from rang import f2flag as ff
+from snel import f2flag as ff
 
 
 def problem(seed=3, nant=5, nt=7, nc=96):

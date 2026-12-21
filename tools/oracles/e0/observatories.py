@@ -4,7 +4,7 @@ research/e0-refant-extend.md). Run in the O-CASA image with its system
 python-casacore and casacore-data:
 
     docker run --rm -v $PWD/tools/oracles/e0:/e0:ro rang-o-casa:6.7.6.14 \
-        python3 -I /e0/observatories.py > python/rang/data/casacore_observatories.json
+        python3 -I /e0/observatories.py > python/snel/data/casacore_observatories.json
 """
 
 import json

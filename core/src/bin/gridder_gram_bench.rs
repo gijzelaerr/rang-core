@@ -17,12 +17,12 @@
 //! `ROBUST` is a number, or `natural`. CONFIGS is `S:THETA:EPS:P,...` with P
 //! `s` or `d`.
 
-use rang_core::clean_certified::{Complex, Measurement};
-use rang_core::gemclean::input::{self, Selection};
-use rang_core::gemclean::measure::GridMeasurement;
-use rang_core::gridder_gram::{GramOperator, WExpansion};
-use rang_core::weights::WeightClass;
-use rang_core::wgridder::{self, C_LIGHT, Options, Real};
+use snelkat_core::clean_certified::{Complex, Measurement};
+use snelkat_core::gemclean::input::{self, Selection};
+use snelkat_core::gemclean::measure::GridMeasurement;
+use snelkat_core::gridder_gram::{GramOperator, WExpansion};
+use snelkat_core::weights::WeightClass;
+use snelkat_core::wgridder::{self, C_LIGHT, Options, Real};
 use std::time::Instant;
 
 struct Input {

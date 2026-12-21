@@ -12,10 +12,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_gain, cal_selfcal, core_cli, core_config, core_ms, core_ms_write
-from rang import core_pipeline as pipe
-from rang import core_writeback as wb
-from rang.formats import flagversions
+from snel import cal_gain, cal_selfcal, core_cli, core_config, core_ms, core_ms_write
+from snel import core_pipeline as pipe
+from snel import core_writeback as wb
+from snel.formats import flagversions
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -132,7 +132,7 @@ def test_time_bins_follow_each_scan_and_never_cross_one():
             assert len(np.unique(scan[tb == b])) == 1
             assert gain_time[b] == np.unique(time[tb == b]).mean()
         assert np.all(np.diff(gain_time) > 0)
-    # Seconds are CASA's bins (rang.cal_gain.solint_bins), renumbered in time.
+    # Seconds are CASA's bins (snel.cal_gain.solint_bins), renumbered in time.
     tb, bin_scan, _ = cal_selfcal.time_bins(time, scan, 0, "16s")
     ref, _ = cal_gain.solint_bins(time, scan, np.zeros_like(scan), "16s", "")
     assert len(np.unique(tb)) == len(np.unique(ref))
@@ -225,7 +225,7 @@ def test_phase_only_and_the_gain_clip(tmp_path):
 
 
 def test_chunked_solve_is_bit_identical(tmp_path):
-    from rang import core_chunks
+    from snel import core_chunks
 
     ms, _, row_block = make_ms(tmp_path / "x.ms", "pa", noise=0.05)
     rows = np.arange(len(row_block))
@@ -334,7 +334,7 @@ def test_the_stage_runs_rounds_and_writes_corrected_data(tmp_path, capsys):
     ms, g, _row_block = make_ms(tmp_path / "x.ms", "pa")
     config = write_config(tmp_path, "  input_column: DATA\n")
     core_cli.dispatch(["selfcal", str(config), str(ms)])
-    run = Path(str(ms) + ".rang-run")
+    run = Path(str(ms) + ".snel-run")
     summary = json.loads((run / "selfcal" / "summary.json").read_text())
     (field,) = summary["fields"]
     assert [r["term"]["type"] for r in field["rounds"]] == ["Sp", "Sa"]
@@ -355,7 +355,7 @@ def test_the_stage_runs_rounds_and_writes_corrected_data(tmp_path, capsys):
     pt, _ = products(g[:, :1])
     assert np.max(np.abs(p - pt) / np.abs(pt)) < 1e-4  # G7: model at 1e-4
     # A flag version before the stage's first write; DATA untouched.
-    assert any(v[0].startswith("rang_selfcal_") for v in flagversions.versions(ms))
+    assert any(v[0].startswith("snel_selfcal_") for v in flagversions.versions(ms))
     first = out.copy()
     core_cli.dispatch(["selfcal", str(config), str(ms), "--force"])
     assert np.array_equal(columns(ms, "CORRECTED_DATA")[0], first)
@@ -372,7 +372,7 @@ def test_the_input_column_comes_from_apply_or_must_exist(tmp_path, capsys):
     # After an apply in this run directory CORRECTED_DATA is copied in.
     with wb.WriteBack(ms, stage="test") as w:
         w.ensure_column("CORRECTED_DATA", init="data")
-    run = pipe.RunDir(Path(str(ms) + ".rang-run"), ms)
+    run = pipe.RunDir(Path(str(ms) + ".snel-run"), ms)
     with run.locked():
         run.state["stages"]["apply"] = {"status": "done", "finished": "t1"}
         run.save()

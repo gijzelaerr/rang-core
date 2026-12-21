@@ -7,7 +7,7 @@ Off (the default) is unchanged."""
 
 import numpy as np
 import pytest
-from rang import cal_delay, cal_selfcal, core_config
+from snel import cal_delay, cal_selfcal, core_config
 from test_cal_delay import run, simulate
 
 OPTS = {

@@ -4,7 +4,7 @@ Research note: research/clean-certified-imaging.md. Reads the Rust example's
 `clean-certified.json` and `<config>-{model,residual}.npy` (gridder layout,
 transposed here to WSClean's FITS order), the WSClean `c-*-{model,residual}.fits`
 and logs of `examples/clean_certified_wsclean.sh`, and the export inputs.
-Every model, rang's and WSClean's, is also scored through the same exact
+Every model, snelkat's and WSClean's, is also scored through the same exact
 measurement (core `dirty2vis`/`vis2dirty`, epsilon 1e-9, w-gridding as
 WSClean): `Q = 1/2 sum w |V - A m|^2 / sum w`, the exact residual image and
 its rms and peak, so that the comparison does not depend on which imager
@@ -20,8 +20,8 @@ import re
 from pathlib import Path
 
 import numpy as np
-from rang import core_wgridder
-from rang.core_imaging import read_fits
+from snel import core_wgridder
+from snel.core_imaging import read_fits
 
 ARCSEC = np.pi / (180.0 * 3600.0)
 SIZE = 512
@@ -224,7 +224,7 @@ def main(argv=None):
     )
     for name, e in result["rang"].items():
         print(
-            f"rang {name:<23} {e['components']:>7} {e['major_cycles']:>4} {e['q_over_q0']:>10.3e} "
+            f"snelkat {name:<23} {e['components']:>7} {e['major_cycles']:>4} {e['q_over_q0']:>10.3e} "
             f"{e['residual_rms']:>8.4f} {e['residual_peak_abs']:>8.4f} {e['model_flux_total']:>9.4f} "
             f"{e['model_flux_central_65px']:>9.4f}  {e['stop']}"
         )

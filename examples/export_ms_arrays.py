@@ -2,7 +2,7 @@
 
 Usage: python examples/export_ms_arrays.py <ms> <fresh-output-dir> [COLUMN ...]
 
-This is the Rang core's MS edge for validation: it reads columns once with
+This is the snelkat core's MS edge for validation: it reads columns once with
 python-casacore and writes `arrays.npz` plus `receipt.json` (column shapes,
 dtypes and the table's file hashes) into a new directory. It never writes the
 MS. Default columns are the ones the gain solver needs.

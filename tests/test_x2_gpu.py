@@ -3,7 +3,7 @@
 selection, the clean failure without the feature or an adapter, and, where a
 GPU is usable, agreement with the CPU path. The GPU tests skip on hosts
 without the feature or without an adapter, such as WSL; with
-`RANG_REQUIRE_GPU=1` (the scheduled GPU parity run, tools/gpu_parity.py)
+`SNEL_REQUIRE_GPU=1` (the scheduled GPU parity run, tools/gpu_parity.py)
 they fail instead (issue #368).
 
 Bounds (issue #389): f64 1e-12 of the peak is the frozen criterion 7 of
@@ -15,7 +15,7 @@ import os
 
 import numpy as np
 import pytest
-from rang import core_grid
+from snel import core_grid
 
 C_LIGHT = 299792458.0
 F64_BOUND = 1e-12  # research/x2-wgpu.md criterion 7 (frozen)
@@ -23,9 +23,9 @@ F32_BOUND = 1e-4  # docs/limits.md
 
 
 def _no_gpu(reason):
-    """Skip, or fail under RANG_REQUIRE_GPU=1."""
-    if os.environ.get("RANG_REQUIRE_GPU") == "1":
-        pytest.fail(f"RANG_REQUIRE_GPU=1 but the GPU test cannot run: {reason}")
+    """Skip, or fail under SNEL_REQUIRE_GPU=1."""
+    if os.environ.get("SNEL_REQUIRE_GPU") == "1":
+        pytest.fail(f"SNEL_REQUIRE_GPU=1 but the GPU test cannot run: {reason}")
     pytest.skip(reason)
 
 
@@ -74,9 +74,9 @@ def test_device_and_precision_resolution(monkeypatch):
     assert core_grid.resolve_precision() == "f32"
     assert core_grid.resolve_device("cpu") == "cpu"
     monkeypatch.setenv(core_grid.DEVICE_ENV, "cuda")
-    with pytest.raises(ValueError, match="RANG_GRIDDER_DEVICE"):
+    with pytest.raises(ValueError, match="SNEL_GRIDDER_DEVICE"):
         core_grid.resolve_device()
-    with pytest.raises(ValueError, match="RANG_GRIDDER_GPU_PRECISION"):
+    with pytest.raises(ValueError, match="SNEL_GRIDDER_GPU_PRECISION"):
         core_grid.resolve_precision("f16")
 
 
@@ -164,7 +164,7 @@ def test_lightcurve_snapshot_pads_for_the_gpu():
     4 x 17) the GPU FFT refuses runs on the GPU at the padded size
     `gpu_padding` picks, within T5's 1e-6 of the CPU w-stacking at the same
     size (research/ts-p1.md 13.3)."""
-    from rang import lightcurve
+    from snel import lightcurve
 
     _gpu_or_skip("f64")
     (uvw, frequencies, data, weights, _), _ = _point_source()

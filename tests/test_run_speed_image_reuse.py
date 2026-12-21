@@ -11,9 +11,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 import test_c5_selfcal as c5
-from rang import core_cli
-from rang import core_pipeline as pipe
-from rang import core_writeback as wb
+from snel import core_cli
+from snel import core_pipeline as pipe
+from snel import core_writeback as wb
 
 pytestmark = [
     pytest.mark.skipif(os.name != "posix", reason="POSIX only (a shell gemclean)"),
@@ -75,7 +75,7 @@ def setup(tmp_path, extra=""):
     # An apply of this run directory: CORRECTED_DATA, copied into CORRECTED_1GC.
     with wb.WriteBack(ms, stage="test") as w:
         w.ensure_column("CORRECTED_DATA", init="data")
-    run = pipe.RunDir(Path(str(ms) + ".rang-run"), ms)
+    run = pipe.RunDir(Path(str(ms) + ".snel-run"), ms)
     with run.locked():
         run.state["stages"]["apply"] = {
             "status": "done",

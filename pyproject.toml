@@ -3,9 +3,9 @@ requires = ["maturin>=1.16,<2"]
 build-backend = "maturin"
 
 [project]
-name = "rang-core"
+name = "snelkat"
 version = "0.6.0"
-description = "ra-ng's Rust core: MeerKAT flagging, calibration and imaging, driven from Python (import rang)"
+description = "MeerKAT flagging, calibration and imaging on one Rust core, driven from Python (import snel)"
 requires-python = ">=3.10"
 license = "GPL-3.0-only"
 license-files = ["LICENSE", "LICENSES/MIT.txt", "THIRD-PARTY-NOTICES.txt"]
@@ -29,20 +29,20 @@ classifiers = [
     "Programming Language :: Rust",
     "Topic :: Scientific/Engineering :: Astronomy",
 ]
-# rang.core and every wrapper import NumPy; the extension itself does not
+# snel.core and every wrapper import NumPy; the extension itself does not
 # need it at import time, so a bare wheel install would otherwise half work.
-# PyYAML reads the configuration of rang-core flag, calibrate, image and run
+# PyYAML reads the configuration of snel flag, calibrate, image and run
 # (task W2, research/w2-commands.md). astropy gives the parallactic angle of
-# every polarisation solve and of apply.parang (rang.cal_pol), so `pip install
-# rang-core` runs the full-polarisation chain (E5 final F-01; E2's wheel
+# every polarisation solve and of apply.parang (snel.cal_pol), so `pip install
+# snelkat` runs the full-polarisation chain (E5 final F-01; E2's wheel
 # smoke failed without it, research/e2-acceptance.md).
 dependencies = ["numpy>=1.26", "pyyaml>=6", "astropy>=6"]
 
 [project.urls]
-Documentation = "https://pythonic.nl/rang-core/"
-Repository = "https://github.com/gijzelaerr/rang-core"
-Issues = "https://github.com/gijzelaerr/rang-core/issues"
-Changelog = "https://github.com/gijzelaerr/rang-core/blob/main/CHANGELOG.md"
+Documentation = "https://pythonic.nl/snelkat/"
+Repository = "https://github.com/gijzelaerr/snelkat"
+Issues = "https://github.com/gijzelaerr/snelkat/issues"
+Changelog = "https://github.com/gijzelaerr/snelkat/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.8"]
@@ -61,7 +61,7 @@ dask-hpc = ["distributed>=2024.8", "dask-jobqueue>=0.9"]
 # rather than failing to resolve (E5-38).
 recipes = ["stimela==2.1.4; python_version < '3.14'"]
 # Stimela Ninja (Stimela 3.0; import shinobi, CLI ninja) for
-# recipes/rang_ninja.py (issue #70, research/ninja-recipe.md), pinned exactly
+# recipes/snel_ninja.py (issue #70, research/ninja-recipe.md), pinned exactly
 # with Dosho, which formats the command line. Both need Python 3.11 and POSIX
 # (shinobi imports fcntl), so on 3.10 and on Windows the extra installs
 # nothing. It cannot be installed together with `recipes` below 3.14: Stimela
@@ -72,7 +72,7 @@ imaging = ["astropy>=6"]
 # MeerKAT MVFv4 archives through katdal (research/mk1-katdal.md); python-lzf and
 # rdbtools are sdist-only (a C compiler is needed), cityhash has no cp314 wheel.
 meerkat = ["katdal==0.24", "katsdptelstate[rdb]==1.0.0"]
-# MSv4 processing sets read by rang.msv4 (research/msv4-interop.md); zarr 3 needs
+# MSv4 processing sets read by snel.msv4 (research/msv4-interop.md); zarr 3 needs
 # Python 3.11, so on 3.10 the extra installs nothing. xradio and xarray-ms are
 # the oracle only: both need arcae, which has no Windows wheel.
 msv4 = ["xarray>=2025.1; python_version >= '3.11'", "zarr>=3,<4; python_version >= '3.11'", "numcodecs>=0.16; python_version >= '3.11'"]
@@ -84,42 +84,42 @@ formats = ["h5py>=3.11"]
 # arm64 cp310), so the sdist, which needs Rust and a C compiler, is never built.
 casacure = ["casacure==3.8.35; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'win32' and platform_machine == 'AMD64') or (sys_platform == 'darwin' and platform_machine == 'arm64' and python_version >= '3.11')"]
 # CARTA from the notebooks (research/nb-carta.md): the PyPI dependencies of
-# CARTA's wrapper and of rang.notebook.carta. The wrapper itself (carta-python,
+# CARTA's wrapper and of snel.notebook.carta. The wrapper itself (carta-python,
 # GPL-3.0) has no PyPI release and PyPI refuses direct references, so install it
 # by commit: pip install 'carta @ git+https://github.com/CARTAvis/carta-python@989af8ed97238931abe5f235add37e0813bf7e0b'
 # (the PyPI package `carta` is unrelated). The backend runs in a pinned container.
 carta = ["astropy>=6", "requests>=2.31", "simplejson>=3.19", "selenium>=4.40"]
 notebook = ["matplotlib>=3.8", "pandas>=2.1", "ipywidgets>=8.1", "ipykernel>=6.29", "jupyterlab>=4", "nbformat>=5.9", "nbconvert>=7.16"]
-# `rang-core mcp`, the MCP server over rang-core (research/mcp-server.md): the
+# `snel mcp`, the MCP server over snelkat (research/mcp-server.md): the
 # official Python SDK, whose 2.x API (MCPServer) the server is written for.
 mcp = ["mcp>=2.3,<3"]
 # The documentation site (research/d1-docs.md): Sphinx with MyST notebooks, executed by papermill.
 docs = ["sphinx>=9.2", "furo>=2025.12", "myst-nb>=1.4", "papermill>=2.7"]
 # Training and export of learned stages only (task DL1, research/dl1-contract.md;
-# F5, research/f5-flagger.md; dl-plan decision 4): rang.learned_torch and
-# rang.f5net. The pipeline never needs it, and the check does not install it (its
+# F5, research/f5-flagger.md; dl-plan decision 4): snel.learned_torch and
+# snel.f5net. The pipeline never needs it, and the check does not install it (its
 # PyTorch tests skip without torch). The CUDA build comes from the Linux wheel on
 # PyPI (WSL on Windows).
 learned-train = ["torch>=2.5", "onnx>=1.17"]
 
 [project.scripts]
-rang-core = "rang.core_cli:main"
+snel = "snel.core_cli:main"
 # GeMClean from the extension, not a second binary (task G8, research/g8-wheel.md).
-gemclean = "rang.gemclean:main"
+gemclean = "snel.gemclean:main"
 
 [tool.maturin]
-# The PyO3 extension rang._core (research/core-j-packaging.md) is built
-# from the thin crate core/py; the Python package stays in python/rang.
+# The PyO3 extension snel._core (research/core-j-packaging.md) is built
+# from the thin crate core/py; the Python package stays in python/snel.
 python-source = "python"
 manifest-path = "core/py/Cargo.toml"
-module-name = "rang._core"
+module-name = "snel._core"
 # The sdist holds what builds the wheel and what tests the installed wheel
 # (research/w4-5-release.md): the three crates, python/, tests/ (the wheel
 # subset of tools/wheel/pytest_wheel.py runs from it; the full suite reads
 # research/ and needs a checkout), tools/wheel/, data/ (below), README,
 # CHANGELOG, CITATION.cff, LICENSE, LICENSES/MIT.txt and THIRD-PARTY-NOTICES.txt; every other
 # file under tools/ is a checkout tool and stays out (E5-37).
-# The root crate rang-sim is a path dependency at the repository root, so
+# The root crate snelkat-sim is a path dependency at the repository root, so
 # without this list cargo's file list puts the whole tree in the sdist.
 # .cargo/config.toml (x86-64-v3 for local builds) stays out: an sdist build
 # targets the builder's baseline CPU.

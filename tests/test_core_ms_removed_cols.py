@@ -17,8 +17,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms
-from rang import core_ms_write as w
+from snel import core_ms
+from snel import core_ms_write as w
 
 DATA = Path(__file__).resolve().parent / "data" / "msv2-removed-cols"
 ORACLE = json.loads((DATA / "oracle.json").read_text(encoding="utf-8"))["tables"]

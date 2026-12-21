@@ -10,7 +10,7 @@ from hashlib import sha256
 from pathlib import Path
 
 import pytest
-from rang import core_cli
+from snel import core_cli
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE_RECIPES = sorted((ROOT / "recipes").glob("core-*.yaml"))
@@ -110,9 +110,9 @@ def test_environment_records_quartical_absence_or_presence(tmp_path):
     assert saved["python"] == record["python"]
     assert isinstance(record["quartical_importable"], bool)
     assert isinstance(record["quartical_distribution_installed"], bool)
-    assert "rang.core_cli" in record["rang_modules_imported"]
+    assert "snel.core_cli" in record["snel_modules_imported"]
     for module in record["modules_with_quartical_references"]:
-        assert record["rang_modules_imported"][module]["quartical_references"] > 0
+        assert record["snel_modules_imported"][module]["quartical_references"] > 0
 
 
 def test_compare_runs_the_script_and_records_its_hash(tmp_path, monkeypatch):
@@ -165,9 +165,9 @@ def test_core_recipes_sit_beside_the_frozen_ones_and_never_name_quartical():
         assert "quartical" not in recipe.read_text().lower(), recipe.name
     # The CLI names the solver only where it checks for its absence.
     checks = inspect.getsource(core_cli.environment) + inspect.getsource(
-        core_cli._rang_modules
+        core_cli._snel_modules
     )
-    whole = (ROOT / "python/rang/core_cli.py").read_text().lower()
+    whole = (ROOT / "python/snel/core_cli.py").read_text().lower()
     assert whole.count("quartical") == checks.lower().count("quartical")
 
 
@@ -175,7 +175,7 @@ def test_core_recipe_cabs_match_cli_signatures():
     # Static contract, as tests/test_flagging_next.py does for the frozen
     # recipe: no YAML dependency in the base test environment.
     pattern = re.compile(
-        r"^  (?P<cab>rang-core-[\w-]+):\n(?P<body>(?:    .*\n)+)", re.MULTILINE
+        r"^  (?P<cab>snel-[\w-]+):\n(?P<body>(?:    .*\n)+)", re.MULTILINE
     )
     seen = set()
     for recipe in CORE_RECIPES:
@@ -189,11 +189,11 @@ def test_core_recipe_cabs_match_cli_signatures():
             command = re.search(r"command: (\S+)", body).group(1)
             module, function = command.rsplit(".", 1)
             if recipe.name == "core-imaging.yaml":
-                # Task I's cabs call rang.core_imaging and are checked by
+                # Task I's cabs call snel.core_imaging and are checked by
                 # tests/test_core_imaging.py (research/core-i-imaging-replay.md).
-                assert module == "rang.core_imaging"
+                assert module == "snel.core_imaging"
                 continue
-            assert module == "rang.core_cli"
+            assert module == "snel.core_cli"
             parameters = inspect.signature(getattr(core_cli, function)).parameters
             names = re.findall(r"\n      ([\w]+): \{", body)
             assert set(names) == set(parameters), (recipe.name, function)
@@ -214,10 +214,10 @@ def test_frozen_consumer_and_comparators_are_the_phase3_files():
     # Since P6 the driver is core_trend.run, which calls the frozen
     # flagging_trend.run unedited (research/p6-python-hotspots.md); since P11
     # its verbatim copy in core_trend_run (research/p11-extract.md).
-    assert core_cli.trend_run.__module__ == "rang.core_trend"
-    from rang import core_trend
+    assert core_cli.trend_run.__module__ == "snel.core_trend"
+    from snel import core_trend
 
-    assert core_trend.flagging_trend.run.__module__ == "rang.core_trend_run"
+    assert core_trend.flagging_trend.run.__module__ == "snel.core_trend_run"
     for stage, script in core_cli.COMPARATORS.items():
         assert (ROOT / "examples" / script).is_file(), stage
 
@@ -235,7 +235,7 @@ def _trend_pair(tmp_path, value=1.0):
     return result, oracle
 
 
-def test_stage_compare_writes_the_comparator_receipt_and_a_rang_receipt(
+def test_stage_compare_writes_the_comparator_receipt_and_a_snel_receipt(
     tmp_path, capsys
 ):
     result, oracle = _trend_pair(tmp_path)
@@ -249,8 +249,8 @@ def test_stage_compare_writes_the_comparator_receipt_and_a_rang_receipt(
     assert verdict["counts"] == {"classes": {"float": 1}, "excluded": 0}
     # The comparator's own receipt carries no CLI additions.
     assert "comparator" not in json.loads(out.read_text())
-    receipt = json.loads((tmp_path / "compare.compare.rang-receipt.json").read_text())
-    assert receipt["schema"] == "rang.receipt" and receipt["version"] == 6
+    receipt = json.loads((tmp_path / "compare.compare.snel-receipt.json").read_text())
+    assert receipt["schema"] == "snel.receipt" and receipt["version"] == 7
     assert (receipt["stage"], receipt["verb"], receipt["exit"]) == (
         "trend",
         "compare",
@@ -270,32 +270,32 @@ def test_stage_compare_writes_the_comparator_receipt_and_a_rang_receipt(
     assert set(receipt["timings"]) == {"wall_seconds", "cpu_seconds", "peak_rss_mb"}
     assert set(receipt["commit"]) == {"head", "dirty"}
     # Version 3 (task W4-1): the registry's variables and the source.
-    from rang import core
+    from snel import core
 
-    assert list(env["rang_environment"]) == [
+    assert list(env["snel_environment"]) == [
         v.name for v in core.environment_variables()
     ]
-    assert {"RANG_SOLVE_OPTIONS", "RANG_GRIDDER_DEVICE", "RANG_GPU_ADAPTER"} <= set(
-        env["rang_environment"]
+    assert {"SNEL_SOLVE_OPTIONS", "SNEL_GRIDDER_DEVICE", "SNEL_GPU_ADAPTER"} <= set(
+        env["snel_environment"]
     )
     assert receipt["source"]["checkout"] == ROOT.as_posix()
-    assert receipt["source"]["distribution"] == "rang-core"
+    assert receipt["source"]["distribution"] == "snelkat"
     assert receipt["source"]["extension_sha256"] == env["extension"]["sha256"]
 
 
 def test_receipt_records_a_set_variable_when_the_command_starts(monkeypatch):
     """W4R-01 (r02): a result-affecting variable appears in the receipt."""
-    monkeypatch.setenv("RANG_SOLVE_OPTIONS", "qp_weights=transposed")
-    monkeypatch.delenv("RANG_GRIDDER_DEVICE", raising=False)
-    receipt = core_cli.Receipt(["rang-core", "x"], "x", None, [], [])
-    monkeypatch.setenv("RANG_SOLVE_OPTIONS", "changed later")
-    env = receipt.record(0)["environment"]["rang_environment"]
-    assert env["RANG_SOLVE_OPTIONS"] == "qp_weights=transposed"
-    assert env["RANG_GRIDDER_DEVICE"] is None
-    assert "RANG_CARTA_SESSION_ID" not in env and "RANG_MS_FIXTURE" not in env
+    monkeypatch.setenv("SNEL_SOLVE_OPTIONS", "qp_weights=transposed")
+    monkeypatch.delenv("SNEL_GRIDDER_DEVICE", raising=False)
+    receipt = core_cli.Receipt(["snel", "x"], "x", None, [], [])
+    monkeypatch.setenv("SNEL_SOLVE_OPTIONS", "changed later")
+    env = receipt.record(0)["environment"]["snel_environment"]
+    assert env["SNEL_SOLVE_OPTIONS"] == "qp_weights=transposed"
+    assert env["SNEL_GRIDDER_DEVICE"] is None
+    assert "SNEL_CARTA_SESSION_ID" not in env and "SNEL_MS_FIXTURE" not in env
     # Read live when called directly, as r02 does.
-    live = core_cli._environment_record([])["rang_environment"]
-    assert live["RANG_SOLVE_OPTIONS"] == "changed later"
+    live = core_cli._environment_record([])["snel_environment"]
+    assert live["SNEL_SOLVE_OPTIONS"] == "changed later"
 
 
 def test_receipt_records_dependency_versions_and_cpu_dispatch(monkeypatch):
@@ -304,9 +304,7 @@ def test_receipt_records_dependency_versions_and_cpu_dispatch(monkeypatch):
     import sys
 
     monkeypatch.delitem(sys.modules, "katdal", raising=False)
-    env = core_cli.Receipt(["rang-core", "x"], "x", None, [], []).record(0)[
-        "environment"
-    ]
+    env = core_cli.Receipt(["snel", "x"], "x", None, [], []).record(0)["environment"]
     deps = env["dependencies"]
     for name in core_cli.RECEIPT_DISTRIBUTIONS:
         assert name in deps
@@ -338,10 +336,10 @@ def test_receipt_records_dependency_versions_and_cpu_dispatch(monkeypatch):
 
 def test_receipt_outside_a_checkout_records_no_commit(monkeypatch):
     """W4R-02 (r05): no checkout, no commit; the distribution identifies it."""
-    from rang import core
+    from snel import core
 
     monkeypatch.setattr(core, "checkout_root", lambda: None)
-    record = core_cli.Receipt(["rang-core", "x"], "x", None, [], []).record(0)
+    record = core_cli.Receipt(["snel", "x"], "x", None, [], []).record(0)
     assert record["commit"] is None
     assert record["source"]["checkout"] is None
     assert record["source"]["version"] == core_cli._distribution_version()
@@ -391,7 +389,7 @@ def test_wrapper_script_and_cli_write_identical_receipts(tmp_path):
         [
             sys.executable,
             "-m",
-            "rang.core_cli",
+            "snel.core_cli",
             "--no-receipt",
             "research",
             "trend",
@@ -420,7 +418,7 @@ def test_archive_is_an_oracle_for_the_comparators(tmp_path):
         ["--no-receipt", "research", "trend", "archive", str(run_dir), str(archive)]
     )
     payload = json.loads(archive.read_text())
-    assert payload["schema"] == "rang.archive" and payload["version"] == 1
+    assert payload["schema"] == "snel.archive" and payload["version"] == 1
     assert payload["stage"] == "trend"
     assert payload["run_files"]["side-effects.json"] == {"inputs_unchanged": True}
     assert (
@@ -447,10 +445,10 @@ def test_archive_is_an_oracle_for_the_comparators(tmp_path):
 
 def test_default_receipt_sits_beside_the_output_never_inside():
     assert core_cli.default_receipt("outputs/x/actions", "run") == Path(
-        "outputs/x/actions.run.rang-receipt.json"
+        "outputs/x/actions.run.snel-receipt.json"
     )
     assert core_cli.default_receipt("outputs/x/a/compare-archive.json", "compare") == (
-        Path("outputs/x/a/compare-archive.compare.rang-receipt.json")
+        Path("outputs/x/a/compare-archive.compare.snel-receipt.json")
     )
 
 
@@ -466,7 +464,7 @@ def test_pin_threads_defaults_only_where_unset():
 def test_cli_pins_before_numpy_and_honours_the_opt_out(tmp_path):
     probe = (
         "import sys\n"
-        "import rang.core_cli as c\n"
+        "import snel.core_cli as c\n"
         "assert 'numpy' not in sys.modules, 'core_cli imported NumPy'\n"
         "c.main(sys.argv[1:])\n"
         "import numpy, os\n"
@@ -475,7 +473,7 @@ def test_cli_pins_before_numpy_and_honours_the_opt_out(tmp_path):
     env = {
         k: v
         for k, v in os.environ.items()
-        if k not in core_cli.THREAD_CAPS and k != "RANG_PIN_THREADS"
+        if k not in core_cli.THREAD_CAPS and k != "SNEL_PIN_THREADS"
     }
     pinned = subprocess.run(
         [sys.executable, "-c", probe, "--no-receipt", "check", "--only", "nonexistent"],
@@ -494,7 +492,7 @@ def test_cli_pins_before_numpy_and_honours_the_opt_out(tmp_path):
 
 
 def test_stage_table_names_existing_drivers_and_engine_comparators():
-    from rang import core_compare
+    from snel import core_compare
 
     for stage, entry in core_cli.STAGES.items():
         assert entry["help"], stage
@@ -550,7 +548,7 @@ EXPECTED_STEPS = [
 
 
 def test_check_has_the_nineteen_steps_of_check_all_in_order():
-    from rang import check
+    from snel import check
 
     table = check.steps()
     assert [s[0] for s in table] == EXPECTED_STEPS
@@ -567,11 +565,11 @@ def test_check_has_the_nineteen_steps_of_check_all_in_order():
     for name, _, _, argv, _, _ in table:
         assert isinstance(argv, list) and all(isinstance(a, str) for a in argv), name
     wrapper = (ROOT / "tools/check-all.sh").read_text()
-    assert "exec flock" in wrapper and "-m rang.check" in wrapper
+    assert "exec flock" in wrapper and "-m snel.check" in wrapper
 
 
 def test_check_runs_every_step_and_reports_failures(tmp_path, monkeypatch, capsys):
-    from rang import check
+    from snel import check
 
     monkeypatch.delenv("RANG_CHECKALL_LOCKED", raising=False)
     monkeypatch.setenv("RANG_CHECKALL_LOCK", str(tmp_path / "lock"))
@@ -602,7 +600,7 @@ def test_check_runs_every_step_and_reports_failures(tmp_path, monkeypatch, capsy
 def test_check_never_counts_a_gpu_skip_as_parity(tmp_path, monkeypatch, capsys):
     """Issue #368: the GPU tests' lines decide the verdict; a skipped or
     deselected GPU step says "not run", and GPU hosts require an adapter."""
-    from rang import check
+    from snel import check
 
     ran = "GPU parity ran: RTX (Vulkan, F64)\ntest result: ok. 401 passed\n"
     skip = "GPU parity not run: no adapter\ntest result: ok. 401 passed\n"
@@ -618,12 +616,12 @@ def test_check_never_counts_a_gpu_skip_as_parity(tmp_path, monkeypatch, capsys):
     assert not check.gpu_host("nash")
 
     monkeypatch.delenv("RANG_CHECKALL_LOCKED", raising=False)
-    monkeypatch.delenv("RANG_REQUIRE_GPU", raising=False)
+    monkeypatch.delenv("SNEL_REQUIRE_GPU", raising=False)
     monkeypatch.setenv("RANG_CHECKALL_LOCK", str(tmp_path / "lock"))
     seen = {}
 
     def runner(kind, argv, cwd, env):
-        seen[kind] = env.get("RANG_REQUIRE_GPU")
+        seen[kind] = env.get("SNEL_REQUIRE_GPU")
         if kind == "gpu_test":
             check.GPU_PARITY["verdict"] = "not run (no adapter)"
         return 0
@@ -642,7 +640,7 @@ def test_check_never_counts_a_gpu_skip_as_parity(tmp_path, monkeypatch, capsys):
 
 
 def test_check_fail_fast_stops_after_the_first_failure(tmp_path, monkeypatch, capsys):
-    from rang import check
+    from snel import check
 
     monkeypatch.setenv("RANG_CHECKALL_LOCKED", "1")
     seen = []
@@ -664,7 +662,7 @@ def test_check_fail_fast_stops_after_the_first_failure(tmp_path, monkeypatch, ca
 def test_check_pytest_uses_xdist_only_when_installed(monkeypatch):
     import importlib.util
 
-    from rang import check
+    from snel import check
 
     real = importlib.util.find_spec
     for present in (True, False):
@@ -681,11 +679,11 @@ def test_check_pytest_uses_xdist_only_when_installed(monkeypatch):
 
 
 def test_check_ext_stamp_follows_inputs_and_the_installed_extension(tmp_path):
-    from rang import check
+    from snel import check
 
     root = tmp_path / "tree"
     (root / "core/src").mkdir(parents=True)
-    (root / "python/rang").mkdir(parents=True)
+    (root / "python/snel").mkdir(parents=True)
     (root / "core/src/lib.rs").write_text("fn a() {}\n")
     (root / "Cargo.toml").write_text("[package]\n")
     (root / "notes.md").write_text("not an input\n")
@@ -716,9 +714,9 @@ def test_check_ext_stamp_follows_inputs_and_the_installed_extension(tmp_path):
     # No extension installed in the tree: the stamp is not written.
     check.write_ext_stamp(inputs, root, stamp)
     assert not stamp.exists()
-    (root / "python/rang/_core.pyd").write_bytes(b"built")
+    (root / "python/snel/_core.pyd").write_bytes(b"built")
     if check.ext_installed(root) is None:
-        pytest.skip("rang-core is not installed in this interpreter")
+        pytest.skip("snelkat is not installed in this interpreter")
     # No cargo dep-info yet: no stamp either.
     check.write_ext_stamp(inputs, root, stamp)
     assert not stamp.exists()
@@ -732,12 +730,12 @@ def test_check_ext_stamp_follows_inputs_and_the_installed_extension(tmp_path):
     assert not check.ext_build_fresh(None, root, stamp)
     assert not check.ext_build_fresh("other", root, stamp)
     # A different extension in place (an outer debug `maturin develop`).
-    (root / "python/rang/_core.pyd").write_bytes(b"debug build")
+    (root / "python/snel/_core.pyd").write_bytes(b"debug build")
     assert not check.ext_build_fresh(inputs, root, stamp)
 
 
 def test_check_ext_inputs_cover_every_file_cargo_read(tmp_path):
-    from rang import check
+    from snel import check
 
     root = tmp_path / "tree"
     for rel in ("core/src/lib.rs", "data/x.txt", "notes/y.txt", "core/target/o.rs"):
@@ -759,7 +757,7 @@ def test_check_ext_inputs_cover_every_file_cargo_read(tmp_path):
 
 
 def test_check_skips_ext_build_only_when_fresh(tmp_path, monkeypatch, capsys):
-    from rang import check
+    from snel import check
 
     monkeypatch.setenv("RANG_CHECKALL_LOCKED", "1")
     monkeypatch.setattr(check, "ext_inputs", lambda root, argv, env: "digest")
@@ -794,29 +792,29 @@ def test_check_skips_ext_build_only_when_fresh(tmp_path, monkeypatch, capsys):
 
 
 def test_check_finds_the_checkout():
-    from rang import check
+    from snel import check
 
-    assert check.find_root(ROOT / "python" / "rang") == ROOT
+    assert check.find_root(ROOT / "python" / "snel") == ROOT
 
 
 def test_check_sets_running_launchers_aside_for_the_reinstall(tmp_path):
-    from rang import check
+    from snel import check
 
-    (tmp_path / "rang-core.exe").write_bytes(b"launcher")
-    (tmp_path / "rang-core.exe.1.old").write_bytes(b"stale")
+    (tmp_path / "snel.exe").write_bytes(b"launcher")
+    (tmp_path / "snel.exe.1.old").write_bytes(b"stale")
     (tmp_path / "python.exe").write_bytes(b"python")
     moved = check.set_aside_launchers(tmp_path)
-    assert [p.name for p in moved] == [f"rang-core.exe.{os.getpid()}.old"]
+    assert [p.name for p in moved] == [f"snel.exe.{os.getpid()}.old"]
     assert sorted(p.name for p in tmp_path.iterdir()) == [
         "python.exe",
-        "rang-core.exe",
-        f"rang-core.exe.{os.getpid()}.old",
+        "snel.exe",
+        f"snel.exe.{os.getpid()}.old",
     ]
-    assert (tmp_path / "rang-core.exe").read_bytes() == b"launcher"
+    assert (tmp_path / "snel.exe").read_bytes() == b"launcher"
 
 
 def test_check_writes_a_receipt_only_when_asked(tmp_path, monkeypatch, capsys):
-    from rang import check
+    from snel import check
 
     def fake(argv=None, runner=None, root=None):
         args = list(argv)
@@ -839,16 +837,16 @@ def test_check_writes_a_receipt_only_when_asked(tmp_path, monkeypatch, capsys):
 
 
 def test_receipt_walk_survives_a_job_file_being_replaced(tmp_path):
-    """`rang-core run` records its output directory in a receipt by listing
+    """`snel run` records its output directory in a receipt by listing
     every file and then reading each one's size and time (or content). The
     MCP job file lives in that directory (`<run>/mcp/jobs/`) and its runner
     writes it while the run starts, so a `<job>.json.tmp` listed by the walk
     can be gone a moment later: CI run 48309930942 failed so with
     FileNotFoundError at `p.stat()` (issue 438). A file that vanishes
     between the listing and the read is left out of the record."""
-    from rang import mcp_tools
+    from snel import mcp_tools
 
-    run = tmp_path / "obs.ms.rang-run"
+    run = tmp_path / "obs.ms.snel-run"
     jobs = run / "mcp" / "jobs"
     jobs.mkdir(parents=True)
     (run / "stable.txt").write_text("x", encoding="utf-8")

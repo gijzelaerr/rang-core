@@ -13,9 +13,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 import yaml
-from rang import core_ms, core_ms_write
-from rang import core_pipeline as pipe
-from rang.formats import flagversions
+from snel import core_ms, core_ms_write
+from snel import core_pipeline as pipe
+from snel.formats import flagversions
 from test_w2_commands import STRATEGY, cli, expected_flags, fake_gemclean, make_ms
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -166,7 +166,7 @@ def test_one_data_description_other_than_zero(tmp_path, capsys):
 def test_run_is_refused_before_flag_writes_when_a_later_stage_cannot_run(
     tmp_path, capsys, edit, extra, words
 ):
-    # `rang-core run` checks every stage's data first (W2's rule): a refusal
+    # `snel run` checks every stage's data first (W2's rule): a refusal
     # for image stops it before flag saves a version or writes FLAG.
     ms = twin(tmp_path, "x", edit)
     flag = column(ms, "FLAG")
@@ -277,7 +277,7 @@ def test_autocorrelations_are_flagged_and_corrected_but_not_solved(tmp_path, cap
 @pytest.mark.xfail(
     sys.platform == "win32",
     reason="casacure cannot rewrite table.f3 on Windows while a handle is open "
-    "(Access is denied, os error 5); the test's MS surgery, not rang; open item",
+    "(Access is denied, os error 5); the test's MS surgery, not snelkat; open item",
     strict=False,
 )
 def test_missing_weights(tmp_path, capsys):
@@ -356,7 +356,7 @@ def test_non_finite_uvw_and_weights_reach_gemclean_flagged(tmp_path):
     a NaN UVW is flagged with uvw 0 and weights 0, a row whose WEIGHT is
     NaN in XX (or infinite in YY) weighs 0 instead of NaN (or the XX weight),
     and the counts come back; the other rows are as on the clean MS."""
-    from rang import core
+    from snel import core
 
     ext = core.extension()
     rows = [3, 5, 8]

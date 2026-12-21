@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     cal_chunks,
     cal_selfcal,
     core_cli,
@@ -21,8 +21,8 @@ from rang import (
     core_ms,
     core_ms_write,
 )
-from rang import core_pipeline as pipe
-from rang import core_writeback as wb
+from snel import core_pipeline as pipe
+from snel import core_writeback as wb
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -152,7 +152,7 @@ def test_averaged_solves_against_the_model_in_memory_are_bit_identical(
     "term", [{"type": "Sa", "solint": 3}, {"type": "Sd", "solint": 3}]
 )
 def test_unaveraged_and_chunked_solves_are_bit_identical(tmp_path, monkeypatch, term):
-    from rang import core_chunks
+    from snel import core_chunks
 
     ms, rows = make_target(tmp_path, monkeypatch)
     kw = {
@@ -195,7 +195,7 @@ def test_the_stage_gives_the_column_paths_products(tmp_path):
         )
         with wb.WriteBack(ms, stage="test") as w:
             w.ensure_column("CORRECTED_DATA", init="data")
-        run = pipe.RunDir(Path(str(ms) + ".rang-run"), ms)
+        run = pipe.RunDir(Path(str(ms) + ".snel-run"), ms)
         with run.locked():
             run.state["stages"]["apply"] = {"status": "done", "finished": "t1"}
             run.save()

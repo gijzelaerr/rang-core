@@ -7,7 +7,7 @@
 //! One primary HDU: 80-character header cards in 2880-byte blocks, then the
 //! pixels big-endian (`BITPIX` −32 or −64), zero-padded to a block. The
 //! image has four axes (`RA---SIN`, `DEC--SIN`, `FREQ`, `STOKES`) as
-//! WSClean writes them, with the WCS of `rang.core_grid.wcs_header`. Pixel
+//! WSClean writes them, with the WCS of `snel.core_grid.wcs_header`. Pixel
 //! order follows WSClean's FITS files: the data are `[y][x]`, and FITS
 //! pixel `(x, y)` is the gridder's pixel `x * n + y` with `flip_v` and
 //! `flip_w` set (`research/clean-certified-imaging.md` §3).
@@ -330,7 +330,7 @@ pub fn gridder_to_fits(n: usize, grid: &[f64]) -> Vec<f64> {
     out
 }
 
-/// The WCS cards of `rang.core_grid.wcs_header`: a SIN image of `n × n`
+/// The WCS cards of `snel.core_grid.wcs_header`: a SIN image of `n × n`
 /// pixels of `scale` radians at the phase centre `(ra, dec)` (radians), the
 /// frequency axis spanning the channel edges.
 pub fn wcs_cards(ra: f64, dec: f64, n: usize, scale: f64, freq: &[f64]) -> Vec<Card> {

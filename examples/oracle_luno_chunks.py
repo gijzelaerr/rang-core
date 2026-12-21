@@ -1,4 +1,4 @@
-"""Numcodecs oracle for the Rang core blosc decoder (research/core-section6.md).
+"""Numcodecs oracle for the snelkat core blosc decoder (research/core-section6.md).
 
 Run once in rang-flagging:local:
     python examples/oracle_luno_chunks.py <solve-inputs> <support-slice> <fresh-output-dir>

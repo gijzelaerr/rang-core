@@ -1,4 +1,4 @@
-"""Replay the archived imaging track on the Rang core and compare it with the
+"""Replay the archived imaging track on the snelkat core and compare it with the
 archive and the host reproduction (research/core-i-imaging-replay.md).
 
     .venv/bin/python examples/run_core_imaging.py OUTPUT [ARCHIVE] [EXPORT]
@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
 
-from rang import core_imaging
+from snel import core_imaging
 
 
 def main(argv):

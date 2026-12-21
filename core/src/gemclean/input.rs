@@ -67,8 +67,8 @@ pub struct Selection {
 }
 
 /// A self-calibration round's diagonal gains as the pipeline's apply passes
-/// them to the kernel (`rang.cal_selfcal.apply`), read from the sidecar the
-/// pipeline writes (`rang.cal_selfcal.write_row_gains`): the time bin of
+/// them to the kernel (`snel.cal_selfcal.apply`), read from the sidecar the
+/// pipeline writes (`snel.cal_selfcal.write_row_gains`): the time bin of
 /// every MS row (-1 for a row the solution does not cover), the frequency
 /// bin of every channel, and the prepared per-solution matrices.
 pub struct RowGains {
@@ -289,7 +289,7 @@ impl StokesI {
 /// perturbation of the visibilities as they are read, every value times
 /// `1 + a u` with u uniform in the complex unit square, from a hash of the
 /// seed, the row number and the cell, so it does not depend on chunking or
-/// threads. Set by `RANG_GEMCLEAN_PERTURB=SEED,A`; unset, nothing changes.
+/// threads. Set by `SNEL_GEMCLEAN_PERTURB=SEED,A`; unset, nothing changes.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Perturbation {
     pub seed: u64,
@@ -312,7 +312,7 @@ fn unit(h: u64) -> f64 {
 impl Perturbation {
     /// `SEED,A` with A finite and at least 0.
     pub fn parse(text: &str) -> Result<Perturbation, String> {
-        let bad = || format!("RANG_GEMCLEAN_PERTURB={text:?}: expected SEED,AMPLITUDE");
+        let bad = || format!("SNEL_GEMCLEAN_PERTURB={text:?}: expected SEED,AMPLITUDE");
         let (seed, amplitude) = text.split_once(',').ok_or_else(bad)?;
         let seed = seed.trim().parse::<u64>().map_err(|_| bad())?;
         let amplitude = amplitude.trim().parse::<f64>().map_err(|_| bad())?;
@@ -345,15 +345,15 @@ impl Perturbation {
     }
 }
 
-/// The perturbation from `RANG_GEMCLEAN_PERTURB`, read once; a malformed
+/// The perturbation from `SNEL_GEMCLEAN_PERTURB`, read once; a malformed
 /// value panics with the reason (a research switch, not a user input).
 pub fn perturbation() -> Option<Perturbation> {
     static P: std::sync::OnceLock<Option<Perturbation>> = std::sync::OnceLock::new();
     *P.get_or_init(|| {
-        let text = std::env::var("RANG_GEMCLEAN_PERTURB").ok()?;
+        let text = crate::legacy::var("SNEL_GEMCLEAN_PERTURB").ok()?;
         let p = Perturbation::parse(&text).unwrap_or_else(|e| panic!("{e}"));
         eprintln!(
-            "gemclean: visibilities perturbed by 1 + {} u, seed {} (RANG_GEMCLEAN_PERTURB, issue #383)",
+            "gemclean: visibilities perturbed by 1 + {} u, seed {} (SNEL_GEMCLEAN_PERTURB, issue #383)",
             p.amplitude, p.seed
         );
         Some(p)
@@ -1005,7 +1005,7 @@ fn stokes_cell(d: &[f32], w: &[f32], f: &[u8], a: usize, b: usize) -> ((f32, f32
 /// Which of the rows `start..start + count` of `main` the selection takes:
 /// the field and data description, cross-correlations only (WSClean's
 /// `MSSelection::IsSelected` without its interval), the `|uvw|` limits
-/// when given (task G4), and the scans of `sel.scans` when given (rang's
+/// when given (task G4), and the scans of `sel.scans` when given (snelkat's
 /// own, task W6).
 pub fn row_mask(
     main: &Table,

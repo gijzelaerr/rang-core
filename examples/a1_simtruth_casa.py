@@ -1,7 +1,7 @@
 """Task A1: the CASA side of the simulated-truth checks (research/a1-simtruth.md).
 
 Runs inside `rang-o-casa:6.7.6.14` (CASA venv `/opt/casa/bin/python`) and
-imports no `rang`; driven by `examples/a1_simtruth_check.py`.
+imports no `snelkat`; driven by `examples/a1_simtruth_check.py`.
 
     listobs MS OUT.txt
     tables  MS TRUTH.npz TRUTH.json WORKDIR   # copy MS, make template tables, overwrite with truth

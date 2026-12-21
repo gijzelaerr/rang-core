@@ -12,7 +12,7 @@
 //! XX, YY; cross XY, YX): `e = max_c |P − B − median_f(P − B)|`, its antenna
 //! medians and the array excess `B − q25_f(B)`. Antenna-local, scan-long RFI
 //! wider than F3's 33-channel running median shows across its whole band.
-//! The NumPy reference is `rang.f4flag.features_numpy`; parity is in
+//! The NumPy reference is `snel.f4flag.features_numpy`; parity is in
 //! `tests/test_f4_flag.py`. F3's numerics are reused unchanged.
 
 pub use crate::f3flag::Inputs;

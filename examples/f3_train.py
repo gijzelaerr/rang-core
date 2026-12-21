@@ -1,7 +1,7 @@
 """F3 Stage 4: train the network on the shards (research/f3-flagger.md, section 5).
 
 Runs with NumPy and JAX only (the CUDA venv in WSL); imports `rang/f3net.py`
-by path, not the rang package.
+by path, not the snelkat package.
 
 Usage: python examples/f3_train.py SHARDS OUT_DIR --seed 1 [--steps 30000] [--nplanes 15]
 
@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("f3net", HERE / "python/rang/f3net.py")
+spec = importlib.util.spec_from_file_location("f3net", HERE / "python/snel/f3net.py")
 f3net = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(f3net)
 

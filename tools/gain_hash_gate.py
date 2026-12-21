@@ -16,9 +16,9 @@ merge must leave as they are:
   1 and 3; the rank survey, criterion 6, is not replayed here).
 
 The archived inputs are ignored files of the main checkout. They are looked up
-in `$RANG_ARCHIVE_OUTPUTS`, then `<checkout>/outputs`, then
+in `$SNEL_ARCHIVE_OUTPUTS`, then `<checkout>/outputs`, then
 `~/Github/rang/outputs` (a worktree has no `outputs/` of its own). Missing
-inputs fail the gate unless `RANG_GAIN_HASHES=optional` is set, for hosts that
+inputs fail the gate unless `SNEL_GAIN_HASHES=optional` is set, for hosts that
 do not hold the archive; the output says which. Exit 0 only on equality.
 
     .venv/bin/python tools/gain_hash_gate.py [--json]
@@ -61,8 +61,8 @@ NEEDED = (
 def archive_root():
     """The first outputs directory that holds every archived input, or None."""
     candidates = []
-    if os.environ.get("RANG_ARCHIVE_OUTPUTS"):
-        candidates.append(Path(os.environ["RANG_ARCHIVE_OUTPUTS"]))
+    if os.environ.get("SNEL_ARCHIVE_OUTPUTS"):
+        candidates.append(Path(os.environ["SNEL_ARCHIVE_OUTPUTS"]))
     candidates += [ROOT / "outputs", Path.home() / "Github/rang/outputs"]
     for root in candidates:
         if all((root / rel).exists() for rel in NEEDED):
@@ -75,13 +75,13 @@ def digest(array):
 
 
 def solve(problem):
-    from rang import core_solver_study as study
+    from snel import core_solver_study as study
 
     return study.solve(problem, "", max_iterations=50)
 
 
 def fixture(root):
-    from rang import core_solver_study as study
+    from snel import core_solver_study as study
 
     base = root / FIXTURE
     with np.load(base / "state.npz") as z:
@@ -106,9 +106,9 @@ def fixture(root):
 
 
 def slice_original(root):
-    from rang import core_campaign_array as cca
-    from rang import core_solver_study as study
-    from rang.core_workflow import gain_grid, solve_flags
+    from snel import core_campaign_array as cca
+    from snel import core_solver_study as study
+    from snel.core_workflow import gain_grid, solve_flags
 
     roots = (root / SUPPORT, root / SOLVE_INPUTS)
     arrays, rows, _ = cca.decode_inputs(range(4), roots=roots)
@@ -126,7 +126,7 @@ def slice_original(root):
 
 
 def luno_phase2(root):
-    from rang import core
+    from snel import core
 
     with np.load(root / LUNO_ARRAYS) as z:
         a = {k: z[k] for k in z.files}
@@ -162,8 +162,8 @@ def main(argv):
     started = time.perf_counter()
     root = archive_root()
     if root is None:
-        message = "archived inputs absent (set RANG_ARCHIVE_OUTPUTS)"
-        if os.environ.get("RANG_GAIN_HASHES") == "optional":
+        message = "archived inputs absent (set SNEL_ARCHIVE_OUTPUTS)"
+        if os.environ.get("SNEL_GAIN_HASHES") == "optional":
             print(f"gain-hash gate: SKIPPED, {message}")
             return 0
         print(f"gain-hash gate: FAIL, {message}")

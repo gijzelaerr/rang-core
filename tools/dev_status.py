@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
 """One screen for this checkout's development jobs (research/live-view-scope.md,
 owner decision 6): the heavy lock with real CPU use, the GPU bookings of
-`~/.gpu` (glacier), the status files of `outputs/status`, and `rang-core watch`
+`~/.gpu` (glacier), the status files of `outputs/status`, and `snel watch`
 on any directories given.
 
     python tools/dev_status.py [PATH ...] [--status DIR ...] [--no-lock]
 
 Reads only. The lock and the GPU files are this host's conventions; the
-released command for a user's own run is `rang-core watch`.
+released command for a user's own run is `snel watch`.
 """
 
 import argparse
@@ -25,7 +25,7 @@ STALE_STATUS_S = 30 * 60  # AGENTS.md: a status file is updated every 30 minutes
 
 
 def age(seconds):
-    from rang.watch import duration
+    from snel.watch import duration
 
     return duration(seconds)
 
@@ -81,7 +81,7 @@ def status_files(folders, now, limit):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("paths", nargs="*", help="directories for rang-core watch --once")
+    p.add_argument("paths", nargs="*", help="directories for snel watch --once")
     p.add_argument(
         "--status",
         action="append",
@@ -100,7 +100,7 @@ def main(argv=None):
     default += sorted((Path.home() / "Worktrees" / "rang").glob("*/outputs/status"))
     status_files(args.status or default, now, args.limit)
     if args.paths:
-        from rang import watch
+        from snel import watch
 
         print("## directories")
         sys.stdout.flush()

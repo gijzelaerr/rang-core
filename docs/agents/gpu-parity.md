@@ -13,7 +13,7 @@ measured.
 ## 1. A checkout for the job
 
 The build installs the extension with the cargo feature `gpu` into the
-checkout's `.venv` and `python/rang/`, so use a worktree kept for this job,
+checkout's `.venv` and `python/snel/`, so use a worktree kept for this job,
 not the main checkout:
 
 ```sh
@@ -29,9 +29,9 @@ git -C ~/Worktrees/rang/gpu-parity-weekly checkout --detach origin/main
 
 The first run needs the worktree's venv: run `python tools/check_all.py
 --quick` in it once, which creates `.venv` with `uv`. It also needs the public
-fixture, `outer_scans.zip`: pass it with `--fixture PATH` or `RANG_FIXTURE`.
+fixture, `outer_scans.zip`: pass it with `--fixture PATH` or `SNEL_FIXTURE`.
 On glacier a verified copy is in the notebook cache,
-`~/.cache/rang-notebook/outer_scans.zip` (`rang.notebook.data.download_fixture`
+`~/.cache/rang-notebook/outer_scans.zip` (`snel.notebook.data.download_fixture`
 fetches it). Without it the fixture part fails, and so does the run.
 
 ## 2. Run it
@@ -46,8 +46,8 @@ The script does three things:
 1. It builds the extension and the GPU tests under the heavy lock (4 slots),
    before any booking (`--no-build` skips the extension only).
 2. Holding 4 slots, it books the GPU through
-   `~/.gpu/gpu_run.py run --owner rang` (about 6 s of GPU time). Inside
-   that booking it runs, with `RANG_REQUIRE_GPU=1`:
+   `~/.gpu/gpu_run.py run --owner snelkat` (about 6 s of GPU time). Inside
+   that booking it runs, with `SNEL_REQUIRE_GPU=1`:
    - the Rust GPU tests;
    - `tests/test_x2_gpu.py`;
    - the public fixture's f64 image against the CPU, to 1e-10 of the peak.
@@ -105,5 +105,5 @@ $t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 22:00
 $s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Hours 8) `
   -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName rang-gpu-parity-weekly -Action $a -Trigger $t `
-  -Settings $s -Description 'ra-ng weekly GPU parity (docs/agents/gpu-parity.md)'
+  -Settings $s -Description 'snelkat weekly GPU parity (docs/agents/gpu-parity.md)'
 ```

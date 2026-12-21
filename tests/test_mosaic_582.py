@@ -10,7 +10,7 @@ pytest.importorskip("scipy")
 import test_gc_mosaic as gcm
 from astropy.coordinates import SkyCoord
 from astropy.io import fits
-from rang import mosaic
+from snel import mosaic
 
 CENTRE = SkyCoord(266.25, -28.94, unit="deg")
 

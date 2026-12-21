@@ -1,5 +1,5 @@
 """Host side of tasks C6w and C7b (research/c6w-polwire.md): Gpol, KCROSS,
-Xf, Df and P in `rang-core calibrate` and `apply` against C6's library
+Xf, Df and P in `snel calibrate` and `apply` against C6's library
 chain (gates 1 and 2), and the applied polarisation calibration against the
 truth and CASA 6.7.6.14's own chain on the same data (gate 4, C7b). Worktree
 venv; every container step is one network-less run (`check_formats.docker`).
@@ -10,9 +10,9 @@ venv; every container step is one network-less run (`check_formats.docker`).
 MS and truth are read in place from C6's `c6-20261106-sets`. Steps: CASA
 prepares one copy (the RFI mask OR'd into FLAG) and copies it three times;
 CASA runs CARACal's chain on one (`setjy`, K, G, B, F, Gpol, KCROSS, Xf, Df,
-clip, `applycal(parang=True)`); `rang-core calibrate` then `apply` run on
-another; the hand-written library chain (`rang.calmodels`,
-`rang.cal_chain.run`, `rang.cal_pol`) runs on the third, with the same
+clip, `applycal(parang=True)`); `snel calibrate` then `apply` run on
+another; the hand-written library chain (`snel.calmodels`,
+`snel.cal_chain.run`, `snel.cal_pol`) runs on the third, with the same
 basename. Exit 0 only when every gated item passes; `result.json` holds
 everything.
 """
@@ -34,12 +34,12 @@ sys.path.insert(0, str(HERE))
 
 import check_formats as cf
 from check_gain import rfi_flags
-from rang import cal_apply, cal_chain, cal_gain, cal_pol, calmodels, core_ms, simtruth
-from rang.formats import caltable
+from snel import cal_apply, cal_chain, cal_gain, cal_pol, calmodels, core_ms, simtruth
+from snel.formats import caltable
 
 CASA = "/opt/casa/bin/python"
 SETS = Path("/mnt/d/rang/outputs/c6-20261106-sets")
-RANG_CORE = Path(os.environ.get("C6W_RANG_CORE", ROOT / ".venv/bin/rang-core"))
+SNEL_CORE = Path(os.environ.get("C6W_SNEL_CORE", ROOT / ".venv/bin/snel"))
 FIELDS = ("J1939-6342", "3C286-SIM", "SIM-GCAL", "SIM-TARGET")
 FCAL, XCAL, GCAL, TARGET = range(4)
 FEED_DEG = -90.0
@@ -151,13 +151,13 @@ def table_equal(a, b):
     return check_c2e.table_equal(a, b)
 
 
-def rang_core(*argv, log):
+def snel_cli(*argv, log):
     started = time.perf_counter()
     with open(log, "a", encoding="utf-8") as fh:
-        done = subprocess.run([str(RANG_CORE), *map(str, argv)], check=False,
+        done = subprocess.run([str(SNEL_CORE), *map(str, argv)], check=False,
                               stdout=fh, stderr=subprocess.STDOUT)  # fmt: skip
     if done.returncode:
-        raise SystemExit(f"rang-core {argv[0]} failed, see {log}")
+        raise SystemExit(f"snel {argv[0]} failed, see {log}")
     return time.perf_counter() - started
 
 
@@ -261,7 +261,7 @@ def prepare_and_casa(run, version):
 
 def reference(ms, out):
     """C6's library chain by hand: the models, the crosscal through
-    `cal_chain.run` (C2e's library), then `rang.cal_pol` in CARACal's order."""
+    `cal_chain.run` (C2e's library), then `snel.cal_pol` in CARACal's order."""
     with core_ms.open_table(ms) as t:
         wc = "WEIGHT_SPECTRUM" if "WEIGHT_SPECTRUM" in t.colnames() else "WEIGHT"
     calmodels.set_model(
@@ -306,7 +306,7 @@ def reference(ms, out):
 
 
 def reference_apply(ms, tables):
-    """`rang.cal_pol.apply` per field (tables, then P) on DATA and FLAG."""
+    """`snel.cal_pol.apply` per field (tables, then P) on DATA and FLAG."""
     c = cal_gain._ms_columns(ms, ["TIME", "ANTENNA1", "ANTENNA2", "FIELD_ID", "DATA",
                                   "FLAG"])  # fmt: skip
     with core_ms.open_table(Path(ms) / "SPECTRAL_WINDOW") as tb:
@@ -366,7 +366,7 @@ def target_pol(ms, v, flag, rows, comps, freq):
     """Per polarised target component: the visibility-domain fit of its I, Q
     and U per channel after subtracting the truth's other components (C7b,
     note section 4.3), and the band estimate derotated by the truth's
-    chi(lambda^2) (rang.simtruth: chi0 + rm lambda^2)."""
+    chi(lambda^2) (snel.simtruth: chi0 + rm lambda^2)."""
     uvw = cal_gain._ms_columns(ms, ["UVW"], rows)["UVW"]
     full = simtruth.target_coherency(uvw, freq, comps)
     ok = ~flag.any(-1)
@@ -414,7 +414,7 @@ def c7b(run, version, cmd, casa_npz):
     with core_ms.open_table(cmd / "SPECTRAL_WINDOW") as tb:
         freq = np.asarray(tb.getcol("CHAN_FREQ")[0], float)
     rep = {"version": version, "tau_c_true_ns": truth["design"]["tau_c_ns"]}
-    # MODEL_DATA: rang's setjy against CASA's (a sanity line, reported).
+    # MODEL_DATA: snelkat's setjy against CASA's (a sanity line, reported).
     m_r, m_c = c["MODEL_DATA"], z["MODEL_DATA"]
     for fid in (FCAL, XCAL):
         rows = c["FIELD_ID"] == fid
@@ -537,11 +537,11 @@ def run_case(run, version):
         flag_in = t.getcol("FLAG")
     config = run / "config.yaml"
     config.write_text(CONFIG, encoding="utf-8")
-    log = run / "rang-core.log"
-    report["seconds"] = {"calibrate": rang_core("calibrate", config, cmd, log=log)}
+    log = run / "snelkat.log"
+    report["seconds"] = {"calibrate": snel_cli("calibrate", config, cmd, log=log)}
     after_cal = {c: column_sha(cmd, c) for c in COLUMNS}
-    report["seconds"]["apply"] = rang_core("apply", config, cmd, log=log)
-    rdir = run / "cmd" / f"{name}.rang-run" / "calibrate"
+    report["seconds"]["apply"] = snel_cli("apply", config, cmd, log=log)
+    rdir = run / "cmd" / f"{name}.snel-run" / "calibrate"
     summary = json.loads((rdir / "summary.json").read_text())
     started = time.perf_counter()
     tables, extra = reference(lib, run / "lib" / "tables")
@@ -557,9 +557,9 @@ def run_case(run, version):
             "lib": b,
             "equal": after_cal[col] == b,
         }
-    from rang.formats import flagversions
+    from snel.formats import flagversions
 
-    orig = flagversions.load(cmd, "rang_original")[0]
+    orig = flagversions.load(cmd, "snel_original")[0]
     g1["rang_original_equals_input"] = bool(np.array_equal(orig, flag_in))
     g1["steps"] = [{k: v for k, v in s.items() if k in ("type", "name", "clipped",
                     "solutions")} for s in summary["steps"]]  # fmt: skip

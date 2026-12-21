@@ -19,8 +19,8 @@
 //! (whole channels, 12 %), about 20 % of the remaining cells at random, and
 //! NaN data under every zero weight.
 
-use rang_core::gemclean::input::{self, MsArrays};
-use rang_core::gemclean::sim::{self, Rng, SimSpec, Sky};
+use snelkat_core::gemclean::input::{self, MsArrays};
+use snelkat_core::gemclean::sim::{self, Rng, SimSpec, Sky};
 use std::f64::consts::PI;
 use std::path::Path;
 

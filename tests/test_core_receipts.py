@@ -13,7 +13,7 @@ hashed instead of raising FileNotFoundError.
 from hashlib import sha256
 from types import SimpleNamespace
 
-from rang import core_receipts as campaign
+from snel import core_receipts as campaign
 
 
 def _tree(root, files, monkeypatch, module):
@@ -34,8 +34,8 @@ def test_source_receipts_cover_modules_rust_manifests_and_actual_native_file(
 ):
     root = tmp_path / "repo"
     files = {
-        "python/rang/flagging_next.py": b"campaign",
-        "python/rang/flagging_signal_guard.py": b"signal",
+        "python/snel/flagging_next.py": b"campaign",
+        "python/snel/flagging_signal_guard.py": b"signal",
         "src/lib.rs": b"Rust",
         "recipes/tv-flagging-next.yaml": b"recipe (moved to history/ by P8)",
         "Cargo.toml": b"manifest",
@@ -45,13 +45,13 @@ def test_source_receipts_cover_modules_rust_manifests_and_actual_native_file(
         "tools/flagging/run-next.sh": b"wrapper (moved to history/ by P8)",
         "native/lib.so": b"native",
     }
-    _tree(root, files, monkeypatch, "python/rang/flagging_next.py")
+    _tree(root, files, monkeypatch, "python/snel/flagging_next.py")
     receipts = campaign.source_receipts()
     assert set(receipts) == {
         str(root / name)
         for name in (
-            "python/rang/flagging_next.py",
-            "python/rang/flagging_signal_guard.py",
+            "python/snel/flagging_next.py",
+            "python/snel/flagging_signal_guard.py",
             "src/lib.rs",
             "Cargo.toml",
             "Cargo.lock",
@@ -71,24 +71,24 @@ def test_source_receipts_hash_the_installed_package_outside_a_checkout(
     # no manifests (W4R-02 found FileNotFoundError on its Cargo.lock).
     site = tmp_path / "venv/lib/python3.14/site-packages"
     files = {
-        "rang/__init__.py": b"package",
-        "rang/core_receipts.py": b"this module",
-        "rang/data/mask.txt": b"package data",
-        "rang/__pycache__/core.cpython-314.pyc": b"bytecode",
+        "snel/__init__.py": b"package",
+        "snel/core_receipts.py": b"this module",
+        "snel/data/mask.txt": b"package data",
+        "snel/__pycache__/core.cpython-314.pyc": b"bytecode",
         "native/lib.so": b"native",
     }
-    _tree(site, files, monkeypatch, "rang/core_receipts.py")
+    _tree(site, files, monkeypatch, "snel/core_receipts.py")
     receipts = campaign.source_receipts()
     assert set(receipts) == {
         str(site / name)
         for name in (
-            "rang/__init__.py",
-            "rang/core_receipts.py",
-            "rang/data/mask.txt",
+            "snel/__init__.py",
+            "snel/core_receipts.py",
+            "snel/data/mask.txt",
             "native/lib.so",
         )
     }
     assert (
-        receipts[str(site / "rang/data/mask.txt")]
+        receipts[str(site / "snel/data/mask.txt")]
         == sha256(b"package data").hexdigest()
     )

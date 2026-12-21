@@ -1,6 +1,6 @@
 """Host side of task C2d (research/c2d-fluxscale.md): the F term and
 `fluxscale` against CASA 6.7.6.14 (classes P and B), A1's simulated truth
-(class T) and CASA reading rang's F table (class C). Worktree venv; every
+(class T) and CASA reading snelkat's F table (class C). Worktree venv; every
 container step is one network-less run (`check_formats.docker`), timed.
 
     python examples/check_fluxscale.py frozen <run>     # sections 3 and 4
@@ -12,7 +12,7 @@ place, read-only: O-CASA's slice and `c.K0` (under `~/Github/rang/outputs`,
 or `--outputs <dir>`), A1's small and full twin versions (`--a1 <dir>`) and,
 for `heldout`, the held-out version (`--a1h <dir>`). Phases: `prepare`
 (copies, models, flags, the four-window copies), `casa` (CASA's chains and
-the P cases), `rang` (rang's chains and the P cases on CASA's input
+the P cases), `snelkat` (snelkat's chains and the P cases on CASA's input
 tables), `compare` (`compare.json`), `readback` (class C, frozen only).
 Exit 0 only when every gated item passes.
 """
@@ -30,8 +30,8 @@ sys.path.insert(0, str(HERE))
 
 import check_formats as cf
 from check_gain import a1_model, rfi_flags
-from rang import _core, applycal, cal_fluxscale, cal_gain, core_ms
-from rang.formats import caltable
+from snel import _core, applycal, cal_fluxscale, cal_gain, core_ms
+from snel.formats import caltable
 
 CASA = "/opt/casa/bin/python"
 EPS32 = 2.0**-23
@@ -302,7 +302,7 @@ def casa(run, p, heldout):
     return json.loads((run / "casa" / "result.json").read_text())
 
 
-# --- rang ------------------------------------------------------------------------
+# --- snelkat ------------------------------------------------------------------------
 
 
 def rang_chain(run, p, name, d):
@@ -567,7 +567,7 @@ def b_compare(r, c, ftab_r, ftab_c, merged_r):
         and prod["p95_rel"] <= B_TOL["p95"]
         and not prod["intervals_unmatched"]
     )
-    # Reference rows of rang's F equal rang's input G.
+    # Reference rows of snelkat's F equal snelkat's input G.
     ref = [
         k for k in range(ftab_r.nrows) if int(ftab_r.main["FIELD_ID"][k]) not in tran
     ]
@@ -791,8 +791,8 @@ def main(argv):
         print(json.dumps(res["pass"]))
         return 0 if all(res["pass"].values()) else 1
     if cmd == "recheck" and len(argv) >= 3:
-        # Post hoc: rang's side again with the current code on the run's CASA
-        # outputs and copies; the run's own rang outputs move to rang-<tag>.
+        # Post hoc: snelkat's side again with the current code on the run's CASA
+        # outputs and copies; the run's own snelkat outputs move to rang-<tag>.
         run, p = Path(argv[2]), paths(argv)
         heldout = "--heldout" in argv
         tag = arg(argv, "--tag", "before")

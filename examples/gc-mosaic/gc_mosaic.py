@@ -2,8 +2,8 @@
 """Primary-beam correction, linear mosaic and a press-style rendering.
 
 The last three steps of docs/tutorials/galactic-centre.md. pbcor and
-mosaic are `rang-core pbcor` and `rang-core mosaic` now (issue #168), with
-the same functions (`rang.mosaic`); this script runs them and the rendering:
+mosaic are `snel pbcor` and `snel mosaic` now (issue #168), with
+the same functions (`snel.mosaic`); this script runs them and the rendering:
 
     python gc_mosaic.py pbcor  IMAGE.fits OUT.fits [--beam katbeam|mauch] [--band L|UHF]
     python gc_mosaic.py mosaic OUT.fits IMAGE.fits [IMAGE.fits ...] [--frame galactic] [--band L|UHF]
@@ -14,9 +14,9 @@ primary beam. The beam is the Stokes I power beam at the image's frequency,
 azimuthally averaged, as Heywood et al. (2022, ApJ 925, 165) did with eidos:
 
 - `katbeam` (default): SARAO's model for the image's MeerKAT band, read
-  through the `beam` extra (`pip install 'rang-core[beam]'`), averaged over
+  through the `beam` extra (`pip install 'snelkat[beam]'`), averaged over
   72 angles: MKAT-AA-L-JIM-2020 (table 900-1650 MHz) or MKAT-AA-UHF-JIM-2020
-  (550-1050 MHz), chosen from the image frequency by `rang.meerkat.katbeam_model`
+  (550-1050 MHz), chosen from the image frequency by `snel.meerkat.katbeam_model`
   (L inside the 856-1088 MHz overlap; `--band UHF` overrides); S band has no
   katbeam model and is refused. Outside its table katbeam uses the beam of the
   table's edge frequency;
@@ -30,7 +30,7 @@ image, which is sum(B_i^2 (I_i / B_i)) / sum(B_i^2). The rendering is the
 paper's Figure 1 scheme: linear greyscale for faint emission and a heat map
 with a square-root stretch above `--faint-max`.
 
-Nothing here is a rang result; the tutorial says which steps were measured.
+Nothing here is a snelkat result; the tutorial says which steps were measured.
 """
 
 import argparse
@@ -38,7 +38,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from rang.mosaic import (  # noqa: F401 (the functions this script had, for its users)
+from snel.mosaic import (  # noqa: F401 (the functions this script had, for its users)
     MosaicError,
     beam_function,
     beam_katbeam,
@@ -54,7 +54,7 @@ from rang.mosaic import (  # noqa: F401 (the functions this script had, for its 
     separation_deg,
 )
 
-# pbcor and mosaic are `rang-core pbcor` and `rang-core mosaic` (rang.mosaic,
+# pbcor and mosaic are `snel pbcor` and `snel mosaic` (snel.mosaic,
 # issue #168); this script keeps the press-style rendering.
 
 # --- render ---------------------------------------------------------------

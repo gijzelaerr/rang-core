@@ -1,4 +1,4 @@
-"""ESO 137-006 showcase (2026-12-05): helpers for the showcase image made with rang-core.
+"""ESO 137-006 showcase (2026-12-05): helpers for the showcase image made with snelkat.
 
     expand SRC DST   SRC (two correlations, XX YY) rewritten with four correlations,
                      XY = YX = 0 with XX's and YY's flags and weights, as
@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms
+from snel import core_ms
 
 REPO = Path(__file__).resolve().parents[1]
 

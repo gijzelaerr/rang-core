@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Step L9 (#212): `rang-core line mask`, smooth+clip 3-D clean masks,
+"""Step L9 (#212): `snel line mask`, smooth+clip 3-D clean masks,
 against the L-0 rule of research/l1-line-gate.md: a NumPy reference of the
 same algorithm gives the same mask except voxels within 1e-4 relative of
 the threshold, and a bright source is recovered; plus the linker, the
@@ -10,9 +10,9 @@ import math
 import numpy as np
 import pytest
 from astropy.io import fits
-from rang import core_cli, line_mask
+from snel import core_cli, line_mask
 
-_core = pytest.importorskip("rang._core")
+_core = pytest.importorskip("snel._core")
 pytestmark = pytest.mark.skipif(
     not hasattr(_core, "smooth_clip"), reason="extension without smooth_clip"
 )

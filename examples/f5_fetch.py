@@ -14,9 +14,9 @@ import json
 import time
 from pathlib import Path
 
-from rang import f3flag as f3
-from rang import f5flag as f5
-from rang.core_fetch import Client
+from snel import f3flag as f3
+from snel import f5flag as f5
+from snel.core_fetch import Client
 
 HERE = Path(__file__).resolve().parent
 import importlib.util

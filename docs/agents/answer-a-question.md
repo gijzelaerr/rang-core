@@ -1,6 +1,6 @@
 # Answer a beginner's question
 
-For: someone learning radio astronomy or rang who asks a question in plain
+For: someone learning radio astronomy or snelkat who asks a question in plain
 words ("what is a visibility?", "why does flagging matter?", "what did the
 flagging experiment find?"). Ends in an answer grounded in the repository's
 own material, with the sources named.
@@ -23,7 +23,7 @@ Look in this order and stop when the question is covered:
 5. The command line, `docs/cli.md`, and the how-to guides, `docs/howto/`, for
    "how do I run ..." questions.
 6. The research reports, `research/README.md` (index) and
-   `research/STATE.md` (status), for "does rang do / show ..." questions.
+   `research/STATE.md` (status), for "does snelkat do / show ..." questions.
 
 For basics the repository does not cover, answer from general knowledge and
 say so, then point to the nearest notebook.
@@ -32,14 +32,14 @@ say so, then point to the nearest notebook.
 
 - Answer the question first, then name the files and notebook sections it
   rests on (path and heading).
-- Keep the status straight: rang is a tested research demonstrator, not an
+- Keep the status straight: snelkat is a tested research demonstrator, not an
   operational calibrator; no novelty is claimed; gain-TV-guided flagging and
   beam and pointing are closed as null (`research/STATE.md` has the current
   list). Say "proposed", "implemented" or "measured" as the reports do.
 - Quote numbers only from the reports or archives in `research/`, never from
   memory, and give the file they come from.
 - When showing is better than telling, offer to run the relevant notebook cell
-  on the fixture (`rang.notebook.data.download_fixture` fetches and verifies it)
+  on the fixture (`snel.notebook.data.download_fixture` fetches and verifies it)
   rather than writing new code.
 
 ## 3. Do not

@@ -56,7 +56,7 @@ have seen.
 
 ## 4. Open the pull request
 
-- Run the full local checks (`python -m rang.check`) and paste the summary.
+- Run the full local checks (`python -m snel.check`) and paste the summary.
 - The pull request description gives: the hypothesis, the outcome under the
   frozen rule, the tolerance and oracle, cost against the baseline, and what is
   not checked. A null or failed result is still worth a pull request when it

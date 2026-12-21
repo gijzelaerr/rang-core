@@ -4,7 +4,7 @@
 
 SOURCE is an archive RDB URL (`https://…/<cbid>_sdp_l0.full.rdb?token=…`)
 or a local `.rdb` next to its `.npy` chunk store. Each chunk lands in
-`OUT/chunk-NNNNN/<KEY>.npy` with the keys of `rang.meerkat` (ANTENNA1/2,
+`OUT/chunk-NNNNN/<KEY>.npy` with the keys of `snel.meerkat` (ANTENNA1/2,
 TIME, FLAG_ROW, UVW, DATA, FLAG, WEIGHT_SPECTRUM, FLAG_BITS, SCAN_NUMBER,
 FIELD_ID) and `OUT/manifest.json`; `OUT/receipt.json` records the timing,
 peak RSS and versions. A token in the URL is never written to disk: the
@@ -23,7 +23,7 @@ import sys
 import time
 from pathlib import Path
 
-from rang import meerkat, rusage
+from snel import meerkat, rusage
 
 
 def _channels(text):

@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MIT
 """The MCP tools on an MSv4 store (issue 472): a store is taken where
-`rang-core run` and `gemclean` take one (config_check, run_status, run,
+`snel run` and `gemclean` take one (config_check, run_status, run,
 a read-only gemclean) and refused, saying why, where they do not (listobs,
 a gemclean that writes the store, an image prefix inside a store).
 
-The refusals need only a directory that `rang.msv4.is_store` calls a store
+The refusals need only a directory that `snel.msv4.is_store` calls a store
 and run without the `[msv4]` extra; the plans and jobs use the public
 fixture's xradio store of m05 (tests/data/msv4/m05.zip) and skip without it."""
 
@@ -14,7 +14,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from rang import mcp_tools, msv4
+from snel import mcp_tools, msv4
 
 DATA = Path(__file__).resolve().parent / "data" / "msv4"
 STRATEGY = (
@@ -39,7 +39,7 @@ def _files(path):
 
 @pytest.fixture(params=["zarr.json", ".zgroup"])
 def bare(tmp_path, request):
-    """A directory `rang.msv4.is_store` calls a store (zarr v3 or v2)."""
+    """A directory `snel.msv4.is_store` calls a store (zarr v3 or v2)."""
     store = tmp_path / "bare.ps.zarr"
     (store / "part_0" / "FLAG" / "c").mkdir(parents=True)
     (store / request.param).write_text("{}", encoding="utf-8")
@@ -62,7 +62,7 @@ def test_ms_takes_a_store_and_still_refuses_other_directories(bare, tmp_path):
         tools._ms(plain)
     with pytest.raises(mcp_tools.ToolError, match="does not exist"):
         tools._ms(tmp_path / "absent.ps.zarr")
-    # A store that has a table.dat is a table (rang.msv4.is_store's rule).
+    # A store that has a table.dat is a table (snel.msv4.is_store's rule).
     (bare / "table.dat").write_bytes(b"")
     assert not msv4.is_store(bare)
 
@@ -83,7 +83,7 @@ def test_listobs_refuses_a_store(bare):
 def test_run_status_on_a_store_creates_nothing(bare, tmp_path):
     before = _files(tmp_path)
     out = mcp_tools.Tools().run_status(ms=bare)
-    assert out["run_dir"] == str(bare.resolve()) + ".rang-run"
+    assert out["run_dir"] == str(bare.resolve()) + ".snel-run"
     assert out["exists"] is False and out["flag_versions"] == []
     assert _files(tmp_path) == before
 
@@ -152,7 +152,7 @@ def test_run_on_a_store_plans_then_flags(store, tmp_path):
     plan = first["plan"]
     assert plan["msv4_store"] and plan["writes_ms"] and plan["stages"] == ["flag"]
     assert plan["writes_flags_in"] == ["flag"]
-    assert plan["flag_versions_saved_first"][0] == "rang_original"
+    assert plan["flag_versions_saved_first"][0] == "snel_original"
     assert _files(store) == before and not Path(str(store) + ".flagversions").exists()
     # A change deep in the store between plan and confirm refuses the token
     # (the same plan gives the same token).
@@ -171,11 +171,11 @@ def test_run_on_a_store_plans_then_flags(store, tmp_path):
     out = tools.run(config, store, confirm=third["confirm"], wait_seconds=300)
     log = tools.job_log(out["job_file"])["log"]
     assert out["job"]["state"] == "done", log
-    assert out["job"]["flag_versions_saved"] == ["rang_original"]
+    assert out["job"]["flag_versions_saved"] == ["snel_original"]
     status = tools.run_status(ms=store)
     assert status["stages"]["flag"]["status"] == "done"
     names = [v["name"] for v in status["flag_versions"]]
-    assert names[0] == "rang_original" and names[1].startswith("rang_flag_")
+    assert names[0] == "snel_original" and names[1].startswith("snel_flag_")
 
 
 @needs_msv4

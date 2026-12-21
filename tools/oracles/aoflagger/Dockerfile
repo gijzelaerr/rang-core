@@ -1,5 +1,5 @@
 # A-FLAG oracle image (research/a-flag-aoflagger.md). A tool image: nothing in
-# it is copied into rang. Ubuntu 24.04 (Noble) + the KERN-10 AOFlagger 3.5.0
+# it is copied into snelkat. Ubuntu 24.04 (Noble) + the KERN-10 AOFlagger 3.5.0
 # debs (the C++ library, the CLI and its Python module, which the deb installs
 # as /usr/lib/aoflagger.cpython-312-x86_64-linux-gnu.so) and python-casacore
 # 3.7.1, as research/ecosystem-survey.md section 5.4 proposes for DF0. Same

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms, core_ms_write, msv4, msv4_convert
+from snel import core_ms, core_ms_write, msv4, msv4_convert
 
 pytestmark = [
     pytest.mark.skipif(not msv4.has_msv4(), reason="the [msv4] extra is absent"),

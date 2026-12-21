@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.f3flag_features` and `f3flag_logits`: the F3 flagger
-//! (`rang_core::f3flag`, task F3, `research/f3-flagger.md`), for
-//! `rang.f3flag`.
+//! `snel._core.f3flag_features` and `f3flag_logits`: the F3 flagger
+//! (`snelkat_core::f3flag`, task F3, `research/f3-flagger.md`), for
+//! `snel.f3flag`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::prelude::*;
-use rang_core::f3flag::{self, Inputs};
+use snelkat_core::f3flag::{self, Inputs};
 
 /// Input planes `(nsel, ntime, nchan, 15)` float32 of the baselines
 /// `select` into `out`: `data` float32 view of complex64 `(row, chan, 4)`,

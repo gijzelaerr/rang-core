@@ -1,6 +1,6 @@
 # Flag: the Tricolour port
 
-`rang-core flag` runs a port of Tricolour 0.2.1's strategies in Rust and
+`snel flag` runs a port of Tricolour 0.2.1's strategies in Rust and
 writes FLAG. On four archived controls it reproduced Tricolour flag for flag,
 including every intermediate step ({gh}`research/core-d-tricolour.md`); on A1
 it differs from Tricolour on 530 cells, accepted ({doc}`../limits`).
@@ -36,7 +36,7 @@ Checked on synthetic windows only (`research/tricolour-exact-185.md`, issue
 #185). In `complex64` the residual modulus is NumPy's complex64 `abs` as it
 runs on a CPU with FMA (AVX2/FMA3, the MeerKAT hosts): `L * sqrt(fma(r, r, 1))`
 in float32, `L = max(|re|, |im|)`, `r = min / L` (issue #548,
-`research/complex64-modulus-548.md`). rang computes it with an explicit fused
+`research/complex64-modulus-548.md`). snelkat computes it with an explicit fused
 multiply-add, so its flags do not depend on the CPU. Tricolour's do: on a CPU
 without FMA, NumPy takes `L * sqrt(1 + r*r)`, and Tricolour can flag other cells.
 `float64` keeps libm `hypotf`.
@@ -46,14 +46,14 @@ Instead of a path, `flag.strategy` (and an `A` term's `strategy`) takes a name
 
 | Name | File |
 | --- | --- |
-| `tricolour:default` | Tricolour 0.2.1's `conf/default.yaml`, shipped with rang (BSD-3-Clause) |
+| `tricolour:default` | Tricolour 0.2.1's `conf/default.yaml`, shipped with snelkat (BSD-3-Clause) |
 | `caracal:calibrator_firstpass` | CARACal's `mk_rfi_flagging_calibrator_fields_firstpass.yaml` |
 | `caracal:calibrator_secondpass` | CARACal's `mk_rfi_flagging_calibrator_fields_secondpass.yaml` |
 | `caracal:target_firstpass` | CARACal's `mk_rfi_flagging_target_fields_firstpass.yaml` |
 
-CARACal's files are GPL-2.0, so rang does not ship them: the first run (or
+CARACal's files are GPL-2.0, so snelkat does not ship them: the first run (or
 `config check`) downloads the file from CARACal at commit `8f7bb363` into
-`~/.cache/rang/strategies` (`RANG_STRATEGY_CACHE`) and refuses it unless its
+`~/.cache/snel/strategies` (`SNEL_STRATEGY_CACHE`) and refuses it unless its
 SHA-256 is the recorded one. Without network, download the file yourself and
 give its path; the flags are byte-identical either way. Neither name is
 tuned for UHF or S band.
@@ -93,15 +93,15 @@ solutions (research/cal-avg-flag.md). Flag at the native resolution, then
 average (issues #203, #399):
 
 ```console
-$ rang-core run config-flag.yaml raw.ms          # run: {stages: [flag]}
-$ rang-core split raw.ms avg.ms --chanbin 8
-$ rang-core run config.yaml avg.ms              # calibrate, apply, image
+$ snel run config-flag.yaml raw.ms          # run: {stages: [flag]}
+$ snel split raw.ms avg.ms --chanbin 8
+$ snel run config.yaml avg.ms              # calibrate, apply, image
 ```
 
 `split` flags an averaged cell when every native cell in it is flagged, so the
 averaged flags are the native flags expanded to the averaged grid.
 
-One `rang-core run` does the same with an `average` section
+One `snel run` does the same with an `average` section
 (research/flag-then-average-399.md):
 
 ```yaml
@@ -114,13 +114,13 @@ flags), and runs calibrate, apply and image on `raw-avg8.ms`, each MS in its
 own run directory. A later `run` reuses `raw-avg8.ms` while `raw.ms` is as the
 flag stage left it; when a rerun of flag changes it, `raw-avg8.ms` is written
 again and its old run directory and flag versions are kept, renamed
-`.replaced-<time>`. An `out` that rang did not write, or one averaged from an
-MS changed outside rang-core, is refused; `--force average` writes it again.
+`.replaced-<time>`. An `out` that snelkat did not write, or one averaged from an
+MS changed outside snelkat, is refused; `--force average` writes it again.
 `config from-caracal` writes `average` from a CARACal `transform` that
 averages before the first `flag` worker.
 
 `config check` and `run` warn when the MS's channels are more than twice as
-wide as the ones the strategy was written for. rang knows this for the names
+wide as the ones the strategy was written for. snelkat knows this for the names
 above and for byte-identical copies of their files (by SHA-256); any other
 file, an edited copy included, is not checked. Narrower channels (UHF 4k, 32k)
 are not warned about: nothing measured shows harm there.
@@ -129,7 +129,7 @@ are not warned about: nothing measured shows harm there.
 
 CARACal's flag worker runs autocorrelation, shadow, band and manual flags
 before its Tricolour pass. `flag.pre` does the same in the flag stage (issue
-#201): a list of `rang-core flagdata` calls, with CASA's keywords, run in
+#201): a list of `snel flagdata` calls, with CASA's keywords, run in
 order before the known-RFI preset and the strategy, in the stage's one
 write-back session and flag version:
 
@@ -145,7 +145,7 @@ flag:
 ```
 
 FLAG and FLAG_ROW come out byte-identical to running the same
-`rang-core flagdata` commands and then `rang-core flag`. Each call takes its
+`snel flagdata` commands and then `snel flag`. Each call takes its
 own selection (`field`, `spw`, `antenna`, ...), not `flag.fields` or
 `data.scans`. Every call is checked before anything is written; `summary`,
 calibration tables and `flagbackup` are refused. The stage summary records
@@ -162,7 +162,7 @@ flag:
 - **All baselines:** 850-900 MHz, 1658-1800 MHz and the Galactic HI line (1419.8-1421.3 MHz).
 - **Baselines shorter than 600 m:** 15 satellite and transmitter bands (GSM, GPS, GLONASS, Galileo,
   Iridium, Inmarsat and others).
-- **Source of the lists:** oxkat, from SARAO's MeerKAT Cookbook ({gh}`python/rang/meerkat.py`).
+- **Source of the lists:** oxkat, from SARAO's MeerKAT Cookbook ({gh}`python/snel/meerkat.py`).
 - **Channel selection:** as CASA `flagdata` selects `spw='*:<range>'`.
 - **Refusals:** the stage refuses data that is not MeerKAT or not L band (issue #59,
   {gh}`research/solver-flags.md`).
@@ -204,7 +204,7 @@ flag:
   SARAO's "S-band capability and status" page names. It falls in sub-bands S0 to S3. S4
   (2625-3500 MHz) holds none of it, and there the preset flags nothing.
 - **Why every baseline:** SARAO says the band affects "mainly the short baselines" but gives no length,
-  and none has been measured on rang's S-band blocks yet. So the preset flags it everywhere, as
+  and none has been measured on snelkat's S-band blocks yet. So the preset flags it everywhere, as
   `meerkat_uhf` does. That costs about 1.3 % of a sub-band on the long baselines
   ({gh}`research/sband-known-rfi-183.md`).
 - **Refusals:** the stage refuses data that is not MeerKAT or not S band (issue #183).
@@ -237,7 +237,7 @@ flag:
 ```yaml
 calibrate:
   solver_flags:
-    mode: quartical   # off (default) | quartical | rang
+    mode: quartical   # off (default) | quartical | snelkat
     terms: [G, B]
     rounds: 2
     guard: 0.8
@@ -256,7 +256,7 @@ After each G (G, Gsec) or B solve, the residual of the unaveraged cells is flagg
 interval:
 
 - **`quartical`:** QuartiCal 0.2.7's `mad_flags` rule;
-- **`rang`:** the antenna-factorised rule of `flag.residual`.
+- **`snelkat`:** the antenna-factorised rule of `flag.residual`.
 
 The new flags are written to FLAG and the term is solved again. A baseline is never pushed past
 `guard` flagged within an interval. The stage fails if a re-solve flags more of the term's solutions
@@ -293,29 +293,29 @@ default; Measurement Sets only (an MSv4 store refuses it).
 
 ## Flag versions and restore
 
-Before the first write ever made to an MS, rang-core saves FLAG as the CASA
-flag version `rang_original`, then `rang_<stage>_<UTC time>` before each
+Before the first write ever made to an MS, snelkat saves FLAG as the CASA
+flag version `snel_original`, then `snel_<stage>_<UTC time>` before each
 writing stage, in `<ms>.flagversions/`, as CASA's `flagmanager` writes them.
-`rang-core run --force flag` restores the flags saved before the earlier
+`snel run --force flag` restores the flags saved before the earlier
 attempt first. To list, save, restore or delete versions by hand:
 
 ```sh
-rang-core flagversions my.ms list
-rang-core flagversions my.ms save before-manual --comment "before my edits"
-rang-core flagversions my.ms restore rang_original
-rang-core flagversions my.ms delete before-manual
+snel flagversions my.ms list
+snel flagversions my.ms save before-manual --comment "before my edits"
+snel flagversions my.ms restore snel_original
+snel flagversions my.ms delete before-manual
 ```
 
-`restore` first saves the flags it replaces as `rang_restore_<UTC time>`, so it
+`restore` first saves the flags it replaces as `snel_restore_<UTC time>`, so it
 can be undone (`--no-backup`: not). It does not change the run directory:
 rerun a stage with `--force` to redo it from the restored flags. The same in
-Python is `rang.formats.flagversions` (`versions`, `save`, `restore`,
+Python is `snel.formats.flagversions` (`versions`, `save`, `restore`,
 `delete`), and in CASA
-`flagmanager(vis="my.ms", mode="restore", versionname="rang_original")`.
+`flagmanager(vis="my.ms", mode="restore", versionname="snel_original")`.
 
 ## An MSv4 store
 
-`rang-core flag CONFIG STORE` (and `rang-core run` with `run.stages: [flag]`)
+`snel flag CONFIG STORE` (and `snel run` with `run.stages: [flag]`)
 flags an MSv4 processing set (xradio schema 4, Zarr; the `[msv4]` extra) in
 place, writing only the values of each partition's flag variable
 ({gh}`research/msv4-cli.md`, {gh}`research/msv4-flag-write.md`). The flags
@@ -329,18 +329,18 @@ xarray-ms 0.5.14. Its differences from an MS:
   `flag/summary.json` reports each group's MSv2 `field`, its `field_id` and
   the `store_field`. xarray-ms keeps the MSv2 name and no id (`field_id`
   null). `data.scans` matches the scan names;
-- the run directory is `<store>.rang-run`, as for an MS;
+- the run directory is `<store>.snel-run`, as for an MS;
 - flag versions go to `<store>.flagversions/`, named as for an MS
-  (`rang_original`, `rang_flag_<UTC time>`), each a byte copy of every
+  (`snel_original`, `snel_flag_<UTC time>`), each a byte copy of every
   partition's flag variable. CASA's `flagmanager` cannot read them;
-  `rang-core flagversions my.ps.zarr list | save | restore | delete` can,
+  `snel flagversions my.ps.zarr list | save | restore | delete` can,
   as can Python:
 
 ```python
-from rang import msv4_flags
+from snel import msv4_flags
 
 print(msv4_flags.versions("my.ps.zarr"))         # [(name, comment), ...]
-msv4_flags.restore_flags("my.ps.zarr", "rang_original")
+msv4_flags.restore_flags("my.ps.zarr", "snel_original")
 ```
 
 - after a write that was killed, the next run from another run directory
@@ -348,8 +348,8 @@ msv4_flags.restore_flags("my.ps.zarr", "rang_original")
   the same run directory restores its own version first, as for an MS;
 - only the flag stage: calibrate, apply, image and selfcal refuse a store
   until the weight each data group takes is settled
-  ({gh}`research/msv4-interop.md`, M5). `FLAG_ROW`: rang's converter
-  (`rang.msv4_convert`) keeps it as `MSV2_FLAG_ROW`, which the stages read
+  ({gh}`research/msv4-interop.md`, M5). `FLAG_ROW`: snelkat's converter
+  (`snel.msv4_convert`) keeps it as `MSV2_FLAG_ROW`, which the stages read
   as `FLAG_ROW` (issue #193); xradio's and xarray-ms's converters drop it,
   so with them OR it into `FLAG` before converting.
 

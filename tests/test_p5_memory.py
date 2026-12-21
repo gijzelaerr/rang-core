@@ -10,16 +10,16 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core, core_campaign, core_fetch, core_flag, core_zarr
-from rang import core_campaign_array as array
-from rang.core_policy import (
+from snel import core, core_campaign, core_fetch, core_flag, core_zarr
+from snel import core_campaign_array as array
+from snel.core_policy import (
     gain_tv,
     polar_gauge,
     policy_mask,
     protected_flags,
     split_holdout,
 )
-from rang.core_workflow import gain_grid, solve_flags
+from snel.core_workflow import gain_grid, solve_flags
 
 # Task G's archived fetch of the four-station slice (K's fetch held the same
 # bytes and has since been deleted, big-plan.md "User items").
@@ -422,8 +422,8 @@ def test_p5_bindings_are_in_the_extension():
         assert hasattr(ext, name)
     lib = ctypes.CDLL(ext.__file__)
     for name in (
-        "rang_core_correct_stokes_i",
-        "rang_core_blosc_decode_span_rows_strided",
+        "snelkat_core_correct_stokes_i",
+        "snelkat_core_blosc_decode_span_rows_strided",
     ):
         assert hasattr(lib, name)
     assert Path(core_fetch.__file__).exists()

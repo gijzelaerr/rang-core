@@ -8,12 +8,12 @@ blocks give the same bits."""
 
 import numpy as np
 import pytest
-from rang import cal_chunks
+from snel import cal_chunks
 
 
 def _core():
     try:
-        from rang import core
+        from snel import core
 
         ext = core.extension()
     except Exception:  # noqa: BLE001
@@ -91,7 +91,7 @@ def test_a_broadcast_model_and_weights():
 
 def _gauge_core():
     _core()
-    from rang import core
+    from snel import core
 
     if not hasattr(core.extension(), "cal_average_accumulate_gauge"):
         pytest.skip("the extension lacks cal_average_accumulate_gauge")

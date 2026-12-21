@@ -12,8 +12,8 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from rang import core_model, core_ms
-from rang import lightcurve as lc
+from snel import core_model, core_ms
+from snel import lightcurve as lc
 
 
 def main(argv=None):

@@ -4,7 +4,7 @@ default, the term and its stage hash as before."""
 
 import numpy as np
 import pytest
-from rang import cal_gain, cal_selfcal, core_config, core_ms
+from snel import cal_gain, cal_selfcal, core_config, core_ms
 from test_c5_selfcal import make_ms, products
 
 

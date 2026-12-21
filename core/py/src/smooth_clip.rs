@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.smooth_clip` and `rang._core.smooth_clip_link`: the 3-D
-//! source masks of `rang_core::smooth_clip` (issue #212), for
-//! `rang.line_mask`.
+//! `snel._core.smooth_clip` and `snel._core.smooth_clip_link`: the 3-D
+//! source masks of `snelkat_core::smooth_clip` (issue #212), for
+//! `snel.line_mask`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -14,7 +14,7 @@ use numpy::{IntoPyArray, PyArray1};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
-use rang_core::smooth_clip::{FluxRange, Settings, Statistic, link, smooth_clip as run};
+use snelkat_core::smooth_clip::{FluxRange, Settings, Statistic, link, smooth_clip as run};
 
 /// Smooth+clip `cube` into `mask` and return one dict per kernel
 /// (fwhm_xy, width_z, rms, added).

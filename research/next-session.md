@@ -21,10 +21,10 @@ that stood here is in the git history (`git show 5a5edb50:research/next-session.
   still running and holding nash exclusive (started 07:37 SAST, 2026-11-19), and kept 1.8 TB
   (`e2a-kzero-20261117`) and 201 GB (`e2n-followup-20261118`) of outputs. Stopping that pass or
   deleting those outputs is an owner decision; ask once, then work around it.
-- glacier: no PyTorch environment yet; the GPU is booked through `~/.gpu/gpu_run.py` (owner `rang`).
-- One unmerged branch: `wsclean-38` (#47, WSClean 3.8 rebaseline; section below). F4's code (`core/src/f4flag.rs`, `python/rang/f4flag.py`) and note
+- glacier: no PyTorch environment yet; the GPU is booked through `~/.gpu/gpu_run.py` (owner `snelkat`).
+- One unmerged branch: `wsclean-38` (#47, WSClean 3.8 rebaseline; section below). F4's code (`core/src/f4flag.rs`, `python/snel/f4flag.py`) and note
   ([f4-flagger.md](f4-flagger.md)), F5's draft ([f5-flagger.md](f5-flagger.md)) and the spool executor
-  (`python/rang/core_spool.py`, `data.executor: spool`) are on main. F4's trained calibrator weights and
+  (`python/snel/core_spool.py`, `data.executor: spool`) are on main. F4's trained calibrator weights and
   its unread held-out sets are located from f4-flagger.md (trained on nash, 2026-11-17).
 
 ## Standing rules for v0.4.0 (owner, 2026-11-19)
@@ -86,7 +86,7 @@ with real CPU use on every wake.
 ## Carried over: WSClean 3.8 rebaseline (#47, added 2026-11-19)
 
 Branch `wsclean-38` (worktree `~/Worktrees/rang/wsclean-38`, pushed, 67 commits behind main) holds
-[the note](https://github.com/gijzelaerr/rang-core/blob/wsclean-38/research/wsclean38-rebaseline.md)
+[the note](https://github.com/gijzelaerr/snelkat/blob/wsclean-38/research/wsclean38-rebaseline.md)
 (sections 1-6 frozen 2026-11-18, amendments 1-2).
 
 - Measured: P passes; H-mask holds; H-ms holds. The numbers are in #47 and in section 7.

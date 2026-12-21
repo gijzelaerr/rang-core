@@ -2,14 +2,14 @@
 """B0 oracle, step 1 (research/bf-timeseries-scope.md, section 10): write
 SIGPROC filterbanks with sigpyproc's own header encoder and read them back
 with sigpyproc's parser and FilReader. Runs in an isolated venv holding
-sigpyproc 2.0.0 (public PyPI), not in rang's environment:
+sigpyproc 2.0.0 (public PyPI), not in snelkat's environment:
 
     uv venv -p 3.12 <venv>; uv pip install -p <venv> sigpyproc==2.0.0
     <venv>/python -I tools/oracles/bf/sigpyproc_dump.py <outdir>
 
 Writes per case `<case>.fil`, `<case>.header.json` (sigpyproc's parsed
 header) and `<case>.npy` (sigpyproc's data, (nsamples, nchans) float32),
-plus `manifest.json`. `compare_filterbank.py` reads the same files with rang.
+plus `manifest.json`. `compare_filterbank.py` reads the same files with snelkat.
 """
 
 import json

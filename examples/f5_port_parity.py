@@ -1,6 +1,6 @@
 """F5 Stage 1 (research/f5-flagger.md, section 2f): the PyTorch port of F4's
-network (`rang.f5net`, stem=False) with F4's trained seed-2 weights against
-`rang._core.f4flag_logits` on a validation scan. Validation only.
+network (`snel.f5net`, stem=False) with F4's trained seed-2 weights against
+`snel._core.f4flag_logits` on a validation scan. Validation only.
 
 Usage: python examples/f5_port_parity.py OUT.json [--set luno:MAIN_7]
        [--weights D:/rang/outputs/f4-20261111-08-train-calibrator/seed-2/weights.npz]
@@ -14,9 +14,9 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from rang import f3flag as f3
-from rang import f3net, f5net
-from rang import f4flag as f4
+from snel import f3flag as f3
+from snel import f3net, f5net
+from snel import f4flag as f4
 
 F4_W = "D:/rang/outputs/f4-20261111-08-train-calibrator/seed-2/weights.npz"
 

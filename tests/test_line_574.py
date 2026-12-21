@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms, core_ms_write, line_cube, line_image
+from snel import core_ms, core_ms_write, line_cube, line_image
 
 fits = pytest.importorskip("astropy.io.fits")
 pytestmark = pytest.mark.skipif(

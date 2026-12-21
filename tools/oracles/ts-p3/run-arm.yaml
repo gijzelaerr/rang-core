@@ -2,8 +2,8 @@
 # A1-A3): the ts-p1 4.2 arm with spectral imaging. GeMClean images the whole
 # hour of a copy of tsp2-dev from CORRECTED_DATA in 4 joined output channels
 # with a 2-term spectral fit and writes its deep model into MODEL_DATA; then
-# `rang-core lightcurve --channels-out 16` runs on the result.
-schema: rang-config
+# `snel lightcurve --channels-out 16` runs on the result.
+schema: snel-config
 version: 1
 fields:
   target: [SIM-TARGET]

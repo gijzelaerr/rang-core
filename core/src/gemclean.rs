@@ -2839,7 +2839,7 @@ mod tests {
         let psf = clean::psf(&s, &GRID);
         let own = Convolver::new(GRID.n, &double(&psf)).unwrap();
         let mut parked = Convolver::new(GRID.n, &double(&psf)).unwrap();
-        let path = std::env::temp_dir().join(format!("rang-parked-{}.tmp", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snel-parked-{}.tmp", std::process::id()));
         let file = Arc::new(scratch::TempFile::create(path.clone()).unwrap());
         parked.park_spectrum(&file).unwrap();
         assert!(parked.held_bytes().0 == 0 && parked.parked_bytes() > 0);
@@ -2875,7 +2875,7 @@ mod tests {
         let own = Convolver::new(n, &kernel).unwrap();
         let mut parked = Convolver::new(n, &kernel).unwrap();
         drop(kernel);
-        let path = std::env::temp_dir().join(format!("rang-timing-{}.tmp", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snel-timing-{}.tmp", std::process::id()));
         let file = Arc::new(scratch::TempFile::create(path.clone()).unwrap());
         parked.park_spectrum(&file).unwrap();
         let mut model = vec![0.0; n * n];

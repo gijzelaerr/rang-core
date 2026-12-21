@@ -6,7 +6,7 @@
 Measures, with tracemalloc (NumPy reports its buffers to it), the peak
 memory of `applycal`'s angle step: `ba65792`'s `_field_angles` (two float64
 per MS row, the four row columns read whole; copied here verbatim) against
-this branch's angle tables (`rang.applycal._field_angles`), on every field
+this branch's angle tables (`snel.applycal._field_angles`), on every field
 of a read-only MS, and checks that both give the same angle for every row.
 """
 
@@ -17,7 +17,7 @@ import tracemalloc
 from pathlib import Path
 
 import numpy as np
-from rang import applycal, cal_pol, core_ms
+from snel import applycal, cal_pol, core_ms
 
 
 class Reader:
@@ -37,7 +37,7 @@ class Reader:
 
 
 def old_field_angles(w, chunk_rows, fields, frame, receptor_angle):
-    """`rang.applycal._field_angles` at main ba65792."""
+    """`snel.applycal._field_angles` at main ba65792."""
     spans = list(w.chunks(chunk_rows))
     names = ("FIELD_ID", "TIME", "ANTENNA1", "ANTENNA2")
     meta = {k: np.concatenate([w.read(k, s, n) for s, n in spans]) for k in names}

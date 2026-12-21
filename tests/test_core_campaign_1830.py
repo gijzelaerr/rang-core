@@ -11,7 +11,7 @@ import copy
 
 import numpy as np
 import pytest
-from rang import core_campaign_1830 as l2
+from snel import core_campaign_1830 as l2
 
 
 def _short_rows(nrow=40, nchan=256, i0=3.0, alpha=0.4, seed=5):

@@ -3,7 +3,7 @@
 
 import numpy as np
 import pytest
-from rang import core_closure as cc
+from snel import core_closure as cc
 
 
 def layout(nant, ntime, drop=()):

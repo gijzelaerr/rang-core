@@ -429,7 +429,7 @@ def ladder_seed(seed, z, i, bm, out_dir, keep_logs=False):
 
 def exact_residual(work, ms, b, col, name):
     """Model NAME-model.fits -> exact residual image (WSClean predict, DATA - MODEL, -niter 0)."""
-    from rang import core_ms_write as W
+    from snel import core_ms_write as W
 
     t = time.perf_counter()
     ws_logged(b + ["-predict", "-data-column", col, "-name", name, str(ms)], work, name + "p")  # fmt: skip

@@ -14,8 +14,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_selfcal, core_cli, core_config, core_ms
-from rang import core_pipeline as pipe
+from snel import cal_selfcal, core_cli, core_config, core_ms
+from snel import core_pipeline as pipe
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "examples"))
@@ -94,11 +94,11 @@ def test_defaults_and_e2a_are_unchanged():
 
 
 def fixture_ms(tmp_path_factory):
-    from rang.notebook import data as fixture_data
+    from snel.notebook import data as fixture_data
 
     source = fixture_data.find_fixture()
     if source is None:
-        pytest.skip("public fixture not present (RANG_FIXTURE)")
+        pytest.skip("public fixture not present (SNEL_FIXTURE)")
     if source.suffix == ".zip":
         cache = tmp_path_factory.mktemp("fixture")
         source = fixture_data.extract_fixture(source, cache)

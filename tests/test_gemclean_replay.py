@@ -31,7 +31,7 @@ CLEAN = [
 def _gemclean(*args):
     rd._gemclean()
     run = subprocess.run(
-        [sys.executable, "-m", "rang.gemclean", *args],
+        [sys.executable, "-m", "snel.gemclean", *args],
         capture_output=True,
         text=True,
         check=False,
@@ -82,7 +82,7 @@ def test_dump_then_replay(tmp_path):
 def test_replay_refuses_an_empty_directory(tmp_path):
     rd._gemclean()
     run = subprocess.run(
-        [sys.executable, "-m", "rang.gemclean", "-name", str(tmp_path / "x"), *CLEAN,
+        [sys.executable, "-m", "snel.gemclean", "-name", str(tmp_path / "x"), *CLEAN,
          "-replay", str(tmp_path)],
         capture_output=True, text=True, check=False,
     )  # fmt: skip

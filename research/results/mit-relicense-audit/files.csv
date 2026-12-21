@@ -97,6 +97,7 @@ core/src/ism.rs,2173,b-copyleft,casacore,LGPL-2.0-or-later,"casacore 3.8.1 ISMBa
 core/src/jones.rs,83,a,-,-,-,0,-,-
 core/src/learned.rs,678,c,-,-,"onnx.proto field numbers (onnx 1.23.2, Apache-2.0; interface)",0,ONNX ModelProto reader (format),-
 core/src/learned_interp.rs,581,a,-,-,-,0,-,-
+core/src/legacy.rs,68,a,-,-,-,0,-,-
 core/src/lib.rs,78,a,-,-,-,0,-,-
 core/src/lightcurve.rs,426,a,-,-,-,0,-,-
 core/src/ms.rs,2430,c-src,casacore,LGPL-2.0-or-later,casacore 3.8.1 table format sources (core-e-ms-reader.md),0,MS table format reader (format),-
@@ -115,20 +116,20 @@ core/src/sumthreshold.rs,1745,b-permissive,Tricolour,BSD-3-Clause,Tricolour 0.2.
 core/src/tiled.rs,263,b-copyleft,casacore,LGPL-2.0-or-later,"casacore 3.8.1 TiledStMan::makeTileShape, TSMCube::adjustTileShape",230,"makeTileShape, adjustTileShape",-
 core/src/weights.rs,764,b-copyleft,WSClean,GPL-3.0; schaapcommon GPL-3.0-or-later,"WSClean 3.6 structures/imageweights.*, 3.7 Set*Taper; schaapcommon reordering.cc (549bc69f); aocommon polarization.h",560,"imaging weights and tapers (imageweights, Set*Taper)",-
 core/src/wgridder.rs,4837,b-copyleft,ducc0,GPL-2.0-or-later,"ducc0 0.42.0 (42ce8ab5) wgridder_impl.h, gridding_kernel.{h,cc} (KernelDB rows verbatim), gl_integrator.*; fft.h good_size_cmplx (BSD-3-Clause OR GPL-2.0-or-later)",3550,ducc0 wgridder and KernelDB,-
-python/rang/__init__.py,114,a,-,-,-,0,-,-
-python/rang/applycal.py,786,c-src,CASA,GPL-2.0-or-later (Calibrater.cc),"Calibrater.cc, CTPatchedInterp.cc, VisJones::updateWt2 rules",0,"applycal rules (Calibrater, CTPatchedInterp, updateWt2)",-
-python/rang/beam_holography.py,656,b-copyleft,EIDOS,GPL-3.0,"EIDOS 1.1.2 recon_par (_reconstruct), a comparison control",24,EidosBeam._reconstruct (recon_par),-
-python/rang/beam_identifiability.py,1170,a,-,-,-,0,-,-
-python/rang/beams.py,279,a,-,-,-,0,-,-
-python/rang/blocked.py,275,a,-,-,-,0,-,-
-python/rang/cal_apply.py,395,c-src,CARACal,GPL-2.0,CARACal 8f7bb363 interpolation table,0,CARACal interpolation table; calwt opt-in (calwt-terms),-
-python/rang/cal_bandpass.py,338,c-src,CASA,LGPL-2.0-or-later,"StandardVisCal, Calibrater::genericGatherAndSolve",0,bandpass solve rules,-
-python/rang/cal_chain.py,825,c-src,CARACal,GPL-2.0,CARACal crosscal and polcal worker order,0,CARACal crosscal and polcal order,-
-python/rang/cal_chunks.py,655,a,-,-,-,0,-,-
-python/rang/cal_delay.py,625,c-src,CASA,LGPL-2.0-or-later,"KJones.cc, Calibrater.cc rules",0,"K rules (KJones.cc, Calibrater.cc); refantmode flex deviation and zero_start (KJones.cc read, k-refant-53)",-
-python/rang/cal_fluxscale.py,441,c-src,CASA,GPL-2.0-or-later,"Calibrater::fluxscale, SolvableVisJones::fluxscale",0,fluxscale rules,-
-python/rang/cal_gain.py,1355,c-src,CASA,LGPL-2.0-or-later,"VisEquation collapse2, divideCorrByModel, SolveDataBuffer enforceAPonData",0,"solint, combine, uvrange, refant and SNR rules; calwt opt-in (calwt-terms)",-
-python/rang/cal_pol.py,1568,b-copyleft,casacore,LGPL-2.0-or-later,"casacore measures MCDirection.cc, MeasMath.cc, MeasTable.cc, MSDerivedValues.cc (parallactic_angle_casa; v030-fix notice: a translation of the steps and constants); XJones, VisEquation c-src",70,"parallactic_angle_casa (casacore measures, b); XJones and Xf calwt rules (c-src)",-
+python/snel/__init__.py,114,a,-,-,-,0,-,-
+python/snel/applycal.py,786,c-src,CASA,GPL-2.0-or-later (Calibrater.cc),"Calibrater.cc, CTPatchedInterp.cc, VisJones::updateWt2 rules",0,"applycal rules (Calibrater, CTPatchedInterp, updateWt2)",-
+python/snel/beam_holography.py,656,b-copyleft,EIDOS,GPL-3.0,"EIDOS 1.1.2 recon_par (_reconstruct), a comparison control",24,EidosBeam._reconstruct (recon_par),-
+python/snel/beam_identifiability.py,1170,a,-,-,-,0,-,-
+python/snel/beams.py,279,a,-,-,-,0,-,-
+python/snel/blocked.py,275,a,-,-,-,0,-,-
+python/snel/cal_apply.py,395,c-src,CARACal,GPL-2.0,CARACal 8f7bb363 interpolation table,0,CARACal interpolation table; calwt opt-in (calwt-terms),-
+python/snel/cal_bandpass.py,338,c-src,CASA,LGPL-2.0-or-later,"StandardVisCal, Calibrater::genericGatherAndSolve",0,bandpass solve rules,-
+python/snel/cal_chain.py,825,c-src,CARACal,GPL-2.0,CARACal crosscal and polcal worker order,0,CARACal crosscal and polcal order,-
+python/snel/cal_chunks.py,655,a,-,-,-,0,-,-
+python/snel/cal_delay.py,625,c-src,CASA,LGPL-2.0-or-later,"KJones.cc, Calibrater.cc rules",0,"K rules (KJones.cc, Calibrater.cc); refantmode flex deviation and zero_start (KJones.cc read, k-refant-53)",-
+python/snel/cal_fluxscale.py,441,c-src,CASA,GPL-2.0-or-later,"Calibrater::fluxscale, SolvableVisJones::fluxscale",0,fluxscale rules,-
+python/snel/cal_gain.py,1355,c-src,CASA,LGPL-2.0-or-later,"VisEquation collapse2, divideCorrByModel, SolveDataBuffer enforceAPonData",0,"solint, combine, uvrange, refant and SNR rules; calwt opt-in (calwt-terms)",-
+python/snel/cal_pol.py,1568,b-copyleft,casacore,LGPL-2.0-or-later,"casacore measures MCDirection.cc, MeasMath.cc, MeasTable.cc, MSDerivedValues.cc (parallactic_angle_casa; v030-fix notice: a translation of the steps and constants); XJones, VisEquation c-src",70,"parallactic_angle_casa (casacore measures, b); XJones and Xf calwt rules (c-src)",-
 research/results/df-gauge/d_weights.py,78,a,-,-,-,0,-,-
 research/results/df-gauge/df_debug.py,26,a,-,-,-,0,-,-
 research/results/dev-smoke-source/arms.py,129,a,-,-,-,0,-,-
@@ -151,135 +152,136 @@ research/results/dev-smoke-sky/drive3.sh,13,a,-,-,-,0,-,-
 research/results/dev-smoke-sky/identity.py,40,a,-,-,-,0,-,-
 research/results/dev-smoke-sky/rule.py,75,a,-,-,-,0,-,-
 research/results/dev-smoke-sky/sources.py,33,a,-,-,-,0,-,-
-python/rang/cal_refant.py,268,b-copyleft,CARACal,GPL-2.0 (CARACal; only or or-later unstated); msutils GPL-2.0-or-later (up to 3.0.0),CARACal 8f7bb363 get_refant (c-src); msutils 1.2.0 wgs84_to_ecef operation by operation,20,"wgs84_to_ecef (msutils, b); get_refant (CARACal, c-src)",msutils licence settled as GPL-2.0-or-later (owner 2026-11-26)
-python/rang/cal_selfcal.py,458,c-src,CARACal,GPL-2.0,CARACal selfcal worker; CubiCal semantics,0,CARACal selfcal worker,-
-python/rang/cal_stream.py,216,a,-,-,-,0,-,-
-python/rang/calmodels.py,788,c-src,CASA,LGPL-2.0-or-later,"CASA Imager.cc sjy_setmanualflux; casacore SpectralIndex, SkyCompRep, Flux, Polynomial; CARACal nrao_xcal.yml values",0,setjy manual flux and spectral models,-
-python/rang/caracal_config.py,997,c,-,-,CARACal configuration key names and 1.1.4 schema defaults (facts; no code),0,-,-
-python/rang/check.py,671,a,-,-,-,0,-,-
-python/rang/core.py,975,a,-,-,-,0,-,-
-python/rang/core_actions.py,189,a,-,-,-,0,-,-
-python/rang/core_balanced.py,60,a,-,-,-,0,-,-
-python/rang/core_campaign.py,1394,a,-,-,-,0,-,-
-python/rang/core_campaign_1830.py,1527,a,-,-,-,0,-,-
-python/rang/core_campaign_array.py,2217,a,-,-,-,0,-,-
-python/rang/core_campaign_closure.py,1114,a,-,-,-,0,-,-
-python/rang/core_campaign_fieldmodel.py,1020,a,-,-,-,0,-,-
-python/rang/core_cases.py,60,a,-,-,-,0,-,-
-python/rang/core_catalog.py,44,a,-,-,-,0,-,-
-python/rang/core_chunks.py,463,a,-,-,-,0,-,-
-python/rang/core_clean.py,170,a,-,-,-,0,-,-
-python/rang/core_cli.py,1857,a,-,-,-,0,-,-
-python/rang/core_closure.py,441,a,-,-,-,0,-,-
-python/rang/core_compare.py,1662,a,-,-,-,0,-,-
-python/rang/core_config.py,2371,c-src,CARACal,GPL-2.0,"CARACal 8f7bb363 selfcal_worker image(), schema defaults",60,CARACal selfcal image() and schema defaults,-
-python/rang/core_controls.py,54,a,-,-,-,0,-,-
-python/rang/core_fetch.py,583,a,-,-,-,0,-,-
-python/rang/core_fieldcache.py,280,a,-,-,-,0,-,-
-python/rang/core_flag.py,359,b-permissive,Tricolour,BSD-3-Clause,"Tricolour 0.2.1 defaults, load_mask (SPDX line GPL only)",45,Tricolour defaults and load_mask,-
-python/rang/core_forecast.py,262,a,-,-,-,0,-,-
-python/rang/core_grid.py,460,b-copyleft,WSClean,GPL-3.0,makeKaiserBesselKernel transcription (kernel_reference); Stokes I reader,60,kernel_reference (makeKaiserBesselKernel),-
-python/rang/core_guard.py,406,a,-,-,-,0,-,-
-python/rang/core_image_fit.py,156,a,-,-,-,0,-,-
-python/rang/core_imaging.py,821,a,-,-,-,0,-,-
-python/rang/core_influence.py,265,a,-,-,-,0,-,-
-python/rang/core_injection_model.py,165,a,-,-,-,0,-,-
-python/rang/core_injections.py,302,a,-,-,-,0,-,-
-python/rang/core_malloc.py,233,a,-,-,-,0,-,-
-python/rang/core_model.py,222,c-src,WSClean,GPL-3.0,WSClean 3.6 msprovider.cpp row and cell rules,15,model row and cell rules,-
-python/rang/core_ms.py,135,a,-,-,-,0,-,-
-python/rang/core_ms_write.py,892,a,-,-,-,0,-,-
-python/rang/core_patches.py,195,a,-,-,-,0,-,-
-python/rang/core_paths.py,22,a,-,-,-,0,-,-
-python/rang/core_pipeline.py,3403,c-src,CARACal,GPL-2.0,"CARACal 8f7bb363 crosscal, polcal and selfcal worker recipe",310,"CARACal crosscal, polcal and selfcal recipe",-
-python/rang/core_policy.py,236,a,-,-,-,0,-,-
-python/rang/core_profile.py,137,a,-,-,-,0,-,-
-python/rang/core_proposals.py,279,a,-,-,-,0,-,-
-python/rang/core_prospective.py,255,a,-,-,-,0,-,-
-python/rang/core_receipts.py,49,a,-,-,-,0,-,-
-python/rang/core_response.py,263,a,-,-,-,0,-,-
-python/rang/core_sensitivity.py,377,a,-,-,-,0,-,-
-python/rang/core_signal.py,652,a,-,-,-,0,-,-
-python/rang/core_solver_study.py,388,a,-,-,-,0,-,-
-python/rang/core_spool.py,411,a,-,-,-,0,-,-
-python/rang/core_stage_profile.py,311,a,-,-,-,0,-,-
-python/rang/core_state.py,41,a,-,-,-,0,-,-
-python/rang/core_structured.py,43,a,-,-,-,0,-,-
-python/rang/core_tasks.py,849,a,-,-,-,0,-,-
-python/rang/core_templates.py,123,a,-,-,-,0,-,-
-python/rang/core_trend.py,376,a,-,-,-,0,-,-
-python/rang/core_trend_run.py,325,a,-,-,-,0,-,-
-python/rang/core_weights.py,178,c-src,WSClean,GPL-3.0,aocommon BandData wavelengths; WSClean angle parser,10,"BandData wavelengths, angle parser",-
-python/rang/core_wgridder.py,382,a,-,-,-,0,-,-
-python/rang/core_workflow.py,157,a,-,-,-,0,-,-
-python/rang/core_writeback.py,680,a,-,-,-,0,-,-
-python/rang/core_zarr.py,192,a,-,-,-,0,-,-
-python/rang/example.py,124,a,-,-,-,0,-,-
-python/rang/f2flag.py,504,a,-,-,-,0,-,-
-python/rang/f2flag_sim.py,548,a,-,-,-,0,-,-
-python/rang/f3flag.py,882,a,-,-,-,0,-,-
-python/rang/f3net.py,111,a,-,-,-,0,-,-
-python/rang/f4flag.py,504,a,-,-,-,0,-,-
-python/rang/f5flag.py,830,a,-,-,-,0,-,-
-python/rang/f5net.py,312,a,-,-,-,0,-,-
-python/rang/f8net.py,308,a,-,-,-,0,-,-
-python/rang/flag_extend.py,247,c-src,CASA,LGPL-2.0-or-later,"casacore MSIter MSInterval::comp, BaseTabIter; CASA FlagDataHandler, FlagMSHandler",30,MSIter interval rules,-
-python/rang/flag_residual.py,167,a,-,-,-,0,-,-
-python/rang/flagdata.py,1145,c,-,-,CASA flagdata documentation and probes,0,-,-
-python/rang/fluxstd.py,437,c,-,-,"papers; PB2010, SR2016 and Baars fitted to setjy outputs",0,-,-
-python/rang/formats/__init__.py,30,a,-,-,-,0,-,-
-python/rang/formats/_aipsio.py,285,c-src,casacore,LGPL-2.0-or-later,through the Rust parser,0,AipsIO through the Rust parser,-
-python/rang/formats/caltable.py,493,c-src,CASA,LGPL-2.0-or-later,"CTPatchedInterp, RIorAParray, CTTimeInterp1, KJones, DJones, XJones",0,caltable interpolation readers,-
-python/rang/formats/cli.py,217,a,-,-,-,0,-,-
-python/rang/formats/flagversions.py,284,c,-,-,CASA flagmanager on-disk layout,0,-,-
-python/rang/formats/h5parm.py,293,c-src,losoto,GPL-3.0-or-later,losoto 2.7.1 sdist read for the H5parm layout (dfio-formats.md:37); attribute values from a losoto-made file,0,H5parm layout,-
-python/rang/formats/killms.py,190,c-src,killMS,GPL-2.0,"killMS 3.3.0 kMS.py, MergeSols.py field list",0,killMS solution format,-
-python/rang/formats/quartical_store.py,387,c,-,-,QuartiCal and dask-ms layout,0,-,-
-python/rang/formats/sky.py,1160,b-copyleft,Tigger,GPL-2.0-or-later,"Tigger ModelClasses.renderAttrMarkup, ModelHTML.save (writer); readers c-src from Tigger, Crystalball 0.4.3, DDFacet 1.0, killMS 3.3.0 (GPL-2.0); two regexes from codex-africanus 0.4.4 (BSD-3-Clause)",170,"Tigger HTML writer (renderAttrMarkup, ModelHTML.save, b); Tigger, Crystalball, DDFacet, killMS readers (c-src); two africanus regexes",-
-python/rang/gauge.py,98,a,-,-,-,0,-,-
-python/rang/gemclean.py,33,a,-,-,-,0,-,-
-python/rang/ingest.py,535,c,-,-,"katdal 0.24 mvftoms.py and ms_extra.py MS values (BSD-3-Clause; read as a specification, no code)",0,-,-
-python/rang/learned.py,537,a,-,-,-,0,-,-
-python/rang/learned_torch.py,130,a,-,-,-,0,-,-
-python/rang/lightcurve.py,701,a,-,-,-,0,-,-
-python/rang/listobs.py,546,c,-,-,CASA listobs output layout,0,-,-
-python/rang/lsm.py,38,a,-,-,-,0,-,-
-python/rang/mcp_server.py,202,a,-,-,-,0,-,-
-python/rang/mcp_tools.py,857,a,-,-,-,0,-,-
-python/rang/measures.py,153,a,-,-,-,0,-,-
-python/rang/meerkat.py,722,d,katdal; oxkat,BSD-3-Clause; oxkat GPL-3.0,"katdal 0.23 test helpers, flags.py; oxkat 421d14c5 oxkat/config.py CAL_1GC_BAD_FREQS, CAL_1GC_BL_FREQS, CAL_1GC_BL_FLAG_UVRANGE (frequency facts citing SARAO's MeerKAT Cookbook, itself GPL-3.0; copied with their comments)",20,"KNOWN_RFI_L_ALL, KNOWN_RFI_L_SHORT, KNOWN_RFI_L_SHORT_M (oxkat, about 20 lines, d); MVF writer test helpers (katdal BSD, about 230, not counted)",-
-python/rang/msv4.py,736,c,xradio; xarray-ms,BSD-3-Clause,"xradio 1.3.1 (BSD-3-Clause) MSv4 schema and get_pad_value, source read (msv4-interop.md 5); xarray-ms 0.5.14 (BSD-3-Clause) layout",0,MSv4 layout and pad rules (format),-
-python/rang/msv4_flags.py,405,c,xradio; xarray-ms,BSD-3-Clause,"xradio 1.3.1 (BSD-3-Clause) MSv4 schema and get_pad_value, source read (msv4-interop.md 5); xarray-ms 0.5.14 (BSD-3-Clause) layout",0,MSv4 layout and pad rules (format),-
-python/rang/msv4_convert.py,1273,c,xradio; xarray-ms,BSD-3-Clause,"xradio 1.3.1 (BSD-3-Clause) MSv4 schema layout, names and attributes as read from its stores (msv4-scope.md 2)",0,MSv4 layout (format),-
-python/rang/notebook/__init__.py,45,a,-,-,-,0,-,-
-python/rang/notebook/_plot.py,42,a,-,-,-,0,-,-
-python/rang/notebook/carta.py,503,a,-,-,-,0,-,-
-python/rang/notebook/data.py,625,a,-,-,-,0,-,-
-python/rang/notebook/experiment.py,328,a,-,-,-,0,-,-
-python/rang/notebook/flags.py,433,a,-,-,-,0,-,-
-python/rang/notebook/gains.py,317,a,-,-,-,0,-,-
-python/rang/notebook/image.py,262,a,-,-,-,0,-,-
-python/rang/notebook/science.py,1278,a,-,-,-,0,-,-
-python/rang/notebook/steer.py,387,a,-,-,-,0,-,-
-python/rang/notebook/survey.py,378,a,-,-,-,0,-,-
-python/rang/observability.py,456,a,-,-,-,0,-,-
-python/rang/oracles/__init__.py,6,a,-,-,-,0,-,-
-python/rang/oracles/casa_listobs.py,301,c,-,-,CASA listobs output,0,-,-
-python/rang/oracles/casacure.py,166,a,-,-,-,0,-,-
-python/rang/pointing.py,722,a,-,-,-,0,-,-
-python/rang/pointing_selfcal.py,1755,a,-,-,-,0,-,-
-python/rang/projector.py,153,a,-,-,-,0,-,-
-python/rang/reweight.py,397,c-src,CASA,LGPL-2.0-or-later (casa6),"casa6 master StatWtTVI::weight, read 2026-11-21; WEIGHT changed from a mean to the median after reading it (apply-reweight.md 7); casadocs statwt states the same median rule",0,"WEIGHT from WEIGHT_SPECTRUM (statwt's median; restate from casadocs, about 0 lines)",-
-python/rang/rusage.py,76,a,-,-,-,0,-,-
-python/rang/simtruth.py,1175,a,-,-,-,0,-,-
-python/rang/simtruth_ms.py,600,a,-,-,-,0,-,-
-python/rang/solver_flags.py,241,a,-,-,-,0,-,-
-python/rang/tasks/__init__.py,313,a,-,-,-,0,-,-
-python/rang/split.py,496,c,-,-,CASA split and mstransform documented behaviour (no code),0,-,-
-python/rang/tfcrop.py,225,c,-,-,CASA tfcrop documentation and probes,0,-,-
-python/rang/tvflag_adjoint.py,585,a,-,-,-,0,-,-
-python/rang/uncertainty.py,26,a,-,-,-,0,-,-
-python/rang/watch.py,440,a,-,-,-,0,-,-
+python/snel/cal_refant.py,268,b-copyleft,CARACal,GPL-2.0 (CARACal; only or or-later unstated); msutils GPL-2.0-or-later (up to 3.0.0),CARACal 8f7bb363 get_refant (c-src); msutils 1.2.0 wgs84_to_ecef operation by operation,20,"wgs84_to_ecef (msutils, b); get_refant (CARACal, c-src)",msutils licence settled as GPL-2.0-or-later (owner 2026-11-26)
+python/snel/cal_selfcal.py,458,c-src,CARACal,GPL-2.0,CARACal selfcal worker; CubiCal semantics,0,CARACal selfcal worker,-
+python/snel/cal_stream.py,216,a,-,-,-,0,-,-
+python/snel/calmodels.py,788,c-src,CASA,LGPL-2.0-or-later,"CASA Imager.cc sjy_setmanualflux; casacore SpectralIndex, SkyCompRep, Flux, Polynomial; CARACal nrao_xcal.yml values",0,setjy manual flux and spectral models,-
+python/snel/caracal_config.py,997,c,-,-,CARACal configuration key names and 1.1.4 schema defaults (facts; no code),0,-,-
+python/snel/check.py,671,a,-,-,-,0,-,-
+python/snel/core.py,975,a,-,-,-,0,-,-
+python/snel/core_actions.py,189,a,-,-,-,0,-,-
+python/snel/core_balanced.py,60,a,-,-,-,0,-,-
+python/snel/core_campaign.py,1394,a,-,-,-,0,-,-
+python/snel/core_campaign_1830.py,1527,a,-,-,-,0,-,-
+python/snel/core_campaign_array.py,2217,a,-,-,-,0,-,-
+python/snel/core_campaign_closure.py,1114,a,-,-,-,0,-,-
+python/snel/core_campaign_fieldmodel.py,1020,a,-,-,-,0,-,-
+python/snel/core_cases.py,60,a,-,-,-,0,-,-
+python/snel/core_catalog.py,44,a,-,-,-,0,-,-
+python/snel/core_chunks.py,463,a,-,-,-,0,-,-
+python/snel/core_clean.py,170,a,-,-,-,0,-,-
+python/snel/core_cli.py,1857,a,-,-,-,0,-,-
+python/snel/core_closure.py,441,a,-,-,-,0,-,-
+python/snel/core_compare.py,1662,a,-,-,-,0,-,-
+python/snel/core_config.py,2371,c-src,CARACal,GPL-2.0,"CARACal 8f7bb363 selfcal_worker image(), schema defaults",60,CARACal selfcal image() and schema defaults,-
+python/snel/core_controls.py,54,a,-,-,-,0,-,-
+python/snel/core_fetch.py,583,a,-,-,-,0,-,-
+python/snel/core_fieldcache.py,280,a,-,-,-,0,-,-
+python/snel/core_flag.py,359,b-permissive,Tricolour,BSD-3-Clause,"Tricolour 0.2.1 defaults, load_mask (SPDX line GPL only)",45,Tricolour defaults and load_mask,-
+python/snel/core_forecast.py,262,a,-,-,-,0,-,-
+python/snel/core_grid.py,460,b-copyleft,WSClean,GPL-3.0,makeKaiserBesselKernel transcription (kernel_reference); Stokes I reader,60,kernel_reference (makeKaiserBesselKernel),-
+python/snel/core_guard.py,406,a,-,-,-,0,-,-
+python/snel/core_image_fit.py,156,a,-,-,-,0,-,-
+python/snel/core_imaging.py,821,a,-,-,-,0,-,-
+python/snel/core_influence.py,265,a,-,-,-,0,-,-
+python/snel/core_injection_model.py,165,a,-,-,-,0,-,-
+python/snel/core_injections.py,302,a,-,-,-,0,-,-
+python/snel/core_malloc.py,233,a,-,-,-,0,-,-
+python/snel/core_model.py,222,c-src,WSClean,GPL-3.0,WSClean 3.6 msprovider.cpp row and cell rules,15,model row and cell rules,-
+python/snel/core_ms.py,135,a,-,-,-,0,-,-
+python/snel/core_ms_write.py,892,a,-,-,-,0,-,-
+python/snel/core_patches.py,195,a,-,-,-,0,-,-
+python/snel/core_paths.py,22,a,-,-,-,0,-,-
+python/snel/core_pipeline.py,3403,c-src,CARACal,GPL-2.0,"CARACal 8f7bb363 crosscal, polcal and selfcal worker recipe",310,"CARACal crosscal, polcal and selfcal recipe",-
+python/snel/core_policy.py,236,a,-,-,-,0,-,-
+python/snel/core_profile.py,137,a,-,-,-,0,-,-
+python/snel/core_proposals.py,279,a,-,-,-,0,-,-
+python/snel/core_prospective.py,255,a,-,-,-,0,-,-
+python/snel/core_receipts.py,49,a,-,-,-,0,-,-
+python/snel/core_response.py,263,a,-,-,-,0,-,-
+python/snel/core_sensitivity.py,377,a,-,-,-,0,-,-
+python/snel/core_signal.py,652,a,-,-,-,0,-,-
+python/snel/core_solver_study.py,388,a,-,-,-,0,-,-
+python/snel/core_spool.py,411,a,-,-,-,0,-,-
+python/snel/core_stage_profile.py,311,a,-,-,-,0,-,-
+python/snel/core_state.py,41,a,-,-,-,0,-,-
+python/snel/core_structured.py,43,a,-,-,-,0,-,-
+python/snel/core_tasks.py,849,a,-,-,-,0,-,-
+python/snel/core_templates.py,123,a,-,-,-,0,-,-
+python/snel/core_trend.py,376,a,-,-,-,0,-,-
+python/snel/core_trend_run.py,325,a,-,-,-,0,-,-
+python/snel/core_weights.py,178,c-src,WSClean,GPL-3.0,aocommon BandData wavelengths; WSClean angle parser,10,"BandData wavelengths, angle parser",-
+python/snel/core_wgridder.py,382,a,-,-,-,0,-,-
+python/snel/core_workflow.py,157,a,-,-,-,0,-,-
+python/snel/core_writeback.py,680,a,-,-,-,0,-,-
+python/snel/core_zarr.py,192,a,-,-,-,0,-,-
+python/snel/example.py,124,a,-,-,-,0,-,-
+python/snel/f2flag.py,504,a,-,-,-,0,-,-
+python/snel/f2flag_sim.py,548,a,-,-,-,0,-,-
+python/snel/f3flag.py,882,a,-,-,-,0,-,-
+python/snel/f3net.py,111,a,-,-,-,0,-,-
+python/snel/f4flag.py,504,a,-,-,-,0,-,-
+python/snel/f5flag.py,830,a,-,-,-,0,-,-
+python/snel/f5net.py,312,a,-,-,-,0,-,-
+python/snel/f8net.py,308,a,-,-,-,0,-,-
+python/snel/flag_extend.py,247,c-src,CASA,LGPL-2.0-or-later,"casacore MSIter MSInterval::comp, BaseTabIter; CASA FlagDataHandler, FlagMSHandler",30,MSIter interval rules,-
+python/snel/flag_residual.py,167,a,-,-,-,0,-,-
+python/snel/flagdata.py,1145,c,-,-,CASA flagdata documentation and probes,0,-,-
+python/snel/fluxstd.py,437,c,-,-,"papers; PB2010, SR2016 and Baars fitted to setjy outputs",0,-,-
+python/snel/formats/__init__.py,30,a,-,-,-,0,-,-
+python/snel/formats/_aipsio.py,285,c-src,casacore,LGPL-2.0-or-later,through the Rust parser,0,AipsIO through the Rust parser,-
+python/snel/formats/caltable.py,493,c-src,CASA,LGPL-2.0-or-later,"CTPatchedInterp, RIorAParray, CTTimeInterp1, KJones, DJones, XJones",0,caltable interpolation readers,-
+python/snel/formats/cli.py,217,a,-,-,-,0,-,-
+python/snel/formats/flagversions.py,284,c,-,-,CASA flagmanager on-disk layout,0,-,-
+python/snel/formats/h5parm.py,293,c-src,losoto,GPL-3.0-or-later,losoto 2.7.1 sdist read for the H5parm layout (dfio-formats.md:37); attribute values from a losoto-made file,0,H5parm layout,-
+python/snel/formats/killms.py,190,c-src,killMS,GPL-2.0,"killMS 3.3.0 kMS.py, MergeSols.py field list",0,killMS solution format,-
+python/snel/formats/quartical_store.py,387,c,-,-,QuartiCal and dask-ms layout,0,-,-
+python/snel/formats/sky.py,1160,b-copyleft,Tigger,GPL-2.0-or-later,"Tigger ModelClasses.renderAttrMarkup, ModelHTML.save (writer); readers c-src from Tigger, Crystalball 0.4.3, DDFacet 1.0, killMS 3.3.0 (GPL-2.0); two regexes from codex-africanus 0.4.4 (BSD-3-Clause)",170,"Tigger HTML writer (renderAttrMarkup, ModelHTML.save, b); Tigger, Crystalball, DDFacet, killMS readers (c-src); two africanus regexes",-
+python/snel/gauge.py,98,a,-,-,-,0,-,-
+python/snel/gemclean.py,33,a,-,-,-,0,-,-
+python/snel/ingest.py,535,c,-,-,"katdal 0.24 mvftoms.py and ms_extra.py MS values (BSD-3-Clause; read as a specification, no code)",0,-,-
+python/snel/learned.py,537,a,-,-,-,0,-,-
+python/snel/learned_torch.py,130,a,-,-,-,0,-,-
+python/snel/legacy.py,167,a,-,-,-,0,-,-
+python/snel/lightcurve.py,701,a,-,-,-,0,-,-
+python/snel/listobs.py,546,c,-,-,CASA listobs output layout,0,-,-
+python/snel/lsm.py,38,a,-,-,-,0,-,-
+python/snel/mcp_server.py,202,a,-,-,-,0,-,-
+python/snel/mcp_tools.py,857,a,-,-,-,0,-,-
+python/snel/measures.py,153,a,-,-,-,0,-,-
+python/snel/meerkat.py,722,d,katdal; oxkat,BSD-3-Clause; oxkat GPL-3.0,"katdal 0.23 test helpers, flags.py; oxkat 421d14c5 oxkat/config.py CAL_1GC_BAD_FREQS, CAL_1GC_BL_FREQS, CAL_1GC_BL_FLAG_UVRANGE (frequency facts citing SARAO's MeerKAT Cookbook, itself GPL-3.0; copied with their comments)",20,"KNOWN_RFI_L_ALL, KNOWN_RFI_L_SHORT, KNOWN_RFI_L_SHORT_M (oxkat, about 20 lines, d); MVF writer test helpers (katdal BSD, about 230, not counted)",-
+python/snel/msv4.py,736,c,xradio; xarray-ms,BSD-3-Clause,"xradio 1.3.1 (BSD-3-Clause) MSv4 schema and get_pad_value, source read (msv4-interop.md 5); xarray-ms 0.5.14 (BSD-3-Clause) layout",0,MSv4 layout and pad rules (format),-
+python/snel/msv4_flags.py,405,c,xradio; xarray-ms,BSD-3-Clause,"xradio 1.3.1 (BSD-3-Clause) MSv4 schema and get_pad_value, source read (msv4-interop.md 5); xarray-ms 0.5.14 (BSD-3-Clause) layout",0,MSv4 layout and pad rules (format),-
+python/snel/msv4_convert.py,1273,c,xradio; xarray-ms,BSD-3-Clause,"xradio 1.3.1 (BSD-3-Clause) MSv4 schema layout, names and attributes as read from its stores (msv4-scope.md 2)",0,MSv4 layout (format),-
+python/snel/notebook/__init__.py,45,a,-,-,-,0,-,-
+python/snel/notebook/_plot.py,42,a,-,-,-,0,-,-
+python/snel/notebook/carta.py,503,a,-,-,-,0,-,-
+python/snel/notebook/data.py,625,a,-,-,-,0,-,-
+python/snel/notebook/experiment.py,328,a,-,-,-,0,-,-
+python/snel/notebook/flags.py,433,a,-,-,-,0,-,-
+python/snel/notebook/gains.py,317,a,-,-,-,0,-,-
+python/snel/notebook/image.py,262,a,-,-,-,0,-,-
+python/snel/notebook/science.py,1278,a,-,-,-,0,-,-
+python/snel/notebook/steer.py,387,a,-,-,-,0,-,-
+python/snel/notebook/survey.py,378,a,-,-,-,0,-,-
+python/snel/observability.py,456,a,-,-,-,0,-,-
+python/snel/oracles/__init__.py,6,a,-,-,-,0,-,-
+python/snel/oracles/casa_listobs.py,301,c,-,-,CASA listobs output,0,-,-
+python/snel/oracles/casacure.py,166,a,-,-,-,0,-,-
+python/snel/pointing.py,722,a,-,-,-,0,-,-
+python/snel/pointing_selfcal.py,1755,a,-,-,-,0,-,-
+python/snel/projector.py,153,a,-,-,-,0,-,-
+python/snel/reweight.py,397,c-src,CASA,LGPL-2.0-or-later (casa6),"casa6 master StatWtTVI::weight, read 2026-11-21; WEIGHT changed from a mean to the median after reading it (apply-reweight.md 7); casadocs statwt states the same median rule",0,"WEIGHT from WEIGHT_SPECTRUM (statwt's median; restate from casadocs, about 0 lines)",-
+python/snel/rusage.py,76,a,-,-,-,0,-,-
+python/snel/simtruth.py,1175,a,-,-,-,0,-,-
+python/snel/simtruth_ms.py,600,a,-,-,-,0,-,-
+python/snel/solver_flags.py,241,a,-,-,-,0,-,-
+python/snel/tasks/__init__.py,313,a,-,-,-,0,-,-
+python/snel/split.py,496,c,-,-,CASA split and mstransform documented behaviour (no code),0,-,-
+python/snel/tfcrop.py,225,c,-,-,CASA tfcrop documentation and probes,0,-,-
+python/snel/tvflag_adjoint.py,585,a,-,-,-,0,-,-
+python/snel/uncertainty.py,26,a,-,-,-,0,-,-
+python/snel/watch.py,440,a,-,-,-,0,-,-
 research/results/gemclean-read-par/nash.sh,36,a,-,-,-,0,-,-
 research/results/gemclean-read-par/s3.sh,30,a,-,-,-,0,-,-
 research/results/v5-obit-scripts/nash/build_images.sh,26,a,-,-,-,0,-,-
@@ -297,6 +299,7 @@ src/trend.rs,202,a,-,-,-,0,-,-
 src/tv.rs,142,a,-,-,-,0,-,-
 tests/conftest.py,72,a,-,-,-,0,-,-
 tests/data/heavy_lock_main_32c46fc3.py,1296,a,-,-,-,0,-,-
+tests/legacy/rang.py,35,a,-,-,-,0,-,-
 tests/test_agent_bench.py,226,a,-,-,-,0,-,-
 tests/test_a1_simtruth.py,234,a,-,-,-,0,-,-
 tests/test_a3_casa_phase_weights.py,274,c-src,CASA,LGPL-2.0-or-later,divideCorrByModel in NumPy,27,divideCorrByModel reference,-
@@ -443,6 +446,7 @@ tests/test_pointing_example.py,37,a,-,-,-,0,-,-
 tests/test_pointing_sim.py,89,a,-,-,-,0,-,-
 tests/test_projector.py,106,a,-,-,-,0,-,-
 tests/test_provenance_check.py,107,a,-,-,-,0,-,-
+tests/test_rename_snelkat.py,179,a,-,-,-,0,-,-
 tests/test_rv1_revalidate.py,130,a,-,-,-,0,-,-
 tests/test_selfcal_arms.py,171,a,-,-,-,0,-,-
 tests/test_selfcal_io.py,288,a,-,-,-,0,-,-
@@ -514,7 +518,7 @@ tools/oracles/casa/listobs.py,136,a,-,-,-,0,-,-
 tools/oracles/casa/listobs.sh,33,a,-,-,-,0,-,-
 tools/oracles/casa/listobs_edges.py,109,a,-,-,-,0,-,-
 tools/oracles/casa/posthoc.sh,68,a,-,-,-,0,-,-
-tools/oracles/casa/rang_flagdata.py,116,a,-,-,-,0,-,-
+tools/oracles/casa/snel_flagdata.py,116,a,-,-,-,0,-,-
 tools/oracles/casa/receipt.py,138,a,-,-,-,0,-,-
 tools/oracles/casa/run.sh,62,a,-,-,-,0,-,-
 tools/oracles/casa/tfcrop_probe.py,507,a,-,-,-,0,-,-
@@ -582,7 +586,7 @@ tools/oracles/g6/compare.py,180,a,-,-,-,0,-,-
 tools/oracles/g6/dft.py,116,a,-,-,-,0,-,-
 tools/oracles/g6/lib.sh,39,a,-,-,-,0,-,-
 tools/oracles/g6/prep.py,51,a,-,-,-,0,-,-
-tools/oracles/g6/rang_hash.py,28,a,-,-,-,0,-,-
+tools/oracles/g6/snel_hash.py,28,a,-,-,-,0,-,-
 tools/oracles/g6/summary.py,65,a,-,-,-,0,-,-
 tools/oracles/msv2-edge/fixture.py,59,a,-,-,-,0,-,-
 tools/oracles/multinode/nash_points.sh,32,a,-,-,-,0,-,-
@@ -634,6 +638,7 @@ tools/prepush_check.py,143,a,-,-,-,0,-,-
 tools/provenance_check.py,282,a,-,-,-,0,-,-
 tools/provenance_inject.py,531,a,-,-,-,0,-,-
 tools/provenance_score.py,234,a,-,-,-,0,-,-
+tools/rename_to_snelkat.py,400,a,-,-,-,0,-,-
 tools/wheel/build-inside.sh,97,a,-,-,-,0,-,-
 tools/wheel/build.py,125,a,-,-,-,0,-,-
 tools/wheel/build.sh,59,a,-,-,-,0,-,-
@@ -644,7 +649,7 @@ tools/wheel/smoke.py,62,a,-,-,-,0,-,-
 tools/wheel/test.py,307,a,-,-,-,0,-,-
 tools/wheel/test.sh,139,a,-,-,-,0,-,-
 tests/test_dd11.py,48,a,-,-,-,0,-,-
-python/rang/core_launch.py,536,a,-,-,-,0,-,-
+python/snel/core_launch.py,536,a,-,-,-,0,-,-
 tools/oracles/multinode/cluster/pbs_cluster.sh,115,a,-,-,-,0,-,-
 tools/oracles/multinode/cluster/slurm_cluster.sh,107,a,-,-,-,0,-,-
 tools/oracles/multinode/cluster_arms.py,302,a,-,-,-,0,-,-
@@ -665,7 +670,7 @@ research/results/gate3c-averaging/p3_run.sh,11,a,-,-,-,0,-,-
 research/results/gate3c-averaging/e2n_halfwidth.py,64,a,-,-,-,0,-,-
 research/results/gate3c-e2n/scripts/e3c.py,506,a,-,-,-,0,-,-
 research/results/gate3c-e2n/scripts/e3c.sh,167,a,-,-,-,0,-,-
-python/rang/dd_facets.py,143,a,-,-,-,0,-,-
+python/snel/dd_facets.py,143,a,-,-,-,0,-,-
 tests/test_dd_facets.py,131,a,-,-,-,0,-,-
 tools/oracles/dd16/dd16.py,800,a,-,-,-,0,-,-
 tools/oracles/dd16/common16.sh,6,a,-,-,-,0,-,-
@@ -718,10 +723,10 @@ research/results/p10-fourier-minor/timing_run.sh,28,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/timing_arm.py,105,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/timing_collect.py,81,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/cache_sim.py,110,a,-,-,-,0,-,-
-recipes/rang_ninja.py,77,a,-,-,-,0,-,-
+recipes/snel_ninja.py,77,a,-,-,-,0,-,-
 tests/test_ninja_recipe.py,187,a,-,-,-,0,-,-
 tools/oracles/ninja/run.sh,168,a,-,-,-,0,-,-
-python/rang/initweights.py,44,a,-,-,-,0,-,-
+python/snel/initweights.py,44,a,-,-,-,0,-,-
 research/results/iquv-mem/cut.sh,24,a,-,-,-,0,-,-
 research/results/iquv-mem/make_cut.py,28,a,-,-,-,0,-,-
 research/results/iquv-mem/memtime.py,58,a,-,-,-,0,-,-
@@ -729,7 +734,7 @@ research/results/iquv-mem/sweep.py,134,a,-,-,-,0,-,-
 core/py/src/filterbank.rs,57,a,-,-,-,0,-,-
 core/src/bin/stage0_bench.rs,326,a,-,-,-,0,-,-
 core/src/filterbank.rs,358,a,-,-,-,0,-,-
-python/rang/filterbank.py,79,a,-,-,-,0,-,-
+python/snel/filterbank.py,79,a,-,-,-,0,-,-
 tests/test_bf_filterbank.py,168,a,-,-,-,0,-,-
 tools/oracles/bf/sigpyproc_dump.py,102,a,-,-,-,0,-,-
 tools/oracles/bf/compare_filterbank.py,64,a,-,-,-,0,-,-
@@ -741,12 +746,12 @@ research/results/iquv-mem2/summ.py,29,a,-,-,-,0,-,-
 research/results/msv4-scope/roundtrip.py,322,a,-,-,-,0,-,-
 research/results/msv4-scope/xradio_side.py,153,a,-,-,-,0,-,-
 research/results/msv4-scope/casacore_read.py,65,a,-,-,-,0,-,-
-python/rang/core_dask.py,399,a,-,-,-,0,-,-
-python/rang/mask.py,428,b-copyleft,breizorro,GPL-3.0 (metadata "GNU GPL v3"; silent on later versions),breizorro 0.2.0 breizorro/breizorro.py make_noise_map and the mask steps of main,150,"noise map (DDFacet minimum filter, by breizorro's comment), threshold and morphology steps",-
+python/snel/core_dask.py,399,a,-,-,-,0,-,-
+python/snel/mask.py,428,b-copyleft,breizorro,GPL-3.0 (metadata "GNU GPL v3"; silent on later versions),breizorro 0.2.0 breizorro/breizorro.py make_noise_map and the mask steps of main,150,"noise map (DDFacet minimum filter, by breizorro's comment), threshold and morphology steps",-
 tests/test_mask.py,260,a,-,-,-,0,-,-
 tools/oracles/multinode/dask_arms.py,162,a,-,-,-,0,-,-
 tools/oracles/multinode/dask_slurm_containers.sh,29,a,-,-,-,0,-,-
-python/rang/beam_compact.py,368,a,-,-,-,0,-,"own code; gambit_power re-expresses the published GAMBIT zoom-and-shift transform (an affine resample, arXiv:2611.26713) as a comparison control, no code copied; its repository has no licence (research/beam-model-61.md, owner decision 3)"
+python/snel/beam_compact.py,368,a,-,-,-,0,-,"own code; gambit_power re-expresses the published GAMBIT zoom-and-shift transform (an affine resample, arXiv:2611.26713) as a comparison control, no code copied; its repository has no licence (research/beam-model-61.md, owner decision 3)"
 tests/test_beam_compact.py,79,a,-,-,-,0,-,-
 tools/beam_compact_measure.py,379,a,-,-,-,0,-,-
 tools/multiscale_trace.py,135,a,-,-,-,0,-,-
@@ -775,7 +780,7 @@ research/results/selfcal-fastest/cut.sh,22,a,-,-,-,0,-,-
 research/results/selfcal-fastest/smoke.sh,40,a,-,-,-,0,-,-
 research/results/selfcal-fastest/compare_runs.py,81,a,-,-,-,0,-,-
 research/results/selfcal-fastest/chain2.sh,23,a,-,-,-,0,-,-
-python/rang/cal_select.py,352,c,-,-,"casacore note 263 (MSSelection syntax), casadocs Visibility Data Selection and gaincal pages; clean-room rewrite 2026-12-08: rules from these documents only, names and return shapes from rang's call sites and tests (research/cal-select.md section 7)",0,-,"clean-room rewrite from public docs, 2026-12-08 (owner decision; replaces the c-src version)"
+python/snel/cal_select.py,352,c,-,-,"casacore note 263 (MSSelection syntax), casadocs Visibility Data Selection and gaincal pages; clean-room rewrite 2026-12-08: rules from these documents only, names and return shapes from rang's call sites and tests (research/cal-select.md section 7)",0,-,"clean-room rewrite from public docs, 2026-12-08 (owner decision; replaces the c-src version)"
 tests/test_cal_select.py,377,a,-,-,-,0,-,-
 research/results/cal-select/fixtures.py,178,a,-,-,-,0,-,-
 tests/test_setjy_check.py,182,a,-,-,-,0,-,-
@@ -783,11 +788,11 @@ tools/output_hash_gate.py,483,a,-,-,-,0,-,-
 tools/determinism_matrix.py,335,a,-,-,-,0,-,-
 tests/test_output_hash_gate.py,109,a,-,-,-,0,-,-
 tools/lofar_l0/inspect_ms.py,69,a,-,-,-,0,-,-
-python/rang/lofar.py,265,a,-,-,-,0,-,-
+python/snel/lofar.py,265,a,-,-,-,0,-,-
 tests/test_lofar_l0.py,141,a,-,-,-,0,-,-
 tools/lofar_l0/oracle.sh,84,a,-,-,-,0,-,-
 tools/lofar_l0/compare.py,190,a,-,-,-,0,-,-
-tools/lofar_l0/run_rang.py,97,a,-,-,-,0,-,-
+tools/lofar_l0/run_snel.py,97,a,-,-,-,0,-,-
 tools/lofar_l0/read_probe.py,56,a,-,-,-,0,-,-
 tools/lofar_l0/dump_cols.py,27,a,-,-,-,0,-,-
 tools/lofar_l0/apply_check.py,41,a,-,-,-,0,-,-
@@ -843,34 +848,34 @@ tests/test_batch_run.py,368,a,-,-,-,0,-,-
 tests/test_dev_img_cut.py,69,a,-,-,-,0,-,-
 tests/test_core_ms_removed_cols.py,171,a,-,-,-,0,-,-
 tools/oracles/msv2-removed-cols/fixture.py,224,a,-,-,-,0,-,-
-python/rang/line.py,294,a,-,-,-,0,-,-
-python/rang/line_fit.py,111,c,-,-,casadocs uvcontsub and mstransform (regridms) behaviour,0,-,-
-python/rang/line_regrid.py,413,c,-,-,casadocs mstransform (regridms) and CARACal 1.2.2 line keys,0,-,-
-python/rang/line_cube.py,192,c,-,-,FITS spectral-axis standard and CASA's BEAMS table convention; CARACal 1.2.2 line keys,0,-,-
-python/rang/line_imcontsub.py,218,b-permissive,contsub,MIT,contsub 1.0.5 fitfuncs.py and image_plane.py (knot rule and jitter),15,contsub knot spacing and jitter,-
-python/rang/line_qa.py,164,a,-,-,-,0,-,-
-python/rang/line_image.py,158,a,-,-,-,0,-,-
-python/rang/line_flag.py,88,c,-,-,casadocs flagdata extend (growfreq) behaviour,0,-,-
-python/rang/line_mask.py,194,c,-,-,SoFiA-2 user documentation (scfind and linker parameters); Serra et al. 2012,0,-,-
+python/snel/line.py,294,a,-,-,-,0,-,-
+python/snel/line_fit.py,111,c,-,-,casadocs uvcontsub and mstransform (regridms) behaviour,0,-,-
+python/snel/line_regrid.py,413,c,-,-,casadocs mstransform (regridms) and CARACal 1.2.2 line keys,0,-,-
+python/snel/line_cube.py,192,c,-,-,FITS spectral-axis standard and CASA's BEAMS table convention; CARACal 1.2.2 line keys,0,-,-
+python/snel/line_imcontsub.py,218,b-permissive,contsub,MIT,contsub 1.0.5 fitfuncs.py and image_plane.py (knot rule and jitter),15,contsub knot spacing and jitter,-
+python/snel/line_qa.py,164,a,-,-,-,0,-,-
+python/snel/line_image.py,158,a,-,-,-,0,-,-
+python/snel/line_flag.py,88,c,-,-,casadocs flagdata extend (growfreq) behaviour,0,-,-
+python/snel/line_mask.py,194,c,-,-,SoFiA-2 user documentation (scfind and linker parameters); Serra et al. 2012,0,-,-
 core/src/smooth_clip.rs,539,c,-,-,Serra et al. 2012 (PASA 29 296); SoFiA-2 user documentation,0,-,-
 core/py/src/smooth_clip.rs,110,a,-,-,-,0,-,-
-python/rang/line_transfer.py,228,a,-,-,-,0,-,-
-python/rang/line_stage.py,520,c,-,-,CARACal 1.2.2 line_schema.yml key names and defaults; line_worker.py behaviour (changrid auto and the wscl_sofia rms loop),0,-,-
-python/rang/strategies.py,109,a,-,-,-,0,-,-
-python/rang/mosaic.py,357,a,-,-,-,0,-,-
+python/snel/line_transfer.py,228,a,-,-,-,0,-,-
+python/snel/line_stage.py,520,c,-,-,CARACal 1.2.2 line_schema.yml key names and defaults; line_worker.py behaviour (changrid auto and the wscl_sofia rms loop),0,-,-
+python/snel/strategies.py,109,a,-,-,-,0,-,-
+python/snel/mosaic.py,357,a,-,-,-,0,-,-
 tools/determinism/multiscale-joined.yaml,7,a,-,-,-,0,-,-
 tools/determinism/pol.yaml,34,a,-,-,-,0,-,-
 tools/determinism/selfcal-sd.yaml,7,a,-,-,-,0,-,-
 tools/determinism/selfcal-sp-sa.yaml,6,a,-,-,-,0,-,-
-python/rang/cal_refant_quality.py,190,a,-,-,-,0,-,-
-python/rang/cal_kfft.py,102,a,-,-,-,0,-,-
+python/snel/cal_refant_quality.py,190,a,-,-,-,0,-,-
+python/snel/cal_kfft.py,102,a,-,-,-,0,-,-
 tools/release_timing.py,425,a,-,-,-,0,-,-
-python/rang/report.py,1008,a,-,-,-,0,-,-
-python/rang/qa.py,625,a,-,-,-,0,-,-
-python/rang/sdp_cal.py,363,a,-,-,-,0,-,-
-python/rang/replay.py,585,a,-,-,-,0,-,-
+python/snel/report.py,1008,a,-,-,-,0,-,-
+python/snel/qa.py,625,a,-,-,-,0,-,-
+python/snel/sdp_cal.py,363,a,-,-,-,0,-,-
+python/snel/replay.py,585,a,-,-,-,0,-,-
 core/src/antenna_outliers.rs,288,a,-,-,-,0,-,-
-python/rang/formats/weightversions.py,216,a,-,-,-,0,-,-
+python/snel/formats/weightversions.py,216,a,-,-,-,0,-,-
 tests/test_weights_keep_536.py,159,a,-,-,-,0,-,-
 tests/test_large_tables_270.py,310,a,-,-,-,0,-,-
 tests/test_known_rfi_s_183.py,90,a,-,-,-,0,-,-
@@ -879,7 +884,7 @@ tests/test_sd_start_535.py,117,a,-,-,-,0,-,-
 core/src/pocketfft_c.rs,654,b-permissive,pocketfft,BSD-3-Clause,pocketfft_hdronly.hpp (NumPy 2.x numpy/fft/pocketfft),654,"cfftp complex transform, NumPy-exact (issue #185)",-
 tests/test_tricolour_exact_185.py,118,a,-,-,-,0,-,-
 tests/test_pb_alpha_167.py,91,a,-,-,-,0,-,-
-python/rang/stability.py,169,a,-,-,-,0,-,-
+python/snel/stability.py,169,a,-,-,-,0,-,-
 tests/test_clean_stability_383.py,42,a,-,-,-,0,-,-
 tests/test_tile_cache_242.py,52,a,-,-,-,0,-,-
 core/src/gemclean/doppler.rs,299,a,-,-,-,0,-,-

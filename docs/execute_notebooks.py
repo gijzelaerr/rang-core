@@ -11,15 +11,15 @@ The committed notebooks are never written. Any cell error fails the run
 (exit 1) after all notebooks have been tried.
 
 The kernel inherits the environment. The documentation workflow sets
-`RANG_FIXTURE` to a fixture verified by `rang.notebook.data.download_fixture`,
-`RANG_NOTEBOOK_LUNO=0` and `RANG_NOTEBOOK_CACHE`; without `RANG_STRATEGY_DIR`
+`SNEL_FIXTURE` to a fixture verified by `snel.notebook.data.download_fixture`,
+`SNEL_NOTEBOOK_LUNO=0` and `SNEL_NOTEBOOK_CACHE`; without `SNEL_STRATEGY_DIR`
 the comparator sections fall back to the teaching strategy. The science
-notebooks' `RANG_NOTEBOOK_SLOW` is off unless set to 1, and this script
-forces `RANG_NOTEBOOK_HOLOGRAPHY=0`: the B1-0 holography maps are CC BY-NC
+notebooks' `SNEL_NOTEBOOK_SLOW` is off unless set to 1, and this script
+forces `SNEL_NOTEBOOK_HOLOGRAPHY=0`: the B1-0 holography maps are CC BY-NC
 4.0 data and are never rendered on the public site.
 
 The introductory notebooks I6-I8 (calibration, imaging, polarisation) run
-only with `RANG_NOTEBOOK_INTRO_SLOW=1`, which the nightly documentation build
+only with `SNEL_NOTEBOOK_INTRO_SLOW=1`, which the nightly documentation build
 sets (V3's owner decision 3). Without it they are not executed; an executed
 copy already in DIR (the nightly build's, restored from the workflow cache)
 is kept when its code cells equal the source's, else dropped, so the page
@@ -100,13 +100,13 @@ def main(argv=None):
     )
     parser.add_argument("--timeout", type=int, default=600, help="seconds per cell")
     args = parser.parse_args(argv)
-    os.environ["RANG_NOTEBOOK_HOLOGRAPHY"] = "0"  # never publish the beam maps
+    os.environ["SNEL_NOTEBOOK_HOLOGRAPHY"] = "0"  # never publish the beam maps
 
     from papermill.exceptions import PapermillExecutionError
 
     args.out.mkdir(parents=True, exist_ok=True)
     timings, failed = {}, []
-    slow = os.environ.get("RANG_NOTEBOOK_INTRO_SLOW") == "1"
+    slow = os.environ.get("SNEL_NOTEBOOK_INTRO_SLOW") == "1"
     for source in sources():
         target = args.out / source.name
         if source.name in NIGHTLY and not slow:

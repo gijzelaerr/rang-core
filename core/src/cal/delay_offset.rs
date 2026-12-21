@@ -34,7 +34,7 @@
 //! > OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 //! > USE OR OTHER DEALINGS IN THE SOFTWARE.
 //!
-//! The translation and its integration are part of Rang (MIT).
+//! The translation and its integration are part of snelkat (MIT).
 //!
 //! Scope as `delay.rs` (whose private helpers are copied here, C1 section 4
 //! rule 1, so that `delay.rs` stays as C2b measured it): one
@@ -979,7 +979,7 @@ impl Interval {
     }
 }
 
-/// Rang's offset start (post hoc, `research/c2c-bandpass.md` section 6; not
+/// snelkat's offset start (post hoc, `research/c2c-bandpass.md` section 6; not
 /// QuartiCal's): per interval, frequency bin, antenna and hand, the phase of
 /// the refant baselines' averaged `V conj(M)` (averaged as `Delay.init_term`
 /// averages the data) derotated by the estimated delay about `nu_mid`,
@@ -1077,7 +1077,7 @@ pub fn solve(problem: &Problem, freq: &[f64], settings: &Settings) -> Result<Sol
     solve_with(problem, freq, settings, false)
 }
 
-/// `solve`, optionally with rang's offset start (`offset_estimate`): the
+/// `solve`, optionally with snelkat's offset start (`offset_estimate`): the
 /// offsets start at the FFT peak's derotated phase instead of 0
 /// (QuartiCal's start; `false` is `solve`). Post hoc, see
 /// `offset_estimate`.
@@ -1545,7 +1545,7 @@ fn error_terms(
     out
 }
 
-/// Rang's delay error with the offset (`research/c2c-bandpass.md` section
+/// snelkat's delay error with the offset (`research/c2c-bandpass.md` section
 /// 1, with section 6's post-hoc residual), in seconds: per interval `chi2`
 /// of the phase-only residual (each datum scaled to the amplitude of the
 /// model `g_p M g_q^*`, `g = exp(i (2 pi tau (nu - nu_mid) + phi))`) over

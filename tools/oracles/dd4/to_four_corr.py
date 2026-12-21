@@ -8,7 +8,7 @@ with --unflag-cross), and carry the weight min(w_XX, w_YY) (amendment A2).
 --matched (DD4 amendment A5): XX and YY both take the weight min(w_XX, w_YY)
 and the flag XX | YY, so WSClean 3.7's facet-solution path, which weights
 each hand by its own weight and its correction sum by w_XX only, grids the
-same Stokes I as its plain path and as rang. --equal-unflagged (A5's
+same Stokes I as its plain path and as snelkat. --equal-unflagged (A5's
 diagnostic copy): every weight 1, nothing flagged (FLAG_ROW cleared too),
 flagged data zeroed.
 

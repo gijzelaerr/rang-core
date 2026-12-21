@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 pytest.importorskip("astropy")
-from rang import core
-from rang import simtruth as st
+from snel import core
+from snel import simtruth as st
 
 pytestmark = pytest.mark.skipif(
     not hasattr(core.extension(), "predict_components"),
@@ -172,7 +172,7 @@ def small_ms(tmp_path_factory):
     import sys
     from pathlib import Path
 
-    from rang import core_ms_write
+    from snel import core_ms_write
 
     if not core_ms_write.has_creator():
         pytest.skip("needs the table writer")
@@ -189,7 +189,7 @@ def small_ms(tmp_path_factory):
 def test_small_ms_is_written_and_reproducible(small_ms):
     import json
 
-    from rang import core_ms
+    from snel import core_ms
 
     d = st.design("small")
     ms = small_ms / "a1-small.ms"

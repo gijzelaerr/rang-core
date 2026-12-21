@@ -15,9 +15,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_apply, cal_selfcal, core_cli, core_config, core_ms, core_ms_write
-from rang import core_pipeline as pipe
-from rang import core_writeback as wb
+from snel import cal_apply, cal_selfcal, core_cli, core_config, core_ms, core_ms_write
+from snel import core_pipeline as pipe
+from snel import core_writeback as wb
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,7 +38,7 @@ pytestmark = pytest.mark.skipif(
 
 def _extension():
     try:
-        from rang import _core
+        from snel import _core
     except ImportError:
         pytest.skip("the extension is not built")
     if not hasattr(_core, "gemclean_main"):
@@ -146,7 +146,7 @@ def _image(ms, out, column, gains=None):
     _extension()
     out.mkdir()
     argv = [
-        sys.executable, "-m", "rang.gemclean", "-name", str(out / "img"),
+        sys.executable, "-m", "snel.gemclean", "-name", str(out / "img"),
         "-size", "64", "64", "-scale", "20asec", "-weight", "briggs", "0",
         "-niter", "200", "-mgain", "0.8", "-auto-threshold", "1", "-j", "2",
         "-data-column", column,
@@ -180,7 +180,7 @@ def test_gemclean_images_the_gains_applied_as_the_column(tmp_path):
     out = tmp_path / "short"
     out.mkdir()
     done = subprocess.run(
-        [sys.executable, "-m", "rang.gemclean", "-name", str(out / "img"),
+        [sys.executable, "-m", "snel.gemclean", "-name", str(out / "img"),
          "-size", "64", "64", "-scale", "20asec", "-niter", "0",
          "-data-column", "DATA", "-apply-diagonal-gains", str(short),
          "-no-update-model-required", str(ms)],
@@ -223,7 +223,7 @@ def test_the_stage_gives_the_column_paths_products(tmp_path):
         )
         with wb.WriteBack(ms, stage="test") as w:
             w.ensure_column("CORRECTED_DATA", init="data")
-        run = pipe.RunDir(Path(str(ms) + ".rang-run"), ms)
+        run = pipe.RunDir(Path(str(ms) + ".snel-run"), ms)
         with run.locked():
             run.state["stages"]["apply"] = {"status": "done", "finished": "t1"}
             run.save()

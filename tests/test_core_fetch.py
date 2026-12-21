@@ -9,7 +9,7 @@ from typing import ClassVar
 
 import numpy as np
 import pytest
-from rang import core_fetch, core_zarr
+from snel import core_fetch, core_zarr
 
 
 def _memcpyed_chunk(payload, blocksize):

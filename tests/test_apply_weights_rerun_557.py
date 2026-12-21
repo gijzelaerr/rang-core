@@ -2,7 +2,7 @@
 """Issue #557: a forced apply starts from the weights its last attempt
 started from, as it does for the flags. Weights that attempt wrote
 (data.write_weights, calwt, apply.reweight) are put back first, the
-replaced ones saved as a `rang_rerun_` weight version."""
+replaced ones saved as a `snel_rerun_` weight version."""
 
 import importlib.util
 import shutil
@@ -10,8 +10,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms, core_ms_write, core_pipeline
-from rang.formats import weightversions
+from snel import core_ms, core_ms_write, core_pipeline
+from snel.formats import weightversions
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -70,16 +70,16 @@ def test_forced_apply_with_the_weight_option_off_starts_from_the_archive(fresh, 
     changed = _weights(ms)
     assert any(changed[c].tobytes() != expected[c].tobytes() for c in expected)
     entry = _apply_entry(ms)
-    assert entry["weight_version"] == "rang_original" and entry["weights_written"]
+    assert entry["weight_version"] == "snel_original" and entry["weights_written"]
     config = w2.write_config(work, STAGES, name="off.yaml")
     w2.cli("apply", config, ms, "--force")
     now = _weights(ms)
     for c in expected:  # WEIGHT_SPECTRUM added by the first run: spread back
         assert now[c].tobytes() == expected[c].tobytes(), c
     entry = _apply_entry(ms)
-    assert entry["summary"]["weights_restored_before"] == "rang_original"
+    assert entry["summary"]["weights_restored_before"] == "snel_original"
     saved = entry["weights_saved_before_restore"]
-    assert saved.startswith("rang_rerun_")
+    assert saved.startswith("snel_rerun_")
     assert np.array_equal(weightversions.load(ms, saved, "WEIGHT"), changed["WEIGHT"])
     assert not entry["weights_written"]
 
@@ -90,7 +90,7 @@ def test_forced_apply_repeats_its_weights(fresh):
     config = work / "config.yaml"
     w2.cli("apply", config, ms, "--force")
     _same(_weights(ms), first)
-    assert weightversions.versions(ms)[0] == "rang_original"
+    assert weightversions.versions(ms)[0] == "snel_original"
 
 
 def test_a_rerun_that_found_the_weights_unchanged_saves_nothing(fresh):
@@ -105,21 +105,21 @@ def test_weights_changed_before_a_new_run_directory_get_their_own_version(fresh)
     ms, work = fresh("second", REWEIGHT)
     after_first = _weights(ms)
     archive = {
-        c: weightversions.load(ms, "rang_original", c)
-        for c in weightversions.columns(ms, "rang_original")
+        c: weightversions.load(ms, "snel_original", c)
+        for c in weightversions.columns(ms, "snel_original")
     }
     # A second run directory on the same MS: its apply starts from the
-    # weights the first run left, not from rang_original.
+    # weights the first run left, not from snel_original.
     shutil.rmtree(core_pipeline.default_run_dir(ms))
     config = w2.write_config(work, STAGES + WRITE, name="second.yaml")
     w2.cli("run", config, ms)
     entry = _apply_entry(ms)
     own = entry["weight_version"]
-    assert own.startswith("rang_apply_") and entry["weights_written"]
+    assert own.startswith("snel_apply_") and entry["weights_written"]
     for c in weightversions.columns(ms, own):
         assert np.array_equal(weightversions.load(ms, own, c), after_first[c]), c
     for c, v in archive.items():  # kept as it was
-        assert np.array_equal(weightversions.load(ms, "rang_original", c), v), c
+        assert np.array_equal(weightversions.load(ms, "snel_original", c), v), c
     config = w2.write_config(work, STAGES, name="off.yaml")
     w2.cli("apply", config, ms, "--force")
     _same(_weights(ms), after_first)

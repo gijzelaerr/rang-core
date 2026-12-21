@@ -2,7 +2,7 @@
 """W2 comparisons (research/w2-commands.md, criteria 2 and 3).
 
     python compare.py flag PRISTINE_MS WORK_MS ORACLE.npz BEFORE.json AFTER.json
-    python compare.py store RANG_STORE ORACLE_STORE
+    python compare.py store SNEL_STORE ORACLE_STORE
 
 Prints one JSON line with every measure and `pass`.
 """
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 from casacure.tables import table
-from rang.formats import quartical_store
+from snel.formats import quartical_store
 
 
 def _col(ms, name):
@@ -30,7 +30,7 @@ def flag(pristine, work, oracle, before, after):
     changed = sorted(
         k for k in hashes_before if hashes_before[k] != hashes_after.get(k)
     )
-    version = Path(str(work) + ".flagversions") / "flags.rang_original"
+    version = Path(str(work) + ".flagversions") / "flags.snel_original"
     saved_flag, saved_row = _col(version, "FLAG"), _col(version, "FLAG_ROW")
     out = {
         "cells": int(want.size),

@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from rang import cal_bandpass, cal_chain, cal_pol, core_config
-from rang.formats import caltable
+from snel import cal_bandpass, cal_chain, cal_pol, core_config
+from snel.formats import caltable
 
 
 def table(flags, kind="B"):
@@ -181,7 +181,7 @@ def test_the_chain_writes_the_mask_only_when_on_and_kcross_fits_without_it(
     its delay is the one `cal_pol.kcross` gives with those channels left
     out (the fixture's B has no gap, so the mask is forced here)."""
     pytest.importorskip("astropy")
-    from rang import core_ms_write
+    from snel import core_ms_write
     from test_c2e_calibrate import calibrator_ms
     from test_c6w_polwire import _with_feed
 

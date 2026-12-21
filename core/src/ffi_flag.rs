@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //! C ABI for the Tricolour port (`sumthreshold`), loaded through ctypes by
-//! `python/rang/core_flag.py`. Same conventions as `ffi.rs`: borrowed
+//! `python/snel/core_flag.py`. Same conventions as `ffi.rs`: borrowed
 //! buffers described by explicit lengths, 0 on success, 1 on invalid
 //! arguments, 2 on a panic.
 
@@ -13,7 +13,7 @@ use crate::sumthreshold::{
 /// Width of one encoded strategy step in doubles.
 pub const STEP_WIDTH: usize = 33;
 
-/// Borrowed inputs for `rang_core_flag_rows`.
+/// Borrowed inputs for `snelkat_core_flag_rows`.
 #[repr(C)]
 pub struct FlagInputs {
     pub nrow: usize,
@@ -155,7 +155,7 @@ pub fn decode_steps(table: &[f64]) -> Option<Vec<Step>> {
 /// Every non-null pointer must reference live, aligned, nonoverlapping
 /// buffers of the lengths documented on `FlagInputs` and `FlagOutputs`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_flag_rows(
+pub unsafe extern "C" fn snelkat_core_flag_rows(
     inputs: *const FlagInputs,
     outputs: *mut FlagOutputs,
 ) -> i32 {

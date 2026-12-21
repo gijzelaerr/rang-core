@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Step L6 (#204): `rang-core line regrid`, pre-gate L-0 of gate L-1
+"""Step L6 (#204): `snel line regrid`, pre-gate L-0 of gate L-1
 (research/l1-line-gate.md section 3): the frame factor against astropy's
 SpectralCoord, nearest picks the input channel nearest in the row's frame
 (a line fixed in BARY lands in one output channel on every row), linear
@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_cli, core_ms, core_ms_write, line_fit, line_regrid
-from rang import core_writeback as wb
+from snel import core_cli, core_ms, core_ms_write, line_fit, line_regrid
+from snel import core_writeback as wb
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -73,7 +73,7 @@ def test_frame_factor_agrees_with_spectral_coord():
     from astropy import units as u
     from astropy.coordinates import SkyCoord, SpectralCoord
     from astropy.time import Time
-    from rang import measures
+    from snel import measures
 
     times = 5.06e9 + 3600.0 * np.arange(8)
     for frame, target in (("BARY", "icrs"), ("LSRK", "lsrk")):
@@ -314,7 +314,7 @@ def test_the_chain_l5_l7_l6_recovers_a_bary_line(tmp_path):
     residual continuum + a line fixed in BARY; subtract the model, fit the
     residual continuum on the TOPO channels away from the line, regrid to
     BARY: the line is left, in one output channel, on every row."""
-    from rang import line
+    from snel import line
 
     ms, freq, times = make_ms(tmp_path / "in.ms", spectrum=False)
     nrow = len(times)
@@ -347,7 +347,7 @@ def test_the_chain_l5_l7_l6_recovers_a_bary_line(tmp_path):
 
 def test_casa_weight_ratio_takes_each_fields_first_row(tmp_path):
     """Gate L-1 re-run (#204): with one field selected, CASA's width ratio
-    carries that field's first-row factor; rang takes each row's field's
+    carries that field's first-row factor; snelkat takes each row's field's
     first row, so a field's weights do not depend on the other field."""
     ms, freq, times = make_ms(tmp_path / "in.ms")
     nrow = len(times)
@@ -437,7 +437,7 @@ def test_one_pass_writes_the_steps_output_ms(tmp_path, spectrum, interpolation):
     MS as it was."""
     import shutil
 
-    from rang import line
+    from snel import line
 
     src, freq = _chain_ms(tmp_path / "src.ms", spectrum)
     steps, fused = tmp_path / "steps.ms", tmp_path / "fused.ms"
@@ -472,7 +472,7 @@ def test_one_pass_writes_the_steps_output_ms(tmp_path, spectrum, interpolation):
 
 
 def test_one_pass_skips_recorded_steps_and_refuses(tmp_path):
-    from rang import line
+    from snel import line
 
     src, freq = _chain_ms(tmp_path / "src.ms", True)
     grid = {"nchan": 50, "start": f"{freq[4] * 1.0001}Hz", "width": f"{WIDTH}Hz"}

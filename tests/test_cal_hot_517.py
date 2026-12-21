@@ -8,7 +8,7 @@ summation could hide a difference) and through the solves."""
 
 import numpy as np
 import pytest
-from rang import cal_apply, cal_bandpass, cal_delay, cal_gain, cal_pol, core_ms_write
+from snel import cal_apply, cal_bandpass, cal_delay, cal_gain, cal_pol, core_ms_write
 from test_e2_average_time import budget, cal_ms, pol_ms, unit  # noqa: F401
 
 WIDTHS = (1, 7, 8, 9, 17, 129, 257, 1023, 1024, 4096)
@@ -224,7 +224,7 @@ def test_model_divided_in_row_blocks_is_the_whole_array_bit_for_bit(shape, monke
 class _MainApply:
     """The extension with main's flag handling around `cal_apply`: the
     kernel reads a uint8 copy of the flags and writes a uint8 array, which
-    is then copied to bool. Records what `rang.cal_apply.apply` passed."""
+    is then copied to bool. Records what `snel.cal_apply.apply` passed."""
 
     def __init__(self, ext, seen):
         self._ext, self._seen = ext, seen
@@ -417,7 +417,7 @@ def test_apply_takes_and_returns_bool_flags_without_copies(cal_ms):  # noqa: F81
     equals the same flags given as a broadcast or non-contiguous array (a
     uint8 copy, main's way); the returned flags are a bool array of 0 and 1
     that holds the input flags."""
-    from rang import core_ms
+    from snel import core_ms
 
     if not core_ms_write.has_creator():
         pytest.skip("extension built without the table writer")

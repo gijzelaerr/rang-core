@@ -20,7 +20,7 @@ container timed by `/usr/bin/time` inside it:
 - `apply G|T` (CASA venv): `applycal` per chunk, `interp='nearest'`;
 - `export G|T` (python3): DATA, CORRECTED_DATA, FLAG, rows to `export-*.npz`;
 then hashes everything into `<run>/<set>/receipt.json`. The container side
-(`container-*` subcommands) imports no `rang`; every input is read-only.
+(`container-*` subcommands) imports no `snelkat`; every input is read-only.
 """
 
 import hashlib
@@ -41,7 +41,7 @@ CHUNK = 32  # channels per core frequency bin (L5's grid 2 x 32)
 REFANT = "m000"
 SOURCES = {
     # set: (source MS relative to the repository, its model column)
-    "fixture": ("outputs/tv-response-wsl-20261029-01/clean/work.ms", "RANG_MODEL_DATA"),
+    "fixture": ("outputs/tv-response-wsl-20261029-01/clean/work.ms", "SNEL_MODEL_DATA"),
     "slice": ("outputs/luno-solve-20261029-02/work.ms", "MODEL_DATA"),
 }
 SOLVE_ARMS = ("G", "G-r1", "G-r2", "G-r3", "T", "G-wholeband")

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! In-place parallel-hand model division (`rang.cal_gain.model_divided`,
+//! In-place parallel-hand model division (`snel.cal_gain.model_divided`,
 //! issue #569; task A3, `calibrate.casa_phase_weights`).
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
@@ -18,7 +18,7 @@
 //!
 //! Every cell is independent of every other cell, and no fused multiply-add
 //! contraction is used, so the output is bit-for-bit identical to the NumPy
-//! reference (`rang.cal_gain._model_divided`) at every thread count and across
+//! reference (`snel.cal_gain._model_divided`) at every thread count and across
 //! SSE2 and AVX2.
 
 use rayon::prelude::*;

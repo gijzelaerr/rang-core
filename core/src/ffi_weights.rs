@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //! C ABI for the WSClean weighting port (`weights.rs`), loaded through ctypes
-//! by `rang.core_weights`. Every pointer has an explicit length in the
+//! by `snel.core_weights`. Every pointer has an explicit length in the
 //! structs, in the style of `ffi.rs`.
 
 use crate::weights::{self, WeightClass, WeightGrid, WeightSettings};
@@ -57,7 +57,7 @@ pub struct ImagingWeightOutputs {
     /// `nrow * nchan` floats.
     pub weights: *mut f32,
     /// `grid_width * grid_height / 2` doubles (see
-    /// `rang_core_weight_grid_shape`), or null.
+    /// `snelkat_core_weight_grid_shape`), or null.
     pub grid: *mut f64,
     /// Four doubles: visibility weight sum, total weight, max gridded weight,
     /// count; or null.
@@ -88,7 +88,7 @@ unsafe fn slice_mut<'a, T>(ptr: *mut T, len: usize) -> &'a mut [T] {
 /// # Safety
 /// `shape` must reference two writable usize values.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_weight_grid_shape(
+pub unsafe extern "C" fn snelkat_core_weight_grid_shape(
     width: usize,
     height: usize,
     super_weight: f64,
@@ -111,7 +111,7 @@ pub unsafe extern "C" fn rang_core_weight_grid_shape(
 /// WSClean's padded image size for `-size trimmed` and `-padding padding`;
 /// 0 on a panic (never a valid size).
 #[unsafe(no_mangle)]
-pub extern "C" fn rang_core_padded_size(trimmed: usize, padding: f64) -> usize {
+pub extern "C" fn snelkat_core_padded_size(trimmed: usize, padding: f64) -> usize {
     std::panic::catch_unwind(|| weights::padded_size(trimmed, padding)).unwrap_or(0)
 }
 
@@ -122,7 +122,7 @@ pub extern "C" fn rang_core_padded_size(trimmed: usize, padding: f64) -> usize {
 /// Every pointer must reference live, aligned, nonoverlapping buffers of the
 /// lengths documented on the structs.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_stokes_i(
+pub unsafe extern "C" fn snelkat_core_stokes_i(
     inputs: *const StokesIInputs,
     outputs: *mut StokesIOutputs,
 ) -> i32 {
@@ -165,7 +165,7 @@ pub unsafe extern "C" fn rang_core_stokes_i(
 /// Every non-null pointer must reference live, aligned, nonoverlapping
 /// buffers of the lengths documented on the structs.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_imaging_weights(
+pub unsafe extern "C" fn snelkat_core_imaging_weights(
     inputs: *const ImagingWeightInputs,
     outputs: *mut ImagingWeightOutputs,
 ) -> i32 {

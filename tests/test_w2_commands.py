@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """W2 (research/w2-commands.md): the configuration schema and the commands
-`rang-core flag | calibrate | apply | image | selfcal | run` on a Measurement
+`snel flag | calibrate | apply | image | selfcal | run` on a Measurement
 Set written by the core writer inside each test, with resume, flag backups,
 receipts and refusals. The end-to-end run on A1's MS is
 `tools/oracles/w2/run.sh`."""
@@ -17,10 +17,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core, core_cli, core_config, core_flag, core_ms, core_ms_write
-from rang import core_pipeline as pipe
-from rang import core_writeback as wb
-from rang.formats import flagversions, quartical_store
+from snel import core, core_cli, core_config, core_flag, core_ms, core_ms_write
+from snel import core_pipeline as pipe
+from snel import core_writeback as wb
+from snel.formats import flagversions, quartical_store
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "tests" / "data" / "w2"
@@ -294,15 +294,15 @@ def test_flag_writes_the_port_flags_with_backups_and_a_receipt(tmp_path):
     assert np.array_equal(column(ms, "FLAG"), want)
     assert {c: w1.sha(ms, c) for c in others} == others
     names = [n for n, _ in flagversions.versions(ms)]
-    assert names[0] == "rang_original" and names[1].startswith("rang_flag_")
+    assert names[0] == "snel_original" and names[1].startswith("snel_flag_")
     assert len(names) == 2
-    assert np.array_equal(flagversions.load(ms, "rang_original")[0], before_flag)
-    assert np.array_equal(flagversions.load(ms, "rang_original")[1], before_row)
-    run = ms.with_name("x.ms.rang-run")
-    receipts = sorted((run / "receipts").glob("flag-*.rang-receipt.json"))
+    assert np.array_equal(flagversions.load(ms, "snel_original")[0], before_flag)
+    assert np.array_equal(flagversions.load(ms, "snel_original")[1], before_row)
+    run = ms.with_name("x.ms.snel-run")
+    receipts = sorted((run / "receipts").glob("flag-*.snel-receipt.json"))
     receipt = json.loads(receipts[0].read_text(encoding="utf-8"))
-    assert receipt["schema"] == "rang.receipt" and receipt["version"] == 6
-    assert receipt["command"][:2] == ["rang-core", "flag"] and receipt["exit"] == 0
+    assert receipt["schema"] == "snel.receipt" and receipt["version"] == 7
+    assert receipt["command"][:2] == ["snel", "flag"] and receipt["exit"] == 0
     # Owner decision E5-20: the modified MS by its listing hash only; the
     # stage summary hashes the flags written.
     (modified,) = [o for o in receipt["outputs"] if o.get("modified")]
@@ -321,7 +321,7 @@ def test_calibrate_writes_the_core_solve_bit_for_bit(tmp_path):
     config = write_config(tmp_path)
     cli("flag", config, ms)
     cli("calibrate", config, ms)
-    store = ms.with_name("x.ms.rang-run") / "calibrate" / "complex.qc"
+    store = ms.with_name("x.ms.snel-run") / "calibrate" / "complex.qc"
     parts = quartical_store.read(store)["complex"]
     assert [p.attrs["FIELD_NAME"] for p in parts] == ["CAL"]
     with core_ms.open_table(ms) as t:
@@ -377,26 +377,26 @@ def test_a_changed_configuration_is_refused_and_force_restores_first(tmp_path, c
     assert exc.value.code == 2
     # E5: the hint names forms both commands accept.
     hint = capsys.readouterr().err
-    assert "`rang-core flag ... --force`" in hint
-    assert "`rang-core run ... --force flag`" in hint
+    assert "`snel flag ... --force`" in hint
+    assert "`snel run ... --force flag`" in hint
     cli("flag", config, ms, "--force")
     # The forced rerun starts from the flags saved before the first run.
     assert np.array_equal(column(ms, "FLAG"), first)
-    # rang_original, the two attempts' versions and (E5) the flags the
+    # snel_original, the two attempts' versions and (E5) the flags the
     # restore replaced.
     assert len(flagversions.versions(ms)) == 4
     state = json.loads(
-        (ms.with_name("x.ms.rang-run") / "state.json").read_text(encoding="utf-8")
+        (ms.with_name("x.ms.snel-run") / "state.json").read_text(encoding="utf-8")
     )
     assert state["stages"]["flag"]["summary"]["restored_before"].startswith(
-        "rang_flag_"
+        "snel_flag_"
     )
     assert state["stages"]["calibrate"]["status"] == "stale"
 
 
 def test_a_rerun_saves_the_flags_its_restore_replaces(tmp_path):
-    """E5 (WB-06): flags set outside rang after a stage ran survive its
-    forced rerun as a flag version, rang_rerun_<time>."""
+    """E5 (WB-06): flags set outside snelkat after a stage ran survive its
+    forced rerun as a flag version, snel_rerun_<time>."""
     ms = make_ms(tmp_path / "x.ms")
     config = write_config(tmp_path)
     cli("--no-receipt", "flag", config, ms)
@@ -407,10 +407,10 @@ def test_a_rerun_saves_the_flags_its_restore_replaces(tmp_path):
     by_hand = column(ms, "FLAG")
     cli("--no-receipt", "flag", config, ms, "--force")
     state = json.loads(
-        (ms.with_name("x.ms.rang-run") / "state.json").read_text(encoding="utf-8")
+        (ms.with_name("x.ms.snel-run") / "state.json").read_text(encoding="utf-8")
     )
     saved = state["stages"]["flag"]["saved_before_restore"]
-    assert saved.startswith("rang_rerun_")
+    assert saved.startswith("snel_rerun_")
     assert np.array_equal(flagversions.load(ms, saved)[0], by_hand)
 
 
@@ -427,16 +427,16 @@ def test_a_missing_recorded_flag_version_is_warned_about(tmp_path, capsys):
     cli("--no-receipt", "flag", config, ms, "--force")
     err = capsys.readouterr().err
     state = json.loads(
-        (ms.with_name("x.ms.rang-run") / "state.json").read_text(encoding="utf-8")
+        (ms.with_name("x.ms.snel-run") / "state.json").read_text(encoding="utf-8")
     )
     entry = state["stages"]["flag"]
     assert entry["status"] == "done"
-    assert entry["restore_missing"].startswith("rang_flag_")
+    assert entry["restore_missing"].startswith("snel_flag_")
     assert f"warning: flag version {entry['restore_missing']}" in err
 
 
 def test_data_from_another_telescope_is_warned_about_not_refused(tmp_path, capsys):
-    """E5-39: rang is tested on MeerKAT only; another TELESCOPE_NAME runs with
+    """E5-39: snelkat is tested on MeerKAT only; another TELESCOPE_NAME runs with
     a warning in the W4 style and is recorded in the state."""
     ms = make_ms(tmp_path / "x.ms")
     config = write_config(tmp_path)
@@ -455,7 +455,7 @@ def test_data_from_another_telescope_is_warned_about_not_refused(tmp_path, capsy
     assert "warning:" in err and "is from ASKAP, not MeerKAT" in err
     assert "task W4" in err
     state = json.loads(
-        (ms.with_name("x.ms.rang-run") / "state.json").read_text(encoding="utf-8")
+        (ms.with_name("x.ms.snel-run") / "state.json").read_text(encoding="utf-8")
     )
     assert state["telescope"] == "ASKAP"
     assert state["stages"]["flag"]["status"] == "done"
@@ -484,7 +484,7 @@ def test_negative_weights_are_warned_about_and_used_as_given(tmp_path, capsys):
     err = capsys.readouterr().err
     assert err.count("holds negative weights") == 1
     state = json.loads(
-        (ms.with_name("x.ms.rang-run") / "state.json").read_text(encoding="utf-8")
+        (ms.with_name("x.ms.snel-run") / "state.json").read_text(encoding="utf-8")
     )
     assert state["stages"]["flag"]["status"] == "done"
 
@@ -511,7 +511,7 @@ def test_frequencies_outside_l_band_are_warned_about_not_refused(tmp_path, capsy
     assert err.count("only L band is validated") == 1
     assert "docs/limits.md" in err
     state = json.loads(
-        (ms.with_name("x.ms.rang-run") / "state.json").read_text(encoding="utf-8")
+        (ms.with_name("x.ms.snel-run") / "state.json").read_text(encoding="utf-8")
     )
     assert state["stages"]["flag"]["status"] == "done"
 
@@ -561,7 +561,7 @@ def test_a_stage_that_wrote_no_flags_leaves_the_later_restore_in_place(tmp_path)
         t.putcol("FLAG", flag)
     assert not np.array_equal(column(ms, "FLAG"), first)
     cli("--no-receipt", "run", config, ms, "--force", "calibrate")
-    state = ms.with_name("x.ms.rang-run") / "state.json"
+    state = ms.with_name("x.ms.snel-run") / "state.json"
     stages = json.loads(state.read_text(encoding="utf-8"))["stages"]
     assert stages["apply"]["summary"]["restored_before"]
     # The same configuration again: the same flags as the first run.
@@ -586,7 +586,7 @@ def test_run_resumes_at_the_failed_stage(tmp_path):
     with pytest.raises(SystemExit) as exc:
         cli("run", bad, ms)
     assert exc.value.code == 1
-    run = ms.with_name("x.ms.rang-run")
+    run = ms.with_name("x.ms.snel-run")
     state = json.loads((run / "state.json").read_text(encoding="utf-8"))
     status = {s: e["status"] for s, e in state["stages"].items()}
     assert status == {"flag": "done", "calibrate": "done", "image": "failed"}
@@ -622,7 +622,7 @@ def test_a_killed_flag_write_resumes_from_its_backup(tmp_path):
         textwrap.dedent(
             """\
             import os, signal, sys
-            from rang import core_cli, core_writeback
+            from snel import core_cli, core_writeback
             put = core_writeback.WriteBack._put
             def _put(self, name, start, values):
                 put(self, name, start, values)
@@ -645,8 +645,8 @@ def test_a_killed_flag_write_resumes_from_its_backup(tmp_path):
     state = cli("flag", config, killed)
     assert state["stages"]["flag"]["attempts"] == 2
     assert np.array_equal(column(killed, "FLAG"), column(reference, "FLAG"))
-    original = flagversions.load(killed, "rang_original")[0]
-    assert np.array_equal(original, flagversions.load(reference, "rang_original")[0])
+    original = flagversions.load(killed, "snel_original")[0]
+    assert np.array_equal(original, flagversions.load(reference, "snel_original")[0])
 
 
 def test_selfcal_and_unsolved_apply_targets_are_refused(tmp_path, capsys):
@@ -700,7 +700,7 @@ def reference_apply(data, flag, a1, a2, gains, valid, tb, fb):
 
 
 def test_apply_writes_the_complex_term_on_its_own_bins(tmp_path):
-    from rang import cal_apply
+    from snel import cal_apply
 
     ms = make_ms(tmp_path / "x.ms")
     config = write_config(tmp_path, "run: {stages: [flag, calibrate, apply]}\n")
@@ -709,7 +709,7 @@ def test_apply_writes_the_complex_term_on_its_own_bins(tmp_path):
     flag_in = column(ms, "FLAG")
     state = cli("run", config, ms)
     assert state["stages"]["apply"]["status"] == "done"
-    run = ms.with_name("x.ms.rang-run")
+    run = ms.with_name("x.ms.snel-run")
     part = quartical_store.read(run / "calibrate" / "complex.qc")["complex"][0]
     gains = part.gains_2x2()[:, :, :, 0]
     valid = part["gain_flags"][:, :, :, 0] == 0
@@ -729,8 +729,8 @@ def test_apply_writes_the_complex_term_on_its_own_bins(tmp_path):
     assert cd[tgt].tobytes() == before["DATA"][tgt].tobytes()
     assert np.array_equal(flag[tgt], flag_in[tgt])
     names = [n for n, _ in flagversions.versions(ms)]
-    assert names[0] == "rang_original"
-    assert any(n.startswith("rang_apply_") for n in names)
+    assert names[0] == "snel_original"
+    assert any(n.startswith("snel_apply_") for n in names)
     # Applying again gives the same bytes (from DATA, flags OR'd).
     cli("apply", config, ms, "--force")
     assert column(ms, "CORRECTED_DATA").tobytes() == cd.tobytes()
@@ -746,14 +746,14 @@ def test_image_auto_reads_corrected_data_after_apply(tmp_path):
         gemclean=fake_gemclean(tmp_path),
     )
     cli("run", config, ms)
-    run = ms.with_name("x.ms.rang-run")
+    run = ms.with_name("x.ms.snel-run")
     argv = json.loads((run / "image" / "summary.json").read_text(encoding="utf-8"))
     argv = argv["images"][0]["argv"]
     assert argv[argv.index("-data-column") + 1] == "CORRECTED_DATA"
 
 
 def test_calibrate_writes_a_manual_model_and_solves_against_it(tmp_path):
-    from rang import calmodels
+    from snel import calmodels
 
     ms = make_ms(tmp_path / "x.ms")
     direct = make_ms(tmp_path / "direct.ms")
@@ -767,12 +767,12 @@ def test_calibrate_writes_a_manual_model_and_solves_against_it(tmp_path):
     state = cli("calibrate", config, ms)
     entry = state["stages"]["calibrate"]
     assert entry["status"] == "done"
-    assert entry["flag_version"].startswith("rang_calibrate_")
+    assert entry["flag_version"].startswith("snel_calibrate_")
     calmodels.set_model(direct, [0], calmodels.Manual(2.5, 1.4e9, (-0.7,)))
     model = column(ms, "MODEL_DATA")
     assert model.tobytes() == column(direct, "MODEL_DATA").tobytes()
     assert np.any(model[column(ms, "FIELD_ID") == 0] != 1)
-    run = ms.with_name("x.ms.rang-run")
+    run = ms.with_name("x.ms.snel-run")
     part = quartical_store.read(run / "calibrate" / "complex.qc")["complex"][0]
     names = ("DATA", "FLAG", "FLAG_ROW", "ANTENNA1", "ANTENNA2", "TIME", "FIELD_ID")
     c = {n: column(ms, n) for n in (*names, "WEIGHT")}
@@ -918,7 +918,7 @@ def test_a_second_command_on_a_locked_run_directory_is_refused(tmp_path):
     second = pipe.RunDir(tmp_path / "run", ms)
     with (
         pipe.RunDir(tmp_path / "run", ms).locked(),
-        pytest.raises(pipe.Refused, match="in use by another rang-core command"),
+        pytest.raises(pipe.Refused, match="in use by another snelkat command"),
         second.locked(),
     ):
         pass
@@ -931,7 +931,7 @@ def test_research_stages_moved(capsys):
         core_cli.main(["flags", "-h"])
     # E5-40: exit 2, the hint on stderr.
     assert exc.value.code == 2
-    assert "rang-core research flags -h" in capsys.readouterr().err
+    assert "snel research flags -h" in capsys.readouterr().err
     core_cli.main(["research", "-h"])
     assert "stages and verbs" in capsys.readouterr().out
 
@@ -957,7 +957,7 @@ def test_config_check_and_defaults(tmp_path, capsys):
 def test_cli_imports_no_numpy_for_the_new_commands():
     probe = (
         "import sys\n"
-        "import rang.core_cli as c\n"
+        "import snel.core_cli as c\n"
         "assert 'numpy' not in sys.modules and 'yaml' not in sys.modules\n"
         "print('ok')\n"
     )

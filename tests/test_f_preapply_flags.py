@@ -15,8 +15,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import applycal, cal_apply, core_ms, core_ms_write, core_pipeline
-from rang.formats import caltable
+from snel import applycal, cal_apply, core_ms, core_ms_write, core_pipeline
+from snel.formats import caltable
 
 needs_writer = pytest.mark.skipif(
     not core_ms_write.has_creator(), reason="extension built without the table writer"
@@ -112,7 +112,7 @@ def _calibrate(tmp_path, monkeypatch, mode, bad):
     config = tmp_path / "config.yaml"
     config.write_text(CONFIG.format(m=mode), encoding="utf-8")
     state = cli("calibrate", config, ms)
-    return state, ms.with_name("x.ms.rang-run") / "calibrate", seen
+    return state, ms.with_name("x.ms.snel-run") / "calibrate", seen
 
 
 def _solution_flags(table, field):
@@ -173,7 +173,7 @@ def test_resolved_a_term(tmp_path):
 
 
 def _resolved(tmp_path, mode, info):
-    from rang import core_config
+    from snel import core_config
 
     text = CONFIG.format(m=mode)
     path = Path(tmp_path) / f"{mode}.yaml"

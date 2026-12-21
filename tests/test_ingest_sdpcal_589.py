@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
-"""Issue #589: `rang.ingest` validates arguments, opens the archive, checks the
+"""Issue #589: `snel.ingest` validates arguments, opens the archive, checks the
 selection, and stages into a temporary sibling directory before replacing an
 existing `out` MS (writing `0.0` instead of `+inf` to `SIGMA_SPECTRUM` on zero-
-weight averaged cells), and `rang.sdp_cal` handles descending channel
+weight averaged cells), and `snel.sdp_cal` handles descending channel
 frequencies and missing `G` correction sensors."""
 
 import importlib.util
@@ -12,7 +12,7 @@ from types import ModuleType, SimpleNamespace
 
 import numpy as np
 import pytest
-from rang import core_ms, core_ms_write, ingest, meerkat, sdp_cal
+from snel import core_ms, core_ms_write, ingest, meerkat, sdp_cal
 
 ROOT = Path(__file__).resolve().parents[1]
 _w1_spec = importlib.util.spec_from_file_location(

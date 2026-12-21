@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Issue #168: `rang-core pbcor` and `rang-core mosaic` (rang.mosaic), the
+"""Issue #168: `snel pbcor` and `snel mosaic` (snel.mosaic), the
 example script's functions moved into the package; the commands write what
 the functions write."""
 
@@ -12,7 +12,7 @@ pytest.importorskip("scipy")
 from astropy import units as u
 from astropy.coordinates import SkyCoord
 from astropy.io import fits
-from rang import core_cli, mosaic
+from snel import core_cli, mosaic
 from test_gc_mosaic import FLUX, SOURCE, write_pointing
 
 
@@ -49,7 +49,7 @@ def test_the_commands_write_what_the_functions_write(tmp_path, capsys):
     assert record["shape"] == list(den.shape)
     x, y = wcs.world_to_pixel(SOURCE)
     assert got[round(float(y)), round(float(x))] == pytest.approx(FLUX, rel=2e-2)
-    assert "rang mosaic: 2 pointings" in str(fits.getheader(out)["HISTORY"])
+    assert "snelkat mosaic: 2 pointings" in str(fits.getheader(out)["HISTORY"])
 
 
 def test_a_refused_input_exits_2(tmp_path, capsys):

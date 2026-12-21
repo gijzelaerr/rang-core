@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 """Issue #536 (research/weights-keep-536.md): the archive weights survive.
 Before the first weight write of a write-back session, WEIGHT, SIGMA and the
-spectra as found are saved once as weight version rang_original; later
+spectra as found are saved once as weight version snel_original; later
 sessions keep it; a flag-only session saves none; a failing save writes no
-weight; restore (and `rang-core weightversions`) gives back the bytes."""
+weight; restore (and `snel weightversions`) gives back the bytes."""
 
 import importlib.util
 import json
@@ -12,9 +12,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_cli, core_ms, core_ms_write, initweights
-from rang import core_writeback as wb
-from rang.formats import weightversions
+from snel import core_cli, core_ms, core_ms_write, initweights
+from snel import core_writeback as wb
+from snel.formats import weightversions
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -74,16 +74,16 @@ def test_first_weight_write_saves_once_and_restore_gives_bytes_back(ms):
         for start, n in w.chunks(50):
             w.write("WEIGHT_SPECTRUM", start, np.full((n, NCHAN, 4), 7, np.float32))
             w.write("WEIGHT", start, np.full((n, 4), 7, np.float32))
-    assert weightversions.versions(ms) == ["rang_original"]
-    assert wb.read_journal(ms)["weight_backup"] == "rang_original"
+    assert weightversions.versions(ms) == ["snel_original"]
+    assert wb.read_journal(ms)["weight_backup"] == "snel_original"
     for c, v in archive.items():
-        assert np.array_equal(weightversions.load(ms, "rang_original", c), v), c
+        assert np.array_equal(weightversions.load(ms, "snel_original", c), v), c
     assert np.all(_cols(ms)["WEIGHT_SPECTRUM"] == 7)  # written as before
     # A second session changes the weights again; the version keeps the archive's.
     with wb.WriteBack(ms, stage="again") as w:
         w.write("WEIGHT", 0, np.full((10, 4), 9, np.float32))
     for c, v in archive.items():
-        assert np.array_equal(weightversions.load(ms, "rang_original", c), v), c
+        assert np.array_equal(weightversions.load(ms, "snel_original", c), v), c
     done = wb.restore_weights(ms, chunk_rows=33)
     assert done == {"rows": 120, "columns": list(archive), "spread": []}
     for c, v in _cols(ms).items():
@@ -110,7 +110,7 @@ def test_added_spectrum_is_not_saved_and_restore_spreads_weight(tmp_path):
     assert "WEIGHT_SPECTRUM" not in archive
     with wb.WriteBack(ms) as w:
         initweights.ones(w)  # data.write_weights: adds WEIGHT_SPECTRUM, writes all
-    assert weightversions.columns(ms, "rang_original") == ["WEIGHT", "SIGMA"]
+    assert weightversions.columns(ms, "snel_original") == ["WEIGHT", "SIGMA"]
     assert np.all(_cols(ms)["SIGMA"] == 1)
     done = wb.restore_weights(ms)
     assert done["spread"] == ["WEIGHT_SPECTRUM"]
@@ -136,13 +136,13 @@ def test_reweight_run_keeps_archive_and_cli_restores(tmp_path, capsys):
     capsys.readouterr()
     core_cli.main(["weightversions", str(ms), "list", "--json"])
     rows = json.loads(capsys.readouterr().out)
-    assert [r["name"] for r in rows] == ["rang_original"]
+    assert [r["name"] for r in rows] == ["snel_original"]
     for c, v in archive.items():
-        assert np.array_equal(weightversions.load(ms, "rang_original", c), v), c
+        assert np.array_equal(weightversions.load(ms, "snel_original", c), v), c
     capsys.readouterr()
     core_cli.main(["weightversions", str(ms), "restore"])
     out = capsys.readouterr().out
-    assert "saved the current weights as rang_restore_" in out
+    assert "saved the current weights as snel_restore_" in out
     now = _cols(ms)
     for c, v in archive.items():
         assert now[c].tobytes() == v.tobytes(), c
@@ -152,7 +152,7 @@ def test_reweight_run_keeps_archive_and_cli_restores(tmp_path, capsys):
             np.repeat(archive["WEIGHT"][:, None], now["WEIGHT_SPECTRUM"].shape[1], 1),
         )
     # The replaced (reweighted) values were kept too.
-    backup = [n for n in weightversions.versions(ms) if n.startswith("rang_restore_")]
+    backup = [n for n in weightversions.versions(ms) if n.startswith("snel_restore_")]
     assert len(backup) == 1
     assert np.array_equal(
         weightversions.load(ms, backup[0], "WEIGHT"), changed["WEIGHT"]

@@ -8,10 +8,10 @@ import copy
 
 import numpy as np
 import pytest
-from rang import cal_pol, core_config, core_ms_write, core_pipeline
+from snel import cal_pol, core_config, core_ms_write, core_pipeline
 from test_polcal_strategies_97 import STRATEGY, _array, _jones, _loaded, _problems
 
-pytest.importorskip("rang._core")
+pytest.importorskip("snel._core")
 
 
 def _data(dmag, q, u, nant=10, nchan=2, seed=418):

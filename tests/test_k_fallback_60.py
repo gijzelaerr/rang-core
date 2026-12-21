@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Issue #60 (research/k-fallback-60.md, the synthetic cases through the
-pipeline path): `rang-core run` calibrate with K, G and B on a calibrator
+pipeline path): `snel run` calibrate with K, G and B on a calibrator
 whose baselines to the reference antenna are flagged. Case (i): two
 antennas lose their baseline to m000, which keeps its others (#51's v4
 pattern): with `refantmode` flex (the default) K, G and B flag no antenna,
@@ -14,8 +14,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms, core_ms_write
-from rang.formats import caltable
+from snel import core_ms, core_ms_write
+from snel.formats import caltable
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -115,7 +115,7 @@ def run(source, tmp_path, baselines, refantmode=None):
     config.write_text(CONFIG.replace("REFANTMODE", line), encoding="utf-8")
     state = w2.cli("run", config, ms)
     assert state["stages"]["calibrate"]["status"] == "done"
-    out = ms.with_name("x.ms.rang-run") / "calibrate"
+    out = ms.with_name("x.ms.snel-run") / "calibrate"
     return {n: caltable.read(out / n).main for n in ("K", "G", "B")}
 
 

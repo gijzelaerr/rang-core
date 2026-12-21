@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""TS-P1 T6 (research/ts-p1.md 13.4, 15): rang's lightcurve and WSClean's
+"""TS-P1 T6 (research/ts-p1.md 13.4, 15): snelkat's lightcurve and WSClean's
 -intervals-out on tsp1-held2, each under an exclusive heavy-lock hold, with
 the coordinator's rule: an exclusive ticket waits at the head of the queue
 for at most HEAD_LIMIT seconds, then is withdrawn and retried after RETRY_S.
@@ -116,8 +116,8 @@ def main():
     o = Path(a.outdir)
     env = dict(os.environ, RAYON_NUM_THREADS="16")
     os.environ.update(env)
-    rang = [sys.executable, LOCK, "run", "--", str(WT / ".venv/Scripts/python.exe"),
-            "-m", "rang.core_cli", "lightcurve", str(o / "tsp1-held2.ms"), "--field",
+    snel = [sys.executable, LOCK, "run", "--", str(WT / ".venv/Scripts/python.exe"),
+            "-m", "snel.core_cli", "lightcurve", str(o / "tsp1-held2.ms"), "--field",
             "3", "--positions", str(o / "tsp1-held2.positions.csv"), "--size", "2048",
             "--scale", "2asec", "--out", str(o / "lc-t6")]  # fmt: skip
     wsl = ["wsl.exe", "-e", "bash", "-lc",
@@ -126,7 +126,7 @@ def main():
            "rang/ts-p1/tools/oracles/ts-p1/wsclean_intervals.sh "
            "/mnt/d/rang/outputs/ts-p1-20261116/tsp1-held2.ms "
            "~/Build/tmp/20261116-ts-p1/wsc-t6 16 450 2048 2asec")]  # fmt: skip
-    jobs = [("windows", rang, kill_windows, "lc-t6", o / "t6-rang.log"),
+    jobs = [("windows", snel, kill_windows, "lc-t6", o / "t6-rang.log"),
             ("wsl", wsl, kill_wsl, "wsclean_intervals", o / "t6-wsclean.log")]  # fmt: skip
     with open(o / "t6-attempts.jsonl", "a", encoding="utf-8") as attempts_log:
         for name, argv, kill, marker, log in jobs:

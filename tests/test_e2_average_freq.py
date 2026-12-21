@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     cal_chain,
     cal_delay,
     cal_gain,
@@ -117,7 +117,7 @@ def test_chunked_average_freq_averages_each_chunk_once(cal_ms, pol_ms, monkeypat
     Gpol tables (with CASA's phase weights too) equal main's path, byte for
     byte, with one averaging per chunk instead of two and one channel in
     the scratch files."""
-    from rang import cal_chunks
+    from snel import cal_chunks
 
     k = cal_delay.gaincal(pol_ms, field_id=0, refant=0, model=unit(pol_ms, 0),
                           weight_column="WEIGHT")  # fmt: skip
@@ -192,8 +192,8 @@ def test_chunked_average_freq_averages_each_chunk_once(cal_ms, pol_ms, monkeypat
         old, old_calls, old_chunks = solves()
     assert old_chunks == chunks and len(old_calls) == 2 * sum(chunks)
     assert new == old
-    assert not list(Path(cal_ms).parent.glob(".rang-pass-*"))
-    assert not list(Path(pol_ms).parent.glob(".rang-pass-*"))
+    assert not list(Path(cal_ms).parent.glob(".snel-pass-*"))
+    assert not list(Path(pol_ms).parent.glob(".snel-pass-*"))
 
 
 def test_off_is_the_plain_solve_and_the_hash_stays(cal_ms):  # noqa: F811
@@ -284,7 +284,7 @@ def test_gpol_equals_the_kernel_emulation(pol_ms, monkeypatch):  # noqa: F811
           "model": unit(pol_ms, 1, (1.0, 0.05, 0.08, 0.0))}  # fmt: skip
     # minsnr 0: averaged over time and channels, the 4-antenna fixture leaves
     # 12 samples per interval for 8 parameters, so CASA's reduced-chi2 SNR
-    # (rang.cal_gain, core/src/cal/diag.rs) falls below 3; the test is the
+    # (snel.cal_gain, core/src/cal/diag.rs) falls below 3; the test is the
     # kernel's input, not the threshold.
     original = cal_gain._kernel
 

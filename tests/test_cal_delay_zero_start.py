@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""`rang.cal_delay.solve(zero_start=True)` and `calibrate.k_zero_start`
+"""`snel.cal_delay.solve(zero_start=True)` and `calibrate.k_zero_start`
 (research/calchain-floor.md section 12): the FFT start, on the refant
 baselines only, lands on a sidelobe when an interval keeps two cells on
 the baseline to the refant; a second run from zero, kept per interval by
@@ -7,7 +7,7 @@ its residual, recovers the delay. Off (the default) is unchanged."""
 
 import numpy as np
 import pytest
-from rang import core_config
+from snel import core_config
 from test_cal_delay import TIGHT, run, simulate
 
 
@@ -92,7 +92,7 @@ def test_chunked_zero_start_intervals_count_every_chunk():
     """research/k-ambiguity.md: a field solved in chunks of whole intervals
     reported the first chunk's `zero_start_intervals` only, numbered from
     0; the field's list is every chunk's, offset by the chunks before it."""
-    from rang import cal_delay
+    from snel import cal_delay
 
     s = sparse(0)
     one = run(s, refant=0, kind="delay_and_offset", zero_start=True, **TIGHT)
@@ -110,7 +110,7 @@ def test_chunked_zero_start_intervals_count_every_chunk():
 
 
 def test_solution_record_carries_zero_start_intervals():
-    from rang import cal_chain
+    from snel import cal_chain
 
     s = sparse(0)
     on = run(s, refant=0, kind="delay_and_offset", zero_start=True, **TIGHT)
@@ -152,7 +152,7 @@ def _flipped(seed=0):
 
 
 def test_half_period_delays_name_the_flipped_antenna():
-    from rang import cal_delay
+    from snel import cal_delay
 
     s = _flipped()
     sol = run(s, refant=0, kind="delay_and_offset", **TIGHT)
@@ -178,7 +178,7 @@ def test_half_period_delays_name_the_flipped_antenna():
 
 def test_half_period_record_and_unchanged_delays():
     """The record carries the list; the delays are the solver's, unchanged."""
-    from rang import cal_chain, cal_delay
+    from snel import cal_chain, cal_delay
 
     s = _flipped()
     sol = run(s, refant=0, kind="delay_and_offset", **TIGHT)
@@ -217,7 +217,7 @@ def _chunked(s, kw, per_chunk=1):
     `cal_chunks.replayed`, as `cal_delay._solve_field` does."""
     from types import SimpleNamespace
 
-    from rang import cal_chunks, cal_delay
+    from snel import cal_chunks, cal_delay
 
     ntime = int(s["tb"].max()) + 1
     chunks = [

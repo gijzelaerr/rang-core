@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Write V8b's synthetic MSs with rang's table writer (research/v8b-flagdata.md,
+"""Write V8b's synthetic MSs with snelkat's table writer (research/v8b-flagdata.md,
 sections 4.1 and 4.2).
 
 Usage: v8b_cases.py OUT_DIR [syn-noise syn-rfi syn-edges]
@@ -31,7 +31,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms_write
+from snel import core_ms_write
 
 CENTRE = (21.44389, -30.71317, 1051.0)  # lon, lat (deg), height (m)
 ENU = (

@@ -4,8 +4,8 @@ plans: every (input, arm) pair, one CASA call list each.
 
 Usage: v8b_plan.py dev|heldout|heldout2|probe|devprobe OUT.json
 
-Arms take the input paths of `flagdata.sh` (`/in/...`). `rang`'s side reads
-the same list through `rang.oracles.casa_flagdata.cases`.
+Arms take the input paths of `flagdata.sh` (`/in/...`). `snelkat`'s side reads
+the same list through `snel.oracles.casa_flagdata.cases`.
 """
 
 import json

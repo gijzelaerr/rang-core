@@ -6,12 +6,12 @@ __pycache__/
 .pytest_cache/
 .venv/
 /core/py/target/
-/python/rang/_core*.so
+/python/snel/_core*.so
 # maturin develop on Windows (task X1): the extension and its debug symbols.
-/python/rang/_core*.pyd
-/python/rang/*.pdb
-/python/rang.egg-info/
-/python/rang_core.egg-info/
+/python/snel/_core*.pyd
+/python/snel/*.pdb
+/python/snel.egg-info/
+/python/snelkat.egg-info/
 # Lean: Mathlib and build products of the formal proofs (research/clean-theory.md).
 /formal/.lake/
 # LaTeX build products of research/paper (keep the sources, rebuild the PDF).

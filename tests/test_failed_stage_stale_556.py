@@ -7,12 +7,12 @@ import json
 from pathlib import Path
 
 import pytest
-from rang import core_config, core_writeback
-from rang import core_pipeline as pipe
+from snel import core_config, core_writeback
+from snel import core_pipeline as pipe
 
 ROOT = Path(__file__).resolve().parents[1]
 GOOD = (ROOT / "examples" / "ms-to-image" / "strategy.yaml").read_text(encoding="utf-8")
-CODE = {"rang_core": "0.6.0", "git": "v0.6.0-1-gabc", "extension_sha256": "e" * 64}
+CODE = {"snelkat": "0.6.0", "git": "v0.6.0-1-gabc", "extension_sha256": "e" * 64}
 
 
 @pytest.fixture
@@ -35,7 +35,7 @@ def harness(tmp_path, monkeypatch):
                 go.before_fail(ctx)
                 raise pipe.StageFailed("broken")
             if name in ("flag", "selfcal"):
-                ctx["entry"]["flag_version"] = f"rang_{name}_v{len(ran)}"
+                ctx["entry"]["flag_version"] = f"snel_{name}_v{len(ran)}"
             return {"stage": name}
 
         return run
@@ -94,7 +94,7 @@ def test_a_failed_stage_that_changed_flags_drops_later_flag_versions(harness):
     harness.fail = {"flag"}
 
     def wrote(ctx):  # restore_before's record, then a FLAG write
-        ctx["entry"]["saved_before_restore"] = "rang_rerun_x"
+        ctx["entry"]["saved_before_restore"] = "snel_rerun_x"
 
     harness.before_fail = wrote
     with pytest.raises(pipe.StageFailed):

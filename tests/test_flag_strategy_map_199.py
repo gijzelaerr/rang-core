@@ -6,7 +6,7 @@ import shutil
 
 import numpy as np
 import pytest
-from rang import core_config
+from snel import core_config
 from test_w2_commands import STRATEGY, cli, column, make_ms, pytestmark  # noqa: F401
 
 # SumThreshold flags nothing on the synthetic data, so the second strategy
@@ -51,7 +51,7 @@ def test_a_map_equals_one_run_per_strategy(tmp_path, flag):
     cli("--no-receipt", "flag", both, two)
     assert np.array_equal(column(one, "FLAG"), column(two, "FLAG"))
     summary = json.loads(
-        (two.with_name("two.ms.rang-run") / "flag" / "summary.json").read_text(
+        (two.with_name("two.ms.snel-run") / "flag" / "summary.json").read_text(
             encoding="utf-8"
         )
     )
@@ -111,7 +111,7 @@ def test_the_config_takes_a_map_and_an_a_term_needs_its_own_strategy():
 def test_a_map_value_takes_a_strategy_name(tmp_path):
     """Map values go through `strategy_file`, so they take issue #197's
     names as a single strategy does."""
-    from rang import strategies
+    from snel import strategies
 
     one = make_ms(tmp_path / "one.ms")
     two = tmp_path / "two.ms"
@@ -128,7 +128,7 @@ def test_a_map_value_takes_a_strategy_name(tmp_path):
     cli("--no-receipt", "flag", both, two)
     assert np.array_equal(column(one, "FLAG"), column(two, "FLAG"))
     summary = json.loads(
-        (two.with_name("two.ms.rang-run") / "flag" / "summary.json").read_text(
+        (two.with_name("two.ms.snel-run") / "flag" / "summary.json").read_text(
             encoding="utf-8"
         )
     )

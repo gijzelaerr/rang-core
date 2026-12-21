@@ -8,7 +8,7 @@ Usage:
       the per-row rule D1 with the fit taken as the time mean (designs whose
       band any fit reproduces: S1, S2)
   tfcrop_probe_eval.py model BATCH_DIR DESIGN ARM CUTOFF FREQFIT MAXNPIECES
-      rang.tfcrop's current frequency-direction model, plane by plane
+      snel.tfcrop's current frequency-direction model, plane by plane
 
 Prints planes equal / planes, and cells different / cells.
 """
@@ -84,7 +84,7 @@ def main(argv):
 
     elif cmd == "model":
         sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "python"))
-        from rang import tfcrop
+        from snel import tfcrop
 
         batch, design, arm, cut = argv[1], argv[2], argv[3], float(argv[4])
         params = {"flagdimension": "freq", "freqcutoff": cut, "freqfit": argv[5],
@@ -94,10 +94,10 @@ def main(argv):
             return tfcrop.plane(a, np.zeros(a.shape, bool), params)
 
     elif cmd == "job":
-        # every arm of DESIGN in BATCH/job.json through rang.tfcrop.plane,
+        # every arm of DESIGN in BATCH/job.json through snel.tfcrop.plane,
         # with the gate's cell measures (precision, recall of added flags)
         sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "python"))
-        from rang import tfcrop
+        from snel import tfcrop
 
         batch, design = argv[1], argv[2]
         job = json.loads((Path(batch) / "job.json").read_text(encoding="utf-8"))
@@ -121,7 +121,7 @@ def main(argv):
             add_r, add_c = got & ~pre, casa & ~pre
             tp = int((add_r & add_c).sum())
             print(f"{case['name']}: planes equal {eq}/{n}, agreement "
-                  f"{float((got == casa).mean()):.6f}, CASA added {int(add_c.sum())}, rang "
+                  f"{float((got == casa).mean()):.6f}, CASA added {int(add_c.sum())}, snelkat "
                   f"added {int(add_r.sum())}, precision {tp / max(int(add_r.sum()), 1):.4f}, "
                   f"recall {tp / max(int(add_c.sum()), 1):.4f}", flush=True)  # fmt: skip
         return

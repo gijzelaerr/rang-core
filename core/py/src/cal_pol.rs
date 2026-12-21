@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.cal_parang_rotate`, `cal_kcross_solve`, `cal_xf_solve`,
-//! `cal_df_solve`: the polarisation terms of `rang_core::cal::parang`,
+//! `snel._core.cal_parang_rotate`, `cal_kcross_solve`, `cal_xf_solve`,
+//! `cal_df_solve`: the polarisation terms of `snelkat_core::cal::parang`,
 //! `crosshand` and `leakage` (task C6, `research/c6-polterms.md`), for
-//! `rang.cal_pol`.
+//! `snel.cal_pol`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -14,7 +14,7 @@
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use rang_core::cal::{crosshand, leakage, parang};
+use snelkat_core::cal::{crosshand, leakage, parang};
 
 fn exact<'a, T: numpy::Element>(a: &'a Ro<'_, T>, name: &str, len: usize) -> PyResult<&'a [T]> {
     let s = c_slice(a, name)?;

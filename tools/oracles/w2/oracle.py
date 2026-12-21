@@ -6,7 +6,7 @@
     python oracle.py calibrate MS FIELD SOLINT FREQINT OUT_STORE
     python oracle.py hashes MS OUT.json      # SHA-256 of every column, casacure
 
-The MS is read with casacure (python-casacore's API; not rang's reader).
+The MS is read with casacure (python-casacore's API; not snelkat's reader).
 `flag` makes the call `examples/run_core_flags.py` makes, per (FIELD_ID,
 DATA_DESC_ID, SCAN_NUMBER) group in row order: `core_flag.flag_rows` with
 the strategy parsed by `parse_strategy` and the two static masks loaded by
@@ -23,8 +23,8 @@ from pathlib import Path
 
 import numpy as np
 from casacure.tables import table
-from rang import core, core_flag
-from rang.formats import quartical_store
+from snel import core, core_flag
+from snel.formats import quartical_store
 
 
 def read(ms, names):

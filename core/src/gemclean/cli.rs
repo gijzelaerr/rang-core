@@ -3,7 +3,7 @@
 //! Sets with WSClean-like flags (`research/gemclean.md`). One code for both
 //! front ends (task G8, `research/g8-wheel.md`): the source build's binary
 //! (`src/bin/gemclean.rs`) and the wheel's console script through the
-//! extension (`rang._core.gemclean_main`).
+//! extension (`snel._core.gemclean_main`).
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the GNU General Public
 //! License, version 3 or (at your option) any later version; see `LICENSE`.
@@ -110,10 +110,10 @@ const USAGE: &str = "usage: gemclean [options] <ms> [<ms> ...]
                             diagonal gains as it is read (a sidecar the pipeline writes;
                             research/p9-selfcal-io.md section 6)
   -field <id>               field id (default 0)
-  -scans <list>             only the rows of these scans, comma-separated (rang's own;
+  -scans <list>             only the rows of these scans, comma-separated (snelkat's own;
                             also the rows the model column gets; research/w6-imaging-inputs.md)
   -unit-weights             every correlation weighs 1 in place of WEIGHT_SPECTRUM or WEIGHT,
-                            flags still applied (rang's own; not -weight uniform)
+                            flags still applied (snelkat's own; not -weight uniform)
   -j <threads>              worker threads (default: RAYON_NUM_THREADS, which heavy_lock.py run
                             sets to the hold's slots, else all cores)
   -wgridder-accuracy <eps>  gridder accuracy (default 1e-4; research/g7-defaults.md)
@@ -152,7 +152,7 @@ const USAGE: &str = "usage: gemclean [options] <ms> [<ms> ...]
   -memory-report            print the heap held per phase and the main buffers' sizes
                             (always in -report.json)
   -memory-limit <GiB>       stop before the PSF pass when the estimated peak resident memory is
-                            above GiB (rang-core passes data.memory_limit_gb); estimated with one
+                            above GiB (snelkat passes data.memory_limit_gb); estimated with one
                             polarisation on the single-image path and for -multiscale with
                             -channels-out above 1, elsewhere not checked
                             (research/gemclean-memlimit.md, research/multiscale-memlimit.md)
@@ -190,18 +190,18 @@ Channels (research/g3-spectral.md; WSClean's options):
   -fit-spectral-pol <n>     fit an n-term polynomial in nu/nu_ref - 1 to every
                             component's channel values (needs -join-channels)
   -channel-range <s> <e>    image the channels s to e - 1 (ascending frequency)
-  -average-channels <n>     average n adjacent channels before imaging (rang's own:
+  -average-channels <n>     average n adjacent channels before imaging (snelkat's own:
                             Stokes I weighted means, the weights summed); prints the
                             predicted peak loss of the bandwidth decorrelation this adds
                             (research/gate3c-averaging.md) and warns above 1 % at the
                             image half-width
   -average-channels-max-loss <f>  average fewer channels when needed: the largest factor up
                             to -average-channels whose predicted peak loss at the image
-                            half-width (natural weights) is at most f (rang's own)
+                            half-width (natural weights) is at most f (snelkat's own)
   -doppler-factors <file>   grid each visibility at its own barycentric or LSRK frequency
                             (issue #226): the frame factor of every MS row, as
-                            `rang-core line doppler-factors` writes it; needs -doppler-grid
-                            and -no-update-model-required (rang's own, off by default)
+                            `snel line doppler-factors` writes it; needs -doppler-grid
+                            and -no-update-model-required (snelkat's own, off by default)
   -doppler-grid <start> <width> <n>  the output channels in the frame: n channels
                             centred at start + j * width (Hz)
   -doppler-mode <bin|split> bin (default): a visibility goes whole to the channel
@@ -2264,7 +2264,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
             Value::Float(outcome.cycles.len() as f64),
             "major cycles",
         ),
-        card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
+        card("ORIGIN", Value::Str("gemclean (snelkat)".into()), ""),
     ]);
     base.extend_from_slice(&args.obs_cards);
     let jy_pixel = [card("BUNIT", Value::Str("JY/PIXEL".into()), "")];
@@ -3933,7 +3933,7 @@ fn run_channels(
             card("WSCVWSUM", Value::Float(*vsum), ""),
             card("WSCNITER", Value::Float(components[k] as f64), "components"),
             card("WSCMAJOR", Value::Float(majors[k] as f64), "major cycles"),
-            card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
+            card("ORIGIN", Value::Str("gemclean (snelkat)".into()), ""),
         ]);
         base.extend_from_slice(&args.obs_cards);
         write_set(
@@ -3983,7 +3983,7 @@ fn run_channels(
             Value::Float(majors.iter().copied().max().unwrap_or(0) as f64),
             "major cycles",
         ),
-        card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
+        card("ORIGIN", Value::Str("gemclean (snelkat)".into()), ""),
     ]);
     base.extend_from_slice(&args.obs_cards);
     let dirty_mfs = weighted_mean(&out.dirty, &weights);
@@ -5223,7 +5223,7 @@ fn run_polarizations(
             card("WSCVWSUM", Value::Float(vsum), ""),
             card("WSCNITER", Value::Float(components as f64), "components"),
             card("WSCMAJOR", Value::Float(majors as f64), "major cycles"),
-            card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
+            card("ORIGIN", Value::Str("gemclean (snelkat)".into()), ""),
         ];
         c.extend_from_slice(&args.obs_cards);
         c
@@ -5342,7 +5342,7 @@ fn run_polarizations(
                 ),
                 card("WSCNITER", Value::Float(components as f64), "components"),
                 card("WSCMAJOR", Value::Float(majors as f64), "major cycles"),
-                card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
+                card("ORIGIN", Value::Str("gemclean (snelkat)".into()), ""),
             ]);
             b.extend_from_slice(&args.obs_cards);
             b

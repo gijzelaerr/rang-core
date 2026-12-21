@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_apply, cal_selfcal, core_ms, core_ms_write
-from rang import core_writeback as wb
+from snel import cal_apply, cal_selfcal, core_ms, core_ms_write
+from snel import core_writeback as wb
 
 ROOT = Path(__file__).resolve().parents[1]
 

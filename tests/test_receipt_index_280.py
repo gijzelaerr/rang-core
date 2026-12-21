@@ -7,7 +7,7 @@ import json
 import os
 
 import pytest
-from rang import mcp_tools, watch
+from snel import mcp_tools, watch
 from test_w2_commands import cli, fake_gemclean, make_ms, pytestmark, write_config  # noqa: F401
 
 STAGES = "run: {stages: [flag, calibrate, image]}\n"
@@ -30,7 +30,7 @@ def _receipt(run, name):
 
 def test_a_resumed_run_has_one_current_receipt_per_stage(tmp_path):
     ms = make_ms(tmp_path / "x.ms")
-    run = ms.with_name("x.ms.rang-run")
+    run = ms.with_name("x.ms.snel-run")
     bad = write_config(tmp_path, STAGES, name="bad.yaml", gemclean=_failing(tmp_path))
     with pytest.raises(SystemExit):
         cli("run", bad, ms)

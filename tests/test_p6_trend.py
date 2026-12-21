@@ -10,9 +10,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_trend
-from rang import core_trend_run as flagging_trend
-from rang.core_proposals import generate_candidates as frozen
+from snel import core_trend
+from snel import core_trend_run as flagging_trend
+from snel.core_proposals import generate_candidates as frozen
 
 ROOT = Path(__file__).resolve().parents[1]
 MIRROR = ROOT / "outputs/core-trend-mirror-20261029-01/experiments"
@@ -135,9 +135,9 @@ def test_switch_restores_frozen_function():
 
 @pytest.mark.skipif(not MIRROR.is_dir(), reason="archived trend mirror absent")
 def test_archived_mirror_case():
-    from rang.core_influence import _npz, _predict
-    from rang.core_policy import residual_features
-    from rang.core_state import load_state
+    from snel.core_influence import _npz, _predict
+    from snel.core_policy import residual_features
+    from snel.core_state import load_state
 
     directory = min(MIRROR.iterdir())
     state = load_state(directory)

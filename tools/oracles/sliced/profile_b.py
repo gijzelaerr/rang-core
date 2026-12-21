@@ -15,7 +15,7 @@ import pstats
 import sys
 import time
 
-from rang import cal_bandpass, cal_delay, cal_fluxscale, cal_gain, core_chunks
+from snel import cal_bandpass, cal_delay, cal_fluxscale, cal_gain, core_chunks
 
 
 def main(ms, out, chunk_rows=7):

@@ -4,7 +4,7 @@ section 5).
 Usage (worktree venv):
     python examples/ts_p1_measure.py MS TRUTH_JSON LC_DIR OUT_JSON [--wsclean DIR]
 
-LC_DIR is a `rang-core lightcurve` output run with `--fits` at the
+LC_DIR is a `snel lightcurve` output run with `--fits` at the
 simulation's positions (in the truth's role order). The script computes,
 independently of the Rust kernel, in float64 NumPy:
 
@@ -15,7 +15,7 @@ independently of the Rust kernel, in float64 NumPy:
   sum_Y S_Y(t) B_t(X, Y), B_t(X, Y) = sum w cos(phi_Y - phi_X) / sum w (T3);
 
 and compares the snapshot pixels with the DFT (T2b) and, with `--wsclean`,
-WSClean's `-intervals-out` images with rang's snapshots (T1) and WSClean's
+WSClean's `-intervals-out` images with snelkat's snapshots (T1) and WSClean's
 pixel at each RA/Dec with the DFT (T2c). Writes OUT_JSON with every measure
 and the verdict of each gate under the frozen bounds.
 """
@@ -28,7 +28,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms
+from snel import core_ms
 
 C = 299_792_458.0
 T1_BOUND = 1e-5
@@ -261,7 +261,7 @@ def recovery(truth, flux, sigma_meas, sig):
 
 
 def rang_snapshots(ms, lc_dir, lc):
-    """rang's snapshot images in interval order: the run's FITS files when it
+    """snelkat's snapshot images in interval order: the run's FITS files when it
     wrote them (`--fits`), else made again in stream by the product's own
     `light_curves` with the run's settings (amendment 9.1: no FITS on disk);
     the second form also checks that the fluxes repeat bit for bit."""
@@ -277,7 +277,7 @@ def rang_snapshots(ms, lc_dir, lc):
     import queue
     import threading
 
-    from rang import lightcurve
+    from snel import lightcurve
 
     s = lc["settings"]
     images = queue.Queue(maxsize=2)
@@ -348,12 +348,12 @@ def compare_wsclean(directory, ms, lc_dir, lc, flux, sig, n):
 
 
 def flag_row_ignored_stream(ms, lc):
-    """Per interval, rang's snapshot and DFT fluxes with FLAG_ROW ignored
+    """Per interval, snelkat's snapshot and DFT fluxes with FLAG_ROW ignored
     (cells still flagged by FLAG): WSClean 3.7's reading of an MS, the known
     oracle difference of research/ts-p1.md 14.1 and 15.3. The product's own
     snapshot and DFT functions; only the FLAG_ROW step is left out."""
-    from rang import core_model, core_weights
-    from rang import lightcurve as lcm
+    from snel import core_model, core_weights
+    from snel import lightcurve as lcm
 
     s = lc["settings"]
     field = lc["field"]["id"]
@@ -384,7 +384,7 @@ def flag_row_ignored_stream(ms, lc):
 
 
 def compare_wsclean_flag_row_ignored(directory, ms, lc, sig, n):
-    """T1 and T2c against rang with FLAG_ROW ignored (15.3), reported beside
+    """T1 and T2c against snelkat with FLAG_ROW ignored (15.3), reported beside
     the raw verdict."""
     from astropy.wcs import WCS
 
@@ -424,7 +424,7 @@ def main(argv=None):
     p.add_argument(
         "--flag-row-ignored",
         action="store_true",
-        help="also report T1/T2c against rang with FLAG_ROW ignored (15.3)",
+        help="also report T1/T2c against snelkat with FLAG_ROW ignored (15.3)",
     )
     a = p.parse_args(argv)
     res = score(a.ms, a.truth, a.lc_dir, a.wsclean, a.flag_row_ignored)

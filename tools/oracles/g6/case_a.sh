@@ -20,7 +20,7 @@ wsc a -predict -gridder wgridder -no-min-grid-resolution -wgridder-accuracy 1e-6
 casa_py /g6/compare.py "$O/a.ms" --field 3 --sentinel 7+7j --before "$O/a-before.json" \
   --out "$O/a-compare.json" > /dev/null
 rang_py "$HERE/dft.py" "$O/a.ms" "$PROBE/w-model.fits" --field 3 --out "$O/a-dft.json" > /dev/null
-rang_py "$HERE/rang_hash.py" "$O/a.ms" MODEL_DATA > "$O/a-rang-hash.json"
+rang_py "$HERE/snel_hash.py" "$O/a.ms" MODEL_DATA > "$O/a-rang-hash.json"
 python3 - "$O" <<'EOF'
 import json, sys
 o = sys.argv[1]

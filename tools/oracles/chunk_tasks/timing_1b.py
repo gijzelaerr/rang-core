@@ -8,9 +8,9 @@
 Stage 1's driver (`timing.py`: exclusive holds queued only on an idle lock,
 the load record and void rule of chunk-task-api 5.1, hashes after each
 stage) with section 5's case: flag (CARACal's first pass), the K, G, B chain
-of case W, apply. B is main e071bdab (`RANG_CTA_ORACLE`), N1-N8 this branch
-(`RANG_CTA_CODE`), `memory_limit_gb: 32`, T = 16. One repeat per point
-unless `RANG_CTA_REPEATS` says more. Environment as `timing.py`.
+of case W, apply. B is main e071bdab (`SNEL_CTA_ORACLE`), N1-N8 this branch
+(`SNEL_CTA_CODE`), `memory_limit_gb: 32`, T = 16. One repeat per point
+unless `SNEL_CTA_REPEATS` says more. Environment as `timing.py`.
 """
 
 import os
@@ -23,11 +23,11 @@ import run_1b  # stage 1b's cases
 import timing
 
 timing.SCRIPT = HERE
-timing.REPEATS = int(os.environ.get("RANG_CTA_REPEATS") or 1)
+timing.REPEATS = int(os.environ.get("SNEL_CTA_REPEATS") or 1)
 
 
 def config_text(config, ms):
-    strategy = Path(os.environ["RANG_CTA_STRATEGY"]).as_posix()
+    strategy = Path(os.environ["SNEL_CTA_STRATEGY"]).as_posix()
     lines = timing._data_lines(config)
     block = "data:\n" + "".join(f"  {d}\n" for d in lines)
     return run_1b.WHOLE % {"data": block + f"flag: {{strategy: {strategy}}}\n"}

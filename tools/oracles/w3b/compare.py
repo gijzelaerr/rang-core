@@ -157,7 +157,7 @@ def _text(case, data_lines, ksolint="int"):
     if case == "O":
         return SLICE % {"data": block, "strategy": STRATEGY}
     if case == "C":
-        from rang import core_ms
+        from snel import core_ms
 
         with core_ms.open_table(SOURCES["C"]) as t:
             scans = sorted({int(s) for s in t.getcol("SCAN_NUMBER")})[:-1]
@@ -181,8 +181,8 @@ def _text(case, data_lines, ksolint="int"):
 def m_limit(case, ms):
     """Arm M's limit (section 2): 1.25 x the largest GiB of any chain term's
     smallest unit above the fixed bytes, plus those (amendment 2)."""
-    from rang import cal_gain, core_chunks, core_config
-    from rang import core_pipeline as pipe
+    from snel import cal_gain, core_chunks, core_config
+    from snel import core_pipeline as pipe
 
     path = Path(ms).with_name("m-limit-probe.yaml")
     path.write_text(_text(case, []), encoding="utf-8")
@@ -226,7 +226,7 @@ def m_limit(case, ms):
 
 
 def config(case, arm, ms, out):
-    from rang import core_ms
+    from snel import core_ms
 
     with core_ms.open_table(ms) as t:
         nrows = t.nrows

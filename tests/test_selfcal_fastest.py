@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""`rang.cal_chunks.replayed_kept` (research/selfcal-fastest.md): a chunked
+"""`snel.cal_chunks.replayed_kept` (research/selfcal-fastest.md): a chunked
 `delay_and_offset` solve that keeps the earlier chunks' traced states,
 solves the last chunk once with their counts in its stop test and finishes
 the earlier chunks from their states, equals `replayed` and the one call,
@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from rang import cal_chunks, cal_delay
+from snel import cal_chunks, cal_delay
 from test_cal_delay import run, simulate
 
 KEYS = ("delays", "offsets", "flags", "err", "kernel_flags", "gain_flags", "gains")
@@ -120,8 +120,8 @@ def test_apply_to_a_new_column_is_the_initialised_columns_apply(tmp_path, input_
     no longer filled with DATA first; rows outside the solution get DATA,
     the solution's rows the corrected data, as before. Chunks of 7 rows
     give chunks with none, some and all of their rows in the solution."""
-    from rang import cal_selfcal, core_ms, core_ms_write
-    from rang import core_writeback as wb
+    from snel import cal_selfcal, core_ms, core_ms_write
+    from snel import core_writeback as wb
 
     if not core_ms_write.has_creator():
         pytest.skip("extension built without the table writer")

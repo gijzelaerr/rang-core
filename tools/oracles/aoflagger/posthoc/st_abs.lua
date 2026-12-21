@@ -6,7 +6,7 @@ function execute(input)
   local data = input:copy()
   data:clear_mask()
   data:invert_mask()                     -- all flagged
-  local sens = tonumber(os.getenv("RANG_SENS") or "1")
+  local sens = tonumber(os.getenv("SNEL_SENS") or "1")
   aoflagger.sumthreshold_masked(data, missing, sens, sens, true, true)
   input:set_mask(data)
 end

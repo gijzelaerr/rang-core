@@ -10,9 +10,9 @@ import copy
 
 import numpy as np
 import pytest
-from rang import cal_selfcal, core_config, core_ms_write
-from rang import core_pipeline as pipe
-from rang import core_writeback as wb
+from snel import cal_selfcal, core_config, core_ms_write
+from snel import core_pipeline as pipe
+from snel import core_writeback as wb
 from test_c5_selfcal import columns, make_ms
 
 pytestmark = pytest.mark.skipif(
@@ -26,7 +26,7 @@ ON = {"mode": "quartical", "sigma": 10.0, "global_sigma": 10.0}
 
 def _resolved(selfcal=None):
     raw = {
-        "schema": "rang-config",
+        "schema": "snel-config",
         "version": 1,
         "image": {"size": [64, 64], "scale": "10asec"},
     }
@@ -104,7 +104,7 @@ def test_refusals():
     ]
     _, errors = core_config.resolve(
         {
-            "schema": "rang-config",
+            "schema": "snel-config",
             "version": 1,
             "selfcal": {"solver_flags": {"mode": "rang"}},
         }
@@ -201,8 +201,8 @@ def test_the_fold_is_the_separate_pass_cell_for_cell(
     `replayed`; an antenna flagged in the first scan, so flagged gains)
     equal the separate pass's, which read the data again, and the gains
     are the plain solve's."""
-    from rang import cal_chunks, core_chunks
-    from rang import solver_flags as _sf
+    from snel import cal_chunks, core_chunks
+    from snel import solver_flags as _sf
     from test_c5_selfcal import NCHAN
 
     ms, rows, spikes = _spiked(tmp_path)
@@ -261,7 +261,7 @@ def test_the_core_exclusions_are_the_numpy_ones():
     other dtypes take the numpy form."""
     from types import SimpleNamespace
 
-    from rang import solver_flags as _sf
+    from snel import solver_flags as _sf
 
     rng = np.random.default_rng(5)
     n, nchan = 40, 9

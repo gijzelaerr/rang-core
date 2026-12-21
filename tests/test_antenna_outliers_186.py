@@ -4,7 +4,7 @@ checked, and through `flag_rows` it flags one antenna's baselines where they sta
 
 import numpy as np
 import pytest
-from rang import core_flag
+from snel import core_flag
 
 
 def test_encoded_with_defaults_and_checked():
@@ -20,7 +20,7 @@ def test_encoded_with_defaults_and_checked():
 
 
 def test_flags_the_antenna_band_through_flag_rows():
-    pytest.importorskip("rang._core")
+    pytest.importorskip("snel._core")
     nant, ntime, nchan = 10, 16, 32
     i, j = np.triu_indices(nant, 1)
     nbl = len(i)

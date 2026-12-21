@@ -8,8 +8,8 @@ import pytest
 import test_cal_delay
 import test_cal_gain
 import test_cal_pol
-from rang import cal_pol, core_grid, core_ms, core_ms_write, core_writeback, fluxstd
-from rang.formats import flagversions
+from snel import cal_pol, core_grid, core_ms, core_ms_write, core_writeback, fluxstd
+from snel.formats import flagversions
 from test_cal_gain import run, simulate
 from test_w2_commands import make_ms
 
@@ -161,7 +161,7 @@ def test_wgrid_never_runs_a_gpu_request_on_the_cpu(monkeypatch):
     kw = {"width": 32, "height": 32, "scale_arcsec": 10.0, "gridder": "wgrid"}
     with pytest.raises(RuntimeError, match="CPU only"):
         core_grid.invert(uvw, freq, data, w, w, device="gpu", **kw)
-    monkeypatch.setenv("RANG_GRIDDER_DEVICE", "gpu")
+    monkeypatch.setenv("SNEL_GRIDDER_DEVICE", "gpu")
     with pytest.raises(RuntimeError, match="CPU only"):
         core_grid.invert(uvw, freq, data, w, w, **kw)
     out = core_grid.invert(uvw, freq, data, w, w, device="cpu", **kw)

@@ -11,7 +11,7 @@ a20b1abb..., research/f4-flagger.md; amendment 2 of dl1-contract.md).
 WEIGHTS.npz is F3's seed 3 (`D:/rang/outputs/f3-20261110-17-train-calibrator/
 seed-3/weights.npz`, sha256 2cdeee17...). Needs the `learned-train` extra
 (torch, onnx). Recreates the network in PyTorch from the Rust kernel's flat
-weights (exact copies), exports it with the `rang.learned` header (every
+weights (exact copies), exports it with the `snel.learned` header (every
 gate failed: F3's calibrator outcome F), then checks that the weights the
 contract reads back are byte-equal to the npz's and that PyTorch's logits
 agree with the kernel's on seeded planes; prints a JSON summary.
@@ -23,7 +23,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from rang import f3net, learned, learned_torch
+from snel import f3net, learned, learned_torch
 
 F3_SHA = "2cdeee1795995b9d2f8c7c1d6deff6ec354c4a305712766afaccfb3091e2e91e"
 F4_SHA = "a20b1abb10e0a3be7f502a70ab766df647236fe820530bc6b27a4fee4760d90d"
@@ -55,7 +55,7 @@ def header():
         },
         "outputs": {"tensor": "logits", "layout": "NCHW", "shape": ["N", 1, "T", "F"]},
         "normalisation": {
-            "features": "rang.f3flag.features_numpy (noise-normalised, ash)"
+            "features": "snel.f3flag.features_numpy (noise-normalised, ash)"
         },
         "training": {
             "framework": "JAX 0.12.0.1 CUDA (F3, 2026-11-10); ported to PyTorch by copy",
@@ -65,7 +65,7 @@ def header():
             "source_weights_sha256": F3_SHA,
             "manifest_sha256": None,
             "teachers": [
-                {"name": "Tricolour port (T)", "version": "rang-core at 8d3becd"},
+                {"name": "Tricolour port (T)", "version": "snelkat at 8d3becd"},
                 {
                     "name": "AOFlagger generic (A)",
                     "version": "see research/f3-flagger.md",
@@ -98,7 +98,7 @@ def header_f4():
     }
     h["inputs"] = dict(h["inputs"], features="f4flag", shape=["N", 23, "T", "F"])
     h["normalisation"] = {
-        "features": "rang.f4flag (F3's planes plus eight spectral planes)"
+        "features": "snel.f4flag (F3's planes plus eight spectral planes)"
     }
     h["training"] = {
         "framework": "JAX (F4, 2026-11-17, nash CPU); ported to PyTorch by copy",

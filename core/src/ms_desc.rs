@@ -445,11 +445,11 @@ mod tests {
         assert!(TableDat::parse(&bytes).is_err());
     }
 
-    /// `serialise(parse(x)) == x` on a real table when `RANG_MS_FIXTURE`
+    /// `serialise(parse(x)) == x` on a real table when `SNEL_MS_FIXTURE`
     /// names one (all its subtables too); the checker covers all inputs.
     #[test]
     fn real_table_dat_round_trips_when_given() {
-        let Ok(path) = std::env::var("RANG_MS_FIXTURE") else {
+        let Ok(path) = crate::legacy::var("SNEL_MS_FIXTURE") else {
             return;
         };
         let root = std::path::Path::new(&path);

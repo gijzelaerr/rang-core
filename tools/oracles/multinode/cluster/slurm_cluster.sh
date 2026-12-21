@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # A Slurm cluster in rootless podman containers on one host
 # (research/multinode-2.md section 1.2): one controller `ctl` (also the login
-# node: the parent `rang-core` runs there) and NODES compute nodes n1..nN,
+# node: the parent `snel` runs there) and NODES compute nodes n1..nN,
 # on a private podman network (no published port). Every container runs
 # under nice 19 / ionice idle and bind-mounts the same host paths at the
 # same paths: the shared directory SHARED (MS copies, spool, logs) read-write,

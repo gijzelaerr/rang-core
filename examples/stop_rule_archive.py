@@ -5,7 +5,7 @@ Usage: python examples/stop_rule_archive.py RUNS_DIR SCORES_DIR PROBE_DIR OUT.js
 Reads the gemclean reports in RUNS_DIR, the scores of
 examples/gemclean_bench_compare.py in SCORES_DIR and the output of
 core/examples/stop_rule_probe.rs in PROBE_DIR, and checks the proved inequalities
-of formal/RangFormal/StopRule.lean against every certified run:
+of formal/SnelkatFormal/StopRule.lean against every certified run:
 
 * the flux of a cycle, `B T Σ|c| ≤ ΔQ`, with `B = 1 − κ − γ/2`, `T` the threshold;
 * the stopping point of a rule-stopped cycle, `κ B P_stop P_min ≤ f ΔQ`, with

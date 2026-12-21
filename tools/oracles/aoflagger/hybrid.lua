@@ -21,7 +21,7 @@
     reads its direction flags from Lua arguments 4 and 5 instead of 5 and 6:
     the horizontal (x) pass always runs (argument 4 is a number, which is
     true in Lua) and the vertical pass follows the x_direction argument.
-    The driver therefore lays every pass out along x, and RANG_AFLAG_PARAMS
+    The driver therefore lays every pass out along x, and SNEL_AFLAG_PARAMS
     selects `vertical` only for width-1 images, where the horizontal pass is
     a plain L = 1 threshold and the vertical pass is the masked
     (VerticalStacked) SumThreshold.
@@ -30,7 +30,7 @@
 aoflagger.require_min_version("3.5")
 
 function execute(input)
-  local P = dofile(os.getenv("RANG_AFLAG_PARAMS"))
+  local P = dofile(os.getenv("SNEL_AFLAG_PARAMS"))
   local missing = input:copy()
   local data = input:copy()
   local all_flagged = input - input

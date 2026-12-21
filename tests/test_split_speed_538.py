@@ -5,7 +5,7 @@ was written before (kept here as the reference)."""
 
 import numpy as np
 import pytest
-from rang import split
+from snel import split
 
 
 def reference(data, flag, weight, row_starts, chan_starts):

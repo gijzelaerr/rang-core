@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""`rang-core watch` (research/live-view-scope.md, owner decision 6): reads a
+"""`snel watch` (research/live-view-scope.md, owner decision 6): reads a
 run directory, a spool or any directory, and creates nothing."""
 
 import io
@@ -12,7 +12,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from rang import watch
+from snel import watch
 
 
 def _listing(root):
@@ -35,7 +35,7 @@ def _state(tmp_path, **stage):
     }
     ms = stage.pop("ms", str(tmp_path / "x.ms"))  # this system's path style
     entry.pop("ms", None)
-    state = {"schema": "rang.run-state", "ms": ms, "stages": {"flag": entry}}
+    state = {"schema": "snel.run-state", "ms": ms, "stages": {"flag": entry}}
     (tmp_path / "state.json").write_text(json.dumps(state), encoding="utf-8")
     return tmp_path
 
@@ -57,10 +57,10 @@ def test_finished_run_in_start_order(tmp_path):
         "calibrate": done("07:31:44", 4131.0),
         "selfcal": done("09:47:15", 49613.0),
     }
-    state = {"schema": "rang.run-state", "ms": "/data/e2n.ms", "stages": stages}
+    state = {"schema": "snel.run-state", "ms": "/data/e2n.ms", "stages": stages}
     (tmp_path / "state.json").write_text(json.dumps(state), encoding="utf-8")
     (tmp_path / "receipts").mkdir()
-    (tmp_path / "receipts" / "run-1.rang-receipt.json").write_text("{}")
+    (tmp_path / "receipts" / "run-1.snel-receipt.json").write_text("{}")
     (tmp_path / "selfcal").mkdir()
     (tmp_path / "selfcal" / "gemclean.log").write_text("x\nwall 11789.83 s\n")
     before = _listing(tmp_path)
@@ -123,7 +123,7 @@ def test_ms_resolves_to_its_run_directory(tmp_path):
     ms.mkdir()
     (ms / "table.dat").write_bytes(b"1")
     assert watch.resolve(ms) == ms
-    run = tmp_path / "a.ms.rang-run"
+    run = tmp_path / "a.ms.snel-run"
     run.mkdir()
     _state(run)
     assert watch.resolve(ms) == run
@@ -144,13 +144,13 @@ def test_command_line(tmp_path):
         watch.main(["--once", "--json", str(tmp_path), str(tmp_path / "no")], out) == 0
     )
     first, second = (json.loads(line) for line in out.getvalue().splitlines())
-    assert first["schema"] == "rang.watch" and second["kind"] == "missing"
+    assert first["schema"] == "snel.watch" and second["kind"] == "missing"
     assert _listing(tmp_path) == before
 
 
-def test_through_rang_core(tmp_path):
+def test_through_snel(tmp_path):
     done = subprocess.run(
-        [sys.executable, "-m", "rang.core_cli", "watch", "--once", str(tmp_path)],
+        [sys.executable, "-m", "snel.core_cli", "watch", "--once", str(tmp_path)],
         capture_output=True,
         text=True,
         check=False,
@@ -181,7 +181,7 @@ def test_log_line_the_console_cannot_encode(tmp_path):
     (tmp_path / "gemclean.log").write_text(line + "\n", encoding="utf-8")
     env = dict(os.environ, PYTHONIOENCODING="ascii")
     done = subprocess.run(
-        [sys.executable, "-m", "rang.core_cli", "watch", "--once", str(tmp_path)],
+        [sys.executable, "-m", "snel.core_cli", "watch", "--once", str(tmp_path)],
         capture_output=True,
         env=env,
         check=False,
@@ -191,7 +191,7 @@ def test_log_line_the_console_cannot_encode(tmp_path):
 
 
 def test_run_directory_name_is_the_pipeline_s(tmp_path):
-    from rang import core_pipeline
+    from snel import core_pipeline
 
     ms = tmp_path / "a.ms"
     ms.mkdir()
@@ -215,7 +215,7 @@ def _mid_replace(tmp_path):
 def _sleeps(monkeypatch, then=None):
     """Record `mcp_tools`' retry sleeps instead of sleeping; `then` runs in
     each, as the writer's next step."""
-    from rang import mcp_tools
+    from snel import mcp_tools
 
     calls = []
 
@@ -265,7 +265,7 @@ def test_replace_that_ends_between_the_reader_s_two_looks(tmp_path, monkeypatch)
 
 
 def test_ms_whose_run_is_mid_replace_resolves_to_the_run(tmp_path, monkeypatch):
-    ms, run = tmp_path / "x.ms", tmp_path / "x.ms.rang-run"
+    ms, run = tmp_path / "x.ms", tmp_path / "x.ms.snel-run"
     ms.mkdir()
     (ms / "table.dat").write_bytes(b"")
     run.mkdir()
@@ -278,7 +278,7 @@ def test_plain_directory_is_not_waited_for(tmp_path, monkeypatch):
     """No state.json.tmp: a directory at once. A .tmp nobody finishes (its
     writer died before the first replace): a directory after the short
     wait, and the reader has touched nothing."""
-    from rang import mcp_tools
+    from snel import mcp_tools
 
     (tmp_path / "a.log").write_text("x\n", encoding="utf-8")
     sleeps = _sleeps(monkeypatch)
@@ -297,7 +297,7 @@ def test_plain_directory_is_not_waited_for(tmp_path, monkeypatch):
 def test_read_json_when_the_replace_ends_before_the_look_for_tmp(tmp_path, monkeypatch):
     """`_read_json` on Windows: the read finds no file, the replace ends, the
     look for the .tmp finds none either. One more read, without a wait."""
-    from rang import mcp_tools
+    from snel import mcp_tools
 
     path = tmp_path / "state.json"
     path.write_text('{"i": 1}', encoding="utf-8")
@@ -324,7 +324,7 @@ def test_reader_against_the_run_s_writer(tmp_path):
     (research/v030-review.md R-01): neither side may fail."""
     import threading
 
-    from rang import core_pipeline
+    from snel import core_pipeline
 
     _state(tmp_path)
     path = tmp_path / "state.json"

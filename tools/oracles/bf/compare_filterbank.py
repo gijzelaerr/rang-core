@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """B0 oracle, step 2 (research/bf-timeseries-scope.md, section 10): read the
-files `sigpyproc_dump.py` wrote with `rang.filterbank` and compare with
+files `sigpyproc_dump.py` wrote with `snel.filterbank` and compare with
 sigpyproc's reading. Gate: every header keyword sigpyproc parsed from the
 file equal, header length and nsamples equal, data equal element by element.
 
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from rang import filterbank
+from snel import filterbank
 
 COMPUTED = {"hdrlen", "unknown_keys", "filelen", "datalen", "nsamples", "filename"}
 

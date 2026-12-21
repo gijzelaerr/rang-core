@@ -69,7 +69,7 @@ def abtest(out):
     """Default-settings DD solves on the synthetic problems of
     tests/test_cal_gain_dd.py and tests/test_dd9.py, hashed. Uses only the
     arguments both extensions know."""
-    from rang import cal_gain
+    from snel import cal_gain
 
     t1 = _load("t_cal_gain_dd", REPO / "tests" / "test_cal_gain_dd.py")
     t9 = _load("t_dd9", REPO / "tests" / "test_dd9.py")
@@ -295,7 +295,7 @@ def base_ctx(root, base):
 
 
 def solve(ctx, models, update, cap=CAP, stop_fraction=0.99, second=True):
-    from rang import cal_gain
+    from snel import cal_gain
 
     c = ctx["c"]
     args = (c["DATA"], models, c["WEIGHT_SPECTRUM"], c["FLAG"], c["FLAG_ROW"],
@@ -443,7 +443,7 @@ def gates(root):
 
 
 def psf(root, base):
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     root = Path(root)
     ctx = base_ctx(root, base)
@@ -471,7 +471,7 @@ def trusted_rows(ctx, gains, flags):
 
 def facet_image(ctx, r, gains, w):
     """dd4.facet_image with explicit Stokes I weights w (rows, chans)."""
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     c, block, ndir = ctx["c"], ctx["block"], ctx["ndir"]
     a1, a2 = c["ANTENNA1"], c["ANTENNA2"]

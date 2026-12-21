@@ -3,7 +3,7 @@ import json
 
 import numpy as np
 import pytest
-from rang import core, core_zarr
+from snel import core, core_zarr
 
 
 def _memcpyed_chunk(payload, blocksize):

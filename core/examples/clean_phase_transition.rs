@@ -20,11 +20,11 @@
 //! is seeded from (configuration, k, d, trial), so the run is deterministic
 //! under rayon.
 
-use rang_core::clean::{
+use rayon::prelude::*;
+use snelkat_core::clean::{
     CleanSettings, Grid, Psf, Sampling, SupportCoefficients, Vis, anchored_bound, argmax_abs,
     convolve, dirty, hogbom, psf, separated_sums, support_coefficients,
 };
-use rayon::prelude::*;
 use std::f64::consts::PI;
 use std::fmt::Write as _;
 use std::time::Instant;

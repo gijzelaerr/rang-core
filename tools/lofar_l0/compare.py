@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
-"""L0 comparison (research/lofar-l0.md section 6): rang's and DDECal's
+"""L0 comparison (research/lofar-l0.md section 6): snelkat's and DDECal's
 solutions on the same prepared MS, from the two H5parms and the MS's DATA,
 MODEL_DATA, WEIGHT_SPECTRUM and FLAG, never from solver logs.
 
-    python compare.py <prepared.MS> <rang.h5> <ddecal.h5> <solint> <nchan> [--json out.json]
+    python compare.py <prepared.MS> <snelkat.h5> <ddecal.h5> <solint> <nchan> [--json out.json]
 
 Gauge: per cell and hand, r_p = g_rang,p / g_dd,p aligned by one phase
 phi = arg(sum_p w_p r_p) (w_p the station's summed weight in the cell);
@@ -21,8 +21,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python"))
-from rang import lofar
-from rang.formats import h5parm
+from snel import lofar
+from snel.formats import h5parm
 
 ORDER = ("time", "freq", "ant", "pol")
 
@@ -69,7 +69,7 @@ def compare(ms, rang_h5, dd_h5, solint, nchan, cols=None):
     gr, okr, tr, fr = gains_of(rang_h5, ant)
     gd, okd, td, fd = gains_of(dd_h5, ant)
     if gr.shape != gd.shape:
-        raise ValueError(f"solution shapes differ: rang {gr.shape}, DDECal {gd.shape}")
+        raise ValueError(f"solution shapes differ: snelkat {gr.shape}, DDECal {gd.shape}")
     axis_err = {
         "time_s": float(np.abs(tr - td).max()),
         "freq_hz": float(np.abs(fr - fd).max()),

@@ -3,7 +3,7 @@
 Usage: python examples/oracle_ms_columns.py <fresh-output-dir> <ms> [<ms> ...]
 
 Runs where python-casacore is (the pinned `rang-flagging:local` image). For
-every Measurement Set it reads the main-table columns the Rang core needs and
+every Measurement Set it reads the main-table columns the snelkat core needs and
 every column of the ANTENNA, FIELD, SPECTRAL_WINDOW and POLARIZATION subtables
 with `getcol`, and writes one `<label>.npz` per table plus `receipt.json`
 with dtypes, shapes, SHA256 of every table file and the wall time of each

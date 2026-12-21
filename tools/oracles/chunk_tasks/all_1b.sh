@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # The identity runs of research/chunk-task-api-1b.md, section 2, one arm at a
 # time under the heavy lock at normal priority, then the verdict.
-#   RANG_CTA_ORACLE=~/Worktrees/rang/cta1b-oracle-e071bdab bash all_1b.sh RUN [CASES]
+#   SNEL_CTA_ORACLE=~/Worktrees/rang/cta1b-oracle-e071bdab bash all_1b.sh RUN [CASES]
 set -u
 run=$1
 cases=${2:-"C P M W"}

@@ -21,7 +21,7 @@ sys.path.insert(0, str(HERE))
 
 import check_bandpass as cb
 import check_gain as cg
-from rang import cal_delay, cal_gain
+from snel import cal_delay, cal_gain
 
 
 def fft_estimate(data, flag, a1, a2, tb, refant, nchan, delta):

@@ -28,8 +28,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import check_formats as cf
-from rang import cal_apply, cal_gain, core_ms
-from rang.formats import caltable
+from snel import cal_apply, cal_gain, core_ms
+from snel.formats import caltable
 
 QC = "/opt/qc/bin/python"
 CASA = "/opt/casa/bin/python"
@@ -54,8 +54,8 @@ QC_CASES = [
     ("A-slice-p-t2", "slice", "DATA", "MODEL_DATA", "phase", 2, 0),
     ("A-slice-p-t1f32", "slice", "DATA", "MODEL_DATA", "phase", 1, 32),
     ("A-slice-ap-K", "slice", "KDATA", "MODEL_DATA", "diag_complex", 2, 0),
-    ("A-fixture-ap", "fixture", "DATA", "RANG_MODEL_DATA", "diag_complex", 2, 32),
-    ("A-fixture-p", "fixture", "DATA", "RANG_MODEL_DATA", "phase", 2, 32),
+    ("A-fixture-ap", "fixture", "DATA", "SNEL_MODEL_DATA", "diag_complex", 2, 32),
+    ("A-fixture-p", "fixture", "DATA", "SNEL_MODEL_DATA", "phase", 2, 32),
 ]
 CLASS_A_TOL = 1e-6
 CLASS_B = {"median": 7e-4, "p95": 3e-3, "mse": 2e-4}
@@ -127,7 +127,7 @@ def quartical(run, argv):
     run = Path(run)
     run.mkdir(parents=True, exist_ok=False)
     started = time.perf_counter()
-    # KDATA: the slice's DATA corrected by c.K0 (linear) in rang's kernel.
+    # KDATA: the slice's DATA corrected by c.K0 (linear) in snelkat's kernel.
     c = columns(p["slice"], ["DATA", "FLAG", "TIME", "ANTENNA1", "ANTENNA2"])
     k0 = caltable.read(p["k0"])
     kdata, kflag = cal_apply.apply(
@@ -303,7 +303,7 @@ def casa_table_gains(table, nant):
 
 
 def match_intervals(casa_times, info, rang_times):
-    """CASA solution times against rang's intervals (row times of each)."""
+    """CASA solution times against snelkat's intervals (row times of each)."""
     tb = info["time_bin"]
     c = info["row_time"]
     spans = [(c[tb == t].min(), c[tb == t].max()) for t in range(len(rang_times))]
@@ -330,7 +330,7 @@ def match_intervals(casa_times, info, rang_times):
 
 
 def baseline_counts(ms_cols, info, nant):
-    """Baselines per (interval, antenna) with an unflagged cell (rang's
+    """Baselines per (interval, antenna) with an unflagged cell (snelkat's
     minblperant count before elimination)."""
     tb = info["time_bin"]
     fl = info["flag"].any(-1).all(-1) | info["flag_row"]
@@ -603,7 +603,7 @@ def evaluate(run, p, sc, held, cases, out_name, started):
 
 def recheck(run, argv):
     """Re-evaluate an earlier class B run's CASA tables with the current
-    rang code (post hoc; writes `casa-recheck.json`)."""
+    snelkat code (post hoc; writes `casa-recheck.json`)."""
     p = paths(argv)
     run = Path(run)
     started = time.perf_counter()

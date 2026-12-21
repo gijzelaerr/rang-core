@@ -5,7 +5,7 @@ column, the summaries and the MS files of main's path (apply, then read the
 column back and flag the groups one after the other), whatever the chunk
 size, the number of worker threads, the selection and the memory allowance;
 a group it cannot hold is read and flagged as before; the chain is the same
-with `RANG_FLAG_AHEAD` on and off."""
+with `SNEL_FLAG_AHEAD` on and off."""
 
 import hashlib
 import shutil
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     applycal,
     cal_chain,
     core,
@@ -269,7 +269,7 @@ def same_ms(a, b):
             str(p.relative_to(root_b)) for p in root_b.rglob("*") if p.is_file()
         )
         for f in names:
-            if Path(f).name in ("table.lock", "rang-writeback.json"):
+            if Path(f).name in ("table.lock", "snel-writeback.json"):
                 continue  # the journal holds times and the process id
             assert (root_a / f).read_bytes() == (root_b / f).read_bytes(), f
 
@@ -344,7 +344,7 @@ def test_the_flag_calls_run_at_once_and_off_the_profile(src, tmp_path, monkeypat
     with core_profile.profile() as prof:
         _, _, ahead = a_step(ms, tables, "ahead", workers=2)
     assert ahead.taken == 4 and len(seen) == 4
-    assert all(name.startswith("rang-flag") for name in seen)
+    assert all(name.startswith("snel-flag") for name in seen)
     sec = prof.record()["seconds"]
     assert sec["read"] + sec["solve"] + sec["write"] <= sec["total"] + 1e-6
     ref = Path(shutil.copytree(ms0, tmp_path / "ref" / "x.ms"))
@@ -398,7 +398,7 @@ def test_a_failed_flag_call_fails_the_step(src, tmp_path, monkeypatch):
     ms = Path(shutil.copytree(ms0, tmp_path / "x.ms"))
 
     def broken(*args, **kwargs):
-        raise RuntimeError("rang_core_flag_rows failed with code 521")
+        raise RuntimeError("snelkat_core_flag_rows failed with code 521")
 
     monkeypatch.setattr(core_flag, "flag_rows_untimed", broken)
     with pytest.raises(RuntimeError, match="code 521"):
@@ -479,9 +479,9 @@ def test_the_chain_is_the_same_with_and_without_flag_ahead(src, tmp_path, monkey
     pytest.importorskip("astropy")  # the polarisation terms' angles
     ms0 = src[0].parent / "chain" / "x.ms"
     assert cal_chain.flag_ahead({}) and not cal_chain.flag_ahead(
-        {"RANG_FLAG_AHEAD": "0"}
+        {"SNEL_FLAG_AHEAD": "0"}
     )
-    assert "RANG_FLAG_AHEAD" in {v.name for v in core.ENVIRONMENT}
+    assert "SNEL_FLAG_AHEAD" in {v.name for v in core.ENVIRONMENT}
     out, took = {}, []
     take = cal_chain.FlagAhead.take
 
@@ -492,8 +492,8 @@ def test_the_chain_is_the_same_with_and_without_flag_ahead(src, tmp_path, monkey
 
     monkeypatch.setattr(cal_chain.FlagAhead, "take", counted)
     for arm in ("off-serial", "on-serial", "off-child", "on-child"):
-        monkeypatch.setenv("RANG_FLAG_AHEAD", "1" if arm.startswith("on") else "0")
-        monkeypatch.setenv("RANG_CAL_CONCURRENT", "1" if arm.endswith("child") else "0")
+        monkeypatch.setenv("SNEL_FLAG_AHEAD", "1" if arm.startswith("on") else "0")
+        monkeypatch.setenv("SNEL_CAL_CONCURRENT", "1" if arm.endswith("child") else "0")
         ms = Path(shutil.copytree(ms0, tmp_path / arm / "x.ms"))
         lines = []
         before = core_writeback.flag_writes()

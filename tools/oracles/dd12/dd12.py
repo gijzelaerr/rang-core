@@ -53,7 +53,7 @@ def write_json(path, rec):
 
 
 def theoretic_beam_pixels(ctx):
-    from rang import _core
+    from snel import _core
 
     c = ctx["c"]
     w = np.ascontiguousarray(c["w_I"], np.float64)
@@ -70,7 +70,7 @@ def theoretic_beam_pixels(ctx):
 def multiscale(residual, psf, interior, search, beam_pixels, nscales):
     """Minor cycle S (section 3): the increment clipped to the search pixels,
     the full model, the binding's residual and the record."""
-    from rang import _core
+    from snel import _core
 
     res = np.ascontiguousarray(residual, np.float64)
     sigma = 1.4826 * float(np.median(np.abs(res[interior] - np.median(res[interior]))))

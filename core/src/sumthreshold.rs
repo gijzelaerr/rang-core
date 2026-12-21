@@ -1366,7 +1366,7 @@ fn combine_flags_into(
 
 /// Visibility magnitudes `|V| = hypot(re, im)` of `window`, computed once per
 /// window instead of on every major iteration (issue #544, cause A). When
-/// `im == 0.0` (`rang_core_flag_rows` stores polarised intensity in `re` with
+/// `im == 0.0` (`snelkat_core_flag_rows` stores polarised intensity in `re` with
 /// `im = 0`) and `re` is not NaN, `re.abs()` has the exact IEEE-754 bits of
 /// `re.hypot(0.0)` without calling libm `hypotf`.
 fn window_magnitudes(window: &Window) -> Vec<f32> {
@@ -1919,7 +1919,7 @@ enum UvContSubFit {
 
 /// `uvcontsub_flagger`, with `numpy_transform` (issue #185) the smooth fit
 /// of `NumpyFit`. Panics when `numpy_transform` is set and the channel
-/// count has a prime factor other than 2, 3 and 5 (`rang.core_flag`
+/// count has a prime factor other than 2, 3 and 5 (`snel.core_flag`
 /// refuses that before calling the core).
 #[allow(clippy::too_many_arguments)]
 pub fn uvcontsub_flagger_with(
@@ -3287,7 +3287,7 @@ mod tests {
             let (mut re, mut flags) = noise(len, (nbl * 97 + ntime * 13 + nchan) as u64);
             let (mut im, _) = noise(len, (nbl * 131 + ntime * 17 + nchan) as u64);
             // Inject NaNs and zeros, and test both complex visibilities and
-            // `rang_core_flag_rows`'s polarised-intensity layout (`im = 0`).
+            // `snelkat_core_flag_rows`'s polarised-intensity layout (`im = 0`).
             if len > 17 {
                 re[5] = f32::NAN;
                 im[11] = f32::NAN;

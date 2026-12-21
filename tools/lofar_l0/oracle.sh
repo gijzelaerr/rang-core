@@ -72,7 +72,7 @@ case $STAGE in
       n=$(basename "$ms" .MS)
       run ro bash -c "cd /tmp && /opt/h5/bin/python -I /s/dump_cols.py $ms /out/dump-$n.npz"
     done ;;
-  apply) # format check: DP3 applycal of rang's arm A diagonal H5parm on a copy
+  apply) # format check: DP3 applycal of snelkat's arm A diagonal H5parm on a copy
     rm -rf "$R/work/hba-apply.MS"; cp -r "$R/work/hba.MS" "$R/work/hba-apply.MS"
     WORK_RW=1 dp3 apply-hba-A-diagonal "msin=/work/hba-apply.MS" "msout=." \
       "msout.datacolumn=CORRECTED_DATA" "msout.storagemanager=" "numthreads=2" "steps=[ac]" \

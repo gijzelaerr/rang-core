@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.f5flag_features`, `f5flag_logits` and `f5flag_anomaly`: the
-//! F5 flagger (`rang_core::f5flag`, task F5, `research/f5-flagger.md`), for
-//! `rang.f5flag`.
+//! `snel._core.f5flag_features`, `f5flag_logits` and `f5flag_anomaly`: the
+//! F5 flagger (`snelkat_core::f5flag`, task F5, `research/f5-flagger.md`), for
+//! `snel.f5flag`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::prelude::*;
-use rang_core::f5flag::{self, Inputs};
+use snelkat_core::f5flag::{self, Inputs};
 
 #[allow(clippy::too_many_arguments)]
 fn inputs<'a>(
@@ -72,7 +72,7 @@ pub fn f5flag_features(
 }
 
 /// Logits `(row, chan)` float32 into `out`; `weights` float32 in
-/// `rang.f5net`'s flat order (3,201 at level 0). Returns as
+/// `snel.f5net`'s flat order (3,201 at level 0). Returns as
 /// `f5flag_features`.
 #[pyfunction]
 #[pyo3(signature = (nchan, nbl, ntime, nant, data, flags, baseline, time, ant1, ant2, level, degree, weights, out))]

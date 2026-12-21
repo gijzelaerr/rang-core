@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """The documentation site (task D1, research/d1-docs.md).
 
-The CLI page must equal what `rang-core -h` prints, and the site must build
+The CLI page must equal what `snel -h` prints, and the site must build
 with Sphinx without a single warning (`-W`), which covers the API reference
 generated from every public module's docstrings. The build test is skipped
 without the `docs` extra; it renders the tutorials from whatever
@@ -35,11 +35,11 @@ def test_cli_page_matches_help():
 
 
 def test_cli_page_covers_every_stage():
-    from rang.core_cli import STAGES
+    from snel.core_cli import STAGES
 
     page = (DOCS / "cli.md").read_text(encoding="utf-8")
     for stage in STAGES:
-        assert f"$ rang-core research {stage} -h\n" in page
+        assert f"$ snel research {stage} -h\n" in page
 
 
 def test_docs_never_read_a_whole_cell_column():
@@ -100,9 +100,9 @@ def test_site_builds_without_warnings(tmp_path):
     assert done.returncode == 0, done.stderr[-4000:]
     assert "WARNING" not in done.stderr
     api = tmp_path / "html" / "api" / "generated"
-    pages = {p.name for p in api.glob("rang.*.html")}
+    pages = {p.name for p in api.glob("snel.*.html")}
     for module in ("core", "core_ms", "core_flag", "core_wgridder", "notebook.survey"):
-        assert f"rang.{module}.html" in pages
+        assert f"snel.{module}.html" in pages
     index = (tmp_path / "html" / "index.html").read_text(encoding="utf-8")
     assert "not an operational calibrator" in index
     assert "closed as null" in index

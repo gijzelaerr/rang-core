@@ -17,9 +17,9 @@ from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
-from rang.core_cases import CASES
-from rang.core_state import load_state
-from rang.core_workflow import core_solve
+from snel.core_cases import CASES
+from snel.core_state import load_state
+from snel.core_workflow import core_solve
 
 
 def main():

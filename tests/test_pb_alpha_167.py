@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_config, mosaic
+from snel import core_config, mosaic
 from test_w2_commands import cli, make_ms, pytestmark, write_config  # noqa: F401
 
 pytest.importorskip("scipy")
@@ -76,7 +76,7 @@ def test_the_stage_writes_the_alpha_map(tmp_path):
         "  alpha_snr: 0.001\nrun: {stages: [image]}\n",
     )
     cli("run", config, ms)
-    run = Path(str(ms) + ".rang-run")
+    run = Path(str(ms) + ".snel-run")
     (record,) = json.loads((run / "image" / "summary.json").read_text("utf-8"))[
         "images"
     ]

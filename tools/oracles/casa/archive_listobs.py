@@ -6,7 +6,7 @@ Usage: archive_listobs.py CASA_DIR OUT.json NAME [NAME ...]
 Keeps, per NAME, CASA's returned record, the msmetadata supplement with each
 spectral window's channel frequencies and widths replaced by the SHA-256 of
 their little-endian float64 bytes (and the count), and the listfile text, so
-`tests/test_v8a_listobs.py` compares rang with CASA on the fixture without
+`tests/test_v8a_listobs.py` compares snelkat with CASA on the fixture without
 CASA. Only the public fixture belongs in the archive.
 """
 
@@ -14,7 +14,7 @@ import json
 import sys
 from pathlib import Path
 
-from rang.oracles.casa_listobs import channels_sha256
+from snel.oracles.casa_listobs import channels_sha256
 
 
 def main(argv):
@@ -23,7 +23,7 @@ def main(argv):
         raise SystemExit(f"{out} exists; choose a fresh file")
     meta = json.loads((casa_dir / "meta.json").read_text(encoding="utf-8"))
     archive = {
-        "schema": "rang.v8a-listobs-casa",
+        "schema": "snel.v8a-listobs-casa",
         "version": 1,
         "oracle": f"CASA casatasks {meta['casatasks']} listobs, image "
         + (casa_dir / "image.txt").read_text(encoding="utf-8").strip(),

@@ -5,7 +5,7 @@
 //! `m × m` grid with a real spectrum (rows, then the half spectrum's columns
 //! in blocks, the multiply, and back), once with `f64` transforms and once
 //! with `f32` ones around `f64` images (the conversions are timed). A model
-//! of [`rang_core::gemclean::Convolver`], not that code: it does not pack row
+//! of [`snelkat_core::gemclean::Convolver`], not that code: it does not pack row
 //! pairs or skip zero rows, so read the ratio, not the seconds.
 //!
 //! `stage0_bench twice <psf.fits> <scale>...`: the PSF convolved twice with
@@ -16,12 +16,12 @@
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 
-use rang_core::gemclean::Convolver;
-use rang_core::gemclean::multiscale::{Shape, shape_function};
 use rayon::prelude::*;
 use rustfft::num_complex::Complex;
 use rustfft::num_traits::{Float, FromPrimitive, ToPrimitive};
 use rustfft::{Fft, FftNum, FftPlanner};
+use snelkat_core::gemclean::Convolver;
+use snelkat_core::gemclean::multiscale::{Shape, shape_function};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -263,7 +263,7 @@ fn decimation_error(full: &[f64], n: usize, d: usize) -> (f64, f64) {
 
 fn twice(args: &[String]) -> Result<(), String> {
     let path = args.first().ok_or("twice <psf.fits> <scale>...")?;
-    let (_, psf) = rang_core::gemclean::fits::read(std::path::Path::new(path))?;
+    let (_, psf) = snelkat_core::gemclean::fits::read(std::path::Path::new(path))?;
     let n = (psf.len() as f64).sqrt().round() as usize;
     if n * n != psf.len() {
         return Err(format!(

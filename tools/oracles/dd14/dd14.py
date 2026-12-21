@@ -141,7 +141,7 @@ def block_times(time_col, block=None):
 
 def beam(root):
     """section 2: B_true and B_nom, written before the MS is generated."""
-    from rang import core_ms
+    from snel import core_ms
 
     root = Path(root)
     st = json.loads((DD7_ROOT / "b" / "setup.json").read_text())

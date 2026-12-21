@@ -6,10 +6,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_apply, cal_pol, simtruth
-from rang.formats import caltable
+from snel import cal_apply, cal_pol, simtruth
+from snel.formats import caltable
 
-pytest.importorskip("rang._core")
+pytest.importorskip("snel._core")
 
 RNG = np.random.default_rng(20261106)
 

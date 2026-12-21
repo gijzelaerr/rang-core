@@ -3,7 +3,7 @@
 
 The pointing simulation runs inside the extension (task P7,
 research/p7-architecture.md); its output must stay byte-identical to the
-`rang-sim` binary's stdout archived at 5965d37 (`tests/data/pointing-sim-golden.json`).
+`snelkat-sim` binary's stdout archived at 5965d37 (`tests/data/pointing-sim-golden.json`).
 """
 
 import hashlib
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from rang import run_experiment, sim_output
+from snel import run_experiment, sim_output
 
 GOLDEN = json.loads(
     (Path(__file__).resolve().parent / "data" / "pointing-sim-golden.json").read_text()
@@ -85,5 +85,5 @@ def test_shared_beam_fit_resolves_width_mismatch():
     [("--noise", "nan"), ("--budget", "-1"), ("--seed", "-1"), ("--pointing", "inf")],
 )
 def test_invalid_options_are_rejected(option, value):
-    with pytest.raises(RuntimeError, match="rang-sim:"):
+    with pytest.raises(RuntimeError, match="snelkat-sim:"):
         sim_output(option, value)

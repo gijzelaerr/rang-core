@@ -1,7 +1,7 @@
 # Retrain a stage for a held-out configuration
 
 For: an agent asked to retrain a learned stage that has passed its gates (a
-`rang.learned` tenant with a shipped weights file) for a configuration it was
+`snel.learned` tenant with a shipped weights file) for a configuration it was
 not trained on, for example 1k channels or a core-only sub-array. Ends in a
 weights file with a new envelope, receipts, a note with the outcome, and a
 branch for the coordinator. The rules are frozen in `research/dl6-retrain.md`;
@@ -64,9 +64,9 @@ to `research/tool-timings.md` for each timed run.
 
 - `sha256sum` of the weights and of each manifest data file matches the
   manifest.
-- `rang.learned.load(weights)` works, and the header's gate for its mode has
+- `snel.learned.load(weights)` works, and the header's gate for its mode has
   `passed: true`.
-- `rang.learned.envelope_violations(header, observation)` is non-empty for
+- `snel.learned.envelope_violations(header, observation)` is non-empty for
   the configuration, which shows it is held out.
 - None of the configuration's scans appears in the manifest's train or
   validation data.
@@ -99,8 +99,8 @@ loader is the one code change allowed. The loader must:
   data, flags, antennas, times, channel frequencies and widths;
 - cut the channels to the stage's band. The stage's envelope `band_hz` gives
   it; F5 uses 1070.0-1497.8 MHz, which is channels 256-767 of 1k;
-- be checked on one scan against rang's own MS reader
-  (`rang.core_ms_write.read_cells`), and the check must be bit-equal.
+- be checked on one scan against snelkat's own MS reader
+  (`snel.core_ms_write.read_cells`), and the check must be bit-equal.
 
 If the stage's scripts read the teachers' flags from a cache, write the new
 scans' flags in that layout, for example F4's
@@ -120,7 +120,7 @@ Then:
 
 - Resume from checkpoints. Do not restart a seed that has a checkpoint.
 - On glacier's GPU, book every job through
-  `python ~/.gpu/gpu_run.py run --owner rang -- ...`, and yield on exit code 3
+  `python ~/.gpu/gpu_run.py run --owner snelkat -- ...`, and yield on exit code 3
   of `gpu_run.py check`. When you call it from Git Bash with
   `wsl.exe -e bash /home/...`, set `MSYS_NO_PATHCONV=1`; otherwise the path
   is rewritten to `C:/Program Files/Git/home/...`.
@@ -143,8 +143,8 @@ Then:
 - If the trainer's module uses another layout, export a conv-only copy of
   the same weights. `research/results/dl6-retrain/dryrun-scripts/dl6_export.py`
   does both for F5's N5. One way is to load the flat weights into
-  `rang.learned_torch` or an equivalent NCHW module. The weights read back
-  through `rang.learned.dilated_cnn_weights`, or the stage's reader, must be
+  `snel.learned_torch` or an equivalent NCHW module. The weights read back
+  through `snel.learned.dilated_cnn_weights`, or the stage's reader, must be
   byte-equal to the trainer's.
 - Write the header. Keep the stage's header and change only these fields:
   - `envelope`: the union of the stage's and the configuration's;
@@ -154,8 +154,8 @@ Then:
     (owner, 2026-11-20). Put SARAO's acknowledgement, the text in
     `research/dl2-data.md`, in `source`.
 - Check the file:
-  - `rang.learned.load` accepts it;
-  - `rang.learned.run_reference` against PyTorch is within 1e-4 on seeded
+  - `snel.learned.load` accepts it;
+  - `snel.learned.run_reference` against PyTorch is within 1e-4 on seeded
     planes (I2).
 - If either check fails, stop (Stop-X).
 

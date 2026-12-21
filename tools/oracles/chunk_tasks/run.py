@@ -5,9 +5,9 @@
     python run.py verdict RUN           # every arm against U, criteria 1-5
 
 Cases F, S, O, W, C, P and arms U, P1, P4, P2T as section 2 freezes them.
-U runs main 30d9412's Python (`RANG_CTA_ORACLE`, a detached worktree whose
-`python/rang` holds the same `_core` extension as this checkout); the other
-arms run this checkout's. Columns and flag versions are hashed with rang's
+U runs main 30d9412's Python (`SNEL_CTA_ORACLE`, a detached worktree whose
+`python/snel` holds the same `_core` extension as this checkout); the other
+arms run this checkout's. Columns and flag versions are hashed with snelkat's
 own reader in row chunks (casacure is not in the Windows venv). Each arm's MS
 copy is deleted after its hashes are written.
 """
@@ -144,7 +144,7 @@ def config_text(case, arm, ms):
     lines = ARMS[arm]
     strategy = STRATEGY.as_posix()
     if case == "C":
-        from rang import core_ms
+        from snel import core_ms
 
         with core_ms.open_table(ms) as t:
             scans = sorted({int(s) for s in t.getcol("SCAN_NUMBER")})[:-1]
@@ -180,7 +180,7 @@ def _column_hash(t, name):
 
 
 def table_hashes(path, names=None):
-    from rang import core_ms
+    from snel import core_ms
 
     out = {}
     with core_ms.open_table(path) as t:
@@ -229,7 +229,7 @@ def arm(run, case, arm_name):
     shutil.copytree(SOURCES[case], ms)
     (d / "config.yaml").write_text(config_text(case, arm_name, ms), encoding="utf-8")
     if arm_name == "U":
-        code = Path(os.environ["RANG_CTA_ORACLE"]) / "python"
+        code = Path(os.environ["SNEL_CTA_ORACLE"]) / "python"
     else:
         code = CHECKOUT / "python"
     env = dict(os.environ, PYTHONPATH=str(code), RAYON_NUM_THREADS=str(SERIAL_THREADS))
@@ -241,7 +241,7 @@ def arm(run, case, arm_name):
                 [
                     sys.executable,
                     "-m",
-                    "rang.core_cli",
+                    "snel.core_cli",
                     stage,
                     "config.yaml",
                     "work.ms",
@@ -298,7 +298,7 @@ def _files(root):
 
 
 def _summary(d, stage):
-    path = d / "work.ms.rang-run" / stage / "summary.json"
+    path = d / "work.ms.snel-run" / stage / "summary.json"
     if not path.is_file():
         return None
     return _clean(json.loads(path.read_text(encoding="utf-8")))
@@ -335,8 +335,8 @@ def verdict(run):
                     diffs.append("2: flag versions")
                 if _summary(u, stage) != _summary(d, stage):
                     diffs.append(f"4: {stage} summary")
-            fu = _files(u / "work.ms.rang-run" / "calibrate")
-            fa = _files(d / "work.ms.rang-run" / "calibrate")
+            fu = _files(u / "work.ms.snel-run" / "calibrate")
+            fa = _files(d / "work.ms.snel-run" / "calibrate")
             if fu != fa:
                 diffs.append(
                     "3: tables "

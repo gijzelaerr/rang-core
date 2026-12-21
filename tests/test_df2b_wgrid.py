@@ -7,7 +7,7 @@ import subprocess
 
 import numpy as np
 import pytest
-from rang import core_campaign, core_grid, core_imaging, core_wgridder
+from snel import core_campaign, core_grid, core_imaging, core_wgridder
 
 C_LIGHT = 299792458.0
 

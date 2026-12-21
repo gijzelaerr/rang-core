@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_chunks, cal_fluxscale, cal_pol, core_ms, core_ms_write
+from snel import cal_chunks, cal_fluxscale, cal_pol, core_ms, core_ms_write
 from test_c2e_calibrate import calibrator_ms
 from test_c6w_polwire import _with_feed
 
@@ -179,7 +179,7 @@ def test_xf_averages_each_scan_and_equals_the_unaveraged_solve(split_ms):
 
 
 def cal_pol_budget(cells, nrows=480):
-    from rang import core_chunks
+    from snel import core_chunks
 
     return core_chunks.ChainBudget(
         chunk_bytes=core_chunks.CHAIN_ROW_BYTES * nrows
@@ -188,7 +188,7 @@ def cal_pol_budget(cells, nrows=480):
 
 
 def test_every_p_rotated_term_is_grouped(split_ms, monkeypatch):
-    """Gpol (through `rang.cal_gain`), KCROSS, Xf and Df all average per
+    """Gpol (through `snel.cal_gain`), KCROSS, Xf and Df all average per
     scan with P on, and not at all differently with P off."""
     seen = []
     real = cal_chunks.Average

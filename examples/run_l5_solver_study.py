@@ -4,7 +4,7 @@ Usage:
     python examples/run_l5_solver_study.py sweep {fixture,slice,array} outputs/<fresh-dir>
     python examples/run_l5_solver_study.py select outputs/<slice-sweep-dir>/result.json
     python examples/run_l5_solver_study.py confirm {fixture,slice,array} outputs/<fresh-dir> \
-        --candidate "<RANG_SOLVE_OPTIONS>" --max-iterations N --stop-fraction F \
+        --candidate "<SNEL_SOLVE_OPTIONS>" --max-iterations N --stop-fraction F \
         [--stop-criterion T] [--pairs 3] [--image]
 
 `sweep` runs the default D (50 iterations), the long trace runs (R, R_T and
@@ -30,9 +30,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "examples"))
 
-from rang import core, core_campaign, core_campaign_array
-from rang import core_solver_study as study
-from rang.core_workflow import gain_grid, solve_flags
+from snel import core, core_campaign, core_campaign_array
+from snel import core_solver_study as study
+from snel.core_workflow import gain_grid, solve_flags
 
 DELTA = 1e-4
 LONG = {"fixture": 500, "slice": 500, "array": 300}
@@ -124,7 +124,7 @@ def environment():
             np.frombuffer(core.library_path().read_bytes(), np.uint8)
         ),
         "rayon_num_threads": os.environ.get("RAYON_NUM_THREADS"),
-        # Task W4-1: every recorded RANG_* variable (null when unset).
+        # Task W4-1: every recorded SNEL_* variable (null when unset).
         "rang_environment": core.environment_settings(),
         "python": platform.python_version(),
         "numpy": np.__version__,

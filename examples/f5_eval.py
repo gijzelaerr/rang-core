@@ -21,11 +21,11 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import f2flag as ff
-from rang import f2flag_sim as fs
-from rang import f3flag as f3
-from rang import f4flag as f4
-from rang import f5flag as f5
+from snel import f2flag as ff
+from snel import f2flag_sim as fs
+from snel import f3flag as f3
+from snel import f4flag as f4
+from snel import f5flag as f5
 
 Z_BAR = 5.0
 DEGREE_SEEDS = (41, 42, 43)

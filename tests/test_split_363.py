@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
-"""Issue #363: `rang-core split`, against a reference written loop by loop."""
+"""Issue #363: `snel split`, against a reference written loop by loop."""
 
 import subprocess
 import sys
 
 import numpy as np
 import pytest
-from rang import core_ms, core_ms_write, split
-from rang.core_cli import main
+from snel import core_ms, core_ms_write, split
+from snel.core_cli import main
 
 
 @pytest.fixture(scope="module")
@@ -19,7 +19,7 @@ def a1(tmp_path_factory):
         [
             sys.executable,
             "-m",
-            "rang.simtruth_ms",
+            "snel.simtruth_ms",
             "generate",
             "small",
             str(out),
@@ -164,7 +164,7 @@ def test_blocks_do_not_change_the_result(a1, tmp_path, monkeypatch):
 
 
 def test_the_chain_runs_on_a_split(a1, tmp_path):
-    from rang import core_pipeline
+    from snel import core_pipeline
 
     out = tmp_path / "s.ms"
     split.split(a1, out, chanbin=4)

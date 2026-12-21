@@ -122,7 +122,7 @@ def sha256(path):
 
 
 def freqs(ms):
-    from rang import core_ms
+    from snel import core_ms
 
     spw = core_ms.open_table(str(Path(ms) / "SPECTRAL_WINDOW"))
     f = np.asarray(spw.getcol("CHAN_FREQ"), float).reshape(-1)
@@ -132,7 +132,7 @@ def freqs(ms):
 
 def facet_vis(uvw, freq, idx, model, f):
     """The facet-f predict of `model` (DD4's facet_models, one facet, one hand)."""
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     return core_wgridder.dirty2vis(
         uvw=uvw, freq=freq, dirty=np.ascontiguousarray(np.where(idx == f, model, 0.0).T),
@@ -337,7 +337,7 @@ def holdout(root, src, name):
 
 def di(run, model, out, ti=4, cap=500):
     """The one-direction reference: the whole model as one direction."""
-    from rang import cal_gain
+    from snel import cal_gain
 
     run, out = Path(run), Path(out)
     t0 = time.perf_counter()

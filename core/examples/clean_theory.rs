@@ -16,7 +16,7 @@
 //!    condition; E6 extended emission and the gain dependence of the limit;
 //!    E2c recovery with noise; E7 the coherence of a multi-scale dictionary.
 
-use rang_core::clean::{
+use snelkat_core::clean::{
     CleanSettings, Grid, Psf, Sampling, Vis, add_atom, argmax_abs, convolve, dirty, erc, gram,
     hogbom, least_squares_model, min_eigenvalue, misfit, point_vis, predict, psf, subtract,
 };

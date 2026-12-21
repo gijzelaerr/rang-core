@@ -678,30 +678,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rang-core"
-version = "0.6.0"
-dependencies = [
- "pollster",
- "rang-sim",
- "rayon",
- "rustfft",
- "wgpu",
-]
-
-[[package]]
-name = "rang-core-py"
-version = "0.6.0"
-dependencies = [
- "numpy",
- "pyo3",
- "rang-core",
-]
-
-[[package]]
-name = "rang-sim"
-version = "0.6.0"
-
-[[package]]
 name = "range-alloc"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -815,6 +791,30 @@ name = "smallvec"
 version = "1.16.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0d5d4b1981b8bbbb7aed204cae5726d683d5d6ac7e74ec54122ea28f315e7c8"
+
+[[package]]
+name = "snelkat-core"
+version = "0.6.0"
+dependencies = [
+ "pollster",
+ "rayon",
+ "rustfft",
+ "snelkat-sim",
+ "wgpu",
+]
+
+[[package]]
+name = "snelkat-core-py"
+version = "0.6.0"
+dependencies = [
+ "numpy",
+ "pyo3",
+ "snelkat-core",
+]
+
+[[package]]
+name = "snelkat-sim"
+version = "0.6.0"
 
 [[package]]
 name = "spirv"

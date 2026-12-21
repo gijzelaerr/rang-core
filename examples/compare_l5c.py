@@ -7,7 +7,7 @@ Usage (worktree venv, after `examples/oracle_casa_gaincal.py run`):
 
 `compare` solves the core arms (D, D49, D_T, R) on L5's problem, loads
 QuartiCal's archived gains and CASA's caltables (through
-`rang.formats.caltable.read`), and writes `<run>/<set>/compare.json`: the
+`snel.formats.caltable.read`), and writes `<run>/<set>/compare.json`: the
 held-out error on matched cells (total, parallel and cross hands), CASA's
 applycal route against the reader route, gauge-invariant parallel-hand
 products, the convergence probe (CASA restarts against D vs R and the gain
@@ -30,12 +30,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "examples"))
 
-from rang import (
+from snel import (
     core,
     core_ms_write,
 )
-from rang import core_solver_study as study
-from rang.formats import caltable
+from snel import core_solver_study as study
+from snel.formats import caltable
 
 DELTA = 1e-4
 THRESHOLDS = (1e-4, 1e-6)

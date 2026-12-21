@@ -5,9 +5,9 @@
 //! see `LICENSES/MIT.txt`.
 //!
 //! A table is an opaque handle; a column read returns a buffer the core
-//! allocates and the caller frees with `rang_core_ms_free`. Every function
+//! allocates and the caller frees with `snelkat_core_ms_free`. Every function
 //! returns 0 on success, 1 on an error (message through
-//! `rang_core_ms_last_error`) and 2 on a panic.
+//! `snelkat_core_ms_last_error`) and 2 on a panic.
 
 use std::cell::RefCell;
 use std::ffi::{CStr, c_char};
@@ -44,7 +44,7 @@ pub struct MsColumn {
 /// # Safety
 /// `buf` must point to `len` writable bytes or be null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_last_error(buf: *mut u8, len: usize) -> usize {
+pub unsafe extern "C" fn snelkat_core_ms_last_error(buf: *mut u8, len: usize) -> usize {
     std::panic::catch_unwind(|| {
         LAST_ERROR.with(|e| {
             let message = e.borrow();
@@ -64,7 +64,7 @@ pub unsafe extern "C" fn rang_core_ms_last_error(buf: *mut u8, len: usize) -> us
 /// # Safety
 /// `path` is a NUL-terminated string; `out` receives the handle.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_open(path: *const c_char, out: *mut *mut Table) -> i32 {
+pub unsafe extern "C" fn snelkat_core_ms_open(path: *const c_char, out: *mut *mut Table) -> i32 {
     std::panic::catch_unwind(|| {
         if path.is_null() || out.is_null() {
             return set_error("null argument");
@@ -85,13 +85,13 @@ pub unsafe extern "C" fn rang_core_ms_open(path: *const c_char, out: *mut *mut T
     .unwrap_or(2)
 }
 
-/// Close a table opened with `rang_core_ms_open`. A panic while dropping is
+/// Close a table opened with `snelkat_core_ms_open`. A panic while dropping is
 /// caught (the handle is then gone either way).
 ///
 /// # Safety
-/// `table` came from `rang_core_ms_open` and is not used afterwards.
+/// `table` came from `snelkat_core_ms_open` and is not used afterwards.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_close(table: *mut Table) {
+pub unsafe extern "C" fn snelkat_core_ms_close(table: *mut Table) {
     if !table.is_null() {
         let table = std::panic::AssertUnwindSafe(table);
         let _ = std::panic::catch_unwind(move || {
@@ -107,7 +107,7 @@ pub unsafe extern "C" fn rang_core_ms_close(table: *mut Table) {
 /// # Safety
 /// `table` is an open handle; `buf` points to `len` writable bytes or is null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_describe(
+pub unsafe extern "C" fn snelkat_core_ms_describe(
     table: *const Table,
     buf: *mut u8,
     len: usize,
@@ -132,9 +132,9 @@ pub unsafe extern "C" fn rang_core_ms_describe(
 ///
 /// # Safety
 /// `table` is an open handle, `name` a NUL-terminated string and `out` a
-/// valid struct pointer; free the result with `rang_core_ms_free`.
+/// valid struct pointer; free the result with `snelkat_core_ms_free`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_read(
+pub unsafe extern "C" fn snelkat_core_ms_read(
     table: *const Table,
     name: *const c_char,
     start: u64,
@@ -192,9 +192,9 @@ pub unsafe extern "C" fn rang_core_ms_read(
 /// Free the buffer of a column read.
 ///
 /// # Safety
-/// `out` was filled by a successful `rang_core_ms_read` and is not reused.
+/// `out` was filled by a successful `snelkat_core_ms_read` and is not reused.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_free(out: *mut MsColumn) {
+pub unsafe extern "C" fn snelkat_core_ms_free(out: *mut MsColumn) {
     let out = std::panic::AssertUnwindSafe(out);
     let _ = std::panic::catch_unwind(move || {
         // SAFETY: the caller passes the struct a read filled.

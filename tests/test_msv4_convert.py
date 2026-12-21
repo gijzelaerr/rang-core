@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MIT
-"""`rang.msv4_convert`, rang's own MSv2 <-> MSv4 converter
+"""`snel.msv4_convert`, snelkat's own MSv2 <-> MSv4 converter
 (research/msv4-scope.md).
 
 `tests/data/msv4/m05.zip` holds the edge-case set's two-window MS and xradio
-1.3.1's store of it: the round trip is checked bit for bit, rang's store
-against xradio's (both read by `rang.msv4`), and xradio's store written back
+1.3.1's store of it: the round trip is checked bit for bit, snelkat's store
+against xradio's (both read by `snel.msv4`), and xradio's store written back
 as an MSv2. Everything skips without the `[msv4]` extra or the extension.
 """
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms, core_ms_write, core_tasks, msv4, msv4_convert
+from snel import core_ms, core_ms_write, core_tasks, msv4, msv4_convert
 
 pytestmark = [
     pytest.mark.skipif(not msv4.has_msv4(), reason="the [msv4] extra is absent"),
@@ -79,14 +79,14 @@ def test_round_trip_is_bit_identical(m05, tmp_path):
         assert np.asarray(a).dtype == np.asarray(b).dtype
 
 
-def test_rang_store_reads_as_xradio_store(m05, tmp_path):
+def test_snel_store_reads_as_xradio_store(m05, tmp_path):
     ms, xradio_store = m05
     store = tmp_path / "rang.ps.zarr"
     msv4_convert.ms_to_store(ms, store)
     ps = msv4.open_processing_set(store)
     assert not ps.refused
     for part in ps.partitions():
-        assert part.node.attrs["creator"]["software_name"] == "rang-core"
+        assert part.node.attrs["creator"]["software_name"] == "snelkat"
         assert part.weight_variable == "WEIGHT"
 
     def rows(path):
@@ -165,7 +165,7 @@ def test_existing_outputs_are_refused(m05, tmp_path):
 
 
 def test_flag_row_of_a_converted_store_reaches_the_readers(m05, tmp_path):
-    # Issue #193: rang's converter keeps FLAG_ROW as MSV2_FLAG_ROW; the
+    # Issue #193: snelkat's converter keeps FLAG_ROW as MSV2_FLAG_ROW; the
     # stages' readers of a store return it as FLAG_ROW, as the MSv2 path
     # reads FLAG_ROW, instead of false.
     src, _ = m05

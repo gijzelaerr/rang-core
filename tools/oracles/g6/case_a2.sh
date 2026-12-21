@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# G6 criterion 5 (research/g6-predict.md): rang-core image with write_model
+# G6 criterion 5 (research/g6-predict.md): snel image with write_model
 # against the binary's after-clean column, case A without model columns.
 #   bash case_a2.sh OUTDIR GEMCLEAN
 set -eu
@@ -14,7 +14,7 @@ for x in core bin; do
 done
 casa_py /g6/compare.py "$O/core.ms" --hashes "$O/core-before.json"
 cat > "$O/config.yaml" <<EOF
-schema: rang-config
+schema: snel-config
 version: 1
 fields:
   target: [SIM-TARGET]
@@ -31,8 +31,8 @@ image:
 run:
   stages: [image]
 EOF
-(cd "$O" && rang_py -m rang.core_cli image config.yaml core.ms --run-dir "$O/run" > "$O/core.log" 2>&1)
-# The binary with the argv rang-core gave it, writing the model itself.
+(cd "$O" && rang_py -m snel.core_cli image config.yaml core.ms --run-dir "$O/run" > "$O/core.log" 2>&1)
+# The binary with the argv snelkat gave it, writing the model itself.
 argv=$(python3 -c "import json,sys; s=json.load(open('$O/run/image/summary.json')); print(' '.join(a for a in s['images'][0]['argv'][1:-1] if a != '-no-update-model-required'))")
 mkdir -p "$O/bin-img"
 argv=${argv//$O\/run\/image\/SIM-TARGET/$O\/bin-img}
@@ -48,8 +48,8 @@ def files(d):
 a, b = files(o / "run/image/SIM-TARGET"), files(o / "bin-img")
 print("fits equal", a == b, sorted(a))
 PY
-rang_py "$HERE/rang_hash.py" "$O/core.ms" MODEL_DATA > "$O/core-hash.json"
-rang_py "$HERE/rang_hash.py" "$O/bin.ms" MODEL_DATA > "$O/bin-hash.json"
+rang_py "$HERE/snel_hash.py" "$O/core.ms" MODEL_DATA > "$O/core-hash.json"
+rang_py "$HERE/snel_hash.py" "$O/bin.ms" MODEL_DATA > "$O/bin-hash.json"
 python3 - "$O" <<'PY'
 import json, sys
 o = sys.argv[1]

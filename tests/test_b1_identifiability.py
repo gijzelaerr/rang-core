@@ -5,9 +5,9 @@ import math
 
 import numpy as np
 import pytest
-from rang import beam_identifiability as bi
-from rang import measures
 from scipy import ndimage
+from snel import beam_identifiability as bi
+from snel import measures
 
 LIGHT = bi.LIGHTSPEED
 

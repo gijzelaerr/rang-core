@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_config, core_ms, core_ms_write, core_writeback, initweights
+from snel import core_config, core_ms, core_ms_write, core_writeback, initweights
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -112,6 +112,6 @@ def test_run_writes_ones_before_the_tables(tmp_path):
     after = _columns(ms)
     assert (after["WEIGHT"] == 1).all() and (after["SIGMA"] == 1).all()
     assert (after["WEIGHT_SPECTRUM"] == 1).all()
-    path = ms.with_name(ms.name + ".rang-run") / "apply" / "summary.json"
+    path = ms.with_name(ms.name + ".snel-run") / "apply" / "summary.json"
     summary = json.loads(path.read_text(encoding="utf-8"))
     assert summary["weights_initialised"]["rows"] == len(after["WEIGHT"])

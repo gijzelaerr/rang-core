@@ -13,7 +13,7 @@ import copy
 
 import numpy as np
 import pytest
-from rang import core_guard as guard
+from snel import core_guard as guard
 
 
 def family():
@@ -257,7 +257,7 @@ def test_probe_rank_loss_abstains_not_support_pruning():
 
 
 def test_root_forecast_contract_empty_family_and_nochange_slots():
-    from rang import core_forecast as flagging_prospective
+    from snel import core_forecast as flagging_prospective
 
     state, baseline, _ = train_fixture()
     forecast = flagging_prospective.forecast_family(state, baseline, metrics(), [])

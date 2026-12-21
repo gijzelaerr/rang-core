@@ -14,8 +14,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-import rang
-from rang import core, core_flag
+import snel
+from snel import core, core_flag
 from test_core_backends import flag_case, solve, solve_case
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,17 +23,17 @@ ROOT = Path(__file__).resolve().parents[1]
 NO_CARGO = r"""
 import importlib, pkgutil, sys
 import numpy as np
-import rang
+import snel
 skipped = []
-for info in pkgutil.iter_modules(rang.__path__, "rang."):
+for info in pkgutil.iter_modules(snel.__path__, "snel."):
     try:
         importlib.import_module(info.name)
     except ModuleNotFoundError as exc:  # an optional third-party extra
-        if exc.name and exc.name.split(".")[0] != "rang":
+        if exc.name and exc.name.split(".")[0] != "snel":
             skipped.append(info.name)
         else:
             raise
-from rang import core_influence as flagging_influence, core_policy as flagging, core_trend_run as flagging_trend, projector, sim_output
+from snel import core_influence as flagging_influence, core_policy as flagging, core_trend_run as flagging_trend, projector, sim_output
 g = np.tile(np.eye(2, dtype=complex), (3, 2, 2, 1, 1))
 v = np.ones((3, 2, 2), bool)
 flagging.gain_tv(g, v, np.arange(3.0), np.arange(2.0))
@@ -60,8 +60,8 @@ def test_no_cargo_at_import_or_kernel_call(tmp_path):
         **os.environ,
         "PATH": os.pathsep.join([str(bin_dir), str(Path(sys.executable).parent)]),
     }
-    env.pop("RANG_CORE_LIB", None)
-    env.pop("RANG_CORE_BACKEND", None)
+    env.pop("SNEL_CORE_LIB", None)
+    env.pop("SNEL_CORE_BACKEND", None)
     result = subprocess.run(
         [sys.executable, "-c", NO_CARGO],
         capture_output=True,
@@ -76,16 +76,16 @@ def test_no_cargo_at_import_or_kernel_call(tmp_path):
 
 
 def test_every_module_imports_without_build():
-    for info in pkgutil.iter_modules(rang.__path__, "rang."):
+    for info in pkgutil.iter_modules(snel.__path__, "snel."):
         try:
             importlib.import_module(info.name)
         except ModuleNotFoundError as exc:
-            assert exc.name and exc.name.split(".")[0] != "rang", exc
-    assert not hasattr(rang, "build")
+            assert exc.name and exc.name.split(".")[0] != "snel", exc
+    assert not hasattr(snel, "build")
 
 
 def test_ctypes_backend_requests_are_refused(monkeypatch):
-    for name, value in (("RANG_CORE_BACKEND", "ctypes"), ("RANG_CORE_LIB", "x.so")):
+    for name, value in (("SNEL_CORE_BACKEND", "ctypes"), ("SNEL_CORE_LIB", "x.so")):
         monkeypatch.setenv(name, value)
         core.reset_backend()
         with pytest.raises(ValueError, match="p7-architecture"):
@@ -101,7 +101,7 @@ def test_kernel_panic_returns_status_not_abort():
     """Criterion 4: `grid_kernel(7, 2)` aborted the process before P7."""
     code = (
         "import numpy as np\n"
-        "from rang import _core\n"
+        "from snel import _core\n"
         "print(_core.grid_kernel(7, 2, np.zeros(14)))\n"
     )
     result = subprocess.run(

@@ -1,4 +1,4 @@
-"""Sphinx configuration of the rang-core documentation site (task D1,
+"""Sphinx configuration of the snelkat documentation site (task D1,
 research/d1-docs.md).
 
 Build strictly, from the checkout, with the extension present:
@@ -16,9 +16,9 @@ from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent
 ROOT = DOCS.parent
-GITHUB = "https://github.com/gijzelaerr/rang-core"
+GITHUB = "https://github.com/gijzelaerr/snelkat"
 
-project = "rang-core"
+project = "snelkat"
 author = "Gijs Molenaar"
 copyright = "2026, Gijs Molenaar; MIT and GPL-3.0 (see Licence)"
 
@@ -26,7 +26,7 @@ from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _version
 
 try:
-    release = _version("rang-core")
+    release = _version("snelkat")
 except PackageNotFoundError:  # only without an installed distribution
     _project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     release = re.search(r'^version = "([^"]+)"$', _project, re.MULTILINE).group(1)
@@ -72,7 +72,7 @@ extlinks = {
 }
 
 html_theme = "furo"
-html_title = "rang-core"
+html_title = "snelkat"
 html_favicon = "logo/favicon.ico"
 html_static_path = ["logo/lockup.svg", "logo/lockup-on-dark.svg"]
 # Standalone pages copied to the site root as they are: the interactive MeerKAT
@@ -140,9 +140,9 @@ def _md_cell(text):
 
 
 def _write_constants(app):
-    """The constants of `rang.notebook` written to be quoted (D2), as MyST
+    """The constants of `snel.notebook` written to be quoted (D2), as MyST
     snippets in `_generated/` that the pages include."""
-    from rang.notebook import experiment, gains, science, survey
+    from snel.notebook import experiment, gains, science, survey
 
     status = [
         "| Code | Label | Meaning |",
@@ -157,7 +157,7 @@ def _write_constants(app):
         "gauge_note.md": f"> {gains.GAUGE_NOTE}\n",
         "decision_rule.md": f"> {experiment.DECISION_RULE}\n",
         # D3 (research/d3-science-notebooks.md): the frozen flagging policy
-        # from rang.core_campaign, and the B1 rules quoted by notebook 07.
+        # from snel.core_campaign, and the B1 rules quoted by notebook 07.
         "flagging_rules.md": "\n".join(
             [
                 "| Frozen setting | Value |",

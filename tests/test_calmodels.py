@@ -8,9 +8,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import calmodels, core, core_ms, core_ms_write, fluxstd
-from rang import core_writeback as wb
-from rang.formats import sky
+from snel import calmodels, core, core_ms, core_ms_write, fluxstd
+from snel import core_writeback as wb
+from snel.formats import sky
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(

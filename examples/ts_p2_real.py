@@ -31,9 +31,9 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_model, core_ms, core_writeback
-from rang import lightcurve as lc
-from rang import simtruth as st
+from snel import core_model, core_ms, core_writeback
+from snel import lightcurve as lc
+from snel import simtruth as st
 
 HERE = Path(__file__).parent
 
@@ -250,7 +250,7 @@ def inject(
         "sources": srcs,
         "amplitude_jy": amp.tolist(),
         "seconds": time.perf_counter() - started,
-        "git": __import__("rang.simtruth_ms", fromlist=["git_facts"]).git_facts(),
+        "git": __import__("snel.simtruth_ms", fromlist=["git_facts"]).git_facts(),
     }
     st.write_json(Path(truth_path), truth)
     print(json.dumps({"unit_jy": unit, "redraws": redraws, "ntime": ntime}))

@@ -6,7 +6,7 @@ positive finite freq0 and negative or non-finite Gaussian axes."""
 
 import numpy as np
 import pytest
-from rang.formats import cli, quartical_store, sky
+from snel.formats import cli, quartical_store, sky
 
 
 def _part(t, flags, scan, rng):
@@ -20,7 +20,7 @@ def _part(t, flags, scan, rng):
 
 def test_convert_joins_partitions_and_keeps_flags(tmp_path):
     pytest.importorskip("h5py")
-    from rang.formats import h5parm
+    from snel.formats import h5parm
 
     rng = np.random.default_rng(594)
     f0 = np.zeros((2, 2, 3, 1), bool)
@@ -53,7 +53,7 @@ def test_convert_refuses_partitions_on_other_frequencies(tmp_path):
 
 def test_h5parm_write_refuses_long_names_and_leaves_no_file(tmp_path, monkeypatch):
     pytest.importorskip("h5py")
-    from rang.formats import h5parm
+    from snel.formats import h5parm
 
     gains = np.ones((1, 1, 1, 1, 2), complex)
     ss = h5parm.diagonal_solset(gains, [1.0], [1e9], ["m" * 17])

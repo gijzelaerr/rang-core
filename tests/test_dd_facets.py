@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""The facet DD convention (python/rang/dd_facets.py; owner decision
+"""The facet DD convention (python/snel/dd_facets.py; owner decision
 2026-11-28, research/dd15-beam-gate.md section 12) on small synthetic inputs."""
 
 import importlib.util
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import dd_facets
+from snel import dd_facets
 
 ROOT = Path(__file__).resolve().parents[1]
 # DD4's d1-d3 (research/results/dd4-eso137/catalogue-selection.json): rho in

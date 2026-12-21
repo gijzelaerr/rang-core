@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MIT
 """The full local check from any worktree, set up correctly, under the heavy lock.
 
-    python tools/check_all.py            # the full check (python -m rang.check)
+    python tools/check_all.py            # the full check (python -m snel.check)
     python tools/check_all.py --quick    # lint, clippy, Rust tests, pytest, gates, Linux leg
     python tools/check_all.py --dry-run  # show what would run
-    python tools/check_all.py -- --only ruff,pytest   # extra rang.check arguments
+    python tools/check_all.py -- --only ruff,pytest   # extra snel.check arguments
 
 Any Python 3.10+ starts it, from PowerShell, cmd or Git Bash; it re-runs
 itself with the worktree's own venv. In order (research/speedup-tools.md):
@@ -32,11 +32,11 @@ itself with the worktree's own venv. In order (research/speedup-tools.md):
    before the check. If the check still fails with E0514 (a crate compiled
    by an incompatible rustc), every target directory is removed and the
    check runs once more.
-4. **archive**: `RANG_ARCHIVE_OUTPUTS` is repaired or defaulted by
-   `rang.check` itself (`archive_outputs`), so the gate finds the archive
+4. **archive**: `SNEL_ARCHIVE_OUTPUTS` is repaired or defaulted by
+   `snel.check` itself (`archive_outputs`), so the gate finds the archive
    whichever shell started the check.
 5. **log**: `<worktree>/outputs/check/<UTC time>-<full|quick>.log` and
-   `.json` (rang.check's per-step record); the last line is
+   `.json` (snel.check's per-step record); the last line is
    `check_all: PASS` or `check_all: FAIL`, with the log path.
 
 `--quick` (for a session before it pushes): every step except the two gpu
@@ -71,7 +71,7 @@ from pathlib import Path, PureWindowsPath
 ROOT = Path(__file__).resolve().parents[1]
 TOOLCHAIN = "1.100.1"
 TARGETS = ("target", "core/target", "core/target/feature-gpu", "core/py/target")
-STAMP = ".rang-rustc-vV"
+STAMP = ".snel-rustc-vV"
 EXTRAS = (
     "pointing,beam,test,imaging,formats,casacure,docs,notebook,mcp,msv4,stimela-ninja,"
     "dask-hpc"
@@ -256,7 +256,7 @@ WSL_DISTRO = "Ubuntu"
 # One mirror of the worktree on WSL's own disk, shared by every worktree
 # (one leg at a time, `flock`), with its own venv and target directories.
 LINUX_MIRROR = "~/Build/cache/rang-quick-linux"
-EXTENSION = "rang._core"  # the Rust extension: what a Rust change reaches
+EXTENSION = "snel._core"  # the Rust extension: what a Rust change reaches
 
 
 def changed_files(root: Path) -> list[str]:
@@ -283,9 +283,9 @@ def changed_files(root: Path) -> list[str]:
 
 
 def module_name(rel: Path) -> str | None:
-    """`python/rang/a/b.py` -> `rang.a.b`, `python/rang/a/__init__.py` ->
-    `rang.a`; None outside the package."""
-    if rel.parts[:2] != ("python", "rang") or rel.suffix != ".py":
+    """`python/snel/a/b.py` -> `snel.a.b`, `python/snel/a/__init__.py` ->
+    `snel.a`; None outside the package."""
+    if rel.parts[:2] != ("python", "snel") or rel.suffix != ".py":
         return None
     return ".".join(rel.with_suffix("").parts[1:]).removesuffix(".__init__")
 
@@ -325,10 +325,10 @@ def _resolve(names, modules) -> set[str]:
 
 
 def import_graph(root: Path) -> dict[str, set[str]]:
-    """{module: the rang modules it imports}, for every module of
-    python/rang (and `EXTENSION`); a module also loads its parent packages."""
+    """{module: the snelkat modules it imports}, for every module of
+    python/snel (and `EXTENSION`); a module also loads its parent packages."""
     files = {}
-    for path in (root / "python" / "rang").rglob("*.py"):
+    for path in (root / "python" / "snel").rglob("*.py"):
         name = module_name(path.relative_to(root))
         if name:
             files[name] = path
@@ -361,9 +361,9 @@ def dependents(graph: dict[str, set[str]], seeds: set[str]) -> set[str]:
 
 def affected_tests(root: Path, changed: list[str]) -> list[str]:
     """The test files a diff can affect: changed tests; tests that import a
-    changed rang module or any module that imports one, directly or not
-    (a Rust change reaches every importer of `rang._core`), or name such a
-    module (`python -m rang.x`); tests that name a changed file's path, or
+    changed snelkat module or any module that imports one, directly or not
+    (a Rust change reaches every importer of `snel._core`), or name such a
+    module (`python -m snel.x`); tests that name a changed file's path, or
     a changed tool, example or recipe by its file name; and the docs tests
     when docs, notebooks or research notes changed."""
     tests = sorted((root / "tests").glob("test_*.py"))
@@ -378,11 +378,11 @@ def affected_tests(root: Path, changed: list[str]) -> list[str]:
         if p.parts[:1] == ("tests",) and p.name.startswith("test_"):
             if p.suffix == ".py" and (root / p).exists():
                 chosen.add(root / p)
-        elif p.parts[:2] == ("python", "rang"):
+        elif p.parts[:2] == ("python", "snel"):
             mod = module_name(p)
             if mod is None:  # a data file: the package that holds it
                 mod = ".".join(p.parent.parts[1:])
-            seeds.add(mod if mod in graph else "rang")
+            seeds.add(mod if mod in graph else "snel")
         elif p.parts[:1] in (("tools",), ("examples",), ("recipes",)):
             patterns.append(re.escape(p.name))
         elif p.parts[:1] in (("core",), ("src",)) or p.name in (
@@ -397,11 +397,11 @@ def affected_tests(root: Path, changed: list[str]) -> list[str]:
             # the docs tests check (CI went red on this twice, 2026-11-17).
             chosen |= {t for t in tests if re.search(r"docs", t.name)}
     reached = dependents(graph, seeds) if seeds else set()
-    named = sorted(m for m in reached if m != "rang")
+    named = sorted(m for m in reached if m != "snel")
     if named:
         patterns.append(r"\b(?:" + "|".join(map(re.escape, named)) + r")\b")
     if EXTENSION in reached:
-        patterns.append(r"\brang\._?core\b|from rang import [^\n]*\b_?core\b")
+        patterns.append(r"\bsnel\._?core\b|from snel import [^\n]*\b_?core\b")
     text_hit = re.compile("|".join(patterns)) if patterns else None
     modules = set(graph)
     for t, text in texts.items():
@@ -493,7 +493,7 @@ def linux_script(root: Path, tests: list[str], slots: int, rust: bool = False) -
             "/core/target/",
             "/core/py/target/",
             "/outputs/",
-            "/python/rang/_core*",
+            "/python/snel/_core*",
             "__pycache__/",
             "/.pytest_cache/",
         )
@@ -622,7 +622,7 @@ def linux_leg(a: argparse.Namespace, root: Path, out) -> int:
 
 
 def check_args(a: argparse.Namespace, root: Path) -> list[str]:
-    """rang.check's arguments. `--quick` runs every step but the two gpu
+    """snel.check's arguments. `--quick` runs every step but the two gpu
     steps, pytest on the whole suite as CI does (issue #429: a selection by
     the diff missed tests CI ran, and each red run mails the owner)."""
     args = list(a.check_args)
@@ -753,7 +753,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--inner", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--root", default=str(ROOT), help=argparse.SUPPRESS)
     p.add_argument("--log", help=argparse.SUPPRESS)
-    p.add_argument("check_args", nargs="*", help="after --: extra rang.check arguments")
+    p.add_argument("check_args", nargs="*", help="after --: extra snel.check arguments")
     return p
 
 
@@ -784,7 +784,7 @@ def main(argv: list[str] | None = None) -> int:
     command = me if a.no_lock or nested else lock + me
     if a.dry_run:
         print(" ".join(command))
-        print("rang.check " + " ".join(check_args(a, root)))
+        print("snel.check " + " ".join(check_args(a, root)))
         changed = changed_files(root)
         leg = linux_leg_tests(root, changed, a.linux)
         rust = a.linux != "off" and (touches_rust(changed) or a.linux == "always")

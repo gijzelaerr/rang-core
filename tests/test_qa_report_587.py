@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
-"""Issue #587: `rang.qa.read_image` honours `CUNIT`/`CRPIX`/`CDELT` on `FREQ`
+"""Issue #587: `snel.qa.read_image` honours `CUNIT`/`CRPIX`/`CDELT` on `FREQ`
 axes (`#559`), `Image.beam_deg` and `find_sources` reject missing or
 non-positive `BMAJ`/`BMIN`, `read_catalogue` respects `deg` units on
-sexagesimal RA strings, and `rang.report.flag_breakdown` handles multi-SPW
+sexagesimal RA strings, and `snel.report.flag_breakdown` handles multi-SPW
 `SPECTRAL_WINDOW` tables with differing channel counts."""
 
 import importlib.util
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from astropy.io import fits
-from rang import core_ms_write, qa, report
+from snel import core_ms_write, qa, report
 
 ROOT = Path(__file__).resolve().parents[1]
 _qa_spec = importlib.util.spec_from_file_location(

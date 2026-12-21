@@ -4,7 +4,7 @@ rows in any order read each tile once (research/tile-cache-242.md)."""
 
 import numpy as np
 import pytest
-from rang import core, core_ms, core_ms_write
+from snel import core, core_ms, core_ms_write
 
 NROW, NCHAN, NCORR = 16, 2048, 4
 TILE = [4, 16, 4]  # casacore order (corr, chan, row): 128 tiles a row band

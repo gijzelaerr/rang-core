@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_chunks, cal_gain, core_ms_write
+from snel import cal_chunks, cal_gain, core_ms_write
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(

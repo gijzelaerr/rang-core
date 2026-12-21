@@ -2,7 +2,7 @@
 as defaults; byte-identical (and the same stage hash) when not given."""
 
 import pytest
-from rang import cal_selfcal, core_config, core_model, core_ms_write
+from snel import cal_selfcal, core_config, core_model, core_ms_write
 from test_w2_commands import cli, make_ms, write_config
 
 STAGES = "run: {stages: [flag, calibrate, apply, image, selfcal]}\n"

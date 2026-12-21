@@ -115,7 +115,7 @@ tickets (no ``drain_s`` key) get no reservation, since they would not start
 into it.
 
 Lending idle booked CPU (added 2026-11-29, research/lock-lend.md): a hold
-books its slots for life, but on nash a 32-slot ``rang-core run`` used 6-17
+books its slots for life, but on nash a 32-slot ``snel run`` used 6-17
 cores in self-calibration while tickets queued. Every shared hold started by
 this helper without ``run --no-lend`` measures itself at each heartbeat
 (``METER_EVERY_S``): its tree's cumulative CPU, reaped children included
@@ -156,7 +156,7 @@ before the meter covers ``LEND_WINDOW_S``, and the cap is ``RANG_HEAVY_LEND_MAX`
 Borrowed holds and exclusive holds cannot lend late.
 
 Thread caps (added 2026-11-30, issue #67, research/lock-threads.md): DD16's
-rang solves used about 14 cores in a 6-slot hold, because rayon, OpenMP and
+snelkat solves used about 14 cores in a 6-slot hold, because rayon, OpenMP and
 BLAS size their pools by the host's cores. ``run`` now exports
 ``RAYON_NUM_THREADS``, ``OMP_NUM_THREADS``, ``MKL_NUM_THREADS`` and
 ``OPENBLAS_NUM_THREADS`` to its command, each equal to ``--slots`` for a shared
@@ -164,7 +164,7 @@ hold and to ``min(RANG_HEAVY_SLOTS, CPU count)`` (the whole of what the lock
 books: the host's 16 cores on glacier) for an exclusive one. A variable the
 command's environment already sets, even to a higher value, is kept. The
 names and values the lock set are listed in ``RANG_HEAVY_THREADS_SET``
-(``NAME=VALUE,...``): rang's own BLAS caps (``rang-core``'s ``pin_threads``,
+(``NAME=VALUE,...``): snelkat's own BLAS caps (``snel``'s ``pin_threads``,
 ``tests/conftest.py``, both 1 thread) treat a listed value as a ceiling, not as
 an explicit setting, and still apply, and a run below this one (a test that
 clears ``RANG_HEAVY_LOCK_HELD``) replaces them with its own figure. From
@@ -173,7 +173,7 @@ Windows the lock-set names and the marker also go into ``WSLENV``, so a
 rayon pool the core builds without an explicit size (the solves, applies,
 predicts, flaggers and gridders at ``threads`` 0), GeMClean without ``-j``,
 ``image.threads`` and ``data.threads`` left null, and pytest-xdist workers in
-``rang.check`` (at most the hold's slots, with the rayon threads shared
+``snel.check`` (at most the hold's slots, with the rayon threads shared
 between them). An explicit figure (``-j 16``, ``image.threads: 16``) still
 wins. ``run`` prints a warning at start when an inherited thread variable,
 ``-j N`` or a ``threads=N`` override in the command exceeds the hold, and

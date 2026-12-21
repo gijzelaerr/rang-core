@@ -1,8 +1,8 @@
-# Calibrate: CARACal's terms as a rang-core configuration
+# Calibrate: CARACal's terms as a snelkat configuration
 
-`rang-core calibrate` solves the terms of `calibrate.primary`,
+`snel calibrate` solves the terms of `calibrate.primary`,
 `calibrate.secondary` and `calibrate.polcal` in order and writes one CASA
-calibration table per term into `<run>/calibrate/<name>/`; `rang-core apply`
+calibration table per term into `<run>/calibrate/<name>/`; `snel apply`
 writes CORRECTED_DATA from them. The ports follow CASA's `gaincal`,
 `bandpass`, `fluxscale`, `polcal` and `applycal` and are gated on CASA's
 tables ({gh}`research/c2e-calibrate.md`, {gh}`research/c6w-polwire.md`).
@@ -10,8 +10,8 @@ tables ({gh}`research/c2e-calibrate.md`, {gh}`research/c6w-polwire.md`).
 ## From a CARACal configuration
 
 ```sh
-rang-core config from-caracal caracal.yml -o config.yaml --ms my.ms
-rang-core config check config.yaml my.ms
+snel config from-caracal caracal.yml -o config.yaml --ms my.ms
+snel config check config.yaml my.ms
 ```
 
 writes a configuration from a CARACal one: `obsconf` into `fields` (CARACal's
@@ -46,7 +46,7 @@ optionally one `gainfield` (a field, `nearest` or empty) per pre-applied term.
 `refant`, `uvrange`, `minsnr` and `minblperant` override the section's.
 Xf at `solint: inf` combines scans when `combine` is not given: one X–Y phase
 spectrum over all the polarisation calibrator's scans, as CASA's polcal and
-CARACal; `combine: ''` solves it per scan, as rang did before. KCROSS stays
+CARACal; `combine: ''` solves it per scan, as snelkat did before. KCROSS stays
 per scan by default, as CASA's gaincal and CARACal. When the polarisation
 calibrator's scans are hours apart, `combine: scan` is recommended for KCROSS
 too: the X–Y delay is instrumental and constant over a track, and solved per
@@ -58,7 +58,7 @@ calibrator observed in two scans gives two bandpass tables, and the target
 takes them interpolated in time. CASA's bandpass oracle combines the scans
 (`combine='scan'`), and on UHF block D the bandpass moved between the two
 1934-638 scans, so the two choices differ ({gh}`research/uhf-3b-diag.md`).
-`rang-core config check CONFIG MS` names each such term and its field's scans
+`snel config check CONFIG MS` names each such term and its field's scans
 (issue #109); give `combine: scan` for one solution, or keep per-scan tables
 when the bandpass is meant to follow time.
 
@@ -140,7 +140,7 @@ refant list, and the calibrate summary records the whole ranking under
 `nearest`, optionally `<time>,<freq>`. As in CASA's `applycal`, `linear` flags
 a sample when either solution around it in time is flagged, so a flagged
 solution at the edge of a calibrator scan flags the target scan next to it
-for that antenna. rang also has two modes that skip flagged solutions (not
+for that antenna. snelkat also has two modes that skip flagged solutions (not
 CASA modes; neither is a default):
 
 - `linearvalid`: linear between the nearest unflagged solutions in time, per
@@ -149,7 +149,7 @@ CASA modes; neither is a default):
   the flagged rows deleted ({gh}`research/calinterp-edge.md`).
 - `nearestvalid`: the nearest unflagged solution in time, per antenna, solution
   channel and correlation (the earlier one when two are equally near, as CASA's
-  `nearest`). It equals rang's `nearest` on the table with the flagged rows
+  `nearest`). It equals snelkat's `nearest` on the table with the flagged rows
   deleted (issue #446; kernel tests, not a CASA comparison).
 
 With either, a cell is flagged only where its antenna (and channel and
@@ -177,7 +177,7 @@ index, polarisation fraction, angle and rotation measure at a reference
 frequency), `lsm` (a Tigger sky model) or `column` (an existing model column).
 Each source reads only its own keys: `standard` and `extrapolate` for `setjy`,
 `flux_jy`, `reffreq_hz`, `spix`, `polindex`, `polangle` and `rotmeas` for
-`manual`, `lsm` for `lsm` and `column` for `column`. `rang-core config check`
+`manual`, `lsm` for `lsm` and `column` for `column`. `snel config check`
 refuses a key the chosen source would ignore (such as `standard` with
 `source: manual`), and an `lsm` file that does not exist; relative paths are
 relative to the configuration file.
@@ -187,10 +187,10 @@ relative to the configuration file.
 `standard` (with `source: setjy`) is one of `Stevens-Reynolds 2016` (`SR2016`,
 the default), `Perley-Butler 2010` (`PB2010`), `Perley-Butler 2017`
 (`PB2017`), `Baars` or `CARACal 2016` (`caracal`, PKS 0408-65 only).
-`rang-core config check` refuses any other name; CASA's
+`snel config check` refuses any other name; CASA's
 `setjy(standard='manual')` is `source: manual` with `flux_jy`, `reffreq_hz`
 and `spix`, not a setjy standard (issue #76). Given the MS,
-`rang-core config check config.yaml my.ms` also refuses a primary field that
+`snel config check config.yaml my.ms` also refuses a primary field that
 the standard does not hold, a model not verified against CASA, and channels
 of the MS's first spectral window outside the model's valid range: the run
 would refuse each of these.
@@ -248,10 +248,10 @@ which excludes −90, so leave the key unset there (FEED holds 0) ({gh}`research
   ({gh}`research/e2-acceptance.md`).
 - **Parallactic angle in memory only.** `feed_angle_rotation` sets the
   receptor angle used for P in memory; FEED is not rewritten, so CASA applying
-  `parang=True` to a rang-calibrated MS whose FEED holds 0 applies a different P
+  `parang=True` to a snel-calibrated MS whose FEED holds 0 applies a different P
   ({gh}`research/c6w-polwire.md`, section 7).
 - **Absolute polarisation angle** is under investigation. Do not take χ from
-  rang as settled.
+  snelkat as settled.
 ```
 
 Joined IQUV images: `image.pol: IQUV`, `image.join_polarizations: true`;
@@ -281,8 +281,8 @@ an Xf with `combine: scan` over several 3C 286 scans keeps its signal
 
 A K solution with |delay| of a quarter period or more from zero, that is
 within 1/(4Δν) of ±1/(2Δν) (±2,392.5 ns at 4,096 channels over 856 MHz), is
-the delay of data that alternate in sign channel to channel. rang-core warns
-(`rang.cal_delay.HalfPeriodDelay`, naming the antenna, interval, scan and
+the delay of data that alternate in sign channel to channel. snelkat warns
+(`snel.cal_delay.HalfPeriodDelay`, naming the antenna, interval, scan and
 value) and lists it under `half_period_delays` in that K solution's record in
 the calibrate summary; the K table is unchanged. Such a K is right for its
 own scan, but interpolating it to other scans is not: check the antenna with
@@ -297,7 +297,7 @@ Xf's closed form (CASA's) picks the 180° branch of each channel separately.
 Where the calibrator's polarised flux is weak, or its angle departs from the
 model (3C 286 in UHF below about 750 MHz), a stretch of channels can land on
 the other branch. Applied to a target, that stretch flips the sign of U and
-V. rang-core warns (`rang.cal_pol.XfBranchJump`, naming the interval and the
+V. snelkat warns (`snel.cal_pol.XfBranchJump`, naming the interval and the
 frequency range) and lists the stretch under `branch_jumps` in that Xf
 solution's record in the calibrate summary; the table is unchanged. Channels
 with an Xf SNR below 3 are not warned, since their branch is noise.
@@ -333,7 +333,7 @@ model's in the lower part of the band, and Xf lands half a turn off there
 (below 680-850 MHz, depending on the block). CASA
 6.7.6.14 polcal, solving against the same model and pre-applied tables,
 gives the same half turn (median difference 0.007-0.022°), so it is a
-limit of the model, not of rang-core's solver. Whether the cause is the
+limit of the model, not of snelkat's solver. Whether the cause is the
 angle itself or a rotation measure that changes between scans is not yet
 known; a straight angle-plus-λ² fit to the upper band does not predict the
 lower band.
@@ -380,11 +380,11 @@ calibrate:
   linear model. This only matters on a polarised calibrator with large leakages (|d| of several per cent). On an
   unpolarised calibrator, the linear solve is already exact (`research/df-exact-418.md`).
 
-- **`rang-core polfromgain MS TABLE [--caltable OUT]`** is CASA's `polfromgain`, the first step of CARACal's
+- **`snel polfromgain MS TABLE [--caltable OUT]`** is CASA's `polfromgain`, the first step of CARACal's
   strategy 3. It fits the X/Y amplitude ratio of a G table, solved against an unpolarised model, as it changes
   with parallactic angle, and prints the calibrator's fractional Q and U per field and window as JSON. With
   `--caltable`, it also writes a copy of the table with the polarisation divided out of the gains. `--minpacov`
-  (default 30 degrees) sets the coverage each antenna needs. rang's Xfparang+QU needs no starting model, so the
+  (default 30 degrees) sets the coverage each antenna needs. snelkat's Xfparang+QU needs no starting model, so the
   calibrate chain does not call it.
 
 Measured against CASA 6.7.6 on a simulation (`research/polcal-strategies-97.md`).
@@ -392,29 +392,29 @@ Measured against CASA 6.7.6 on a simulation (`research/polcal-strategies-97.md`)
 ## Starting from SARAO's SDP solutions
 
 SARAO's science data processor solves K, B and G while it observes and archives them with the MVF data (the
-`sdp.cal` stream). katdal applies them on the fly. `rang-core sdp-cal` writes them as CASA tables for an MS
+`sdp.cal` stream). katdal applies them on the fly. `snel sdp-cal` writes them as CASA tables for an MS
 made from the same archive:
 
 ```console
-$ rang-core ingest 1752418159_sdp_l0.rdb obs.ms
-$ rang-core sdp-cal 1752418159_sdp_l0.rdb obs.ms sdp
+$ snel ingest 1752418159_sdp_l0.rdb obs.ms
+$ snel sdp-cal 1752418159_sdp_l0.rdb obs.ms sdp
 wrote sdp.KB
 wrote sdp.G
 ```
 
 - `sdp.KB` is a `B Jones` table on the MS's channels: SDP's delay times its bandpass. A CASA `K Jones` turns its
   phase about a reference frequency and cannot hold katdal's absolute-frequency delay, so the delays sit in the
-  bandpass table. `sdp.json` lists them in ns for comparison with rang's own K.
+  bandpass table. `sdp.json` lists them in ns for comparison with snelkat's own K.
 - `sdp.G` holds SDP's gains, scaled by the pipeline's measured flux as katdal scales them.
 - Apply both with `interp: linear`. On a synthetic archive the result equals katdal's `applycal` to 5e-6
   relative (`tests/test_sdp_cal_395.py`). Two differences remain. katdal flags channels where SDP's bandpass is
   invalid, while a `linear` table bridges them; `sdp.json` lists those channels (`KB_flagged_channels`). And
-  rang does not scale weights unless `calwt` is on.
+  snelkat does not scale weights unless `calwt` is on.
 - The MS must keep the archive's channels: a channel range (`--channels`) is fine, `--chanbin` is refused.
 
 ## Self-calibration
 
-`rang-core selfcal` runs CARACal's rounds: image, predict the model, solve one
+`snel selfcal` runs CARACal's rounds: image, predict the model, solve one
 term, apply; a final image follows. The model is predicted in memory inside the
 solve, so MODEL_DATA keeps calibrate's model unless `selfcal.write_model: true`. Defaults: two rounds, `Sp` then `Sa`,
 solving `CORRECTED_1GC` (a copy of apply's output) into CORRECTED_DATA, gains
@@ -431,7 +431,7 @@ round's solve itself equals QuartiCal's on the same MODEL_DATA.
 ### Flags after each Sd solve
 
 CARACal's shipped selfcal flags with CubiCal's madmax after every gain solve
-(`flag_madmax: true`, `madmax_flag_thr [0, 10]`). rang's equivalent is on by
+(`flag_madmax: true`, `madmax_flag_thr [0, 10]`). snelkat's equivalent is on by
 default when every selfcal term is Sd (CARACal's Fslope), since issue #436:
 
 ```yaml
@@ -446,7 +446,7 @@ selfcal:
 `auto` runs the pass when every term is Sd and nothing otherwise (the default
 Sp, Sa terms, or a mix of Sd with Sp or Sa, which has not been measured).
 `quartical` runs it and is refused unless every term is Sd. `off` turns it
-off: `solver_flags: {mode: off}` gives the results of rang 0.6.0 and earlier
+off: `solver_flags: {mode: off}` gives the results of snelkat 0.6.0 and earlier
 for an Sd selfcal, with the same stage hash.
 
 After each round's Sd solve, QuartiCal 0.2.7's `mad_flags` rule runs once on
@@ -458,7 +458,7 @@ On #65's cut (two Sd rounds, solint 120 s) it flags the same cells as
 QuartiCal's `mad_flags` in CARACal's sequence (Jaccard 0.992, 0.26 % of the
 cells), and the final image equals the one from QuartiCal's own gains and flags
 to within a few µJy per source ({gh}`research/selfcal-madflags.md`). With
-WSClean's `-padding 1.3` as well, rang's selfcal gives CARACal's final image
+WSClean's `-padding 1.3` as well, snelkat's selfcal gives CARACal's final image
 on that cut (Q3 1.0001, Q2 0.9997, Q1 1.0002;
 {gh}`research/flux-gap-65-repeat.md`). The pass is folded into the Sd solve
 (issue #435): about 15 s per round on that cut.
@@ -466,5 +466,5 @@ on that cut (Q3 1.0001, Q2 0.9997, Q1 1.0002;
 ## Refused for now
 
 `solnorm: true`, `calmode: a`, `gainfield` on pre-applied tables, `complex`
-mixed with K, G, B, A or F; `preavg` on Xf and Df is not ported. `rang-core config check
+mixed with K, G, B, A or F; `preavg` on Xf and Df is not ported. `snel config check
 --all CONFIG` refuses those the configuration sets, for every stage.

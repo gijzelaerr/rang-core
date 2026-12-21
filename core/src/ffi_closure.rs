@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 //! C ABI for `closure` (big plan task C1, `research/c1-closure-arm.md`),
-//! loaded through ctypes by `python/rang/core_closure.py`. Same
+//! loaded through ctypes by `python/snel/core_closure.py`. Same
 //! conventions as `ffi.rs`: borrowed buffers described by explicit lengths,
 //! 0 on success, 1 on invalid arguments (message from
-//! `rang_core_closure_last_error`), 2 on a panic.
+//! `snelkat_core_closure_last_error`), 2 on a panic.
 
 use crate::closure::{self, ClosureInputs, ClosureOutputs, Family};
 use std::cell::RefCell;
@@ -16,7 +16,7 @@ fn set_error(message: &str) {
     LAST_ERROR.with(|e| *e.borrow_mut() = message.to_string());
 }
 
-/// Borrowed inputs for `rang_core_closure_scores`; see
+/// Borrowed inputs for `snelkat_core_closure_scores`; see
 /// `closure::ClosureInputs` for the layouts.
 #[repr(C)]
 pub struct ClosureInputsC {
@@ -65,7 +65,7 @@ unsafe fn slice_mut<'a, T>(ptr: *mut T, len: usize) -> Option<&'a mut [T]> {
 /// `inputs` must point to a valid `ClosureInputsC` whose buffers have the
 /// documented lengths; the outputs must be writable and unaliased.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_closure_scores(
+pub unsafe extern "C" fn snelkat_core_closure_scores(
     inputs: *const ClosureInputsC,
     residual: *mut f32,
     tv: *mut f32,
@@ -157,7 +157,7 @@ pub unsafe extern "C" fn rang_core_closure_scores(
 ///
 /// `buf` must be null or hold `len` writable bytes.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_closure_last_error(buf: *mut u8, len: usize) -> usize {
+pub unsafe extern "C" fn snelkat_core_closure_last_error(buf: *mut u8, len: usize) -> usize {
     LAST_ERROR.with(|e| {
         let e = e.borrow();
         if !buf.is_null() {

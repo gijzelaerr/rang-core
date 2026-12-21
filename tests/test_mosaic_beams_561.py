@@ -15,7 +15,7 @@ pytest.importorskip("scipy")
 from astropy import units as u
 from astropy.coordinates import SkyCoord
 from astropy.io import fits
-from rang import core_cli, mosaic
+from snel import core_cli, mosaic
 from test_gc_mosaic import write_pointing
 
 
@@ -74,7 +74,7 @@ def test_the_command_prints_the_warning(tmp_path, capsys):
     core_cli.dispatch(["mosaic", str(out), *map(str, paths), "--beam", "mauch"])
     captured = capsys.readouterr()
     record = json.loads(captured.out)
-    assert "rang-core mosaic: warning: input restoring-beam areas" in captured.err
+    assert "snel mosaic: warning: input restoring-beam areas" in captured.err
     assert len(record["warnings"]) == 1
     (tmp_path / "same").mkdir()
     paths = _pointings(tmp_path / "same")

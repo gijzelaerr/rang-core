@@ -10,8 +10,8 @@
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 
-use rang_core::gemclean::input::{MsArrays, write_ms};
-use rang_core::gemclean::sim::{antennas, baseline_uvw, enu};
+use snelkat_core::gemclean::input::{MsArrays, write_ms};
+use snelkat_core::gemclean::sim::{antennas, baseline_uvw, enu};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -210,7 +210,7 @@ fn estimate_bounds_the_peak_and_changes_no_image() {
     // otherwise the bound below compares a measurement with itself.
     let read_peak = number_after(&report, "\"resident_peak\":");
     assert!(
-        estimate as f64 > read_peak as f64 * rang_core::gemclean::memlimit::MARGIN + 1.0,
+        estimate as f64 > read_peak as f64 * snelkat_core::gemclean::memlimit::MARGIN + 1.0,
         "estimate {estimate} is the read's peak {read_peak} with the margin\n{log}"
     );
     if let Some(i) = report.find("\"peak_memory_bytes\": ")

@@ -1,11 +1,11 @@
 # From voltages to an image, in one page
 
-The chain rang implements, stage by stage, with the notebook that works each
+The chain snelkat implements, stage by stage, with the notebook that works each
 one out in numbers. Terms in bold are in the {doc}`../glossary`.
 
 ## The instrument
 
-MeerKAT has 64 dishes of 13.5 m on baselines up to about 8 km; rang
+MeerKAT has 64 dishes of 13.5 m on baselines up to about 8 km; snelkat
 supports its L band, 856–1712 MHz (centre 1284 MHz), with dual **linear
 feeds** (X, Y). The correlator multiplies the voltages of every pair of
 antennas *p*, *q* and averages over an **integration**, giving four
@@ -36,7 +36,7 @@ phase, which a **reference antenna** sets
 
 Radio-frequency interference (**RFI**) from satellites, aircraft and mobile
 networks is bright and narrow in time or frequency. **Flagging** marks those
-samples bad (the MS's FLAG column) before calibration. rang runs a port of
+samples bad (the MS's FLAG column) before calibration. snelkat runs a port of
 Tricolour's **SumThreshold** strategies with static masks of known RFI bands
 ({doc}`flagging`, {doc}`../tutorials/notebooks/i5-rfi-and-flagging`).
 
@@ -53,7 +53,7 @@ writes CORRECTED_DATA ({doc}`gains`, {doc}`../tutorials/notebooks/i6-calibration
 {doc}`../tutorials/notebooks/i8-polarisation`).
 
 **Self-calibration** then uses an image of the target itself as the model and
-solves again, phase first, then amplitude. On simulated truth rang's loop
+solves again, phase first, then amplitude. On simulated truth snelkat's loop
 does not meet its limits: the model absorbs part of the gain error
 ({doc}`../limits`).
 
@@ -65,7 +65,7 @@ visibilities into a **dirty image**: the sky convolved with the PSF.
 scaled PSF there, and repeats (**minor cycles**), returning to the
 visibilities for an exact residual now and then (**major cycles**). The
 components, convolved with a Gaussian **restoring beam** and added to the
-residual, give the restored image. rang's imager is GeMClean
+residual, give the restored image. snelkat's imager is GeMClean
 ({doc}`imaging`, {doc}`../tutorials/notebooks/i7-imaging-and-deconvolution`).
 
 ## Checking the result
@@ -79,5 +79,5 @@ before the run, and which gates were not met ({doc}`../howto/check-results`).
 
 Pulsars and fast transients are averaged away in a long synthesis image.
 {doc}`../tutorials/notebooks/i9-time-domain` covers dispersion, dedispersion
-and folding; time-series products in rang are scoped, not built
+and folding; time-series products in snelkat are scoped, not built
 ({gh}`research/v1-timeseries-scope.md`).

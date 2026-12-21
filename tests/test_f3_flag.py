@@ -5,9 +5,9 @@ guards and the injections, on a small synthetic scan."""
 
 import numpy as np
 import pytest
-from rang import f2flag as ff
-from rang import f3flag as f3
-from rang import f3net
+from snel import f2flag as ff
+from snel import f3flag as f3
+from snel import f3net
 
 
 def synthetic(nant=6, nt=7, nc=96, seed=3):

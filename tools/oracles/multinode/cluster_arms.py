@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
 """The container-cluster arms of research/multinode-2.md (section 2), for
-run.py. With RANG_MN_CLUSTER=1 every arm runs inside a cluster on this host
+run.py. With SNEL_MN_CLUSTER=1 every arm runs inside a cluster on this host
 (cluster/slurm_cluster.sh or cluster/pbs_cluster.sh): the parent stage on the
 login node through `podman exec`, the workers as a job array submitted with
-`rang-core spool submit`. O and I run on the Slurm login node, alone.
+`snel spool submit`. O and I run on the Slurm login node, alone.
 
-    RANG_MN_SHARED   the shared directory every container mounts read-write
+    SNEL_MN_SHARED   the shared directory every container mounts read-write
                      (the run root must be inside it)
-    RANG_MN_MOUNTS   read-only mounts, os.pathsep-separated (the checkouts with
+    SNEL_MN_MOUNTS   read-only mounts, os.pathsep-separated (the checkouts with
                      the venv, uv's Python)
 
 Events: `cancel` scancels / qdels the array task whose worker made the first
@@ -87,7 +87,7 @@ def _spec(case, arm):
 
 
 def enabled():
-    return os.environ.get("RANG_MN_CLUSTER") == "1"
+    return os.environ.get("SNEL_MN_CLUSTER") == "1"
 
 
 def booking(sp, rayon):
@@ -99,7 +99,7 @@ def booking(sp, rayon):
 
 
 def _mounts():
-    return [m for m in os.environ.get("RANG_MN_MOUNTS", "").split(os.pathsep) if m]
+    return [m for m in os.environ.get("SNEL_MN_MOUNTS", "").split(os.pathsep) if m]
 
 
 def _script(sched, *args, check=True, ctl_mem_mb=4000):
@@ -116,7 +116,7 @@ def _script(sched, *args, check=True, ctl_mem_mb=4000):
 def up(sp):
     for other in SCRIPTS:  # one cluster at a time on this host
         _script(other, "down", check=False)
-    shared = os.environ["RANG_MN_SHARED"]
+    shared = os.environ["SNEL_MN_SHARED"]
     p = _script(
         sp["scheduler"],
         "up",
@@ -221,7 +221,7 @@ def stage(d, name, a, py, code):
         import sys
 
         sys.path.insert(0, str(code))
-        from rang import core_spool
+        from snel import core_spool
 
         core_spool.prepare(spool)
         # Every node idle before the workers are submitted (a node killed in
@@ -235,7 +235,7 @@ def stage(d, name, a, py, code):
         cmd = [
             py,
             "-m",
-            "rang.core_cli",
+            "snel.core_cli",
             "spool",
             "submit",
             spool.as_posix(),
@@ -265,7 +265,7 @@ def stage(d, name, a, py, code):
             killer.start()
     t0 = time.time()
     p = login(
-        sched, [py, "-m", "rang.core_cli", name, "config.yaml", "work.ms"], d, env
+        sched, [py, "-m", "snel.core_cli", name, "config.yaml", "work.ms"], d, env
     )
     record["driver_wall_s"] = round(time.time() - t0, 2)
     (d / f"driver-{name}.log").write_text(p.stdout + p.stderr, encoding="utf-8")
@@ -275,7 +275,7 @@ def stage(d, name, a, py, code):
     if launch:
         # The stop file first, so running workers exit on their own and log
         # their CPU-seconds; then cancel what is left (pending array tasks).
-        stop = [py, "-m", "rang.core_cli", "spool", "stop", spool.as_posix()]
+        stop = [py, "-m", "snel.core_cli", "spool", "stop", spool.as_posix()]
         login(sched, stop, d, env)
         t1 = time.time()
         while _jobs_left(sched, launch["job_id"], d) and time.time() - t1 < 60:

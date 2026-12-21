@@ -1,5 +1,5 @@
 # O-CASA oracle image (research/o-casa.md). A tool image: nothing in it is
-# copied into rang. Ubuntu 24.04 (Noble) + KERN-10 debs (WSClean, AOFlagger,
+# copied into snelkat. Ubuntu 24.04 (Noble) + KERN-10 debs (WSClean, AOFlagger,
 # python-casacore, Ubuntu's casacore measures data) + CASA casatools/casatasks
 # 6.7.6.14 from public PyPI in a Python 3.12 venv at /opt/casa.
 FROM ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852

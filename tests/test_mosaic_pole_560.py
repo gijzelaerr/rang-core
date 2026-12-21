@@ -11,7 +11,7 @@ import test_gc_mosaic as gcm
 from astropy import units as u
 from astropy.coordinates import SkyCoord
 from astropy.wcs import WCS
-from rang import mosaic
+from snel import mosaic
 
 
 def _input(centre):

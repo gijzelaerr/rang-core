@@ -9,8 +9,8 @@ import os
 import sys
 from pathlib import Path
 
-from rang import f2flag_sim as fs
-from rang import f3flag as f3
+from snel import f2flag_sim as fs
+from snel import f3flag as f3
 
 
 def check(scan):

@@ -16,7 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-from rang import core_campaign, core_cli
+from snel import core_campaign, core_cli
 
 
 def main():

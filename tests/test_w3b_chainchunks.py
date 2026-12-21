@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     cal_bandpass,
     cal_chain,
     cal_chunks,
@@ -26,7 +26,7 @@ from rang import (
     core_ms,
     core_ms_write,
 )
-from rang import core_pipeline as pipe
+from snel import core_pipeline as pipe
 from test_c2e_calibrate import CONFIG, calibrator_ms
 from test_c6w_polwire import _with_feed
 from test_w2_commands import STRATEGY, cli
@@ -218,7 +218,7 @@ def pol_ms(cal_ms, tmp_path_factory):
 
 def test_kcross_table_snr_is_zero_as_casa_writes_it(pol_ms):
     """Issue #474: CASA's KcrossJones never forms an SNR (KJones's
-    self-solve skips formSolveSNR), so its table's SNR is 0; rang wrote
+    self-solve skips formSolveSNR), so its table's SNR is 0; snelkat wrote
     |delay| / err, near 0 for a small, well-determined delay. The delay
     error stays in PARAMERR and the delays are unchanged."""
     k = cal_delay.gaincal(
@@ -336,7 +336,7 @@ def test_the_chain_command_does_not_depend_on_the_chunking(tmp_path):
         config.write_text(CONFIG.replace("version: 1\n", "version: 1\n" + data))
         state = cli("run", config, ms)
         assert state["stages"]["apply"]["status"] == "done"
-        run = ms.with_name("x.ms.rang-run")
+        run = ms.with_name("x.ms.snel-run")
         summary = pipe.json.loads((run / "calibrate" / "summary.json").read_text())
         with core_ms.open_table(ms) as t:
             cols = {k: t.getcol(k).tobytes() for k in ("FLAG", "CORRECTED_DATA")}
@@ -384,10 +384,10 @@ def test_preflight_refuses_only_what_cannot_be_split(tmp_path):
 
 
 def test_extend_in_baseline_blocks_equals_whole_chunks(tmp_path):
-    """E0's flag extension (`rang.flag_extend.extend_ms`): a 60 s chunk larger
+    """E0's flag extension (`snel.flag_extend.extend_ms`): a 60 s chunk larger
     than the batch is extended in blocks of whole baselines, with the flags
     and counts of whole chunks (each (chunk, baseline) cube is its own)."""
-    from rang import flag_extend
+    from snel import flag_extend
     from test_w2_commands import w1
 
     out = {}

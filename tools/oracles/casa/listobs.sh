@@ -14,11 +14,11 @@ image=${2:-rang-o-casa:6.7.6.14}
 if [ -e "$run" ]; then echo "$run exists; choose a fresh run directory" >&2; exit 1; fi
 mkdir -p "$run"
 luno=$(realpath "$HOME/Github/rang/outputs/luno-solve-20261029-02/work.ms")
-fixture=$(realpath "${RANG_FIXTURE_DIR:-$HOME/Github/rang/outputs/b1-20261030-03-fixture/outer_scans}")
+fixture=$(realpath "${SNEL_FIXTURE_DIR:-$HOME/Github/rang/outputs/b1-20261030-03-fixture/outer_scans}")
 args=(luno=/ms/luno.ms)
 a1=/mnt/d/rang/outputs/c2a-20261106-03/casa/a1.ms
 eso=/mnt/d/rang/outputs/20261103-gemclean-heldout/real/raw.ms
-edges=${RANG_V8A_EDGES:-/mnt/d/rang/scratch/v8a-20261112/edges.ms}
+edges=${SNEL_V8A_EDGES:-/mnt/d/rang/scratch/v8a-20261112/edges.ms}
 args+=(a1=/ms/a1.ms eso137=/ms/eso137.ms edges=/ms/edges.ms)
 for s in 1 4 5 8 9; do args+=("fixture-scan$s=/ms/fixture/1672727931_sdp_l0_scan_$s.ms"); done
 date -u +%FT%TZ > "$run/started.txt"

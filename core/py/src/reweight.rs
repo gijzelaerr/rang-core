@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.reweight_variances`: per-block visibility variances for the
-//! re-weighting stage (`rang_core::reweight`, issue #55,
-//! `research/apply-reweight.md`), for `rang.reweight`.
+//! `snel._core.reweight_variances`: per-block visibility variances for the
+//! re-weighting stage (`snelkat_core::reweight`, issue #55,
+//! `research/apply-reweight.md`), for `snel.reweight`.
 
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use rang_core::reweight::{self, Statistic};
+use snelkat_core::reweight::{self, Statistic};
 
 /// Write `var` (float64, `ngroup * nblock`; NaN where a block has fewer than
 /// `minsamp` valid samples) and `count` (uint64, the same shape): `values`

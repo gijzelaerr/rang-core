@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """A heavy-lock job's threads stay within its booked slots (issue #67).
 
-DD16's rang solves used about 14 cores in a 6-slot hold: rayon, OpenMP and
+DD16's snelkat solves used about 14 cores in a 6-slot hold: rayon, OpenMP and
 BLAS sized their pools by the host's cores. `heavy_lock.py run` now exports
 the thread variables at the booking (research/lock-threads.md).
 """
@@ -120,7 +120,7 @@ def test_status_marks_cpu_over():
 
 
 def test_cli_caps_stay_under_the_lock(monkeypatch):
-    from rang import core_cli
+    from snel import core_cli
 
     env = {}
     hl.cap_threads(env, 4)
@@ -133,7 +133,7 @@ def test_cli_caps_stay_under_the_lock(monkeypatch):
 
 
 def test_check_pytest_workers_follow_the_hold():
-    from rang import check
+    from snel import check
 
     assert check.pytest_workers({}) == check.PYTEST_WORKERS
     assert check.pytest_workers({hl.HELD_VAR: "2:4"}) == min(2, check.PYTEST_WORKERS)
@@ -147,8 +147,8 @@ def test_check_pytest_workers_follow_the_hold():
     assert check.pytest_env(4, {"RAYON_NUM_THREADS": "8"}) == {}
 
 
-def test_rang_core_warns_on_threads_above_the_hold():
-    from rang import core_pipeline
+def test_snelkat_core_warns_on_threads_above_the_hold():
+    from snel import core_pipeline
 
     config = {"image": {"threads": 16}, "data": {"threads": None}}
     assert core_pipeline.booking_warnings(config, {}) == []
@@ -160,7 +160,7 @@ def test_rang_core_warns_on_threads_above_the_hold():
 CHILD = r"""
 import json, os, sys, threading, time
 import numpy as np
-from rang import core
+from snel import core
 
 
 def thread_cpu():
@@ -259,10 +259,10 @@ print("RESULT " + json.dumps({
 
 def test_booked_job_measured_cores_within_slots(tmp_path):
     """A shared hold of 2 slots runs a rayon kernel at its default threads
-    (the core's global pool, as rang's solves and GeMClean without -j): the
+    (the core's global pool, as snelkat's solves and GeMClean without -j): the
     measured cores, process CPU time over wall, stay at or below the slots,
     and the kernel's work is spread over exactly `slots` threads."""
-    pytest.importorskip("rang._core")
+    pytest.importorskip("snel._core")
     slots = 2
     child = tmp_path / "child.py"
     child.write_text(CHILD % (VARS,), encoding="utf-8")

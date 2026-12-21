@@ -412,7 +412,7 @@ mod tests {
                 data[8 * c + 1] = 0.;
             }
         }
-        // rang.cal_gain flags the autocorrelations as rows before the kernel.
+        // snel.cal_gain flags the autocorrelations as rows before the kernel.
         let mut flag_row: Vec<u8> = a1.iter().zip(&a2).map(|(p, q)| u8::from(p == q)).collect();
         flag_row[nrow / 3] = 1;
         let fb = (0..nchan).map(|c| (c * nfreq / nchan) as u32).collect();
@@ -543,7 +543,7 @@ mod tests {
     fn record_file_round_trips() {
         let c = case(5, 2, 4, 1, 11);
         let (cells, live) = stream(&c);
-        let dir = std::env::temp_dir().join(format!("rang-diag-stream-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snel-diag-stream-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("cells.bin");
         std::fs::write(&path, records(&cells)).unwrap();
@@ -566,7 +566,7 @@ mod tests {
 
     #[test]
     fn a_short_file_is_an_io_error() {
-        let dir = std::env::temp_dir().join(format!("rang-diag-short-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snel-diag-short-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("cells.bin");
         std::fs::write(&path, vec![0u8; RECORD_BYTES]).unwrap();

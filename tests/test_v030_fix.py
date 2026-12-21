@@ -12,7 +12,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from rang import cal_gain, core_ms_write
+from snel import cal_gain, core_ms_write
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "python"
@@ -39,11 +39,11 @@ def test_no_solutions_is_a_runtime_error_and_pickles():
 
 @pytest.fixture(scope="module")
 def fixture_scan(tmp_path_factory):
-    from rang.notebook import data as fixture_data
+    from snel.notebook import data as fixture_data
 
     source = fixture_data.find_fixture()
     if source is None:
-        pytest.skip("public fixture not present (RANG_FIXTURE)")
+        pytest.skip("public fixture not present (SNEL_FIXTURE)")
     if source.is_dir():
         return source
     if fixture_data._sha256(source) != fixture_data.FIXTURE_SHA256:
@@ -84,9 +84,9 @@ R02_CONFIG = """\
 
 @needs_writer
 def test_fully_flagged_gaincal_ends_run_with_a_stage_failure(fixture_scan, tmp_path):
-    """R-02: `rang-core run` exits 1 with `failed: calibrate: ...` and the
+    """R-02: `snel run` exits 1 with `failed: calibrate: ...` and the
     state file says failed; before the fix it ended in a traceback."""
-    from rang import core_ms
+    from snel import core_ms
 
     work = tmp_path / "work"
     work.mkdir()
@@ -102,7 +102,7 @@ def test_fully_flagged_gaincal_ends_run_with_a_stage_failure(fixture_scan, tmp_p
         [str(PACKAGE), *filter(None, [env.get("PYTHONPATH")])]
     )
     done = subprocess.run(
-        [sys.executable, "-m", "rang.core_cli", "run", str(config), str(ms)],
+        [sys.executable, "-m", "snel.core_cli", "run", str(config), str(ms)],
         capture_output=True,
         text=True,
         env=env,
@@ -111,10 +111,10 @@ def test_fully_flagged_gaincal_ends_run_with_a_stage_failure(fixture_scan, tmp_p
     )
     assert done.returncode == 1, done.stderr
     assert "Traceback" not in done.stderr, done.stderr
-    assert "rang-core run: failed: calibrate:" in done.stderr
+    assert "snel run: failed: calibrate:" in done.stderr
     assert "wrote no solutions" in done.stderr
     assert "calibrate.refant" in done.stderr
-    state = json.loads((Path(f"{ms}.rang-run") / "state.json").read_text("utf-8"))
+    state = json.loads((Path(f"{ms}.snel-run") / "state.json").read_text("utf-8"))
     assert state["stages"]["flag"]["status"] == "done"
     assert state["stages"]["calibrate"]["status"] == "failed"
     assert "NoSolutions" in state["stages"]["calibrate"]["error"]
@@ -134,7 +134,7 @@ def test_lightcurve_json_writes_null_for_values_that_are_not_finite(tmp_path):
     """B-13: an interval whose samples are all flagged has flux NaN; the JSON
     file holds null there (strict JSON), the CSV `nan`."""
     import numpy as np
-    from rang import lightcurve as lc
+    from snel import lightcurve as lc
 
     result = {
         "schema": "rang.lightcurve",
@@ -195,8 +195,8 @@ def test_lightcurve_refuses_a_field_on_two_data_descriptions(small_sim, tmp_path
     """B-16: rows of the field on DATA_DESC_ID 1 were left out silently; now
     the command is refused, naming the data descriptions."""
     import numpy as np
-    from rang import core_ms
-    from rang import lightcurve as lc
+    from snel import core_ms
+    from snel import lightcurve as lc
 
     source, truth = small_sim
     pos = [(s["name"], s["ra_deg"], s["dec_deg"]) for s in truth["sources"]][:1]
@@ -241,7 +241,7 @@ def test_a_session_that_wrote_no_flags_is_not_refused(tmp_path):
     were; the next session (and the pipeline's checks) do not refuse, so no
     one is told to restore an older flag version over them."""
     import numpy as np
-    from rang import core_writeback as wb
+    from snel import core_writeback as wb
 
     w1 = _w1()
     ms = w1.make_ms(tmp_path / "x.ms", 12, 4)
@@ -275,8 +275,8 @@ def test_a_half_initialised_column_is_initialised_again_after_a_restore(tmp_path
     """E5-23: `restore_flags` marked the journal restored and the next session
     forgot that CORRECTED_DATA was half-initialised."""
     import numpy as np
-    from rang import core_ms
-    from rang import core_writeback as wb
+    from snel import core_ms
+    from snel import core_writeback as wb
 
     w1 = _w1()
     ms = w1.make_ms(tmp_path / "x.ms", 150, 8)
@@ -307,8 +307,8 @@ def test_a_read_only_ms_is_refused_before_anything_is_written(tmp_path):
     the flag backup and an open journal were written."""
     import stat
 
-    from rang import core_writeback as wb
-    from rang.formats import flagversions
+    from snel import core_writeback as wb
+    from snel.formats import flagversions
 
     w1 = _w1()
     ms = w1.make_ms(tmp_path / "x.ms", 12, 4)

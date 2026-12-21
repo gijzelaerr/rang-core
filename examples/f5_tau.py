@@ -19,8 +19,8 @@ import json
 from pathlib import Path
 
 import numpy as np
-from rang import f3flag as f3
-from rang import f5flag as f5
+from snel import f3flag as f3
+from snel import f5flag as f5
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("f5_shards", HERE / "f5_shards.py")

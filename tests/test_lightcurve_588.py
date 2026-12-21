@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Issue #588: `rang.lightcurve` validates `candidate_sigma`, `images`,
+"""Issue #588: `snel.lightcurve` validates `candidate_sigma`, `images`,
 `size`, `scale_arcsec`, `interval_steps`, and `channels_out` upfront before
 reading visibilities, and `_field_id` follows CASA MSSelection for one
 field token: a digit string is an ID first and a name only when no row has
@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms_write
-from rang import lightcurve as lc
+from snel import core_ms_write
+from snel import lightcurve as lc
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(

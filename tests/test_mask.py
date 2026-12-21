@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
-"""`rang.mask` (research/breizorro-mask.md): breizorro's clean mask inside
-rang. The kernels against hand-made cases and, where scipy is installed,
-against the scipy calls breizorro 0.2.0 makes; `rang-core mask`; and selfcal's
+"""`snel.mask` (research/breizorro-mask.md): breizorro's clean mask inside
+snelkat. The kernels against hand-made cases and, where scipy is installed,
+against the scipy calls breizorro 0.2.0 makes; `snel mask`; and selfcal's
 `cleanmask_method: breizorro` with a stand-in gemclean. The comparison with
 breizorro itself (the same pixels on a real image) is in the note: breizorro
 is not a test dependency.
@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from astropy.io import fits
-from rang import core_cli, core_config, mask
+from snel import core_cli, core_config, mask
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -249,7 +249,7 @@ def test_the_stage_masks_each_image_from_the_one_before(tmp_path):
         encoding="utf-8",
     )
     core_cli.dispatch(["selfcal", str(config), str(ms)])
-    run = Path(str(ms) + ".rang-run")
+    run = Path(str(ms) + ".snel-run")
     summary = json.loads((run / "selfcal" / "summary.json").read_text())
     (field,) = summary["fields"]
     one, two = (r["image"] for r in field["rounds"])
@@ -296,7 +296,7 @@ def test_image_one_masks_from_the_image_stage_image(tmp_path, capsys):
         core_cli.dispatch(["selfcal", str(config), str(ms)])
     assert exc.value.code == 2
     assert "add image to run.stages" in capsys.readouterr().err
-    run = Path(str(ms) + ".rang-run")
+    run = Path(str(ms) + ".snel-run")
     assert not (run / "selfcal").exists()
     config.write_text(text + "run: {stages: [image, selfcal]}\n", encoding="utf-8")
     core_cli.dispatch(["run", str(config), str(ms)])

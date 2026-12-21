@@ -11,7 +11,7 @@ score (research/dd9-solver.md).
     python tools/oracles/dd9/dd9.py rustbm ROOT                    # the one Rust point (bM on O)
     python tools/oracles/dd9/dd9.py dd8robust ROOT                 # section 6, post hoc re-read
 
-Every solve is the numpy reference of rang's `diag_complex` DD kernel
+Every solve is the numpy reference of snelkat's `diag_complex` DD kernel
 (core/src/cal/diag_dd.rs) on per-(4-integration block, baseline, hand) sums
 A_dd' = sum w conj(M_d) M_d', b_d = sum w conj(M_d) V, which the kernel's
 update depends on exactly (section 3). DD7's and DD8's roots are read only.
