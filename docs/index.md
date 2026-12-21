@@ -34,7 +34,8 @@ the imager is `gemclean`. Until version 0.6.0 the project was called rang
   written before the run ({doc}`developer/claims`): QuartiCal's solver to
   1.4e-15, Tricolour's flags cell for cell, the casacore table writer byte for
   byte against casacore 3.8.1 ({gh}`research/e6-table-writer-final.md`), and
-  ducc0's wgridder at its speed ({gh}`research/df1-wgridder.md`).
+  ducc0's wgridder to 1e-12 of the peak away from the field edge
+  ({gh}`research/df1-wgridder.md`).
 - **Reproducible.** Outputs are bit-identical from 1 to 16 threads and on 1 or
   2 processes ({gh}`research/determinism-matrix.md`), every call writes a
   versioned receipt, and a run resumes where it stopped.

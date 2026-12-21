@@ -179,7 +179,7 @@ full size; those options wait for a batch run
   real block. `--overwrite` replaces the old MS only once the new one is complete (#589).
 - `snel split MS OUT` (#363): selection and channel and time averaging, no CASA. Checked against a loop reference; **not yet
   read against CASA mstransform**. `--chanbin` is about 29 times faster than its first version (#538: 69.6 -> 2.4 s on a
-  synthetic cut), and a further 4.7-5.3 times on scattered rows [g]; the 194 GB case that took 2.6 h is not re-timed.
+  synthetic cut), and time-and-channel averaging a further 4.7-5.3 times faster [g]; the 194 GB case that took 2.6 h is not re-timed.
 - `average` section (#399): `snel run` flags at native resolution, averages, then calibrates on the averaged MS.
 - `snel sdp-cal SOURCE MS OUT` (#395): SARAO SDP's archived K, B and G as CASA tables. Equal to katdal's `applycal` to 5e-6 on a
   synthetic archive; **not compared on a real archive**. The table bridges channels where the bandpass is invalid (katdal
@@ -259,7 +259,8 @@ full size; those options wait for a batch run
 #### Spectral line
 
 A clean-room port of the steps of CARACal 1.2.2's `line` worker. Gate L-1 (#192): every row that was run passes against CASA,
-WSClean and contsub on one ESO 137-006 cut (one tolerance was widened post hoc). Not run: SoFiA-2 parity, injected sources, cost,
+WSClean and contsub on one ESO 137-006 cut after post hoc changes to the L1 and L6 rules (the channel list CASA is given, one
+field at a time, and WEIGHT_SPECTRUM within 1e-6 for nearest and 1e-3 for linear). Not run: SoFiA-2 parity, injected sources, cost,
 and the second data set.
 
 - The `line` stage (#218), off unless listed in `run.stages`; `snel line caracal FILE` maps a CARACal line section.
@@ -314,7 +315,8 @@ multiply.
   loop 4.93 -> 2.75 s [g] (#487); multiscale -14 % in `find_maxima` under a mask (#412, #432) and prefetch 24.7 -> 20.1 s [g] (#512).
   Peak memory: PSF and major cycle hold two w-planes, or one with `-reorder` (#498, #500, #503), uvw and images freed early (#504,
   #505, #506), read buffers (#464, #489); the memory estimate follows (#528).
-- **Light curves.** One DFT pass and slab reads: 96 -> 34 s for 32 positions over both steps [n] (#482, #565).
+- **Light curves.** 32 positions on dev-img-3k: one DFT pass 96 -> 62 s (12 threads), then phase recurrence 67 -> 34 s (10 threads) [n]
+  (#482); slab reads (#565).
 - **Other.** Wheels use AVX2 at run time in the calibration, multiscale and writer loops (#552; most kernels stay at SSE2, #479, where a
   wider build measured null). `cal_apply` rotation (#483), the field cache (#78, #79, #477) and the convolver (#480) gave no wall-time
   gain. Measured null and not shipped: multiscale spans (#488), concurrent flag calls in the A step (#521), PGO and fat LTO (#421), a

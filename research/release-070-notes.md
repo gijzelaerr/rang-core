@@ -54,8 +54,9 @@ The roadmap's done-when ([roadmap.md](roadmap.md)), item by item. Whether this m
 | Flagging compared separately (R-F) | **not run** |
 | Calibrator rows against K | **not read** on any row |
 | Planted-source test | failed in `dual` (B 1.0284, limit 0.02); not rerun in `single` |
-| Spectral-line gate L-1 (#192) | read; closed by the owner 2026-12-16. Every row run on the ESO 137-006 cut passes, L6 linear after a post hoc change from 1e-4 to 1e-3. **Not run**: the second MS (MIGHTEE COSMOS), which the note's rule asks for, SoFiA-2 parity, injected sources, cost |
+| Spectral-line gate L-1 (#192) | read; closed by the owner 2026-12-16. Every row run on the ESO 137-006 cut passes, after post hoc changes to the L1 and L6 rules (section 4's additions; L6 linear last, 1e-4 to 1e-3). **Not run**: the second MS (MIGHTEE COSMOS), which the note's rule asks for, SoFiA-2 parity, injected sources, cost |
 | UHF (#11), S band (#18), gate 3c (#408, #409) fixed or attributed | #408 attributed; #11 and #18 closed as accepted, rows without a cause in #530; #409 accepted, on v0.8.0 |
+| The improvement backlog's first wave merged | all 24 issues of the roadmap's list and #408 are closed; #79 and #421 closed as null |
 | #65 read at tier 1 | not under #65 (moved to v0.8.0); #430's R0s has tier-1 selfcal times |
 
 ## 4. Issue moves (from `gh issue list`, 2026-12-21)

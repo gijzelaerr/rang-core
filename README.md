@@ -24,7 +24,7 @@ says how to switch.
   snelkat's configuration and names every key it refuses.
 - **Each port is checked against the tool it came from.** QuartiCal's solver reproduces to 1.4e-15,
   Tricolour's flags are identical, the casacore table writer is byte-identical to casacore 3.8.1, and
-  ducc0's wgridder runs at its speed. The oracles and their frozen tolerances are listed in the
+  ducc0's wgridder agrees to 1e-12 of the peak away from the field edge. The oracles and their frozen tolerances are listed in the
   [claims rules](https://pythonic.nl/snelkat/developer/claims.html).
 - **Reproducible.** Outputs are bit-identical from 1 to 16 threads and on 1 or 2 processes
   ([determinism matrix](https://github.com/gijzelaerr/snelkat/blob/main/research/determinism-matrix.md)),
