@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Write a redirect copy of a built Sphinx site.
 
 The documentation moved from https://pythonic.nl/snelkat/ to
