@@ -2037,3 +2037,32 @@ as such and with 14.1's caveat. For like-for-like spans their step sums are used
 the five steps for Q, `selfcal` for R.
 
 This is one field on one host. It is a cost comparison at equal products, not a novelty claim.
+
+### 14.9 Post hoc change to the search (2026-12-21 13:25 SAST; after eight of Q's candidates, before R's mask probes were read and before any timed round)
+
+The search showed two faults in 14.4's equivalence test. As frozen it would have barred the
+one-socket mask for Q, the faster one, for reasons that have nothing to do with the mask.
+
+- **WSClean's reference argv has two CLEAN outcomes.** `i-pg3` (cores 20-35) and `n-image`
+  (node 1) ran the same argv, SIF and data. The first follows the reference `i-pg1` (3,529
+  components), the second ends at 3,532; the paths part in the second major iteration, by
+  three iterations of about 3,670. `i-pg2` also ends at 3,532 and agrees with `n-image` to
+  0.002-0.008 of the residual rms. Between the two outcomes the difference is 0.031 (MFS) and
+  0.101-0.102 (channel 2), just over the frozen 0.1. The reference held only one of them.
+- **The two masks' solves read different models.** A solve reads the model of the last
+  image: the w-stacking one for `s-2x8` and `s-1x16`, `n-image`'s for `n-solve`. Their gain
+  difference (1.1e-2) and part of their time difference can come from that. The two layouts
+  read the same model and agree to 5e-16.
+
+Changes, for every candidate alike, earlier ones included:
+
+1. An image candidate is equivalent when it passes the unchanged rule against either
+   outcome, `i-pg1` or `n-image`. `i-pg2` becomes eligible, and stays slower than `i-pg3`;
+   `i-wstacking` fails against both (0.15-0.20) and is twice as slow.
+2. A core mask changes no setting, so item 4 asks only for a valid neighbour load, for Q as it
+   already did for R.
+3. The old mask's image and solve are repeated (`i-pg3-b`, `s-2x8-b`), so that both masks'
+   solves read a wgridder model. The old mask counts with the mean of its two images and
+   the repeated solve. The 3 % preference and the rule for disagreeing arms stand.
+
+The change can only make Q faster, or leave it as it was. 14.7's quality gate is unchanged.

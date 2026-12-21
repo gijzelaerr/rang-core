@@ -48,6 +48,7 @@ NC = T / "numba-cache"
 CFG = HERE.parent.parent / "rang-selfcal-r0s.yaml"
 QUOTA = 9800
 MAX_NEIGHBOUR = 4.0
+REF_B = "n-image"  # amendment 14.9
 LIMIT = 8100  # s of search after which no further optional candidate starts
 
 
@@ -388,6 +389,10 @@ def search():
                 compare_image(S / ref / "out", o) if step == "image-1"
                 else compare_gains(S / ref / "out/gains-1.qc", o / "gains-1.qc")
             )  # fmt: skip
+            # 14.9: the reference argv has two CLEAN outcomes; n-image holds the other one.
+            if step == "image-1" and not r["equivalence"]["pass"] and name != REF_B:
+                b = compare_image(S / REF_B / "out", o)
+                r["equivalence"] = {"pass": b["pass"], REF_B: b, ref: r["equivalence"]}
         r["eligible"] = r["valid"] and (r["equivalence"]["pass"] if ref else True)
         st["runs"].append(r)
         dump(S / "results.json", st)
@@ -425,6 +430,10 @@ def search():
     # The core mask, both arms. Q: 3 images and 2 solves; R: one self-calibration round.
     qi = go("n-image", "image-1", best["settings"], lay, "node1", ref)
     qs = go("n-solve", "solve-1", best["settings"], lay, "node1", "s-2x8")
+    # 14.9: the old mask again, so that both masks' solves read a wgridder model and the
+    # image's own scatter is seen; a mask changes no setting, so only the load can bar it.
+    ob = go("i-pg3-b", "image-1", best["settings"], lay, "old", ref)
+    sb = go("s-2x8-b", "solve-1", best["settings"], lay, "old")
     probe = T / "probe.yaml"
     if not probe.exists():
         import yaml
@@ -447,7 +456,7 @@ def search():
             sh(["bash", HERE / "clean-run.sh", n])
         rp[m] = r["wall_s"]
     if "mask" not in st:
-        q = {"old": 3 * best["wall_s"] + 2 * solve["wall_s"],
+        q = {"old": 1.5 * (best["wall_s"] + ob["wall_s"]) + 2 * sb["wall_s"],
              "node1": 3 * qi["wall_s"] + 2 * qs["wall_s"]}  # fmt: skip
 
         def prefer(w):
@@ -457,8 +466,6 @@ def search():
         pq, pr = prefer(q), prefer(rp)
         st["mask"] = {"q_s": q, "r_s": rp, "q_prefers": pq, "r_prefers": pr,
                       "chosen": pq or pr or "old", "disagree": bool(pq and pr and pq != pr)}  # fmt: skip
-        if not (qi["eligible"] and qs["eligible"]):
-            st["mask"]["chosen"] = "old"
         dump(S / "results.json", st)
     mask = st["mask"]["chosen"]
     log("mask", json.dumps(st["mask"]))
