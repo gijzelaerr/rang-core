@@ -1852,3 +1852,188 @@ nice 19 / ionice -c3, neighbours on average 0.3-1.3 cores:
 
 Q's hold was booked at 96 GB and used 198.6 GB: a booking error (R2's Q had already used
 106 GB), harmless only because nothing else ran.
+
+## Correction: host and builds of the timed arms (2026-12-21, read-only check on nash)
+
+Asked by Gijs (2026-12-21): is the comparison with upstream fair, compile flags included?
+**On cost, not fully: arm R was built for AVX2 and FMA, arms K and Q ran WSClean builds
+without them.** The plan's table says Q uses "WSClean 3.7 (native build)". That is wrong for
+every Q run made: `q.sh` takes `$CASA` from `common.sh`, `rang-o-casa_6.7.6.14.sif`, and
+`R0s/tier1.sh` does not override it. No result is rerun or withdrawn here.
+
+**Host.** 2 × Intel Xeon E5-2695 v4 (Broadwell, 2.10 GHz, 3.3 GHz maximum), 18 cores per
+socket, 36 cores, one thread per core, 45 MiB L3 per socket, 2 NUMA nodes, 528 GB (504 GiB)
+RAM; AVX2 and FMA, no AVX-512. Ubuntu 24.04.5 LTS, kernel 6.8.0-149-generic (as of today),
+glibc 2.39, `schedutil` governor, turbo on. Run roots: ext4 on LVM on a Dell PERC H730 Mini
+volume that the kernel reports as rotational; RAID level and drives not read. `PIN=20-35`
+is eight cores on each socket.
+
+| Arm | Tool | Build | AVX (`ymm`) / FMA instructions in the binary |
+| --- | --- | --- | --- |
+| R | rang `59f73c17` | native, `maturin develop --release`: rustc 1.100.0, `target-cpu=x86-64-v3`, thin LTO, one codegen unit | 173,198 / 15,601 |
+| Q | WSClean 3.7 | KERN-10 package 3.7-1kern1, Apptainer | 0 / 0 |
+| K | WSClean 3.6 | Stimela image `wsclean:1.8.0`, GCC 13.3.0, Singularity | 0 / 0 |
+| not used | WSClean 3.7 | built on nash, GCC 13.3.0, `-O3 -march=native` (`PORTABLE=OFF`) | 64,219 / 19,788 |
+| Q | QuartiCal 0.2.7 | numba 0.68.1, compiled at run time for Broadwell | – |
+| K | CubiCal 1.6.3 | numba 0.55.2, Python 3.8, no TBB in the image | – |
+
+The counts are of the main executable or extension (`objdump`), not of its libraries. All
+three WSClean builds link Ubuntu's FFTW 3.3.10 (SSE2 and AVX codelets, no AVX2) and
+reference BLAS.
+
+**Other limits on the cost comparison.**
+- Q's `-parallel-gridding 1` and w-stacking gridder are CARACal's settings, not a search for
+  WSClean's fastest ones.
+- K's CubiCal solves on one thread, as shipped.
+- The rounds always ran in the order R, K, Q, and the page cache was not dropped between runs.
+
+**Size of the build effect.** Not measured on this row. On #65's smoke cut the nash build was
+5-8 % faster in wall than KERN's (native-oracles.md section 6: shared host, two rounds). The
+quality measures are not in question: there the two builds agreed far inside their tolerance.
+
+**Fair rerun (not started; the owner decides).** Q with the nash build (and the one with
+FFTW built for the CPU), after a short search over gridder and parallel settings; R as the
+published wheel as well as the local build; arm order alternated; the same exclusive pinned
+holds.
+
+## Amendment 14 (2026-12-21, frozen before any run of it): fair cost rerun of R0s, arms Q and R
+
+The owner approved the rerun of the section above on 2026-12-21. It is post hoc with
+respect to every R0s result, and frozen before its own first run. It gives a new cost
+table for Q and R on R0s; K is not rerun, and nothing here is a new statement about CARACal.
+Whatever comes out is reported, a smaller lead or none included. Code:
+[R0s/fair/](results/caracal-compare-430/R0s/fair/); run root
+`nash:~/rang-data/outputs/20261221-fair-430/`.
+
+### 14.1 Two corrections found while preparing it
+
+- **Q's gridder was WSClean's wgridder, not w-stacking.** The section above repeats an error
+  that selfcal-caracal-65.md corrected on 2026-12-10: WSClean 3.7's default gridder is
+  `wgridder`, `q.sh` passes no `-gridder`, and `-nwlayers-factor 3` acts on `wstacking` only.
+  `Q/out/image-1.log` has no w-layer lines. So `-parallel-gridding 1` is CARACal's setting
+  that Q kept, and the gridder is not.
+- **The 2026-12-18 tier-1 rounds of Q and R did not work on fresh copies.** `R0s/tier1.sh`
+  gave each run a symlink to R0's `K/target-flagged.ms`, and `prep.py arm` copies with
+  `cp -r`, which copies a symlink as a symlink (tested on nash, 2026-12-21). All six runs
+  therefore wrote FLAG, MODEL_DATA and CORRECTED_DATA into the one shared MS. Evidence: its
+  `.flagversions` holds three `rang_selfcal_20261218T…` backups at the times of r1-R, r2-R
+  and r3-R, and `heldout` took 26-28 s there against 108 s with a real copy. Each run after
+  r1-R thus started from flags the earlier runs had added, r1-R alone had no
+  CORRECTED_DATA to overwrite, and no copy was in the timed span. The size of the effect is not known;
+  the three rounds agree within 2 %. K staged its own copy and is not affected. The quality
+  reads of 2026-12-16 and 2026-12-17 are not affected either: there `K` itself was the
+  link, `target-flagged.ms` inside it a real directory, and `run.ms` is a real copy.
+  `prep.py` now resolves its source.
+
+### 14.2 Input
+
+- `20261219-tier1-K-threaded/r1-K/K/target-flagged.ms` (same step, same base.ms, same shipped
+  file; its `run.yml` differs from R0's only in CubiCal's chunking and threads, which act
+  after the snapshot), copied to the run root; the original is only read.
+- **It is used only if equivalent to R0's deleted original.** R0s's own R copy of that
+  original (`20261216-caracal-compare-R0s/runs/R/run.ms`, a real copy) is the reference:
+  SHA-256 equal for the storage files of UVW, DATA, WEIGHT_SPECTRUM, WEIGHT and SIGMA; every
+  scalar column, CHAN_FREQ, PHASE_DIR and POSITION equal; FLAG with the held-out channels
+  set equal, cell for cell, to the reference's `rang_original` flags, and FLAG_ROW too.
+  Otherwise the chain stops and the input is rebuilt with `k.sh`'s phase C.
+
+### 14.3 Arms
+
+| Arm | What | Build |
+| --- | --- | --- |
+| Q | WSClean 3.7 and QuartiCal 0.2.7, `q.sh`'s five steps, with the settings of 14.4 | WSClean `-march=native` on nash (SHA-256 `d6b77253…91a6`) or that plus FFTW for the CPU (`022dd7f9…67bd`), both as in native-oracles.md; QuartiCal's numba compiles for the host |
+| R-wheel (W) | `snel selfcal`, `rang-selfcal-r0s.yaml` unchanged (SHA-256 `a94ddfea…f293`) | CI artifact of main `4846ab73` (run 50750790406), `target-cpu=x86-64` with run-time dispatch, wheel SHA-256 `612d7c6e…b84e`, rustc 1.100.1 |
+| R-v3 (V) | the same | the same commit built on nash, `target-cpu=x86-64-v3`, rustc 1.100.1 |
+
+R is **not tuned** beyond R0s's configuration. `target-cpu=native` is not repeated: a
+measured null (native-oracles.md 6). nash's CPU has no AVX-512, so it plays no part.
+
+Accuracy. R's logged settings on R0s are `-wgridder-accuracy 0.0001` and single-precision
+gridding (`gridder_single`); WSClean's help gives the same default, 1e-4, and Q does not
+change it. Both are read again from the new runs' logs, and any difference is stated.
+
+One change to Q's sequence is made without a search: image 3 adds
+`-no-update-model-required`, as R's own final image does. It skips writing a model that no
+step reads.
+
+### 14.4 Search for Q's settings
+
+One exclusive hold, one MS copy with MODEL_DATA and CORRECTED_DATA already filled, FLAG
+restored after every solve. Candidates are single steps: image 1 (DATA, auto-mask 10) or
+solve 1. The rule is greedy, in this order; a candidate replaces the current best when it is
+eligible and its wall is lower, by any amount.
+
+1. `-parallel-gridding` 1 (the reference), 3 (one per joined channel), 2, all with `-j 16`;
+   how the threads split is read from the busy cores.
+2. `-gridder wstacking` (with `-wstack-nwlayers-factor 3`).
+3. QuartiCal `dask.threads` × `solver.threads`: 2×8 (the reference) and 1×16. The job has
+   two time chunks, so more than two dask threads cannot run.
+4. The core mask, for both arms (14.5).
+5. `-parallel-deconvolution 2048`; `-parallel-reordering 16` (default 4; the job reorders
+   into three parts); the SIF with FFTW built for the CPU; `-gridder tuned-wgridder`.
+
+No candidate of item 5 starts more than 2 h 15 min after the search began; those left are
+reported as dropped, from the bottom of the list. Every candidate is reported.
+
+**Eligible** means: neighbour load within 14.6's rule, and the product equivalent to the
+reference candidate's. For images this is native-oracles.md section 3's cleaned rule, on the MFS
+and each channel plane: rms of the restored-image difference at most 0.1 × the rms of the
+reference's residual, summed model flux and restored peak each within 1 %. For solves: the same
+valid gains, and max |Δg|/|g| at most 1e-3.
+
+Not tried, and why:
+- `-abs-mem` stays 100 GB: WSClean logs that it loads the visibilities in memory.
+- **BLAS.** `perf` is closed to users on nash, so there is no profile. By its import table
+  the WSClean binary calls no BLAS routine directly, only LAPACK's `zheev_` and GSL's small
+  fits (beam and spectral polynomial). FFTW and the wgridder use neither. What can reach BLAS is
+  thus inside deconvolution and beam fitting; deconvolution was 38-62 s of about 500 s per
+  image. No OpenBLAS build is made.
+- **IDG** is not in the native build, and this job has no a-terms.
+- `-mgain`, `-nmiter` and other options that change the algorithm.
+- `-model-storage-manager` (3.7 can write a smaller model column): QuartiCal's image
+  would have to read it, which is not tested.
+
+### 14.5 Core mask
+
+Cores 20-35 are eight on each socket. The alternative is 16 cores of node 1 (odd cores 5-35)
+with memory bound to it (264 GB; Q's peak was 95 GB). Q: the best image and the best solve
+on both masks, weighted as 3 images + 2 solves. R: the wheel, `snel selfcal` with
+the configuration cut to one round, on both masks. An arm prefers a mask when it is at least 3 %
+faster there. All final arms use one mask: the preferred one; the old one if neither
+arm has a preference; **Q's if they disagree**, and then both arms' times on both masks are
+reported beside the result.
+
+### 14.6 Timed rounds
+
+- Three rounds, orders Q W V, W V Q, V Q W, so each arm is once first, second and last. One
+  exclusive hold per run, 16 threads, the mask of 14.5, nice 19, ionice -c3, fresh run root.
+- **Timed span:** the arm's own steps only. Staging (a real copy, then the held-out
+  channels flagged) and `sync` happen before it, under the same mask, for every arm alike.
+- **Page cache, every arm:** after staging, `run.ms` and the arm's program files (SIFs or
+  venv) are read in full, then the clock starts. The cache is not dropped (no root).
+- QuartiCal's numba cache is warm (a copy of the one the 2026-12-18 runs used, kept
+  through the search), as R is compiled ahead.
+- Recorded per run: wall, CPU, peak RSS and neighbour load (`measure.py`), step walls,
+  `numastat` before and after, the binding.
+- **Valid** at a mean neighbour load of at most 4 cores (selfcal-caracal-65.md 4.3). An
+  invalid run is kept in the record and repeated; if a lasting load breaks the rule, the
+  chain waits.
+
+### 14.7 Quality
+
+`post.sh` on round 1, with the harness as it is: R-wheel against the new Q, gated by R0s's
+frozen `post/bounds.json`. The source list, K's catalogue and K's gain mask are R0s's
+committed ones (K is not re-scored). R-wheel and R-v3 are compared by SHA-256 of every FITS
+file; if they differ, both are read against Q. The new Q's image 3 is also compared with
+R0s's Q (`imgdiff.py`, bound 0.10σ). If R misses a bound, the times are reported as not
+comparing equal products.
+
+### 14.8 Reading
+
+Per arm: median and range of wall, CPU-hours and peak RSS. The ratio Q/R is the ratio of medians, with the range
+from min Q / max R to max Q / min R. "Faster" is written only when the
+ranges of the two arms do not overlap. The KERN numbers of 2026-12-18 stand beside them, labelled
+as such and with 14.1's caveat. For like-for-like spans their step sums are used:
+the five steps for Q, `selfcal` for R.
+
+This is one field on one host. It is a cost comparison at equal products, not a novelty claim.
