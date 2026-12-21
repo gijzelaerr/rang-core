@@ -146,7 +146,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          status=$(curl -sS -o /dev/null -w '%{http_code}' \
+          status=$(curl -sSL -o /dev/null -w '%{http_code}' \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H 'Accept: application/vnd.github+json' \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
@@ -163,6 +163,8 @@ jobs:
               exit 1
               ;;
           esac
+      # -L above: a repository rename answers the old name's API URL with 301
+      # (run 50750790581, 2026-12-21).
       - if: steps.pages.outputs.enabled == 'true'
         uses: actions/configure-pages@v6
       - if: steps.pages.outputs.enabled == 'true'
