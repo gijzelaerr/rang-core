@@ -1601,3 +1601,254 @@ of the solve's 482 s and is not added again.
 - The CubiCal chunking is a harness deviation. CubiCal's single solver thread comes from
   TBB being missing in `stimela_cubical_1.7.8-dev.sif`, as its log says. Why the image
   lacks TBB is not traced.
+
+## Amendment 13 (2026-12-19, post hoc: after the R3 pre-check; before anything of R3 is run): R3 without arm K
+
+Numbered 13 because 10 is on main and 11 and 12 are taken on branch `caracal-430-k-threaded`
+(K's threading). **Post hoc** in the sense of the plan: written after R0s, R2 and the R3
+pre-check were read. Nothing of R3's visibilities has been calibrated or imaged by any arm;
+only the pre-check's m000-baseline flag replay has touched R3's calibrators.
+
+**Owner decision** (Gijs, 2026-12-19, verbatim: "Run #430 r3 with option b"). Option (b):
+R3 stays the held-out row; arm K (CARACal 1.2.2 as shipped) is dropped from it; R (rang, the
+`59f73c17` build of R2 and R0s, amendment 10) is gated against Q alone; CARACal's antenna
+loss on R3 is reported as a finding.
+
+### 13.1 The finding that replaces arm K
+
+The pre-check (section "R3 pre-check" above) **predicts** that CARACal 1.2.2 as shipped
+loses 46 of R3's 63 antennas in every K1 interval, and that each of the other 17 loses at
+least one. It is a prediction from a replay of the flag worker and the growfreq-80 extension
+model, a lower bound, and exact on R2. K was not run on R3, so the loss is not measured on R3.
+It is reported as that prediction, with caracal-pipeline/caracal#1718 as the upstream issue.
+
+### 13.2 What Q and R start from (choice, not in the plan; confirmed by the owner 2026-12-19)
+
+**Confirmed** (Gijs, 2026-12-19, verbatim: "confirm R3 amendment 13.2"). Both arms start
+from R's own 1GC and flags; `sources.json` and the Q1 mask come from Q alone; R3 gates
+selfcal and imaging only; the verdict can say at most "R comparable against Q on R3".
+
+Every arm of the frozen harness starts from K's outputs: `q.sh` from `K/target-flagged.ms`
+(K's 1GC and K's `flag__2`), `r.sh` copies K's calibrator flags (`K/msdir/<id>-cal.ms`) and
+K's target flags, and `post.sh` takes `sources.json` from K's PyBDSF catalogue, the Q1
+mask from `K.npz` and `Q.npz`, and the Q1 base from `K/target-flagged.ms`. Running K's 1GC
+for these inputs alone would carry the predicted 46-antenna loss into Q and R, which is
+what option (b) avoids. The plan has no fallback for a row without K, so the choice with
+the fewest new free parameters is written here, labelled as a choice:
+
+- **Shared upstream: R's own 1GC and flags.** D2's reported end-to-end route ("rang's own
+  end-to-end run from raw, its own flags") becomes the row's upstream: `rang-core run`
+  (calibrate, apply) on a copy of R3's MS with `rang-r3.yaml` (the CARACal translation, as
+  `rang-r2.yaml`), then the target split and `initweights` as `r.sh` does now, with no K
+  flag copy. That target MS, `R/target.ms`, is both arms' selfcal input: Q's `run.ms` is
+  made from it by `prep.py arm` in place of `K/target-flagged.ms`, and R's as now.
+  Section 2's "same visibilities and same flags" holds for Q and R.
+- **Comparator-side inputs from Q alone:** `sources.json` from Q's PyBDSF catalogue (cat-Q),
+  the Q1 mask from `Q.npz` alone (cells whose gain is invalid in Q; fixed before R's selfcal
+  exists), and the Q1 base `R/target.ms` for both arms.
+- **Order:** R's 1GC (stage, run, split, weights, held-out channels) first; then Q; then
+  `post` for Q alone; then R's selfcal and `post r` against Q. No measure is read before R's
+  selfcal runs except Q's own.
+
+**What R3 then tests, and what it does not.** With a shared upstream, R3 gates selfcal and
+imaging only (as R0 does, on a new sky and a 64-antenna L-band block). rang's 1GC and
+flagging are not gated on R3: the calibrator-row measure (section 4, defined against K, and
+identical for Q and R by construction here) is **not read**, and R-F's flagging comparison
+has no K or Tricolour arm on R3. The alternative of an independent 1GC for Q (CASA crosscal
+by hand, or CARACal with a non-core refant) would be a new, tuned arm with its own free
+parameters, and is not taken.
+
+### 13.3 How each frozen bound reads with K absent
+
+Amendment 9 already fixed R3's bounds: **R3 takes R0s's frozen floors,
+`R0s/post/bounds.json`** (SHA-256
+`d70f8520710cf473464188afe67ffd652a68f5cc331a77da39dd48adb8987e26`), not R2's and not a
+K-Q spread measured on R3. No bound is therefore derived from a K-Q spread on R3, and K's
+absence changes no bound value. R2's K-Q bounds (Q1 F 0.0016, image difference 0.138σ) are
+looser and stay excluded, as amendment 9 says.
+
+| Measure | Gated against | R3 bound (from `R0s/post/bounds.json`) |
+| --- | --- | --- |
+| Q1 F | Q | 0.001 |
+| Q2 | Q | 0.015 |
+| Flux M1 | Q only (amendment 2, floor only) | 0.002 |
+| Flux PyBDSF | Q | 0.002 |
+| Image difference | Q | 0.10σ |
+| Calibrator rows | – | not read (13.2) |
+| Gains, flags | – | reported, R against Q |
+
+`bounds.py read` against Q is used as is; the read against K is not made. Amendment 7.3's
+diagnostic (R's final `CORRECTED_DATA` imaged with WSClean 3.7 `single`) is reported against
+Q only.
+
+### 13.4 What the verdict can and cannot say
+
+- Section 1's rule has two quality halves ("against K and against Q") and a cost leg against
+  K. On R3 the K half, "K decides" for a K-Q disagreement, and the cost leg are **not read**,
+  not passed. D5 already puts R3's cost at tier 2, indicative; the cost claim rests on R0s's
+  tier 1.
+- R3's verdict is therefore at most "**R comparable against Q on R3**" (every gated measure
+  within its bound) or "R not comparable against Q on R3" (the measures that miss). It is
+  not "rang replaces CARACal on R3".
+
+### 13.5 Row settings (amendment 5, unchanged)
+
+The 1,024-channel MS as converted (no further channel average, `chan_avg` 1); 4 s dumps, so
+any interval given in dumps or timeslots is doubled against the 8 s rows and intervals in
+seconds are unchanged; Q in `single` (amendment 7.1); R's three images in `single`
+(amendment 10); R on the `59f73c17` build (`BUILD_COMMIT` checked by the chain, as R2's);
+held-out channels as every row. Roles: fcal and bpcal J0408-6545, gcal J0440-4333, target
+ACJ0343M3917 (amendment 5). `rows.json` R3, `rang-r3.yaml`, `rang-selfcal-r3.yaml` and the
+K-absent edits to `q.sh`, `r.sh` and `post.sh` are committed after this amendment and
+before any R3 run, and are tried on fixtures or R2's existing files only, never on R3.
+
+### 13.6 Disk: R3 does not fit now (2026-12-19, nothing run, nothing deleted)
+
+nash's quota read 9,719 G of 10,240 G (`quota -s`), against the 9,800 G cap: about 81 G
+free. R3's converted MS is 195 G
+(`~/rang-data/outputs/20261214-caracal-compare-R3/ms/1752217944.ms`). Scaled from R2's run
+root (source MS 110 G; R 480 G, of it the working copy 241 G, `run.ms` 123 G, `target.ms`
+74 G; each score MS 173 G; Q's `run.ms` about 172 G when present), R3 needs about 195 G for
+its own copy, about 890 G for R, about 320 G for Q's `run.ms` and about 650 G for two score
+MSs: **about 2.0 TB**. Even the first copy does not fit. Largest holders under the same
+user, none deleted here: `20261216-caracal-compare-R2` 1,004 G, `20261216-caracal-compare-R0s`
+245 G, `20261214-caracal-compare-S0` 57 G (its venvs are the harness Python),
+`20261219-tier1-K-threaded` 66 G (kept for after the release, owner).
+
+**Disk freed (2026-12-19, owner: "delete the R2, R0 and F8 MSs on nash").** Quota 9,719 G
+before, 8,606 G after (1,113 G freed). Deleted, each listed with `du` first and logged in its
+run root's `logs/coordinator.log`: R2 (933 G) `runs/ms/1735268787.ms` 105 G, `runs/R/run.ms`
+123 G, `runs/R/target.ms` 74 G, `runs/R/1735268787.ms` 241 G, `runs/post/score-R.ms` 173 G,
+`runs/K/msdir/1735268787-cal.ms` 38 G, `runs/K/msdir/1735268787.ms` 105 G,
+`runs/K/target-flagged.ms` 74 G; R0 (184 G) `runs/Q/run.ms` 48 G, `runs/R/run.ms` 34 G,
+`runs/K/msdir/base-ILTJ153010-corr.ms` 54 G, `runs/K/target-flagged.ms` 48 G. Logs,
+caltables, images, json and venvs (R2's `venv-single`, arm R's 59f73c17 build) kept.
+`f8-20261128` holds no Measurement Set: its only `*.ms` is a symlink into `dl2-data-20261119`
+(kept); its 917 G are shards and training outputs, not touched (F8's receipts are in
+`results/f8/`). Consequences: rows.json R2's `source_ms` no longer exists (R2/stage.sh
+restages it); R0s's `runs/K` and `R-r0-dual-link` symlinks now point at MS-less R0
+directories; R0's `K/msdir/base.ms` link dangles.
+
+### 13.7 Harness for R3 and R's flags (2026-12-19, before any R3 run)
+
+Written after 13.2's confirmation, before anything of R3 is run. Rows R0-R2 are unchanged:
+every edit branches on `rows.json`'s new `upstream` key (default K).
+
+- **R's flags (a clarification of 13.2, recorded as a choice).** `rang-r2.yaml` has no flag
+  stage because K's flags stood in for it; taken literally, R3 would enter calibration with
+  only the converted MS's flags. "R's own 1GC and flags" needs a flag stage, so
+  `rang-r3.yaml` runs `[flag, calibrate, apply]`, and its flag section is the frozen E2-N
+  configuration's (`results/e2n-scripts/e2n.yaml`: CARACal's Tricolour calibrator strategy
+  `mk_rfi_flagging_calibrator_fields_firstpass.yaml`, SHA-256 `ce9ac66a…1774`, on DATA,
+  every field), not chosen or tuned on R3. calibrate and apply are `rang-r2.yaml`'s with
+  R3's roles and PKS 0408-65's flux model (`standard: caracal`, CARACal's own 2016 cubic,
+  as `caracal_config.SETJY` maps CARACal's set_model). refant stays CARACal's shipped `0`
+  (m000): the pre-check's m000 loss is CARACal's flag and refant interaction, and on R3 it
+  is upstream of both arms alike. CARACal's A (tfcrop) steps have no term, as on R2.
+- **Intervals (amendment 5):** selfcal's solution interval and Q's `solint` are 240 × 4 s
+  (the shipped 120 × 8 s); `cal_timeslots_chunk` 240.
+- **Drivers.** `r.sh` with `R_PHASE=1gc` stops after the held-out channels; `timed.sh`'s
+  `TAG=-1gc` keeps that phase's `measure-1gc.json` apart; `q.sh` makes Q's `run.ms` from
+  `R/target.ms`; `post.sh` stages `q` (cat-Q, sources from cat-Q, Q1 of Q with the mask of
+  `Q.npz` alone, base `R/target.ms`) and `rq` (cat-R, Q1 of R, the R-Q pair, `bounds.py
+  read` against Q); `R3/chain.sh` copies `R0s/post/bounds.json` and checks its SHA-256;
+  `R3/diag.sh` is 7.3's diagnostic against Q only (`plant-img.sh` with `PLANT_ROW=R3`).
+- **Disk.** Headroom 1,194 G against 13.6's 2.0 TB, so the chain keeps one copy of the input
+  (r.sh's stage copy is the run root's own copy), removes R's working copy once
+  `target.ms` and `run.ms` exist (its calibrator rows are not read, 13.2), and removes each
+  score MS once its Q1 files exist; estimated peak about 1.0 TB. A quota guard stops the
+  chain before a step that would pass 9,800 G.
+- **Tried before R3** (13.5: on fixtures or R2's surviving files only): see the R3 run
+  section below.
+
+## R3 harness tries (2026-12-19, nash, nothing of R3 read)
+
+- Driver trace with every `step` stubbed (scratch root, removed): `r.sh R3` with
+  `R_PHASE=1gc` runs stage, run, split, weights, held-out and stops; the second call runs
+  only selfcal; no flag copy on R3. `q.sh R3` makes Q's `run.ms` from `R/target.ms`.
+  `r.sh R2` still runs both flag copies (K path unchanged).
+- `post.sh R3 ROOT q` on R2's surviving Q images (shared 4-slot hold): cat-Q and sources
+  pass (53 sources from cat-Q against R2's 52 from cat-K; `sources.py`'s rule string still
+  reads "on K", cosmetic), gains-Q stops where expected (no `R/target.ms`).
+- `bounds.py read R0s/post/bounds.json` on R2's `post-r-single` files against Q runs
+  (R2's R-Q read under R0s's floors: q1_f 0.0019 over 0.001; that row's bounds are R2's own).
+- `rang-core config check` (main): `rang-r3.yaml` valid for flag, calibrate, apply;
+  `rang-selfcal-r3.yaml` valid for selfcal. The chain checks both again with the
+  59f73c17 build before it starts.
+
+**2026-12-21, engineering setting (results unchanged).** R's selfcal stopped on 2026-12-19
+18:45 SAST after 11 min (rc 1, before any solve): `MemoryLimitError: selfcal Sd field 0: one
+solution interval holds 1,981,808,640 visibility cells of 2,268,000 rows and needs 84.290
+GiB, above data.memory_limit_gb 48` (R3's target, 64 antennas, a 240 × 4 s interval solved
+whole). `rang-selfcal-r3.yaml`'s `data.memory_limit_gb` is raised to 110 and the hold to 16
+slots, 160 GB. The limit only refuses a plan and sizes chunks: `core_chunks` (W3, "chunking
+changes no arithmetic", bit-identical at any chunk size, research/w3-chunking.md 3), the
+solver's chunks are whole solution intervals (`solve_chunks`), and GeMClean's
+`-memory-limit` is a check before the PSF pass (`memlimit.rs`: "Nothing here changes what
+the run computes"; its multiscale cache sizing is not reached, no `-multiscale` here). The
+failed run directory is kept as `R/selfcal-fail-20261219`; R-1gc, Q and post q are kept and
+not rerun.
+
+## R3 read (2026-12-21, nash, amendment 13; R0s's frozen bounds in force)
+
+**Verdict: R comparable against Q on R3.** Every gated measure is within its bound
+(`missed: []`). Arm K (CARACal) was dropped from this row (amendment 13), so R3 makes **no
+claim about CARACal**: not on quality, not on cost, and not "rang replaces CARACal". R's own
+1GC and flags are the upstream of both arms, so the row tests selfcal and imaging only;
+rang's 1GC and flagging were compared with nothing here.
+
+Run root `nash:~/rang-data/outputs/20261219-caracal-compare-R3/`, `R3/chain.sh`, R at rang
+`59f73c17`, no random seeds set. Receipts in
+[R3/run/](results/caracal-compare-430/R3/run/).
+
+| Measure (R / Q) | Value | Deviation | Bound | Within |
+| --- | --- | --- | --- | --- |
+| Q1 F (robust rms, held-out channels) | 0.99967 | 0.00033 | 0.001 | yes |
+| Q2 (final residual robust rms) | 0.99982 | 0.00018 | 0.015 | yes |
+| Flux M1 (median, 541 sources) | 1.00006 | 0.00006 | 0.002 | yes |
+| Flux PyBDSF (median, 537 matched) | 1.0000016 | 0.0000016 | 0.002 | yes |
+| Image difference | 0.0334σ | 0.0334σ | 0.10σ | yes |
+| Calibrator rows; anything against K; cost leg | not read (13.2-13.4) | | | |
+
+**Reported, not gated.**
+- Diagnostic 7.3 (R's final `CORRECTED_DATA` imaged with WSClean 3.7 `single`, against Q):
+  Q2 1.00010, M1 1.000007, PyBDSF 1.0000009 (538 matched), image difference 0.0245σ.
+- Q1 robust rms: F 23.156 (R) and 23.164 µJy (Q); N 23.279 and 23.284 µJy. F/N is 0.9947
+  and 0.9948: selfcal lowers the held-out rms by 0.5 % in both arms.
+- Final images: residual robust rms 22.83 µJy in both; peak ratio 0.99985; model sum ratio
+  1.00038; Q3/M0 median 0.99993 (scatter 0.0020); flux.py outcome H1.
+- Gains and flags (`R3/gainflag.py`, written after the gated read): the valid cells are the
+  same in both arms (86.4 %); phase R - Q median 0.017°, p99 0.18°, maximum 0.31°; flags
+  after selfcal Jaccard 0.9999966.
+
+**What limits the row.**
+- Flags: rang's flag stage took the MS from 31.3 % to 63.1 % flagged (target scans 59-61 %).
+  It warned that the strategy was written for 209 kHz channels and this MS has 836 kHz, so
+  its frequency windows span four times more MHz than tuned. Both arms carry the same flags,
+  so R/Q does not see this; the images are not evidence for the flagging.
+- No antenna was wholly flagged in K1, B2, Ks2 or F. rang warned of delays within a quarter
+  period of the ±1/(2 dν) ambiguity on J0440-4333 (m005, two intervals); not followed up.
+- R's two Sd solves stopped at 50 iterations with `converged_fraction` 0.12 (the stop is
+  0.99). Q's converged share was not read.
+
+**Runs, failures included.**
+1. 2026-12-19 13:24-18:33 SAST: R's 1GC, Q and post q, rc 0 (harness `cde76bfc`).
+2. 18:34-18:45: R's selfcal stopped, rc 1, after 670 s: `MemoryLimitError`, one Sd interval
+   needs 84.29 GiB against `memory_limit_gb` 48. Cause and fix above (110 GiB, hold 160 GB).
+3. 2026-12-21 01:05: a restart with the chain's stdout sent to `/dev/null` by mistake was
+   killed after about 40 s (rc 143 in `R-steps.tsv`) and its 32 K run directory removed.
+4. 01:06-04:03: R's selfcal, post rq and the diagnostic, rc 0 (harness `7062023d`). It
+   used the `run.ms` that runs 2 and 3 had opened; neither reached a solve, and the final
+   flags agree with Q's as above.
+
+**Cost (tier 2, indicative; not read against anything).** Host nash, shared 16-slot holds,
+nice 19 / ionice -c3, neighbours on average 0.3-1.3 cores:
+
+| Arm | Wall | CPU | Peak RSS |
+| --- | --- | --- | --- |
+| R, 1GC phase (copy 592 s, `rang-core run` 3,093 s, split, weights, held-out) | 4,470 s | 5.07 CPU-h | 98.4 GB |
+| R, selfcal | 4,540 s | 9.87 CPU-h | 66.3 GB |
+| Q (three WSClean images, two QuartiCal solves; starts from R's 1GC) | 10,469 s | 12.80 CPU-h | 198.6 GB |
+
+Q's hold was booked at 96 GB and used 198.6 GB: a booking error (R2's Q had already used
+106 GB), harmless only because nothing else ran.

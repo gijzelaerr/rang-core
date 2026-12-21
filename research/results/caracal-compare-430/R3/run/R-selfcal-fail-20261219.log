@@ -1,0 +1,29 @@
+rang-core: selfcal: running
+rang-core: receipt /home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/selfcal/receipts/selfcal-20261219T163419Z.rang-receipt.json
+Traceback (most recent call last):
+  File "/home/gijs/rang-data/outputs/20261216-caracal-compare-R2/venv-single/bin/rang-core", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/gijs/Worktrees/rang/build-59f73c17/python/rang/core_cli.py", line 1401, in main
+    dispatch(argv)
+  File "/home/gijs/Worktrees/rang/build-59f73c17/python/rang/core_cli.py", line 2344, in dispatch
+    return _pipeline(argv, options, pinned)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/build-59f73c17/python/rang/core_cli.py", line 1547, in _pipeline
+    state = core_pipeline.execute(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/build-59f73c17/python/rang/core_pipeline.py", line 5788, in execute
+    summary = functions[stage](ctx)
+              ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/build-59f73c17/python/rang/core_pipeline.py", line 5174, in stage_selfcal
+    sol = cal_selfcal.solve(
+          ^^^^^^^^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/build-59f73c17/python/rang/cal_selfcal.py", line 447, in solve
+    sol, _ = cal_delay._solve_field(
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/build-59f73c17/python/rang/cal_delay.py", line 777, in _solve_field
+    chunks, block = cal_chunks.plan(
+                    ^^^^^^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/build-59f73c17/python/rang/cal_chunks.py", line 110, in plan
+    raise core_chunks.MemoryLimitError(
+rang.core_chunks.MemoryLimitError: selfcal Sd field 0: one solution interval holds 1981808640 visibility cells of 2268000 rows and needs 84.290 GiB, above data.memory_limit_gb 48; raise the limit, or use a shorter solint (a solution interval is solved whole)

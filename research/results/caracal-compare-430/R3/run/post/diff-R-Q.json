@@ -1,0 +1,18 @@
+{
+ "a": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/selfcal/selfcal/ACJ0343M3917/final/image",
+ "b": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/Q/out/img-3",
+ "radius_deg": 0.95,
+ "resid_rrms_a": 2.2861710472898266e-05,
+ "resid_rrms_b": 2.2865758588818608e-05,
+ "resid_rrms_ratio": 0.9998229616610087,
+ "diff_rms": 7.631416717040246e-07,
+ "diff_rrms": 3.533755572789232e-07,
+ "diff_max_abs": 0.00025196559727191925,
+ "peak_a": 0.06112104654312134,
+ "peak_b": 0.06113002449274063,
+ "model_sum_a": 1.5468052755564372,
+ "model_sum_b": 1.54621960640128,
+ "diff_rms_over_resid_b": 0.03337486787240035,
+ "peak_ratio": 0.9998531335510857,
+ "model_sum_ratio": 1.0003787748860073
+}

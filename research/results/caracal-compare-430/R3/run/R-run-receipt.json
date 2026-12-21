@@ -1,0 +1,185 @@
+{
+ "schema": "rang.receipt",
+ "version": 6,
+ "command": [
+  "rang-core",
+  "run",
+  "--run-dir",
+  "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run",
+  "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/config.yaml",
+  "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/1752217944.ms"
+ ],
+ "stage": "run",
+ "verb": null,
+ "started_utc": "2026-12-19T11:34:36+00:00",
+ "cwd": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R",
+ "commit": {
+  "head": "59f73c17451b00c8659f8e1f8c31ea1346ff8d57",
+  "dirty": false
+ },
+ "source": {
+  "checkout": "/home/gijs/Worktrees/rang/build-59f73c17",
+  "distribution": "rang-core",
+  "version": "0.6.0",
+  "extension_sha256": "4d4ed846544413b992f50808ce52f1061a5e7b2422522a84c599f9189dc49695"
+ },
+ "environment": {
+  "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+  "executable": "/home/gijs/rang-data/outputs/20261216-caracal-compare-R2/venv-single/bin/python",
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "system": "Linux",
+  "machine": "x86_64",
+  "cpu_count": 36,
+  "rang_core": "0.6.0",
+  "extension": {
+   "path": "/home/gijs/Worktrees/rang/build-59f73c17/python/rang/_core.abi3.so",
+   "sha256": "4d4ed846544413b992f50808ce52f1061a5e7b2422522a84c599f9189dc49695"
+  },
+  "dependencies": {
+   "numpy": "2.5.5",
+   "astropy": "8.0.3",
+   "astropy-iers-data": "0.2026.12.14.0.39.43",
+   "pyyaml": "6.0.5"
+  },
+  "cpu": {
+   "model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+   "features": [
+    "sse4.2",
+    "avx",
+    "avx2",
+    "fma"
+   ],
+   "simd": {
+    "wgridder": "avx2",
+    "gemclean": "avx2",
+    "leakage": "avx2",
+    "cal_apply": "avx2",
+    "cal_diag": "avx2",
+    "cal_delay_offset": "avx2",
+    "cal_crosshand": "avx2",
+    "multiscale": "avx2",
+    "ms_write": "avx2"
+   }
+  },
+  "threads": {
+   "OPENBLAS_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": "1",
+   "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+   "RAYON_NUM_THREADS": "16",
+   "NUMBA_NUM_THREADS": "16"
+  },
+  "threads_pinned_by_cli": [
+   "OPENBLAS_NUM_THREADS",
+   "OMP_NUM_THREADS",
+   "MKL_NUM_THREADS",
+   "XLA_FLAGS"
+  ],
+  "rang_environment": {
+   "RANG_FIELD_CACHE": null,
+   "RANG_CAL_CONCURRENT": null,
+   "RANG_FLAG_AHEAD": null,
+   "RANG_MALLOC": null,
+   "RANG_READ_SCATTER": null,
+   "RANG_SOLVE_OPTIONS": null,
+   "RANG_SOLVE_TRACE": null,
+   "RANG_GRIDDER_DEVICE": null,
+   "RANG_GRIDDER_GPU_PRECISION": null,
+   "RANG_GPU_ADAPTER": null,
+   "RANG_GPU_MEMORY_MB": null,
+   "RANG_GPU_LAYERS_PER_BATCH": null,
+   "RANG_REQUIRE_GPU": null,
+   "RANG_PREDICT_METHOD": null,
+   "RANG_LIGHTCURVE_METHOD": null,
+   "RANG_GEMCLEAN_SIMD": null,
+   "RANG_WGRIDDER_SIMD": null,
+   "RANG_WGRIDDER_PLANE_GROUP": null,
+   "RANG_GEMCLEAN_PERTURB": null,
+   "RANG_GEMCLEAN_TRACE": null,
+   "RANG_PROFILE": null,
+   "RANG_WGRIDDER_TIMING": null,
+   "RANG_P6": null,
+   "RANG_SIM_BIN": null,
+   "RANG_FLAGGING_SUITE_IMAGE": null,
+   "RANG_STRATEGY_DIR": null,
+   "RANG_FIXTURE": "/home/gijs/rang-data/fixtures/outer_scans.zip",
+   "RANG_LUNO_SLICE": null,
+   "RANG_LUNO_EXTRA": null,
+   "RANG_HOLOGRAPHY_PRODUCT": null,
+   "RANG_STRATEGY_CACHE": null,
+   "RANG_NOTEBOOK_CACHE": null,
+   "RANG_NOTEBOOK_LUNO": null,
+   "RANG_NOTEBOOK_SLOW": null,
+   "RANG_NOTEBOOK_HOLOGRAPHY": null,
+   "RANG_NOTEBOOK_CARTA": null,
+   "RANG_PIN_THREADS": null,
+   "RANG_CHECKALL_LOCK": null,
+   "RANG_CHECKALL_LOCKED": null,
+   "RANG_HEAVY_LOCK": "/home/gijs/rang-data/locks/heavy",
+   "RANG_HEAVY_SLOTS": "44",
+   "RANG_HEAVY_MEM_GB": "320",
+   "RANG_HEAVY_NICE": "19",
+   "RANG_HEAVY_LOCK_HELD": "16:140",
+   "RANG_HEAVY_LOCK_PID": "1692484",
+   "RANG_HEAVY_THREADS_SET": "RAYON_NUM_THREADS=16,OMP_NUM_THREADS=16,MKL_NUM_THREADS=16,OPENBLAS_NUM_THREADS=16",
+   "RANG_HEAVY_DRAIN_MIN": null,
+   "RANG_HEAVY_LEND_MAX": null,
+   "RANG_ARCHIVE_OUTPUTS": "/home/gijs/rang-data/outputs",
+   "RANG_CORE_BACKEND": null,
+   "RANG_CORE_LIB": null,
+   "RANG_SIM_LIB": null
+  }
+ },
+ "inputs": [
+  {
+   "path": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/config.yaml",
+   "kind": "file",
+   "bytes": 3633,
+   "sha256": "fa77a23e9bc36ae776eac87c8ecb77df72c2c384d7635744d228979ce5d1eae3"
+  },
+  {
+   "path": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/1752217944.ms",
+   "kind": "directory",
+   "files": 77,
+   "bytes": 208630136457,
+   "listing_sha256": "fcf9eac1af748d9e4d24699e9c9eb58bd848afaac6fa738502253c589a769e18"
+  }
+ ],
+ "outputs": [
+  {
+   "path": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/1752217944.ms",
+   "kind": "directory",
+   "files": 81,
+   "bytes": 480402162921,
+   "listing_sha256": "e2955afa9392142d4b6241f485ea08507216f0bad979a3ca8584896376a00470",
+   "modified": true
+  },
+  {
+   "path": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/1752217944.ms.flagversions",
+   "kind": "directory",
+   "files": 35,
+   "bytes": 76576264200,
+   "tree_sha256": "b02d305e2509780c42832ccaf310c9e69399200e8dd72274d49dcde2a3b60b95"
+  },
+  {
+   "path": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run",
+   "kind": "directory",
+   "files": 303,
+   "bytes": 11382597,
+   "tree_sha256": "13c6acd45051621c29bb085a05081b7213e898c842c5f11715d7c699e5ffad8b"
+  }
+ ],
+ "timings": {
+  "wall_seconds": 2846.4941001418047,
+  "cpu_seconds": 17264.167134,
+  "peak_rss_mb": 96982.828125
+ },
+ "exit": 0,
+ "verdict": null,
+ "attempts": {
+  "apply": 1,
+  "calibrate": 1,
+  "flag": 1
+ },
+ "supersedes": {}
+}
