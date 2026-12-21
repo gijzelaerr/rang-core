@@ -100,6 +100,7 @@ from . import (
     core_tasks,
     core_writeback,
     learned,
+    legacy,
     meerkat,
 )
 from .formats import flagversions, quartical_store, weightversions
@@ -169,7 +170,7 @@ def _replace(tmp, path):
 
 def default_run_dir(ms):
     ms = Path(ms).resolve()
-    return ms.with_name(ms.name + ".snel-run")
+    return legacy.run_dir(ms)
 
 
 # -- the Measurement Set ---------------------------------------------------------
@@ -1317,7 +1318,7 @@ class RunDir:
                 "created": _iso(),
                 "stages": {},
             }
-        state = json.loads(self.state_path.read_text(encoding="utf-8"))
+        state = legacy.modern(json.loads(self.state_path.read_text(encoding="utf-8")))
         if state.get("schema") != STATE_SCHEMA or state.get("version") != STATE_VERSION:
             raise Refused(f"{self.state_path} is not a {STATE_SCHEMA} version 1 file")
         if state["ms"] != str(self.ms):
@@ -1409,7 +1410,10 @@ def stage_version(ctx, stage):
             raise Refused(f"{ms}: an unfinished write-back must be restored first")
         rows = core_chunks.budget(ctx["config"], ctx["info"]).rows("rows")
         ctx["original_saved_now"] = core_writeback.backup_flags(
-            ms, ORIGINAL, comment="snelkat: flags before the first write", chunk_rows=rows
+            ms,
+            ORIGINAL,
+            comment="snelkat: flags before the first write",
+            chunk_rows=rows,
         )
         version = _version_name(ms, stage)
         run.state["stages"][stage]["flag_version"] = version
@@ -1936,7 +1940,7 @@ def code_identity():
 
 
 def _code_text(code):
-    parts = [f"snel {code.get('snelkat') or 'unknown'}"]
+    parts = [f"snelkat {code.get('snelkat') or 'unknown'}"]
     if code.get("git"):
         parts.append(f"git {code['git']}")
     if code.get("extension_sha256"):
@@ -5509,7 +5513,7 @@ def average(config, ms, force=False, log=print, run_state=None):
         "timebin_s": float(config["average"]["timebin"]),
         "datacolumn": "data",
     }
-    record_path = out / AVERAGE_RECORD
+    record_path = legacy.existing(out / AVERAGE_RECORD, out / legacy.OLD_AVERAGE_RECORD)
     if out.exists() and not force:
         try:
             have = json.loads(record_path.read_text(encoding="utf-8"))
@@ -5663,9 +5667,9 @@ def execute(
                 )
                 if changed and not keep_stale_code:
                     entry["status"] = "stale"
-                    entry["stale_since"] = f"snel {', '.join(changed)}"
+                    entry["stale_since"] = f"snelkat {', '.join(changed)}"
                     log(
-                        f"snel: {stage}: stale: snel {', '.join(changed)} "
+                        f"snel: {stage}: stale: snelkat {', '.join(changed)} "
                         f"changed its outputs (CHANGELOG, Behaviour changes); it runs "
                         "again (--keep-stale-code keeps it)"
                     )

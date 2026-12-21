@@ -69,7 +69,7 @@ def made_up():
 
 
 @pytest.mark.parametrize("case", list(LISTS))
-def test_snel_arm(held, monkeypatch, tmp_path, case):
+def test_rang_arm(held, monkeypatch, tmp_path, case):
     import e2_transfer as T
     from snel import cal_apply, cal_chain, core_chunks
     from snel.formats import caltable
@@ -86,7 +86,7 @@ def test_snel_arm(held, monkeypatch, tmp_path, case):
     monkeypatch.setattr(held, "dev_refant", lambda r: ["m000"])
     monkeypatch.setattr(held, "image", lambda *a: 0)
     monkeypatch.setattr(held.ug, "field_id", lambda ms, name: 0)
-    monkeypatch.setattr(held.ug, "snel_run", lambda r: Path(r))
+    monkeypatch.setattr(held.ug, "rang_run", lambda r: Path(r))
     monkeypatch.setattr(held.ug, "write", lambda path, rec: got.update(record=rec))
     monkeypatch.setattr(
         core_chunks, "budget", lambda c, i: types.SimpleNamespace(chain=lambda: None)
@@ -105,7 +105,7 @@ def test_snel_arm(held, monkeypatch, tmp_path, case):
         "apply",
         lambda ms, t, names, fid, scan, rec: got.update(names=list(names), tables=t),
     )
-    assert held.snel("ms", "r", tmp_path, "1", case) == 0
+    assert held.rang("ms", "r", tmp_path, "1", case) == 0
     pre, applied = LISTS[case]
     assert got["preapply"] == pre and got["interp"] == ["linear"] * len(pre)
     assert got["names"] == applied and got["record"]["tables"] == applied

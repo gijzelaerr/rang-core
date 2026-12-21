@@ -12,8 +12,9 @@ snelkat takes a MeerKAT Measurement Set from raw visibilities to a calibrated im
 Tricolour's strategies, solves CARACal's calibration terms (K, G, B, A, F and polarisation) into CASA
 tables, applies them, self-calibrates with QuartiCal's solver and images with GeMClean, a WSClean-style
 imager. All of it runs on one Rust core, driven from Python (`import snel`) and one command,
-`snel`. It is the first package of snelkat, which aims to be a home for agentic radio astronomy;
-"rang" began as Radio Astronomy Next Generation, and *rang* is Dutch for *rank*.
+`snel`. The project aims to be a home for agentic radio astronomy. Until version 0.6.0 it was called
+rang (PyPI `rang-core`); the [changelog](https://github.com/gijzelaerr/snelkat/blob/main/CHANGELOG.md)
+says how to switch.
 
 ## Why use it
 

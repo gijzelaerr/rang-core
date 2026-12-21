@@ -63,8 +63,8 @@ chain = Recipe(
     info="Flag, calibrate, apply and image a Measurement Set with the snelkat commands, from one configuration.",
     backend="native",
     cache=False,
-    inputs_model=_describe(build_model("RangChainInputs", INPUTS)),
-    outputs_model=build_model("RangChainOutputs", {}),
+    inputs_model=_describe(build_model("SnelChainInputs", INPUTS)),
+    outputs_model=build_model("SnelChainOutputs", {}),
     steps=[
         StepRef(
             name=verb,

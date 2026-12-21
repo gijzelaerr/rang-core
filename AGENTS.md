@@ -1,7 +1,9 @@
 # snelkat working conventions
 
-snelkat is the project; `snel` is its first package. The project's
-direction, audiences and scope are in `research/vision.md`.
+snelkat is the project and the PyPI distribution; `snel` is its Python package
+and its command line. It was called rang, rang-core or ra-ng before 2026-12-21,
+and older records keep those names. The project's direction, audiences and scope
+are in `research/vision.md`.
 
 This file is for every person and every coding agent (Claude, Codex or any
 other) working in this repository. Part 1 applies to everyone. Part 2 applies

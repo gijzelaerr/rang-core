@@ -301,7 +301,7 @@ def test_flag_writes_the_port_flags_with_backups_and_a_receipt(tmp_path):
     run = ms.with_name("x.ms.snel-run")
     receipts = sorted((run / "receipts").glob("flag-*.snel-receipt.json"))
     receipt = json.loads(receipts[0].read_text(encoding="utf-8"))
-    assert receipt["schema"] == "snel.receipt" and receipt["version"] == 6
+    assert receipt["schema"] == "snel.receipt" and receipt["version"] == 7
     assert receipt["command"][:2] == ["snel", "flag"] and receipt["exit"] == 0
     # Owner decision E5-20: the modified MS by its listing hash only; the
     # stage summary hashes the flags written.

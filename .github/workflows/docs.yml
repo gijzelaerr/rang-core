@@ -79,11 +79,11 @@ jobs:
           .venv/bin/python -c "import snel.core as c; print('backend', c.backend_name())"
       - uses: actions/cache@v6
         with:
-          path: ~/.cache/rang-fixture
+          path: ~/.cache/snel-fixture
           key: snel-fixture-d4dae56f7ad1bb4a49ab8c4a3846871d5b8ebb4b731ee958cb9f1baf3306144f
       - name: Download and verify the fixture
         run: |
-          python -c "from snel.notebook.data import download_fixture as d; print(d('$HOME/.cache/rang-fixture'))"
+          python -c "from snel.notebook.data import download_fixture as d; print(d('$HOME/.cache/snel-fixture'))"
       # The executed I6-I8 of the latest nightly build (any branch reads main's).
       - uses: actions/cache/restore@v6
         with:
@@ -98,7 +98,7 @@ jobs:
           SNEL_NOTEBOOK_LUNO: "0"
           SNEL_NOTEBOOK_INTRO_SLOW: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
         run: |
-          export SNEL_FIXTURE="$HOME/.cache/rang-fixture/outer_scans.zip"
+          export SNEL_FIXTURE="$HOME/.cache/snel-fixture/outer_scans.zip"
           export SNEL_NOTEBOOK_CACHE="$RUNNER_TEMP/snel-notebook"
           python docs/execute_notebooks.py --timing "$RUNNER_TEMP/notebook-times.json"
       - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

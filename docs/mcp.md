@@ -27,7 +27,7 @@ claude mcp add snelkat -- snel mcp --root .
 Any client's configuration takes the same command, for example:
 
 ```json
-{"mcpServers": {"rang": {"command": "snel", "args": ["mcp", "--root", "/data/ms"]}}}
+{"mcpServers": {"snelkat": {"command": "snel", "args": ["mcp", "--root", "/data/ms"]}}}
 ```
 
 The server writes nothing to stdout except the protocol; its own messages go to
@@ -151,7 +151,7 @@ MCP configuration; these placeholders are filled in:
 | Placeholder | Is |
 | --- | --- |
 | `{instruction}` | the path of `TASK.md` |
-| `{mcp_config}` | the path of `mcp.json` (`{"mcpServers": {"rang": ...}}`, the form most clients read) |
+| `{mcp_config}` | the path of `mcp.json` (`{"mcpServers": {"snelkat": ...}}`, the form most clients read) |
 | `{workspace}` | the workspace directory (also the working directory) |
 | `{budget}` | the wall-time budget in seconds |
 

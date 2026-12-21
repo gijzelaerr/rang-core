@@ -44,6 +44,8 @@ from collections import Counter
 from hashlib import sha256
 from pathlib import Path
 
+from . import legacy
+
 ARCHIVE_SCHEMA = "snel.archive"
 
 
@@ -156,7 +158,9 @@ def key_and_parent(path):
 
 
 def is_archive(payload):
-    return isinstance(payload, dict) and payload.get("schema") == ARCHIVE_SCHEMA
+    return isinstance(payload, dict) and (
+        legacy.schema(payload.get("schema")) == ARCHIVE_SCHEMA
+    )
 
 
 def unwrap(payload, key=None):
@@ -1383,6 +1387,10 @@ BACKENDS_VOLATILE = {
     "snel_environment",
     "snelkat_core_lib",
     "snelkat_core_backend",
+    # The same under the names of before the rename (`snel.legacy`).
+    "rang_environment",
+    "rang_core_lib",
+    "rang_core_backend",
     "executable",
     "python",
     "python_version",
@@ -1512,7 +1520,7 @@ def backends_files(root, ignore=()):
             continue
         # Task P9 (labelled addition): `snel` receipts are provenance of
         # the command, not results; no suite before P9 holds one.
-        if path.name.endswith(".snel-receipt.json"):
+        if path.name.endswith(legacy.RECEIPT_SUFFIXES):
             continue
         out.append(rel)
     return out

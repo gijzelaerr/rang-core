@@ -30,7 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core_ms, line_fit
+from . import core_ms, legacy, line_fit
 from . import core_writeback as wb
 from .formats import flagversions
 
@@ -57,22 +57,37 @@ def _has_weight_spectrum(ms, table, ref_column):
 
 def _state(w, column, keyword):
     keywords = w.layout["descriptions"].get(column, {}).get("keywords", {})
-    value = keywords.get(keyword)
-    return dict(value) if isinstance(value, dict) else None
+    return _recorded(keywords, keyword)
+
+
+def _recorded(keywords, keyword):
+    """The state in `keywords` under `keyword`, or under its name of before
+    the project's rename (`snel.legacy`)."""
+    for name in legacy.keyword_names(keyword):
+        value = keywords.get(name)
+        if isinstance(value, dict):
+            return dict(value)
+    return None
 
 
 def _put_state(w, column, keyword, state):
     w.table.putcolkeyword(column, keyword, state)
+    keywords = (
+        w.layout["descriptions"].setdefault(column, {}).setdefault("keywords", {})
+    )
+    keywords[keyword] = dict(state)
+    for old in legacy.keyword_names(keyword)[1:]:
+        if keywords.pop(old, None) is not None:
+            w.table.removecolkeyword(column, old)
     w.table.flush()
-    w.layout["descriptions"].setdefault(column, {}).setdefault("keywords", {})[
-        keyword
-    ] = dict(state)
 
 
 def _clear_state(w, column, keyword):
-    w.table.removecolkeyword(column, keyword)
+    keywords = w.layout["descriptions"].get(column, {}).get("keywords", {})
+    for name in legacy.keyword_names(keyword):
+        if keywords.pop(name, None) is not None:
+            w.table.removecolkeyword(column, name)
     w.table.flush()
-    w.layout["descriptions"].get(column, {}).get("keywords", {}).pop(keyword, None)
 
 
 def _pending_path(ms, column):
@@ -515,13 +530,8 @@ def subtraction_state(ms, column="CORRECTED_DATA", keyword=KEYWORD):
     `column`, or None."""
     from .formats import _aipsio
 
-    value = (
-        _aipsio.column_descriptions(Path(ms))
-        .get(column, {})
-        .get("keywords", {})
-        .get(keyword)
-    )
-    return dict(value) if isinstance(value, dict) else None
+    description = _aipsio.column_descriptions(Path(ms)).get(column, {})
+    return _recorded(description.get("keywords", {}), keyword)
 
 
 # -- the command line -------------------------------------------------------------

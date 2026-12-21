@@ -7,7 +7,8 @@ gates are what makes "science grade" a claim that can be checked.
 
 ## 1. What snelkat is for
 
-**snelkat** is the project name. `snel` is its first package (the Rust core,
+**snelkat** is the project name and the PyPI distribution (until 2026-12-21:
+ra-ng and rang-core). `snel` is its first package (the Rust core,
 the extension `snel._core` and the command line); later packages split off it.
 The aim is to be the home for agentic radio astronomy: open an agent (Claude or
 any other) in this repository and work from there, whether you are

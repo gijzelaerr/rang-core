@@ -284,8 +284,7 @@ def test_other_code_warns_and_keeps_the_stage(harness):
     ran, lines = harness()
     assert ran == []
     assert any(
-        "warning: flag was made by snelkat 0.6.0, git v0.6.0-1-gabc" in t
-        for t in lines
+        "warning: flag was made by snelkat 0.6.0, git v0.6.0-1-gabc" in t for t in lines
     )
 
 

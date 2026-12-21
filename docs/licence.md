@@ -146,5 +146,5 @@ data stay in ignored `outputs/` or in a cache directory the user names.
 
 ## Logo
 
-The interferogram mark and the `snel` wordmark are the project's own
+The interferogram mark and the `snelkat` wordmark are the project's own
 ({ghdir}`docs/logo`).

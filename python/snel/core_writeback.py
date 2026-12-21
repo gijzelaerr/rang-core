@@ -58,7 +58,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core_fieldcache, core_ms, core_ms_write, core_profile
+from . import core_fieldcache, core_ms, core_ms_write, core_profile, legacy
 from .formats import _aipsio, flagversions, weightversions
 
 JOURNAL = "snel-writeback.json"
@@ -188,7 +188,8 @@ def solve_column(ms, name):
 
 
 def journal_path(ms):
-    return flagversions.root(ms) / JOURNAL
+    top = flagversions.root(ms)
+    return legacy.existing(top / JOURNAL, top / legacy.OLD_JOURNAL)
 
 
 def read_journal(ms):
@@ -433,7 +434,8 @@ class WriteBack:
             )
         else:
             with core_ms.open_table(
-                flagversions.root(self.ms) / f"flags.{self.flag_backup}"
+                flagversions.root(self.ms)
+                / f"flags.{flagversions.saved_name(self.ms, self.flag_backup)}"
             ) as v:
                 if v.nrows != self.layout["nrows"]:
                     raise ValueError(

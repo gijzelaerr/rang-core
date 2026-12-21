@@ -105,7 +105,7 @@ Protocol (stdio, extra `snelkat[mcp]`); `--allow-write` adds `run` and
 `gemclean`, each confirmed by a token and preceded by a flag-version backup.
 
 `snel check` runs the full local checks on any platform. Every call
-writes a receipt (schema `snel.receipt` version 6: the command, its inputs,
+writes a receipt (schema `snel.receipt` version 7: the command, its inputs,
 the environment with every recorded `SNEL_*` variable, the versions of
 NumPy, astropy, its IERS tables and the optional libraries the command
 imported, the CPU model and the SIMD level each kernel family chose, the

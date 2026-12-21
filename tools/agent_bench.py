@@ -1095,7 +1095,7 @@ def prepare(task, seed, work):
     )
     (ws / "TASK.md").write_text(text + "\n", encoding="utf-8", newline="\n")
     argv = server_argv(ws, write)
-    mcp = {"mcpServers": {"rang": {"command": argv[0], "args": argv[1:]}}}
+    mcp = {"mcpServers": {"snelkat": {"command": argv[0], "args": argv[1:]}}}
     (run / "mcp.json").write_text(json.dumps(mcp, indent=1) + "\n", encoding="utf-8")
     record = {
         "schema": "snel.agent-bench-run",

@@ -296,9 +296,9 @@ pub fn mark(label: &str) {
 /// names the stage that crashed (issue #57, research/gemclean-57.md).
 pub fn trace(label: &str) {
     static START: std::sync::OnceLock<Option<std::time::Instant>> = std::sync::OnceLock::new();
-    let Some(t0) = START
-        .get_or_init(|| std::env::var_os("SNEL_GEMCLEAN_TRACE").map(|_| std::time::Instant::now()))
-    else {
+    let Some(t0) = START.get_or_init(|| {
+        crate::legacy::var_os("SNEL_GEMCLEAN_TRACE").map(|_| std::time::Instant::now())
+    }) else {
         return;
     };
     let rss = resident()
@@ -313,7 +313,7 @@ pub fn trace(label: &str) {
 
 /// Whether [`trace`] prints (`SNEL_GEMCLEAN_TRACE` set).
 pub fn tracing() -> bool {
-    std::env::var_os("SNEL_GEMCLEAN_TRACE").is_some()
+    crate::legacy::var_os("SNEL_GEMCLEAN_TRACE").is_some()
 }
 
 /// Record the size of a buffer.

@@ -11,7 +11,7 @@ already trust.
 - `<run>/<stage>/summary.json`: what the stage did, with the hashes of the
   flags, solutions and images written and the tables and settings behind
   each written column; the image stage's holds the exact `gemclean` command.
-- `<run>/receipts/*.snel-receipt.json` (schema `snel.receipt`, version 6): the
+- `<run>/receipts/*.snel-receipt.json` (schema `snel.receipt`, version 7): the
   command, inputs, environment with every `SNEL_*` variable, the commit
   (null outside a source checkout), and the MS identified by its file sizes
   and mtimes. A pipeline command's receipt also names the stage `attempts`

@@ -74,7 +74,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 -------------------------------------------------------------------------------
 Tricolour 0.2.1 (BSD-3-Clause), whose SumThreshold kernel derives from
 katsdpsigproc (BSD-3-Clause, National Research Foundation (SARAO))
-Translated in core/src/sumthreshold.rs; the static masks in rang/data ship
+Translated in core/src/sumthreshold.rs; the static masks in snel/data ship
 with snel/data/TRICOLOUR-LICENSE.
 
 Copyright (c) 2019, National Research Foundation

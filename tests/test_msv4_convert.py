@@ -86,7 +86,7 @@ def test_snel_store_reads_as_xradio_store(m05, tmp_path):
     ps = msv4.open_processing_set(store)
     assert not ps.refused
     for part in ps.partitions():
-        assert part.node.attrs["creator"]["software_name"] == "snel"
+        assert part.node.attrs["creator"]["software_name"] == "snelkat"
         assert part.weight_variable == "WEIGHT"
 
     def rows(path):

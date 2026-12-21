@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from snel import legacy
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -81,7 +82,9 @@ def test_the_reference_records_provenance_for_each_platform():
         assert entry["runtime"], key
         prov = entry["provenance"]
         assert prov["commit"] and prov["host"] and prov["recorded_utc"], key
-        assert prov["threads"] == gate.THREADS and prov["simd"] == gate.SIMD, key
+        # Recorded before the rename to snelkat: RANG_* names.
+        simd = {legacy.variable(k): v for k, v in prov["simd"].items()}
+        assert prov["threads"] == gate.THREADS and simd == gate.SIMD, key
         assert set(entry["hashes"]) == set(gate.CASES), key
         assert all(entry["hashes"][s] for s in gate.CASES), key
         # issue #459: the Sd case ran the solver_flags pass at its default

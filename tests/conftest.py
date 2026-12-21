@@ -13,8 +13,13 @@ imports them, and pytest imports this file before any test module.
 
 import json
 import os
+import sys
+from pathlib import Path
 
 import pytest
+
+# Tests load archived scripts of research/results/, which `import rang`.
+sys.path.append(str(Path(__file__).resolve().parent / "legacy"))
 
 # Values `heavy_lock.py run` exported (RANG_HEAVY_THREADS_SET, issue #67) are
 # the hold's ceiling, not an explicit setting: the caps still apply under them.

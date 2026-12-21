@@ -71,19 +71,19 @@ def test_source_receipts_hash_the_installed_package_outside_a_checkout(
     # no manifests (W4R-02 found FileNotFoundError on its Cargo.lock).
     site = tmp_path / "venv/lib/python3.14/site-packages"
     files = {
-        "rang/__init__.py": b"package",
-        "rang/core_receipts.py": b"this module",
+        "snel/__init__.py": b"package",
+        "snel/core_receipts.py": b"this module",
         "snel/data/mask.txt": b"package data",
-        "rang/__pycache__/core.cpython-314.pyc": b"bytecode",
+        "snel/__pycache__/core.cpython-314.pyc": b"bytecode",
         "native/lib.so": b"native",
     }
-    _tree(site, files, monkeypatch, "rang/core_receipts.py")
+    _tree(site, files, monkeypatch, "snel/core_receipts.py")
     receipts = campaign.source_receipts()
     assert set(receipts) == {
         str(site / name)
         for name in (
-            "rang/__init__.py",
-            "rang/core_receipts.py",
+            "snel/__init__.py",
+            "snel/core_receipts.py",
             "snel/data/mask.txt",
             "native/lib.so",
         )

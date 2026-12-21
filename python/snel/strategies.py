@@ -8,7 +8,7 @@ Tricolour 0.2.1's own `conf/default.yaml` is BSD-3-Clause (its wheel's
 `snel/data/tricolour-default.yaml` beside the static masks. CARACal's
 strategies are GPL-2.0 and stay out of the wheel (docs/licence.md): a
 `caracal:` name downloads the file at the pinned CARACal commit into a
-cache (`SNEL_STRATEGY_CACHE`, default `~/.cache/rang/strategies`) the first
+cache (`SNEL_STRATEGY_CACHE`, default `~/.cache/snel/strategies`) the first
 time and refuses any file whose SHA-256 is not the one recorded here (from
 research/results/caracal-strategies.json). The file is then read as if its
 path had been given, so the flags are byte-identical to the same file given
@@ -20,6 +20,8 @@ import hashlib
 import os
 import urllib.request
 from pathlib import Path
+
+from . import legacy
 
 DATA = Path(__file__).resolve().parent / "data"
 CARACAL_REVISION = "8f7bb363876f5f0daecbf2167c36bb597c7e5160"
@@ -74,7 +76,11 @@ def is_name(value):
 
 def cache_dir():
     root = os.environ.get("SNEL_STRATEGY_CACHE")
-    base = Path(root).expanduser() if root else Path.home() / ".cache/rang/strategies"
+    if root:
+        base = Path(root).expanduser()
+    else:
+        cache = Path.home() / ".cache"
+        base = legacy.existing(cache / "snel/strategies", cache / "rang/strategies")
     return base / f"caracal-{CARACAL_REVISION[:8]}"
 
 

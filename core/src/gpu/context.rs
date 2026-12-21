@@ -53,7 +53,7 @@ fn create() -> Result<Arc<Context>, String> {
         backends: wgpu::Backends::VULKAN | wgpu::Backends::METAL | wgpu::Backends::DX12,
         ..wgpu::InstanceDescriptor::new_without_display_handle()
     });
-    let wanted = std::env::var(ADAPTER_ENV)
+    let wanted = crate::legacy::var(ADAPTER_ENV)
         .ok()
         .map(|v| v.to_lowercase())
         .filter(|v| !v.is_empty());

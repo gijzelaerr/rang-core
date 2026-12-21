@@ -86,7 +86,7 @@ Protocol (stdio, extra `snelkat[mcp]`); `--allow-write` adds `run` and
 `gemclean`, each confirmed by a token and preceded by a flag-version backup.
 
 `snel check` runs the full local checks on any platform. Every call
-writes a receipt (schema `snel.receipt` version 6: the command, its inputs,
+writes a receipt (schema `snel.receipt` version 7: the command, its inputs,
 the environment with every recorded `SNEL_*` variable, the versions of
 NumPy, astropy, its IERS tables and the optional libraries the command
 imported, the CPU model and the SIMD level each kernel family chose, the
@@ -158,8 +158,8 @@ prints every configuration key with its default.
 ```text
 $ snel flag -h
 usage: snel flag [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
-                      [--strict-inputs]
-                      config ms
+                 [--strict-inputs]
+                 config ms
 
 flag with the Tricolour port, writing FLAG (an MSv4 store too). Validates the
 configuration for the stages it runs first. A finished stage is skipped, or
@@ -179,21 +179,20 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.snel-run
                      beside the MS)
   --force            run the stage again if it finished
-  --keep-stale-code  keep a finished stage made by a snelkat version before
-                     a release that changed its outputs, instead of running it
+  --keep-stale-code  keep a finished stage made by a snelkat version before a
+                     release that changed its outputs, instead of running it
                      again (issue #272)
   --strict-inputs    refuse, instead of warning, when the MS changed after the
-                     last finished stage (a write outside snelkat; issue
-                     #276)
+                     last finished stage (a write outside snelkat; issue #276)
 ```
 
 ## `calibrate`
 
 ```text
 $ snel calibrate -h
-usage: snel calibrate [-h] [--run-dir RUN_DIR] [--force]
-                           [--keep-stale-code] [--strict-inputs]
-                           config ms
+usage: snel calibrate [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                      [--strict-inputs]
+                      config ms
 
 solve the calibration terms, writing tables (an MSv4 store too: complex
 terms). Validates the configuration for the stages it runs first. A finished
@@ -213,12 +212,11 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.snel-run
                      beside the MS)
   --force            run the stage again if it finished
-  --keep-stale-code  keep a finished stage made by a snelkat version before
-                     a release that changed its outputs, instead of running it
+  --keep-stale-code  keep a finished stage made by a snelkat version before a
+                     release that changed its outputs, instead of running it
                      again (issue #272)
   --strict-inputs    refuse, instead of warning, when the MS changed after the
-                     last finished stage (a write outside snelkat; issue
-                     #276)
+                     last finished stage (a write outside snelkat; issue #276)
 ```
 
 ## `apply`
@@ -226,8 +224,8 @@ options:
 ```text
 $ snel apply -h
 usage: snel apply [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
-                       [--strict-inputs]
-                       config ms
+                  [--strict-inputs]
+                  config ms
 
 apply the complex solutions, writing CORRECTED_DATA (an MSv4 store too).
 Validates the configuration for the stages it runs first. A finished stage is
@@ -247,12 +245,11 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.snel-run
                      beside the MS)
   --force            run the stage again if it finished
-  --keep-stale-code  keep a finished stage made by a snelkat version before
-                     a release that changed its outputs, instead of running it
+  --keep-stale-code  keep a finished stage made by a snelkat version before a
+                     release that changed its outputs, instead of running it
                      again (issue #272)
   --strict-inputs    refuse, instead of warning, when the MS changed after the
-                     last finished stage (a write outside snelkat; issue
-                     #276)
+                     last finished stage (a write outside snelkat; issue #276)
 ```
 
 ## `image`
@@ -260,8 +257,8 @@ options:
 ```text
 $ snel image -h
 usage: snel image [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
-                       [--strict-inputs]
-                       config ms
+                  [--strict-inputs]
+                  config ms
 
 image with gemclean (an MSv4 store too, read only). Validates the
 configuration for the stages it runs first. A finished stage is skipped, or
@@ -281,21 +278,20 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.snel-run
                      beside the MS)
   --force            run the stage again if it finished
-  --keep-stale-code  keep a finished stage made by a snelkat version before
-                     a release that changed its outputs, instead of running it
+  --keep-stale-code  keep a finished stage made by a snelkat version before a
+                     release that changed its outputs, instead of running it
                      again (issue #272)
   --strict-inputs    refuse, instead of warning, when the MS changed after the
-                     last finished stage (a write outside snelkat; issue
-                     #276)
+                     last finished stage (a write outside snelkat; issue #276)
 ```
 
 ## `selfcal`
 
 ```text
 $ snel selfcal -h
-usage: snel selfcal [-h] [--run-dir RUN_DIR] [--force]
-                         [--keep-stale-code] [--strict-inputs]
-                         config ms
+usage: snel selfcal [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                    [--strict-inputs]
+                    config ms
 
 self-calibrate in rounds (image, model, solve, apply). Validates the
 configuration for the stages it runs first. A finished stage is skipped, or
@@ -315,21 +311,20 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.snel-run
                      beside the MS)
   --force            run the stage again if it finished
-  --keep-stale-code  keep a finished stage made by a snelkat version before
-                     a release that changed its outputs, instead of running it
+  --keep-stale-code  keep a finished stage made by a snelkat version before a
+                     release that changed its outputs, instead of running it
                      again (issue #272)
   --strict-inputs    refuse, instead of warning, when the MS changed after the
-                     last finished stage (a write outside snelkat; issue
-                     #276)
+                     last finished stage (a write outside snelkat; issue #276)
 ```
 
 ## `run`
 
 ```text
 $ snel run -h
-usage: snel run [-h] [--run-dir RUN_DIR] [--force STAGE]
-                     [--keep-stale-code] [--strict-inputs]
-                     config ms
+usage: snel run [-h] [--run-dir RUN_DIR] [--force STAGE] [--keep-stale-code]
+                [--strict-inputs]
+                config ms
 
 the stages of run.stages in order, resuming. Validates the configuration for
 the stages it runs first. A finished stage is skipped, or refused when its
@@ -350,12 +345,11 @@ options:
   --force STAGE      run a finished stage of run.stages again (repeatable;
                      all: every stage of run.stages; average: write
                      average.out again)
-  --keep-stale-code  keep a finished stage made by a snelkat version before
-                     a release that changed its outputs, instead of running it
+  --keep-stale-code  keep a finished stage made by a snelkat version before a
+                     release that changed its outputs, instead of running it
                      again (issue #272)
   --strict-inputs    refuse, instead of warning, when the MS changed after the
-                     last finished stage (a write outside snelkat; issue
-                     #276)
+                     last finished stage (a write outside snelkat; issue #276)
 ```
 
 ## `config`
@@ -367,8 +361,8 @@ usage: snel config [-h] {defaults,from-caracal,check} ...
 positional arguments:
   {defaults,from-caracal,check}
     defaults            print every key with its default and comment
-    from-caracal        a configuration from a CARACal one (snel config
-                        from-caracal -h)
+    from-caracal        a configuration from a CARACal one (snel config from-
+                        caracal -h)
     check               validate a configuration
 
 options:
@@ -720,9 +714,9 @@ run:
 ```text
 $ snel config check -h
 usage: snel config check [-h]
-                              [--stage {flag,calibrate,apply,image,selfcal,line}]
-                              [--all]
-                              config [ms]
+                         [--stage {flag,calibrate,apply,image,selfcal,line}]
+                         [--all]
+                         config [ms]
 
 positional arguments:
   config
@@ -744,8 +738,8 @@ options:
 $ snel formats -h
 usage: snel formats [-h] {check,convert} ...
 
-`snel formats convert IN OUT` and `snel formats check PATH`
-(research/dfio-formats.md).
+`snel formats convert IN OUT` and `snel formats check PATH` (research/dfio-
+formats.md).
 
 positional arguments:
   {check,convert}
@@ -824,7 +818,7 @@ options:
 ```text
 $ snel flagversions -h
 usage: snel flagversions [-h] [--comment COMMENT] [--json] [--no-backup]
-                              ms {list,save,restore,delete} [name]
+                         ms {list,save,restore,delete} [name]
 
 List, save, restore or delete the flag versions of a Measurement Set
 (<ms>.flagversions, as CASA's flagmanager writes them) or of an MSv4 store
@@ -849,24 +843,23 @@ options:
 ```text
 $ snel lightcurve -h
 usage: snel lightcurve [-h] [--position [NAME=]RA,DEC] [--positions CSV]
-                            --out OUT [--field FIELD] [--column COLUMN]
-                            [--model-column MODEL_COLUMN] [--no-model]
-                            [--allow-stale-model]
-                            [--interval-steps INTERVAL_STEPS] [--size SIZE]
-                            [--scale SCALE] [--no-images] [--fits]
-                            [--candidates SIGMA] [--gridder {wgrid,wstack}]
-                            [--wstack-layers N] [--wstack-kernel K]
-                            [--wstack-padding P] [--device {cpu,gpu}]
-                            [--channels-out M] [--weights {ms,unit}]
-                            [--stokes {I,V}]
-                            ms
+                       --out OUT [--field FIELD] [--column COLUMN]
+                       [--model-column MODEL_COLUMN] [--no-model]
+                       [--allow-stale-model] [--interval-steps INTERVAL_STEPS]
+                       [--size SIZE] [--scale SCALE] [--no-images] [--fits]
+                       [--candidates SIGMA] [--gridder {wgrid,wstack}]
+                       [--wstack-layers N] [--wstack-kernel K]
+                       [--wstack-padding P] [--device {cpu,gpu}]
+                       [--channels-out M] [--weights {ms,unit}]
+                       [--stokes {I,V}]
+                       ms
 
 Light curves at given positions from the residual (data column minus
-MODEL_DATA) of a field after snel run, one point per interval of
---interval-steps integrations: the exact DFT flux at each position, the
-nearest pixel of the interval's dirty snapshot image and the image's robust
-rms (research/ts-p1.md). Stokes I, natural weighting, linear feeds. Reads the
-MS only; writes DIR/lightcurve.csv and DIR/lightcurve.json (strict JSON: null
+MODEL_DATA) of a field after snel run, one point per interval of --interval-
+steps integrations: the exact DFT flux at each position, the nearest pixel of
+the interval's dirty snapshot image and the image's robust rms
+(research/ts-p1.md). Stokes I, natural weighting, linear feeds. Reads the MS
+only; writes DIR/lightcurve.csv and DIR/lightcurve.json (strict JSON: null
 where a value is not a finite number, such as the flux of a fully flagged
 interval). One data description: an MS whose field has rows on another
 DATA_DESC_ID than 0 is refused.
@@ -952,8 +945,7 @@ spectral-line steps:
 
 ```text
 $ snel line subtract -h
-usage: snel line subtract [-h] [--add] [--column COLUMN] [--model MODEL]
-                               ms
+usage: snel line subtract [-h] [--add] [--column COLUMN] [--model MODEL] ms
 
 CORRECTED_DATA -= MODEL_DATA, guarded against a second subtraction (L5,
 CARACal subtractmodelcol)
@@ -971,8 +963,8 @@ options:
 ```text
 $ snel line uvcontsub -h
 usage: snel line uvcontsub [-h] [--fitspw FITSPW] [--exclude EXCLUDE]
-                                [--fitorder FITORDER] [--column COLUMN]
-                                ms
+                           [--fitorder FITORDER] [--column COLUMN]
+                           ms
 
 subtract a polynomial continuum per row and correlation fitted over line-free
 channels (L7, CASA uvcontsub)
@@ -993,13 +985,12 @@ options:
 
 ```text
 $ snel line regrid -h
-usage: snel line regrid [-h] [--outframe {BARY,LSRK,TOPO}]
-                             [--nchan NCHAN] [--start START] [--width WIDTH]
-                             [--restfreq RESTFREQ]
-                             [--interpolation {nearest,linear}]
-                             [--datacolumn {corrected,data,all}]
-                             [--weights {casa,propagated}] [--overwrite]
-                             ms out
+usage: snel line regrid [-h] [--outframe {BARY,LSRK,TOPO}] [--nchan NCHAN]
+                        [--start START] [--width WIDTH] [--restfreq RESTFREQ]
+                        [--interpolation {nearest,linear}]
+                        [--datacolumn {corrected,data,all}]
+                        [--weights {casa,propagated}] [--overwrite]
+                        ms out
 
 Doppler-regrid to BARY or LSRK on one grid, into a new MS (L6, CASA
 mstransform regridms)
@@ -1031,9 +1022,8 @@ options:
 
 ```text
 $ snel line doppler-factors -h
-usage: snel line doppler-factors [-h] [--outframe {BARY,LSRK}]
-                                      [--field FIELD]
-                                      ms out
+usage: snel line doppler-factors [-h] [--outframe {BARY,LSRK}] [--field FIELD]
+                                 ms out
 
 the frame factor of every row, for gemclean -doppler-factors (Doppler
 correction in the gridder, no resampled MS; #226), and the common grid as
@@ -1053,12 +1043,11 @@ options:
 
 ```text
 $ snel line cube -h
-usage: snel line cube [-h] [-o OUT]
-                           [--kind {image,residual,model,psf,dirty}] [--ms MS]
-                           [--specsys {BARYCENT,LSRK,TOPOCENT}]
-                           [--restfreq RESTFREQ] [--velocity] [--drop-stokes]
-                           [--keep-empty] [--overwrite]
-                           name
+usage: snel line cube [-h] [-o OUT] [--kind {image,residual,model,psf,dirty}]
+                      [--ms MS] [--specsys {BARYCENT,LSRK,TOPOCENT}]
+                      [--restfreq RESTFREQ] [--velocity] [--drop-stokes]
+                      [--keep-empty] [--overwrite]
+                      name
 
 one FITS cube from gemclean's per-channel files, per-plane beams in a BEAMS
 table (L10)
@@ -1086,10 +1075,9 @@ options:
 ```text
 $ snel line imcontsub -h
 usage: snel line imcontsub [-h] [--prefix PREFIX] [--mask MASK]
-                                [--order ORDER] [--segments SEGMENTS]
-                                [--seed SEED] [--no-jitter]
-                                [--fit-tol FIT_TOL] [--overwrite]
-                                cube
+                           [--order ORDER] [--segments SEGMENTS] [--seed SEED]
+                           [--no-jitter] [--fit-tol FIT_TOL] [--overwrite]
+                           cube
 
 image-plane continuum subtraction, contsub's per-pixel B-spline (L12, CARACal
 imcontsub)
@@ -1130,13 +1118,13 @@ options:
 ```text
 $ snel line mask -h
 usage: snel line mask [-h] [-o OUT] [--kernels-xy KERNELS_XY]
-                           [--kernels-z KERNELS_Z] [--threshold THRESHOLD]
-                           [--replacement REPLACEMENT] [--statistic {mad,std}]
-                           [--flux-range {negative,positive,full}] [--no-link]
-                           [--min-xy MIN_XY] [--min-z MIN_Z] [--radius RADIUS]
-                           [--keep-negative] [--scale-noise {none,spectral}]
-                           [--boxcar-f64] [--overwrite]
-                           cube
+                      [--kernels-z KERNELS_Z] [--threshold THRESHOLD]
+                      [--replacement REPLACEMENT] [--statistic {mad,std}]
+                      [--flux-range {negative,positive,full}] [--no-link]
+                      [--min-xy MIN_XY] [--min-z MIN_Z] [--radius RADIUS]
+                      [--keep-negative] [--scale-noise {none,spectral}]
+                      [--boxcar-f64] [--overwrite]
+                      cube
 
 a 3-D clean mask by smooth+clip and a linker (L9, SoFiA-2's algorithm,
 CARACal's kernels)
@@ -1176,10 +1164,10 @@ options:
 ```text
 $ snel line sofia -h
 usage: snel line sofia [-h] --outdir OUTDIR [--name NAME]
-                            [--kernels-xy KERNELS_XY] [--kernels-z KERNELS_Z]
-                            [--threshold THRESHOLD] [--set KEY=VALUE]
-                            [--sofia SOFIA]
-                            cube
+                       [--kernels-xy KERNELS_XY] [--kernels-z KERNELS_Z]
+                       [--threshold THRESHOLD] [--set KEY=VALUE]
+                       [--sofia SOFIA]
+                       cube
 
 run an installed SoFiA-2 for the source catalogue (L14; GPL-3.0+, a separate
 program)
@@ -1201,10 +1189,10 @@ options:
 ```text
 $ snel line transfer-model -h
 usage: snel line transfer-model [-h] --name NAME [--field FIELD]
-                                     [--channels-out CHANNELS_OUT]
-                                     [--spectral-pol SPECTRAL_POL]
-                                     [--column COLUMN]
-                                     ms
+                                [--channels-out CHANNELS_OUT]
+                                [--spectral-pol SPECTRAL_POL]
+                                [--column COLUMN]
+                                ms
 
 predict the continuum model images into MODEL_DATA at the native channels (L4)
 
@@ -1229,8 +1217,8 @@ options:
 $ snel line caracal -h
 usage: snel line caracal [-h] config
 
-map a CARACal 1.2.2 line section onto snelkat's `line` keys, and name every key
-snelkat refuses
+map a CARACal 1.2.2 line section onto snelkat's `line` keys, and name every
+key snelkat refuses
 
 positional arguments:
   config      a CARACal 1.2.2 configuration (or its line section)
@@ -1241,9 +1229,9 @@ options:
 
 ```text
 $ snel line image -h
-usage: snel line image [-h] --name NAME [--channels CHANNELS]
-                            [--batch BATCH] [--mask MASK]
-                            ms
+usage: snel line image [-h] --name NAME [--channels CHANNELS] [--batch BATCH]
+                       [--mask MASK]
+                       ms
 
 a cube by gemclean in channel batches, each channel as a one-channel run (L8)
 
@@ -1329,12 +1317,12 @@ options:
 ```text
 $ snel spool submit -h
 usage: snel spool submit [-h] --scheduler {local,slurm,pbs,torque}
-                              --workers WORKERS [--threads THREADS]
-                              [--mem-gb MEM_GB] [--walltime WALLTIME]
-                              [--idle-exit IDLE_EXIT] [--name NAME]
-                              [--python PYTHON] [--dry-run] [--clear-stop]
-                              [--json] [--directive DIRECTIVE]
-                              spool
+                         --workers WORKERS [--threads THREADS]
+                         [--mem-gb MEM_GB] [--walltime WALLTIME]
+                         [--idle-exit IDLE_EXIT] [--name NAME]
+                         [--python PYTHON] [--dry-run] [--clear-stop] [--json]
+                         [--directive DIRECTIVE]
+                         spool
 
 Write a worker script into SPOOL/launch/ and submit it (one worker per array
 task). --directive adds a line to the script's header, e.g.
@@ -1458,10 +1446,10 @@ injection campaign (research/core-phase3.md)
 ```text
 $ snel research injections run -h
 usage: snel research injections run [-h] [--seed SEED]
-                                         [--strengths STRENGTHS [STRENGTHS ...]]
-                                         [--patterns PATTERNS [PATTERNS ...]]
-                                         [--iterations ITERATIONS]
-                                         run_dir prepared_dir
+                                    [--strengths STRENGTHS [STRENGTHS ...]]
+                                    [--patterns PATTERNS [PATTERNS ...]]
+                                    [--iterations ITERATIONS]
+                                    run_dir prepared_dir
 
 positional arguments:
   run_dir
@@ -1491,9 +1479,9 @@ patch-removal actions stage (research/core-phase3-actions.md)
 ```text
 $ snel research actions run -h
 usage: snel research actions run [-h] [--seed SEED]
-                                      [--action-count ACTION_COUNT]
-                                      [--iterations ITERATIONS]
-                                      run_dir prepared_dir
+                                 [--action-count ACTION_COUNT]
+                                 [--iterations ITERATIONS]
+                                 run_dir prepared_dir
 
 positional arguments:
   run_dir
@@ -1522,7 +1510,7 @@ prospective track (research/core-phase3b.md)
 ```text
 $ snel research prospective run -h
 usage: snel research prospective run [-h] [--iterations ITERATIONS]
-                                          run_dir inputs_dir
+                                     run_dir inputs_dir
 
 positional arguments:
   run_dir
@@ -1549,7 +1537,7 @@ signal track (research/core-phase3c-b.md)
 ```text
 $ snel research signal run -h
 usage: snel research signal run [-h] [--iterations ITERATIONS]
-                                     run_dir inputs_dir uvw_dir
+                                run_dir inputs_dir uvw_dir
 
 positional arguments:
   run_dir
@@ -1617,9 +1605,9 @@ imaging track replay, task I (research/core-i-imaging-replay.md)
 ```text
 $ snel research imaging run -h
 usage: snel research imaging run [-h] [--archive-dir ARCHIVE_DIR]
-                                      [--export-dir EXPORT_DIR]
-                                      [--gridder {wstack,wgrid}]
-                                      run_dir
+                                 [--export-dir EXPORT_DIR]
+                                 [--gridder {wstack,wgrid}]
+                                 run_dir
 
 positional arguments:
   run_dir
@@ -1649,9 +1637,9 @@ LUNO campaign, task K (research/core-k-luno-campaign.md)
 ```text
 $ snel research campaign run -h
 usage: snel research campaign run [-h] [--precondition PRECONDITION]
-                                       [--workers WORKERS]
-                                       [--gridder {wstack,wgrid}]
-                                       run_dir
+                                  [--workers WORKERS]
+                                  [--gridder {wstack,wgrid}]
+                                  run_dir
 
 positional arguments:
   run_dir
@@ -1839,9 +1827,9 @@ options:
 
 ```text
 $ snel check -h
-usage: snel check [-h] [--rust | --python | --all] [--only ONLY]
-                       [--skip SKIP] [--json JSON] [--fail-fast]
-                       [--pytest-paths PYTEST_PATHS] [--rebuild]
+usage: snel check [-h] [--rust | --python | --all] [--only ONLY] [--skip SKIP]
+                  [--json JSON] [--fail-fast] [--pytest-paths PYTEST_PATHS]
+                  [--rebuild]
 
 The full local checks, portable: `snel check` = `python -m snel.check`
 
@@ -2186,8 +2174,8 @@ Every `SNEL_*` variable that the package or the Rust core reads. Each receipt re
 | `SNEL_LUNO_SLICE` | unset (task G's fetch) | input | the notebook's LUNO slice directory | `research/d2-notebook.md` | `python/snel/notebook/data.py` |
 | `SNEL_LUNO_EXTRA` | unset (the solve inputs) | input | the notebook's LUNO extra-columns directory | `research/d2-notebook.md` | `python/snel/notebook/data.py` |
 | `SNEL_HOLOGRAPHY_PRODUCT` | unset (outputs/b1-20261030-05-holography) | input | the notebook's holography product | `research/d3-science-notebooks.md` | `python/snel/notebook/science.py` |
-| `SNEL_STRATEGY_CACHE` | unset (~/.cache/rang/strategies) | input | where a `caracal:<name>` strategy is fetched to once, checked by SHA-256 (issue #197) | `research/core-d-tricolour.md` | `python/snel/strategies.py` |
-| `SNEL_NOTEBOOK_CACHE` | unset (~/.cache/rang-notebook) | process | the notebook's download cache | `research/d2-notebook.md` | `python/snel/notebook/data.py` |
+| `SNEL_STRATEGY_CACHE` | unset (~/.cache/snel/strategies) | input | where a `caracal:<name>` strategy is fetched to once, checked by SHA-256 (issue #197) | `research/core-d-tricolour.md` | `python/snel/strategies.py` |
+| `SNEL_NOTEBOOK_CACHE` | unset (~/.cache/snel-notebook) | process | the notebook's download cache | `research/d2-notebook.md` | `python/snel/notebook/data.py` |
 | `SNEL_NOTEBOOK_LUNO` | unset (off) | process | `1` runs the notebook's LUNO section | `research/d2-notebook.md` | `python/snel/notebook/science.py` |
 | `SNEL_NOTEBOOK_SLOW` | unset (off) | process | `1` runs the notebook's slow JAX audits | `research/d3-science-notebooks.md` | `python/snel/notebook/science.py` |
 | `SNEL_NOTEBOOK_HOLOGRAPHY` | unset (off) | process | `1` draws the notebook's holography maps | `research/d3-science-notebooks.md` | `python/snel/notebook/science.py` |

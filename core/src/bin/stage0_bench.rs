@@ -16,12 +16,12 @@
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 
-use snelkat_core::gemclean::Convolver;
-use snelkat_core::gemclean::multiscale::{Shape, shape_function};
 use rayon::prelude::*;
 use rustfft::num_complex::Complex;
 use rustfft::num_traits::{Float, FromPrimitive, ToPrimitive};
 use rustfft::{Fft, FftNum, FftPlanner};
+use snelkat_core::gemclean::Convolver;
+use snelkat_core::gemclean::multiscale::{Shape, shape_function};
 use std::sync::Arc;
 use std::time::Instant;
 

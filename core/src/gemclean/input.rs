@@ -350,7 +350,7 @@ impl Perturbation {
 pub fn perturbation() -> Option<Perturbation> {
     static P: std::sync::OnceLock<Option<Perturbation>> = std::sync::OnceLock::new();
     *P.get_or_init(|| {
-        let text = std::env::var("SNEL_GEMCLEAN_PERTURB").ok()?;
+        let text = crate::legacy::var("SNEL_GEMCLEAN_PERTURB").ok()?;
         let p = Perturbation::parse(&text).unwrap_or_else(|e| panic!("{e}"));
         eprintln!(
             "gemclean: visibilities perturbed by 1 + {} u, seed {} (SNEL_GEMCLEAN_PERTURB, issue #383)",

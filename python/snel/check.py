@@ -471,11 +471,11 @@ def set_aside_launchers(scripts=None):
     if os.name != "nt" and scripts is None:
         return []
     scripts = Path(scripts or Path(sys.prefix) / "Scripts")
-    for stale in scripts.glob("snelkat*.exe.*.old"):
+    for stale in scripts.glob("snel*.exe.*.old"):
         with contextlib.suppress(OSError):
             stale.unlink()
     moved = []
-    for launcher in scripts.glob("snelkat*.exe"):
+    for launcher in scripts.glob("snel*.exe"):
         target = launcher.with_name(f"{launcher.name}.{os.getpid()}.old")
         try:
             launcher.rename(target)
@@ -605,7 +605,7 @@ def ext_inputs(root, argv, env):
 
 def ext_installed(root):
     """A digest of the installed extension (`python/snel/_core*`) and the
-    `snel` distribution's metadata in this interpreter, or None when
+    `snelkat` distribution's metadata in this interpreter, or None when
     either is missing."""
     import hashlib
     from importlib import metadata

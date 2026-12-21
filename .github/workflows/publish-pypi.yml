@@ -1,4 +1,4 @@
-# Distributable snelkat wheels (research/wheel.md, big-plan task W1; the
+# Distributable snelkat wheels and their PyPI release (research/wheel.md, big-plan task W1; the
 # macOS and Windows matrix and the PyPI job are task X1,
 # research/x1-crossplatform.md).
 #
@@ -17,8 +17,9 @@
 # everything as artifacts; on a v* tag that equals the pyproject.toml version
 # (checked in both jobs before any upload, task W4-5) attaches the files to a
 # GitHub release with the tag's CHANGELOG.md section as notes and publishes
-# them to PyPI by trusted publishing (environment `pypi`, which needs the
-# pending publisher registered on pypi.org first).
+# them to PyPI by trusted publishing. The publisher registered on pypi.org
+# names this file: project snelkat, repository gijzelaerr/snelkat, workflow
+# publish-pypi.yml, environment pypi; renaming any of them breaks the upload.
 name: wheels
 
 on:
@@ -190,7 +191,7 @@ jobs:
       # docs.yml; test.py downloads and verifies it on a miss.
       - uses: actions/cache@v6
         with:
-          path: ~/.cache/rang-fixture
+          path: ~/.cache/snel-fixture
           key: snel-fixture-d4dae56f7ad1bb4a49ab8c4a3846871d5b8ebb4b731ee958cb9f1baf3306144f
       # tools/wheel/test.py: a fresh venv, the wheel with its test, imaging
       # and casacure extras from public PyPI (no casacure sdist build), the
@@ -213,7 +214,7 @@ jobs:
           wheel=$(ls dist/*.whl)
           python tools/wheel/test.py "$wheel" "$RUNNER_TEMP/wheel-test" \
             --python "${{ steps.python.outputs.python-path }}" \
-            --fixture-cache "$HOME/.cache/rang-fixture"
+            --fixture-cache "$HOME/.cache/snel-fixture"
       - if: always()
         uses: actions/upload-artifact@v7
         with:

@@ -151,7 +151,7 @@ To run them yourself:
 pip install -e '.[notebook,imaging]'   # from a checkout (the notebooks follow main)
 pip install 'snelkat[notebook,imaging]>=0.2.0'   # or from PyPI
 pip install -e '.[pointing,beam]'      # notebook 7 and I3's beam section: JAX and katbeam
-export SNEL_NOTEBOOK_CACHE=/path/of/your/choice   # default ~/.cache/rang-notebook
+export SNEL_NOTEBOOK_CACHE=/path/of/your/choice   # default ~/.cache/snel-notebook
 jupyter lab notebooks/
 ```
 

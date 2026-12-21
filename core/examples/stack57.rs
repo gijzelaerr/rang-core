@@ -14,9 +14,9 @@
 //! `STACK_BYTES` each, printing each step as it ends; a stack overflow
 //! aborts after the last step printed.
 
+use rustfft::num_complex::Complex;
 use snelkat_core::gemclean::measure::GridMeasurement;
 use snelkat_core::gemclean::{self, Beam, multiscale, sim};
-use rustfft::num_complex::Complex;
 use std::f64::consts::PI;
 use std::time::Instant;
 

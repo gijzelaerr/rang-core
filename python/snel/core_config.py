@@ -34,6 +34,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import legacy
+
 SCHEMA_NAME = "snel-config"
 VERSION = 1
 STAGES = ("flag", "calibrate", "apply", "image", "selfcal", "line")
@@ -1709,7 +1711,9 @@ def _check_value(path, key, value, errors):
         return value
 
     if base == "const":
-        return value if value == key.default else bad(repr(key.default))
+        if legacy.schema(value) == key.default:
+            return key.default  # `rang-config` is read as `snel-config`
+        return bad(repr(key.default))
     if base == "version":
         if value != VERSION:
             errors.append(

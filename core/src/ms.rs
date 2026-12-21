@@ -2345,7 +2345,7 @@ fn read_pieces(
 #[cfg_attr(unix, allow(dead_code))]
 fn direct_share() -> Option<f64> {
     static SHARE: std::sync::OnceLock<Option<f64>> = std::sync::OnceLock::new();
-    *SHARE.get_or_init(|| scatter_share(std::env::var("SNEL_READ_SCATTER").ok().as_deref()))
+    *SHARE.get_or_init(|| scatter_share(crate::legacy::var("SNEL_READ_SCATTER").ok().as_deref()))
 }
 
 /// The share of a tile's span at or under which the pieces are read
@@ -3514,7 +3514,7 @@ mod tests {
     /// column-exact check is `examples/check_ms_reader.py`.
     #[test]
     fn reads_a_fixture_when_given() {
-        let Ok(path) = std::env::var("SNEL_MS_FIXTURE") else {
+        let Ok(path) = crate::legacy::var("SNEL_MS_FIXTURE") else {
             return;
         };
         let table = Table::open(&path).unwrap();

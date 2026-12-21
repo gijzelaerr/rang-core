@@ -175,7 +175,7 @@ def test_core_recipe_cabs_match_cli_signatures():
     # Static contract, as tests/test_flagging_next.py does for the frozen
     # recipe: no YAML dependency in the base test environment.
     pattern = re.compile(
-        r"^  (?P<cab>snelkat-[\w-]+):\n(?P<body>(?:    .*\n)+)", re.MULTILINE
+        r"^  (?P<cab>snel-[\w-]+):\n(?P<body>(?:    .*\n)+)", re.MULTILINE
     )
     seen = set()
     for recipe in CORE_RECIPES:
@@ -250,7 +250,7 @@ def test_stage_compare_writes_the_comparator_receipt_and_a_snel_receipt(
     # The comparator's own receipt carries no CLI additions.
     assert "comparator" not in json.loads(out.read_text())
     receipt = json.loads((tmp_path / "compare.compare.snel-receipt.json").read_text())
-    assert receipt["schema"] == "snel.receipt" and receipt["version"] == 6
+    assert receipt["schema"] == "snel.receipt" and receipt["version"] == 7
     assert (receipt["stage"], receipt["verb"], receipt["exit"]) == (
         "trend",
         "compare",
@@ -279,7 +279,7 @@ def test_stage_compare_writes_the_comparator_receipt_and_a_snel_receipt(
         env["snel_environment"]
     )
     assert receipt["source"]["checkout"] == ROOT.as_posix()
-    assert receipt["source"]["distribution"] == "snel"
+    assert receipt["source"]["distribution"] == "snelkat"
     assert receipt["source"]["extension_sha256"] == env["extension"]["sha256"]
 
 
@@ -304,9 +304,7 @@ def test_receipt_records_dependency_versions_and_cpu_dispatch(monkeypatch):
     import sys
 
     monkeypatch.delitem(sys.modules, "katdal", raising=False)
-    env = core_cli.Receipt(["snel", "x"], "x", None, [], []).record(0)[
-        "environment"
-    ]
+    env = core_cli.Receipt(["snel", "x"], "x", None, [], []).record(0)["environment"]
     deps = env["dependencies"]
     for name in core_cli.RECEIPT_DISTRIBUTIONS:
         assert name in deps
@@ -447,10 +445,10 @@ def test_archive_is_an_oracle_for_the_comparators(tmp_path):
 
 def test_default_receipt_sits_beside_the_output_never_inside():
     assert core_cli.default_receipt("outputs/x/actions", "run") == Path(
-        "outputs/x/actions.run.rang-receipt.json"
+        "outputs/x/actions.run.snel-receipt.json"
     )
     assert core_cli.default_receipt("outputs/x/a/compare-archive.json", "compare") == (
-        Path("outputs/x/a/compare-archive.compare.rang-receipt.json")
+        Path("outputs/x/a/compare-archive.compare.snel-receipt.json")
     )
 
 

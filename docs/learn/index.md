@@ -52,4 +52,4 @@ jupyter lab notebooks/intro/
 I5–I7 read the tutorial's configuration from `examples/ms-to-image/`, so
 they need the checkout; the others need only the package. I2, I3 and I5
 download the 45 MB public fixture once (SHA256 checked) into
-`SNEL_NOTEBOOK_CACHE` (default `~/.cache/rang-notebook`).
+`SNEL_NOTEBOOK_CACHE` (default `~/.cache/snel-notebook`).

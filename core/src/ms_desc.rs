@@ -449,7 +449,7 @@ mod tests {
     /// names one (all its subtables too); the checker covers all inputs.
     #[test]
     fn real_table_dat_round_trips_when_given() {
-        let Ok(path) = std::env::var("SNEL_MS_FIXTURE") else {
+        let Ok(path) = crate::legacy::var("SNEL_MS_FIXTURE") else {
             return;
         };
         let root = std::path::Path::new(&path);

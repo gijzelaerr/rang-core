@@ -28,7 +28,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import core, core_fieldcache, core_ms, core_ms_write, core_profile
+from .. import core, core_fieldcache, core_ms, core_ms_write, core_profile, legacy
 
 LIST = "FLAG_VERSION_LIST"
 PARTIAL = ".snel-partial"
@@ -56,8 +56,17 @@ def versions(ms):
     return out
 
 
+def saved_name(ms, name):
+    """`name`, or for the original flags the name (`rang_original` before the
+    project's rename) they are listed under."""
+    names = {n for n, _ in versions(ms)}
+    other = legacy.version_alias(name)
+    return other if name not in names and other in names else name
+
+
 def exists(ms, name):
     """True when flag version `name` of `ms` is listed."""
+    name = saved_name(ms, name)
     return any(n == name for n, _ in versions(ms))
 
 
@@ -176,7 +185,7 @@ def save(
     if (
         any(c in name for c in '/\\:*?"<>|')
         or " : " in name
-        or name.endswith(PARTIAL)
+        or name.endswith((PARTIAL, legacy.OLD_PARTIAL))
         or not name.strip()
     ):
         raise ValueError(f"flag version name {name!r} is not allowed")
@@ -414,7 +423,7 @@ def _list(top, name, comment):
 def load(ms, name, startrow=0, nrow=None):
     """(FLAG, FLAG_ROW) of flag version `name` of `ms`: rows `startrow`
     onwards (all, or `nrow` of them)."""
-    path = root(ms) / f"flags.{name}"
+    path = root(ms) / f"flags.{saved_name(ms, name)}"
     with core_ms.open_table(path) as t:
         return t.getcol("FLAG", startrow, nrow), t.getcol("FLAG_ROW", startrow, nrow)
 
@@ -428,6 +437,7 @@ def restore(ms, name, chunk_rows=1024, table=None, on_chunk=None):
     chunk. Returns the number of rows restored."""
     if not exists(ms, name):
         raise ValueError(f"flag version {name!r} of {ms} does not exist")
+    name = saved_name(ms, name)
     with core_ms.open_table(root(ms) / f"flags.{name}") as v:
         nrow = v.nrows
     own = table is None
@@ -465,6 +475,7 @@ def delete(ms, name):
     worst an unlisted directory, which `save` reports. Returns its path."""
     if not exists(ms, name):
         raise ValueError(f"flag version {name!r} of {ms} does not exist")
+    name = saved_name(ms, name)
     top = root(ms)
     keep = [(n, c) for n, c in versions(ms) if n != name]
     tmp = top / f"{LIST}{PARTIAL}"
@@ -479,4 +490,14 @@ def delete(ms, name):
     return path
 
 
-__all__ = ["delete", "exists", "load", "restore", "root", "save", "spans", "versions"]
+__all__ = [
+    "delete",
+    "exists",
+    "load",
+    "restore",
+    "root",
+    "save",
+    "saved_name",
+    "spans",
+    "versions",
+]

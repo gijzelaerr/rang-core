@@ -15,7 +15,7 @@ code, comments on or closes existing issues, or touches pull requests.
 Write only `research/digests/<YYYY-MM-DD>.md`, new files in
 `research/proposals/`, the one "Weekly digests" line in `research/README.md`
 "Start here" (update its link and date to the new digest; never add a second
-line), and `outputs/status/rang-digest.md` (ignored,
+line), and `outputs/status/snelkat-digest.md` (ignored,
 under 15 lines). Never edit code, tests, `AGENTS.md`, `STATE.md`, existing
 notes or an existing proposal file. Never overwrite a proposal slug that
 exists; pick a new slug and link the old one.

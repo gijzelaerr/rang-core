@@ -1,5 +1,8 @@
 # Research index
 
+The project was called rang (also rang-core and ra-ng) before 2026-12-21; the
+dated notes and archives below keep the names, commands and paths of their day.
+
 This index routes collaborators to the evidence; it is not a novelty claim.
 Each entry is one report and its verdict, newest first within a section.
 

@@ -3,8 +3,8 @@
 
 The release checklist runs this once per release, in one exclusive night hold
 on nash, so that the release notes give measured full-size times (every
-figure since 0.4.0 came from cuts). Two builds, `--release VERSION=SNEL_CORE`
-and `--previous VERSION=SNEL_CORE` (each a `snel` executable, usually a
+figure since 0.4.0 came from cuts). Two builds, `--release VERSION=SNEL`
+and `--previous VERSION=SNEL` (each a `snel` executable, usually a
 venv's; `install` makes one), run on the same input one after the other:
 
 - `--ms MS --config CONFIG`: the full run (UHF gate run D when its MS is
@@ -93,10 +93,10 @@ LOCK = Path.home() / "Github" / "rang" / "tools" / "heavy_lock.py"
 
 
 def build(spec):
-    """`VERSION=SNEL_CORE` as (version, path)."""
+    """`VERSION=SNEL` as (version, path)."""
     version, sep, path = spec.partition("=")
     if not sep or not version or not path:
-        raise argparse.ArgumentTypeError(f"{spec!r}: give VERSION=PATH-TO-RANG-CORE")
+        raise argparse.ArgumentTypeError(f"{spec!r}: give VERSION=PATH-TO-SNEL")
     return version, path
 
 
@@ -301,7 +301,7 @@ def snel_version(snel_cli):
         sys.path.pop(0)
     python = dev_bench._python_of(snel_cli)
     got = subprocess.run(
-        [python, "-c", "import snel; print(snel.__version__)"],
+        [python, "-c", dev_bench.VERSION_CODE],
         capture_output=True,
         text=True,
         check=False,
@@ -717,7 +717,7 @@ def receipt(result):
     for label, run in result["runs"].items():
         built = (result.get("builds") or {}).get(run["version"]) or {}
         commit = built.get("commit")
-        name = f"snel {run['version']}" + (f" ({commit[:8]})" if commit else "")
+        name = f"snelkat {run['version']}" + (f" ({commit[:8]})" if commit else "")
         for where, stage, got in _stage_rows(run["result"]):
             what = Path(inp["ms"]).name if where == "MS" and inp.get("ms") else where
             wall = (
@@ -752,17 +752,20 @@ def cmd_table(args):
 
 def cmd_install(args):
     """A venv with `snelkat==VERSION` from PyPI (or `--wheel`) and PyYAML,
-    for `run --previous VERSION=<venv>/bin/snel`."""
+    for `run --previous VERSION=<venv>/bin/snel`; up to 0.6.0 the distribution
+    and its command were `rang-core`."""
     venv = Path(args.venv).expanduser()
     if venv.exists():
         raise SystemExit(f"release_timing: {venv} exists")
     subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
     bindir = venv / ("Scripts" if os.name == "nt" else "bin")
     pip = [str(bindir / "python"), "-m", "pip", "install", "-q"]
+    old = tuple(int(n) for n in args.version.split(".")) < (0, 7, 0)
+    dist, command = ("rang-core", "rang-core") if old else ("snelkat", "snel")
     subprocess.run(
-        [*pip, args.wheel or f"snelkat=={args.version}", "pyyaml"], check=True
+        [*pip, args.wheel or f"{dist}=={args.version}", "pyyaml"], check=True
     )
-    exe = bindir / ("snel.exe" if os.name == "nt" else "snel")
+    exe = bindir / (f"{command}.exe" if os.name == "nt" else command)
     print(f"{args.version}={exe}")
     return 0
 
@@ -771,8 +774,8 @@ def parser():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="command", required=True)
     r = sub.add_parser("run", help="time both builds on one input")
-    r.add_argument("--release", type=build, required=True, help="VERSION=SNEL_CORE")
-    r.add_argument("--previous", type=build, required=True, help="VERSION=SNEL_CORE")
+    r.add_argument("--release", type=build, required=True, help="VERSION=SNEL")
+    r.add_argument("--previous", type=build, required=True, help="VERSION=SNEL")
     r.add_argument("--ms", help="the full-size MS (copied per build)")
     r.add_argument("--config", help="the run's configuration, with --ms")
     r.add_argument("--stages", nargs="+", default=list(STAGES), choices=STAGES)

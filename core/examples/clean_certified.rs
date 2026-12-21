@@ -16,13 +16,13 @@
 //! diagnostics and `OUTDIR/<config>-{model,residual}.npy` (gridder layout:
 //! `[i, j]` with `i` along `l`; the transpose is WSClean's FITS order).
 
+use rustfft::num_complex::Complex;
 use snelkat_core::clean::Psf;
 use snelkat_core::clean_certified::{
     Certified, DriverSettings, Measurement, MinorRule, WgridMeasurement, erc_certificate,
     misfit_floor, psf_from_image, run,
 };
 use snelkat_core::wgridder::Options;
-use rustfft::num_complex::Complex;
 use std::path::Path;
 use std::time::Instant;
 

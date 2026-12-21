@@ -7,7 +7,7 @@ pip install snelkat
 ```
 
 ```{note}
-`snel` is on [PyPI](https://pypi.org/project/snelkat/); the wheels are also attached to each
+`snelkat` is on [PyPI](https://pypi.org/project/snelkat/); the wheels are also attached to each
 [GitHub release](https://github.com/gijzelaerr/snelkat/releases). To build it yourself, install
 [from source](#from-source).
 
@@ -28,7 +28,7 @@ flagging chain, imaging and the tutorials. Every kernel is inside the
 extension `snel._core`, including the root crate's (gain TV, phase trend,
 anchored response, projector, the pointing simulation), the exact wgridder
 (`snel.core_wgridder`), the closure statistic (`snel.core_closure`) and the
-Rust path of the flux standards (`snel.fluxstd`). Neither importing `snelkat`
+Rust path of the flux standards (`snel.fluxstd`). Neither importing `snel`
 nor calling a kernel runs Cargo, and the extension releases the GIL around
 every kernel.
 

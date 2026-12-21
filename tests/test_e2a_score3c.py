@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """E2-A's gate 3c scorer (research/results/e2-acceptance-scripts/e2_score3c_a.py;
 research/e2-acceptance.md 9.10 and the coordinator's decisions) on small
-synthetic image sets in snelkat's and WSClean's Stokes I file names: dirty L-inf
+synthetic image sets in rang's and WSClean's Stokes I file names: dirty L-inf
 over the full image with the inner two-thirds beside, compact-source ratios
 within 0.7 deg (gated) and over the inner two-thirds and the full image
 (reported), and the dirty-only reading for the nosi run."""
@@ -23,7 +23,7 @@ spec.loader.exec_module(score)
 
 N, CEN, PIX_DEG, SIG = 160, 80, 0.7 / 40, 1.5  # 0.7 deg = 40 pixels
 FREQS = (1.0e9, 1.4e9)
-# (x, y, flux at 1 GHz, WSClean's flux over snelkat's): four within 0.7 deg, one
+# (x, y, flux at 1 GHz, WSClean's flux over rang's): four within 0.7 deg, one
 # beyond it inside the inner two-thirds, one outside both, one at the edge
 SOURCES = [(90, 80, 0.20, 1 / 1.002), (60, 85, 0.15, 1 / 1.002), (85, 55, 0.30, 1 / 1.002),
            (110, 95, 0.12, 1 / 1.002), (130, 80, 0.25, 1 / 0.95), (140, 20, 0.2, 1.0),
@@ -92,19 +92,19 @@ def write_arm(where, stem, arm, rng_seed, dirty_extra=None, clean=True):
             put(where / stem("clean", "MFS", k), mfs[k], h)
 
 
-def make(tmp_path, snel_dirty_extra=None, oracle="wsclean3c-a", clean=True):
+def make(tmp_path, rang_dirty_extra=None, oracle="wsclean3c-a", clean=True):
     r = tmp_path / "R"
-    base = r / "snel-run"
+    base = r / "rang-run"
     (base / "image").mkdir(parents=True)
     (base / "config.resolved.json").write_text(
         json.dumps({"image": {"channels_out": 2}})
     )
     (base / "image" / "summary.json").write_text(json.dumps({"images": [{
         "field": "ESO137-001", "field_id": 1,
-        "argv": ["py", "-m", "snel.gemclean", "-name",
+        "argv": ["py", "-m", "rang.gemclean", "-name",
                  "D:\\rang\\outputs\\e2a\\e2a.ms.rang-run\\image\\ESO137-001\\image", "ms"]}]}))  # fmt: skip
     write_arm(base / "image" / "ESO137-001", lambda kind, c, what: f"image-{c}-{what}.fits",
-              "rang", 1, snel_dirty_extra)  # fmt: skip
+              "rang", 1, rang_dirty_extra)  # fmt: skip
     write_arm(r / oracle, lambda kind, c, what: f"{TAG}-{kind}-{c}-{what}.fits", "wsclean", 1,
               clean=clean)  # fmt: skip
     return r

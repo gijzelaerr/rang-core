@@ -60,6 +60,7 @@ pub mod ism;
 pub mod jones;
 pub mod learned;
 pub mod learned_interp;
+pub mod legacy;
 pub mod lightcurve;
 pub mod ms;
 pub mod ms_create;

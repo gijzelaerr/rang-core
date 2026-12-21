@@ -129,7 +129,7 @@ PSF
 
 receipt
   The JSON record every `snel` call writes (schema `snel.receipt`,
-  version 6): command, inputs, environment, commit, and the hashes of what
+  version 7): command, inputs, environment, commit, and the hashes of what
   it wrote.
 
 reference antenna

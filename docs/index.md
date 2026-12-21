@@ -16,11 +16,10 @@ them, self-calibrates with QuartiCal's solver and images with GeMClean, a
 WSClean-style imager. All of it runs on one Rust core, driven from Python
 (`import snel`) and one command, `snel`.
 
-snelkat is the first package of snelkat, which aims to be a home for agentic
-radio astronomy, MeerKAT first. The PyPI distribution and command are
-`snel`, the Python package is `snelkat`, and the imager is `gemclean`.
-"Rang" began as Radio Astronomy Next Generation; *rang* is Dutch for *rank*,
-the first thing the identifiability survey measures.
+snelkat aims to be a home for agentic radio astronomy, MeerKAT first. The PyPI
+distribution is `snelkat`, the Python package and the command are `snel`, and
+the imager is `gemclean`. Until version 0.6.0 the project was called rang
+(PyPI `rang-core`); {gh}`CHANGELOG.md` says how to switch.
 
 ## Why use it
 

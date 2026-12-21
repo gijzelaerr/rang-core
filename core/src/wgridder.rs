@@ -1614,7 +1614,7 @@ fn w_factor<T: Real, const S: usize>(
 fn simd_level() -> u8 {
     static LEVEL: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
     *LEVEL.get_or_init(|| {
-        let cap = match std::env::var("SNEL_WGRIDDER_SIMD").as_deref() {
+        let cap = match crate::legacy::var("SNEL_WGRIDDER_SIMD").as_deref() {
             Ok("baseline") => 0,
             Ok("avx2") => 1,
             _ => 2,
@@ -1805,7 +1805,7 @@ struct Timer {
 impl Timer {
     fn new() -> Timer {
         Timer {
-            on: std::env::var_os("SNEL_WGRIDDER_TIMING").is_some(),
+            on: crate::legacy::var_os("SNEL_WGRIDDER_TIMING").is_some(),
             t0: std::time::Instant::now(),
             parts: Vec::new(),
         }
@@ -2316,7 +2316,7 @@ fn plane_group<T>(setup: &Setup, nout: usize) -> usize {
         }
     }
     let grid = 2 * std::mem::size_of::<T>() * setup.nu * setup.nv * nout;
-    std::env::var("SNEL_WGRIDDER_PLANE_GROUP")
+    crate::legacy::var("SNEL_WGRIDDER_PLANE_GROUP")
         .ok()
         .and_then(|v| v.parse::<usize>().ok())
         .unwrap_or_else(|| {

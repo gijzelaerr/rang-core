@@ -102,6 +102,8 @@ def test_extract_is_verbatim_copy_of_history(dest):
         # Task P12 renamed the package directory (research/p12-rename.md): the
         # one copied line that names it is mapped back like the imports.
         segment = segment.replace('(root / "python/snel")', '(root / "python/rangtoy")')
+        # The rename to snelkat gave the environment variables new names.
+        segment = segment.replace('"SNEL_', '"RANG_')
         assert name in original, name
         assert segment == original[name][1], name
         order.append(original[name][0])
@@ -117,19 +119,19 @@ def _frozen_imports(path):
     found = []
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.ImportFrom):
-            module = (node.module or "").removeprefix("rang.")
+            module = (node.module or "").removeprefix("snel.")
             if FROZEN.match(module.split(".")[-1]) and (
-                node.level or node.module.startswith("rang.")
+                node.level or node.module.startswith("snel.")
             ):
                 found.append(node.lineno)
-            if (node.level or node.module == "rang") and any(
+            if (node.level or node.module == "snel") and any(
                 FROZEN.match(a.name) for a in node.names
             ):
                 found.append(node.lineno)
         elif isinstance(node, ast.Import) and any(
-            FROZEN.match(a.name.removeprefix("rang."))
+            FROZEN.match(a.name.removeprefix("snel."))
             for a in node.names
-            if a.name.startswith("rang.")
+            if a.name.startswith("snel.")
         ):
             found.append(node.lineno)
     return found
@@ -171,8 +173,8 @@ def test_no_live_file_imports_a_frozen_module():
     assert offenders == {}
     # Import statements inside script strings (subprocess and recorder tests).
     pattern = re.compile(
-        r"^\s*[\"']?(from|import)\s+rang\.(flagging\w*|imaging_sensitivity)\b"
-        r"|^\s*[\"']?from\s+rang\s+import\s+(flagging\w*|imaging_sensitivity)\b",
+        r"^\s*[\"']?(from|import)\s+snel\.(flagging\w*|imaging_sensitivity)\b"
+        r"|^\s*[\"']?from\s+snel\s+import\s+(flagging\w*|imaging_sensitivity)\b",
         re.MULTILINE,
     )
     strings = {
@@ -201,18 +203,18 @@ class Block:
         last = name.rsplit(".", 1)[-1]
         if name == "snel.flagging":  # the C1 re-export, checked below
             return None
-        if name.startswith("rang.") and (last.startswith("flagging") or last == "imaging_sensitivity"):
+        if name.startswith("snel.") and (last.startswith("flagging") or last == "imaging_sensitivity"):
             raise ImportError(f"frozen module imported: {name}")
 sys.meta_path.insert(0, Block())
 import snel, snel.notebook
-names = [i.name for i in pkgutil.iter_modules(snel.__path__, "rang.") if i.name.startswith("snel.core")]
+names = [i.name for i in pkgutil.iter_modules(snel.__path__, "snel.") if i.name.startswith("snel.core")]
 names += [i.name for i in pkgutil.iter_modules(snel.notebook.__path__, "snel.notebook.")]
 skipped = []
 for name in names:
     try:
         importlib.import_module(name)
     except ModuleNotFoundError as exc:  # an optional third-party extra
-        if exc.name and exc.name.split(".")[0] != "rang":
+        if exc.name and exc.name.split(".")[0] != "snel":
             skipped.append(name)
         else:
             raise

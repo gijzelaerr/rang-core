@@ -6848,7 +6848,7 @@ mod tests {
 
     #[test]
     fn real_tsm_headers_round_trip_when_given() {
-        let Ok(path) = std::env::var("SNEL_MS_FIXTURE") else {
+        let Ok(path) = crate::legacy::var("SNEL_MS_FIXTURE") else {
             return;
         };
         let dir = PathBuf::from(path);
@@ -7191,7 +7191,7 @@ mod tests {
     /// MSs against casacore).
     #[test]
     fn real_table_writes_round_trip_when_given() {
-        let Ok(path) = std::env::var("SNEL_MS_FIXTURE") else {
+        let Ok(path) = crate::legacy::var("SNEL_MS_FIXTURE") else {
             return;
         };
         let check = check_serialisation(&path).unwrap();

@@ -98,9 +98,7 @@ def problems(config):
     try:
         import distributed  # noqa: F401
     except ImportError:
-        out.append(
-            "data.executor dask needs distributed: pip install 'snelkat[dask]'"
-        )
+        out.append("data.executor dask needs distributed: pip install 'snelkat[dask]'")
     if not opts["address"] and opts["cluster"] in ("slurm", "pbs"):
         try:
             import dask_jobqueue  # noqa: F401

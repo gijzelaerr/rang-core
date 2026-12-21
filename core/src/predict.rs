@@ -180,7 +180,7 @@ impl Method {
     /// `SNEL_PREDICT_METHOD`: `direct` selects `Direct`; unset, empty or
     /// `recurrence` selects `Recurrence`.
     pub fn from_env() -> Result<Self, &'static str> {
-        match std::env::var("SNEL_PREDICT_METHOD").as_deref() {
+        match crate::legacy::var("SNEL_PREDICT_METHOD").as_deref() {
             Err(_) | Ok("") | Ok("recurrence") => Ok(Method::Recurrence),
             Ok("direct") => Ok(Method::Direct),
             Ok(_) => Err("SNEL_PREDICT_METHOD must be direct or recurrence"),

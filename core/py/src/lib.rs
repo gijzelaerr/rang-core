@@ -397,7 +397,8 @@ fn fused(
 fn solve_options_parse(text: &str) -> (i32, u8, u8, f64, usize, u8) {
     let mut out = ffi::SolveOptions::default();
     // SAFETY: `text` is a live UTF-8 buffer of its length; `out` is local.
-    let status = unsafe { ffi::snelkat_core_solve_options_parse(text.as_ptr(), text.len(), &mut out) };
+    let status =
+        unsafe { ffi::snelkat_core_solve_options_parse(text.as_ptr(), text.len(), &mut out) };
     (
         status,
         out.transposed_qp_weights,
@@ -573,7 +574,8 @@ fn predict_components(
 fn blosc_size(payload: &[u8]) -> (i32, usize) {
     let mut nbytes = 0usize;
     // SAFETY: `payload` is a live byte slice; `nbytes` one writable usize.
-    let status = unsafe { ffi::snelkat_core_blosc_size(payload.as_ptr(), payload.len(), &mut nbytes) };
+    let status =
+        unsafe { ffi::snelkat_core_blosc_size(payload.as_ptr(), payload.len(), &mut nbytes) };
     (status, nbytes)
 }
 
@@ -1045,7 +1047,8 @@ fn grid_invert_gpu(
     mut stats: Rw<'_, f64>,
     mut timings: Rw<'_, f64>,
 ) -> PyResult<i32> {
-    let precision = snelkat_core::gpu::Precision::parse(precision).map_err(PyValueError::new_err)?;
+    let precision =
+        snelkat_core::gpu::Precision::parse(precision).map_err(PyValueError::new_err)?;
     let cells = size("nrow * nchan", &[nrow, nchan])?;
     let pixels = size("width * height", &[width, height])?;
     let inputs = GridInputs {
@@ -1102,7 +1105,11 @@ fn grid_kernel(
     }
     // SAFETY: `out` has the documented length.
     Ok(detach(py, || unsafe {
-        snelkat_core::ffi_grid::snelkat_core_grid_kernel(kernel_size, oversampling, out.as_mut_ptr())
+        snelkat_core::ffi_grid::snelkat_core_grid_kernel(
+            kernel_size,
+            oversampling,
+            out.as_mut_ptr(),
+        )
     }))
 }
 
@@ -2126,7 +2133,9 @@ impl MsWriter {
         strings: Vec<String>,
     ) -> PyResult<()> {
         let value = if kind == 3 {
-            Ok(snelkat_core::aipsio::KeywordValue::StringArray(shape, strings))
+            Ok(snelkat_core::aipsio::KeywordValue::StringArray(
+                shape, strings,
+            ))
         } else {
             keyword_value(kind, code, &shape, &data, 0)
         }
@@ -2455,7 +2464,8 @@ fn ms_caltable_main(
 /// `SPECTRAL_WINDOW`, `HISTORY`) with `nrows` rows.
 #[pyfunction]
 fn ms_caltable_subtable(py: Python<'_>, path: &str, name: &str, nrows: u64) -> PyResult<MsWriter> {
-    let spec = snelkat_core::caltable::subtable_spec(name).map_err(|e| PyValueError::new_err(e.0))?;
+    let spec =
+        snelkat_core::caltable::subtable_spec(name).map_err(|e| PyValueError::new_err(e.0))?;
     writer(detach(py, || {
         snelkat_core::ms_create::create_table(path, &spec, nrows)
     }))
@@ -2895,8 +2905,9 @@ fn cal_apply_jones(
 /// The closure kernel's last error message on this thread.
 fn closure_last_error() -> String {
     // SAFETY: a null buffer asks for the length only; `buf` then holds it.
-    let n =
-        unsafe { snelkat_core::ffi_closure::snelkat_core_closure_last_error(std::ptr::null_mut(), 0) };
+    let n = unsafe {
+        snelkat_core::ffi_closure::snelkat_core_closure_last_error(std::ptr::null_mut(), 0)
+    };
     let mut buf = vec![0_u8; n];
     // SAFETY: `buf` holds `n` bytes.
     unsafe { snelkat_core::ffi_closure::snelkat_core_closure_last_error(buf.as_mut_ptr(), n) };
@@ -3045,7 +3056,10 @@ fn simd_dispatch(py: Python<'_>) -> PyResult<Bound<'_, pyo3::types::PyDict>> {
         snelkat_core::cal::delay_offset::level_name(),
     )?;
     levels.set_item("cal_crosshand", snelkat_core::cal::crosshand::level_name())?;
-    levels.set_item("multiscale", snelkat_core::gemclean::multiscale::level_name())?;
+    levels.set_item(
+        "multiscale",
+        snelkat_core::gemclean::multiscale::level_name(),
+    )?;
     levels.set_item("ms_write", snelkat_core::ms_write::level_name())?;
     d.set_item("levels", levels)?;
     #[allow(unused_mut)]

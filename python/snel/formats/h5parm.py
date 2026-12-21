@@ -28,9 +28,7 @@ def _h5py():
     try:
         import h5py
     except ImportError as err:  # pragma: no cover - the extra is missing
-        raise ImportError(
-            "H5parm needs h5py: pip install 'snelkat[formats]'"
-        ) from err
+        raise ImportError("H5parm needs h5py: pip install 'snelkat[formats]'") from err
     return h5py
 
 

@@ -25,7 +25,7 @@ def pytest_configure(config):
     import snel
     from snel import _core
 
-    for name, module in (("rang", snel), ("snel._core", _core)):
+    for name, module in (("snel", snel), ("snel._core", _core)):
         path = Path(module.__file__).resolve()
         if not path.is_relative_to(SITE):
             raise pytest.UsageError(f"{name} imported from {path}, not {SITE}")

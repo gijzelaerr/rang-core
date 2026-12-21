@@ -35,6 +35,8 @@ from pathlib import Path
 
 import numpy as np
 
+from . import legacy
+
 SCHEMA = "snel.report"
 VERSION = 1
 CHUNK_ROWS = 50_000
@@ -67,7 +69,7 @@ def resolve_run(path):
     path = Path(path)
     if (path / "state.json").is_file():
         return path
-    beside = path.with_name(path.name + ".snel-run")
+    beside = legacy.run_dir(path)
     if (beside / "state.json").is_file():
         return beside
     raise FileNotFoundError(f"{path}: no state.json here or in {beside}")
@@ -75,7 +77,7 @@ def resolve_run(path):
 
 def _read_json(path):
     try:
-        return json.loads(Path(path).read_text(encoding="utf-8"))
+        return legacy.modern(json.loads(Path(path).read_text(encoding="utf-8")))
     except (OSError, ValueError):
         return None
 

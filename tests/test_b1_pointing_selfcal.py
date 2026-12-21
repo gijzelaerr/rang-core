@@ -6,10 +6,10 @@ import math
 
 import numpy as np
 import pytest
+from scipy import ndimage
 from snel import beam_holography as bh
 from snel import beam_identifiability as bi
 from snel import pointing_selfcal as ps
-from scipy import ndimage
 
 LIGHT = bi.LIGHTSPEED
 

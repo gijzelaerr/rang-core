@@ -1,13 +1,49 @@
 # Changelog
 
-All notable changes to rang-core (PyPI `rang-core`, package `rang`). The
-version is set once, in `pyproject.toml`; the three `Cargo.toml`s, the
-documentation and `rang.__version__` follow it, and
+All notable changes to snelkat (PyPI `snelkat`, package and command `snel`).
+Up to 0.6.0 it was called rang (PyPI and command `rang-core`, package `rang`);
+entries written before the rename of 2026-12-21, those below under Unreleased
+included, keep those names. The version is set once, in `pyproject.toml`; the
+three `Cargo.toml`s, the documentation and `snel.__version__` follow it, and
 `tests/test_w4_5_release.py` checks that they agree. Pushing the tag `v<version>`
-builds, tests and publishes that version (`.github/workflows/wheels.yml`);
+builds, tests and publishes that version (`.github/workflows/publish-pypi.yml`);
 the release notes are the section of this file for that version.
 
 ## Unreleased
+
+### rang is now snelkat
+
+The project, `rang` and `rang-core` are renamed to **snelkat**. In the entries below, read `python/rang` as
+`python/snel`, `rang-core` as `snel` and `RANG_*` as `SNEL_*`.
+
+How to switch:
+
+- `pip uninstall rang-core`, then `pip install snelkat`. Uninstall first: both distributions install the `gemclean`
+  command. No later version of `rang-core` is planned.
+- `import rang` becomes `import snel`; there is no `rang` package any more.
+- `rang-core run` becomes `snel run`, and so for every subcommand. `gemclean` keeps its name.
+- `RANG_*` environment variables become `SNEL_*`. The old names still work in 0.7.0, with a warning; `SNEL_*` wins when
+  both are set. The host lock's variables (`RANG_HEAVY_*`, `RANG_CHECKALL_LOCK*`) keep their names.
+- In an MCP client's configuration the command is `snel mcp`.
+- The source is at https://github.com/gijzelaerr/snelkat and the documentation at https://pythonic.nl/snelkat/.
+
+What an earlier version wrote is still read (`snel.legacy` is the list); everything new is written under the new name:
+
+- a run directory `<ms>.rang-run` is used, and its run resumed, when `<ms>.snel-run` does not exist; its state, receipts
+  and receipt index are read with their old keys. A stage is stale after the switch only if the code or settings changed,
+  as with any upgrade;
+- the versions `rang_original` of the flags and the weights are the MS's originals: they are restored from, and no
+  `snel_original` is saved beside them. An interrupted write-back's `rang-writeback.json` is completed;
+- the column keywords `RANG_MODEL_SUBTRACTED` and `RANG_UV_CONTSUB` count as their `SNEL_*` successors, so nothing is
+  subtracted twice;
+- configurations with `schema: rang-config`, archives, replay inputs (`rang.*`), learned weights with a `rang.learned`
+  header, MSv4 stores with `rang_msv2`, and the caches `~/.cache/rang-notebook` and `~/.cache/rang/strategies`.
+
+Unchanged on purpose: configuration values spelled `rang` (solver, mode and frame names), the FITS keywords `RANGGRID`
+and `RANGEPS`, the schema `rang.lightcurve` and the binary dump magics.
+
+An MS that snelkat has written should not go back to rang-core 0.6.0 or older: those do not know `snel_original` or the
+`SNEL_*` keywords and would save a second "original" or subtract again.
 
 ### Behaviour changes (changes results)
 

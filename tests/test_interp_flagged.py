@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Issue #446 (research/interp-flagged.md): snelkat's apply against CASA 6.7.6.14
+"""Issue #446 (research/interp-flagged.md): rang's apply against CASA 6.7.6.14
 applycal with flagged calibration solutions, read from the archived score.
 
 The live run needs the `rang-o-casa:6.7.6.14` image in WSL docker and is
@@ -26,7 +26,7 @@ def test_every_arm_equals_casa_flags_included():
         assert s["class_c_failing"] == 0, arm
         assert s["flag_differ"] == 0, arm
         assert s["flag_row_equal"], arm
-        assert s["flagged_fraction_snel"] == s["flagged_fraction_casa"], arm
+        assert s["flagged_fraction_rang"] == s["flagged_fraction_casa"], arm
 
 
 def test_casa_flags_next_to_a_flagged_solution():
@@ -37,7 +37,7 @@ def test_casa_flags_next_to_a_flagged_solution():
     for arm in ("G-linear", "G-nearest"):
         per = {
             int(a): v[1]
-            for a, v in score[arm]["flagged_fraction_per_antenna_snel_casa"].items()
+            for a, v in score[arm]["flagged_fraction_per_antenna_rang_casa"].items()
         }
         assert per[5] == 1.0
         assert max(per[a] for a in range(5)) == per[2]
