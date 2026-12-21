@@ -10,6 +10,12 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+### Memory
+
+- Multiscale with the Fourier resync and f32 transforms (the default) keeps each scale's `2n` shape spectrum in f32, the
+  precision its products were already rounded to: half the bytes per cached scale, every image byte-identical (issue #157;
+  peak heap 5.07 to 4.87 GB on a 2,048² cut with 8 joined channels, `research/imaging-profile-157.md`).
+
 ### Documentation
 
 - The documentation, tutorials and API reference moved to https://snelkat.github.io/docs/, beside the project's website
