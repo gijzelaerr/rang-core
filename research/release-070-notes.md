@@ -13,7 +13,9 @@ moves and what is deferred.
    table` (0.6.0 against 0.7.0, `--set cuts`, nash). `grep -n TODO CHANGELOG.md` must be empty.
 2. **Date**: if it is not 2026-12-23, change it in `CHANGELOG.md` (the `## 0.7.0` heading), `docs/installation.md` ("The current
    release is") and the line above.
-3. **Gate** (section 3): the owner decides whether v0.7.0 ships on it.
+3. **Gate** (section 3): decided. The owner chose "Release as partial" on 2026-12-21 (relayed by the coordinator); this does
+   not approve the tag.
+   `fairness-430`, which holds the correction the README, docs and CHANGELOG link to, must be on main before the tag.
 4. **PyPI** (owner, on pypi.org): the pending trusted publisher for the new project `snelkat`: owner `gijzelaerr`, repository
    `snelkat`, workflow `publish-pypi.yml`, environment `pypi`. On 2026-12-21 `pypi.org/pypi/snelkat/json` answered 404, so the
    first upload creates the project; the GitHub environment `pypi` exists after the rename and has no protection rules. The
@@ -44,13 +46,15 @@ Afterwards, each on the owner's word:
 
 ## 3. The v0.7.0 gate, as read
 
-The roadmap's done-when ([roadmap.md](roadmap.md)), item by item. Whether this meets the gate is the owner's decision;
+The roadmap's done-when ([roadmap.md](roadmap.md)), item by item. **Decision
+(owner, 2026-12-21, relayed by the coordinator): v0.7.0 ships with #430 stated as a partial comparison, with no claim that
+snelkat replaces CARACal; the missing rows move to v0.8.0, [#605](https://github.com/gijzelaerr/snelkat/issues/605).**
 [caracal-compare-430.md](caracal-compare-430.md) gives no overall verdict.
 
 | Done-when | Status |
 | --- | --- |
-| A CARACal configuration runs through snelkat against CARACal as shipped (K) and the QuartiCal stand-in (Q), frozen tolerances | **in part.** R0s (UHF selfcal and imaging cut, development): comparable with K and Q with the opt-in `single`, not with the default `dual`; tier-1 cost below K's. R1 (full UHF chain): **not run**. R2 (full L band): ungated, 20 of 62 antennas. R3 (held-out L band): comparable with Q; arm K **dropped**, no claim about CARACal |
-| Cost claim on R0 and R1 (decision D5) | R0s only |
+| A CARACal configuration runs through snelkat against CARACal as shipped (K) and the QuartiCal stand-in (Q), frozen tolerances | **in part.** R0s (UHF selfcal and imaging cut, development): comparable with K and Q with the opt-in `single`, not with the default `dual`. R1 (full UHF chain): **not run**. R2 (full L band): ungated, 20 of 62 antennas. R3 (held-out L band): comparable with Q; arm K **dropped**, no claim about CARACal |
+| Cost claim on R0 and R1 (decision D5) | R0s only, and **provisional**: Q ran a portable WSClean without AVX2 or FMA against snelkat's AVX2 build, and the Q and R rounds shared one Measurement Set ([correction](caracal-compare-430.md#correction-host-and-builds-of-the-timed-arms-2026-12-21-read-only-check-on-nash)). K's own time is unaffected; a K/R ratio uses the old R time. A fair rerun of Q and R is queued on nash (amendment 14) |
 | Flagging compared separately (R-F) | **not run** |
 | Calibrator rows against K | **not read** on any row |
 | Planted-source test | failed in `dual` (B 1.0284, limit 0.02); not rerun in `single` |
@@ -59,17 +63,27 @@ The roadmap's done-when ([roadmap.md](roadmap.md)), item by item. Whether this m
 | The improvement backlog's first wave merged | all 24 issues of the roadmap's list and #408 are closed; #79 and #421 closed as null |
 | #65 read at tier 1 | not under #65 (moved to v0.8.0); #430's R0s has tier-1 selfcal times |
 
+### Resuming a 0.6.0 run (checked 2026-12-21)
+
+rang-core 0.6.0 from PyPI against this branch, stage by stage on the same inputs (A1 small, glacier; one Sp round, one with
+`selfcal.average_time`, two Sd rounds): flag, calibrate and apply identical on these Stokes I configurations; image identical in
+pixels, ten new header cards; selfcal at most 9e-8 Jy with averaging, and up to 8e-3 Jy of 0.51 with Sd (madmax). The other changes
+behind `BEHAVIOUR_CHANGES["0.7.0"]` (calibrate, apply, image, selfcal) need settings or data these runs lack and were read from the
+code. Two faults kept a real 0.6.0 run from being rerun, both fixed: 0.6.0 recorded no version, so the table never applied, and
+`flag.pre: []` was in the flag stage's hash, so the run was refused. A run made by `main` between #201 and this fix is refused once at
+flag for the second reason (`--force flag`). Resuming two finished 0.6.0 runs now keeps flag and reruns the other four.
+
 ## 4. Issue moves (from `gh issue list`, 2026-12-21)
 
 | # | At the tag | Move |
 | --- | --- | --- |
 | #600 | fixed in `merge-batch43` | close at the merge |
 | #407 | harness merged; the cuts run on nash | close when the table is in; the full-size run goes to v0.8.0 |
-| #430 | section 3 | owner: close, or move to v0.8.0 for R1, R-F and a threaded CubiCal arm |
+| #430 | section 3 | shipped as partial (owner, 2026-12-21); the missing rows are #605 on v0.8.0; close or keep open for the fair cost rerun: coordinator |
 
 ## 5. Deferred (Known limitations in the CHANGELOG)
 
-- #430's R1 and R-F; `single` as the default (#596); a threaded CARACal arm (branch `caracal-430-k-threaded`, inferred about
+- #430's missing rows (#605); the fair cost rerun of R0s; `single` as the default (#596); a threaded CARACal arm (branch `caracal-430-k-threaded`, inferred about
   9,400 s against 13,354 s, not run).
 - Full-size timings, and the reruns on nash of G7 (GeMClean against WSClean) and L5c (CASA `gaincal`). Until then the README and
   the docs name the Windows and WSL host and do not list them under "Shown".

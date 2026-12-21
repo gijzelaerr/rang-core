@@ -82,13 +82,16 @@ it was level and 1.24 times slower; memory was 2.0–2.4 times WSClean's
 **Against CARACal as shipped (the v0.7.0 gate,
 [#430](https://github.com/gijzelaerr/snelkat/issues/430)): read in part.**
 The protocol and every reading are in {gh}`research/caracal-compare-430.md`.
+0.7.0 ships with this comparison partial and does not claim to replace CARACal;
+the missing rows are
+[#605](https://github.com/gijzelaerr/snelkat/issues/605), for v0.8.0.
 Each row compares snelkat with CARACal 1.2.2 and with a WSClean 3.7 + QuartiCal
 0.2.7 stand-in, within bounds frozen before snelkat's result.
 
 | Row | Reading |
 | --- | --- |
 | R0s, a UHF selfcal and imaging cut (development row) | Comparable with CARACal and with the stand-in on every measure, with GeMClean's opt-in `-major-iteration-mode single` (WSClean 3.6's behaviour, which CARACal ships): residual rms 0.996, flux 1.001, image difference 0.083σ against CARACal. With the default `dual`, **not comparable**: residual rms 1.040, flux 0.725; faint flux stays in the residual, as with WSClean 3.7's default. `single` was read after `dual` (post hoc); the planted-source test failed in `dual` and was not rerun. |
-| Cost, on R0s | Exclusive runs on nash (Linux), 16 threads, medians of 3: snelkat 1,651 s, 29.7 GB, 4.50 CPU-h; CARACal 13,354 s, 143.3 GB, 5.67 CPU-h; the stand-in 2,313 s, 95.1 GB, 2.61 CPU-h. CARACal's CubiCal solves ran on one thread, as shipped. |
+| Cost, on R0s, **provisional** | Exclusive runs on nash (Linux), 16 threads, medians of 3: snelkat 1,651 s, CARACal 13,354 s (its CubiCal solves on one thread, as shipped), the stand-in 2,313 s. The stand-in ran a WSClean package without AVX2 against snelkat's AVX2 build, and the stand-in's and snelkat's rounds shared one Measurement Set (the report's correction of 2026-12-21). CARACal's own time is unaffected; a ratio to it uses the old snelkat time. A fair rerun is queued. |
 | R1, the UHF full chain | not run |
 | R2, the L-band full chain | reported, not gated: CARACal's own calibration flagged 42 of the 62 antennas, so every arm images a 20-antenna sub-array |
 | R3, a held-out L-band block | Comparable with the stand-in (selfcal and imaging, `single`): residual rms 0.9998, flux 1.0001, image difference 0.033σ. CARACal was not run, so this row says nothing about it. |

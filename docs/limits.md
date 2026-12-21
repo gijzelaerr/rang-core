@@ -28,7 +28,8 @@ limit, not solved (below).
   `-major-iteration-mode single`. The full UHF chain (R1) and the flagging
   comparison (R-F) were not run, the L-band chain (R2) is not gated, and the
   held-out L-band block (R3) has no CARACal arm. snelkat's calibration and
-  flagging were not gated against CARACal's.
+  flagging were not gated against CARACal's. The missing rows are issue #605
+  (v0.8.0).
 - **MeerKAT L band; UHF not yet validated.** The UHF gate
   ({gh}`research/uhf-gate.md`) is not met as frozen: on the two public tracks
   snelkat's K, Xf and calibrator composites differ from CASA's by more than the

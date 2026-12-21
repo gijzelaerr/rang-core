@@ -44,10 +44,11 @@ not shown, December 2026:
   part.** On one UHF self-calibration and imaging cut, a development row, snelkat's images are within every
   frozen bound of CARACal's and of a WSClean + QuartiCal stand-in, with GeMClean's opt-in
   `-major-iteration-mode single`. With the default `dual` they are not: faint flux stays in the residual, as
-  with WSClean 3.7's default. On that cut snelkat took 1,651 s and 29.7 GB, CARACal 13,354 s and 143.3 GB, its
-  CubiCal solves on one thread, as shipped (nash, a 36-core Linux host; 16 threads each). On a held-out L-band
+  with WSClean 3.7's default. The cost figures on that cut are provisional
+  ([correction](https://github.com/gijzelaerr/snelkat/blob/main/research/caracal-compare-430.md#correction-host-and-builds-of-the-timed-arms-2026-12-21-read-only-check-on-nash)); a fair rerun is queued. On a held-out L-band
   block snelkat's selfcal and imaging are comparable with the stand-in; CARACal was not run there. The full UHF
-  chain was not run, and snelkat's calibration and flagging were not gated against CARACal's
+  chain was not run, and snelkat's calibration and flagging were not gated against CARACal's: the missing
+  rows are [#605](https://github.com/gijzelaerr/snelkat/issues/605), for v0.8.0. snelkat is not claimed to replace CARACal
   ([report](https://github.com/gijzelaerr/snelkat/blob/main/research/caracal-compare-430.md)).
 - **Speed against WSClean and CASA, not settled.** The timings on record come from one Windows desktop with
   WSL 2 and are to be rerun on a Linux host (nash) after this release. There, on the real pilot, GeMClean was

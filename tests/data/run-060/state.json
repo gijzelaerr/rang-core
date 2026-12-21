@@ -1,0 +1,87 @@
+{
+ "config_path": "config.yaml",
+ "created": "2026-12-21T08:47:59+00:00",
+ "ms": "MS",
+ "schema": "rang.run-state",
+ "stages": {
+  "apply": {
+   "attempts": 1,
+   "config_sha256": "3eaf34eedb5c5882f48dda51ca9b98728ff1809ce2892e2112ea3573786f7e07",
+   "finished": "2026-12-21T08:48:09+00:00",
+   "flag_version": "rang_apply_20261221T084808Z",
+   "previous": null,
+   "seconds": 1.2846720999805257,
+   "sections": [
+    "fields",
+    "data",
+    "calibrate",
+    "apply"
+   ],
+   "started": "2026-12-21T08:48:08+00:00",
+   "status": "done"
+  },
+  "calibrate": {
+   "attempts": 1,
+   "config_sha256": "8e3d8737dafa79284f6db859c8c0405068aab1bc7a3b64cfb39cb724a908fcba",
+   "finished": "2026-12-21T08:48:05+00:00",
+   "flag_version": "rang_calibrate_20261221T084803Z",
+   "previous": null,
+   "seconds": 1.6282926000421867,
+   "sections": [
+    "fields",
+    "data",
+    "calibrate"
+   ],
+   "started": "2026-12-21T08:48:03+00:00",
+   "status": "done"
+  },
+  "flag": {
+   "attempts": 1,
+   "config_sha256": "6ee32a71c2d64df073faa4e8d7a8a4794fde16002b1ac479bd09f611602fcdae",
+   "finished": "2026-12-21T08:48:01+00:00",
+   "flag_version": "rang_flag_20261221T084800Z",
+   "previous": null,
+   "seconds": 1.834704800043255,
+   "sections": [
+    "fields",
+    "data",
+    "flag"
+   ],
+   "started": "2026-12-21T08:47:59+00:00",
+   "status": "done"
+  },
+  "image": {
+   "attempts": 1,
+   "config_sha256": "89a2e1b20f2fcbeefcbcfe4b94cba83a79db638ceac24b611777344f7c20d474",
+   "finished": "2026-12-21T08:48:13+00:00",
+   "previous": null,
+   "seconds": 2.305481499992311,
+   "sections": [
+    "fields",
+    "data",
+    "image"
+   ],
+   "started": "2026-12-21T08:48:11+00:00",
+   "status": "done"
+  },
+  "selfcal": {
+   "attempts": 1,
+   "config_sha256": "26c7444c8150314e4685e9860e99ab4b1ecd775004949d011c1a51ba1c2c3e76",
+   "finished": "2026-12-21T08:48:27+00:00",
+   "flag_version": "rang_selfcal_20261221T084820Z",
+   "previous": null,
+   "seconds": 9.015074499999173,
+   "sections": [
+    "fields",
+    "data",
+    "image",
+    "selfcal"
+   ],
+   "started": "2026-12-21T08:48:18+00:00",
+   "status": "done"
+  }
+ },
+ "telescope": "MeerKAT",
+ "updated": "2026-12-21T08:48:27+00:00",
+ "version": 1
+}

@@ -15,7 +15,8 @@ the release notes are the section of this file for that version.
 The project has a new name, **snelkat** (command and package `snel`), a spectral-line chain, `split` and `ingest`
 without CASA, a converter for CARACal configurations, and a faster calibrate, apply and imager read. **Not yet a
 validated replacement for CARACal**: read Known limitations below first. Several defaults change
-results; they are listed under Behaviour changes, and a resumed 0.6.0 run repeats the stages they touch.
+results; they are listed under Behaviour changes. A finished 0.6.0 run that is resumed repeats calibrate, apply, image and
+selfcal and keeps flag, whose results are unchanged; `--keep-stale-code` keeps the finished stages.
 
 This section is condensed. The entries as they were written during development, with file names, tests and archives, are in
 [changelog-070-full.md](https://github.com/gijzelaerr/snelkat/blob/main/research/changelog-070-full.md).
@@ -55,10 +56,10 @@ An MS that snelkat has written should not go back to rang-core 0.6.0 or older: t
 
 - **Against CARACal 1.2.2 as shipped (#430).** On one UHF self-calibration and imaging cut (a development row) snelkat's
   images are within every frozen bound of CARACal's and of a WSClean 3.7 + QuartiCal 0.2.7 stand-in, **with the opt-in
-  `-major-iteration-mode single`**; with the default `dual` they are not. Exclusive timing on that cut (nash, 16 threads,
-  medians of 3): snelkat 1,651 s and 29.7 GB, CARACal 13,354 s and 143.3 GB (its CubiCal solves on one thread, as
-  shipped), the stand-in 2,313 s and 95.1 GB with 0.58 times snelkat's CPU time. The full UHF chain was not run and the
-  held-out L-band row has no CARACal arm. Details under Known limitations.
+  `-major-iteration-mode single`**; with the default `dual` they are not. The comparison is partial: the full UHF
+  chain was not run and the held-out L-band row has no CARACal arm; the missing rows are #605, for v0.8.0. This release does
+  not claim to replace CARACal. The cost figures are provisional ([correction](https://github.com/gijzelaerr/snelkat/blob/main/research/caracal-compare-430.md#correction-host-and-builds-of-the-timed-arms-2026-12-21-read-only-check-on-nash)), and a fair rerun is
+  queued. Details under Known limitations.
 - **Spectral line**: a `line` stage and `snel line` commands for model and continuum subtraction, Doppler regridding, cubes,
   3-D masks and QA (#192, #218).
 - **No CASA for the first step**: `snel ingest` (MVFv4 to MS, #262) and `snel split` (#363).
@@ -281,7 +282,9 @@ and the second data set.
 - Warnings: strategies written for 209 kHz channels on wider ones (#203), B or K per scan without `combine: scan` (#109), negative
   weights (#507; used as given; non-finite polcal cells act as flags, #591), an MS changed outside snelkat since the last stage (#276; `--strict-inputs` refuses).
 - Each stage records its input files' digests (#274) and the code that made it (#272): a changed input is refused until forced; a
-  stage made by a release whose outputs changed since is stale and reruns (`--keep-stale-code` keeps it).
+  stage made by a release whose outputs changed since is stale and reruns (`--keep-stale-code` keeps it). A stage without a
+  record counts as made by 0.6.0 or earlier. `flag.pre: []` no longer enters the flag stage's hash, which had made a finished 0.6.0
+  flag stage refuse to resume.
 - A failed stage marks later stages stale (#556). An unreadable MS or damaged table is a message and an exit code, not a traceback
   (#340, #379, #105, #563).
 - UHF and S band warnings point to their gate notes (#341).
@@ -340,7 +343,7 @@ multiply.
 - Gates: an output-hash gate in the checks and CI (#367, #390, #433, #459, #508, #515), a determinism matrix (#434; bit-identical at
   1-16 threads and 1-2 processes, and with polarisation, Sd and multiscale), thread-identity and metamorphic tests (#162, #125, #423).
 - The quick check runs the whole suite and a Linux leg (#429); flaky tests (#444, #449, #452); a memory-guard test whose child now
-  waits for a sample (#600). Building needs Rust 1.89 or newer; the pin is 1.100.1 (#519).
+  waits for a sample (#600, #604). Building needs Rust 1.89 or newer; the pin is 1.100.1 (#519).
 - Options merge on a cut and are claimed at a batch run (#510). Bench fixtures (#492, #494, #520), release timing (#407), GPU
   parity (#368, #389, #405), the heavy lock (#373, #410), GeMClean's `-reorder` memory test (#32).
 - Docs: checking results (#344), docs for refusals and imaging (#341).
@@ -351,7 +354,7 @@ multiply.
 
 - **CARACal comparison (#430), incomplete.** CARACal 1.2.2 as shipped (K), WSClean 3.7 with QuartiCal 0.2.7 (Q):
   - R0s, UHF selfcal and imaging cut, development row: with `-major-iteration-mode single`, comparable with K and Q within every
-    frozen bound (against K: held-out rms 0.9996, residual rms 0.9958, flux 1.0007, image difference 0.083σ) and cheaper than K. With
+    frozen bound (against K: held-out rms 0.9996, residual rms 0.9958, flux 1.0007, image difference 0.083σ). With
     the default `dual`: **not comparable** (residual rms 1.040, flux 0.725, 0.268σ). `single` was rerun after `dual` had been read
     (amendment 10, post hoc) and on a newer build. The planted-source test failed in `dual` (1.028) and was not rerun.
   - R1, the full UHF chain: not run. R-F, the flagging comparison: not run.
@@ -360,6 +363,11 @@ multiply.
     its calibration was predicted to lose at least 46 of 63 antennas. The strategy's windows were written for 209 kHz channels and ran
     on 836 kHz (63.1 % flagged), and the Sd solves stopped at 50 iterations (12 % converged).
   - snelkat's calibration and flagging were not gated against CARACal's on any row.
+  - Cost, R0s only and **provisional** ([correction](https://github.com/gijzelaerr/snelkat/blob/main/research/caracal-compare-430.md#correction-host-and-builds-of-the-timed-arms-2026-12-21-read-only-check-on-nash)): snelkat 1,651 s, K 13,354 s, Q 2,313 s (nash, exclusive,
+    16 threads, medians of 3). Q ran a portable WSClean package without AVX2 or FMA against snelkat's AVX2 build, and the Q and
+    snelkat rounds shared one Measurement Set instead of fresh copies. K's own time is unaffected (its CubiCal on one thread, as
+    shipped), but any ratio to it uses the old snelkat time.
+  - The missing rows are #605, for v0.8.0.
 - **`dual`, GeMClean's default major-iteration mode, leaves faint flux in the residual**, as WSClean 3.7's default does (#596). Use
   `-major-iteration-mode single` (in a run, selfcal included: `image.extra_args`).
 - **UHF and S band run and are not validated** (#11, #18 closed as accepted limits; the missed rows are #530). UHF: 3C 286's Xf can jump
@@ -387,7 +395,7 @@ multiply.
 
 From `gh issue list --milestone v0.7.0` on 2026-12-21. The entries above name the issues they answer; this lists the rest.
 
-- **Open on v0.7.0**: #430 (comparison, above), #407 (timings, above), #600 (fixed on main, closes at the merge).
+- **Open on v0.7.0**: #430 (comparison, shipped as partial; the missing rows are #605 on v0.8.0), #407 (timings, above), #600 (fixed on main, closes at the merge).
 - **Closed as accepted or explained**: UHF band (#11), S band (#18), dirty-image misses against WSClean (#408, #437: WSClean's small
   inversion accounts for over 99.9 %), the deep-model drift (#531).
 - **Closed, measured or done without an entry**: full-size profiles of flag and image (#146, #173), `-beam-band` re-timed (#131), memory-limit
