@@ -19,7 +19,7 @@ The project, `rang` and `rang-core` are renamed to **snelkat**. In the entries b
 How to switch:
 
 - `pip uninstall rang-core`, then `pip install snelkat`. Uninstall first: both distributions install the `gemclean`
-  command. No later version of `rang-core` is planned.
+  command. A last `rang-core` 0.7.0 holds only a notice that points here (`tools/rang-core-notice`).
 - `import rang` becomes `import snel`; there is no `rang` package any more.
 - `rang-core run` becomes `snel run`, and so for every subcommand. `gemclean` keeps its name.
 - `RANG_*` environment variables become `SNEL_*`. The old names still work in 0.7.0, with a warning; `SNEL_*` wins when

@@ -51,7 +51,7 @@ Each wheel is built for the platform's baseline CPU and tested on CPython
 3.10 and 3.14 on its own operating system with `cargo` absent from `PATH`.
 On GitHub, a `v*` tag that equals the `pyproject.toml` version attaches the
 wheels and the sdist to a GitHub release, with the version's
-{gh}`CHANGELOG.md` section as its notes, and publishes `snel` to PyPI by
+{gh}`CHANGELOG.md` section as its notes, and publishes `snelkat` to PyPI by
 trusted publishing ([Releases](#releases)). The macOS and Windows wheels are
 newer than the Linux ones; the frozen campaigns' guards still assume POSIX
 ({gh}`research/x1-crossplatform.md`).
