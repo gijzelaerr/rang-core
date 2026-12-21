@@ -1,0 +1,23 @@
+2026-12-21T13:51:18+02:00 queue search
+2026-12-21T13:51:18+0200 quota 9317 G, this step up to 120 G
+2026-12-21T13:51:32+0200 start i-pg3-b
+2026-12-21T13:56:20+0200 end {"name": "i-pg3-b", "mask": "old", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 288.04, "cpu_s": 1489.0, "peak_rss_gb": 7.022, "neighbour_mean": 0.3, "neighbour_p95": 0.5599999999999999, "steps": {"image-1": 287.1}, "rc": 0, "started": "2026-12-21T13:51:32+0200"}
+2026-12-21T13:56:25+0200 candidate i-pg3-b 288.04 eligible True
+2026-12-21T13:56:36+0200 start s-2x8-b
+2026-12-21T14:03:01+0200 end {"name": "s-2x8-b", "mask": "old", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 385.14, "cpu_s": 1667.8, "peak_rss_gb": 94.053, "neighbour_mean": 0.26, "neighbour_p95": 0.42000000000000004, "steps": {"solve-1": 384.2}, "rc": 0, "started": "2026-12-21T13:56:36+0200"}
+2026-12-21T14:03:05+0200 candidate s-2x8-b 385.14 eligible True
+2026-12-21T14:03:05+0200 mask {"q_s": {"old": 1639.65, "node1": 1540.8200000000002}, "r_s": {"old": 967.3, "node1": 907.61}, "q_prefers": "node1", "r_prefers": "node1", "chosen": "node1", "disagree": false}
+2026-12-21T14:03:19+0200 start i-pdec2048
+2026-12-21T14:08:18+0200 end {"name": "i-pdec2048", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8", "PDEC": "2048"}, "wall_s": 298.66, "cpu_s": 1485.4, "peak_rss_gb": 8.83, "neighbour_mean": 0.3, "neighbour_p95": 0.6200000000000001, "steps": {"image-1": 298.3}, "rc": 0, "started": "2026-12-21T14:03:19+0200"}
+2026-12-21T14:08:23+0200 candidate i-pdec2048 298.66 eligible True
+2026-12-21T14:08:37+0200 start i-preo16
+2026-12-21T14:13:20+0200 end {"name": "i-preo16", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8", "PREO": "16"}, "wall_s": 282.98, "cpu_s": 1455.5, "peak_rss_gb": 6.748, "neighbour_mean": 0.31, "neighbour_p95": 0.6799999999999997, "steps": {"image-1": 282.5}, "rc": 0, "started": "2026-12-21T14:08:37+0200"}
+2026-12-21T14:13:25+0200 candidate i-preo16 282.98 eligible True
+2026-12-21T14:13:40+0200 start i-nfftw
+2026-12-21T14:18:25+0200 end {"name": "i-nfftw", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash-fftw_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 285.18, "cpu_s": 1468.2, "peak_rss_gb": 7.112, "neighbour_mean": 0.3, "neighbour_p95": 0.6399999999999999, "steps": {"image-1": 284.5}, "rc": 0, "started": "2026-12-21T14:13:40+0200"}
+2026-12-21T14:18:30+0200 candidate i-nfftw 285.18 eligible True
+2026-12-21T14:18:44+0200 start i-tuned
+2026-12-21T14:19:18+0200 end {"name": "i-tuned", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "tuned-wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 33.3, "cpu_s": 44.2, "peak_rss_gb": 2.278, "neighbour_mean": 0.33, "neighbour_p95": 0.5700000000000001, "steps": {"image-1": 32.3}, "rc": 255, "started": "2026-12-21T14:18:44+0200"}
+i-tuned rc=255
+2026-12-21T14:19:18+02:00 end search rc=1
+2026-12-21T14:19:18+02:00 CHAIN-FAILED rc=1

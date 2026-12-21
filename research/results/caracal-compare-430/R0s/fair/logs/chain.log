@@ -1,0 +1,61 @@
+2026-12-21T14:20:03+02:00 queue search
+2026-12-21T14:20:03+0200 quota 9322 G, this step up to 120 G
+2026-12-21T14:20:03+0200 mask {"q_s": {"old": 1639.65, "node1": 1540.8200000000002}, "r_s": {"old": 967.3, "node1": 907.61}, "q_prefers": "node1", "r_prefers": "node1", "chosen": "node1", "disagree": false}
+2026-12-21T14:20:03+0200 candidate i-tuned does not run, rc 255
+2026-12-21T14:20:03+0200 SEARCH-WINNER {"settings": {"sif": "native", "gridder": "wgridder", "pg": 3}, "layout": [2, 8], "mask": "node1", "image": "n-image", "solve": "n-solve"} 7122 s
+2026-12-21T14:20:12+02:00 end search rc=0
+2026-12-21T14:20:12+02:00 queue r1-Q
+2026-12-21T14:20:12+0200 quota 9275 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-fair-430/r1-Q/run.ms", "held_out_channels": 512}
+2026-12-21T14:21:08+0200 start r1-Q
+2026-12-21T14:48:15+0200 end {"name": "r1-Q", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 1626.76, "cpu_s": 7618.9, "peak_rss_gb": 88.157, "neighbour_mean": 0.3, "neighbour_p95": 0.6600000000000001, "steps": {"image-1": 307.3, "solve-1": 371.1, "image-2": 308.5, "solve-2": 349.7, "image-3": 289.8}, "rc": 0, "started": "2026-12-21T14:21:08+0200"}
+2026-12-21T14:48:15+02:00 end r1-Q rc=0
+2026-12-21T14:48:15+02:00 queue r1-W
+2026-12-21T14:48:16+0200 quota 9326 G, this step up to 45 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-fair-430/r1-W/run.ms", "held_out_channels": 512}
+2026-12-21T14:49:17+0200 start r1-W
+2026-12-21T15:14:29+0200 end {"name": "r1-W", "mask": "node1", "env": {}, "wall_s": 1512.64, "cpu_s": 15545.3, "peak_rss_gb": 29.636, "neighbour_mean": 0.24, "neighbour_p95": 0.3800000000000008, "steps": {"selfcal": 1511.7}, "rc": 0, "started": "2026-12-21T14:49:17+0200"}
+2026-12-21T15:14:44+02:00 end r1-W rc=0
+2026-12-21T15:14:44+02:00 queue r1-V
+2026-12-21T15:14:44+0200 quota 9364 G, this step up to 45 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-fair-430/r1-V/run.ms", "held_out_channels": 512}
+2026-12-21T15:15:41+0200 start r1-V
+2026-12-21T15:40:40+0200 end {"name": "r1-V", "mask": "node1", "env": {}, "wall_s": 1498.88, "cpu_s": 15443.2, "peak_rss_gb": 29.043, "neighbour_mean": 0.26, "neighbour_p95": 0.48999999999999977, "steps": {"selfcal": 1498.7}, "rc": 0, "started": "2026-12-21T15:15:42+0200"}
+2026-12-21T15:40:55+02:00 end r1-V rc=0
+2026-12-21T15:40:55+02:00 queue r2-W
+2026-12-21T15:40:55+0200 quota 9402 G, this step up to 45 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-fair-430/r2-W/run.ms", "held_out_channels": 512}
+2026-12-21T15:41:51+0200 start r2-W
+2026-12-21T16:07:08+0200 end {"name": "r2-W", "mask": "node1", "env": {}, "wall_s": 1516.79, "cpu_s": 15544.5, "peak_rss_gb": 29.0, "neighbour_mean": 0.28, "neighbour_p95": 0.5999999999999999, "steps": {"selfcal": 1516.3}, "rc": 0, "started": "2026-12-21T15:41:51+0200"}
+2026-12-21T16:07:23+02:00 end r2-W rc=0
+2026-12-21T16:07:31+02:00 queue r2-V
+2026-12-21T16:07:31+0200 quota 9402 G, this step up to 45 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-fair-430/r2-V/run.ms", "held_out_channels": 512}
+2026-12-21T16:08:25+0200 start r2-V
+2026-12-21T16:33:31+0200 end {"name": "r2-V", "mask": "node1", "env": {}, "wall_s": 1506.12, "cpu_s": 15507.4, "peak_rss_gb": 27.988, "neighbour_mean": 0.24, "neighbour_p95": 0.3799999999999999, "steps": {"selfcal": 1505.2}, "rc": 0, "started": "2026-12-21T16:08:25+0200"}
+2026-12-21T16:33:46+02:00 end r2-V rc=0
+2026-12-21T16:33:53+02:00 queue r2-Q
+2026-12-21T16:33:53+0200 quota 9402 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-fair-430/r2-Q/run.ms", "held_out_channels": 512}
+2026-12-21T16:34:48+0200 start r2-Q
+2026-12-21T17:01:55+0200 end {"name": "r2-Q", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 1626.65, "cpu_s": 7613.8, "peak_rss_gb": 88.289, "neighbour_mean": 0.31, "neighbour_p95": 0.6599999999999999, "steps": {"image-1": 305.7, "solve-1": 366.9, "image-2": 309.3, "solve-2": 353.6, "image-3": 290.2}, "rc": 0, "started": "2026-12-21T16:34:48+0200"}
+2026-12-21T17:01:56+02:00 end r2-Q rc=0
+2026-12-21T17:02:06+02:00 queue r3-V
+2026-12-21T17:02:07+0200 quota 9402 G, this step up to 45 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-fair-430/r3-V/run.ms", "held_out_channels": 512}
+2026-12-21T17:03:08+0200 start r3-V
+2026-12-21T17:28:17+0200 end {"name": "r3-V", "mask": "node1", "env": {}, "wall_s": 1508.81, "cpu_s": 15484.5, "peak_rss_gb": 28.449, "neighbour_mean": 0.24, "neighbour_p95": 0.3799999999999999, "steps": {"selfcal": 1508.2}, "rc": 0, "started": "2026-12-21T17:03:08+0200"}
+2026-12-21T17:28:32+02:00 end r3-V rc=0
+2026-12-21T17:28:40+02:00 queue r3-Q
+2026-12-21T17:28:40+0200 quota 9402 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-fair-430/r3-Q/run.ms", "held_out_channels": 512}
+2026-12-21T17:29:36+0200 start r3-Q
+2026-12-21T17:56:32+0200 end {"name": "r3-Q", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 1616.24, "cpu_s": 7601.9, "peak_rss_gb": 87.452, "neighbour_mean": 0.29, "neighbour_p95": 0.61, "steps": {"image-1": 308.4, "solve-1": 365.3, "image-2": 306.1, "solve-2": 348.5, "image-3": 287.3}, "rc": 0, "started": "2026-12-21T17:29:36+0200"}
+2026-12-21T17:56:33+02:00 end r3-Q rc=0
+2026-12-21T17:56:43+02:00 queue r3-W
+2026-12-21T17:56:43+0200 quota 9402 G, this step up to 45 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-fair-430/r3-W/run.ms", "held_out_channels": 512}
+2026-12-21T17:57:39+0200 start r3-W
+2026-12-21T18:22:57+0200 end {"name": "r3-W", "mask": "node1", "env": {}, "wall_s": 1517.85, "cpu_s": 15510.5, "peak_rss_gb": 28.906, "neighbour_mean": 0.24, "neighbour_p95": 0.3800000000000008, "steps": {"selfcal": 1517.1}, "rc": 0, "started": "2026-12-21T17:57:39+0200"}
+2026-12-21T18:23:12+02:00 end r3-W rc=0
+2026-12-21T18:23:19+02:00 CHAIN-DONE

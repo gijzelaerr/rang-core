@@ -1,0 +1,43 @@
+2026-12-21T11:44:01+02:00 queue prep
+2026-12-21T11:44:01+0200 quota 9244 G, this step up to 90 G
+2026-12-21T11:47:02+0200 input {"copy_equals_candidate": true, "same_as_R0s_copy": {"table.f0": true, "table.f0_TSM0": true, "table.f13_TSM0": true, "table.f15_TSM0": true, "table.f16": true, "table.f16i": true, "table.f17": true, "table.f17i": true}, "same_as_base_manifest": {"table.f0": true, "table.f0_TSM0": true, "table.f13_TSM0": true, "table.f15_TSM0": true, "table.f16": true, "table.f16i": true, "table.f17": true, "table.f17i": true}, "scalar_columns_equal": {"ARRAY_ID": true, "DATA_DESC_ID": true, "EXPOSURE": true, "FEED1": true, "FEED2": true, "FIELD_ID": true, "INTERVAL": true, "OBSERVATION_ID": true, "PROCESSOR_ID": true, "SCAN_NUMBER": true, "STATE_ID": true, "TIME": true, "TIME_CENTROID": true, "UVW": true, "ANTENNA1": true, "ANTENNA2": true, "WEIGHT": true, "SIGMA": true, "SPECTRAL_WINDOW.CHAN_FREQ": true, "FIELD.PHASE_DIR": true, "ANTENNA.POSITION": true}, "flags": {"rows": 439425, "flag_cells_differ": 0, "flagged_with_B": 1331488368, "flag_row_differ": 0, "cells": 1799884800, "flagged_fraction": 0.7397631048387097}, "equivalent": true}
+python 3.12.3 linux x86_64 rust 1.100.1 maturin 1.16.0 RUSTFLAGS=-C target-cpu=x86-64-v3
+## rustc: rustc --version
+   0.0 s, exit 0
+## wheel: uv tool run --from maturin==1.16.0 maturin build --release --locked --out /home/gijs/rang-data/outputs/20261221-fair-430/wheel-v3/dist --interpreter /usr/bin/python3
+   414.9 s, exit 0
+6ed49e0c868e6710eb221f08584e01101588446cd364a81d1f1e99d340b8ea2f  dist/snelkat-0.6.0-cp310-abi3-manylinux_2_35_x86_64.whl  7021543
+2026-12-21T11:54:10+0200 W {"commit": "4846ab736849d85e83a706c25be7c5a8cacc3c85", "wheel": "/home/gijs/rang-data/outputs/20261221-fair-430/wheel-ci/snelkat-0.6.0-cp310-abi3-manylinux_2_28_x86_64.whl", "wheel_sha256": "612d7c6edac0c8a766d59c113c203985c57ddc03177d6ceae3cf29925194b84e", "so_sha256": "aa012f5576cb0225282cfbf4753ccd17825edc8f448821465af75324c5509a1b", "ymm_instructions": 34191, "fma_instructions": 12167, "simd_dispatch": "{\"levels\": {\"wgridder\": \"avx2\", \"gemclean\": \"avx2\", \"leakage\": \"avx2\", \"cal_apply\": \"avx2\", \"cal_diag\": \"avx2\", \"cal_delay_offset\": \"avx2\", \"cal_crosshand\": \"avx2\", \"multiscale\": \"avx2\", \"ms_write\": \"avx2\"}, \"features\": [\"sse4.2\", \"avx\", \"avx2\", \"fma\"]}"}
+2026-12-21T11:54:18+0200 V {"commit": "4846ab736849d85e83a706c25be7c5a8cacc3c85", "wheel": "/home/gijs/rang-data/outputs/20261221-fair-430/wheel-v3/dist/snelkat-0.6.0-cp310-abi3-manylinux_2_35_x86_64.whl", "wheel_sha256": "6ed49e0c868e6710eb221f08584e01101588446cd364a81d1f1e99d340b8ea2f", "so_sha256": "bd9e19451d504db1028883f6d836574c514d3096b61546a5cff195766e6331d7", "ymm_instructions": 173198, "fma_instructions": 17257, "simd_dispatch": "{\"levels\": {\"wgridder\": \"avx2\", \"gemclean\": \"avx2\", \"leakage\": \"avx2\", \"cal_apply\": \"avx2\", \"cal_diag\": \"avx2\", \"cal_delay_offset\": \"avx2\", \"cal_crosshand\": \"avx2\", \"multiscale\": \"avx2\", \"ms_write\": \"avx2\"}, \"features\": [\"sse4.2\", \"avx\", \"avx2\", \"fma\"]}"}
+{"ms": "/home/gijs/rang-data/outputs/20261221-fair-430/smoke-wheel/run.ms", "held_out_channels": 512}
+2026-12-21T11:54:33+0200 start smoke-wheel
+2026-12-21T12:06:12+0200 end {"name": "smoke-wheel", "mask": "old", "env": {}, "wall_s": 699.83, "cpu_s": 7762.6, "peak_rss_gb": 8.95, "neighbour_mean": 0.25, "neighbour_p95": 0.40000000000000036, "steps": {"selfcal": 699.7}, "rc": 0, "started": "2026-12-21T11:54:33+0200"}
+{"ms": "/home/gijs/rang-data/outputs/20261221-fair-430/smoke-v3/run.ms", "held_out_channels": 512}
+2026-12-21T12:06:22+0200 start smoke-v3
+2026-12-21T12:17:50+0200 end {"name": "smoke-v3", "mask": "old", "env": {}, "wall_s": 688.12, "cpu_s": 7618.7, "peak_rss_gb": 9.462, "neighbour_mean": 0.25, "neighbour_p95": 0.39000000000000057, "steps": {"selfcal": 687.1}, "rc": 0, "started": "2026-12-21T12:06:22+0200"}
+2026-12-21T12:17:50+02:00 end prep rc=0
+2026-12-21T12:17:50+02:00 queue search
+2026-12-21T12:17:51+0200 quota 9263 G, this step up to 120 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-fair-430/search/run.ms", "held_out_channels": 512}
+2026-12-21T12:20:31+0200 start i-pg1
+2026-12-21T12:27:27+0200 end {"name": "i-pg1", "mask": "old", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "1", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 416.73, "cpu_s": 1508.2, "peak_rss_gb": 2.907, "neighbour_mean": 0.29, "neighbour_p95": 0.5599999999999987, "steps": {"image-1": 416.3}, "rc": 0, "started": "2026-12-21T12:20:31+0200"}
+2026-12-21T12:27:27+0200 candidate i-pg1 416.73 eligible True
+2026-12-21T12:27:43+0200 start i-pg3
+2026-12-21T12:32:34+0200 end {"name": "i-pg3", "mask": "old", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 291.54, "cpu_s": 1499.8, "peak_rss_gb": 7.258, "neighbour_mean": 0.31, "neighbour_p95": 0.5900000000000001, "steps": {"image-1": 290.8}, "rc": 0, "started": "2026-12-21T12:27:43+0200"}
+Traceback (most recent call last):
+  File "/home/gijs/Worktrees/rang/fairness-430/research/results/caracal-compare-430/R0s/fair/fair.py", line 502, in <module>
+    {"prep": prep, "search": search, "run": run}[sys.argv[1]](*sys.argv[2:])
+  File "/home/gijs/Worktrees/rang/fairness-430/research/results/caracal-compare-430/R0s/fair/fair.py", line 407, in search
+    attempt("i-pg3", {"pg": 3})
+  File "/home/gijs/Worktrees/rang/fairness-430/research/results/caracal-compare-430/R0s/fair/fair.py", line 403, in attempt
+    r = go(name, "image-1", {**best["settings"], **change}, lay, mask, ref)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/fairness-430/research/results/caracal-compare-430/R0s/fair/fair.py", line 378, in go
+    compare_image(S / ref / "out", o) if step == "image-1"
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/fairness-430/research/results/caracal-compare-430/R0s/fair/fair.py", line 324, in compare_image
+    return json.loads(r.strip().splitlines()[-1])
+                      ~~~~~~~~~~~~~~~~~~~~~~^^^^
+IndexError: list index out of range
+2026-12-21T12:32:35+02:00 end search rc=1
+2026-12-21T12:32:35+02:00 CHAIN-FAILED rc=1

@@ -1247,6 +1247,10 @@ snapshot and held-out channels (about 110-140 s); R is the held-out step (26-28 
 images (498-522 s each) and two QuartiCal solves (369-378 s each). Selfcal alone, K/R is
 13,000/1,621 = 8.0.
 
+*Dated note, 2026-12-21: Q's and R's figures here are superseded by the [fair
+rerun](#result-of-amendment-14-fair-cost-rerun-of-r0s-2026-12-21-nash-measured). Q ran without
+AVX2, and the Q and R rounds shared one MS. K's are not affected.*
+
 **Verdict (cost leg, section 1's rule on R0s): R's tier-1 cost is lower than K's on all three
 measures.** Wall 1,651 s against 13,354 s (K/R 8.1), peak RSS 29.7 GB against 143.3 GB (4.8),
 CPU 4.50 against 5.67 CPU-h (1.26). With the quality leg's gated read of 2026-12-17 (R
@@ -1437,7 +1441,8 @@ speed claim (see Claims in `AGENTS.md`).
 | Q (QuartiCal 0.2.7 + WSClean 3.7) | 2,313 [2,309-2,331] | 9,409 [9,394-9,416] | 4.1 | 87-95 GB |
 | R (rang-core selfcal, GeMClean) | 1,651 [1,632-1,660] | 16,203 [16,140-16,239] | 9.8 | 29 GB |
 
-K/Q 5.8, K/R 8.1, Q/R 1.40. K's selfcal alone (phase D, 13,000 s median) is 5.6× Q and
+K/Q 5.8, K/R 8.1, Q/R 1.40. *(Q and R superseded on 2026-12-21 by the
+[fair rerun](#result-of-amendment-14-fair-cost-rerun-of-r0s-2026-12-21-nash-measured): Q/R 1.07.)* K's selfcal alone (phase D, 13,000 s median) is 5.6× Q and
 8.0× R's selfcal stage.
 
 **Arm K: CARACal 1.2.2 (tier 1; phase-D split inferred)**
@@ -1891,7 +1896,7 @@ reference BLAS.
 5-8 % faster in wall than KERN's (native-oracles.md section 6: shared host, two rounds). The
 quality measures are not in question: there the two builds agreed far inside their tolerance.
 
-**Fair rerun (not started; the owner decides).** Q with the nash build (and the one with
+**Fair rerun (as proposed here; done the same day, amendment 14 and its result below).** Q with the nash build (and the one with
 FFTW built for the CPU), after a short search over gridder and parallel settings; R as the
 published wheel as well as the local build; arm order alternated; the same exclusive pinned
 holds.
@@ -2066,3 +2071,157 @@ Changes, for every candidate alike, earlier ones included:
    the repeated solve. The 3 % preference and the rule for disagreeing arms stand.
 
 The change can only make Q faster, or leave it as it was. 14.7's quality gate is unchanged.
+
+## Result of amendment 14: fair cost rerun of R0s (2026-12-21, nash; measured)
+
+**The quality gate is missed, on two of five measures, so by 14.7 these times do not compare equal
+products.** R's model flux is 0.49 % above the new Q's (bound 0.2 %) and its held-out rms 0.11 %
+below (bound 0.1 %). R's images did not change; the new Q's did (below).
+
+**The times: snelkat's CI wheel 1,517 s, WSClean 3.7 + QuartiCal 0.2.7 with the fastest settings found
+1,627 s, a wall ratio Q/R of 1.07 (x86-64-v3 build: 1.08).** R uses twice the CPU time and a third of the peak
+memory. The 2026-12-18 wall ratio was 1.40.
+
+| Arm | Wall s: r1 / r2 / r3 | **Median** | CPU s: r1 / r2 / r3 | **Median (CPU-h)** | Mean cores | Peak RSS GB: r1 / r2 / r3 | **Median** | Neighbour cores, mean (largest p95) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Q | 1,626.8 / 1,626.7 / 1,616.2 | **1,626.7** | 7,619 / 7,614 / 7,602 | **7,614 (2.11)** | 4.7 | 88.2 / 88.3 / 87.5 | **88.2** | 0.29-0.31 (0.66) |
+| R-wheel (W) | 1,512.6 / 1,516.8 / 1,517.9 | **1,516.8** | 15,545 / 15,545 / 15,511 | **15,545 (4.32)** | 10.2 | 29.6 / 29.0 / 28.9 | **29.0** | 0.24-0.28 (0.60) |
+| R-v3 (V) | 1,498.9 / 1,506.1 / 1,508.8 | **1,506.1** | 15,443 / 15,507 / 15,485 | **15,485 (4.30)** | 10.3 | 29.0 / 28.0 / 28.4 | **28.4** | 0.24-0.26 (0.49) |
+
+| Ratio of medians [min Q / max R, max Q / min R] | Wall | CPU | Peak RSS |
+| --- | --- | --- | --- |
+| Q / R-wheel | **1.072** [1.065, 1.075] | 0.490 [0.489, 0.491] | 3.04 [2.95, 3.05] |
+| Q / R-v3 | **1.080** [1.071, 1.085] | 0.492 [0.490, 0.493] | 3.10 [3.01, 3.15] |
+
+The wall ranges of Q and R do not overlap, which is 14.8's condition for "faster"; with 14.7 missed, it is
+not claimed at equal quality. W and V do not overlap either (V
+0.7 % faster). All nine runs ended rc 0 and are valid under 14.6; none was repeated.
+
+**Where the time goes (round 1).** The lead is all in calibration. Imaging alone, R is the slower one.
+
+| Part | Q | R-wheel |
+| --- | --- | --- |
+| Three images | 906 s (307 / 309 / 290) | 952 s (306 / 325 / 322) |
+| Two calibrations | 721 s (371 / 350) | 530 s (solve 216 / 216, of which 85 s each predicts the model; apply 52 / 42; model 1 / 1) |
+| Rest | 0 | 30 s |
+
+The split is not exactly like for like: Q's images 1 and 2 also write MODEL_DATA, which R's solve
+predicts instead, and QuartiCal's solve step writes CORRECTED_DATA. Q's peak memory is
+QuartiCal's (88 GB; 70 GB with one time chunk at a time, at 1.5 times the solve time). In imaging the order
+is reversed: 7 GB for WSClean (search, image 1), 13.5 GB for GeMClean (final image).
+
+**Beside the 2026-12-18 numbers (KERN WSClean without AVX2, cores 20-35 over two sockets, all Q
+and R rounds on one shared MS, 14.1).** Step sums, as 14.8 asks: Q's five steps, R's `selfcal`.
+
+| Arm | 2026-12-18, wall median [range]; CPU; RSS | 2026-12-21, wall median [range]; CPU; RSS |
+| --- | --- | --- |
+| Q | five steps 2,284 s [2,281-2,301]; 9,409 s; 87-95 GB | 1,627 s [1,616-1,627]; 7,614 s; 87-88 GB |
+| R | `selfcal` 1,621 s [1,603-1,634]; 16,203 s (with `heldout`); 29 GB | wheel 1,517 s [1,513-1,518]; 15,545 s; 29-30 GB |
+
+The full walls were 2,313 s and 1,651 s, ratio 1.40; the step sums give 1.41. Q's wall fell by 29 %, R's by
+6 %. R's mask probe gave 6 % for one socket; its commit, rustc and build changed too. Q's comes from three things together: gridding the three channels at once (417 to 292 s
+for image 1), one socket (6 %) and the native build, whose own share was not measured here.
+
+**CARACal.** K was not rerun. Its 13,354 s was taken on eight cores of each socket and with its staging in
+the clock, so no ratio to the new R times is given. The K/R 8.1 above stands for 2026-12-18 only.
+
+### Builds, settings, host
+
+- **Host:** nash, 2 × Xeon E5-2695 v4 (2.10 GHz, 36 cores, no SMT, AVX2 and FMA, no AVX-512), 528 GB,
+  as in the Correction section. Every arm: `numactl --physcpubind=5,7,…,35 --membind=1` (16 cores
+  of node 1, its own memory), 16 threads, nice 19, ionice -c3, exclusive hold, `schedutil`, turbo on.
+  `numa_miss` rose by at most 1,065 pages host-wide during a run.
+- **Q:** WSClean 3.7 (2026-02-16), GCC 13.3.0, `-O3 -march=native`, SIF SHA-256 `d6b77253…91a6`;
+  QuartiCal 0.2.7, numba 0.68.1, warm cache. `-j 16 -parallel-gridding 3`, gridder `wgridder`,
+  `dask.threads 2`, `solver.threads 8`; the rest is `q.sh`'s, with `-no-update-model-required` on image 3.
+- **R-wheel:** the manylinux_2_28 wheel CI built from main `4846ab73` (version string 0.6.0),
+  rustc 1.100.1, `target-cpu=x86-64` with run-time dispatch, SHA-256 `612d7c6e…b84e`.
+  **R-v3:** the same commit built on nash with maturin 1.16.0 and `target-cpu=x86-64-v3`, SHA-256
+  `6ed49e0c…ea2f`. Both report `avx2` for every kernel. `rang-selfcal-r0s.yaml` unchanged.
+- **Accuracy, from the new logs:** R `-wgridder-accuracy 0.0001`, single-precision gridding. Q passes no
+  accuracy; WSClean's help gives 1e-4 as the default and its log does not print it.
+- **Input:** 14.2's check passed: storage files equal by SHA-256, scalar columns equal, 0 of
+  1,799,884,800 FLAG cells and no FLAG_ROW different.
+
+### Search for Q's settings (7,122 s of measured search, one run per candidate, nothing dropped)
+
+| Candidate | Cores | Wall s | CPU s | RSS GB | Outcome |
+| --- | --- | --- | --- | --- | --- |
+| image, `-parallel-gridding 1` | 20-35 | 416.7 | 1,508 | 2.9 | reference |
+| image, `-parallel-gridding 3` | 20-35 | 291.5; again 288.0 | 1,500; 1,489 | 7.3; 7.0 | **kept** |
+| image, `-parallel-gridding 2` | 20-35 | 317.4 | 1,503 | 5.7 | slower; failed the frozen equivalence, passes 14.9's |
+| image, `-gridder wstacking` | 20-35 | 605.6 | 4,406 | 27.0 | slower, and not equivalent (0.15-0.20) |
+| solve, dask 2 × solver 8 | 20-35 | 386.2; again 385.1 | 1,665; 1,668 | 89.2; 94.1 | **kept** |
+| solve, dask 1 × solver 16 | 20-35 | 576.1 | 1,666 | 70.5 | slower; gains equal to 5e-16 |
+| image, best settings | node 1 | 282.0 | 1,455 | 7.0 | **kept** |
+| solve, best settings | node 1 | 347.4 | 1,583 | 88.1 | **kept** |
+| image, `-parallel-deconvolution 2048` | node 1 | 298.7 | 1,485 | 8.8 | slower |
+| image, `-parallel-reordering 16` | node 1 | 283.0 | 1,456 | 6.7 | slower by 0.3 % |
+| image, SIF with FFTW built for the CPU | node 1 | 285.2 | 1,468 | 7.1 | slower by 1.1 % |
+| image, `-gridder tuned-wgridder` | node 1 | – | – | – | does not run: ducc0 stops with "no appropriate kernel found" |
+
+Mask (14.5): Q 1,639.7 s on cores 20-35 against 1,540.8 s on node 1 (weighted 3 images + 2
+solves); R, one round, 967.3 against 907.6 s. Both prefer node 1, by 6 %.
+
+### Quality read of round 1 (14.7): not comparable
+
+R-wheel against the new Q, R0s's frozen bounds, `post-fair.sh W`. R-wheel and R-v3 are byte-identical in all 60
+FITS files and over all six runs, so one read covers both.
+
+| Measure, R / Q | 2026-12-17 (old Q) | **2026-12-21 (new Q)** | Bound | Within |
+| --- | --- | --- | --- | --- |
+| Q1, held-out rms (F) | 0.99981 | **0.99891** | 0.001 | **no** (0.00109) |
+| Q2, residual rms | 0.99931 | 0.99798 | 0.015 | yes |
+| M1, model flux of the sources | 1.00065 | **1.00489** | 0.002 | **no** (0.00489) |
+| PyBDSF flux | 1.00009 | 0.99973 | 0.002 | yes |
+| Image difference, σ | 0.0590 | 0.0613 | 0.10 | yes |
+
+**R did not move, Q did.** R's scores equal those of 2026-12-17 (F rms 61.9133 µJy both times, model
+sum 4.360445 Jy both times). The new Q against the old Q: image difference 0.027σ (bound 0.10σ,
+within), model sum 0.9982, held-out rms 61.981 against 61.925 µJy.
+
+**Why (post hoc, read from the logs; no run was made to test it).** The new Q's last image is cleaned less deeply.
+
+| Q, image 3 | 2026-12-16 | 2026-12-21 |
+| --- | --- | --- |
+| Level set for the last major iteration | 34.18 µJy, the final threshold (0.5σ) | 41.73 µJy, by `-mgain` |
+| Components | 47,481 | 40,636 |
+| Major iterations | 5 | 5 |
+
+WSClean stopped after five major iterations in both, but the new run had not reached its final threshold. The paths
+part early (4,120 against 4,118 components after the second iteration) and give different levels for the
+fourth (122.8 and 119.6 µJy). That fits the lower model flux, and is the
+sensitivity to small numerical changes that 14.9 saw. It was not separated which change set it off
+(SIF, `-parallel-gridding`, mask) and whether rounds 2 and 3 ended the same way is not known: their
+images and logs were deleted. Whether it also explains Q1 was not tested. The number of major iterations is
+the same, so the effect on Q's time should be small; not measured.
+
+The settings were not changed and nothing was rerun after this read. The reading of 2026-12-17, R
+comparable with K and with the old Q, stands for those products.
+
+### What went wrong, and what is post hoc
+
+- **14.9 is post hoc**, written after eight of Q's candidates. Under the frozen equivalence test Q would have stayed
+  on cores 20-35. It favours Q.
+- `chain-1` failed in the preparation (a wrong path in `fair.py`, nothing timed). `chain-2` failed in the search
+  (a wrong file name in the comparison); its finished candidates were kept. `chain-3` did not fail: it was
+  stopped after the mask probes to put 14.9 in. `chain-4` ended when `tuned-wgridder` could not
+  run, which is now recorded as a failed candidate. No timed round was affected. Logs:
+  [R0s/fair/logs/](results/caracal-compare-430/R0s/fair/logs/).
+
+### What is still unfair, or not known
+
+- The products are not equal by the frozen rule (above). The gate is two-sided: R has the lower held-out rms and the
+  higher model flux, and that is a miss all the same.
+- Q was tuned for two hours, R not at all beyond R0s's configuration. That favours Q.
+- The search is one run per candidate, on image 1 and solve 1 only. The last three image options differ by 0.3-6 %, so
+  their order below about 1 % is not established.
+- Not tried for Q: `-model-storage-manager`, a RAM disk for temporary files, more than two time chunks in
+  QuartiCal, an OpenBLAS build (14.4). BLAS use was judged from the import table, not a profile.
+- One field, one host, one socket, 16 threads. R keeps about 10 cores busy and Q about 5, so other thread
+  counts can change the ratio, in either direction. Nice 19 on an otherwise idle host.
+- R0s is a development row: snelkat was developed on this cut.
+- R needs `-major-iteration-mode single` here, which is not GeMClean's default (`dual`).
+
+Receipts: [R0s/fair/](results/caracal-compare-430/R0s/fair/) (`runs.json`, `search.json`, `input-check.json`,
+`BUILD-*.json`, `r1-split/`, `post/`). Harness for the timed rounds: `d012ad7c`.

@@ -1,0 +1,20 @@
+{
+ "commit": "4846ab736849d85e83a706c25be7c5a8cacc3c85",
+ "wheel": "/home/gijs/rang-data/outputs/20261221-fair-430/wheel-v3/dist/snelkat-0.6.0-cp310-abi3-manylinux_2_35_x86_64.whl",
+ "wheel_sha256": "6ed49e0c868e6710eb221f08584e01101588446cd364a81d1f1e99d340b8ea2f",
+ "so_sha256": "bd9e19451d504db1028883f6d836574c514d3096b61546a5cff195766e6331d7",
+ "ymm_instructions": 173198,
+ "fma_instructions": 17257,
+ "simd_dispatch": "{\"levels\": {\"wgridder\": \"avx2\", \"gemclean\": \"avx2\", \"leakage\": \"avx2\", \"cal_apply\": \"avx2\", \"cal_diag\": \"avx2\", \"cal_delay_offset\": \"avx2\", \"cal_crosshand\": \"avx2\", \"multiscale\": \"avx2\", \"ms_write\": \"avx2\"}, \"features\": [\"sse4.2\", \"avx\", \"avx2\", \"fma\"]}",
+ "freeze": [
+  "astropy==8.0.3",
+  "astropy-iers-data==0.2026.12.21.0.35.56",
+  "numpy==2.5.5",
+  "packaging==26.4",
+  "pyerfa==2.0.1.5",
+  "python-casacore==3.8.1",
+  "pyyaml==6.0.5",
+  "scipy==1.18.1",
+  "snelkat @ file:///home/gijs/rang-data/outputs/20261221-fair-430/wheel-v3/dist/snelkat-0.6.0-cp310-abi3-manylinux_2_35_x86_64.whl"
+ ]
+}
