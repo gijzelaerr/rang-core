@@ -96,15 +96,26 @@ papers as well as rang ([full list and licences](https://pythonic.nl/rang-core/l
 | --- | --- | --- |
 | [QuartiCal](https://github.com/ratt-ru/QuartiCal), J. S. Kenyon et al. | the full-Jones and delay solvers, `mad_flags` | Kenyon et al. ([arXiv:2412.10072](https://arxiv.org/abs/2412.10072)); CubiCal, Kenyon et al. 2018 ([arXiv:1805.03410](https://arxiv.org/abs/1805.03410)); Smirnov & Tasse 2015 ([arXiv:1502.06974](https://arxiv.org/abs/1502.06974)) |
 | [Tricolour](https://github.com/ratt-ru/tricolour), B. V. Hugo et al.; katsdpsigproc (SARAO) | the SumThreshold strategies and static masks | Hugo et al. 2022 ([arXiv:2206.09179](https://arxiv.org/abs/2206.09179)); SumThreshold, Offringa et al. 2010 ([arXiv:1002.1957](https://arxiv.org/abs/1002.1957)) |
+| [AOFlagger](https://gitlab.com/aroffringa/aoflagger), A. R. Offringa | the rule behind the `input_flags: missing` option (flagged samples left out of SumThreshold's windows, as in its masked kernel; written to the rule, no AOFlagger code); an oracle for the flagger | Offringa et al. 2012 ([arXiv:1201.3364](https://arxiv.org/abs/1201.3364)) |
 | [WSClean](https://gitlab.com/aroffringa/wsclean) and radler, A. R. Offringa et al. | imaging weights, the w-stacking gridder, the automatic mask, multiscale and joined CLEAN in GeMClean | Offringa et al. 2014 ([arXiv:1407.1943](https://arxiv.org/abs/1407.1943)); Offringa & Smirnov 2017 ([arXiv:1706.06786](https://arxiv.org/abs/1706.06786)) |
 | [ducc0](https://gitlab.mpcdf.mpg.de/mtr/ducc), M. Reinecke | the wgridder | Arras et al. 2021 ([arXiv:2010.10122](https://arxiv.org/abs/2010.10122)); the ES kernel, Barnett et al. 2019 ([arXiv:1808.06736](https://arxiv.org/abs/1808.06736)) |
 | [codex-africanus](https://github.com/ratt-ru/codex-africanus), S. J. Perkins et al. | the component predictor | Perkins et al. ([arXiv:2412.12052](https://arxiv.org/abs/2412.12052)) |
 | [CARACal](https://github.com/caracal-pipeline/caracal), G. I. G. Józsa et al. | the recipe, configuration keys and reference-antenna rule; the baseline of the v0.7.0 gate | Józsa et al. 2020 ([arXiv:2006.02955](https://arxiv.org/abs/2006.02955)) |
 | [Stimela](https://github.com/caracal-pipeline/stimela), O. M. Smirnov, S. Makhathini et al. | the Stimela2 and Stimela Ninja recipes | Smirnov et al. ([arXiv:2412.10080](https://arxiv.org/abs/2412.10080)) |
 | [casacore](https://github.com/casacore/casacore) and [CASA](https://casa.nrao.edu/) | the table storage managers and MS format; the calibration solves, applycal and flux standards | van Diepen 2015 ([doi:10.1016/j.ascom.2015.06.002](https://doi.org/10.1016/j.ascom.2015.06.002)); CASA Team 2022 ([arXiv:2210.02276](https://arxiv.org/abs/2210.02276)) |
+| [breizorro](https://github.com/ratt-ru/breizorro), I. Heywood | the noise map and mask steps | the software |
+| [DDFacet](https://github.com/saopicc/DDFacet) and [killMS](https://github.com/saopicc/killMS), C. Tasse et al. | the minimum-filter noise map of DDFacet's `MakeMask.py`, through breizorro; the DicoModel, ClusterCat and killMS solution formats | Tasse et al. 2018 ([arXiv:1712.02078](https://arxiv.org/abs/1712.02078)) |
+| [LoSoTo](https://github.com/revoltek/losoto), F. de Gasperin et al. | the H5parm layout, read and written | de Gasperin et al. 2019 ([arXiv:1811.07954](https://arxiv.org/abs/1811.07954)) |
+| [katdal](https://github.com/ska-sa/katdal) (SARAO) | MVFv4 archives; test helpers adapted for the synthetic MVF writer | the software |
+| [EIDOS](https://github.com/ratt-ru/eidos), K. M. B. Asad et al. | the Zernike reconstruction of the MeerKAT beam (`recon_par`), a comparison beam | Asad et al. 2021 ([arXiv:1904.07155](https://arxiv.org/abs/1904.07155)) |
+| [Tigger](https://github.com/ratt-ru/tigger-lsm) (The MeqTree Foundation, ASTRON) | the `.lsm.html` writer and the Tigger sky-model formats | the software |
+| [oxkat](https://github.com/IanHeywood/oxkat), I. Heywood | the MeerKAT known-RFI frequency lists | Heywood 2020 ([ascl:2009.003](https://ascl.net/2009.003)) |
+| [msutils](https://github.com/SpheMakh/msutils) (SKA South Africa) | the antenna flag statistics and the WGS84 conversion behind `refant: auto` | the software |
+| [c-blosc](https://github.com/Blosc/c-blosc), F. Alted and the Blosc Development Team | Blosc-1 chunk decoding for Zarr ingest | the software |
+| [ska-sdp-wflow-pointing-offset](https://gitlab.com/ska-telescope/sdp/science-pipeline-workflows/ska-sdp-wflow-pointing-offset) (SKAO) | the Gaussian pointing-offset fit, the baseline of rang's pointing study; the tutorial fixture | the software |
+| [casacore-data](https://tracker.debian.org/pkg/casacore-data) | the observatory positions behind `refant: auto` | the data |
 
-Also used or checked against: AOFlagger, katdal, breizorro, Tigger, EIDOS, katbeam, killMS, LoSoTo,
-DP3 and xradio. Ported code keeps its upstream notices
+Also used or checked against: katbeam, DP3 and xradio. Ported code keeps its upstream notices
 ([THIRD-PARTY-NOTICES.txt](https://github.com/gijzelaerr/rang-core/blob/main/THIRD-PARTY-NOTICES.txt)).
 
 ## Licence and data acknowledgements

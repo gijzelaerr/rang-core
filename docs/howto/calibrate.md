@@ -301,6 +301,8 @@ V. rang-core warns (`rang.cal_pol.XfBranchJump`, naming the interval and the
 frequency range) and lists the stretch under `branch_jumps` in that Xf
 solution's record in the calibrate summary; the table is unchanged. Channels
 with an Xf SNR below 3 are not warned, since their branch is noise.
+Each `branch_jumps` entry is a run of channels: `interval`, `channels`
+(`[first, last]`), `from_mhz` and `to_mhz`.
 
 ```yaml
 calibrate:
@@ -314,7 +316,12 @@ continues its neighbours. The walk starts at the highest-SNR channel and
 goes out both ways over the channels with SNR of 3 or more; the others
 follow their nearest such channels. It assumes the instrument's X–Y phase is
 smooth, so a jump is put down to the calibrator and not to the instrument.
-Off by default and not yet read on real data (issue #527).
+Off by default and not yet read on real data (issue #527). With it,
+`branch_jumps` lists every channel moved, low-SNR ones included, and each
+run also has `low_snr` (how many of its channels are below SNR 3) and
+`low_snr_channels` (their `[first, last]` runs); `branch_moved` is the
+total. The warning gives each interval's whole moved span and the low-SNR
+count (issue #598).
 
 ### The `nrao` model at UHF (3C 286, 3C 138)
 

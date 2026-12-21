@@ -1,0 +1,369 @@
+{
+ "R0K_validation": {
+  "detected": [
+   [
+    1122.4,
+    7093.8
+   ],
+   [
+    7740.7,
+    13836.6
+   ]
+  ],
+  "log": [
+   [
+    1115.0,
+    7093.0
+   ],
+   [
+    7729.0,
+    13836.0
+   ]
+  ]
+ },
+ "r1-K": {
+  "wall_s": 13750.55,
+  "cpu_s": 20528.4,
+  "peak_rss_gb": 143.343,
+  "neigh_mean": 0.26,
+  "neigh_p95": 0.48,
+  "started": "2026-12-18T08:51:56+0200",
+  "rows": [
+   [
+    "stage",
+    56.1,
+    30.5
+   ],
+   [
+    "shape",
+    3.2,
+    2.3
+   ],
+   [
+    "phase-C",
+    283.1,
+    1480.2
+   ],
+   [
+    "snapshot",
+    23.5,
+    21.1
+   ],
+   [
+    "heldout",
+    27.9,
+    28.2
+   ],
+   [
+    "D: selfcal image iter1 (WSClean) + flag save",
+    729.7,
+    2758.6
+   ],
+   [
+    "D: selfcal calibrate iter1 (CubiCal)",
+    5544.0,
+    5713.0
+   ],
+   [
+    "D: selfcal image iter2 (WSClean)",
+    625.0,
+    2399.3
+   ],
+   [
+    "D: selfcal calibrate iter2 (CubiCal)",
+    5899.9,
+    6068.6
+   ],
+   [
+    "D: selfcal image iter3 (WSClean) + flag save",
+    557.1,
+    2049.9
+   ]
+  ]
+ },
+ "r2-K": {
+  "wall_s": 12995.22,
+  "cpu_s": 19783.0,
+  "peak_rss_gb": 143.343,
+  "neigh_mean": 0.25,
+  "neigh_p95": 0.3800000000000008,
+  "started": "2026-12-18T13:56:04+0200",
+  "rows": [
+   [
+    "stage",
+    22.7,
+    19.8
+   ],
+   [
+    "shape",
+    4.9,
+    4.8
+   ],
+   [
+    "phase-C",
+    271.2,
+    1482.8
+   ],
+   [
+    "snapshot",
+    22.2,
+    19.4
+   ],
+   [
+    "heldout",
+    25.8,
+    28.8
+   ],
+   [
+    "D: selfcal image iter1 (WSClean) + flag save",
+    711.6,
+    2741.0
+   ],
+   [
+    "D: selfcal calibrate iter1 (CubiCal)",
+    5266.2,
+    5440.9
+   ],
+   [
+    "D: selfcal image iter2 (WSClean)",
+    615.6,
+    2381.6
+   ],
+   [
+    "D: selfcal calibrate iter2 (CubiCal)",
+    5507.8,
+    5670.6
+   ],
+   [
+    "D: selfcal image iter3 (WSClean) + flag save",
+    546.3,
+    2031.9
+   ]
+  ]
+ },
+ "r3-K": {
+  "wall_s": 13354.29,
+  "cpu_s": 20410.3,
+  "peak_rss_gb": 143.345,
+  "neigh_mean": 0.24,
+  "neigh_p95": 0.3700000000000001,
+  "started": "2026-12-18T18:38:58+0200",
+  "rows": [
+   [
+    "stage",
+    28.7,
+    21.2
+   ],
+   [
+    "shape",
+    4.5,
+    4.5
+   ],
+   [
+    "phase-C",
+    268.3,
+    1479.0
+   ],
+   [
+    "snapshot",
+    26.2,
+    19.9
+   ],
+   [
+    "heldout",
+    26.1,
+    26.9
+   ],
+   [
+    "D: selfcal image iter1 (WSClean) + flag save",
+    715.3,
+    2746.2
+   ],
+   [
+    "D: selfcal calibrate iter1 (CubiCal)",
+    5027.4,
+    5193.7
+   ],
+   [
+    "D: selfcal image iter2 (WSClean)",
+    622.3,
+    2384.3
+   ],
+   [
+    "D: selfcal calibrate iter2 (CubiCal)",
+    6014.5,
+    6181.7
+   ],
+   [
+    "D: selfcal image iter3 (WSClean) + flag save",
+    620.2,
+    2386.0
+   ]
+  ]
+ },
+ "r1-Q": {
+  "wall_s": 2331.25,
+  "cpu_s": 9415.9,
+  "peak_rss_gb": 87.411,
+  "neigh_mean": 0.27,
+  "neigh_p95": 0.5500000000000003,
+  "started": "2026-12-18T12:46:28+0200",
+  "rows": [
+   [
+    "image-1",
+    521.7,
+    2032.7
+   ],
+   [
+    "solve-1",
+    370.7,
+    1633.6
+   ],
+   [
+    "image-2",
+    517.7,
+    2030.9
+   ],
+   [
+    "solve-2",
+    373.6,
+    1665.0
+   ],
+   [
+    "image-3",
+    517.5,
+    2018.8
+   ]
+  ]
+ },
+ "r2-Q": {
+  "wall_s": 2309.31,
+  "cpu_s": 9409.2,
+  "peak_rss_gb": 95.096,
+  "neigh_mean": 0.27,
+  "neigh_p95": 0.5099999999999998,
+  "started": "2026-12-18T17:32:55+0200",
+  "rows": [
+   [
+    "image-1",
+    498.4,
+    2003.7
+   ],
+   [
+    "solve-1",
+    368.8,
+    1662.0
+   ],
+   [
+    "image-2",
+    517.4,
+    2024.3
+   ],
+   [
+    "solve-2",
+    377.6,
+    1669.1
+   ],
+   [
+    "image-3",
+    518.4,
+    2021.7
+   ]
+  ]
+ },
+ "r3-Q": {
+  "wall_s": 2312.94,
+  "cpu_s": 9394.2,
+  "peak_rss_gb": 87.705,
+  "neigh_mean": 0.27,
+  "neigh_p95": 0.5,
+  "started": "2026-12-18T22:21:48+0200",
+  "rows": [
+   [
+    "image-1",
+    498.5,
+    2004.5
+   ],
+   [
+    "solve-1",
+    372.0,
+    1649.5
+   ],
+   [
+    "image-2",
+    520.0,
+    2026.1
+   ],
+   [
+    "solve-2",
+    374.1,
+    1658.6
+   ],
+   [
+    "image-3",
+    519.4,
+    2027.9
+   ]
+  ]
+ },
+ "r1-R": {
+  "wall_s": 1660.49,
+  "cpu_s": 16202.8,
+  "peak_rss_gb": 29.344,
+  "neigh_mean": 0.3,
+  "neigh_p95": 0.6599999999999999,
+  "started": "2026-12-18T08:24:14+0200",
+  "rows": [
+   [
+    "heldout",
+    25.9,
+    26.6
+   ],
+   [
+    "selfcal",
+    1633.6,
+    16183.3
+   ]
+  ]
+ },
+ "r2-R": {
+  "wall_s": 1632.4,
+  "cpu_s": 16139.7,
+  "peak_rss_gb": 29.496,
+  "neigh_mean": 0.26,
+  "neigh_p95": 0.41999999999999993,
+  "started": "2026-12-18T13:25:20+0200",
+  "rows": [
+   [
+    "heldout",
+    28.2,
+    32.3
+   ],
+   [
+    "selfcal",
+    1603.0,
+    16108.4
+   ]
+  ]
+ },
+ "r3-R": {
+  "wall_s": 1650.73,
+  "cpu_s": 16239.4,
+  "peak_rss_gb": 29.674,
+  "neigh_mean": 0.25,
+  "neigh_p95": 0.41000000000000014,
+  "started": "2026-12-18T18:11:26+0200",
+  "rows": [
+   [
+    "heldout",
+    28.5,
+    29.8
+   ],
+   [
+    "selfcal",
+    1621.1,
+    16208.9
+   ]
+  ]
+ }
+}

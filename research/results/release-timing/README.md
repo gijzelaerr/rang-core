@@ -15,16 +15,34 @@ prints the table for the release's CHANGELOG section.
 
 ## Release checklist step
 
+Speed comparisons run on a fast Linux host only (owner, 2026-12-19): nash.
+`run` refuses Windows and WSL; `--dry-run` lists the plan anywhere.
+
 1. Build or install both releases (`release_timing.py install <version>
    --venv <dir>`, or `tools/wheel/build.py` of each tag) on nash.
-2. In the night before the tag, under an exclusive hold:
-   `python3 ~/Github/rang/tools/heavy_lock.py run -- python
-   tools/release_timing.py run --release <new>=<venv>/bin/rang-core
-   --previous <old>=<venv>/bin/rang-core --ms <D.ms> --config <uhf-dev.yaml>
-   --threads <n> --out ~/rang-data/outputs/<date>-release-timing-<new>`
-   (or `--fixture dev-img-3k --fixture dev-cal`). The MS is copied per build;
-   the tool checks the disk holds one copy first.
-3. Commit `<new>.json` here and paste the table into the CHANGELOG section,
-   with the input named; add a row to `research/tool-timings.md`.
+2. List the plan, then run it, when `heavy_lock.py status` shows no hold that
+   runs more than 30 more minutes (an exclusive ticket drains the host):
+
+       python3 tools/release_timing.py run --set uhf-d --dry-run \
+         --release <new>=<venv>/bin/rang-core --previous <old>=<venv>/bin/rang-core \
+         --threads 36 --host-label nash \
+         --out ~/rang-data/outputs/<date>-release-timing-<new>
+
+   and the same without `--dry-run`. It takes the main checkout's lock itself
+   (`heavy_lock.py run --`, exclusive), pins itself and every stage to
+   `--cpus` (default: the first `--threads` CPUs; `node0` is nash's even
+   CPUs, one socket), and checks that the user quota, less `--quota-keep-gb`
+   (440, nash's 9,800 of 10,240 G), holds one MS copy. `--set cuts` times the
+   dev-img-3k and dev-cal fixtures instead of D. Inside a shared hold it
+   refuses unless `--shared-host --mem <GB>`, which labels every receipt
+   "shared host".
+3. Commit `<new>.json` here, paste `table <new>.json` into the CHANGELOG
+   section with the input named, and add `receipt <new>.json`'s rows (also in
+   `<out>/tool-timings-rows.md`) to `research/tool-timings.md`.
+
+Expected length on D: 0.4.0 took 50.7 h for D's stages (research/run-speed.md
+section 1), and the cut-based estimate for 0.7.0 is 15-20 h, so one pair of
+builds is one to three days of exclusive host, not one night; `--set cuts` is
+the night-sized alternative.
 
 No release has been timed this way yet.

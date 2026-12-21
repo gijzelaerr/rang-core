@@ -147,7 +147,9 @@ EOF
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the stand-in is a sh script")
-def test_run_on_an_ms_copy(tmp_path):
+def test_run_on_an_ms_copy(tmp_path, monkeypatch):
+    # The check's Linux leg runs in WSL, which `run` refuses for timings.
+    monkeypatch.setattr(rt, "comparison_host_problem", lambda: None)
     ms = tmp_path / "in" / "d.ms"
     ms.mkdir(parents=True)
     (ms / "table.dat").write_bytes(b"x" * 100)
@@ -179,6 +181,9 @@ def test_run_on_an_ms_copy(tmp_path):
             str(out),
             "--results",
             str(results),
+            "--no-lock",
+            "--host-label",
+            "testhost",
         ]
     )
     assert rc == 0
@@ -199,3 +204,149 @@ def test_run_on_an_ms_copy(tmp_path):
     # The input MS is untouched.
     assert sorted(p.name for p in ms.iterdir()) == ["table.dat"]
     assert result["builds"]["0.7.0"]["rang_core"] == str(exes["0.7.0"])
+    assert result["host"] == "testhost" and result["hold"] == "none (--no-lock)"
+    rows = (out / "tool-timings-rows.md").read_text(encoding="utf-8").splitlines()
+    assert len(rows) == 4 and all("**host testhost**, shared host" in r for r in rows)
+
+
+def _args(*extra):
+    base = [
+        "run",
+        "--release",
+        "0.7.0=/n/rang-core",
+        "--previous",
+        "0.6.0=/o/rang-core",
+    ]
+    return rt.parser().parse_args([*base, *extra])
+
+
+def test_plan_lists_the_run_without_doing_it(tmp_path):
+    ms = tmp_path / "d.ms"
+    ms.mkdir()
+    (ms / "table.f0").write_bytes(bytes(2048))
+    out = tmp_path / "out"
+    args = _args(
+        "--ms",
+        str(ms),
+        "--config",
+        "c.yaml",
+        "--stages",
+        "flag",
+        "image",
+        "--out",
+        str(out),
+        "--pairs",
+        "2",
+    )
+    rt.check_args(args)
+    p = rt.plan(args, [0, 2, 4, 6], 4)
+    assert not out.exists()  # nothing made
+    assert p["copy_bytes"] == 2048 and p["threads"] == 4
+    labels = [s["label"] for s in p["steps"] if s["do"] == "copy"]
+    assert labels == ["0.6.0-1", "0.7.0-1", "0.6.0-2", "0.7.0-2"]  # previous first
+    first = p["steps"][:4]
+    assert [s["do"] for s in first] == ["copy", "flag", "image", "remove"]
+    assert first[1]["command"][:2] == ["/o/rang-core", "flag"]
+    assert first[1]["command"][-2:] == ["--run-dir", str(out / "0.6.0-1" / "run")]
+    assert "pinned to 4 CPUs 0,2,4,6, 4 threads" in rt.plan_text(p)
+
+    args = _args("--set", "cuts", "--out", str(out), "--threads", "8")
+    rt.check_args(args)
+    p = rt.plan(args, list(range(8)), 8)
+    assert [(s["label"], s["do"]) for s in p["steps"]] == [
+        ("0.6.0", "dev-img-3k"),
+        ("0.6.0", "dev-cal"),
+        ("0.7.0", "dev-img-3k"),
+        ("0.7.0", "dev-cal"),
+    ]
+    assert p["steps"][0]["command"][-2:] == ["--threads", "8"]
+    with pytest.raises(SystemExit, match="not both"):
+        rt.check_args(_args("--set", "uhf-d", "--fixture", "x", "--out", "o"))
+    with pytest.raises(SystemExit, match="needs --mem"):
+        rt.check_args(_args("--set", "cuts", "--out", "o", "--shared-host"))
+
+
+def test_dry_run_prints_the_plan_on_any_host(tmp_path, capsys):
+    out = tmp_path / "out"
+    rc = rt.main(
+        [
+            "run",
+            "--release",
+            "0.7.0=/n",
+            "--previous",
+            "0.6.0=/o",
+            "--fixture",
+            "dev-cal",
+            "--out",
+            str(out),
+            "--dry-run",
+        ]
+    )
+    assert rc == 0 and not out.exists()
+    assert "dev-cal" in capsys.readouterr().out
+
+
+def test_pinning_and_cpu_lists():
+    assert rt.parse_cpus("0-3,8") == [0, 1, 2, 3, 8]
+    nodes = {"node0": [0, 2, 4], "node1": [1, 3, 5]}
+    assert rt.parse_cpus("node1", nodes) == [1, 3, 5]
+    with pytest.raises(SystemExit, match="twice"):
+        rt.parse_cpus("0-2,2")
+    allowed = list(range(36))
+    assert rt.pinning(None, 4, allowed) == ([0, 1, 2, 3], 4)
+    assert rt.pinning("0,2,4", None, allowed) == ([0, 2, 4], 3)
+    assert rt.pinning(None, None, allowed) == (allowed, None)
+    with pytest.raises(SystemExit, match="names 3 CPUs"):
+        rt.pinning("0,2,4", 8, allowed)
+    with pytest.raises(SystemExit, match="lacks"):
+        rt.pinning("40", None, allowed)
+    with pytest.raises(SystemExit, match="allowed"):
+        rt.pinning(None, 64, allowed)
+    assert rt.compact_cpus([0, 1, 2, 3, 8, 10, 11]) == "0-3,8,10-11"
+
+
+def test_host_hold_and_quota_checks():
+    assert rt.comparison_host_problem("linux", "6.8.0-generic") is None
+    assert "WSL" in rt.comparison_host_problem(
+        "linux", "5.15.1-microsoft-standard-WSL2"
+    )
+    assert "not Linux" in rt.comparison_host_problem("win32", "")
+    assert rt.hold_kind(None, 44) is None
+    assert rt.hold_kind((44, 320.0), 44) == "exclusive"
+    assert rt.hold_kind((8, 16.0), 44) == "shared"
+    text = (
+        "Disk quotas for user gijs (uid 1000): \n"
+        "     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n"
+        "/dev/mapper/vg--home-lv--home 9024045056* 10737418240 10737418240 1 0 0\n"
+    )
+    gib = 1024**3
+    free = rt.quota_free(text, 440)
+    assert free == (10737418240 - 9024045056) * 1024 - 440 * gib
+    assert rt.quota_free("no quota", 0) is None
+
+
+def test_receipt_rows_name_host_hold_and_cpus():
+    result = _result(1)
+    result.update(
+        hold="exclusive",
+        nice=19,
+        pinned_cpus="0-31",
+        builds={"0.7.0": {"commit": "0123456789abcdef"}},
+        input={"ms": "/d/1752418159.ms"},
+    )
+    rows = rt.receipt(result).splitlines()
+    assert len(rows) == 4
+    flag = rows[2]
+    assert flag.startswith(
+        "| 2026-12-15 | release-timing #407 (0.7.0-1): rang-core 0.7.0 (01234567) `flag`"
+    )
+    assert (
+        "(**host nash**, exclusive, `heavy_lock.py` hold exclusive, nice 19, 32 threads, CPUs 0-31)"
+        in flag
+    )
+    assert flag.endswith(
+        "| 1752418159.ms | 100.0 s; CPU 800 s | 3.00 GB | `research/results/release-timing/0.7.0.json` |"
+    )
+    assert "(exit 1)" in rows[3]
+    result["hold"] = "shared"
+    assert "shared host" in rt.receipt(result)

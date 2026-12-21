@@ -245,6 +245,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Xf `branch: continuous` records every channel it moves (`python/rang/cal_pol.py`; issue #598): `branch_jumps` and
+  the `XfBranchJump` warning were built from the moved channels with Xf SNR at least 3 only, so in a noisy transition
+  they stopped short of the move (UHF 1696384274: 168 channels to 668.84 MHz reported, the move ran to about 682 MHz).
+  Under `continuous` each `branch_jumps` run now covers all moved channels and gains `low_snr` (how many are below
+  SNR 3) and `low_snr_channels` (their `[first, last]` runs); the warning gives each interval's whole span and the
+  low-SNR count. Xf solutions are byte-identical; `branch: casa`'s record and warning are unchanged.
 - `rang-core lightcurve --field` follows CASA MSSelection (issue #588; probe in 938f828e for #585): a digit string is a
   FIELD_ID first and a name only when no such ID exists; `"NAME"` in double quotes is a name only; a name on several
   FIELD rows is refused. `light_curves` now checks `candidate_sigma` (positive, finite, needs the snapshots), `size`,
@@ -666,6 +672,11 @@ the release notes are the section of this file for that version.
   peak RSS, the `RANG_PROFILE` record, calibrate's per-term timers and GeMClean's phase seconds, written to
   `research/results/release-timing/<version>.json`; `table` prints the CHANGELOG table. A step of the release
   checklist (`research/results/release-timing/README.md`); harness only, no code path changes, not yet run.
+- Release timings on nash (issue #407, follow-up): `release_timing.py run` refuses any host but Linux (WSL included),
+  takes the main checkout's heavy lock itself (exclusive; a shared hold only with `--shared-host`, labelled so),
+  pins itself and every stage to `--cpus` or the first `--threads` CPUs, records host label, hold, niceness and CPUs,
+  checks the user quota as well as the disk, and has `--set uhf-d` / `--set cuts`, `--dry-run` and a `receipt`
+  command for the `research/tool-timings.md` rows. Harness only, not yet run.
 - MS reader off Unix (issue #462): `RANG_READ_SCATTER=1` reads each run of a tile's wanted bytes straight into the
   output with positioned reads instead of reading the tile's span into scratch and copying the pieces out, as Unix
   already does with one vectored read (#439). Off by default, not yet timed (glacier,

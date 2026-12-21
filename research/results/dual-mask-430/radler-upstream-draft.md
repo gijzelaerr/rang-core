@@ -1,4 +1,4 @@
-# Draft upstream report for radler (not sent; the owner files it)
+# Upstream report for radler (sent 2026-12-19 as RD/radler#2, revised; this is the first draft)
 
 **Title:** `dual` major-iteration mode freezes the Högbom auto-mask after the first minor loop of major iteration 1
 
