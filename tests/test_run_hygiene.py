@@ -326,7 +326,7 @@ RUN_060 = ROOT / "tests" / "data" / "run-060"
 CHANGED_070 = ["calibrate", "apply", "image", "selfcal"]
 
 
-def _resume_060(tmp_path, monkeypatch, **kw):
+def _resume_060(tmp_path, monkeypatch):
     """`run` in 0.7.0 on the state of a run that rang-core 0.6.0 finished
     (written by the PyPI wheel), the stages' work replaced."""
     ms = tmp_path / "x.ms"
@@ -357,12 +357,12 @@ def _resume_060(tmp_path, monkeypatch, **kw):
         "STAGE_FUNCTIONS",
         {s: lambda ctx, s=s: ran.append(s) or {"stage": s} for s in stages},
     )
-    pipe.execute(config, path, ms, stages, log=lines.append, **kw)
-    return config, state, ran, lines
+    pipe.execute(config, path, ms, stages, log=lines.append)
+    return ran, lines
 
 
 def test_a_finished_0_6_0_run_reruns_the_stages_0_7_0_changed(tmp_path, monkeypatch):
-    config, state, ran, lines = _resume_060(tmp_path, monkeypatch)
+    ran, lines = _resume_060(tmp_path, monkeypatch)
     stale = [t.split(": ")[1] for t in lines if ": stale: snelkat 0.7.0 " in t]
     assert stale == CHANGED_070  # each by the table, before anything runs
     assert ran == CHANGED_070
