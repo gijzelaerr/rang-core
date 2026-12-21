@@ -1,0 +1,860 @@
+{
+ "t0": 1797848481.21241,
+ "runs": [
+  {
+   "name": "i-pg1",
+   "mask": "old",
+   "env": {
+    "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+    "GRIDDER": "wgridder",
+    "PG": "1",
+    "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+    "DT": "2",
+    "ST": "8"
+   },
+   "wall_s": 416.73,
+   "cpu_s": 1508.2,
+   "peak_rss_gb": 2.907,
+   "neighbour_mean": 0.29,
+   "neighbour_p95": 0.5599999999999987,
+   "steps": {
+    "image-1": 416.3
+   },
+   "rc": 0,
+   "started": "2026-12-21T12:20:31+0200",
+   "valid": true,
+   "step": "image-1",
+   "settings": {
+    "sif": "native",
+    "gridder": "wgridder",
+    "pg": 1
+   },
+   "layout": [
+    2,
+    8
+   ],
+   "eligible": true
+  },
+  {
+   "name": "i-pg3",
+   "mask": "old",
+   "env": {
+    "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+    "GRIDDER": "wgridder",
+    "PG": "3",
+    "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+    "DT": "2",
+    "ST": "8"
+   },
+   "wall_s": 291.54,
+   "cpu_s": 1499.8,
+   "peak_rss_gb": 7.258,
+   "neighbour_mean": 0.31,
+   "neighbour_p95": 0.5900000000000001,
+   "steps": {
+    "image-1": 290.8
+   },
+   "rc": 0,
+   "started": "2026-12-21T12:27:43+0200",
+   "valid": true,
+   "step": "image-1",
+   "settings": {
+    "sif": "native",
+    "gridder": "wgridder",
+    "pg": 3
+   },
+   "layout": [
+    2,
+    8
+   ],
+   "equivalence": {
+    "kind": "clean",
+    "planes": {
+     "MFS": {
+      "diff_rms_over_noise": 0.0032904262539157365,
+      "model_flux_rel": -0.00026973989359846406,
+      "peak_rel": 5.3653902586381363e-05,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     },
+     "0000": {
+      "diff_rms_over_noise": 0.003291302973478216,
+      "model_flux_rel": -0.0001394392442063408,
+      "peak_rel": 2.520224962831996e-05,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     },
+     "0001": {
+      "diff_rms_over_noise": 0.002066554357184364,
+      "model_flux_rel": -0.00029134217989457145,
+      "peak_rel": 4.491590739164053e-05,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     },
+     "0002": {
+      "diff_rms_over_noise": 0.009004210373275956,
+      "model_flux_rel": -0.0006481132924842647,
+      "peak_rel": 5.3442114724022716e-05,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     }
+    },
+    "rule": "diff rms <= 0.1 residual rms, model flux and peak within 1 %",
+    "pass": true
+   },
+   "eligible": true
+  },
+  {
+   "name": "i-pg2",
+   "mask": "old",
+   "env": {
+    "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+    "GRIDDER": "wgridder",
+    "PG": "2",
+    "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+    "DT": "2",
+    "ST": "8"
+   },
+   "wall_s": 317.42,
+   "cpu_s": 1502.8,
+   "peak_rss_gb": 5.745,
+   "neighbour_mean": 0.31,
+   "neighbour_p95": 0.6699999999999999,
+   "steps": {
+    "image-1": 317.0
+   },
+   "rc": 0,
+   "started": "2026-12-21T12:33:46+0200",
+   "valid": true,
+   "step": "image-1",
+   "settings": {
+    "sif": "native",
+    "gridder": "wgridder",
+    "pg": 2
+   },
+   "layout": [
+    2,
+    8
+   ],
+   "equivalence": {
+    "kind": "clean",
+    "planes": {
+     "MFS": {
+      "diff_rms_over_noise": 0.030667310030017877,
+      "model_flux_rel": 7.901628447104514e-06,
+      "peak_rel": -0.00017245293728918032,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3532
+     },
+     "0000": {
+      "diff_rms_over_noise": 0.029609796681092523,
+      "model_flux_rel": -0.00015902981423443485,
+      "peak_rel": -0.0002447768495159597,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3532
+     },
+     "0001": {
+      "diff_rms_over_noise": 0.015610906493287932,
+      "model_flux_rel": 3.556007203853184e-05,
+      "peak_rel": -0.00016457537329694905,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3532
+     },
+     "0002": {
+      "diff_rms_over_noise": 0.10128803089940389,
+      "model_flux_rel": 0.0004926643677674036,
+      "peak_rel": 0.0008959492836357885,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3532
+     }
+    },
+    "rule": "diff rms <= 0.1 residual rms, model flux and peak within 1 %",
+    "pass": false
+   },
+   "eligible": false
+  },
+  {
+   "name": "i-wstacking",
+   "mask": "old",
+   "env": {
+    "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+    "GRIDDER": "wstacking",
+    "PG": "3",
+    "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+    "DT": "2",
+    "ST": "8"
+   },
+   "wall_s": 605.6,
+   "cpu_s": 4406.2,
+   "peak_rss_gb": 27.048,
+   "neighbour_mean": 0.32,
+   "neighbour_p95": 0.8300000000000001,
+   "steps": {
+    "image-1": 605.5
+   },
+   "rc": 0,
+   "started": "2026-12-21T12:39:24+0200",
+   "valid": true,
+   "step": "image-1",
+   "settings": {
+    "sif": "native",
+    "gridder": "wstacking",
+    "pg": 3
+   },
+   "layout": [
+    2,
+    8
+   ],
+   "equivalence": {
+    "kind": "clean",
+    "planes": {
+     "MFS": {
+      "diff_rms_over_noise": 0.18402258113438094,
+      "model_flux_rel": -0.007142173146012287,
+      "peak_rel": -0.0001414435164244221,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3470
+     },
+     "0000": {
+      "diff_rms_over_noise": 0.20242238556039038,
+      "model_flux_rel": -0.009411700510108978,
+      "peak_rel": -0.00010874770714652815,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3470
+     },
+     "0001": {
+      "diff_rms_over_noise": 0.14764767001399648,
+      "model_flux_rel": -0.006766464303626485,
+      "peak_rel": -0.00016448815794278815,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3470
+     },
+     "0002": {
+      "diff_rms_over_noise": 0.1624504348829232,
+      "model_flux_rel": -0.0005534031509574211,
+      "peak_rel": -0.0014772589613677445,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3470
+     }
+    },
+    "rule": "diff rms <= 0.1 residual rms, model flux and peak within 1 %",
+    "pass": false
+   },
+   "eligible": false
+  },
+  {
+   "name": "s-2x8",
+   "mask": "old",
+   "env": {
+    "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+    "GRIDDER": "wgridder",
+    "PG": "3",
+    "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+    "DT": "2",
+    "ST": "8"
+   },
+   "wall_s": 386.22,
+   "cpu_s": 1665.0,
+   "peak_rss_gb": 89.239,
+   "neighbour_mean": 0.33,
+   "neighbour_p95": 0.77,
+   "steps": {
+    "solve-1": 385.2
+   },
+   "rc": 0,
+   "started": "2026-12-21T12:49:44+0200",
+   "valid": true,
+   "step": "solve-1",
+   "settings": {
+    "sif": "native",
+    "gridder": "wgridder",
+    "pg": 3
+   },
+   "layout": [
+    2,
+    8
+   ],
+   "numba_cache_files": 87,
+   "eligible": true
+  },
+  {
+   "name": "s-1x16",
+   "mask": "old",
+   "env": {
+    "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+    "GRIDDER": "wgridder",
+    "PG": "3",
+    "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+    "DT": "1",
+    "ST": "16"
+   },
+   "wall_s": 576.11,
+   "cpu_s": 1666.3,
+   "peak_rss_gb": 70.485,
+   "neighbour_mean": 0.25,
+   "neighbour_p95": 0.3899999999999999,
+   "steps": {
+    "solve-1": 575.2
+   },
+   "rc": 0,
+   "started": "2026-12-21T12:56:43+0200",
+   "valid": true,
+   "step": "solve-1",
+   "settings": {
+    "sif": "native",
+    "gridder": "wgridder",
+    "pg": 3
+   },
+   "layout": [
+    1,
+    16
+   ],
+   "numba_cache_files": 87,
+   "equivalence": {
+    "max_rel": 5.185633697872112e-16,
+    "valid_equal": true,
+    "pass": true
+   },
+   "eligible": true
+  },
+  {
+   "name": "n-image",
+   "mask": "node1",
+   "env": {
+    "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+    "GRIDDER": "wgridder",
+    "PG": "3",
+    "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+    "DT": "2",
+    "ST": "8"
+   },
+   "wall_s": 282.0,
+   "cpu_s": 1455.4,
+   "peak_rss_gb": 6.981,
+   "neighbour_mean": 0.31,
+   "neighbour_p95": 0.59,
+   "steps": {
+    "image-1": 281.6
+   },
+   "rc": 0,
+   "started": "2026-12-21T13:06:38+0200",
+   "valid": true,
+   "step": "image-1",
+   "settings": {
+    "sif": "native",
+    "gridder": "wgridder",
+    "pg": 3
+   },
+   "layout": [
+    2,
+    8
+   ],
+   "equivalence": {
+    "kind": "clean",
+    "planes": {
+     "MFS": {
+      "diff_rms_over_noise": 0.030824631736863093,
+      "model_flux_rel": 2.964118368309343e-06,
+      "peak_rel": -0.0001811558537717639,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3532
+     },
+     "0000": {
+      "diff_rms_over_noise": 0.02978924380441578,
+      "model_flux_rel": -0.0001676568965842673,
+      "peak_rel": -0.00024339072578638543,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3532
+     },
+     "0001": {
+      "diff_rms_over_noise": 0.01566712702191429,
+      "model_flux_rel": 3.123687272199582e-05,
+      "peak_rel": -0.000170506017379779,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3532
+     },
+     "0002": {
+      "diff_rms_over_noise": 0.10203332768174497,
+      "model_flux_rel": 0.0004984165018495634,
+      "peak_rel": 0.0009848618284864497,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3532
+     }
+    },
+    "rule": "diff rms <= 0.1 residual rms, model flux and peak within 1 %",
+    "pass": false
+   },
+   "eligible": false
+  },
+  {
+   "name": "n-solve",
+   "mask": "node1",
+   "env": {
+    "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+    "GRIDDER": "wgridder",
+    "PG": "3",
+    "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+    "DT": "2",
+    "ST": "8"
+   },
+   "wall_s": 347.41,
+   "cpu_s": 1583.4,
+   "peak_rss_gb": 88.097,
+   "neighbour_mean": 0.31,
+   "neighbour_p95": 0.6500000000000004,
+   "steps": {
+    "solve-1": 346.9
+   },
+   "rc": 0,
+   "started": "2026-12-21T13:11:35+0200",
+   "valid": true,
+   "step": "solve-1",
+   "settings": {
+    "sif": "native",
+    "gridder": "wgridder",
+    "pg": 3
+   },
+   "layout": [
+    2,
+    8
+   ],
+   "numba_cache_files": 87,
+   "equivalence": {
+    "max_rel": 0.010994709327693286,
+    "valid_equal": true,
+    "pass": false
+   },
+   "eligible": false
+  },
+  {
+   "name": "probe-old",
+   "mask": "old",
+   "env": {},
+   "wall_s": 967.3,
+   "cpu_s": 9820.4,
+   "peak_rss_gb": 28.66,
+   "neighbour_mean": 0.26,
+   "neighbour_p95": 0.4099999999999999,
+   "steps": {
+    "selfcal": 966.6
+   },
+   "rc": 0,
+   "started": "2026-12-21T13:18:34+0200",
+   "valid": true
+  },
+  {
+   "name": "probe-node1",
+   "mask": "node1",
+   "env": {},
+   "wall_s": 907.61,
+   "cpu_s": 9457.8,
+   "peak_rss_gb": 27.793,
+   "neighbour_mean": 0.24,
+   "neighbour_p95": 0.3800000000000008,
+   "steps": {
+    "selfcal": 907.1
+   },
+   "rc": 0,
+   "started": "2026-12-21T13:35:44+0200",
+   "valid": true
+  },
+  {
+   "name": "i-pg3-b",
+   "mask": "old",
+   "env": {
+    "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+    "GRIDDER": "wgridder",
+    "PG": "3",
+    "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+    "DT": "2",
+    "ST": "8"
+   },
+   "wall_s": 288.04,
+   "cpu_s": 1489.0,
+   "peak_rss_gb": 7.022,
+   "neighbour_mean": 0.3,
+   "neighbour_p95": 0.5599999999999999,
+   "steps": {
+    "image-1": 287.1
+   },
+   "rc": 0,
+   "started": "2026-12-21T13:51:32+0200",
+   "valid": true,
+   "step": "image-1",
+   "settings": {
+    "sif": "native",
+    "gridder": "wgridder",
+    "pg": 3
+   },
+   "layout": [
+    2,
+    8
+   ],
+   "equivalence": {
+    "kind": "clean",
+    "planes": {
+     "MFS": {
+      "diff_rms_over_noise": 0.0005503976911458287,
+      "model_flux_rel": -7.034959655705109e-06,
+      "peak_rel": 7.351007125899756e-06,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     },
+     "0000": {
+      "diff_rms_over_noise": 0.000537643213152657,
+      "model_flux_rel": 7.850171758860824e-06,
+      "peak_rel": 4.410393684928238e-06,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     },
+     "0001": {
+      "diff_rms_over_noise": 0.0004388390253728774,
+      "model_flux_rel": -9.504554988937208e-06,
+      "peak_rel": 5.14570589538188e-06,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     },
+     "0002": {
+      "diff_rms_over_noise": 0.001264479450730374,
+      "model_flux_rel": -5.0233635096263995e-05,
+      "peak_rel": -1.4525985670865715e-05,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     }
+    },
+    "rule": "diff rms <= 0.1 residual rms, model flux and peak within 1 %",
+    "pass": true
+   },
+   "eligible": true
+  },
+  {
+   "name": "s-2x8-b",
+   "mask": "old",
+   "env": {
+    "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+    "GRIDDER": "wgridder",
+    "PG": "3",
+    "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+    "DT": "2",
+    "ST": "8"
+   },
+   "wall_s": 385.14,
+   "cpu_s": 1667.8,
+   "peak_rss_gb": 94.053,
+   "neighbour_mean": 0.26,
+   "neighbour_p95": 0.42000000000000004,
+   "steps": {
+    "solve-1": 384.2
+   },
+   "rc": 0,
+   "started": "2026-12-21T13:56:36+0200",
+   "valid": true,
+   "step": "solve-1",
+   "settings": {
+    "sif": "native",
+    "gridder": "wgridder",
+    "pg": 3
+   },
+   "layout": [
+    2,
+    8
+   ],
+   "numba_cache_files": 87,
+   "eligible": true
+  },
+  {
+   "name": "i-pdec2048",
+   "mask": "node1",
+   "env": {
+    "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+    "GRIDDER": "wgridder",
+    "PG": "3",
+    "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+    "DT": "2",
+    "ST": "8",
+    "PDEC": "2048"
+   },
+   "wall_s": 298.66,
+   "cpu_s": 1485.4,
+   "peak_rss_gb": 8.83,
+   "neighbour_mean": 0.3,
+   "neighbour_p95": 0.6200000000000001,
+   "steps": {
+    "image-1": 298.3
+   },
+   "rc": 0,
+   "started": "2026-12-21T14:03:19+0200",
+   "valid": true,
+   "step": "image-1",
+   "settings": {
+    "sif": "native",
+    "gridder": "wgridder",
+    "pg": 3,
+    "pdec": 2048
+   },
+   "layout": [
+    2,
+    8
+   ],
+   "equivalence": {
+    "kind": "clean",
+    "planes": {
+     "MFS": {
+      "diff_rms_over_noise": 0.03756168764572195,
+      "model_flux_rel": 0.0009047536477799767,
+      "peak_rel": 0.0011659373256511785,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3518
+     },
+     "0000": {
+      "diff_rms_over_noise": 0.03290578841912107,
+      "model_flux_rel": 0.000414194698134418,
+      "peak_rel": 0.0006052950304502591,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3518
+     },
+     "0001": {
+      "diff_rms_over_noise": 0.03223947196932561,
+      "model_flux_rel": 0.00098604103809663,
+      "peak_rel": 0.0007401967107427687,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3518
+     },
+     "0002": {
+      "diff_rms_over_noise": 0.0897728363056112,
+      "model_flux_rel": 0.0023292444701665804,
+      "peak_rel": -0.000868856631291548,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3518
+     }
+    },
+    "rule": "diff rms <= 0.1 residual rms, model flux and peak within 1 %",
+    "pass": true
+   },
+   "eligible": true
+  },
+  {
+   "name": "i-preo16",
+   "mask": "node1",
+   "env": {
+    "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+    "GRIDDER": "wgridder",
+    "PG": "3",
+    "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+    "DT": "2",
+    "ST": "8",
+    "PREO": "16"
+   },
+   "wall_s": 282.98,
+   "cpu_s": 1455.5,
+   "peak_rss_gb": 6.748,
+   "neighbour_mean": 0.31,
+   "neighbour_p95": 0.6799999999999997,
+   "steps": {
+    "image-1": 282.5
+   },
+   "rc": 0,
+   "started": "2026-12-21T14:08:37+0200",
+   "valid": true,
+   "step": "image-1",
+   "settings": {
+    "sif": "native",
+    "gridder": "wgridder",
+    "pg": 3,
+    "preo": 16
+   },
+   "layout": [
+    2,
+    8
+   ],
+   "equivalence": {
+    "kind": "clean",
+    "planes": {
+     "MFS": {
+      "diff_rms_over_noise": 0.0008247108014444651,
+      "model_flux_rel": -2.0039666875359963e-05,
+      "peak_rel": 6.675052447668861e-06,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     },
+     "0000": {
+      "diff_rms_over_noise": 0.0008059587601903232,
+      "model_flux_rel": -1.4332803626060375e-05,
+      "peak_rel": 1.4239271040050738e-05,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     },
+     "0001": {
+      "diff_rms_over_noise": 0.000558822809217545,
+      "model_flux_rel": -2.0987503269953578e-05,
+      "peak_rel": -7.5005204576150675e-06,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     },
+     "0002": {
+      "diff_rms_over_noise": 0.0025517052825084602,
+      "model_flux_rel": -3.657686937685867e-05,
+      "peak_rel": -6.796810039499945e-05,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     }
+    },
+    "rule": "diff rms <= 0.1 residual rms, model flux and peak within 1 %",
+    "pass": true
+   },
+   "eligible": true
+  },
+  {
+   "name": "i-nfftw",
+   "mask": "node1",
+   "env": {
+    "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash-fftw_3.7.sif",
+    "GRIDDER": "wgridder",
+    "PG": "3",
+    "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+    "DT": "2",
+    "ST": "8"
+   },
+   "wall_s": 285.18,
+   "cpu_s": 1468.2,
+   "peak_rss_gb": 7.112,
+   "neighbour_mean": 0.3,
+   "neighbour_p95": 0.6399999999999999,
+   "steps": {
+    "image-1": 284.5
+   },
+   "rc": 0,
+   "started": "2026-12-21T14:13:40+0200",
+   "valid": true,
+   "step": "image-1",
+   "settings": {
+    "sif": "nfftw",
+    "gridder": "wgridder",
+    "pg": 3
+   },
+   "layout": [
+    2,
+    8
+   ],
+   "equivalence": {
+    "kind": "clean",
+    "planes": {
+     "MFS": {
+      "diff_rms_over_noise": 0.003310912053549012,
+      "model_flux_rel": -0.0002755094213293674,
+      "peak_rel": 7.376355426425008e-05,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     },
+     "0000": {
+      "diff_rms_over_noise": 0.0033018428498184857,
+      "model_flux_rel": -0.0001488584596305298,
+      "peak_rel": 3.396003137434711e-05,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     },
+     "0001": {
+      "diff_rms_over_noise": 0.0020963836074314145,
+      "model_flux_rel": -0.00029650055496155403,
+      "peak_rel": 5.616668807806313e-05,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     },
+     "0002": {
+      "diff_rms_over_noise": 0.00901948896065166,
+      "model_flux_rel": -0.0006432330326422431,
+      "peak_rel": 7.134623659754702e-05,
+      "ncomp_ref": 3529,
+      "ncomp_other": 3529
+     }
+    },
+    "rule": "diff rms <= 0.1 residual rms, model flux and peak within 1 %",
+    "pass": true
+   },
+   "eligible": true
+  },
+  {
+   "name": "i-tuned",
+   "mask": "node1",
+   "env": {
+    "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+    "GRIDDER": "tuned-wgridder",
+    "PG": "3",
+    "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+    "DT": "2",
+    "ST": "8"
+   },
+   "wall_s": 33.3,
+   "cpu_s": 44.2,
+   "peak_rss_gb": 2.278,
+   "neighbour_mean": 0.33,
+   "neighbour_p95": 0.5700000000000001,
+   "steps": {
+    "image-1": 32.3
+   },
+   "rc": 255,
+   "started": "2026-12-21T14:18:44+0200",
+   "step": "image-1",
+   "settings": {
+    "sif": "native",
+    "gridder": "tuned-wgridder",
+    "pg": 3
+   },
+   "layout": [
+    2,
+    8
+   ],
+   "valid": true,
+   "eligible": false,
+   "failed": "e, size_t, double, double) [with T = double; size_t = long unsigned int]):\n\nAssertion failure\nno appropriate kernel found\n\nAn exception occurred, writing back will be skipped.\nCleaning up temporary files...\n+ + + + + + + + + + + + + + + + + + +\n+ An exception occured:\n+ >>> \n+ >>> /src/wsclean/external/schaapcommon/external/ducc0/math/gridding_kernel.h: 448 (auto ducc0::detail_gridding_kernel::getAvailableKernels(double, size_t, double, double) [with T = double; size_t = long unsigned int]):\n+ >>> \n+ >>> Assertion failure\n+ >>> no appropriate kernel found\n+ + + + + + + + + + + + + + + + + + +\n"
+  }
+ ],
+ "dropped": [],
+ "downtime_s": [
+  52,
+  14
+ ],
+ "mask_before_14.9": {
+  "q_s": {
+   "old": 1647.0600000000002,
+   "node1": 1540.8200000000002
+  },
+  "r_s": {
+   "old": 967.3,
+   "node1": 907.61
+  },
+  "q_prefers": "node1",
+  "r_prefers": "node1",
+  "chosen": "old",
+  "disagree": false
+ },
+ "mask": {
+  "q_s": {
+   "old": 1639.65,
+   "node1": 1540.8200000000002
+  },
+  "r_s": {
+   "old": 967.3,
+   "node1": 907.61
+  },
+  "q_prefers": "node1",
+  "r_prefers": "node1",
+  "chosen": "node1",
+  "disagree": false
+ },
+ "winner": {
+  "settings": {
+   "sif": "native",
+   "gridder": "wgridder",
+   "pg": 3
+  },
+  "layout": [
+   2,
+   8
+  ],
+  "mask": "node1",
+  "image": "n-image",
+  "solve": "n-solve"
+ },
+ "search_s": 7122.419680356979
+}

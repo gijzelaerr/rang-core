@@ -1,0 +1,30 @@
+2026-12-21T12:33:26+02:00 queue search
+2026-12-21T12:33:27+0200 quota 9313 G, this step up to 120 G
+2026-12-21T12:33:32+0200 candidate i-pg3 291.54 eligible True
+2026-12-21T12:33:46+0200 start i-pg2
+2026-12-21T12:39:03+0200 end {"name": "i-pg2", "mask": "old", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "2", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 317.42, "cpu_s": 1502.8, "peak_rss_gb": 5.745, "neighbour_mean": 0.31, "neighbour_p95": 0.6699999999999999, "steps": {"image-1": 317.0}, "rc": 0, "started": "2026-12-21T12:33:46+0200"}
+2026-12-21T12:39:09+0200 candidate i-pg2 317.42 eligible False
+2026-12-21T12:39:24+0200 start i-wstacking
+2026-12-21T12:49:29+0200 end {"name": "i-wstacking", "mask": "old", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wstacking", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 605.6, "cpu_s": 4406.2, "peak_rss_gb": 27.048, "neighbour_mean": 0.32, "neighbour_p95": 0.8300000000000001, "steps": {"image-1": 605.5}, "rc": 0, "started": "2026-12-21T12:39:24+0200"}
+2026-12-21T12:49:34+0200 candidate i-wstacking 605.6 eligible False
+2026-12-21T12:49:44+0200 start s-2x8
+2026-12-21T12:56:10+0200 end {"name": "s-2x8", "mask": "old", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 386.22, "cpu_s": 1665.0, "peak_rss_gb": 89.239, "neighbour_mean": 0.33, "neighbour_p95": 0.77, "steps": {"solve-1": 385.2}, "rc": 0, "started": "2026-12-21T12:49:44+0200"}
+2026-12-21T12:56:14+0200 candidate s-2x8 386.22 eligible True
+2026-12-21T12:56:43+0200 start s-1x16
+2026-12-21T13:06:19+0200 end {"name": "s-1x16", "mask": "old", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "1", "ST": "16"}, "wall_s": 576.11, "cpu_s": 1666.3, "peak_rss_gb": 70.485, "neighbour_mean": 0.25, "neighbour_p95": 0.3899999999999999, "steps": {"solve-1": 575.2}, "rc": 0, "started": "2026-12-21T12:56:43+0200"}
+2026-12-21T13:06:24+0200 candidate s-1x16 576.11 eligible True
+2026-12-21T13:06:38+0200 start n-image
+2026-12-21T13:11:20+0200 end {"name": "n-image", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 282.0, "cpu_s": 1455.4, "peak_rss_gb": 6.981, "neighbour_mean": 0.31, "neighbour_p95": 0.59, "steps": {"image-1": 281.6}, "rc": 0, "started": "2026-12-21T13:06:38+0200"}
+2026-12-21T13:11:25+0200 candidate n-image 282.0 eligible False
+2026-12-21T13:11:35+0200 start n-solve
+2026-12-21T13:17:23+0200 end {"name": "n-solve", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 347.41, "cpu_s": 1583.4, "peak_rss_gb": 88.097, "neighbour_mean": 0.31, "neighbour_p95": 0.6500000000000004, "steps": {"solve-1": 346.9}, "rc": 0, "started": "2026-12-21T13:11:35+0200"}
+2026-12-21T13:17:27+0200 candidate n-solve 347.41 eligible False
+{"ms": "/home/gijs/rang-data/outputs/20261221-fair-430/probe-old/run.ms", "held_out_channels": 512}
+2026-12-21T13:18:34+0200 start probe-old
+2026-12-21T13:34:42+0200 end {"name": "probe-old", "mask": "old", "env": {}, "wall_s": 967.3, "cpu_s": 9820.4, "peak_rss_gb": 28.66, "neighbour_mean": 0.26, "neighbour_p95": 0.4099999999999999, "steps": {"selfcal": 966.6}, "rc": 0, "started": "2026-12-21T13:18:34+0200"}
+{"ms": "/home/gijs/rang-data/outputs/20261221-fair-430/probe-node1/run.ms", "held_out_channels": 512}
+2026-12-21T13:35:44+0200 start probe-node1
+2026-12-21T13:50:51+0200 end {"name": "probe-node1", "mask": "node1", "env": {}, "wall_s": 907.61, "cpu_s": 9457.8, "peak_rss_gb": 27.793, "neighbour_mean": 0.24, "neighbour_p95": 0.3800000000000008, "steps": {"selfcal": 907.1}, "rc": 0, "started": "2026-12-21T13:35:44+0200"}
+2026-12-21T13:50:59+0200 mask {"q_s": {"old": 1647.0600000000002, "node1": 1540.8200000000002}, "r_s": {"old": 967.3, "node1": 907.61}, "q_prefers": "node1", "r_prefers": "node1", "chosen": "old", "disagree": false}
+2026-12-21T13:51:04+02:00 CHAIN-DONE
+heavy_lock: keeping the hold until the job's process group 3424119 has exited

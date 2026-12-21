@@ -16,6 +16,15 @@ the release notes are the section of this file for that version.
   https://snelkat.github.io/. Every page at the old address, https://pythonic.nl/snelkat/, redirects to the same page there
   (`tools/docs_redirects.py`). The site is built by the website repository from this repository's `main`.
 
+### Measurements
+
+- **#430, cost on R0s, fair rerun** ([report](https://github.com/gijzelaerr/snelkat/blob/main/research/caracal-compare-430.md#result-of-amendment-14-fair-cost-rerun-of-r0s-2026-12-21-nash-measured)): replaces the
+  provisional snelkat and stand-in figures in 0.7.0's notes. On nash, 16 cores of one socket, medians of 3: snelkat's CI wheel
+  1,517 s, WSClean 3.7 + QuartiCal 0.2.7 built and tuned for the host 1,627 s. The wall ratio is 1.07 (1.40 before), at
+  2.0 times the CPU time and a third of the peak memory. **Not at equal quality**: against the tuned stand-in snelkat missed two of
+  the five frozen bounds (model flux 1.0049, bound 0.002; held-out rms 0.9989, bound 0.001); snelkat's images are unchanged, the
+  stand-in's changed. CARACal was not rerun.
+
 ## 0.7.0 (2026-12-21)
 
 The project has a new name, **snelkat** (command and package `snel`), a spectral-line chain, `split` and `ingest`

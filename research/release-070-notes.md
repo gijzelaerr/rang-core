@@ -53,7 +53,7 @@ snelkat replaces CARACal; the missing rows move to v0.8.0, [#605](https://github
 | Done-when | Status |
 | --- | --- |
 | A CARACal configuration runs through snelkat against CARACal as shipped (K) and the QuartiCal stand-in (Q), frozen tolerances | **in part.** R0s (UHF selfcal and imaging cut, development): comparable with K and Q with the opt-in `single`, not with the default `dual`. R1 (full UHF chain): **not run**. R2 (full L band): ungated, 20 of 62 antennas. R3 (held-out L band): comparable with Q; arm K **dropped**, no claim about CARACal |
-| Cost claim on R0 and R1 (decision D5) | R0s only, and **provisional**: Q ran a portable WSClean without AVX2 or FMA against snelkat's AVX2 build, and the Q and R rounds shared one Measurement Set ([correction](caracal-compare-430.md#correction-host-and-builds-of-the-timed-arms-2026-12-21-read-only-check-on-nash)). K's own time is unaffected; a K/R ratio uses the old R time. A fair rerun of Q and R is queued on nash (amendment 14) |
+| Cost claim on R0 and R1 (decision D5) | R0s only, and **provisional**: Q ran a portable WSClean without AVX2 or FMA against snelkat's AVX2 build, and the Q and R rounds shared one Measurement Set ([correction](caracal-compare-430.md#correction-host-and-builds-of-the-timed-arms-2026-12-21-read-only-check-on-nash)). K's own time is unaffected; a K/R ratio uses the old R time. A fair rerun of Q and R is queued on nash (amendment 14). *Done after the release, 2026-12-21: Q/R 1.07 in wall, two quality bounds missed against the tuned Q ([result](caracal-compare-430.md#result-of-amendment-14-fair-cost-rerun-of-r0s-2026-12-21-nash-measured))* |
 | Flagging compared separately (R-F) | **not run** |
 | Calibrator rows against K | **not read** on any row |
 | Planted-source test | failed in `dual` (B 1.0284, limit 0.02); not rerun in `single` |
@@ -82,7 +82,7 @@ flag for the second reason (`--force flag`). Resuming two finished 0.6.0 runs no
 
 ## 5. Deferred (Known limitations in the CHANGELOG)
 
-- #430's missing rows (#605); the fair cost rerun of R0s; `single` as the default (#596); a threaded CARACal arm (branch `caracal-430-k-threaded`, inferred about
+- #430's missing rows (#605); the fair cost rerun of R0s (done after the release, 2026-12-21); `single` as the default (#596); a threaded CARACal arm (branch `caracal-430-k-threaded`, inferred about
   9,400 s against 13,354 s, not run).
 - Full-size timings, and the reruns on nash of G7 (GeMClean against WSClean) and L5c (CASA `gaincal`). Until then the README and
   the docs name the Windows and WSL host and do not list them under "Shown".

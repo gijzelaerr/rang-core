@@ -44,8 +44,12 @@ not shown, December 2026:
   part.** On one UHF self-calibration and imaging cut, a development row, snelkat's images are within every
   frozen bound of CARACal's and of a WSClean + QuartiCal stand-in, with GeMClean's opt-in
   `-major-iteration-mode single`. With the default `dual` they are not: faint flux stays in the residual, as
-  with WSClean 3.7's default. The cost figures on that cut are provisional
-  ([correction](https://github.com/gijzelaerr/snelkat/blob/main/research/caracal-compare-430.md#correction-host-and-builds-of-the-timed-arms-2026-12-21-read-only-check-on-nash)); a fair rerun is queued. On a held-out L-band
+  with WSClean 3.7's default. Cost on that cut against the stand-in tuned for the
+  host (nash, Linux, 16 cores of one socket, medians of 3): snelkat 1,517 s, the stand-in 1,627 s (ratio
+  1.07), with 2.0 times the CPU time and a third of the peak memory. This is not a comparison at equal quality: against
+  the tuned stand-in snelkat missed two of the five frozen bounds (model flux +0.49 %, bound 0.2 %; held-out rms
+  −0.11 %, bound 0.1 %); snelkat's images are the same as before, the stand-in's changed
+  ([fair rerun](https://github.com/gijzelaerr/snelkat/blob/main/research/caracal-compare-430.md#result-of-amendment-14-fair-cost-rerun-of-r0s-2026-12-21-nash-measured)). CARACal was not rerun with it. On a held-out L-band
   block snelkat's selfcal and imaging are comparable with the stand-in; CARACal was not run there. The full UHF
   chain was not run, and snelkat's calibration and flagging were not gated against CARACal's: the missing
   rows are [#605](https://github.com/gijzelaerr/snelkat/issues/605), for v0.8.0. snelkat is not claimed to replace CARACal
