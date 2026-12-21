@@ -168,6 +168,20 @@ def test_subtraction_keywords_of_before_are_seen_and_replaced():
     assert line._state(w, "CORRECTED_DATA", "SNEL_UV_CONTSUB") is None
 
 
+def test_an_interrupted_line_chunk_of_before_is_found(tmp_path):
+    # Without its saved originals a resumed subtraction would subtract twice.
+    from snel import line
+
+    ms = tmp_path / "d.ms"
+    top = flagversions.root(ms)
+    top.mkdir()
+    new = line._pending_path(ms, "CORRECTED_DATA")
+    assert new.name == "snel-line-corrected_data-pending.npz"
+    old = top / "rang-line-corrected_data-pending.npz"
+    old.write_bytes(b"")
+    assert line._pending_path(ms, "CORRECTED_DATA") == old
+
+
 def test_configuration_with_the_old_schema_name():
     text = "schema: {}\nversion: 1\n"
     new, old = (

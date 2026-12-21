@@ -91,7 +91,8 @@ def _clear_state(w, column, keyword):
 
 
 def _pending_path(ms, column):
-    return flagversions.root(ms) / f"snel-line-{column.lower()}-pending.npz"
+    top, name = flagversions.root(ms), f"line-{column.lower()}-pending.npz"
+    return legacy.existing(top / f"snel-{name}", top / f"rang-{name}")
 
 
 def _save_pending(path, start, values):

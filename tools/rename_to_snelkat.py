@@ -56,7 +56,23 @@ MOVES = (
 SKIP_FILES = re.compile(
     r"^(?:history/|tests/data/|CHANGELOG\.md$|LICENSE$|formal/lake-manifest\.json$"
     r"|docs/logo/.*\.svg$|python/(?:rang|snel)/legacy\.py$|core/src/legacy\.rs$"
-    r"|tests/test_rename_snelkat\.py$|tests/legacy/|tools/rename_to_snelkat\.py$)"
+    r"|tests/test_rename_snelkat\.py$|tests/legacy/|tools/rename_to_snelkat\.py$"
+    # Tests of archived scripts, which read and write the old names.
+    r"|tests/test_(?:e2_post_inplace|e2a_post_reads|e2a_score3c|gate3c_nominres"
+    r"|interp_flagged|sband_heldout)\.py$)"
+)
+# Lines finished by hand after the script's own commit, which name the old
+# project on purpose; with them a rerun on a later tree (a branch merged after
+# the rename) changes only what that tree adds.
+KEEP_LINE = re.compile(
+    r"was called rang|Called rang-core up to|\(PyPI `rang-core`\)|^ra-ng and rang-core\)"
+    r"|OLD_STAGING|legacy\.existing\(|top / f\"rang-"
+    r"|\"(?:OBSERVER|PROJECT)\", .*\brang[ -]"
+    r"|environment\.rang_|became rang-sim|^# rang_environment environment\."
+    r"|`rang\.receipt`|^    \"rang_(?:environment|core_lib|core_backend)\",$"
+    r"|`rang-config` is read|`rang_original` before the|saved under `rang_original`"
+    r"|which `import rang`|RANG_\* names|\(\?:snel\|rang\)_|The package was `rang`"
+    r"|import rang as package|command were `rang-core`|\(\"rang-core\", \"rang-core\"\)"
 )
 # research/ is a record except these; in them only the project's names change.
 RESEARCH_LIVE = {
@@ -350,6 +366,13 @@ def main(argv=None):
         if "\0" in text:
             continue
         new = rewrite(path, text, counts)
+        if new != text:
+            before, after = text.split("\n"), new.split("\n")
+            assert len(before) == len(after), path
+            new = "\n".join(
+                b if KEEP_LINE.search(b) else c
+                for b, c in zip(before, after, strict=True)
+            )
         if a.unclassified:
             for n, line in enumerate(PROTECT.sub("", new).splitlines(), 1):
                 if ANY.search(line):
