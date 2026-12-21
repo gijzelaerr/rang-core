@@ -1852,3 +1852,46 @@ nice 19 / ionice -c3, neighbours on average 0.3-1.3 cores:
 
 Q's hold was booked at 96 GB and used 198.6 GB: a booking error (R2's Q had already used
 106 GB), harmless only because nothing else ran.
+
+## Correction: host and builds of the timed arms (2026-12-21, read-only check on nash)
+
+Asked by Gijs (2026-12-21): is the comparison with upstream fair, compile flags included?
+**On cost, not fully: arm R was built for AVX2 and FMA, arms K and Q ran WSClean builds
+without them.** The plan's table says Q uses "WSClean 3.7 (native build)". That is wrong for
+every Q run made: `q.sh` takes `$CASA` from `common.sh`, `rang-o-casa_6.7.6.14.sif`, and
+`R0s/tier1.sh` does not override it. No result is rerun or withdrawn here.
+
+**Host.** 2 × Intel Xeon E5-2695 v4 (Broadwell, 2.10 GHz, 3.3 GHz maximum), 18 cores per
+socket, 36 cores, one thread per core, 45 MiB L3 per socket, 2 NUMA nodes, 528 GB (504 GiB)
+RAM; AVX2 and FMA, no AVX-512. Ubuntu 24.04.5 LTS, kernel 6.8.0-149-generic (as of today),
+glibc 2.39, `schedutil` governor, turbo on. Run roots: ext4 on LVM on a Dell PERC H730 Mini
+volume that the kernel reports as rotational; RAID level and drives not read. `PIN=20-35`
+is eight cores on each socket.
+
+| Arm | Tool | Build | AVX (`ymm`) / FMA instructions in the binary |
+| --- | --- | --- | --- |
+| R | rang `59f73c17` | native, `maturin develop --release`: rustc 1.100.0, `target-cpu=x86-64-v3`, thin LTO, one codegen unit | 173,198 / 15,601 |
+| Q | WSClean 3.7 | KERN-10 package 3.7-1kern1, Apptainer | 0 / 0 |
+| K | WSClean 3.6 | Stimela image `wsclean:1.8.0`, GCC 13.3.0, Singularity | 0 / 0 |
+| not used | WSClean 3.7 | built on nash, GCC 13.3.0, `-O3 -march=native` (`PORTABLE=OFF`) | 64,219 / 19,788 |
+| Q | QuartiCal 0.2.7 | numba 0.68.1, compiled at run time for Broadwell | – |
+| K | CubiCal 1.6.3 | numba 0.55.2, Python 3.8, no TBB in the image | – |
+
+The counts are of the main executable or extension (`objdump`), not of its libraries. All
+three WSClean builds link Ubuntu's FFTW 3.3.10 (SSE2 and AVX codelets, no AVX2) and
+reference BLAS.
+
+**Other limits on the cost comparison.**
+- Q's `-parallel-gridding 1` and w-stacking gridder are CARACal's settings, not a search for
+  WSClean's fastest ones.
+- K's CubiCal solves on one thread, as shipped.
+- The rounds always ran in the order R, K, Q, and the page cache was not dropped between runs.
+
+**Size of the build effect.** Not measured on this row. On #65's smoke cut the nash build was
+5-8 % faster in wall than KERN's (native-oracles.md section 6: shared host, two rounds). The
+quality measures are not in question: there the two builds agreed far inside their tolerance.
+
+**Fair rerun (not started; the owner decides).** Q with the nash build (and the one with
+FFTW built for the CPU), after a short search over gridder and parallel settings; R as the
+published wheel as well as the local build; arm order alternated; the same exclusive pinned
+holds.
