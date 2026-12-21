@@ -225,27 +225,36 @@ def rss():
     with open("/proc/self/statm") as f:
         return int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
 
-limit = int(sys.argv[1]) << 20
+limit, held = int(sys.argv[1]) << 20, int(sys.argv[2])
+target = core_malloc.TARGET_SHARE * limit
 with core_malloc.stage("calibrate", limit_bytes=limit) as tuned:
-    peak, pins = 0, []
-    # Each block is freed with a small array left above it, so the next,
-    # larger one cannot reuse it: freed pages pile up, as in the calibrate
-    # chain's chunk loop (live data stays at one block and the pins).
+    over, settled, pins = 0, 0, []
+    # Each block is freed with a small array left above it, so freed pages
+    # pile up, as in the calibrate chain's chunk loop (live data stays at one
+    # block and the pins).
     for size in (60, 70, 80, 90, 100, 110):  # MiB
         a = np.ones(size << 17)
         pins.append(np.ones(1 << 14))
-        peak = max(peak, rss())
+        over = max(over, rss() - target - (size << 20))
+        if size == held:
+            time.sleep(0.3)  # the watchdog samples while the block is live
         del a
-        time.sleep(0.25)
-        peak = max(peak, rss())
+        # Freed pages above the target go at the next sample; 5 s is for a
+        # loaded host and for the back-off (2 s).
+        end = time.monotonic() + 5
+        while rss() > target and time.monotonic() < end:
+            time.sleep(0.02)
+        time.sleep(0.12)
+        settled = max(settled, rss())
     w = core_malloc.watchdog()
     trims = w.trims if w else -1
-print(tuned, round(peak / 2**20), trims)
+print(tuned, round(settled / 2**20), round(over / 2**20), trims)
 """
 
 
+@pytest.mark.parametrize("held", [0, 70])
 @pytest.mark.skipif(not GLIBC, reason="glibc on Linux only")
-def test_the_watchdog_keeps_the_process_near_its_limit():
+def test_the_watchdog_keeps_the_process_near_its_limit(held):
     """Issue #523, first hand-back: freed blocks stayed resident past
     `data.memory_limit_gb`. With a limit just above the live data the
     watchdog trims and the process stays near it."""
@@ -262,11 +271,17 @@ def test_the_watchdog_keeps_the_process_near_its_limit():
     base_mb = int(base.stdout) * os.sysconf("SC_PAGE_SIZE") / 2**20
     limit_mb = int(base_mb + 130)  # live peak is base + 110 MiB
     out = subprocess.run(
-        [sys.executable, "-c", BUDGET, str(limit_mb)],
+        [sys.executable, "-c", BUDGET, str(limit_mb), str(held)],
         capture_output=True,
         text=True,
         check=True,
     ).stdout.split()
-    tuned, peak_mb, trims = out[0] == "True", int(out[1]), int(out[2])
+    tuned, settled_mb, over_mb, trims = out[0] == "True", *map(int, out[1:])
     assert tuned and trims >= 1
-    assert peak_mb <= limit_mb + 20, (peak_mb, limit_mb, trims)
+    # What core_malloc documents: freed pages above the target are given back,
+    # and the process passes the target by at most what it allocates between two
+    # samples, here one block. The peak itself depends on where the samples fall
+    # (#604): a trim while the 70 MiB block is live leaves its pages behind.
+    got = (settled_mb, over_mb, limit_mb, trims)
+    assert settled_mb <= core_malloc.TARGET_SHARE * limit_mb + 1, got
+    assert over_mb <= 5, got
