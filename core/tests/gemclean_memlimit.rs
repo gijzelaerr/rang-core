@@ -104,6 +104,10 @@ fn write_case(path: &Path, nant: usize, dumps: usize, nchan: usize) {
 
 fn dir(tag: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("gemclean-memlimit-{}-{tag}", std::process::id()));
+    // Process ids are reused: one with our own id is an earlier run's (#611).
+    if d.exists() {
+        std::fs::remove_dir_all(&d).unwrap();
+    }
     std::fs::create_dir_all(&d).unwrap();
     d
 }

@@ -119,10 +119,20 @@ fn peaks(report: &str) -> (u64, Option<u64>) {
     (peak, number("\"peak_memory_bytes\":", 0).map(|x| x.0))
 }
 
+/// An empty temp directory for this process. Process ids are reused, on Windows
+/// within days, so one with our own id is what an earlier run left (#611).
+fn fresh_dir(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
 #[test]
 fn joined_iquv_peak_heap_stays_under_the_frozen_bound() {
-    let dir = std::env::temp_dir().join(format!("gemclean-memory-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = fresh_dir("gemclean-memory");
     let ms = dir.join("case.ms");
     write_case(&ms, NANT, DUMPS, NCHAN);
     let name = dir.join("g");
@@ -335,8 +345,7 @@ fn buffer(report: &str, label: &str) -> u64 {
 
 #[test]
 fn reorder_keeps_the_bytes_and_lowers_the_peak_heap() {
-    let dir = std::env::temp_dir().join(format!("gemclean-reorder-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = fresh_dir("gemclean-reorder");
     let ms = dir.join("case.ms");
     write_case(&ms, NANT, REORDER_DUMPS, REORDER_NCHAN);
     let tmp = dir.join("tmp");
@@ -492,8 +501,7 @@ fn gemclean_binary() -> String {
 
 #[test]
 fn joined_clean_images_stay_under_the_frozen_bound() {
-    let dir = std::env::temp_dir().join(format!("gemclean-images-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = fresh_dir("gemclean-images");
     let ms = dir.join("case.ms");
     write_case(&ms, NANT, DUMPS, NCHAN);
     let side = IMAGE_SIDE.to_string();
@@ -565,8 +573,7 @@ fn buffer_bytes(report: &str, label: &str) -> u64 {
 /// gridding weights (both 1.0 before, whatever the weights' precision).
 #[test]
 fn single_image_keeps_only_the_active_visibilities() {
-    let dir = std::env::temp_dir().join(format!("gemclean-single-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = fresh_dir("gemclean-single");
     let ms = dir.join("case.ms");
     write_case(&ms, NANT, REORDER_DUMPS, REORDER_NCHAN);
     let side = REORDER_SIDE.to_string();
@@ -622,8 +629,7 @@ fn single_image_keeps_only_the_active_visibilities() {
 /// FITS files equal those without `-reorder`.
 #[test]
 fn reorder_with_a_grid_of_every_polarisation_keeps_the_bytes() {
-    let dir = std::env::temp_dir().join(format!("gemclean-reorder-mf-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = fresh_dir("gemclean-reorder-mf");
     let ms = dir.join("case.ms");
     write_case(&ms, 8, 20, 16);
     let run = |tag: &str, extra: &[&str]| -> Vec<(String, Vec<u8>)> {
