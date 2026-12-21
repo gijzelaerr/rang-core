@@ -27,7 +27,7 @@ flag:
 | `replace` | replaces the stage's arithmetic; allowed only where the stage labels its product approximate |
 
 A mode other than `off` on a stage with no registered network is refused by
-`rang-core config check` and `run` before any data is read. `apply` takes
+`snel config check` and `run` before any data is read. `apply` takes
 the key but has no network. With a mode on, the stage hash includes
 `{mode, force, weights_sha256}`: the file's SHA-256, not its path.
 
@@ -54,11 +54,11 @@ in its receipt.
 
 One ONNX file per stage, telescope, band and data class (calibrator or
 target). The network is the ONNX graph. The provenance is one JSON document
-in the file's `metadata_props` under the key `rang.learned`:
+in the file's `metadata_props` under the key `snel.learned`:
 
 | Field | Content |
 | --- | --- |
-| `format` | `rang.learned/1` |
+| `format` | `snel.learned/1` |
 | `stage`, `data_class`, `telescope`, `band` | e.g. `flag`, `calibrator`, `MeerKAT`, `L` |
 | `architecture` | `{id, hyperparameters}` |
 | `inputs`, `outputs` | tensor names, layouts and shapes |
@@ -73,7 +73,7 @@ small protobuf reader in the Rust core.
 
 ## The interpreter
 
-rang runs the graph with its own ONNX interpreter (`core/src/learned_interp.rs`,
+snelkat runs the graph with its own ONNX interpreter (`core/src/learned_interp.rs`,
 pure Rust). It knows two operators, `Conv` and `Relu`. A file with any other
 operator is refused at load, by name. Measured
 ({gh}`research/dl1-contract.md`, amendment 2):
@@ -91,7 +91,7 @@ To inspect a weights file:
 
 ```python
 import numpy as np
-from rang import learned
+from snel import learned
 
 w = learned.load("f3-calibrator-seed3.onnx")   # refuses a bad header or an unknown operator
 print(w.sha256, w.ops, w.inputs, w.outputs)

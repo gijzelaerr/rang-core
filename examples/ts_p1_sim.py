@@ -6,7 +6,7 @@ Usage (worktree venv):
 CASE is `tsp1-dev`, `tsp1-held`, `tsp1-held2` or `tsp1-held3` (protocol 2,
 and protocol 3's held-out set, 16.3; research/ts-p1.md
 13.1: flags, spectral unequal WEIGHT_SPECTRUM, CORRECTED_DATA, DATA =
-CORRECTED_DATA x 2 e^{0.7i}) or `tsp1-noise` (13.2: no transients). Writes OUTDIR/<case>.ms through rang's
+CORRECTED_DATA x 2 e^{0.7i}) or `tsp1-noise` (13.2: no transients). Writes OUTDIR/<case>.ms through snelkat's
 table writer: SIM-TARGET (field 3 of A1's FIELD table), one scan of 450
 integrations of 8 s from A1's START_UTC, all 64 antennas, 64 channels over
 856-1712 MHz, no autocorrelations. DATA = static sky + transients + noise;
@@ -31,9 +31,9 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms_write as tables
-from rang import simtruth as st
-from rang import simtruth_ms
+from snel import core_ms_write as tables
+from snel import simtruth as st
+from snel import simtruth_ms
 
 CASES = (
     "tsp1-dev",

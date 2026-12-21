@@ -14,8 +14,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_cli, core_ms_write
-from rang import core_writeback as wb
+from snel import core_cli, core_ms_write
+from snel import core_writeback as wb
 
 pytestmark = pytest.mark.skipif(
     not core_ms_write.has_creator(), reason="extension built without the table writer"
@@ -49,7 +49,7 @@ def test_force_line_records_flag_version_cleans_stage_dir_and_refuses_stale_uvli
         "  qa: false\n",
         encoding="utf-8",
     )
-    run_dir = Path(str(ms) + ".rang-run")
+    run_dir = Path(str(ms) + ".snel-run")
     stale_marker = run_dir / "line" / "stale_cube.fits"
     stale_marker.parent.mkdir(parents=True, exist_ok=True)
     stale_marker.write_bytes(b"stale")
@@ -71,4 +71,4 @@ def test_force_line_records_flag_version_cleans_stage_dir_and_refuses_stale_uvli
             ["--no-receipt", "run", str(config), str(ms), "--force", "line"]
         )
     assert exc_info.value.code != 0
-    assert "RANG_UV_CONTSUB" in capsys.readouterr().err
+    assert "SNEL_UV_CONTSUB" in capsys.readouterr().err

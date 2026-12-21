@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Apply format check (research/lofar-l0.md section 6): DP3 applycal of
-rang's H5parm against rang's analytic correction V / (g_p conj(g_q)).
-    apply_check.py <prepared.MS> <rang.h5> <applycal dump .npz> <solint> <nchan>"""
+snelkat's H5parm against snelkat's analytic correction V / (g_p conj(g_q)).
+    apply_check.py <prepared.MS> <snelkat.h5> <applycal dump .npz> <solint> <nchan>"""
 
 import json
 import sys
@@ -12,7 +12,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compare
-from rang import lofar
+from snel import lofar
 
 ms, h5, dump, solint, nchan = sys.argv[1:6]
 cols = lofar.read(ms)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Step L7 (#206): `rang-core line uvcontsub`, pre-gate L-0 of gate L-1
+"""Step L7 (#206): `snel line uvcontsub`, pre-gate L-0 of gate L-1
 (research/l1-line-gate.md section 3): a polynomial continuum removed to
 1e-6 of its amplitude on line-free channels, the line left as it was,
 weights used, a second fit refused and an interrupted fit resumed once."""
@@ -9,8 +9,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_cli, core_ms, core_ms_write, line, line_fit
-from rang import core_writeback as wb
+from snel import core_cli, core_ms, core_ms_write, line, line_fit
+from snel import core_writeback as wb
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(

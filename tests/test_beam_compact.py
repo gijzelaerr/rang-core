@@ -4,7 +4,7 @@ storage round trip, channel split and the baselines' normalisation."""
 
 import numpy as np
 import pytest
-from rang import beam_compact as bc
+from snel import beam_compact as bc
 
 
 def _truth(n_freq=12):

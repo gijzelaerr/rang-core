@@ -15,7 +15,7 @@ ARMS=("$@")
 [ ${#ARMS[@]} -gt 0 ] || ARMS=(O I S1 S2 S4 S8)
 HERE=$(cd "$(dirname "$0")" && pwd)
 LOCK="$HOME/Github/rang/tools/heavy_lock.py"
-PY=${RANG_MN_PYTHON:?}
+PY=${SNEL_MN_PYTHON:?}
 mkdir -p "$RUN"
 for arm in "${ARMS[@]}"; do
   case $arm in

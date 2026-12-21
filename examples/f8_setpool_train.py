@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from rang import f5net, f8net
+from snel import f5net, f8net
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("f5_train", HERE / "f5_train.py")

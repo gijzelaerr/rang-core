@@ -3,18 +3,18 @@
 on this task's own copy of `e2a.ms` from E2-A's archived products, so that
 CORRECTED_DATA is E2-A's final self-calibrated data again.
 
-    python tools/oracles/ts-p2/e2a_replay.py MS RANG_RUN OUT_JSON
+    python tools/oracles/ts-p2/e2a_replay.py MS SNEL_RUN OUT_JSON
 
-MS is the copy (`e2a-replay.ms`, with its `.flagversions`); RANG_RUN is
+MS is the copy (`e2a-replay.ms`, with its `.flagversions`); SNEL_RUN is
 E2-A's run directory (`D:/rang/outputs/e2a-20261115/rang-run`), only read.
 Steps, each recorded in OUT_JSON with its check:
 
 2. restore FLAG to `rang_selfcal_20261115T161755Z`; count flagged cells in
    the MS (10,747,830,624 expected) and in ESO137-001 (7,843,952,228);
-3. apply K1, G1, B1 as E2-A's apply stage (`rang.applycal.applycal`, the
+3. apply K1, G1, B1 as E2-A's apply stage (`snel.applycal.applycal`, the
    configuration's interp and gainfield) into CORRECTED_DATA;
 4. self-calibration round 2's store (Sa, solint 120) applied in place with
-   `rang.cal_selfcal.apply`, its rows and bins rebuilt by
+   `snel.cal_selfcal.apply`, its rows and bins rebuilt by
    `cal_selfcal.time_bins` (bin times must equal the store's exactly);
    ESO137-001's flagged cells then 8,082,693,644 (E2-A's round 1 added no
    flag, so round 1 is only read and recorded).
@@ -26,7 +26,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import applycal, cal_selfcal, core_ms, core_writeback
+from snel import applycal, cal_selfcal, core_ms, core_writeback
 
 VERSION = "rang_selfcal_20261115T161755Z"
 EXPECT_MS, EXPECT_FIELD, EXPECT_AFTER = 10_747_830_624, 7_843_952_228, 8_082_693_644

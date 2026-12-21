@@ -9,7 +9,7 @@
 //! grow flags around (near time, near frequency, more than four flagged
 //! neighbours), then extend across frequency and time by the `growfreq` and
 //! `growtime` percentages, then across correlations. The chunking (CASA's
-//! 60 s `MSInterval` chunks) is the caller's (`rang.flag_extend`).
+//! 60 s `MSInterval` chunks) is the caller's (`snel.flag_extend`).
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the GNU General Public
 //! License, version 3 or (at your option) any later version; see `LICENSE`.

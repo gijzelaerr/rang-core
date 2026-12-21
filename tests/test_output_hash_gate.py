@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from snel import legacy
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -54,7 +55,7 @@ def test_fits_header_leaves_out_the_volatile_cards():
     for h, date in ((h1, "2026-12-09T08:00:00"), (h2, "2026-12-10T09:30:00")):
         h["BMAJ"] = 0.008
         h["DATE"] = date
-        h["ORIGIN"] = "rang " + date
+        h["ORIGIN"] = "snelkat " + date
         h.add_history("made at " + date)
     assert gate.fits_header_text(h1) == gate.fits_header_text(h2)
     h2["BMAJ"] = 0.009
@@ -81,7 +82,9 @@ def test_the_reference_records_provenance_for_each_platform():
         assert entry["runtime"], key
         prov = entry["provenance"]
         assert prov["commit"] and prov["host"] and prov["recorded_utc"], key
-        assert prov["threads"] == gate.THREADS and prov["simd"] == gate.SIMD, key
+        # Recorded before the rename to snelkat: RANG_* names.
+        simd = {legacy.variable(k): v for k, v in prov["simd"].items()}
+        assert prov["threads"] == gate.THREADS and simd == gate.SIMD, key
         assert set(entry["hashes"]) == set(gate.CASES), key
         assert all(entry["hashes"][s] for s in gate.CASES), key
         # issue #459: the Sd case ran the solver_flags pass at its default
@@ -174,7 +177,7 @@ def test_lightcurve_items_leave_out_wall_times_and_the_scratch_path(tmp_path):
 
 
 def test_the_checks_run_the_gate():
-    from rang import check
+    from snel import check
 
     names = [s[0] for s in check.steps("py")]
     assert names[-2:] == ["gain-hashes", "output-hashes"]
@@ -224,7 +227,7 @@ def test_matrix_overlay_merges_mappings_and_replaces_lists(tmp_path):
 def test_matrix_overlays_are_valid_configurations(tmp_path):
     """Every overlay in tools/determinism/ gives a configuration that the
     schema accepts, and the chain ends with the lightcurve case."""
-    from rang import core_config
+    from snel import core_config
 
     overlays = sorted((gate.ROOT / "tools" / "determinism").glob("*.yaml"))
     assert {p.stem for p in overlays} >= {

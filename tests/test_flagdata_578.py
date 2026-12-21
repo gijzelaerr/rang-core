@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Issue #578: `rang.tasks.flagdata` refuses `autocorr=True` outside
+"""Issue #578: `snel.tasks.flagdata` refuses `autocorr=True` outside
 `mode='manual'` (the W4 rule) and refuses calibration tables without `CPARAM`
 with `Unsupported` naming CASA's `FPARAM`/`SNR` columns."""
 
@@ -10,8 +10,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms, core_ms_write, tasks
-from rang.formats import caltable
+from snel import core_ms, core_ms_write, tasks
+from snel.formats import caltable
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -75,7 +75,7 @@ def test_autocorr_true_outside_manual_is_refused_before_any_write(
     with pytest.raises(tasks.Unsupported, match="autocorr"):
         tasks.flagdata(vis=str(ms), mode=mode, autocorr=True, flagbackup=False)
     assert _flag_sha(ms) == before
-    assert not list(tmp_path.glob("*.rang-receipt.json"))
+    assert not list(tmp_path.glob("*.snel-receipt.json"))
     if mode != "summary":
         with pytest.raises(tasks.Unsupported, match="autocorr"):
             tasks.flagdata_step(str(ms), mode=mode, autocorr=True)

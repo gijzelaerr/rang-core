@@ -12,7 +12,7 @@ WHAT=${3:-all}
 PY=${F5_PY:-$HOME/Build/tmp/20261119-f5-torch/bin/python}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 T=$HERE/examples/f5_train.py
-export GPU_CHECK=${GPU_CHECK:-"cmd.exe /c python C:/Users/gijsm/.gpu/gpu_run.py check --owner rang --minutes 15"}
+export GPU_CHECK=${GPU_CHECK:-"cmd.exe /c python C:/Users/gijsm/.gpu/gpu_run.py check --owner snelkat --minutes 15"}
 mkdir -p "$OUT"
 step() {  # name, args...
   local name=$1; shift

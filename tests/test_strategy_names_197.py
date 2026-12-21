@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_pipeline, strategies
+from snel import core_pipeline, strategies
 from test_w2_commands import cli, column, make_ms, pytestmark  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,7 +55,7 @@ def fake_caracal(tmp_path, monkeypatch):
     """CARACal served from the research copy (the pinned file's bytes)."""
     if not CARACAL_COPY.is_file():
         pytest.skip("needs the research copy of CARACal's strategy")
-    monkeypatch.setenv("RANG_STRATEGY_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setenv("SNEL_STRATEGY_CACHE", str(tmp_path / "cache"))
     calls = []
 
     def urlopen(url, timeout=None):

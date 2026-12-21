@@ -115,7 +115,7 @@ def test_dev_smoke_sd_passes_the_config_check_where_average_time_refuses(
 ):
     """The override the configuration exists for: D's `average_time: true`
     with an Sd term is a refusal, the configuration's `false` is not."""
-    core_config = pytest.importorskip("rang.core_config")
+    core_config = pytest.importorskip("snel.core_config")
     sd = configured("dev-smoke-sd", d_cfg, tmp_path / "o")["selfcal"]
     for average_time, refused in ((False, False), (True, True)):
         cfg, errors = core_config.resolve(
@@ -159,7 +159,7 @@ def test_dev_smoke_sky_sd_is_sky_with_the_sd_round(d_cfg, tmp_path):
 
 
 def test_dev_smoke_sky_sd_passes_the_config_check(d_cfg, tmp_path):
-    core_config = pytest.importorskip("rang.core_config")
+    core_config = pytest.importorskip("snel.core_config")
     selfcal = configured("dev-smoke-sky-sd", d_cfg, tmp_path / "o")["selfcal"]
     cfg, errors = core_config.resolve({"version": 1, "selfcal": selfcal})
     assert not errors
@@ -238,33 +238,33 @@ def test_flag_versions_are_hashed_without_the_save_time(tmp_path):
     def run(root, stamp, pid, flag=b"\x00", name="apply"):
         ms = root / "x.ms"
         top = root / "x.ms.flagversions"
-        version = top / f"flags.rang_{name}_{stamp}"
+        version = top / f"flags.snel_{name}_{stamp}"
         version.mkdir(parents=True)
         (version / "table.dat").write_bytes(
-            b"desc rang_" + name.encode() + b"_" + stamp.encode()
+            b"desc snel_" + name.encode() + b"_" + stamp.encode()
         )
         (version / "table.f0_TSM1").write_bytes(flag * 16)
         (version / "table.lock").write_bytes(stamp.encode())
         (top / "FLAG_VERSION_LIST").write_text(
-            f"rang_original : x\nrang_{name}_{stamp} : y\n"
+            f"snel_original : x\nrang_{name}_{stamp} : y\n"
         )
         journal = {
             "state": "closed",
             "ms": str(ms),
-            "flag_backup": f"rang_{name}_{stamp}",
+            "flag_backup": f"snel_{name}_{stamp}",
             "pid": pid,
             "host": f"h{pid}",
             "started": stamp,
             "finished": stamp,
         }
-        (top / "rang-writeback.json").write_text(json.dumps(journal))
+        (top / "snel-writeback.json").write_text(json.dumps(journal))
         return dev_bench.flagversion_hashes(ms, str(root))
 
     a = run(tmp_path / "a", "20261210T161609Z", 1)
     b = run(tmp_path / "b", "20261210T162450Z", 2)
     assert a == b
-    assert "flags.rang_apply_<time>/table.dat" in a
-    assert "flags.rang_apply_<time>/table.lock" not in a
+    assert "flags.snel_apply_<time>/table.dat" in a
+    assert "flags.snel_apply_<time>/table.lock" not in a
     assert run(tmp_path / "c", "20261210T162450Z", 2, flag=b"\x01") != a
     assert run(tmp_path / "d", "20261210T162450Z", 2, name="flag") != a
     assert dev_bench.flagversion_hashes(tmp_path / "none.ms") == {}
@@ -308,7 +308,7 @@ def test_pressure_totals_and_io_note(tmp_path):
 
 
 def test_run_stage_records_cpu_and_io(tmp_path):
-    """run_stage runs `<rang-core> <stage> CONFIG MS --run-dir RUN` and adds
+    """run_stage runs `<snelkat> <stage> CONFIG MS --run-dir RUN` and adds
     the CPU seconds and an `io` record (Linux figures, or empty)."""
     import sys
 

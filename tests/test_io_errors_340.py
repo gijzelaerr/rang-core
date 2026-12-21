@@ -8,12 +8,12 @@ import json
 import shutil
 
 import pytest
-from rang import core_ms
+from snel import core_ms
 from test_w2_commands import cli, make_ms, write_config
 
 
 def _state(ms):
-    path = ms.with_name(ms.name + ".rang-run") / "state.json"
+    path = ms.with_name(ms.name + ".snel-run") / "state.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 

@@ -9,8 +9,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_config, core_flag, core_ms_write, core_tasks
-from rang import core_pipeline as pipe
+from snel import core_config, core_flag, core_ms_write, core_tasks
+from snel import core_pipeline as pipe
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -146,7 +146,7 @@ def test_the_kernel_refuses_bad_arguments(bad):
 
 def _config(flag):
     raw = {
-        "schema": "rang-config",
+        "schema": "snel-config",
         "version": 1,
         "flag": {"strategy": "s.yaml", **flag},
     }

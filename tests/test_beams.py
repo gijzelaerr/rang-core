@@ -7,7 +7,7 @@ jax = pytest.importorskip("jax")
 jax.config.update("jax_enable_x64", True)
 import jax.numpy as jnp
 import numpy as np
-from rang.beams import (
+from snel.beams import (
     beam_table,
     cosine_taper,
     load_katbeam,
@@ -15,8 +15,8 @@ from rang.beams import (
     predict_tabulated,
     voltage_beam,
 )
-from rang.observability import sky_locked_information
-from rang.pointing import C, predict, solve_pointing
+from snel.observability import sky_locked_information
+from snel.pointing import C, predict, solve_pointing
 
 
 @pytest.fixture(scope="module")

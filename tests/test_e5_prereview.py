@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_config as cc
+from snel import core_config as cc
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -95,7 +95,7 @@ def test_the_reported_forms_are_configuration_errors(text):
     ],
 )
 def test_no_configuration_writes_data(section, key):
-    """WB-01: only FLAG is backed up, so every column rang writes refuses
+    """WB-01: only FLAG is backed up, so every column snelkat writes refuses
     DATA. selfcal.input_column DATA is only read; the stage refuses to copy
     apply's output into it."""
     raw = copy.deepcopy(BASE)
@@ -105,7 +105,7 @@ def test_no_configuration_writes_data(section, key):
 
 
 def test_the_write_back_session_never_writes_data(tmp_path):
-    from rang import core_ms, core_ms_write, core_writeback
+    from snel import core_ms, core_ms_write, core_writeback
 
     if not core_ms_write.has_creator():
         pytest.skip("extension built without the table writer")
@@ -129,8 +129,8 @@ def test_the_write_back_session_never_writes_data(tmp_path):
 def test_selfcal_refuses_to_copy_apply_output_into_data(tmp_path):
     """WB-01: with this run's apply finished, selfcal would copy
     apply.column into its input column; DATA there is refused."""
-    from rang import core_ms_write
-    from rang import core_pipeline as pipe
+    from snel import core_ms_write
+    from snel import core_pipeline as pipe
 
     if not core_ms_write.has_creator():
         pytest.skip("extension built without the table writer")
@@ -155,8 +155,8 @@ def test_selfcal_refuses_to_copy_apply_output_into_data(tmp_path):
 def test_the_missing_model_column_refusal_names_the_imager_option(tmp_path):
     """CLI-07: the refusal said MODEL_DATA from the imager was a future
     task; `image.write_model: true` writes it."""
-    from rang import core_ms_write
-    from rang import core_pipeline as pipe
+    from snel import core_ms_write
+    from snel import core_pipeline as pipe
 
     if not core_ms_write.has_creator():
         pytest.skip("extension built without the table writer")

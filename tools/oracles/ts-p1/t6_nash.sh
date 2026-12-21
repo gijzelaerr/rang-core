@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 # TS-P1 T6 on the shared host nash (research/ts-p1.md 13.4, amended 15.8):
-# rang-core lightcurve against WSClean 3.7 -intervals-out on tsp1-held2, three
+# snel lightcurve against WSClean 3.7 -intervals-out on tsp1-held2, three
 # readings each, in the order R W W R R W, under one exclusive heavy-lock hold:
 #
 #   nice -n 19 ionice -c3 python3 ~/Github/rang/tools/heavy_lock.py run -- \
@@ -22,7 +22,7 @@ py=$checkout/.venv/bin/python
 timed="$py $checkout/tools/oracles/nash/timed.py --out $work/readings.jsonl"
 mkdir -p "$work"
 { git -C "$checkout" rev-parse HEAD; git -C "$checkout" status --short;
-  sha256sum "$checkout"/python/rang/_core*.so "$ws"; } > "$work/code.txt"
+  sha256sum "$checkout"/python/snel/_core*.so "$ws"; } > "$work/code.txt"
 if [ ! -d "$work/wsc-ms/tsp1-held2.ms" ]; then
   mkdir -p "$work/wsc-ms"; cp -r "$data/tsp1-held2.ms" "$work/wsc-ms/"
 fi
@@ -36,7 +36,7 @@ for arm in $order; do
     nr=$((nr + 1)); out=$work/lc-t6-r$nr
     warm "$data/tsp1-held2.ms"
     RAYON_NUM_THREADS=16 $timed --label "rang-r$nr" --log "$work/lc-t6-r$nr.log" -- \
-      "$py" -m rang.core_cli lightcurve "$data/tsp1-held2.ms" --field 3 \
+      "$py" -m snel.core_cli lightcurve "$data/tsp1-held2.ms" --field 3 \
       --positions "$data/tsp1-held2.positions.csv" --size 2048 --scale 2asec \
       --out "$out"
   else

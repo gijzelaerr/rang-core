@@ -5,7 +5,7 @@ import json
 
 import numpy as np
 import pytest
-from rang import core_campaign
+from snel import core_campaign
 
 
 def _memcpyed_chunk(payload, blocksize=0):

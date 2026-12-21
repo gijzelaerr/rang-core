@@ -6,8 +6,8 @@ without changing the stage hash of a configuration that leaves it out."""
 
 import numpy as np
 import pytest
-from rang import calmodels, core_config, core_ms_write, fluxstd
-from rang import core_pipeline as pipe
+from snel import calmodels, core_config, core_ms_write, fluxstd
+from snel import core_pipeline as pipe
 
 UHF = np.linspace(544e6, 1088e6, 16)  # MeerKAT UHF, below CARACal 2016's 843 MHz
 

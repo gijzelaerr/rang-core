@@ -1,17 +1,17 @@
-"""Issue #342: `rang-core report RUN`, every number against a direct read."""
+"""Issue #342: `snel report RUN`, every number against a direct read."""
 
 import json
 from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_bandpass, cal_delay, cal_gain, core_cli, core_ms, report
-from rang.formats import caltable
+from snel import cal_bandpass, cal_delay, cal_gain, core_cli, core_ms, report
+from snel.formats import caltable
 from test_c2e_calibrate import calibrator_ms
 from test_w2_commands import cli, make_ms, write_config
 from test_w3b_chainchunks import unit
 
-pytest.importorskip("rang._core")
+pytest.importorskip("snel._core")
 
 
 @pytest.fixture(scope="module")
@@ -20,7 +20,7 @@ def run_dir(tmp_path_factory):
     ms = make_ms(tmp / "x.ms")
     config = write_config(tmp, "run: {stages: [flag, calibrate, apply]}\n")
     cli("run", config, ms)
-    return ms, ms.with_name("x.ms.rang-run")
+    return ms, ms.with_name("x.ms.snel-run")
 
 
 def _col(ms, name):
@@ -56,7 +56,7 @@ def test_report_of_a_run_and_its_files(run_dir, tmp_path):
     assert core_cli.main(["report", str(ms), "--out", str(tmp_path)]) == 0
     got = json.loads((tmp_path / "report.json").read_text())
     page = (tmp_path / "report.html").read_text()
-    assert got["schema"] == "rang.report" and got["run"] == str(run)
+    assert got["schema"] == "snel.report" and got["run"] == str(run)
     flag = json.loads((run / "flag" / "summary.json").read_text())
     (row,) = [s for s in got["flags"]["stages"] if s["stage"] == "flag"]
     assert row["flagged_after"] == flag["flagged_after"]

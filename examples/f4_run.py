@@ -58,8 +58,8 @@ def main():
     (code / "diff.patch").write_text(diff, encoding="utf-8")
     (code / "command").write_text(" ".join(cmd) + "\n", encoding="utf-8")
     for pat in (
-        "python/rang/f3*.py",
-        "python/rang/f4*.py",
+        "python/snel/f3*.py",
+        "python/snel/f4*.py",
         "examples/f3_*.py",
         "examples/f4_*.py",
         "core/src/f3flag.rs",

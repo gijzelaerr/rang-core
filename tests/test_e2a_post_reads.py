@@ -43,7 +43,7 @@ def test_order_puts_the_reads_after_2b_and_before_restore():
 
 
 def fake_colnames(monkeypatch, cols):
-    from rang import core_ms
+    from snel import core_ms
 
     class T:
         nrows = 0
@@ -61,7 +61,7 @@ def fake_colnames(monkeypatch, cols):
 
 
 def test_restore_refuses_the_matched_state(tmp_path, monkeypatch):
-    from rang import core_writeback
+    from snel import core_writeback
 
     fake_colnames(monkeypatch, ["DATA", "FLAG", "E2_CASA_FLAG", "E2_WEIGHT", "WEIGHT"])
     monkeypatch.setattr(core_writeback, "restore_flags",
@@ -190,7 +190,7 @@ def small_meta(seed=0, nant=4, ntime=(7, 5), autos=True):
 
 @pytest.mark.parametrize("n", [0, 1, 3])
 def test_layout_bins_are_rangs_time_bins(n):
-    from rang import cal_selfcal
+    from snel import cal_selfcal
 
     time, scan, a1, a2 = small_meta()
     lay = post.qc_layout(time, scan, a1, a2, n)
@@ -330,8 +330,8 @@ def fake_predict(name, uvw, nchan):
 
 
 def setup_qc_avg(tmp_path, monkeypatch, *, break_model=False):
-    from rang import _core, cal_selfcal, core_model, core_ms, core_pipeline
-    from rang.formats import flagversions
+    from snel import _core, cal_selfcal, core_model, core_ms, core_pipeline
+    from snel.formats import flagversions
 
     rng = np.random.default_rng(7)
     cols = make_ms(tmp_path, rng)
@@ -528,7 +528,7 @@ def test_launcher_runs_order_inplace_with_a_booking_per_step():
 
 
 def test_qc_selfcal_compares_stored_gains(tmp_path, monkeypatch):
-    from rang import cal_selfcal
+    from snel import cal_selfcal
 
     rng = np.random.default_rng(9)
     ms, r = tmp_path / "e2a.ms", tmp_path / "R"

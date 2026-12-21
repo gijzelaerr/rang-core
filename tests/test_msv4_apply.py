@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""`rang-core run` with calibrate and apply on an MSv4 store
+"""`snel run` with calibrate and apply on an MSv4 store
 (research/msv4-apply.md), on the synthetic store of test_msv4_calibrate.
 The gate (against the MSv2 stage on converted MSs) is the note's harness;
 these tests check the wiring: the corrected group is added with the base
@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import test_msv4_calibrate as cal_tests
-from rang import msv4
+from snel import msv4
 
 pytestmark = pytest.mark.skipif(
     not msv4.has_msv4(), reason="the [msv4] extra is absent"
@@ -51,7 +51,7 @@ def _files(path):
 
 
 def _cli(*argv):
-    from rang import core_cli
+    from snel import core_cli
 
     return core_cli.dispatch(["--no-pin-threads", *[str(a) for a in argv]])
 
@@ -100,20 +100,20 @@ def test_apply_adds_the_group_and_writes_only_what_it_says(store, tmp_path):
     assert (flag | base.getcol_rows("FLAG", rows)).sum() == flag.sum()
     versions = Path(str(s) + ".flagversions")
     text = (versions / "FLAG_VERSION_LIST").read_text(encoding="utf-8")
-    assert "rang_original" in text and "rang_apply_" in text
-    journal = json.loads((versions / "rang-writeback.json").read_text(encoding="utf-8"))
+    assert "snel_original" in text and "snel_apply_" in text
+    journal = json.loads((versions / "snel-writeback.json").read_text(encoding="utf-8"))
     assert journal["state"] == "closed" and journal["written"] == ["FLAG"]
-    from rang import msv4_flags
+    from snel import msv4_flags
 
-    msv4_flags.restore_flags(s, "rang_original")
+    msv4_flags.restore_flags(s, "snel_original")
     restored = _files(s)
     assert all(restored[k] == before[k] for k in before if "/FLAG/" in k)
 
 
 def test_apply_equals_the_kernel_on_the_store_rows(store, tmp_path):
     """TA then TB applied with `cal_apply.apply_jones` to the store's rows."""
-    from rang import cal_apply, core_config, core_pipeline
-    from rang.formats import quartical_store
+    from snel import cal_apply, core_config, core_pipeline
+    from snel.formats import quartical_store
 
     s = _run(store, tmp_path / "k")
     got, got_flag = _corrected(s)
@@ -127,7 +127,7 @@ def test_apply_equals_the_kernel_on_the_store_rows(store, tmp_path):
     flag = base.getcol_rows("FLAG", rows)
     a1, a2 = info["rows"]["ANTENNA1"], info["rows"]["ANTENNA2"]
     summary = json.loads(
-        (Path(str(s) + ".rang-run") / "calibrate" / "summary.json").read_text("utf-8")
+        (Path(str(s) + ".snel-run") / "calibrate" / "summary.json").read_text("utf-8")
     )
     for table in summary["tables"]:
         for p in quartical_store.read_term(table["store"], table["name"]):

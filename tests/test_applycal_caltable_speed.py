@@ -9,8 +9,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import applycal, cal_apply, cal_gain, core_ms, core_ms_write
-from rang.formats import caltable
+from snel import applycal, cal_apply, cal_gain, core_ms, core_ms_write
+from snel.formats import caltable
 
 ROOT = Path(__file__).resolve().parents[1]
 _w1_spec = importlib.util.spec_from_file_location(

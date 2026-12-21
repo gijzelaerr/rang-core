@@ -7,9 +7,9 @@ The tiled tables are sparse: the writer sizes tile files with `set_len`, so
 only the tiles written take disk, and these run where the file system makes
 sparse files (Linux and macOS; skipped on Windows, where NTFS fills the gap).
 Each case writes three-row blocks at the first, the middle and the last
-rows, reads them back with rang's reader and, when casacure (the optional
+rows, reads them back with snelkat's reader and, when casacure (the optional
 casacore oracle) is installed, with casacore. The other direction is a table
-casacure creates, which rang reads and writes at the high rows. A
+casacure creates, which snelkat reads and writes at the high rows. A
 StandardStMan indirect array file past 4 GiB is not sparse (4.4 GB written),
 so that case runs only on a disk with 30 GB free."""
 
@@ -19,7 +19,7 @@ import sys
 
 import numpy as np
 import pytest
-from rang import core, core_ms, core_ms_write
+from snel import core, core_ms, core_ms_write
 
 pytestmark = pytest.mark.skipif(
     not core_ms_write.has_creator(), reason="extension built without the table writer"
@@ -96,7 +96,7 @@ def _create(path, nrow, manager):
     return core_ms_write.Table(path, _writer=writer)
 
 
-def _check_rang(path, vals, nrow):
+def _check_snel(path, vals, nrow):
     with core_ms.open_table(path) as t:
         assert t.nrows == nrow
         for r, (d, f) in vals.items():
@@ -140,7 +140,7 @@ def _check_casacore(path, vals, nrow):
 
 @pytest.mark.parametrize("manager", MANAGERS)
 @pytest.mark.parametrize("nrow", [JUST_PAST_2_31, TRACK])
-def test_rang_writes_past_2_31_cells(sparse, tmp_path, manager, nrow):
+def test_snel_writes_past_2_31_cells(sparse, tmp_path, manager, nrow):
     path = tmp_path / "big.tab"
     vals = _values(nrow, 270)
     with _create(path, nrow, manager) as t:
@@ -150,12 +150,12 @@ def test_rang_writes_past_2_31_cells(sparse, tmp_path, manager, nrow):
         t.flush()
     data = next(p for p in path.iterdir() if p.name.startswith("table.f0_TSM"))
     assert data.stat().st_size >= nrow * NCHAN * NCORR * 8 > 1 << 34
-    _check_rang(path, vals, nrow)
+    _check_snel(path, vals, nrow)
     _check_casacore(path, vals, nrow)
     shutil.rmtree(path)
 
 
-def test_rang_grows_a_table_past_2_31_cells(sparse, tmp_path):
+def test_snel_grows_a_table_past_2_31_cells(sparse, tmp_path):
     """addrows in chunks (the growth path of split and ingest), then writes
     at the high rows."""
     path = tmp_path / "grown.tab"
@@ -171,12 +171,12 @@ def test_rang_grows_a_table_past_2_31_cells(sparse, tmp_path):
             t.putcol("DATA", d, r)
             t.putcol("FLAG", f, r)
         t.flush()
-    _check_rang(path, vals, nrow)
+    _check_snel(path, vals, nrow)
     _check_casacore(path, vals, nrow)
 
 
 @pytest.mark.parametrize("manager", MANAGERS)
-def test_casacore_table_past_2_31_cells_read_and_written_by_rang(
+def test_casacore_table_past_2_31_cells_read_and_written_by_snel(
     sparse, tmp_path, manager
 ):
     if _ct() is None:
@@ -215,8 +215,8 @@ def test_casacore_table_past_2_31_cells_read_and_written_by_rang(
         [sys.executable, "-c", code, str(path), str(nrow), manager, str(given)],
         check=True,
     )
-    _check_rang(path, vals, nrow)
-    # rang writes into casacore's table at the high rows; casacore reads it.
+    _check_snel(path, vals, nrow)
+    # snelkat writes into casacore's table at the high rows; casacore reads it.
     new = {r: (d * 2, ~f) for r, (d, f) in vals.items()}
     t = core_ms_write.open_table(path, readonly=False)
     try:
@@ -226,11 +226,11 @@ def test_casacore_table_past_2_31_cells_read_and_written_by_rang(
         t.flush()
     finally:
         t.close()
-    _check_rang(path, new, nrow)
+    _check_snel(path, new, nrow)
     _check_casacore(path, new, nrow)
 
 
-def test_rang_adds_a_column_to_a_table_past_2_31_cells(sparse, tmp_path):
+def test_snel_adds_a_column_to_a_table_past_2_31_cells(sparse, tmp_path):
     """addcols (write-back's ensure_column) on a table of TRACK rows."""
     path = tmp_path / "add.tab"
     nrow = TRACK
@@ -261,7 +261,7 @@ def test_rang_adds_a_column_to_a_table_past_2_31_cells(sparse, tmp_path):
         t.flush()
     finally:
         t.close()
-    _check_rang(path, vals, nrow)
+    _check_snel(path, vals, nrow)
     _check_casacore(path, vals, nrow)
 
 

@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from astropy.io import fits
-from rang import _core, line_transfer
+from snel import _core, line_transfer
 
 
 def _write_raw_fits(path: Path, cards: list[tuple[str, str]], payload: bytes) -> None:

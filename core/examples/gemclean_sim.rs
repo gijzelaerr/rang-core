@@ -30,19 +30,19 @@
 //! writes `OUTDIR/gemclean.json`; it embeds `OUTDIR/bin-report.json` when it
 //! exists.
 
-use rang_core::clean::Psf;
-use rang_core::clean_certified::{
+use snelkat_core::clean::Psf;
+use snelkat_core::clean_certified::{
     self, Certified, DriverSettings, Measurement, MinorRule, WgridMeasurement, psf_from_double,
 };
-use rang_core::gemclean::host::{Measured, Probe, min_median};
-use rang_core::gemclean::input::{self, Selection};
-use rang_core::gemclean::json::{arr, num, obj, text};
-use rang_core::gemclean::kernels::{self, Level};
-use rang_core::gemclean::measure::GridMeasurement;
-use rang_core::gemclean::sim::{self, SimSpec, Sky};
-use rang_core::gemclean::{self, Beam, Outcome, Settings};
-use rang_core::weights::WeightClass;
-use rang_core::wgridder::Options;
+use snelkat_core::gemclean::host::{Measured, Probe, min_median};
+use snelkat_core::gemclean::input::{self, Selection};
+use snelkat_core::gemclean::json::{arr, num, obj, text};
+use snelkat_core::gemclean::kernels::{self, Level};
+use snelkat_core::gemclean::measure::GridMeasurement;
+use snelkat_core::gemclean::sim::{self, SimSpec, Sky};
+use snelkat_core::gemclean::{self, Beam, Outcome, Settings};
+use snelkat_core::weights::WeightClass;
+use snelkat_core::wgridder::Options;
 use std::path::Path;
 use std::time::Instant;
 
@@ -299,7 +299,10 @@ fn sparse_subset(
                 if q < nant {
                     uvw.extend_from_slice(&data.uvw[3 * row..3 * row + 3]);
                     vis.extend(data.vis[row * nchan..(row + 1) * nchan].iter().map(|v| {
-                        rang_core::clean_certified::Complex::new(f64::from(v.re), f64::from(v.im))
+                        snelkat_core::clean_certified::Complex::new(
+                            f64::from(v.re),
+                            f64::from(v.im),
+                        )
                     }));
                     for &w in &data.weight[row * nchan..(row + 1) * nchan] {
                         wgt.push(f64::from(w));
@@ -1136,7 +1139,7 @@ fn sim_args(args: &[String]) -> Result<SimSpec, String> {
 }
 
 fn main() {
-    rang_core::wgridder::set_default_plane_group(rang_core::wgridder::PLANE_GROUP);
+    snelkat_core::wgridder::set_default_plane_group(snelkat_core::wgridder::PLANE_GROUP);
     let args: Vec<String> = std::env::args().collect();
     let result = match (args.get(1).map(String::as_str), args.get(2)) {
         (Some("write"), Some(out)) => write(Path::new(out), &default_spec()),

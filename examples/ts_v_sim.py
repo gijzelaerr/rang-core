@@ -37,9 +37,9 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms_write as tables
-from rang import simtruth as st
-from rang import simtruth_ms
+from snel import core_ms_write as tables
+from snel import simtruth as st
+from snel import simtruth_ms
 
 
 def _load(name):

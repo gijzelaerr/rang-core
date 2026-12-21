@@ -1,14 +1,14 @@
 # One pointing of the MeerKAT Galactic Centre mosaic (SSV-20180505-FC-01;
-# Heywood et al. 2022, ApJ 925, 165) through rang-core, Stokes I:
+# Heywood et al. 2022, ApJ 925, 165) through snelkat, Stokes I:
 # docs/tutorials/galactic-centre.md. PROPOSED, NOT RUN: no Galactic Centre
-# pointing has been through rang yet. The chain is E2-N's Stokes I part
+# pointing has been through snelkat yet. The chain is E2-N's Stokes I part
 # (research/results/e2n-scripts/e2n.yaml); the imaging and self-calibration
-# follow the paper where rang-core has the setting, and say so where not.
-# `rang-core config defaults` lists every key with its default.
-schema: rang-config
+# follow the paper where snelkat has the setting, and say so where not.
+# `snel config defaults` lists every key with its default.
+schema: snel-config
 version: 1
 
-# FIELD names by role: replace them with what `rang-core listobs <ms>`
+# FIELD names by role: replace them with what `snel listobs <ms>`
 # shows. J1830-3602 is the J2000 name of the secondary, PKS B1827-360; the
 # target is named after the pointing (GC17, GC16, ...; TARGET in 1525645867).
 fields:
@@ -24,7 +24,7 @@ data:
   memory_limit_gb: 90
 
 # CARACal's first-pass calibrator strategy, the copy E2-N used (relative to
-# this file; copy both elsewhere and fix this path). rang's
+# this file; copy both elsewhere and fix this path). snelkat's
 # meerkat_l preset adds oxkat's known-RFI bands (all baselines: three
 # ranges; under 600 m: satellite and transmitter bands), which is the
 # paper's "telecom bands on baselines under 600 m".
@@ -68,7 +68,7 @@ apply:
 # sub-bands, a 4th-order spectral polynomial, masked deep cleaning.
 # 6,144^2 at 1.2" is 2.05 deg, the B = 0.5 circle (radius 0.55 deg) with
 # room for the sources in the sidelobes; 6,144^2 is the size of the UHF
-# gate's images, the largest rang has booked (128 GB).
+# gate's images, the largest snelkat has booked (128 GB).
 image:
   fields: [target]
   column: CORRECTED_DATA

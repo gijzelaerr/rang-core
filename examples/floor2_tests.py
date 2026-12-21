@@ -23,8 +23,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import floor_tests as ft
-from rang import core_ms
-from rang.core_imaging import read_fits
+from snel import core_ms
+from snel.core_imaging import read_fits
 
 REPO = Path(__file__).resolve().parents[1]
 ARCHIVE = REPO / "research/results/imaging-floor"

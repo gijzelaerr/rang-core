@@ -354,10 +354,10 @@ def test_image_terms_compare_needs_the_base_spots():
 def test_stage_hashes_ignore_times_paths_and_receipts(tmp_path):
     def arm(name, seconds, pixel):
         folder = tmp_path / name / "arm"
-        run = folder / "x.ms.rang-run"
+        run = folder / "x.ms.snel-run"
         (run / "image").mkdir(parents=True)
         (run / "receipts").mkdir()
-        (run / "receipts" / f"image-{name}.rang-receipt.json").write_text("{}")
+        (run / "receipts" / f"image-{name}.snel-receipt.json").write_text("{}")
         (run / "config.resolved.json").write_text(json.dumps({"ms": str(folder)}))
         (run / "image" / "a.fits").write_bytes(bytes([pixel]) * 16)
         (run / "image" / "run.log").write_text(name)
@@ -385,16 +385,16 @@ SECTIONS = {
     "selfcal": ("image", "selfcal"),
 }
 
-# A stand-in for `rang-core <stage> <config> <ms>`: the stage's output is a
+# A stand-in for `snel <stage> <config> <ms>`: the stage's output is a
 # digest of the MS as it finds it and of the sections it depends on, and it
-# changes the MS; like rang, it refuses a run directory bound to another MS.
+# changes the MS; like snelkat, it refuses a run directory bound to another MS.
 FAKE_STAGE = """
 import hashlib, json, sys
 from pathlib import Path
 import yaml
 stage, config, ms = sys.argv[1], yaml.safe_load(Path(sys.argv[2]).read_text()), Path(sys.argv[3])
 sections = SECTIONS[stage]
-run = ms.with_name(ms.name + ".rang-run")
+run = ms.with_name(ms.name + ".snel-run")
 (run / stage).mkdir(parents=True, exist_ok=True)
 state = run / "state.json"
 if state.exists() and json.loads(state.read_text())["ms"] != str(ms):
@@ -524,9 +524,9 @@ def test_a_copied_state_names_its_own_folder(tmp_path, monkeypatch):
     run, _ = shared_setup(tmp_path, monkeypatch)
     run("shared", keep_ms=True)
     arm = tmp_path / "shared" / "e" / "on-sc"
-    state = json.loads((arm / "x.ms.rang-run" / "state.json").read_text())
+    state = json.loads((arm / "x.ms.snel-run" / "state.json").read_text())
     assert state["ms"] == str(arm / "x.ms")
-    for report in (arm / "x.ms.rang-run").rglob("summary.json"):
+    for report in (arm / "x.ms.snel-run").rglob("summary.json"):
         assert json.loads(report.read_text())["ms"] == str(arm / "x.ms")
 
 
@@ -560,7 +560,7 @@ def test_chain_keys_hold_every_earlier_stage():
 
 def test_relocate_rewrites_text_and_leaves_tables(tmp_path):
     old, new = tmp_path / "shared" / "apply-abc", tmp_path / "all"
-    run = new / "x.ms.rang-run"
+    run = new / "x.ms.snel-run"
     (run / "flag").mkdir(parents=True)
     (run / "state.json").write_text(json.dumps({"ms": (old / "x.ms").as_posix()}))
     (run / "flag" / "table.dat").write_bytes(str(old).encode())

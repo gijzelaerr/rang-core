@@ -20,8 +20,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang.core_image_fit import _read_images
-from rang.core_sensitivity import (
+from snel.core_image_fit import _read_images
+from snel.core_sensitivity import (
     JOBS,
     ROLES,
     WEIGHT_KEYS,
@@ -33,7 +33,7 @@ from rang.core_sensitivity import (
     variant_metrics,
     variants,
 )
-from rang.core_state import tree_digest, write_json
+from snel.core_state import tree_digest, write_json
 
 CLOSURE_JY = 1e-6
 HEADER_KEYS = (*WEIGHT_KEYS, "WSCGKRNL", "WSCNWLAY", "BMAJ", "BMIN", "BPA")
@@ -66,7 +66,7 @@ def _write_columns(ms, checkpoint):
                         ndim=2,
                         valuetype="complex",
                         datamanagertype="StandardStMan",
-                        datamanagergroup="RANG_IMAGING_CORRECTED",
+                        datamanagergroup="SNEL_IMAGING_CORRECTED",
                     )
                 )
             )

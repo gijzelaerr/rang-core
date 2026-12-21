@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: MIT
-"""V8b's comparison (research/v8b-flagdata.md, section 5): rang's flags and
+"""V8b's comparison (research/v8b-flagdata.md, section 5): snelkat's flags and
 returns against CASA's, case by case.
 
-Usage: compare_flagdata.py CASA_DIR RANG_DIR PLAN.json OUT.json [NAME ...]
+Usage: compare_flagdata.py CASA_DIR SNEL_DIR PLAN.json OUT.json [NAME ...]
 
 tfcrop cases (arm `T*`): G1 cell agreement >= 99.9 %, G2 per-baseline flag
 fraction within 1e-3, G3 precision and recall of the added flags >= 0.98,
 G4 FLAG_ROW equal; informative when CASA adds >= 0.01 % of the cells. Other
 cases: FLAG and FLAG_ROW equal (differences listed with the values that
 attribute them, section 5.2), and every count of CASA's `summary` returns
-equal in rang's.
+equal in snelkat's.
 """
 
 import json
@@ -30,7 +30,7 @@ def load(path):
 
 
 def input_flags(path):
-    from rang import core_ms
+    from snel import core_ms
 
     with core_ms.open_table(path) as t:
         flag = np.asarray(t.getcol("FLAG"), bool)
@@ -42,30 +42,30 @@ def input_flags(path):
     return flag, row, a1, a2
 
 
-def counts_diff(casa, rang, path=""):
-    """Differences between CASA's summary record and rang's: every number
-    in CASA's present and equal in rang's."""
+def counts_diff(casa, snel, path=""):
+    """Differences between CASA's summary record and snelkat's: every number
+    in CASA's present and equal in snelkat's."""
     out = []
     if isinstance(casa, dict):
-        if not isinstance(rang, dict):
-            return [f"{path}: rang has no record"]
+        if not isinstance(snel, dict):
+            return [f"{path}: snelkat has no record"]
         for k, v in casa.items():
             if k in ("name", "type"):
                 continue
-            if k not in rang:
-                out.append(f"{path}/{k}: missing in rang")
+            if k not in snel:
+                out.append(f"{path}/{k}: missing in snelkat")
                 continue
-            out += counts_diff(v, rang[k], f"{path}/{k}")
+            out += counts_diff(v, snel[k], f"{path}/{k}")
     elif isinstance(casa, (int, float)):
-        if not isinstance(rang, (int, float)) or float(casa) != float(rang):
-            out.append(f"{path}: CASA {casa}, rang {rang}")
+        if not isinstance(snel, (int, float)) or float(casa) != float(snel):
+            out.append(f"{path}: CASA {casa}, snelkat {snel}")
     return out
 
 
-def tfcrop_verdict(casa, rang, before, a1, a2):
+def tfcrop_verdict(casa, snel, before, a1, a2):
     n = casa.size
-    agree = float((casa == rang).sum()) / n
-    add_c, add_r = casa & ~before, rang & ~before
+    agree = float((casa == snel).sum()) / n
+    add_c, add_r = casa & ~before, snel & ~before
     tp = int((add_c & add_r).sum())
     precision = (
         tp / max(int(add_r.sum()), 1)
@@ -78,7 +78,7 @@ def tfcrop_verdict(casa, rang, before, a1, a2):
     for k in np.unique(key):
         pick = key == k
         fc = casa[pick].mean()
-        fr = rang[pick].mean()
+        fr = snel[pick].mean()
         worst = max(worst, abs(float(fc) - float(fr)))
     informative = int(add_c.sum()) >= 1e-4 * n
     return {
@@ -109,7 +109,7 @@ def main(argv):
             verdicts[name] = {"missing": [str(p) for p in (cp, rp) if not p.exists()]}
             continue
         casa, casa_row = load(cp)
-        rang, rang_row = load(rp)
+        snel, rang_row = load(rp)
         before, _, a1, a2 = input_flags(local(case["input"]))
         cj = json.loads((casa_dir / f"{name}.json").read_text(encoding="utf-8"))
         rj = json.loads((rang_dir / f"{name}.json").read_text(encoding="utf-8"))
@@ -120,8 +120,8 @@ def main(argv):
         if errors:
             v["errors"] = {"casa": [c["error"] for c in cj["calls"]],
                            "rang": [c["error"] for c in rj["calls"]]}  # fmt: skip
-        if casa.shape != rang.shape:
-            v["shape"] = [list(casa.shape), list(rang.shape)]
+        if casa.shape != snel.shape:
+            v["shape"] = [list(casa.shape), list(snel.shape)]
             v["pass"] = False
             verdicts[name] = v
             continue
@@ -133,11 +133,11 @@ def main(argv):
                               if casa_row.shape == rang_row.shape else None)  # fmt: skip
         arm = name.split(".", 1)[1]
         if arm.startswith("T"):
-            v |= tfcrop_verdict(casa, rang, before, a1, a2)
+            v |= tfcrop_verdict(casa, snel, before, a1, a2)
             v["G4"] = rows_equal
             v["pass"] = bool(v["G1"] and v["G2"] and v["G3"] and v["G4"])
         else:
-            diff = casa != rang
+            diff = casa != snel
             v["flag_diff"] = int(diff.sum())
             v["casa_changed"] = int((casa != before).sum())
             v["informative"] = v["casa_changed"] > 0

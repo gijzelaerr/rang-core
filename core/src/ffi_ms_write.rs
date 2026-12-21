@@ -5,9 +5,9 @@
 //! see `LICENSES/MIT.txt`.
 //!
 //! Additive to `ffi_ms.rs`: a writable table is an opaque handle holding
-//! casacore's write lock until `rang_core_ms_write_close`. Every function
+//! casacore's write lock until `snelkat_core_ms_write_close`. Every function
 //! returns 0 on success, 1 on an error (message through
-//! `rang_core_ms_write_last_error`) and 2 on a panic.
+//! `snelkat_core_ms_write_last_error`) and 2 on a panic.
 
 use std::cell::RefCell;
 use std::ffi::{CStr, c_char};
@@ -74,7 +74,7 @@ fn unpack_strings(bytes: &[u8], n: usize) -> Result<Vec<String>, String> {
 /// # Safety
 /// `buf` must point to `len` writable bytes or be null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_write_last_error(buf: *mut u8, len: usize) -> usize {
+pub unsafe extern "C" fn snelkat_core_ms_write_last_error(buf: *mut u8, len: usize) -> usize {
     std::panic::catch_unwind(|| {
         LAST_ERROR.with(|e| {
             let message = e.borrow();
@@ -95,7 +95,7 @@ pub unsafe extern "C" fn rang_core_ms_write_last_error(buf: *mut u8, len: usize)
 /// # Safety
 /// `path` is a NUL-terminated string; `out` receives the handle.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_write_open(
+pub unsafe extern "C" fn snelkat_core_ms_write_open(
     path: *const c_char,
     attempts: u32,
     wait_ms: u64,
@@ -124,9 +124,9 @@ pub unsafe extern "C" fn rang_core_ms_write_open(
 /// Flush, release the lock and free the handle (gone even on an error).
 ///
 /// # Safety
-/// `writer` came from `rang_core_ms_write_open` and is not used afterwards.
+/// `writer` came from `snelkat_core_ms_write_open` and is not used afterwards.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_write_close(writer: *mut TableWriter) -> i32 {
+pub unsafe extern "C" fn snelkat_core_ms_write_close(writer: *mut TableWriter) -> i32 {
     if writer.is_null() {
         return 0;
     }
@@ -144,7 +144,7 @@ pub unsafe extern "C" fn rang_core_ms_write_close(writer: *mut TableWriter) -> i
 /// # Safety
 /// `writer` is an open handle.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_write_flush(writer: *mut TableWriter) -> i32 {
+pub unsafe extern "C" fn snelkat_core_ms_write_flush(writer: *mut TableWriter) -> i32 {
     std::panic::catch_unwind(|| {
         // SAFETY: an open handle.
         let Some(w) = (unsafe { writer.as_mut() }) else {
@@ -160,7 +160,7 @@ pub unsafe extern "C" fn rang_core_ms_write_flush(writer: *mut TableWriter) -> i
 /// # Safety
 /// `writer` is an open handle.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_write_nrows(writer: *const TableWriter) -> u64 {
+pub unsafe extern "C" fn snelkat_core_ms_write_nrows(writer: *const TableWriter) -> u64 {
     std::panic::catch_unwind(|| {
         // SAFETY: an open handle.
         unsafe { writer.as_ref() }.map_or(0, |w| w.nrows)
@@ -177,7 +177,7 @@ pub unsafe extern "C" fn rang_core_ms_write_nrows(writer: *const TableWriter) ->
 /// point to `ndim` and `nbytes` values.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn rang_core_ms_write_put(
+pub unsafe extern "C" fn snelkat_core_ms_write_put(
     writer: *mut TableWriter,
     name: *const c_char,
     start: u64,
@@ -206,7 +206,7 @@ pub unsafe extern "C" fn rang_core_ms_write_put(
 /// `writer` is an open handle, `name` NUL-terminated, `packed` points to
 /// `nbytes` bytes.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_write_put_strings(
+pub unsafe extern "C" fn snelkat_core_ms_write_put_strings(
     writer: *mut TableWriter,
     name: *const c_char,
     start: u64,
@@ -228,7 +228,7 @@ pub unsafe extern "C" fn rang_core_ms_write_put_strings(
     .unwrap_or(2)
 }
 
-/// Keyword value kinds of `rang_core_ms_write_put_keyword`.
+/// Keyword value kinds of `snelkat_core_ms_write_put_keyword`.
 pub const KEYWORD_SCALAR: i32 = 0;
 pub const KEYWORD_STRING: i32 = 1;
 pub const KEYWORD_ARRAY: i32 = 2;
@@ -273,7 +273,7 @@ pub fn keyword_value(
 /// null), `shape` and `data` point to `ndim` and `nbytes` values.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn rang_core_ms_write_put_keyword(
+pub unsafe extern "C" fn snelkat_core_ms_write_put_keyword(
     writer: *mut TableWriter,
     column: *const c_char,
     path: *const c_char,
@@ -303,12 +303,12 @@ pub unsafe extern "C" fn rang_core_ms_write_put_keyword(
     .unwrap_or(2)
 }
 
-/// Remove a keyword (path as in `rang_core_ms_write_put_keyword`).
+/// Remove a keyword (path as in `snelkat_core_ms_write_put_keyword`).
 ///
 /// # Safety
-/// As `rang_core_ms_write_put_keyword`.
+/// As `snelkat_core_ms_write_put_keyword`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_write_remove_keyword(
+pub unsafe extern "C" fn snelkat_core_ms_write_remove_keyword(
     writer: *mut TableWriter,
     column: *const c_char,
     path: *const c_char,
@@ -413,7 +413,7 @@ pub fn new_column(
 /// `writer` is an open handle and `spec` a valid struct whose pointers
 /// follow its counts.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_write_add_column(
+pub unsafe extern "C" fn snelkat_core_ms_write_add_column(
     writer: *mut TableWriter,
     spec: *const NewColumnC,
 ) -> i32 {
@@ -539,7 +539,7 @@ pub fn manager_specs(managers: Vec<ManagerArgs>) -> Vec<crate::ms_create::Manage
 /// # Safety
 /// `writer` is an open handle.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_write_add_rows(writer: *mut TableWriter, n: u64) -> i32 {
+pub unsafe extern "C" fn snelkat_core_ms_write_add_rows(writer: *mut TableWriter, n: u64) -> i32 {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         // SAFETY: the caller passes an open handle.
         match unsafe { writer.as_mut() } {
@@ -555,7 +555,7 @@ pub unsafe extern "C" fn rang_core_ms_write_add_rows(writer: *mut TableWriter, n
 /// # Safety
 /// `writer` is an open handle and `rows` points to `n` values.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_write_remove_rows(
+pub unsafe extern "C" fn snelkat_core_ms_write_remove_rows(
     writer: *mut TableWriter,
     rows: *const u64,
     n: usize,
@@ -577,7 +577,7 @@ pub unsafe extern "C" fn rang_core_ms_write_remove_rows(
 /// # Safety
 /// `writer` is an open handle; strings are NUL-terminated or null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_ms_write_put_info(
+pub unsafe extern "C" fn snelkat_core_ms_write_put_info(
     writer: *mut TableWriter,
     kind: *const c_char,
     sub_kind: *const c_char,
@@ -614,11 +614,11 @@ mod tests {
         let mut out = std::ptr::null_mut();
         let path = c"/nonexistent/table";
         // SAFETY: valid arguments.
-        let code = unsafe { rang_core_ms_write_open(path.as_ptr(), 1, 0, &mut out) };
+        let code = unsafe { snelkat_core_ms_write_open(path.as_ptr(), 1, 0, &mut out) };
         assert_eq!(code, 1);
         let mut buf = [0u8; 256];
         // SAFETY: a writable buffer.
-        let n = unsafe { rang_core_ms_write_last_error(buf.as_mut_ptr(), buf.len()) };
+        let n = unsafe { snelkat_core_ms_write_last_error(buf.as_mut_ptr(), buf.len()) };
         assert!(
             n > 0
                 && std::str::from_utf8(&buf[..n.min(256)])

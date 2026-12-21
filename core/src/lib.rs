@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Rang core: an in-memory visibility model and fused calibration passes.
+//! snelkat core: an in-memory visibility model and fused calibration passes.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -60,6 +60,7 @@ pub mod ism;
 pub mod jones;
 pub mod learned;
 pub mod learned_interp;
+pub mod legacy;
 pub mod lightcurve;
 pub mod ms;
 pub mod ms_create;
@@ -80,4 +81,4 @@ pub mod tiled;
 pub mod weights;
 pub mod wgridder;
 
-pub use rang_sim as sim;
+pub use snelkat_sim as sim;

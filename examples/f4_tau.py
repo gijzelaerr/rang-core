@@ -16,9 +16,9 @@ import os
 from pathlib import Path
 
 import numpy as np
-from rang import f3flag as f3
-from rang import f3net
-from rang import f4flag as f4
+from snel import f3flag as f3
+from snel import f3net
+from snel import f4flag as f4
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("f4_shards", HERE / "f4_shards.py")

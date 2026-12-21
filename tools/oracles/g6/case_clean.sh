@@ -36,7 +36,7 @@ casa_py /g6/compare.py "$O/$L.ms" --field 0 --before "$O/$L-before.json" --out "
 if [ "${SKIP_SELF:-0}" != 1 ]; then
   casa_py /g6/compare.py "$O/$L.ms" --g MODEL_DATA --w MODEL_PRED --field 0 --out "$O/$L-self.json" > /dev/null
 fi
-rang_py "$HERE/rang_hash.py" "$O/$L.ms" MODEL_DATA > "$O/$L-rang-hash.json"
+rang_py "$HERE/snel_hash.py" "$O/$L.ms" MODEL_DATA > "$O/$L-rang-hash.json"
 python3 - "$O" "$L" "$REF" <<'PY'
 import hashlib, json, pathlib, sys
 o, label, ref = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]

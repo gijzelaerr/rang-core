@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_ms, core_ms_write
+from snel import core_ms, core_ms_write
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "outputs/tv-caracal-wsl-20261029-01/original.ms"
@@ -45,8 +45,8 @@ def test_putcol_putcell_and_keywords_read_back(tmp_path):
         t.putcol("FLAG_ROW", ~rows)
         t.putcol("WEIGHT_SPECTRUM", weights * 2, startrow=10, nrow=5)
         t.putcell("DATA", 3, data[3] + 1)
-        t.putkeyword("RANG_D", 1.5)
-        t.putcolkeyword("DATA", "RANG_UNIT", "Jy")
+        t.putkeyword("SNEL_D", 1.5)
+        t.putcolkeyword("DATA", "SNEL_UNIT", "Jy")
     with core_ms.open_table(ms) as t:
         assert np.array_equal(t.getcol("FLAG"), ~flag)
         assert np.array_equal(t.getcol("FLAG_ROW"), ~rows)
@@ -84,29 +84,29 @@ def test_addcols_default_binding_and_tiled_managers(tmp_path):
         t.addcols(
             core_ms_write.maketabdesc(
                 core_ms_write.makearrcoldesc(
-                    "RANG_MODEL_DATA", 0j, ndim=2, valuetype="complex"
+                    "SNEL_MODEL_DATA", 0j, ndim=2, valuetype="complex"
                 )
             )
         )
-        t.putcol("RANG_MODEL_DATA", model)
+        t.putcol("SNEL_MODEL_DATA", model)
         t.addcols(
             core_ms_write.maketabdesc(
                 core_ms_write.makearrcoldesc(
-                    "RANG_FLAGS", False, shape=[64, 4], valuetype="boolean"
+                    "SNEL_FLAGS", False, shape=[64, 4], valuetype="boolean"
                 )
             ),
             {
                 "TYPE": "TiledColumnStMan",
-                "NAME": "RANG_FLAGS_DM",
+                "NAME": "SNEL_FLAGS_DM",
                 "SPEC": {"DEFAULTTILESHAPE": [4, 16, 8]},
             },
         )
-        t.putcol("RANG_FLAGS", tiled)
+        t.putcol("SNEL_FLAGS", tiled)
     with core_ms.open_table(ms) as t:
-        assert t.columns["RANG_MODEL_DATA"]["manager_type"] == "StandardStMan"
-        assert t.columns["RANG_FLAGS"]["manager_type"] == "TiledColumnStMan"
-        assert np.array_equal(t.getcol("RANG_MODEL_DATA"), model)
-        assert np.array_equal(t.getcol("RANG_FLAGS"), tiled)
+        assert t.columns["SNEL_MODEL_DATA"]["manager_type"] == "StandardStMan"
+        assert t.columns["SNEL_FLAGS"]["manager_type"] == "TiledColumnStMan"
+        assert np.array_equal(t.getcol("SNEL_MODEL_DATA"), model)
+        assert np.array_equal(t.getcol("SNEL_FLAGS"), tiled)
 
 
 def test_formerly_deferred_writes_work(tmp_path):
@@ -131,7 +131,7 @@ def _second_process_is_kept_out(ms):
         f"""
         import sys, time
         sys.path.insert(0, {str(ROOT / "python")!r})
-        from rang import core_ms_write
+        from snel import core_ms_write
         t = core_ms_write.open_table({str(ms)!r}, readonly=False)
         print("held", flush=True)
         time.sleep(4)

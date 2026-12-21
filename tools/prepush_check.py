@@ -6,9 +6,9 @@ in about a second with the standard library only:
 
 - every note `research/*.md` is linked from `research/README.md`
   (tests/test_w4_8_docs.py::test_every_note_is_in_the_research_index);
-- every tracked source file under python/rang, core/src, src and tools carries
+- every tracked source file under python/snel, core/src, src and tools carries
   an SPDX line in its first three lines (tests/test_spdx_headers.py);
-- every tracked source file under python/rang, core/src, core/py/src, src
+- every tracked source file under python/snel, core/src, core/py/src, src
   and tools has a row in the provenance register
   research/results/mit-relicense-audit/files.csv, and every row a file
   (tests/test_licence_register.py);
@@ -26,13 +26,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SPDX_DIRS = ("python/rang", "core/src", "src", "tools")
+SPDX_DIRS = ("python/snel", "core/src", "src", "tools")
 SPDX_SUFFIXES = {".py", ".sh", ".rs", ".cc"}
 RUFF_PATHS = ("python", "examples", "tests")  # as .github/workflows/tests.yml
 SPDX = re.compile(r"SPDX-License-Identifier: \S")
 WORKFLOW = ROOT / ".github" / "workflows" / "tests.yml"
 REGISTER = ROOT / "research" / "results" / "mit-relicense-audit" / "files.csv"
-REGISTER_DIRS = ("python/rang", "core/src", "core/py/src", "src", "tools")
+REGISTER_DIRS = ("python/snel", "core/src", "core/py/src", "src", "tools")
 REGISTER_SUFFIXES = {".py", ".sh", ".rs", ".cc", ".wgsl"}
 
 

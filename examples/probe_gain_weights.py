@@ -29,7 +29,7 @@ sys.path.insert(0, str(HERE))
 
 import check_formats as cf
 import check_gain as cg
-from rang.formats import caltable
+from snel.formats import caltable
 
 
 def main(argv):

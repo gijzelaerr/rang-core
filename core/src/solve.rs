@@ -29,7 +29,7 @@
 //! > OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 //! > USE OR OTHER DEALINGS IN THE SOFTWARE.
 //!
-//! The translation and its integration are part of Rang (MIT).
+//! The translation and its integration are part of snelkat (MIT).
 //! Scope and validation: `research/core-phase2.md`. One direction-independent
 //! term, four correlations, one chunk, no robust reweighting, no MAD flags.
 //! QuartiCal compiles with `fastmath`, so agreement is to rounding, not bits.
@@ -76,7 +76,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        // Rang's frozen QuartiCal command, with QuartiCal's default fraction.
+        // snelkat's frozen QuartiCal command, with QuartiCal's default fraction.
         Self {
             max_iterations: 50,
             stop_criterion: 1e-7,
@@ -108,8 +108,8 @@ impl Default for Settings {
 /// - `freeze=0|1`: an interval that passes its test stops iterating.
 ///
 /// Task W4-1 (research/w4-1-receipts.md) moved the environment out of the
-/// core: the Python wrapper `rang.core.solve_complex` reads
-/// `RANG_SOLVE_OPTIONS` and `RANG_SOLVE_TRACE` (its environment registry),
+/// core: the Python wrapper `snel.core.solve_complex` reads
+/// `SNEL_SOLVE_OPTIONS` and `SNEL_SOLVE_TRACE` (its environment registry),
 /// records them and passes the parsed options and the trace path in
 /// `ffi::SolveInputs`; nothing in this crate reads them.
 pub const OPTIONS_SYNTAX: &str = "qp_weights=archived|transposed, stop=gain|product:<tol>|loss:<tol>, anderson=<0..10>, freeze=0|1";
@@ -158,7 +158,7 @@ fn tolerance(text: &str) -> Result<f64, Error> {
 }
 
 impl Options {
-    /// Parse the `RANG_SOLVE_OPTIONS` syntax; anything unknown is an error.
+    /// Parse the `SNEL_SOLVE_OPTIONS` syntax; anything unknown is an error.
     pub fn parse(text: &str) -> Result<Self, Error> {
         let mut options = Self::default();
         for item in text.split(',').map(str::trim).filter(|s| !s.is_empty()) {
@@ -268,7 +268,7 @@ pub enum Error {
     Shape(&'static str),
     Order(&'static str),
     ZeroDivision,
-    /// Malformed solver options (the `RANG_SOLVE_OPTIONS` syntax).
+    /// Malformed solver options (the `SNEL_SOLVE_OPTIONS` syntax).
     Options(&'static str),
     /// The trace file could not be written.
     Trace(String),
@@ -1265,9 +1265,9 @@ impl Trace {
     }
 }
 
-/// Solve for one `complex` term as QuartiCal 0.2.7 does with rang's settings
+/// Solve for one `complex` term as QuartiCal 0.2.7 does with snelkat's settings
 /// and the archived options (`Options::default()`). Before task W4-1 this
-/// read `RANG_SOLVE_OPTIONS` and `RANG_SOLVE_TRACE`; see `solve_recorded`.
+/// read `SNEL_SOLVE_OPTIONS` and `SNEL_SOLVE_TRACE`; see `solve_recorded`.
 pub fn solve(problem: &Problem, settings: &Settings) -> Result<Solution, Error> {
     solve_with(problem, settings, &Options::default())
 }
@@ -1301,7 +1301,7 @@ pub fn solve_with(
     solve_traced(problem, settings, options, false).map(|(solution, _)| solution)
 }
 
-/// Solve for one `complex` term as QuartiCal 0.2.7 does with rang's settings
+/// Solve for one `complex` term as QuartiCal 0.2.7 does with snelkat's settings
 /// (with `Options::default()`), optionally recording a `Trace`.
 ///
 /// QuartiCal's iteration loop has one global stop test (the converged
@@ -1470,7 +1470,7 @@ pub fn solve_traced(
 }
 
 /// Whether every value of `a` is finite, scanned in parallel (the
-/// solvers' non-finite guard, `rang.cal_gain.finite_cells`;
+/// solvers' non-finite guard, `snel.cal_gain.finite_cells`;
 /// `research/selfcal-fastest.md`).
 pub fn all_finite(a: &[f32]) -> bool {
     a.par_chunks(1 << 16)

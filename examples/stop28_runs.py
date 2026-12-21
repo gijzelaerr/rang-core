@@ -8,7 +8,7 @@ Usage: python examples/stop28_runs.py STAGE [--tol EPS]
     simulate (H5-H8), new (H5-H8 runs), bright (the stale-floor cases), pilot.
 
 Paths from the environment, with this host's defaults: BIN (the branch's gemclean
-binary, copied out of core/target), PY (a Python with rang), O (outputs), LOCK.
+binary, copied out of core/target), PY (a Python with snelkat), O (outputs), LOCK.
 """
 
 import argparse

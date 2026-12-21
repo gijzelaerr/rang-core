@@ -28,7 +28,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from rang import core_fetch
+from snel import core_fetch
 
 BUCKET = "https://ratt-public-data.s3.af-south-1.amazonaws.com"
 SUBSET = "ESO137/ms1_target_subset.zarr"

@@ -1,21 +1,22 @@
-# ra-ng: the project's direction
+# snelkat: the project's direction
 
 Set by the owner on 2026-11-11. Status: **direction agreed; everything below
 that is not already on `main` is proposed.** The finish plan
 ([finish-plan.md](finish-plan.md)) stays the next milestone, because its parity
 gates are what makes "science grade" a claim that can be checked.
 
-## 1. What ra-ng is for
+## 1. What snelkat is for
 
-**ra-ng** is the project name. `rang-core` is its first package (the Rust core,
-the extension `rang._core` and the command line); later packages split off it.
+**snelkat** is the project name and the PyPI distribution (until 2026-12-21:
+ra-ng and rang-core). `snel` is its first package (the Rust core,
+the extension `snel._core` and the command line); later packages split off it.
 The aim is to be the home for agentic radio astronomy: open an agent (Claude or
 any other) in this repository and work from there, whether you are
 
 | Who | What they do here | Exists | Proposed |
 | --- | --- | --- | --- |
-| A beginner | ask questions and learn radio astronomy from notebooks | notebooks 01-07 (they teach rang's chain and experiments) | an introductory track: interferometry, visibilities, the MeerKAT array, calibration, imaging, time-domain basics; E4's MS-to-image tutorial at its centre |
-| An astronomer | make science-grade images and time series | `rang-core run`, GeMClean, full polarisation (gated by v0.2.0) | task procedures for agents (image my MS, calibrate a track); time-series products (section 3) |
+| A beginner | ask questions and learn radio astronomy from notebooks | notebooks 01-07 (they teach snelkat's chain and experiments) | an introductory track: interferometry, visibilities, the MeerKAT array, calibration, imaging, time-domain basics; E4's MS-to-image tutorial at its centre |
+| An astronomer | make science-grade images and time series | `snel run`, GeMClean, full polarisation (gated by v0.2.0) | task procedures for agents (image my MS, calibrate a track); time-series products (section 3) |
 | An algorithm scientist | improve the code with an agent and contribute it back | oracles, frozen tolerances, the novelty rule, the heavy lock | the written contribution path (section 5); research skills (section 6) |
 
 The science goals stay: higher calibration and imaging quality at comparable
@@ -35,7 +36,7 @@ issue ([improvement-backlog.md](improvement-backlog.md)).
 - **LOFAR in mind** (the owner knows people at ASTRON): much lower
   frequencies, so ionosphere, direction-dependent effects, station beams and
   much larger data. Keep telescope specifics behind the existing boundary
-  (`python/rang/meerkat.py`, the W4 refusals for unsupported data); do not
+  (`python/snel/meerkat.py`, the W4 refusals for unsupported data); do not
   generalise until a second telescope's data and oracle are in hand.
 - **VLBI later, not now** (owner asked 2026-11-11; EHT, Obit): shares the
   measurement equation, flagging, the formats layer and regularised imaging, but
@@ -76,7 +77,7 @@ paper were null or failed their own test, so skills propose and measure; they do
 not merge on their own.
 
 - **Literature digest:** a dated digest of new papers and releases relevant to
-  ra-ng, and proposal notes, each with a tolerance and an oracle written before
+  snelkat, and proposal notes, each with a tolerance and an oracle written before
   anything is built.
 - **Improve:** takes one proposal the owner approved, works on a branch with the
   full checks, the heavy lock and the novelty rule, and ends in a PR.
@@ -98,7 +99,7 @@ resumed on the owner's word on 2026-11-11; E2 to E6 form the heavy queue. The li
 | V5 | Obit as a second imaging oracle | Obit (MFImage) installed in WSL; a note compares GeMClean, WSClean and MFImage on S1 and the pilot at tolerances written first: flux, spectral index, rms, time, memory | yes | `research/`, `tools/` |
 | V6 | VLBI scoping note (EHT, EVN with MeerKAT) | A note picks the first piece (fringe fitting against CASA `fringefit`/AIPS FRING, or closure imaging against eht-imaging/SMILI), its public data and its tolerances; owner decides whether and when it starts, after LOFAR | no | `research/` only |
 | V7 | LOFAR scoping note (LOFAR and LOFAR 2.0) | A note picks the first piece (DI ionospheric solve against DP3 DDECal, or the station beam against EveryBeam), its public data and its tolerances, and lists what to ask ASTRON; owner decides whether and when it starts | no | `research/` only |
-| V8 | Open CASA replacement, scoping note | A note inventories the CASA tasks MeerKAT users run against rang, orders the missing ones by CARACal's use, defines "better" with metrics, settles CASA's role (oracle only) and proposes the first three pieces with oracles and gates; owner decides when they start | no | `research/` only |
+| V8 | Open CASA replacement, scoping note | A note inventories the CASA tasks MeerKAT users run against snelkat, orders the missing ones by CARACal's use, defines "better" with metrics, settles CASA's role (oracle only) and proposes the first three pieces with oracles and gates; owner decides when they start | no | `research/` only |
 
 ## 8. An open CASA (2026-11-12)
 
@@ -107,7 +108,7 @@ contribute. even now, years later. we should not even try. lets make the world
 a better place by making a better CASA that is way more transparant and open to
 contributions. lets replicate casa but make it better".
 
-Status: **direction set; everything is proposed.** ra-ng grows, task by task,
+Status: **direction set; everything is proposed.** snelkat grows, task by task,
 into an open replacement for the CASA tasks MeerKAT users run (LOFAR in mind),
 each port gated against CASA as an oracle binary, with receipts, documented
 numerics and public pull requests. CASA is never a contribution target: no
@@ -121,10 +122,10 @@ Owner, 2026-11-12, on V8's seven decisions: "yes go with the recommendations"
 ([v8-open-casa.md](v8-open-casa.md) section 8.1): `listobs` now (V8a), then
 after v0.2.0 `tfcrop` and the fixed-rule `flagdata` modes; Tricolour stays the
 default; casadocs#205 stays open; the CASA licence check runs now (E5b) and
-ports work from CASA's behaviour and documentation; `rang-core` grows with a
-`rang.tasks` layer in CASA's keyword names; spectral line and image tables out
+ports work from CASA's behaviour and documentation; `snel` grows with a
+`snel.tasks` layer in CASA's keyword names; spectral line and image tables out
 for now.
 
 Owner, 2026-12-09: spectral line is in scope, reversing decision 7 for spectral
-line (image tables stay out). v0.7.0 asks "Can I use rang instead of CARACal on
+line (image tables stay out). v0.7.0 asks "Can I use snelkat instead of CARACal on
 my MeerKAT data, continuum and spectral line?" ([roadmap.md](roadmap.md)).

@@ -3,19 +3,19 @@
 research/e4-tutorial.md), as the wheels workflow's `e2e` job runs it on
 every platform.
 
-    python tools/e2e/run.py OUT_DIR [--rang-core CMD] [--workers N] [--installed]
+    python tools/e2e/run.py OUT_DIR [--snel-cli CMD] [--workers N] [--installed]
 
 1. writes A1 small (research/a1-simtruth.md) and the tutorial's
-   config.yaml and strategy.yaml into OUT_DIR with `rang-core example
+   config.yaml and strategy.yaml into OUT_DIR with `snel example
    ms-to-image` (issue #316: from the package alone, as the quickstart does;
    the configuration must equal examples/ms-to-image/);
-2. `rang-core config check` and `rang-core run` with that config.yaml;
+2. `snel config check` and `snel run` with that config.yaml;
 3. checks that every output exists and that the numbers in BOUNDS hold;
-4. a copy of the MS relabelled to circular feeds (RR, RL, LR, LL): `rang-core
+4. a copy of the MS relabelled to circular feeds (RR, RL, LR, LL): `snel
    flag` must refuse it with exit 2 and change nothing.
 
-`--rang-core` is the command (default: this Python's `-m rang.core_cli`).
-`--installed` (CI) also checks that `rang` is imported from an installed
+`--snel-cli` is the command (default: this Python's `-m snel.core_cli`).
+`--installed` (CI) also checks that `snelkat` is imported from an installed
 wheel, not from this checkout's `python/`.
 Writes OUT_DIR/e2e.json with every number and check and exits 1 when a check
 fails. CPU-light: about 15 s of work on a laptop.
@@ -55,7 +55,7 @@ BOUNDS = {
 
 
 def sha256_columns(ms, names):
-    from rang import core_ms
+    from snel import core_ms
 
     digest = {}
     with core_ms.open_table(str(ms)) as t:
@@ -106,7 +106,7 @@ def image_numbers(folder, truth):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("out", type=Path)
-    parser.add_argument("--rang-core", default=None)
+    parser.add_argument("--snel-cli", default=None)
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--installed", action="store_true")
     args = parser.parse_args(argv)
@@ -114,24 +114,24 @@ def main(argv=None):
     if out.exists():
         raise SystemExit(f"{out} exists; choose a fresh directory")
     out.mkdir(parents=True)
-    rang_core = (
-        shlex.split(args.rang_core)
-        if args.rang_core
-        else [sys.executable, "-m", "rang.core_cli"]
+    snel_cli = (
+        shlex.split(args.snel_cli)
+        if args.snel_cli
+        else [sys.executable, "-m", "snel.core_cli"]
     )
     record = {"checks": {}, "numbers": {}, "seconds": {}, "bounds": BOUNDS}
     checks = record["checks"]
-    import rang
+    import snel
 
-    record["rang"] = {"file": rang.__file__, "version": rang.__version__}
+    record["rang"] = {"file": snel.__file__, "version": snel.__version__}
     if args.installed:
-        checks["rang from an installed wheel"] = (
-            ROOT / "python" not in Path(rang.__file__).resolve().parents
+        checks["snelkat from an installed wheel"] = (
+            ROOT / "python" not in Path(snel.__file__).resolve().parents
         )
 
     # 1. The MS and the configuration, from the package (issue #316).
     code, _, seconds = run(
-        [*rang_core, "example", "ms-to-image", out, "--workers", args.workers],
+        [*snel_cli, "example", "ms-to-image", out, "--workers", args.workers],
         out / "generate.log",
     )
     record["seconds"]["generate"] = seconds
@@ -150,13 +150,13 @@ def main(argv=None):
     # 2. The chain.
     config = out / "config.yaml"
     code, text, seconds = run(
-        [*rang_core, "config", "check", config, ms], out / "config-check.log"
+        [*snel_cli, "config", "check", config, ms], out / "config-check.log"
     )
     checks["config check exits 0"] = code == 0 and "valid for" in text
-    code, text, seconds = run([*rang_core, "run", config, ms], out / "run.log")
+    code, text, seconds = run([*snel_cli, "run", config, ms], out / "run.log")
     record["seconds"]["run"] = seconds
     checks["run exits 0"] = code == 0
-    rundir = Path(str(ms) + ".rang-run")
+    rundir = Path(str(ms) + ".snel-run")
     state = json.loads((rundir / "state.json").read_text(encoding="utf-8"))
     for stage in STAGES:
         entry = state["stages"].get(stage, {})
@@ -164,15 +164,15 @@ def main(argv=None):
         record["seconds"][stage] = entry.get("seconds")
 
     # 3. Outputs and numbers.
-    from rang import core_ms
-    from rang.formats import flagversions
+    from snel import core_ms
+    from snel.formats import flagversions
 
     names = [n for n, _ in flagversions.versions(ms)]
     record["flag_versions"] = names
-    checks["flag version rang_original"] = "rang_original" in names
+    checks["flag version snel_original"] = "snel_original" in names
     for stage in STAGES[:3]:
-        checks[f"flag version rang_{stage}_*"] = any(
-            n.startswith(f"rang_{stage}_") for n in names
+        checks[f"flag version snel_{stage}_*"] = any(
+            n.startswith(f"snel_{stage}_") for n in names
         )
     with core_ms.open_table(str(ms)) as t:
         columns = set(t.colnames())
@@ -202,11 +202,11 @@ def main(argv=None):
     folder = rundir / "image" / TARGET
     for name in IMAGES:
         checks[f"{name}.fits"] = (folder / f"{name}.fits").is_file()
-    receipts = sorted((rundir / "receipts").glob("run-*.rang-receipt.json"))
+    receipts = sorted((rundir / "receipts").glob("run-*.snel-receipt.json"))
     checks["receipt"] = bool(receipts)
     if receipts:
         receipt = json.loads(receipts[-1].read_text(encoding="utf-8"))
-        checks["receipt schema rang.receipt"] = receipt.get("schema") == "rang.receipt"
+        checks["receipt schema snel.receipt"] = receipt.get("schema") == "snel.receipt"
     if checks["image-image.fits"] and checks["image-residual.fits"]:
         numbers.update(image_numbers(folder, truth))
     for key, (low, high) in BOUNDS.items():
@@ -216,12 +216,12 @@ def main(argv=None):
     # 4. A refusal: circular feeds change nothing.
     circular = out / "circular.ms"
     shutil.copytree(pristine, circular)
-    from rang import core_ms_write
+    from snel import core_ms_write
 
     with core_ms_write.open_table(str(circular / "POLARIZATION"), readonly=False) as t:
         t.putcell("CORR_TYPE", 0, np.array([5, 6, 7, 8], np.int32))  # RR RL LR LL
     before = sha256_columns(circular, ("FLAG", "DATA"))
-    code, text, _ = run([*rang_core, "flag", config, circular], out / "circular.log")
+    code, text, _ = run([*snel_cli, "flag", config, circular], out / "circular.log")
     checks["circular feeds: exit 2"] = code == 2
     checks["circular feeds: says circular and linear"] = (
         "circular" in text and "linear" in text

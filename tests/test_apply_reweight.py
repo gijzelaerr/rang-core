@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_config, core_ms, core_ms_write, reweight
+from snel import core_config, core_ms, core_ms_write, reweight
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -108,7 +108,7 @@ def _summary(ms):
     """The apply stage's full summary (the state keeps scalars only)."""
     import json
 
-    path = ms.with_name(ms.name + ".rang-run") / "apply" / "summary.json"
+    path = ms.with_name(ms.name + ".snel-run") / "apply" / "summary.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -137,7 +137,7 @@ def test_on_writes_the_applied_fields_weights_only(tmp_path, mode):
     )
     config = w2.write_config(tmp_path, extra)
     if mode == "residual":
-        from rang import core_writeback as wb
+        from snel import core_writeback as wb
 
         with wb.WriteBack(ms, stage="test") as w:
             w.ensure_column("MODEL_DATA")

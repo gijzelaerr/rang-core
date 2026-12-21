@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Issue #523 (research/results/malloc-523/README.md): the calibrate stage
 tells glibc to keep large blocks on the heap (no mmap, no trim); its
-spawned block child does the same; `RANG_MALLOC=0` keeps glibc's defaults;
+spawned block child does the same; `SNEL_MALLOC=0` keeps glibc's defaults;
 a no-op off glibc."""
 
 import os
@@ -9,8 +9,8 @@ import subprocess
 import sys
 
 import pytest
-from rang import cal_chain, core, core_malloc
-from rang import core_pipeline as pipe
+from snel import cal_chain, core, core_malloc
+from snel import core_pipeline as pipe
 from test_run_hygiene import harness  # noqa: F401 - the fixture
 
 
@@ -34,12 +34,12 @@ class _Libc:
 
 def test_the_switch(fresh, monkeypatch):
     for value in ("0", "off", "False", " no "):
-        assert not core_malloc.enabled({"RANG_MALLOC": value})
-    for env in ({}, {"RANG_MALLOC": "1"}, {"RANG_MALLOC": "on"}):
+        assert not core_malloc.enabled({"SNEL_MALLOC": value})
+    for env in ({}, {"SNEL_MALLOC": "1"}, {"SNEL_MALLOC": "on"}):
         assert core_malloc.enabled(env)
     libc = _Libc()
     monkeypatch.setattr(core_malloc, "_glibc", lambda: libc)
-    assert core_malloc.tune("calibrate", env={"RANG_MALLOC": "0"}) is False
+    assert core_malloc.tune("calibrate", env={"SNEL_MALLOC": "0"}) is False
     assert libc.calls == [] and not core_malloc.applied()
 
 
@@ -72,8 +72,8 @@ def test_a_no_op_off_linux(fresh, monkeypatch):
 
 
 def test_the_variable_is_registered():
-    (v,) = [v for v in core.ENVIRONMENT if v.name == "RANG_MALLOC"]
-    assert v.kind == "speed" and v.reader == "python/rang/core_malloc.py"
+    (v,) = [v for v in core.ENVIRONMENT if v.name == "SNEL_MALLOC"]
+    assert v.kind == "speed" and v.reader == "python/snel/core_malloc.py"
 
 
 def test_a_stage_puts_the_defaults_back_after_it(fresh, monkeypatch):
@@ -180,7 +180,7 @@ GLIBC = sys.platform.startswith("linux") and core_malloc._glibc() is not None
 PROBE = r"""
 import os, sys
 import numpy as np
-from rang import core_malloc
+from snel import core_malloc
 
 def rss():
     with open("/proc/self/statm") as f:
@@ -199,8 +199,8 @@ print(tuned, round((held - kept) / 2**20), round((held - rss()) / 2**20))
 @pytest.mark.parametrize("switch", ["1", "0"])
 def test_glibc_keeps_a_freed_block_resident(switch):
     """With the settings a freed 512 MB array stays in the heap (resident)
-    until the stage ends; with `RANG_MALLOC=0` glibc unmaps it at once."""
-    env = dict(os.environ, RANG_MALLOC=switch)
+    until the stage ends; with `SNEL_MALLOC=0` glibc unmaps it at once."""
+    env = dict(os.environ, SNEL_MALLOC=switch)
     out = subprocess.run(
         [sys.executable, "-c", PROBE],
         env=env,
@@ -219,7 +219,7 @@ def test_glibc_keeps_a_freed_block_resident(switch):
 BUDGET = r"""
 import os, sys, time
 import numpy as np
-from rang import core_malloc
+from snel import core_malloc
 
 def rss():
     with open("/proc/self/statm") as f:
@@ -253,7 +253,7 @@ def test_the_watchdog_keeps_the_process_near_its_limit():
         [
             sys.executable,
             "-c",
-            "import numpy, rang.core_malloc; print(open('/proc/self/statm').read().split()[1])",
+            "import numpy, snel.core_malloc; print(open('/proc/self/statm').read().split()[1])",
         ],
         capture_output=True,
         text=True,

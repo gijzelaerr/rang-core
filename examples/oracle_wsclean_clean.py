@@ -13,7 +13,7 @@ Arms: `dirty` (the `-niter 0` precondition), `ws-hogbom`, `ws-multiscale`,
 `ws-multiscale-mask`. The multiscale scales are the protocol's rule as
 `field.json` records it; the threshold is its 3 sigma_img.
 
-`msread` (no rang import; any python with python-casacore) prints the
+`msread` (no snelkat import; any python with python-casacore) prints the
 SHA256 of the MS columns the core wrote, read back by python-casacore;
 `msread-check` runs it in a container and compares with `field.json`.
 """

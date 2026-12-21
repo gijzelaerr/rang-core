@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core, core_closure, core_wgridder, fluxstd
+from snel import core, core_closure, core_wgridder, fluxstd
 
 TARGET = Path(__file__).resolve().parents[1] / "core" / "target"
 

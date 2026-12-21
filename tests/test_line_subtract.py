@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Step L5 (#202): `rang-core line subtract`, pre-gate L-0 of gate L-1
+"""Step L5 (#202): `snel line subtract`, pre-gate L-0 of gate L-1
 (research/l1-line-gate.md section 3): bit-identical to NumPy, a second
 subtraction refused, `--add` and an interrupted run resumed exactly once."""
 
@@ -8,8 +8,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_cli, core_ms, core_ms_write, line
-from rang import core_writeback as wb
+from snel import core_cli, core_ms, core_ms_write, line
+from snel import core_writeback as wb
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -110,7 +110,7 @@ def test_an_interrupted_run_resumes_and_subtracts_every_row_once(tmp_path, monke
     assert out["resumed_from"] == 50
     want = np.subtract(before, model)
     assert column(ms, "CORRECTED_DATA").tobytes() == want.tobytes()
-    assert not any(wb.flagversions.root(ms).glob("rang-line-*"))
+    assert not any(wb.flagversions.root(ms).glob("snel-line-*"))
 
 
 def test_an_add_cannot_start_over_an_unfinished_subtraction(tmp_path):

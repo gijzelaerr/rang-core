@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Issue #549: `sum_threshold` window validation when `average_freq` exceeds a
 frequency window (`core_flag.encode_steps`, `core_pipeline.strategy_problems`,
-and `rang-core config check`), plus byte-identity on shipped and valid
+and `snel config check`), plus byte-identity on shipped and valid
 strategies."""
 
 import hashlib
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_cli, core_flag, core_pipeline, strategies
+from snel import core_cli, core_flag, core_pipeline, strategies
 
 
 def _synthetic(nchan=64, ntime=8):

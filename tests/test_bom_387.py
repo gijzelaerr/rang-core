@@ -7,8 +7,8 @@ flag-version list."""
 from pathlib import Path
 
 import pytest
-from rang import core_config, core_flag, msv4
-from rang.formats import flagversions, sky
+from snel import core_config, core_flag, msv4
+from snel.formats import flagversions, sky
 
 ROOT = Path(__file__).resolve().parents[1]
 STRATEGY = ROOT / "tests/data/w2/mk_rfi_flagging_calibrator_fields_firstpass.yaml"

@@ -1,7 +1,7 @@
 # Run on a Slurm or PBS cluster
 
 Flag, the `complex` solve and `complex` apply can hand their chunk tasks to
-workers on other nodes, through one of two executors: rang's own spool
+workers on other nodes, through one of two executors: snelkat's own spool
 (below), or Dask (section "With Dask"). Either way the results are
 bit-identical to one process.
 
@@ -10,16 +10,16 @@ but a shared filesystem.
 The stage itself (the *parent*) stays one process, reduces the partials in
 plan order and is the only writer of the MS, so the results are bit-identical
 to a run in one process, however many workers run and wherever they run.
-`rang-core spool submit` starts the workers as a Slurm job array or a PBS
+`snel spool submit` starts the workers as a Slurm job array or a PBS
 array job ({gh}`research/multinode-2.md`). The chain terms (K, G, B, F,
 polarisation), CASA-table apply and imaging do not go through the spool yet.
 
 ## What the cluster must give you
 
 - **One filesystem at the same path on every node** for the MS, the spool
-  directory and the Python environment (a venv with rang installed). Workers
+  directory and the Python environment (a venv with snelkat installed). Workers
   open the MS in place by its absolute path and refuse a task from a parent
-  of another build (rang version and the `_core` extension's SHA-256).
+  of another build (snelkat version and the `_core` extension's SHA-256).
 - **The parent on a node that may run for the whole stage**: a login node
   if your site allows long processes there, else a batch job of its own
   (below). It needs about one core and the memory of the reduce.
@@ -46,16 +46,16 @@ Slurm (one worker per array task; `--directive` lines go into the script's
 header unchanged):
 
 ```sh
-rang-core spool submit /scratch/me/eso137/spool --scheduler slurm \
+snel spool submit /scratch/me/eso137/spool --scheduler slurm \
     --workers 8 --threads 4 --mem-gb 10 --walltime 04:00:00 \
     --directive=--account=b42 --directive=--partition=Main
-rang-core run config.yaml my.ms
+snel run config.yaml my.ms
 ```
 
 PBS Professional or OpenPBS (`qsub -J`; CHPC Lengau runs PBS Pro):
 
 ```sh
-rang-core spool submit /mnt/lustre/users/me/spool --scheduler pbs \
+snel spool submit /mnt/lustre/users/me/spool --scheduler pbs \
     --workers 8 --threads 4 --mem-gb 10 --walltime 04:00:00 \
     --directive="-q normal" --directive="-P ASTR1234"
 ```
@@ -69,7 +69,7 @@ lines; for shell lines your site needs (`module load`, `source` of an
 environment), use `--dry-run`, add them to `worker.sh` before its `exec`
 line, and submit it with `sbatch` or `qsub`.
 
-Each worker runs `PYTHON -m rang.core_spool worker SPOOL --threads T
+Each worker runs `PYTHON -m snel.core_spool worker SPOOL --threads T
 --idle-exit S` with the interpreter you ran `submit` with, and exits after
 `--idle-exit` seconds (default 600) with nothing to do, so the allocation is
 released when the run ends. Workers may start before or after the parent and
@@ -78,9 +78,9 @@ may join or leave during a stage.
 ## Follow and stop
 
 ```sh
-rang-core spool status SPOOL      # live workers (host, job id), queued and done tasks
-rang-core watch my.ms.rang-run    # the stage itself
-rang-core spool stop SPOOL --cancel   # workers exit; scancel / qdel the jobs
+snel spool status SPOOL      # live workers (host, job id), queued and done tasks
+snel watch my.ms.snel-run    # the stage itself
+snel spool stop SPOOL --cancel   # workers exit; scancel / qdel the jobs
 ```
 
 `submit` refuses a spool with a `stop` file left in it (every worker would
@@ -94,8 +94,8 @@ own, after the workers:
 ```sh
 #!/bin/bash
 #SBATCH --cpus-per-task=2 --mem=32G --time=08:00:00
-rang-core run config.yaml my.ms
-rang-core spool stop /scratch/me/eso137/spool
+snel run config.yaml my.ms
+snel spool stop /scratch/me/eso137/spool
 ```
 
 ## Lost workers and nodes
@@ -130,13 +130,13 @@ spool is the tested route.
 chunk tasks to Dask workers through `distributed`, an optional dependency:
 
 ```sh
-pip install "rang-core[dask]"       # LocalCluster and dask_address
-pip install "rang-core[dask-hpc]"   # also dask-jobqueue, for Slurm and PBS
+pip install "snelkat[dask]"       # LocalCluster and dask_address
+pip install "snelkat[dask-hpc]"   # also dask-jobqueue, for Slurm and PBS
 ```
 
 As with the spool, the parent reduces in plan order and is the only writer
 of the MS, the workers read it in place (one filesystem at the same path on
-every node), and a worker of another rang build refuses its tasks. Unlike
+every node), and a worker of another snelkat build refuses its tasks. Unlike
 the spool, the workers talk to a Dask scheduler over TCP, so the nodes need
 open ports between them (the scheduler's, 8786 by default, and the
 workers'). Every worker runs one Dask thread; its Rust kernels use
@@ -188,7 +188,7 @@ data:
 Read the job script before you run:
 
 ```sh
-rang-core dask script config.yaml --scheduler tcp://head:8786
+snel dask script config.yaml --scheduler tcp://head:8786
 ```
 
 What was tested ({gh}`research/multinode-4.md`): LocalClusters and a
@@ -205,13 +205,13 @@ a later `distributed`, use the spool or start the workers yourself and set
 
 ## An Apptainer image
 
-`tools/apptainer/rang-core.def` builds an image of rang-core from its
+`tools/apptainer/snelkat.def` builds an image of snelkat from its
 published wheels (or from a wheel you built) with `distributed` and
 dask-jobqueue, about 110 MB:
 
 ```sh
-apptainer build rang-core.sif rang-core.def
-apptainer exec --bind /scratch rang-core.sif rang-core run config.yaml my.ms
+apptainer build snelkat.sif snelkat.def
+apptainer exec --bind /scratch snelkat.sif snel run config.yaml my.ms
 ```
 
 Bind-mount the MS, the spool and the run directory at the same paths as on

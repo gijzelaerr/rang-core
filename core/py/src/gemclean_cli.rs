@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.gemclean_main`: GeMClean's command line inside the extension,
+//! `snel._core.gemclean_main`: GeMClean's command line inside the extension,
 //! for the wheel's console script `gemclean` (task G8, `research/g8-wheel.md`);
 //! `gemclean_main_source` and `gemclean_inputs`: the same with GeMClean's
 //! input read from a Python object, an MSv4 store's rows
-//! (`rang.msv4.ImageSource`, `research/msv4-image.md`).
+//! (`snel.msv4.ImageSource`, `research/msv4-image.md`).
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -11,8 +11,8 @@
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict};
-use rang_core::gemclean::input::{self, RowSource, Selection, SourceBand};
-use rang_core::ms::{ColumnData, DataType};
+use snelkat_core::gemclean::input::{self, RowSource, Selection, SourceBand};
+use snelkat_core::ms::{ColumnData, DataType};
 use std::io::Write;
 use std::path::Path;
 use std::sync::Arc;
@@ -25,7 +25,7 @@ use std::sync::Arc;
 pub fn gemclean_main(py: Python<'_>, args: Vec<String>) -> i32 {
     py.detach(|| {
         let code =
-            std::panic::catch_unwind(|| rang_core::gemclean::cli::main(&args)).unwrap_or(101);
+            std::panic::catch_unwind(|| snelkat_core::gemclean::cli::main(&args)).unwrap_or(101);
         let _ = std::io::stdout().flush();
         let _ = std::io::stderr().flush();
         code
@@ -111,7 +111,7 @@ impl RowSource for PySource {
 }
 
 /// [`gemclean_main`] with GeMClean's input, the last argument's path, read
-/// from `source` (a `rang.msv4.ImageSource`; research/msv4-image.md) for the
+/// from `source` (a `snel.msv4.ImageSource`; research/msv4-image.md) for the
 /// length of the run.
 #[pyfunction]
 pub fn gemclean_main_source(py: Python<'_>, args: Vec<String>, source: Py<PyAny>) -> PyResult<i32> {
@@ -144,7 +144,7 @@ pub fn gemclean_inputs<'py>(
     scans: Vec<i32>,
     source: Option<Py<PyAny>>,
 ) -> PyResult<Bound<'py, PyDict>> {
-    let polarization = *rang_core::gemclean::stokes::parse_list(pol)
+    let polarization = *snelkat_core::gemclean::stokes::parse_list(pol)
         .map_err(PyValueError::new_err)?
         .first()
         .ok_or_else(|| PyValueError::new_err("no polarisation"))?;

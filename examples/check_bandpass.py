@@ -36,8 +36,8 @@ sys.path.insert(0, str(HERE))
 import check_delay as cd
 import check_formats as cf
 import check_gain as cg
-from rang import cal_apply, cal_bandpass, cal_chain, cal_delay, cal_gain
-from rang.formats import caltable
+from snel import cal_apply, cal_bandpass, cal_chain, cal_delay, cal_gain
+from snel.formats import caltable
 
 CLASS_A_TOL = 1e-6
 K_TOL = {"median": 0.01, "p95": 0.03}
@@ -117,7 +117,7 @@ def model_array(ms, truth_path, field_id):
 
 def prepared(ms, truth, rfi, tabs, fields, solved):
     """Arrays for QuartiCal: DATA and A1's model with `tabs` pre-applied as
-    rang does for a solve of type `solved` (lower types correct the data,
+    snelkat does for a solve of type `solved` (lower types correct the data,
     the others corrupt the model), FLAG with the RFI mask."""
     c = cg.columns(ms, ["DATA", "FLAG", "TIME", "ANTENNA1", "ANTENNA2", "FIELD_ID"])
     tr = dict(np.load(truth))
@@ -361,7 +361,7 @@ def kquartical(run, argv):
 
 
 def k_against(msp, case, tables, ctab, out_dir, kind="delay_and_offset"):
-    """Rang's K on `msp` as `case` against CASA's table `ctab`."""
+    """snelkat's K on `msp` as `case` against CASA's table `ctab`."""
     name, _, fid, solint, _, refant = case
     t0 = time.perf_counter()
     table, sol, info = cal_delay.gaincal(
@@ -407,7 +407,7 @@ def k_against(msp, case, tables, ctab, out_dir, kind="delay_and_offset"):
 
 def kcasa(run, argv):
     """C2b's 13 CASA K cases and `c.K0`, on run -02's CASA tables and MS
-    copies (read only), with rang's `delay_and_offset`."""
+    copies (read only), with snelkat's `delay_and_offset`."""
     p = paths(argv)
     run = Path(run)
     run.mkdir(parents=True, exist_ok=False)
@@ -707,7 +707,7 @@ def bquartical(run, argv):
             "converged_fraction": [[s.converged_fraction for s, _ in sols], qp],
             "rang_seconds": sum(t for _, t in sols),
             "quartical_wall": summary.get("time_wall"),
-            "note": "rang's gains are complex64 (the table's precision): entries "
+            "note": "snelkat's gains are complex64 (the table's precision): entries "
             "carry up to about 6e-8 of rounding",
         }
         r["pass"] = bool(r["gain_flags_exact"] and (r["max_gain_entry_abs"] or 0) <= CLASS_A_TOL
@@ -721,7 +721,7 @@ def bquartical(run, argv):
 
 
 def b_compare(msp, name, fid, kw, tables, ctab, out_dir):
-    """Rang's B on `msp` against CASA's `ctab`: products per channel,
+    """snelkat's B on `msp` against CASA's `ctab`: products per channel,
     flags (the minsnr and minblperant bands reported, not gated), filled
     channels, intervals and ANTENNA2."""
     t0 = time.perf_counter()
@@ -1037,7 +1037,7 @@ def btruth(run, argv):
     return report(run, "btruth", results, started, {"class": "T (B)"})
 
 
-# --- part 2, B: held out, and CASA reads rang's table -----------------------------------
+# --- part 2, B: held out, and CASA reads snelkat's table -----------------------------------
 
 
 B_HELD = [
@@ -1058,8 +1058,8 @@ def bheld(run, argv):
 
 
 def breadback(run, argv):
-    """CASA `applycal` of rang's B-B-d50-f0-scan table (from a `bcasa` run)
-    against `rang.cal_apply` with the same table."""
+    """CASA `applycal` of snelkat's B-B-d50-f0-scan table (from a `bcasa` run)
+    against `snel.cal_apply` with the same table."""
     p = paths(argv)
     bc = Path(argv[0])
     run = Path(run)
@@ -1075,7 +1075,7 @@ def breadback(run, argv):
     )
     cf.TIMINGS.clear()
     cf.docker(cf.CASA_IMAGE, ["sh", "-c", f"cp -r /src/d50.ms /run/R-B.ms && {cg.CASA} -I /run/R-B.py"],
-              [(run, "/run", "rw"), (p["d50"], "/src/d50.ms", "ro")], "casa applycal of a rang B")  # fmt: skip
+              [(run, "/run", "rw"), (p["d50"], "/src/d50.ms", "ro")], "casa applycal of a snelkat B")  # fmt: skip
     c = cg.columns(run / "R-B.ms", ["DATA", "CORRECTED_DATA", "FLAG", "TIME", "ANTENNA1",
                                     "ANTENNA2", "FIELD_ID"])  # fmt: skip
     orig = cg.columns(p["d50"], ["FLAG"])["FLAG"]
@@ -1130,7 +1130,7 @@ def chain_calls(name, ms, fid, sol, bcomb, minbl, fill, uv):
 
 def composite(msp, fid, tables):
     """Per row, channel and parallel hand `J_p J_q^*` of `tables` (unit
-    model corrupted by `rang.cal_apply`) and its flags."""
+    model corrupted by `snel.cal_apply`) and its flags."""
     c = cg.columns(msp, ["TIME", "ANTENNA1", "ANTENNA2", "FIELD_ID", "FLAG"])
     rows = (c["FIELD_ID"] == fid) & (c["ANTENNA1"] != c["ANTENNA2"])
     nchan = c["FLAG"].shape[1]
@@ -1151,12 +1151,12 @@ def composite_compare(v1, f1, v2, f2):
             "flags_exact": bool(np.array_equal(f1, f2))}  # fmt: skip
 
 
-def chain_compare(msp, case, rang, ctabs):
+def chain_compare(msp, case, snel, ctabs):
     """Term by term and the composite."""
     _name, _, fid, _sol, _bcomb, minbl, _fill, _uv = case
     out = {}
     # K
-    kt, ks, ki = rang["K"]
+    kt, ks, ki = snel["K"]
     cols = cg.columns(msp, ["TIME", "FIELD_ID"])
     ki["row_time"] = cols["TIME"][cols["FIELD_ID"] == fid]
     nant = ks.delays.shape[2]
@@ -1175,7 +1175,7 @@ def chain_compare(msp, case, rang, ctabs):
         rk["pass"] = False
     out["K"] = rk
     # G
-    gt, gs, gi = rang["G"]
+    gt, gs, gi = snel["G"]
     gi["row_time"] = ki["row_time"]
     ctimes, cgn, cgf, _, cref = cg.casa_table_gains(ctabs["G"], nant)
     rt = np.asarray(gt.column("TIME")).reshape(-1, nant)[:, 0]
@@ -1194,7 +1194,7 @@ def chain_compare(msp, case, rang, ctabs):
         rg["pass"] = False
     out["G"] = rg
     # B
-    bt, bs, bi = rang["B"]
+    bt, bs, bi = snel["B"]
     out["B"] = b_versus(msp, fid, bt, bs, bi, ctabs["B"], minbl)
     # Composite
     v1, f1 = composite(msp, fid, [kt, gt, bt])
@@ -1215,9 +1215,9 @@ def rang_chain(msp, case, model=None, **kw):
     )  # fmt: skip
 
 
-def write_chain(out_dir, name, rang):
+def write_chain(out_dir, name, snel):
     for term, ext in (("K", "K"), ("G", "G"), ("B", "B")):
-        caltable.write(rang[term][0], out_dir / f"{name}.rang.{ext}")
+        caltable.write(snel[term][0], out_dir / f"{name}.rang.{ext}")
 
 
 def run_chain(run, p, specs, cases, label):
@@ -1238,13 +1238,13 @@ def run_chain(run, p, specs, cases, label):
             continue
         msp = run / "casa" / f"{ms}.ms"
         t0 = time.perf_counter()
-        rang = rang_chain(msp, case)
+        snel = rang_chain(msp, case)
         seconds = time.perf_counter() - t0
-        write_chain(run / "casa", name, rang)
+        write_chain(run / "casa", name, snel)
         ctabs = {
             t: caltable.read(run / "casa" / f"{name}.{t}") for t in ("K", "G", "B")
         }
-        r = chain_compare(msp, case, rang, ctabs)
+        r = chain_compare(msp, case, snel, ctabs)
         r["rang_seconds"] = seconds
         r["casa_seconds"] = [c["seconds"] for c in calls]
         results[name] = r
@@ -1253,7 +1253,7 @@ def run_chain(run, p, specs, cases, label):
 
 
 def chain_ocasa(run, p):
-    """C-slice-ocasa: rang's chain with O-CASA arm c's settings on work.ms's
+    """C-slice-ocasa: snelkat's chain with O-CASA arm c's settings on work.ms's
     DATA and FLAG with c.ms's setjy model, against c.K0, c.G0, c.B0."""
     name = "C-slice-ocasa"
     case = (name, "slice", 1, ("120s", "120s", "inf"), "scan", 3, 70, "")
@@ -1261,19 +1261,19 @@ def chain_ocasa(run, p):
     c = cg.columns(p["slice"], ["FIELD_ID"])
     model = model_all[c["FIELD_ID"] == 1]
     t0 = time.perf_counter()
-    rang = rang_chain(p["slice"], case, model=model)
+    snel = rang_chain(p["slice"], case, model=model)
     seconds = time.perf_counter() - t0
-    write_chain(run / "casa", name, rang)
+    write_chain(run / "casa", name, snel)
     ctabs = {"K": caltable.read(p["k0"]), "G": caltable.read(p["g0"]),
              "B": caltable.read(p["b0"])}  # fmt: skip
-    r = chain_compare(p["slice"], case, rang, ctabs)
+    r = chain_compare(p["slice"], case, snel, ctabs)
     r["rang_seconds"] = seconds
     stamp(name, r)
     return {name: r}
 
 
 def chain_truth(run, p):
-    """T-C: rang's chain on the twins (composite against the truth's B, K,
+    """T-C: snelkat's chain on the twins (composite against the truth's B, K,
     G composite, gated) and the noisy sets (reported)."""
     src = sources(p)
     out = {}
@@ -1284,9 +1284,9 @@ def chain_truth(run, p):
         case = (name, key, 0, ("inf", "inf", "inf"), "scan", 4, 70, "")
         ms, model = truth_ms(p, key, 0)
         t0 = time.perf_counter()
-        rang = rang_chain(ms, case, model=model, **(TWIN if twin else {}))
+        snel = rang_chain(ms, case, model=model, **(TWIN if twin else {}))
         seconds = time.perf_counter() - t0
-        v1, f1 = composite(ms, 0, [rang[t][0] for t in ("K", "G", "B")])
+        v1, f1 = composite(ms, 0, [snel[t][0] for t in ("K", "G", "B")])
         truth_tabs = [caltable.read(t) for t in (ktab, gtab, btab)]
         v2, f2 = composite(ms, 0, truth_tabs)
         ok = ~f1 & ~f2

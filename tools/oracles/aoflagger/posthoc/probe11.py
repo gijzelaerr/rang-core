@@ -13,7 +13,7 @@ f = aoflagger.AOFlagger()
 s = f.load_strategy_file("/work/tools/oracles/aoflagger/hybrid.lua")
 for vertical in (False, True):
     open("/tmp/p.lua", "w").write("return {vertical = %s}\n" % ("true" if vertical else "false"))
-    os.environ["RANG_AFLAG_PARAMS"] = "/tmp/p.lua"
+    os.environ["SNEL_AFLAG_PARAMS"] = "/tmp/p.lua"
     rng = np.random.default_rng(13)
     tot = {"quirk": 0, "intended": 0, "other_direction_model": 0}
     for trial in range(40):

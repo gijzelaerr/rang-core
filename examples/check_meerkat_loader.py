@@ -7,7 +7,7 @@ then measures:
   (a) the loader against arrays recomputed from the raw `.npy` chunks and
       the RDB's telstate values, and against katdal's own arrays, for the
       local `.rdb` and the same archive over HTTP (a 127.0.0.1 server);
-  (b) the loader against `mvftoms.py -f --quack 0`'s MS read by rang.core_ms,
+  (b) the loader against `mvftoms.py -f --quack 0`'s MS read by snel.core_ms,
       rows matched by (TIME, ANTENNA1, ANTENNA2);
   (d) the native flag bitfield with and without katdal's flag upgrade;
   cost per chunk on the fixture and, with `--large`, on an L-band-scale
@@ -30,7 +30,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms, meerkat, rusage
+from snel import core_ms, meerkat, rusage
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_LOST = np.uint8(1 << 3)

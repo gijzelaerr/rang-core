@@ -36,7 +36,7 @@
 //!   generally the cost is unchanged by `d_x -> d_x + z`, `d_y -> d_y -
 //!   conj(z) rho` whenever `rho = M_YY / M_XX` is the same real number in
 //!   every cell, so a polarised calibrator needs a rotating model
-//!   (parallactic coverage); `rang.cal_pol.df` refuses a constant `rho != 1`.
+//!   (parallactic coverage); `snel.cal_pol.df` refuses a constant `rho != 1`.
 //! - **`minblperant`** (`verifyConstraints`): per interval and channel, an
 //!   antenna is used only if it has at least `minblperant` baselines with a
 //!   usable cross-hand cell to other used antennas; eliminations repeat until

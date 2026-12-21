@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
 """Robust-solve headroom test, stage 0 (research/robust-solve-s0.md).
 
-Arms N, T, R, TR, O (section 3): flags from rang's Tricolour port and F2's
+Arms N, T, R, TR, O (section 3): flags from snel's Tricolour port and F2's
 shared wrapper, solves by upstream QuartiCal 0.2.7 with `solver.robust` off
 or on. Four steps, two environments (both WSL):
 
-  prep-sim  RUN OBS_DIR      rang venv: f2sim-v calibrator scans' flags and
-                             rang's reference and N gains (harness check c)
-  prep-luno RUN 1934|1830    rang venv: the uninjected scan, the reference
+  prep-sim  RUN OBS_DIR      snelkat venv: f2sim-v calibrator scans' flags and
+                             snelkat's reference and N gains (harness check c)
+  prep-luno RUN 1934|1830    snelkat venv: the uninjected scan, the reference
                              flags N0, T0 and F2's twelve injections with
                              their N, T, O flags
   qc        RUN SET          QuartiCal venv: one MS per scan or set on
@@ -81,14 +81,14 @@ def write_meta(path, scan, extra=None):
     (path / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
 
 
-# -- prep (rang venv) -------------------------------------------------------------
+# -- prep (snelkat venv) -------------------------------------------------------------
 
 
 def prep_sim(args):
     sys.path.insert(0, str(EXAMPLES))
     import f2_measure as fm
-    from rang import f2flag as ff
-    from rang import f2flag_sim as fs
+    from snel import f2flag as ff
+    from snel import f2flag_sim as fs
 
     root = Path(args.run) / "sim"
     shared_steps = ff.shared_strategy("calibrator")
@@ -209,8 +209,8 @@ def prep_luno(args):
 def _luno_model_weights(which):
     """MODEL_DATA and WEIGHT_SPECTRUM in `f2_real.load`'s row order."""
     import f2_real as fr
-    from rang import core_campaign_1830 as l2
-    from rang import core_campaign_array as array
+    from snel import core_campaign_1830 as l2
+    from snel import core_campaign_array as array
 
     if which == "1934":
         arrays, _, _ = array.decode_inputs(None, roots=fr.ROOTS_1934)
@@ -610,7 +610,7 @@ def score(args):
                 num, den, cells = sums(prod, ref, ok)
                 add(acc, a, num, den, cells)
                 walls[unit.name][a] = wall
-            # harness (c): QuartiCal N against rang N on the same cells.
+            # harness (c): QuartiCal N against snelkat N on the same cells.
             rz = np.load(unit / "rang.npz")
             rref, rok0 = products(rz["ref_gains"], rz["ref_valid"], p, q)
             rn, rokn = products(rz["n_gains"], rz["n_valid"], p, q)

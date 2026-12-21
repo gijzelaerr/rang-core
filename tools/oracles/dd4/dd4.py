@@ -48,7 +48,7 @@ FIELD_MIN_JY = 0.005
 
 
 def read_sub(ms):
-    from rang import core_ms
+    from snel import core_ms
 
     t = core_ms.open_table(str(ms))
     c = {k: t.getcol(k) for k in ("TIME", "ANTENNA1", "ANTENNA2", "UVW", "DATA",
@@ -61,7 +61,7 @@ def read_sub(ms):
     spw = core_ms.open_table(str(Path(ms) / "SPECTRAL_WINDOW"))
     c["freq"] = np.asarray(spw.getcol("CHAN_FREQ"), float).reshape(-1)
     if c["DATA"].shape[-1] == 2:
-        # The pilot stores XX and YY only: rang's solver takes four
+        # The pilot stores XX and YY only: snelkat's solver takes four
         # correlations, so the cross hands are zero with zero weight.
         for key, dtype in (
             ("DATA", np.complex64),
@@ -87,7 +87,7 @@ def read_sub(ms):
 
 
 def setup(subms, catalogue, run):
-    from rang import core_grid, core_wgridder
+    from snel import core_grid, core_wgridder
 
     run.mkdir(parents=True, exist_ok=False)
     cat = json.loads(Path(catalogue).read_text())
@@ -150,7 +150,7 @@ def context(run, di=False, di0=False, ti=4):
 
 
 def facet_models(ctx, model):
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     c, ndir = ctx["c"], ctx["ndir"]
     out = np.zeros(c["DATA"].shape[:2] + (ndir, 4), np.complex64)
@@ -181,7 +181,7 @@ def residual_image(ctx, models, gains):
 
 def facet_image(ctx, r, gains):
     """The flat-gain facet image of the four-correlation visibilities r."""
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     c, block, ndir = ctx["c"], ctx["block"], ctx["ndir"]
     a1, a2 = c["ANTENNA1"], c["ANTENNA2"]
@@ -232,7 +232,7 @@ def arm_r(run, di=False, di0=False, cap=None, name=None, model0=None, calmode="a
     "p", `own_gain` and `perdir` are DD4c's (research/dd4c-eso137.md): the
     phase-only solve, each direction's own gain in its update, and the
     per-direction convergence from a second solve one iteration longer."""
-    from rang import cal_gain
+    from snel import cal_gain
 
     ctx = context(run, di or di0, di0, ti)
     c = ctx["c"]
@@ -517,7 +517,7 @@ def grid_point(run, kind, ti, model0, out):
     """DD4d step 1: one cycle-0 solve at interval `ti` (integrations), kind
     "phase" (each direction's own gain) or "diag_complex", with the
     per-direction convergence of DD4c section 3."""
-    from rang import cal_gain
+    from snel import cal_gain
 
     ctx = context(run, ti=ti)
     c = ctx["c"]
@@ -655,9 +655,9 @@ def score(run, r="R", o="O", di="DI", out="score.json", ctx=None):
 
 
 def control_c0(run, scratch):
-    """Amendment A1's control: rang's dirty image of the subset against
+    """Amendment A1's control: snelkat's dirty image of the subset against
     WSClean's (no facets), within 1e-3 of the peak over interior pixels."""
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     ctx = context(run, di=True)
     c = ctx["c"]
@@ -680,10 +680,10 @@ def control_c0(run, scratch):
 def control_c1(run, scratch):
     """Amendment A4's controls on the four-correlation copy: C0' (WSClean's
     dirty image, no facets) and C1 (its flat-gain facet image of DATA with
-    arm O's cycle-0 gains) against rang, each within 1e-3 of the peak over
+    arm O's cycle-0 gains) against snelkat, each within 1e-3 of the peak over
     interior pixels; c1d, the same facet image with -diagonal-visibilities
     on the two-correlation MS, is reported for contrast (A3)."""
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     ctx = context(run)
     c = ctx["c"]
@@ -721,7 +721,7 @@ def facet_image_wsclean37(ctx, gains):
     a four-correlation MS, as its source does it (DD4 amendment A5): each hand
     gridded with its own weight, the correction sum weighted by w_XX only:
     sum(w_X V_X' + w_Y V_Y') / (2 sum w_X S), S the Stokes I Mueller term."""
-    from rang import core_wgridder
+    from snel import core_wgridder
 
     c, block, ndir = ctx["c"], ctx["block"], ctx["ndir"]
     a1, a2 = c["ANTENNA1"], c["ANTENNA2"]
@@ -749,7 +749,7 @@ def facet_image_wsclean37(ctx, gains):
 def control_c2(run, scratch):
     """Amendment A5's controls: WSClean's facet image with arm O's cycle-0
     gains on the matched copy (C2m) and on the equal-weight unflagged copy
-    (C2e) against rang; and rang's emulation of WSClean 3.7's facet weighting
+    (C2e) against snelkat; and snelkat's emulation of WSClean 3.7's facet weighting
     against A4's C1 image (E1). Each within 1e-3 of the peak."""
     ctx = context(run)
     c = ctx["c"]

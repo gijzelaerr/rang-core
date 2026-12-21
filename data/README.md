@@ -36,7 +36,7 @@ algorithm studies, not survey-grade geometry. Notebook I3
 the ANTENNA table of the public SKA fixture (1672727931, scan 9): every
 antenna is offset by 35.27-35.29 m, and the positions relative to m000 agree
 within 4 cm, so baselines are unaffected. A byte copy ships as package data,
-`python/rang/data/meerkat.itrf.txt` (task V3b), so the A1 simulation runs
+`python/snel/data/meerkat.itrf.txt` (task V3b), so the A1 simulation runs
 from a wheel; GeMClean's simulator compiles in this one.
 
 ## VLA (C configuration), WSRT and KAT-7 ITRF positions
@@ -72,5 +72,5 @@ geometry**.
 
 The ITRF tables hold antenna positions, which are facts and not covered by
 copyright; they are recorded with their simms source here and ship under
-rang-core's licence (owner decision E5-11, `docs/licence.md`). Only
+snelkat's licence (owner decision E5-11, `docs/licence.md`). Only
 `meerkat.itrf.txt` is in the sdist.

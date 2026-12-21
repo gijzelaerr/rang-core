@@ -10,9 +10,9 @@
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 
-use rang_core::gemclean::multiscale::{Shape, shape_function};
-use rang_core::gemclean::{Beam, Convolver};
 use rayon::prelude::*;
+use snelkat_core::gemclean::multiscale::{Shape, shape_function};
+use snelkat_core::gemclean::{Beam, Convolver};
 use std::time::Instant;
 
 /// A small deterministic generator (xorshift64*), uniform in [0, 1).

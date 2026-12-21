@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 //! C ABI for `correct` (big plan task P5, `research/p5-memory.md`), loaded
-//! through ctypes by `python/rang/core_fetch.py`. Same conventions as
+//! through ctypes by `python/snel/core_fetch.py`. Same conventions as
 //! `ffi.rs`: borrowed buffers described by explicit lengths, 0 on success,
 //! 1 on invalid arguments, 2 on a panic.
 
 use crate::blosc;
 use crate::correct::{self, CorrectInputs};
 
-/// Borrowed inputs for `rang_core_correct_stokes_i`; see
+/// Borrowed inputs for `snelkat_core_correct_stokes_i`; see
 /// `correct::CorrectInputs` for the layouts.
 #[repr(C)]
 pub struct CorrectInputsC {
@@ -56,7 +56,7 @@ unsafe fn slice_mut<'a, T>(ptr: *mut T, len: usize) -> Option<&'a mut [T]> {
 /// `inputs` must point to a valid `CorrectInputsC` whose buffers have the
 /// documented lengths; `sample` and `weight` must be writable and unaliased.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_correct_stokes_i(
+pub unsafe extern "C" fn snelkat_core_correct_stokes_i(
     inputs: *const CorrectInputsC,
     sample: *mut f32,
     weight: *mut f32,
@@ -149,7 +149,7 @@ pub unsafe extern "C" fn rang_core_correct_stokes_i(
 /// the inputs.
 #[allow(clippy::too_many_arguments)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_blosc_decode_span_rows_strided(
+pub unsafe extern "C" fn snelkat_core_blosc_decode_span_rows_strided(
     head: *const u8,
     head_len: usize,
     first: usize,

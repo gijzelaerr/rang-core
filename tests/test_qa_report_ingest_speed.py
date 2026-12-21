@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
-"""0-ULP byte-identity tests for `rang.sdp_cal` boundary-row evaluation,
-`rang.report.flag_breakdown` zero-3D-copy folding, and in-place MAD rms
+"""0-ULP byte-identity tests for `snel.sdp_cal` boundary-row evaluation,
+`snel.report.flag_breakdown` zero-3D-copy folding, and in-place MAD rms
 (`03-qa-report-ingest-speed`)."""
 
 import importlib.util
@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from rang import core_ms_write, qa, report, sdp_cal
+from snel import core_ms_write, qa, report, sdp_cal
 
 ROOT = Path(__file__).resolve().parents[1]
 _w1_spec = importlib.util.spec_from_file_location(

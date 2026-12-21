@@ -15,10 +15,10 @@ c5pa-held, c5delay-held, c5pa-held2 or c5delay-held2 (generated once by
 `examples/c5_selfcal_sim.py` into RUN/data/ and copied per run). ARM is u, r
 or p (p on the delay loop only), or a post-hoc variant registered in
 `VARIANTS`. LOOP is pa or delay. The stage runs under the main checkout's
-`tools/heavy_lock.py` with shared slots (`RANG_ARMS_SLOTS`, default 4; memory
-`RANG_ARMS_MEM`, default 4 GB); gemclean is `RANG_ARMS_GEMCLEAN` or `auto`
+`tools/heavy_lock.py` with shared slots (`SNEL_ARMS_SLOTS`, default 4; memory
+`SNEL_ARMS_MEM`, default 4 GB); gemclean is `SNEL_ARMS_GEMCLEAN` or `auto`
 (the extension's); the image's `threads` is
-`RANG_ARMS_THREADS` (default 4; `default` for gemclean's own). Each result
+`SNEL_ARMS_THREADS` (default 4; `default` for gemclean's own). Each result
 is RUN/loop-<ARM>-<LOOP>-<CASE>.json. Exit status 0 when every gated row
 passes.
 """
@@ -39,18 +39,18 @@ sys.path.insert(0, str(HERE))
 
 import check_c5 as c5
 import check_c5b as c5b
-from rang import cal_selfcal, core_config, core_model, core_ms
-from rang import core_pipeline as pipe
+from snel import cal_selfcal, core_config, core_model, core_ms
+from snel import core_pipeline as pipe
 
 EXE = ".exe" if os.name == "nt" else ""
-# `auto`: the extension's gemclean (task G8), recorded by rang._core's sha256.
-GEMCLEAN = os.environ.get("RANG_ARMS_GEMCLEAN", "auto")
-RANG_CORE = Path(sys.executable).parent / f"rang-core{EXE}"
+# `auto`: the extension's gemclean (task G8), recorded by snel._core's sha256.
+GEMCLEAN = os.environ.get("SNEL_ARMS_GEMCLEAN", "auto")
+SNEL_CORE = Path(sys.executable).parent / f"snelkat{EXE}"
 # The main checkout's lock (AGENTS.md), shared slots at normal priority.
 MAIN_LOCK = Path(r"C:\Users\gijsm\Github\rang\tools\heavy_lock.py")
-SLOTS = os.environ.get("RANG_ARMS_SLOTS", "4")
-MEM = os.environ.get("RANG_ARMS_MEM", "4")
-THREADS = os.environ.get("RANG_ARMS_THREADS", "4")
+SLOTS = os.environ.get("SNEL_ARMS_SLOTS", "4")
+MEM = os.environ.get("SNEL_ARMS_MEM", "4")
+THREADS = os.environ.get("SNEL_ARMS_THREADS", "4")
 
 
 def lock(slots=SLOTS, mem=MEM):
@@ -60,7 +60,7 @@ def lock(slots=SLOTS, mem=MEM):
 
 
 # Frozen (research/selfcal-arms.md, section 4). C5's image section
-# (check_c5.IMAGE) for every arm, with `threads` from RANG_ARMS_THREADS.
+# (check_c5.IMAGE) for every arm, with `threads` from SNEL_ARMS_THREADS.
 SCHEDULES = {
     ("u", "pa"): (2, "[{type: Sp, solint: 8}, {type: Sa, solint: 8}]"),
     ("u", "delay"): (2, "[{type: Sd, solint: 8}, {type: Sd, solint: 8}]"),
@@ -113,7 +113,7 @@ def image_text(gemclean):
 def config_text(arm, loop, gemclean=GEMCLEAN):
     rounds, terms = schedule(arm, loop)
     return (
-        "schema: rang-config\nversion: 1\nfields: {target: [SIM-TARGET]}\n"
+        "schema: snel-config\nversion: 1\nfields: {target: [SIM-TARGET]}\n"
         f"image: {image_text(gemclean)}\nselfcal:\n  rounds: {rounds}\n"
         f"  terms: {terms}\n  input_column: DATA\n  refant: 0\n"
         "run: {stages: [selfcal]}\n"
@@ -154,7 +154,7 @@ def loop(run, case, arm, loop_name):
                 shutil.copy(src, ms.with_suffix(suffix))
         config = d / "config.yaml"
         config.write_text(config_text(arm, loop_name), encoding="utf-8")
-        argv = [*lock(), str(RANG_CORE), "selfcal", str(config), str(ms),
+        argv = [*lock(), str(SNEL_CORE), "selfcal", str(config), str(ms),
                 "--run-dir", str(run_dir)]  # fmt: skip
         started = time.perf_counter()
         with (d / "stage.log").open("w", encoding="utf-8") as log:
@@ -271,7 +271,7 @@ def predictor(config_path):
 
 def qc(run, case, arm, loop_name, round_k=1):
     """Round `round_k`'s solve against QuartiCal 0.2.7 on the same
-    MODEL_DATA (C5's G2, class B): rang's re-solve on a copy must equal the
+    MODEL_DATA (C5's G2, class B): snelkat's re-solve on a copy must equal the
     stored gains bit for bit, then the products (and delays) are compared."""
     d, ms, run_dir = paths(run, case, arm, loop_name)
     summary = json.loads((run_dir / "selfcal" / "summary.json").read_text())

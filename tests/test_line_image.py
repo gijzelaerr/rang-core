@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Step L8 (#208, #210): `rang-core line image`: a cube made in channel
+"""Step L8 (#208, #210): `snel line image`: a cube made in channel
 batches equals one-channel gemclean runs byte for byte, and a mask cube
 gives each channel the one-channel run with its own plane."""
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_cli, core_ms_write, line_image
+from snel import core_cli, core_ms_write, line_image
 
 fits = pytest.importorskip("astropy.io.fits")
 pytestmark = pytest.mark.skipif(
@@ -29,7 +29,7 @@ OPTS = [
 
 def one_channel(ms, name, c, extra=()):
     done = subprocess.run(
-        [sys.executable, "-m", "rang.gemclean", "-name", str(name),
+        [sys.executable, "-m", "snel.gemclean", "-name", str(name),
          "-channel-range", str(c), str(c + 1), *OPTS, *map(str, extra), str(ms)],
         capture_output=True, text=True, check=False,
     )  # fmt: skip
@@ -47,7 +47,7 @@ def test_batches_equal_one_channel_runs(tmp_path):
             want = fits.getdata(tmp_path / f"s{c}-{kind}.fits")
             assert got.tobytes() == want.tobytes(), (c, kind)
     assert not list((tmp_path / "cube").glob("*MFS*"))
-    assert not list((tmp_path / "cube").glob("rang-line-image-*"))
+    assert not list((tmp_path / "cube").glob("snel-line-image-*"))
 
 
 def test_a_mask_cube_gives_each_channel_its_plane(tmp_path):
@@ -96,8 +96,8 @@ def test_a_channel_without_weighted_visibilities_gets_empty_planes(tmp_path):
     channel that has no weighted visibilities; `line image` writes that
     channel's planes empty, as WSClean does, and the others are the
     one-channel runs byte for byte."""
-    from rang import core_ms_write as cmw
-    from rang import line_cube
+    from snel import core_ms_write as cmw
+    from snel import line_cube
 
     ms = g8.tiny_ms(tmp_path / "x.ms")
     with cmw.open_table(ms, readonly=False) as t:

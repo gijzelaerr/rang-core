@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_config, mosaic
+from snel import core_config, mosaic
 from test_w2_commands import cli, make_ms, pytestmark, write_config  # noqa: F401
 
 pytest.importorskip("scipy")
@@ -16,7 +16,7 @@ fits = pytest.importorskip("astropy.io.fits")
 
 
 def _summary(ms):
-    run = Path(str(ms) + ".rang-run")
+    run = Path(str(ms) + ".snel-run")
     return json.loads((run / "image" / "summary.json").read_text("utf-8"))
 
 

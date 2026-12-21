@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Step L13 (#216): `rang-core line qa`: the predicted natural Stokes I
+"""Step L13 (#216): `snel line qa`: the predicted natural Stokes I
 noise is the noise of a naturally weighted sum of simulated visibilities,
 and the per-plane rms, mean, flag fraction and channel matching."""
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_cli, core_ms, core_ms_write, line_qa
+from snel import core_cli, core_ms, core_ms_write, line_qa
 
 fits = pytest.importorskip("astropy.io.fits")
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,7 +87,7 @@ def test_cube_against_ms_channels_and_groups(tmp_path):
     assert ch["mean"][1] == pytest.approx(planes[1].astype(np.float32).mean(), rel=1e-5)
     assert np.allclose(ch["rms"], np.arange(1, 5), rtol=0.1)
     assert rec["summary"]["planes"] == 4 and "median_ratio" in rec["summary"]
-    assert json.loads((tmp_path / "qa.json").read_text())["schema"] == "rang.line-qa"
+    assert json.loads((tmp_path / "qa.json").read_text())["schema"] == "snel.line-qa"
 
 
 def test_command_line(tmp_path):

@@ -2,7 +2,7 @@
 """Wall-time a cold Rust build of a fresh checkout, with and without sccache.
 
     python tools/heavy_lock.py run -- python tools/cold_build_bench.py \
-        --base ~/Build/tmp/20261113-rang-coldbench [--arms A,B,C] [--commit HEAD]
+        --base ~/Build/tmp/20261113-snel-coldbench [--arms A,B,C] [--commit HEAD]
 
 The protocol is frozen in research/speedup-tools.md section 3. Each arm
 exports the same commit (`git archive`) to a new directory under `--base`, so

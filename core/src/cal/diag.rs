@@ -34,7 +34,7 @@
 //! > OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 //! > USE OR OTHER DEALINGS IN THE SOFTWARE.
 //!
-//! The translation and its integration are part of Rang (GPL-3.0-or-later).
+//! The translation and its integration are part of snelkat (GPL-3.0-or-later).
 //!
 //! Scope: one direction-independent term, four correlations (linear feeds,
 //! `XX, XY, YX, YY`), one chunk, no robust reweighting and no MAD flags, as
@@ -112,7 +112,7 @@ pub struct Settings {
 }
 
 impl Settings {
-    /// Rang's frozen QuartiCal settings (as `solve::Settings::default`).
+    /// snelkat's frozen QuartiCal settings (as `solve::Settings::default`).
     pub fn new(kind: Kind) -> Self {
         Self {
             kind,
@@ -1460,7 +1460,7 @@ fn reference_params(interval: &mut [Snapshot], r: usize) {
 }
 
 /// CASA's solution statistics per gain and hand (`VisCalSolver2::getErrors`,
-/// `SolvableVisCal::formSolveSNR`), computed on rang's (not pre-averaged)
+/// `SolvableVisCal::formSolveSNR`), computed on snelkat's (not pre-averaged)
 /// cells of each interval at the solved gains: over the unflagged cells with
 /// positive weight of the parallel hands, `chi2 = sum w |r|^2` and `nWt`
 /// their count; per gain and hand `hess = sum w |dV/dg|^2`;

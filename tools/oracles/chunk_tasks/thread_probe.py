@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[3]
 def child(work):
     sys.path.insert(0, str(ROOT / "tests"))
     import numpy as np
-    from rang import (
+    from snel import (
         applycal,
         cal_bandpass,
         cal_chain,

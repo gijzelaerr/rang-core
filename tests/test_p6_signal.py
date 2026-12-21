@@ -11,12 +11,12 @@ import os
 
 import numpy as np
 import pytest
-from rang import core_forecast as prospective
-from rang import core_response as response
-from rang import core_signal, core_trend
-from rang.core_guard import inverse_tangent as frozen_tangent
-from rang.core_guard import train_signal_guard as frozen_guard
-from rang.core_templates import corrected_intensity as frozen_corrected
+from snel import core_forecast as prospective
+from snel import core_response as response
+from snel import core_signal, core_trend
+from snel.core_guard import inverse_tangent as frozen_tangent
+from snel.core_guard import train_signal_guard as frozen_guard
+from snel.core_templates import corrected_intensity as frozen_corrected
 
 
 def _same(left, right):
@@ -162,9 +162,9 @@ def test_ports_are_verbatim_except_cond_and_inv(ported, frozen):
 
 
 def test_switch_is_opt_in_and_restores(monkeypatch):
-    monkeypatch.delenv("RANG_P6", raising=False)
+    monkeypatch.delenv("SNEL_P6", raising=False)
     assert not core_signal.enabled()
-    monkeypatch.setenv("RANG_P6", "1")
+    monkeypatch.setenv("SNEL_P6", "1")
     assert core_signal.enabled()
     frozen_candidates = prospective.generate_candidates
     with core_signal.ported_signal():
@@ -172,4 +172,4 @@ def test_switch_is_opt_in_and_restores(monkeypatch):
         assert prospective.generate_candidates is core_trend.generate_candidates
     assert response.corrected_intensity is frozen_corrected
     assert prospective.generate_candidates is frozen_candidates
-    assert os.environ["RANG_P6"] == "1"
+    assert os.environ["SNEL_P6"] == "1"

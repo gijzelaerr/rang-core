@@ -7,7 +7,7 @@
 set -euo pipefail
 out=$(realpath -m "${1:-/mnt/d/rang/scratch/v8b-20261113/heldout}")
 raw=/mnt/d/rang/data/e2-b/e2b.ms
-image=${RANG_CASA_IMAGE:-rang-o-casa:6.7.6.14}
+image=${SNEL_CASA_IMAGE:-rang-o-casa:6.7.6.14}
 if [ -e "$out/luno-ho2.ms" ]; then echo "$out/luno-ho2.ms exists" >&2; exit 1; fi
 mkdir -p "$out"
 docker run --rm --user "$(id -u):$(id -g)" --network none \

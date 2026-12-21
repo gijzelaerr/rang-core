@@ -474,7 +474,7 @@ pub fn set_stokes_card(cards: &mut [super::fits::Card], pol: Pol) {
 /// order, by [`cell`]: `data` holds `ncell × 4` interleaved complex floats,
 /// `weights` and `flags` `ncell × 4` values; returns `ncell` interleaved
 /// complex floats and `ncell` weights. The light curves' Stokes V
-/// (`rang-core lightcurve --stokes V`, research/ts-v-62.md) use it.
+/// (`snel lightcurve --stokes V`, research/ts-v-62.md) use it.
 pub fn form_linear(
     pol: Pol,
     data: &[f32],

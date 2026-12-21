@@ -19,8 +19,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_config
-from rang import core_pipeline as pipe
+from snel import core_config
+from snel import core_pipeline as pipe
 
 
 def _write_config(tmp_path: Path, body: str) -> Path:

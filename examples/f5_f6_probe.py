@@ -17,9 +17,9 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from rang import f3flag as f3
-from rang import f5flag as f5
-from rang import f5net
+from snel import f3flag as f3
+from snel import f5flag as f5
+from snel import f5net
 
 GROUPS = {
     "F3 residuals": range(8),

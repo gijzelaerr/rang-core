@@ -6,7 +6,7 @@
 import hashlib
 
 import numpy as np
-from rang import core_pipeline as pipe
+from snel import core_pipeline as pipe
 
 
 def _groups_reference(columns, rows):

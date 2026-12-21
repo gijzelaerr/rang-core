@@ -290,15 +290,15 @@ pub fn mark(label: &str) {
     PHASES.lock().expect("no panic while recording").push(phase);
 }
 
-/// With `RANG_GEMCLEAN_TRACE` set, one line on stderr per stage as it is
+/// With `SNEL_GEMCLEAN_TRACE` set, one line on stderr per stage as it is
 /// reached: seconds since the first line, the stage, the thread count and
 /// the resident set (Linux). Unbuffered, so the last line before a crash
 /// names the stage that crashed (issue #57, research/gemclean-57.md).
 pub fn trace(label: &str) {
     static START: std::sync::OnceLock<Option<std::time::Instant>> = std::sync::OnceLock::new();
-    let Some(t0) = START
-        .get_or_init(|| std::env::var_os("RANG_GEMCLEAN_TRACE").map(|_| std::time::Instant::now()))
-    else {
+    let Some(t0) = START.get_or_init(|| {
+        crate::legacy::var_os("SNEL_GEMCLEAN_TRACE").map(|_| std::time::Instant::now())
+    }) else {
         return;
     };
     let rss = resident()
@@ -311,9 +311,9 @@ pub fn trace(label: &str) {
     );
 }
 
-/// Whether [`trace`] prints (`RANG_GEMCLEAN_TRACE` set).
+/// Whether [`trace`] prints (`SNEL_GEMCLEAN_TRACE` set).
 pub fn tracing() -> bool {
-    std::env::var_os("RANG_GEMCLEAN_TRACE").is_some()
+    crate::legacy::var_os("SNEL_GEMCLEAN_TRACE").is_some()
 }
 
 /// Record the size of a buffer.

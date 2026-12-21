@@ -95,7 +95,7 @@ def test_docs_build_runs_the_track_and_i6_to_i8_nightly():
         assert f"notebooks/{name.removesuffix('.ipynb')}" in index
     assert "@I" not in index, "runtimes not filled in"
     workflow = (ROOT / ".github" / "workflows" / "docs.yml").read_text("utf-8")
-    assert "schedule:" in workflow and "RANG_NOTEBOOK_INTRO_SLOW" in workflow
+    assert "schedule:" in workflow and "SNEL_NOTEBOOK_INTRO_SLOW" in workflow
 
 
 def test_an_executed_copy_is_kept_only_while_the_code_is_unchanged(tmp_path):
@@ -118,9 +118,9 @@ def test_an_executed_copy_is_kept_only_while_the_code_is_unchanged(tmp_path):
 
 
 def test_the_antenna_table_is_package_data_and_a_byte_copy():
-    from rang import simtruth
+    from snel import simtruth
 
-    package = ROOT / "python" / "rang" / "data" / "meerkat.itrf.txt"
+    package = ROOT / "python" / "snel" / "data" / "meerkat.itrf.txt"
     assert simtruth.ITRF.resolve() == package.resolve()
     # GeMClean's simulator compiles data/meerkat.itrf.txt in: keep them equal.
     assert package.read_bytes() == (ROOT / "data" / "meerkat.itrf.txt").read_bytes()
@@ -129,8 +129,8 @@ def test_the_antenna_table_is_package_data_and_a_byte_copy():
 
 
 def test_the_generator_is_in_the_package():
-    from rang import simtruth_ms
+    from snel import simtruth_ms
 
     assert simtruth_ms.size("small")["nrow"] == 12480
     shim = (ROOT / "examples" / "a1_simtruth.py").read_text(encoding="utf-8")
-    assert "from rang.simtruth_ms import" in shim
+    assert "from snel.simtruth_ms import" in shim

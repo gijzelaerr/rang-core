@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //! Entry points of the GPU gridder for the extension and the C ABI, with the
-//! same buffers as `ffi_grid::rang_core_grid_invert` plus the precision and
+//! same buffers as `ffi_grid::snelkat_core_grid_invert` plus the precision and
 //! a timing array (`Timings::as_array`, `N_TIMINGS` doubles).
 
 use super::{Precision, Timings};
@@ -110,7 +110,7 @@ pub unsafe fn grid_invert(
 /// # Safety
 /// As `grid_invert`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_grid_invert_gpu(
+pub unsafe extern "C" fn snelkat_core_grid_invert_gpu(
     inputs: *const GridInputs,
     outputs: *mut GridOutputs,
     precision: i32,

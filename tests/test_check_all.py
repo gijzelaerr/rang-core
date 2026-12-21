@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""tools/check_all.py and the rang.check set-up fixes (research/speedup-tools.md)."""
+"""tools/check_all.py and the snel.check set-up fixes (research/speedup-tools.md)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from rang import check
+from snel import check
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -115,13 +115,13 @@ def test_affected_tests_follow_the_diff(tmp_path):
     _tree(
         tmp_path,
         {
-            "python/rang/__init__.py": "",
-            "python/rang/cal_gain.py": "",
-            "python/rang/formats/__init__.py": "",
-            "python/rang/formats/caltable.py": "",
-            "tests/test_mod.py": "from rang import cal_gain\n",
-            "tests/test_dotted.py": "import rang.formats.caltable\n",
-            "tests/test_core.py": "import rang.core as core\n",
+            "python/snel/__init__.py": "",
+            "python/snel/cal_gain.py": "",
+            "python/snel/formats/__init__.py": "",
+            "python/snel/formats/caltable.py": "",
+            "tests/test_mod.py": "from snel import cal_gain\n",
+            "tests/test_dotted.py": "import snel.formats.caltable\n",
+            "tests/test_core.py": "import snel.core as core\n",
             "tests/test_tool.py": 'ROOT / "tools" / "heavy_lock.py"\n',
             "tests/test_path.py": 'read("research/x.md")\n',
             "tests/test_d1_docs.py": "\n",
@@ -132,8 +132,8 @@ def test_affected_tests_follow_the_diff(tmp_path):
     def pick(*changed):
         return [Path(p).name for p in ca.affected_tests(tmp_path, list(changed))]
 
-    assert pick("python/rang/cal_gain.py") == ["test_mod.py"]
-    assert pick("python/rang/formats/caltable.py") == ["test_dotted.py"]
+    assert pick("python/snel/cal_gain.py") == ["test_mod.py"]
+    assert pick("python/snel/formats/caltable.py") == ["test_dotted.py"]
     assert pick("core/src/grid.rs") == ["test_core.py"]
     assert pick("tools/heavy_lock.py") == ["test_tool.py"]
     # A research note also selects the docs tests (the research index check).
@@ -150,13 +150,13 @@ def test_affected_tests_follow_imports_through_modules(tmp_path):
     _tree(
         tmp_path,
         {
-            "python/rang/__init__.py": "",
-            "python/rang/core_pipeline.py": "from rang import _core\n",
-            "python/rang/core_cli.py": "from . import core_pipeline\n",
-            "python/rang/unrelated.py": "import json\n",
-            "tests/test_ninja_recipe.py": "from rang import core_cli\n",
-            "tests/test_by_name.py": 'run(["python", "-m", "rang.core_cli"])\n',
-            "tests/test_unrelated.py": "from rang import unrelated\n",
+            "python/snel/__init__.py": "",
+            "python/snel/core_pipeline.py": "from snel import _core\n",
+            "python/snel/core_cli.py": "from . import core_pipeline\n",
+            "python/snel/unrelated.py": "import json\n",
+            "tests/test_ninja_recipe.py": "from snel import core_cli\n",
+            "tests/test_by_name.py": 'run(["python", "-m", "snel.core_cli"])\n',
+            "tests/test_unrelated.py": "from snel import unrelated\n",
         },
     )
 
@@ -164,38 +164,38 @@ def test_affected_tests_follow_imports_through_modules(tmp_path):
         return [Path(p).name for p in ca.affected_tests(tmp_path, list(changed))]
 
     want = ["test_by_name.py", "test_ninja_recipe.py"]
-    assert pick("python/rang/core_pipeline.py") == want
+    assert pick("python/snel/core_pipeline.py") == want
     assert pick("core/src/lib.rs") == want
-    assert pick("python/rang/unrelated.py") == ["test_unrelated.py"]
+    assert pick("python/snel/unrelated.py") == ["test_unrelated.py"]
     # The package's __init__ runs before every module of it.
-    assert pick("python/rang/__init__.py") == [*want, "test_unrelated.py"]
+    assert pick("python/snel/__init__.py") == [*want, "test_unrelated.py"]
 
 
 def test_the_linux_leg_takes_the_affected_linux_only_tests(tmp_path):
     _tree(
         tmp_path,
         {
-            "python/rang/__init__.py": "",
-            "python/rang/core_cli.py": "",
+            "python/snel/__init__.py": "",
+            "python/snel/core_cli.py": "",
             "tests/test_ninja_recipe.py": (
-                'from rang import core_cli\nshinobi = pytest.importorskip("shinobi")\n'
+                'from snel import core_cli\nshinobi = pytest.importorskip("shinobi")\n'
             ),
             "tests/test_posix.py": (
-                "from rang import core_cli\n"
+                "from snel import core_cli\n"
                 'POSIX = pytest.mark.skipif(os.name != "posix", reason="POSIX")\n'
             ),
             "tests/test_proc.py": (
                 'X = pytest.mark.skipif(\n    not Path("/proc").is_dir(), reason="p"\n)\n'
             ),
             "tests/test_windows.py": (
-                "from rang import core_cli\n"
+                "from snel import core_cli\n"
                 'W = pytest.mark.skipif(sys.platform != "win32", reason="Job")\n'
             ),
         },
     )
     every = ["tests/test_ninja_recipe.py", "tests/test_posix.py", "tests/test_proc.py"]
     assert ca.linux_only_tests(tmp_path) == every
-    changed = ["python/rang/core_cli.py"]
+    changed = ["python/snel/core_cli.py"]
     assert ca.linux_leg_tests(tmp_path, changed) == every[:2]
     assert ca.linux_leg_tests(tmp_path, changed, "always") == every
     assert ca.linux_leg_tests(tmp_path, changed, "off") == []
@@ -270,7 +270,7 @@ def test_a_rust_change_adds_linux_clippy():
     constant assertion only on Linux, so only Linux's clippy refused it."""
     assert ca.touches_rust(["core/tests/gemclean_memlimit.rs"])
     assert ca.touches_rust(["Cargo.lock"])
-    assert not ca.touches_rust(["python/rang/core_cli.py", "docs/x.md"])
+    assert not ca.touches_rust(["python/snel/core_cli.py", "docs/x.md"])
     script = ca.linux_script(ROOT, [], 4, rust=True)
     assert "cargo clippy --locked --all-targets -q -- -D warnings" in script
     assert "--manifest-path core/Cargo.toml -- -D warnings" in script

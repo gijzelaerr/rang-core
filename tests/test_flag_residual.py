@@ -4,11 +4,11 @@ import copy
 
 import numpy as np
 import pytest
-from rang import core, core_config, flag_residual
+from snel import core, core_config, flag_residual
 
 
 def _config():
-    raw = {"schema": "rang-config", "version": 1, "flag": {"strategy": "s.yaml"}}
+    raw = {"schema": "snel-config", "version": 1, "flag": {"strategy": "s.yaml"}}
     config, errors = core_config.resolve(raw)
     assert not errors, errors
     return config
@@ -69,7 +69,7 @@ def test_kernels_flag_injected_rfi():
     model = model.reshape(nchan, ncorr, 2).view(np.complex64)[..., 0]
     assert np.allclose(model, 3.0, atol=0.5)
     res = np.ascontiguousarray(data - model[None], np.complex64).view(np.float32)
-    new, counts = ext.flag_residual_rang(
+    new, counts = ext.flag_residual_snel(
         res, flag, nrow, nchan, ncorr, a1, a2, dump, nant, 5.0, 3.0, 16, 0.8
     )
     new = new.reshape(nrow, nchan)
@@ -102,7 +102,7 @@ def test_tripwire_reads_nothing_without_tables():
 
 def test_unquoted_off_in_yaml_is_off():
     raw = {
-        "schema": "rang-config",
+        "schema": "snel-config",
         "version": 1,
         "flag": {"strategy": "s.yaml", "residual": {"mode": False}},
     }

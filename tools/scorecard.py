@@ -31,7 +31,7 @@ else no change. An arm with a worse measure is killed; a failed run is worse.
 
 It is a screen for ideas, not evidence for a claim (research/eval-ladder.md,
 section 3). Run each command under the heavy lock with honest figures; the
-tool takes no lock itself. Stages run as `python -m rang.core_cli` of the
+tool takes no lock itself. Stages run as `python -m snel.core_cli` of the
 Python that runs this file.
 """
 
@@ -267,7 +267,7 @@ def clear_points(comps, clearance_arcsec=POINT_CLEAR_ARCSEC):
 
 def channel_weights(ms, target=TARGET):
     """Unflagged parallel-hand cells of the target per channel."""
-    from rang import core_ms
+    from snel import core_ms
 
     with core_ms.open_table(str(ms / "FIELD")) as t:
         names = [str(n) for n in t.getcol("NAME")]
@@ -367,7 +367,7 @@ def flag_measures(flagged, above5, any_rfi):
 
 
 def flag_score(ms, mask_path):
-    from rang import core_ms
+    from snel import core_ms
 
     with np.load(mask_path) as z:
         nchan = int(z["nchan"])
@@ -483,7 +483,7 @@ def call(cmd, log, env=None):
 def run_stage(stage, config, ms, threads, log, force=False):
     """`force`: rerun a stage that finished with another configuration (an
     image arm in the control's run directory)."""
-    cmd = [sys.executable, "-m", "rang.core_cli", stage, config, ms]
+    cmd = [sys.executable, "-m", "snel.core_cli", stage, config, ms]
     cmd += ["--force"] if force else []
     return call(cmd, log, stage_env(threads))
 
@@ -496,7 +496,7 @@ def the_ms(folder):
 
 
 def run_dir(ms):
-    return ms.with_name(ms.name + ".rang-run")
+    return ms.with_name(ms.name + ".snel-run")
 
 
 def keep_products(root, seed, arm, folder, name):
@@ -515,8 +515,8 @@ def keep_products(root, seed, arm, folder, name):
 def truth_of(root, seed):
     """(truth, channel frequencies, the RFI mask's path) of a seed. The
     generator writes no truth files for a subset of integrations, so the sky
-    comes from the design itself (rang.simtruth.target_sky)."""
-    from rang import simtruth
+    comes from the design itself (snel.simtruth.target_sky)."""
+    from snel import simtruth
 
     design = design_of(seed)
     truth = {"target_components": simtruth.target_sky(design)}
@@ -541,7 +541,7 @@ def cmd_generate(args):
     gen = seed_dir(args.root, args.seed) / "gen"
     gen.mkdir(parents=True, exist_ok=True)
     seeds = ",".join(str(s) for s in (*FIXED_SEEDS, NOISE_SEEDS[args.seed]))
-    cmd = [sys.executable, "-m", "rang.simtruth_ms", "generate", "full", gen]
+    cmd = [sys.executable, "-m", "snel.simtruth_ms", "generate", "full", gen]
     cmd += ["--max-per-scan", MAX_PER_SCAN, "--seeds", seeds, "--workers", args.workers]
     rc, seconds = call(cmd, gen / "generate.log")
     print(f"generate s{args.seed}: exit {rc}, {seconds:.0f} s")
@@ -586,7 +586,7 @@ def cmd_control(args):
 def design_of(seed):
     import dataclasses
 
-    from rang import simtruth
+    from snel import simtruth
 
     names = ("jones", "sky", "rfi", "noise")
     seeds = dict(zip(names, (*FIXED_SEEDS, NOISE_SEEDS[seed]), strict=True))
@@ -595,10 +595,10 @@ def design_of(seed):
 
 def truth_calibrate(ms, mask_path, seed):
     """Overwrite the target's CORRECTED_DATA with DATA corrected by the true
-    Jones terms (rang.simtruth.correct, to the sky frame), one integration at
+    Jones terms (snel.simtruth.correct, to the sky frame), one integration at
     a time; flags and weights stay. Returns the number of rows written."""
-    from rang import core_ms, core_ms_write
-    from rang import simtruth as st
+    from snel import core_ms, core_ms_write
+    from snel import simtruth as st
 
     d = design_of(seed)
     times, scans, fields, within = st.schedule(d)
@@ -681,11 +681,11 @@ def prepare(value, work, ms):
         if not mask.is_file():
             folder = work.parent / "products" / IMAGE_BASE
             restored = image_products(folder, IMAGE_BASE)[0]
-            cmd = [sys.executable, "-m", "rang.core_cli", "mask", restored]
+            cmd = [sys.executable, "-m", "snel.core_cli", "mask", restored]
             cmd += ["-t", "4", "-o", mask]
             rc, _ = call(cmd, work / "mask4.log")
             if rc:
-                raise SystemExit(f"rang-core mask exited {rc}: {work / 'mask4.log'}")
+                raise SystemExit(f"snel mask exited {rc}: {work / 'mask4.log'}")
         return mask.name
     raise ValueError(value)
 

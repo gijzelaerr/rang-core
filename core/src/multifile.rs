@@ -47,7 +47,10 @@ fn err<T>(message: impl Into<String>) -> Result<T> {
 /// The container's name in a table directory.
 pub const CONTAINER: &str = "table.mf";
 /// Where the table writer keeps the logical files while a table is open.
-pub const STAGING: &str = "table.mf.rang-staging";
+pub const STAGING: &str = "table.mf.snel-staging";
+/// What `STAGING` was called before the project's rename: a killed writer's
+/// leftover is removed like one of ours.
+const OLD_STAGING: &str = "table.mf.rang-staging";
 /// casacore's default block size (`table.storage.blocksize`).
 pub const DEFAULT_BLOCK_SIZE: i64 = 4 * 1024 * 1024;
 
@@ -571,13 +574,21 @@ pub struct Container {
     length: u64,
 }
 
+/// The staging directory of the table `dir`, any leftover removed.
+fn clear_staging(dir: &Path) -> Result<PathBuf> {
+    for name in [OLD_STAGING, STAGING] {
+        let left = dir.join(name);
+        if left.exists() {
+            std::fs::remove_dir_all(&left)?;
+        }
+    }
+    Ok(dir.join(STAGING))
+}
+
 impl Container {
     /// A new container (`MultiFile` with `ByteIO::New`: changed).
     pub fn create(dir: &Path, block_size: i64) -> Result<Self> {
-        let staging = dir.join(STAGING);
-        if staging.exists() {
-            std::fs::remove_dir_all(&staging)?;
-        }
+        let staging = clear_staging(dir)?;
         std::fs::create_dir_all(&staging)?;
         Ok(Container {
             path: dir.join(CONTAINER),
@@ -593,10 +604,7 @@ impl Container {
     /// An existing container, its files extracted into the staging
     /// directory.
     pub fn open(dir: &Path) -> Result<Self> {
-        let staging = dir.join(STAGING);
-        if staging.exists() {
-            std::fs::remove_dir_all(&staging)?;
-        }
+        let staging = clear_staging(dir)?;
         let path = dir.join(CONTAINER);
         let header = extract(&path, &staging)?;
         let length = std::fs::metadata(&path)?.len();

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 import numpy as np
 import pytest
-from rang.uncertainty import propagated_standard_deviation
+from snel.uncertainty import propagated_standard_deviation
 
 
 def test_propagation_matches_linear_gaussian_covariance():

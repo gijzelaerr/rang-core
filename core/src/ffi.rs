@@ -2,7 +2,7 @@
 //! C ABI of the core, for C consumers and benches.
 //!
 //! The Python layer reaches these functions through the PyO3 extension
-//! `rang._core` (`core/py`); ctypes is gone since task P7
+//! `snel._core` (`core/py`); ctypes is gone since task P7
 //! (`research/p7-architecture.md`). Every pointer is described by an explicit
 //! length in the structs.
 
@@ -72,7 +72,7 @@ unsafe fn slice_mut<'a, T>(ptr: *mut T, len: usize) -> &'a mut [T] {
 /// buffers of the lengths documented on `fused::Inputs` and
 /// `fused::Outputs`, and `split_stats` must hold 12 doubles.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_fused(
+pub unsafe extern "C" fn snelkat_core_fused(
     inputs: *const FusedInputs,
     outputs: *mut FusedOutputs,
 ) -> i32 {
@@ -191,10 +191,10 @@ pub struct SolveInputs {
     pub stop_criterion: f64,
     pub stop_fraction: f64,
     /// Run-time solver options (task W4-1: passed, no longer read from
-    /// `RANG_SOLVE_OPTIONS` by the core); all zero is the archived solver.
+    /// `SNEL_SOLVE_OPTIONS` by the core); all zero is the archived solver.
     pub options: SolveOptions,
     /// UTF-8 path of a per-iteration trace to write, `trace_len` bytes; null
-    /// or empty means no trace (task W4-1: was `RANG_SOLVE_TRACE`).
+    /// or empty means no trace (task W4-1: was `SNEL_SOLVE_TRACE`).
     pub trace: *const u8,
     pub trace_len: usize,
 }
@@ -230,9 +230,9 @@ impl SolveOptions {
     }
 }
 
-/// Parse the `RANG_SOLVE_OPTIONS` syntax (`solve::OPTIONS_SYNTAX`), `len`
+/// Parse the `SNEL_SOLVE_OPTIONS` syntax (`solve::OPTIONS_SYNTAX`), `len`
 /// UTF-8 bytes, into `out`: the one parser of the solver options, which the
-/// Python wrapper calls before `rang_core_solve_complex` (task W4-1).
+/// Python wrapper calls before `snelkat_core_solve_complex` (task W4-1).
 /// Returns 0 on success, 1 on malformed text or invalid arguments, 2 on a
 /// panic.
 ///
@@ -240,7 +240,7 @@ impl SolveOptions {
 /// `text` must reference `len` live bytes (or be null with `len` 0) and
 /// `out` a live `SolveOptions`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_solve_options_parse(
+pub unsafe extern "C" fn snelkat_core_solve_options_parse(
     text: *const u8,
     len: usize,
     out: *mut SolveOptions,
@@ -300,7 +300,7 @@ pub struct SolveOutputs {
 /// Every non-null pointer must reference live, aligned, nonoverlapping
 /// buffers of the lengths documented on `solve::Problem` and `SolveOutputs`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_solve_complex(
+pub unsafe extern "C" fn snelkat_core_solve_complex(
     inputs: *const SolveInputs,
     outputs: *mut SolveOutputs,
 ) -> i32 {
@@ -455,7 +455,7 @@ pub struct PredictOutputs {
 /// Every non-null pointer must reference live, aligned, nonoverlapping
 /// buffers of the lengths documented on `PredictInputs` and `PredictOutputs`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_predict_components(
+pub unsafe extern "C" fn snelkat_core_predict_components(
     inputs: *const PredictInputs,
     outputs: *mut PredictOutputs,
 ) -> i32 {
@@ -534,7 +534,7 @@ pub unsafe extern "C" fn rang_core_predict_components(
 /// # Safety
 /// `src` must reference `len` readable bytes and `nbytes` one writable usize.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_blosc_size(
+pub unsafe extern "C" fn snelkat_core_blosc_size(
     src: *const u8,
     len: usize,
     nbytes: *mut usize,
@@ -562,7 +562,7 @@ pub unsafe extern "C" fn rang_core_blosc_size(
 /// # Safety
 /// `src` must reference `len` readable bytes and `out` `out_len` writable bytes.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_blosc_decode(
+pub unsafe extern "C" fn snelkat_core_blosc_decode(
     src: *const u8,
     len: usize,
     out: *mut u8,
@@ -593,7 +593,7 @@ pub unsafe extern "C" fn rang_core_blosc_decode(
 /// `src` must reference `len` readable bytes, `rows` `nrows` usize values,
 /// `out` `nrows * row_bytes` writable bytes and `blocks` one writable usize.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_blosc_decode_rows(
+pub unsafe extern "C" fn snelkat_core_blosc_decode_rows(
     src: *const u8,
     len: usize,
     row_bytes: usize,
@@ -631,7 +631,7 @@ pub unsafe extern "C" fn rang_core_blosc_decode_rows(
 /// `head` must reference `len` readable bytes (at least the 16-byte header)
 /// and `fields` four writable usize values.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_blosc_header(
+pub unsafe extern "C" fn snelkat_core_blosc_header(
     head: *const u8,
     len: usize,
     fields: *mut usize,
@@ -665,7 +665,7 @@ pub unsafe extern "C" fn rang_core_blosc_header(
 /// `head` must reference `head_len` bytes, `block` `block_len` bytes and
 /// `out` `out_len` writable bytes (the block's decoded length).
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_blosc_decode_block(
+pub unsafe extern "C" fn snelkat_core_blosc_decode_block(
     head: *const u8,
     head_len: usize,
     j: usize,
@@ -703,7 +703,7 @@ pub unsafe extern "C" fn rang_core_blosc_decode_block(
 /// (`span_len` bytes) the compressed bytes from block `first`'s offset,
 /// `rows` `nrows` usize values and `out` `nrows * row_bytes` writable bytes.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rang_core_blosc_decode_span_rows(
+pub unsafe extern "C" fn snelkat_core_blosc_decode_span_rows(
     head: *const u8,
     head_len: usize,
     first: usize,

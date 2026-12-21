@@ -16,7 +16,7 @@ from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
-from rang import core, core_fetch, core_zarr
+from snel import core, core_fetch, core_zarr
 
 ROOT = Path(__file__).resolve().parents[1]
 SUPPORT = ROOT / "outputs/luno-support-20261029-01/slice"

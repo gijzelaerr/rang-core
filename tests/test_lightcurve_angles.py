@@ -1,4 +1,4 @@
-"""Sexagesimal positions of `rang-core lightcurve --position` against astropy's
+"""Sexagesimal positions of `snel lightcurve --position` against astropy's
 `Angle` (issue #471: '12h30s' was read as 12h30m00s, a 60x position error)."""
 
 import math
@@ -7,7 +7,7 @@ import warnings
 import astropy.units as u
 import pytest
 from astropy.coordinates import Angle
-from rang import lightcurve as lc
+from snel import lightcurve as lc
 
 # Every form is read as astropy reads it, or refused where astropy refuses it.
 CASES = (
@@ -92,9 +92,9 @@ def test_angle_reads_as_astropy(text, hours):
         pytest.skip("a declination in hours: refused, see below")
     want, got = _astropy(text, hours), _ours(text, hours)
     if want is None:
-        assert got is None, f"{text!r}: astropy refuses, rang read {got}"
+        assert got is None, f"{text!r}: astropy refuses, snelkat read {got}"
     else:
-        assert got is not None, f"{text!r}: astropy reads {want}, rang refuses"
+        assert got is not None, f"{text!r}: astropy reads {want}, snelkat refuses"
         assert math.isclose(got, want, rel_tol=0, abs_tol=1e-12), (text, got, want)
 
 

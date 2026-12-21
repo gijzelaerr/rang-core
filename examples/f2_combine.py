@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from rang import f2flag as ff
+from snel import f2flag as ff
 
 sys.path.insert(0, str(Path(__file__).parent))
 from f2_measure import calls

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.cal_delay_offset_solve`: the delay term K as QuartiCal's
-//! `delay_and_offset` (`rang_core::cal::delay_offset`, task C2c,
-//! `research/c2c-bandpass.md`), and `rang._core.cal_bandpass_fill_gaps`,
-//! CASA's `fillgaps` for B tables (`rang_core::cal::bandpass`), for
-//! `rang.cal_delay` and `rang.cal_bandpass`.
+//! `snel._core.cal_delay_offset_solve`: the delay term K as QuartiCal's
+//! `delay_and_offset` (`snelkat_core::cal::delay_offset`, task C2c,
+//! `research/c2c-bandpass.md`), and `snel._core.cal_bandpass_fill_gaps`,
+//! CASA's `fillgaps` for B tables (`snelkat_core::cal::bandpass`), for
+//! `snel.cal_delay` and `snel.cal_bandpass`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -15,10 +15,10 @@
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use rang_core::cal::bandpass::{self, Complex32};
-use rang_core::cal::delay_offset::{self, Settings};
-use rang_core::fused::Model;
-use rang_core::solve::Problem;
+use snelkat_core::cal::bandpass::{self, Complex32};
+use snelkat_core::cal::delay_offset::{self, Settings};
+use snelkat_core::fused::Model;
+use snelkat_core::solve::Problem;
 
 fn exact<'a, T: numpy::Element>(a: &'a Ro<'_, T>, name: &str, len: usize) -> PyResult<&'a [T]> {
     let s = c_slice(a, name)?;
@@ -47,7 +47,7 @@ fn exact_mut<'a, T: numpy::Element>(
 }
 
 /// Solve `delay_and_offset`. Arguments as `cal_delay_solve`, plus
-/// `start_offsets` (rang's offset start; false is QuartiCal's zero start),
+/// `start_offsets` (snelkat's offset start; false is QuartiCal's zero start),
 /// `offset_at_zero` (#535: without the initial estimate, the offsets at
 /// zero delay)
 /// and `offsets` (float64 radians, `nparam * 2`). `err` is the delay error
@@ -137,7 +137,7 @@ pub fn cal_delay_offset_solve(
     let result = detach(py, || {
         let s = delay_offset::solve_with(&p, freq, &settings, start_offsets)?;
         let e = delay_offset::delay_errors(&p, freq, &s.delays, &s.offsets, &s.flags)?;
-        Ok::<_, rang_core::cal::diag::Error>((s, e))
+        Ok::<_, snelkat_core::cal::diag::Error>((s, e))
     });
     let (solution, e) = result.map_err(|e| PyValueError::new_err(format!("{e}")))?;
     for (i, d) in solution.delays.iter().enumerate() {
@@ -161,7 +161,7 @@ pub fn cal_delay_offset_solve(
 
 /// Issue #101: the delay errors of a `delay_and_offset` solution from the
 /// whole interval's Hessian and the residuals' sandwich
-/// (`rang_core::cal::delay_offset::delay_errors_sandwich`). The problem
+/// (`snelkat_core::cal::delay_offset::delay_errors_sandwich`). The problem
 /// arguments as `cal_delay_offset_solve`; `delays`, `offsets` and `flags`
 /// as it wrote them; `refant` (int32, one per interval, time-major; -1: the
 /// antenna at zero delay and offset) the antenna the errors are referenced
@@ -524,7 +524,7 @@ pub fn cal_delay_offset_solve_kept(
             delay_offset::solve_with(&p, freq, &settings, start_offsets)?
         };
         let e = delay_offset::delay_errors(&p, freq, &s.delays, &s.offsets, &s.flags)?;
-        Ok::<_, rang_core::cal::diag::Error>((s, e))
+        Ok::<_, snelkat_core::cal::diag::Error>((s, e))
     });
     let (solution, e) = result.map_err(|e| PyValueError::new_err(format!("{e}")))?;
     for (i, d) in solution.delays.iter().enumerate() {
@@ -547,12 +547,12 @@ pub fn cal_delay_offset_solve_kept(
 }
 
 /// Whether every value of `a` (float32; complex64 viewed as pairs) is
-/// finite, scanned in parallel (`rang.cal_gain.finite_cells`,
+/// finite, scanned in parallel (`snel.cal_gain.finite_cells`,
 /// `research/selfcal-fastest.md`).
 #[pyfunction]
 pub fn all_finite_f32(py: Python<'_>, a: Ro<'_, f32>) -> PyResult<bool> {
     let s = c_slice(&a, "a")?;
-    Ok(detach(py, || rang_core::solve::all_finite(s)))
+    Ok(detach(py, || snelkat_core::solve::all_finite(s)))
 }
 
 /// CASA's `fillgaps` in place on a B table's solutions: `sol` complex64 as

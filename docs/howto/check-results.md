@@ -11,17 +11,17 @@ already trust.
 - `<run>/<stage>/summary.json`: what the stage did, with the hashes of the
   flags, solutions and images written and the tables and settings behind
   each written column; the image stage's holds the exact `gemclean` command.
-- `<run>/receipts/*.rang-receipt.json` (schema `rang.receipt`, version 6): the
-  command, inputs, environment with every `RANG_*` variable, the commit
+- `<run>/receipts/*.snel-receipt.json` (schema `snel.receipt`, version 7): the
+  command, inputs, environment with every `SNEL_*` variable, the commit
   (null outside a source checkout), and the MS identified by its file sizes
   and mtimes. A pipeline command's receipt also names the stage `attempts`
   it ran and the receipt each one `supersedes`; `<run>/receipts/index.json`
   names the one receipt that counts for each stage, so a resumed run reads
-  as an uninterrupted one (issue #280). `rang-core watch` and the MCP
+  as an uninterrupted one (issue #280). `snel watch` and the MCP
   `run_status` show it.
 - `<run>/state.json` also holds, for each finished stage, the size and time of every file in the
   MS's root directory (`ms_fingerprint`, issue #276). If the MS changed before the next stage runs,
-  for example through CASA flagging or a model written by another imager, rang-core warns and names
+  for example through CASA flagging or a model written by another imager, snelkat warns and names
   the files. With `--strict-inputs` it refuses instead.
 - `<run>/image/<field>/image-report.json` and `gemclean.log`: GeMClean's own
   record: its argv, the column and field imaged, and per channel and
@@ -34,15 +34,15 @@ are what makes the run reproducible.
 ## Replay a run from its receipt
 
 ```sh
-rang-core example ms-to-image fresh          # the MS as it was before the run
-rang-core replay my.ms.rang-run/receipts/run-<time>.rang-receipt.json \
+snel example ms-to-image fresh          # the MS as it was before the run
+snel replay my.ms.snel-run/receipts/run-<time>.snel-receipt.json \
     --into replay --input my.ms=fresh/a1-small.ms
 ```
 
 reruns the receipt's command on copies in `replay/work/` and compares the
 outputs with the receipt and with the original run (issue #391). It reports
 the environment differences (version, extension, commit, library versions,
-SIMD levels, `RANG_*` variables), then each input: a file must have its
+SIMD levels, `SNEL_*` variables), then each input: a file must have its
 recorded SHA-256; a directory recorded by sizes and mtimes is `unverified`
 when only its mtimes differ. A pipeline command modifies its MS, so give the
 MS as it was before the command with `--input`. The verdict is `reproduced`
@@ -55,7 +55,7 @@ comparison. `--check` stops after the inputs.
 ## One page for a run
 
 ```sh
-rang-core report my.ms            # or the run directory
+snel report my.ms            # or the run directory
 ```
 
 writes `<run>/report/report.json` and `report.html` (issue #342). The page is static and has no
@@ -78,7 +78,7 @@ scripts, so it opens from disk or as a mail attachment. It holds:
 ## Flags
 
 ```sh
-rang-core flagdata my.ms mode=summary
+snel flagdata my.ms mode=summary
 ```
 
 prints CASA's flagdata summary as JSON (`total` and `flagged` cells, and the
@@ -88,7 +88,7 @@ nothing. It reads FLAG in chunks of rows, so it fits in memory on a
 MeerKAT MS is tens of GB):
 
 ```python
-from rang import core_ms
+from snel import core_ms
 
 flagged = total = 0
 with core_ms.open_table("my.ms") as t:
@@ -99,7 +99,7 @@ with core_ms.open_table("my.ms") as t:
 print(f"flagged {flagged / total:.3f}")
 ```
 
-Compare with `rang_original` through `rang.formats.flagversions.load(ms, name,
+Compare with `snel_original` through `snel.formats.flagversions.load(ms, name,
 startrow, nrow)` to see what each stage added ({doc}`flag`).
 
 ## Calibration tables
@@ -108,10 +108,10 @@ They are CASA tables: open them in CASA (`plotms`, `tb`), or summarise them
 without CASA:
 
 ```sh
-rang-core formats check my.ms.rang-run/calibrate/G
+snel formats check my.ms.snel-run/calibrate/G
 ```
 
-`rang.formats.caltable` reads them into arrays with CASA's VisCal semantics.
+`snel.formats.caltable` reads them into arrays with CASA's VisCal semantics.
 Solutions agree with CASA's and QuartiCal's on their gating sets within the
 tolerances of {gh}`research/c2e-calibrate.md` and
 {gh}`research/c6w-polwire.md`; the known differences are on {doc}`../limits`.
@@ -129,21 +129,21 @@ The FITS files carry WSClean's names, axes and beam cards (`BMAJ`, `BMIN`,
 - **Astrometry and flux scale against the surveys** (issue #394):
 
   ```console
-  $ rang-core qa run-image.fits --residual run-residual.fits \
+  $ snel qa run-image.fits --residual run-residual.fits \
       --racs racs.csv --nvss nvss.tsv --sumss sumss.tsv
   RACS-low: 412 of 530 matched; offset RA +0.31" Dec -0.12"; flux ratio 0.982
   ```
 
-  - **Sources.** rang finds them itself: islands above 3 rms that peak above 5 rms, PyBDSF's defaults. The
+  - **Sources.** snelkat finds them itself: islands above 3 rms that peak above 5 rms, PyBDSF's defaults. The
     position is the flux-weighted centroid, and the flux is the island's sum over the beam area. Alternatively,
     `--sources` reads a PyBDSF source list.
   - **Catalogue files.** Give each survey's catalogue as a file: a VizieR export (TSV, CSV, FITS or VOTable;
-    NVSS VIII/65, SUMSS VIII/81B) or a CASDA one (RACS). rang-core does not fetch them.
+    NVSS VIII/65, SUMSS VIII/81B) or a CASDA one (RACS). snelkat does not fetch them.
   - **Matching.** Each catalogue source in the image is matched to its nearest image source within `--radius`
     (10″), one to one.
   - **Output.** The command writes `<image>.qa.json`. For each survey it holds the offsets (image minus
     catalogue) and the flux ratios, with the catalogue's flux scaled to the image frequency by `--alpha` (−0.7).
-    It also holds the rms and the dynamic range. A receipt, `<image>.qa.rang-receipt.json`, keeps the same
+    It also holds the rms and the dynamic range. A receipt, `<image>.qa.snel-receipt.json`, keeps the same
     numbers without the per-match list. The MCP server's `qa` tool returns the record without writing a file.
   - **Not compared yet.** The comparison with aimfast and PyBDSF on real fields is still to come.
 - **Against WSClean.** Image the same MS and column with WSClean 3.7 and the
@@ -157,11 +157,11 @@ The FITS files carry WSClean's names, axes and beam cards (`BMAJ`, `BMIN`,
 Two comparisons with CARACal on the same data have reported:
 
 - **The whole chain (task E3).** CARACal's shipped MeerKAT strategy on E2-B
-  (LUNO, full polarisation): CARACal 6,926 s against rang 6,195 s (branch
+  (LUNO, full polarisation): CARACal 6,926 s against snelkat 6,195 s (branch
   `e3-caracal`; {doc}`../limits`). E2-A (ESO 137-006) has no recorded result.
-- **Self-calibration (issue #65).** rang's selfcal against CARACal's sequence
+- **Self-calibration (issue #65).** snelkat's selfcal against CARACal's sequence
   (WSClean 3.7 and QuartiCal 0.2.7) on a cut of one MeerKAT block. With #65's
-  first settings rang's image read low on source flux (Q3 1.0375, a loss);
+  first settings snelkat's image read low on source flux (Q3 1.0375, a loss);
   with CARACal's madmax flags (`selfcal.solver_flags: quartical`) and
   WSClean's `-padding 1.3` it gave CARACal's final image: Q3 1.0001, Q2
   0.9997, Q1 1.0002 over 23 sources ({gh}`research/flux-gap-65-repeat.md`).
@@ -169,6 +169,6 @@ Two comparisons with CARACal on the same data have reported:
   a shared host; {gh}`research/STATE.md`).
 
 The comparison of the whole chain on more blocks is in progress (issue #430).
-For your own data, run your usual pipeline beside rang and compare the
+For your own data, run your usual pipeline beside snelkat and compare the
 products above; report a difference with the command, configuration, receipt
 and the numbers ({doc}`../contributing`, "Reporting an issue").

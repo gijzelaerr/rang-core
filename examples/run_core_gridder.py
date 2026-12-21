@@ -26,7 +26,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
 
-from rang import core, core_grid
+from snel import core, core_grid
 
 CHANNELS = (1024, 3072)
 SETTINGS = {

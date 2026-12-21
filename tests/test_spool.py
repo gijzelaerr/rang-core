@@ -15,8 +15,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_config, core_spool, core_tasks
-from rang import core_pipeline as pipe
+from snel import core_config, core_spool, core_tasks
+from snel import core_pipeline as pipe
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -44,7 +44,7 @@ class Workers:
                 [
                     sys.executable,
                     "-m",
-                    "rang.core_spool",
+                    "snel.core_spool",
                     "worker",
                     str(spool),
                     "--threads",

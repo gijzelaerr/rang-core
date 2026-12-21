@@ -3,8 +3,8 @@
 Research note: research/g9-stokes.md (the rule, written before any comparison).
 Built on G3's simulator (examples/g3_spectral_simulate.py) and the benchmark's
 (examples/gemclean_bench_simulate.py): MeerKAT dishes, exact direct Fourier
-sums through the core (`rang.core.predict_components`, one call per channel
-and Stokes parameter with that channel's flux), rang's own table writer, noise
+sums through the core (`snel.core.predict_components`, one call per channel
+and Stokes parameter with that channel's flux), snelkat's own table writer, noise
 on all four correlations. The correlations are the sky-frame coherencies of
 WSClean's convention (aocommon/polarization.h; X north-south):
 
@@ -50,14 +50,14 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gemclean_bench_simulate as bench
-from rang import core
-from rang import core_ms_write as tables
+from snel import core
+from snel import core_ms_write as tables
 
 C = 299_792_458.0
 ARCSEC = math.pi / (180.0 * 3600.0)
 NU0 = 1.2e9
 LAMBDA0_SQ = (C / NU0) ** 2
-# Not in rang.simtruth.SEEDS, nor taken by G3 (20261161-62, 20261171-72) or
+# Not in snel.simtruth.SEEDS, nor taken by G3 (20261161-62, 20261171-72) or
 # E0's tests (20261191-93).
 SEEDS = {"P1": (20261181, 20261182), "probe": (20261183, 20261184)}
 DEC = {"P1": -30.0, "H1p": -45.0, "probe": -30.0}

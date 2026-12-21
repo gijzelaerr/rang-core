@@ -18,8 +18,8 @@ from pathlib import Path
 
 import numpy as np
 import psutil
-from rang import f3flag as f3
-from rang import f3net
+from snel import f3flag as f3
+from snel import f3net
 
 
 def load(spec):

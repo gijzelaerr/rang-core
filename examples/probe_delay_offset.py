@@ -1,7 +1,7 @@
 """Task C2b (research/c2b-delay.md), post hoc after the phase probe (run
 -03): does a delay model with a free phase offset per antenna and hand
 (QuartiCal 0.2.7's `delay_and_offset`, FFT initial estimate, Gauss-Newton)
-meet CASA's K where `delay` does not? QuartiCal only; nothing of rang's is
+meet CASA's K where `delay` does not? QuartiCal only; nothing of snelkat's is
 solved. CASA's tables are run -02's.
 
     python examples/probe_delay_offset.py <run> <run-02>
@@ -20,7 +20,7 @@ sys.path.insert(0, str(HERE))
 import check_delay as cd
 import check_formats as cf
 import check_gain as cg
-from rang.formats import caltable
+from snel.formats import caltable
 
 # name, source, field, time interval, CASA table of run -02
 CASES = [

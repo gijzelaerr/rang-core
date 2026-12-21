@@ -1,13 +1,13 @@
 [package]
-name = "rang-core"
+name = "snelkat-core"
 version = "0.6.0"
 edition = "2024"
 license = "GPL-3.0-only"
 publish = false
-description = "In-memory visibility model and fused calibration passes for Rang"
+description = "In-memory visibility model and fused calibration passes for snelkat"
 
 [lib]
-name = "rang_core"
+name = "snelkat_core"
 path = "src/lib.rs"
 crate-type = ["rlib", "cdylib"]
 
@@ -32,7 +32,7 @@ name = "stage0_bench"
 path = "src/bin/stage0_bench.rs"
 
 [dependencies]
-rang-sim = { path = ".." }
+snelkat-sim = { path = ".." }
 rayon = "1.12.0"
 rustfft = "6.4.1"
 # The GPU gridder (task X2, research/x2-wgpu.md), behind the feature `gpu`.

@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MIT
-"""Step L12 (#214): `rang-core line imcontsub`, contsub 1.0.5's per-pixel
+"""Step L12 (#214): `snel line imcontsub`, contsub 1.0.5's per-pixel
 B-spline continuum: the fit equals SciPy's `splrep` (FITPACK, what contsub
 calls) on the same knots, the knot rule is contsub's, the seed fixes the
 jitter, a masked line is kept and a smooth continuum removed."""
 
 import numpy as np
 import pytest
-from rang import core_cli, line_imcontsub
+from snel import core_cli, line_imcontsub
 
 fits = pytest.importorskip("astropy.io.fits")
 NCHAN, NY, NX = 400, 3, 4
@@ -148,7 +148,7 @@ def test_local_basis_is_the_dense_basis_bit_for_bit(order, nchan, segments):
 
 def test_boxcar_f64_off_leaves_the_line_stage_hash():
     # #547: a key added at its default must not change a finished stage's hash.
-    from rang import core_config
+    from snel import core_config
 
     config, errors = core_config.resolve({"version": 1})
     assert not errors and config["line"]["mask"]["boxcar_f64"] is False

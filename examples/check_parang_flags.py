@@ -1,5 +1,5 @@
 """Host checker of task df-flag-rule (research/p-flag-spread.md): P's flags
-in `rang.applycal.applycal(parang=...)` against CASA 6.7.6.14 `applycal`.
+in `snel.applycal.applycal(parang=...)` against CASA 6.7.6.14 `applycal`.
 
     python examples/check_parang_flags.py predict <run> [--ms <c.ms>]
     python examples/check_parang_flags.py run <run> [--ms <c.ms>]
@@ -7,12 +7,12 @@ in `rang.applycal.applycal(parang=...)` against CASA 6.7.6.14 `applycal`.
 `<run>` is a fresh `D:\\rang\\outputs\\pfs-<date>-NN`; `<c.ms>` is O-CASA's
 slice (default `\\\\wsl.localhost\\Ubuntu\\home\\gijsm\\Github\\rang\\outputs\\
 o-casa-20261030-01\\c.ms`, read only, copied into `<run>/base.ms`).
-`predict` writes rang's new-flag counts per case and correlation with
+`predict` writes snelkat's new-flag counts per case and correlation with
 `parang_flags='spread'` (`<run>/predict.json`) without CASA. `run` writes
 the seeded tables, runs one `applycal` per case in `rang-o-casa:6.7.6.14`
-through WSL's docker (`examples/oracle_parang_flags.py`), applies rang
+through WSL's docker (`examples/oracle_parang_flags.py`), applies snelkat
 with `spread` and with `none` on copies, and writes `<run>/result.json`
-with the frozen gate (CASA's FLAG equals rang's `spread` FLAG on every cell
+with the frozen gate (CASA's FLAG equals snelkat's `spread` FLAG on every cell
 of the field, every case) and the reported comparisons. MS copies are
 removed afterwards; the FLAG arrays are kept in `<run>/export/<case>.npz`.
 Run the CASA step under the main checkout's `tools/heavy_lock.py`.
@@ -26,8 +26,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import applycal, core_ms, core_ms_write
-from rang.formats import caltable
+from snel import applycal, core_ms, core_ms_write
+from snel.formats import caltable
 
 SEED = 20261112
 FIELD = "J1939-6342"

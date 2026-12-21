@@ -178,7 +178,7 @@ mod tests {
             columns: n + 1,
             beam_pixels: 2.5,
         };
-        let dir = std::env::temp_dir().join(format!("rang-replay-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snel-replay-test-{}", std::process::id()));
         dump(&dir, 0, n, &c).unwrap();
         dump(&dir, 1, n, &c).unwrap();
         let got = load(&dir).unwrap();

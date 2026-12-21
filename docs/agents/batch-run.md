@@ -45,7 +45,7 @@ Linux). An arm that finished is not run again, and neither is a checkpoint
 whose MS is still there, so a stopped run is started with the same command.
 
 Stages that arms agree on run once (`research/batch-run.md` section 8). The
-runner takes `rang.core_config.stage_hash` of every stage of each arm's
+runner takes `snel.core_config.stage_hash` of every stage of each arm's
 configuration; where the list holds an option that first changes stage k,
 the state before stage k (MS, flag versions, run directory) is kept in
 `<root>/<entry>/shared/<stage>-<key>/`, and every arm whose hashes agree up
@@ -55,7 +55,7 @@ selfcal only. The checkpoints are deleted when the entry is done
 root has no room for the extra copies, and with `--hash-ms` in a second root
 to check that sharing changes no byte. Do that on a dev fixture before the
 first shared run of a list with an option at flag, calibrate or apply (only
-cuts before image and selfcal were checked on real stages), and after rang
+cuts before image and selfcal were checked on real stages), and after snelkat
 changes what its reports record about their own paths or files:
 
 ```sh

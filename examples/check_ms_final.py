@@ -17,7 +17,7 @@ pinned python-casacore container and the O-cpp cases
 (`tools/oracles/casacore-cpp/oracle.cc`, values from `prepare`) in the
 casacore 3.7.1 container into `<run>/oracle[-<label>]`, with environment
 variables such as `MALLOC_PERTURB_=85`. `cases` replays every frozen case
-(or the named ones) with `rang.core_ms_write` into `<run>/core[-<label>]`
+(or the named ones) with `snel.core_ms_write` into `<run>/core[-<label>]`
 and compares every file with casacore's (criterion 1: `table.lock` from
 offset 260; the masks of the protocol, nothing else). The other steps
 check criteria 2 to 7; each writes `<run>/<step>.json`; `summary` writes
@@ -52,7 +52,7 @@ from check_ms_rest import (
     tree,
     write_json,
 )
-from rang import core, core_ms_write
+from snel import core, core_ms_write
 
 CPP_IMAGE = "rang-casacore-cpp:3.7.1"
 # Records no row references any more, by case: the element size of the
@@ -661,7 +661,7 @@ def step_refusals(run):
     )
     # No message of the writer names E6.
     sources = {}
-    for root in (HERE.parent / "core" / "src", HERE.parent / "python" / "rang"):
+    for root in (HERE.parent / "core" / "src", HERE.parent / "python" / "snel"):
         for p in sorted(root.rglob("*")):
             if p.suffix in (".rs", ".py"):
                 text = p.read_text(errors="replace")

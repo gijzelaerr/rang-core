@@ -9,14 +9,14 @@ research/determinism-matrix.md).
     python tools/output_hash_gate.py --keep DIR   # run in DIR and keep it
 
 It writes A1 small (research/a1-simtruth.md, from seeds) into a scratch
-directory, then runs the stages of `rang-core run` one at a time on the
+directory, then runs the stages of `snel run` one at a time on the
 tutorial's configuration (examples/ms-to-image/config.yaml) with one selfcal
 round (Sp) added: generate, flag, calibrate, apply, image, selfcal. A second
 case, `selfcal-sd` (issue #459), runs one Sd round with the selfcal defaults,
 so `selfcal.solver_flags.mode: auto` runs QuartiCal's mad_flags pass (#436),
 on the MS and run directory as image left them (restored to the same path, as
 a run directory refuses another MS). A third case, `lightcurve` (issue #515),
-runs `rang-core lightcurve` on the MS as image left it (CORRECTED_DATA minus
+runs `snel lightcurve` on the MS as image left it (CORRECTED_DATA minus
 MODEL_DATA of the target; the command only reads the MS): `LIGHTCURVE_ARGS`,
 four positions (one outside the snapshots), four intervals of 14
 integrations, a dynamic spectrum in four channel groups and the four dirty
@@ -88,7 +88,7 @@ MS_NAME = "a1-small.ms"
 STAGES = ("generate", "flag", "calibrate", "apply", "image", "selfcal")
 # Issue #459: one Sd round on image's outputs, solver_flags at its default.
 SD_CASE = "selfcal-sd"
-# Issue #515: `rang-core lightcurve` on image's outputs.
+# Issue #515: `snel lightcurve` on image's outputs.
 LC_CASE = "lightcurve"
 CASES = STAGES + (SD_CASE, LC_CASE)
 THREADS = 4
@@ -303,7 +303,7 @@ def fits_header_text(header) -> str:
 
 def ms_arrays(ms: Path, stage: str):
     """(name, array) of the stage's Measurement Set columns."""
-    from rang import core_ms
+    from snel import core_ms
 
     with core_ms.open_table(str(ms)) as t:
         names = set(t.colnames())
@@ -324,8 +324,8 @@ def _tables(base: Path):
 
 def zarr_array(array_dir: Path):
     """A blosc zarr v2 array (selfcal's gains.qc) decoded whole by the core's
-    blosc decoder (rang.core_zarr); missing chunks take the fill value."""
-    from rang import core_zarr
+    blosc decoder (snel.core_zarr); missing chunks take the fill value."""
+    from snel import core_zarr
 
     meta = core_zarr.array_meta(array_dir)
     dtype, shape, chunks = np.dtype(meta["dtype"]), meta["shape"], meta["chunks"]
@@ -349,7 +349,7 @@ def run_dir_items(stage_dir: Path):
     """(name, array-or-text) of the CASA tables, zarr arrays and FITS files under
     `stage_dir` (a stage's directory in the run directory)."""
     from astropy.io import fits
-    from rang import core_ms
+    from snel import core_ms
 
     if not stage_dir.is_dir():
         return
@@ -398,7 +398,7 @@ def solver_flags_record(stage_dir: Path) -> str:
 
 
 def lightcurve_items(out: Path):
-    """(name, array-or-text) of `rang-core lightcurve`'s directory `out`
+    """(name, array-or-text) of `snel lightcurve`'s directory `out`
     (issue #515): the two CSVs as text, `lightcurve.json` without
     `LIGHTCURVE_JSON_VOLATILE` as sorted JSON, the snapshot FITS. A file that
     is not there is `absent`, so it shows as a difference."""
@@ -458,9 +458,9 @@ def write_config(
 # a platform (GitHub's runners, four CPU models with and without AVX-512,
 # reproduce nash's and glacier's references: research/determinism-matrix.md
 # section 9): gemclean's AVX-512 gather sum agrees with AVX2 to rounding only
-# (RANG_GEMCLEAN_SIMD in rang.core.ENVIRONMENT); the gridder's levels agree
+# (SNEL_GEMCLEAN_SIMD in snel.core.ENVIRONMENT); the gridder's levels agree
 # bit for bit, pinned all the same.
-SIMD = {"RANG_GEMCLEAN_SIMD": "avx2", "RANG_WGRIDDER_SIMD": "avx2"}
+SIMD = {"SNEL_GEMCLEAN_SIMD": "avx2", "SNEL_WGRIDDER_SIMD": "avx2"}
 
 
 def stage_env(threads: int) -> dict:
@@ -477,22 +477,22 @@ def stage_env(threads: int) -> dict:
 
 
 def generate(work: Path, workers: int = GENERATE_WORKERS, log=None) -> Path:
-    cmd = [sys.executable, "-m", "rang.simtruth_ms", "generate", "small", str(work)]
+    cmd = [sys.executable, "-m", "snel.simtruth_ms", "generate", "small", str(work)]
     cmd += ["--workers", str(workers)]
     _call(cmd, work / "generate.log", dict(os.environ))
     return work / MS_NAME
 
 
 def run_stage(stage: str, config: Path, ms: Path, threads: int, log=None) -> None:
-    cmd = [sys.executable, "-m", "rang.core_cli", stage, str(config), str(ms)]
+    cmd = [sys.executable, "-m", "snel.core_cli", stage, str(config), str(ms)]
     _call(cmd, log or ms.parent / f"{stage}.log", stage_env(threads))
 
 
 def run_lightcurve(ms: Path, threads: int, log=None) -> Path:
-    """`rang-core lightcurve` with `LIGHTCURVE_ARGS` on `ms`, into the new
+    """`snel lightcurve` with `LIGHTCURVE_ARGS` on `ms`, into the new
     directory `lightcurve` beside it; no receipt (it holds times and paths)."""
     out = ms.with_name(LC_CASE)
-    cmd = [sys.executable, "-m", "rang.core_cli", "--no-receipt", "lightcurve"]
+    cmd = [sys.executable, "-m", "snel.core_cli", "--no-receipt", "lightcurve"]
     cmd += [str(ms), *LIGHTCURVE_ARGS, "--out", str(out)]
     _call(cmd, log or ms.parent / f"{LC_CASE}.log", stage_env(threads))
     return out
@@ -518,7 +518,7 @@ def run_chain(work: Path, threads: int = THREADS, processes: int = 1, ms=None):
     else:
         shutil.copytree(ms, work / MS_NAME)
         ms = work / MS_NAME
-    run_dir = ms.with_name(ms.name + ".rang-run")
+    run_dir = ms.with_name(ms.name + ".snel-run")
     yield (
         "generate",
         time.perf_counter() - started,
@@ -611,9 +611,9 @@ def provenance(seconds: dict) -> dict:
 
 
 def _rustc() -> str:
-    """The toolchain the checks build with (rang.check's TOOLCHAIN)."""
+    """The toolchain the checks build with (snel.check's TOOLCHAIN)."""
     try:
-        from rang.check import TOOLCHAIN
+        from snel.check import TOOLCHAIN
 
         return subprocess.run(
             ["rustc", f"+{TOOLCHAIN}", "--version"],
@@ -756,7 +756,7 @@ def main(argv=None) -> int:
             raise SystemExit(f"output-hash gate: {work} exists")
         got, seconds = hashes(work)
     else:
-        with tempfile.TemporaryDirectory(prefix="rang-output-hashes-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="snel-output-hashes-") as tmp:
             got, seconds = hashes(Path(tmp) / "run")
     total = round(time.perf_counter() - started, 1)
     reference = load_reference()

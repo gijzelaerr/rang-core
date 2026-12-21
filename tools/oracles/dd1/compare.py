@@ -3,10 +3,10 @@
 
     python tools/oracles/dd1/compare.py SIMDIR QCDIR OUT.json [--threads 1,8]
 
-Reads SIMDIR/dd1.ms with rang's reader, solves cases P1-P4 with
-`rang._core.cal_gain_solve_dd`, reads QuartiCal's stores QCDIR/gains-P<k>/G,
+Reads SIMDIR/dd1.ms with snelkat's reader, solves cases P1-P4 with
+`snel._core.cal_gain_solve_dd`, reads QuartiCal's stores QCDIR/gains-P<k>/G,
 and evaluates gate A (parity) on every case and gate T (truth, noiseless) on
-P3; the same truth statistic is reported for P1, P2. Timing: rang's solve
+P3; the same truth statistic is reported for P1, P2. Timing: snelkat's solve
 in-process at each thread count (RAYON_NUM_THREADS is fixed per process, so
 every count runs in its own subprocess, `--solve-only`).
 """
@@ -34,7 +34,7 @@ TOL_T = 1e-4
 
 
 def load(ms):
-    from rang import core_ms
+    from snel import core_ms
 
     t = core_ms.open_table(str(ms))
     cols = {
@@ -64,7 +64,7 @@ def bins(c, ti, fi):
 def solve(c, case, **stop):
     """`stop`: max_iterations, stop_criterion, stop_fraction overrides
     (amendment A1's P3-long); the frozen settings otherwise."""
-    from rang import cal_gain
+    from snel import cal_gain
 
     col, ti, fi, pinned = CASES[case]
     time_bin, freq_bin, _, _ = bins(c, ti, fi)
@@ -85,7 +85,7 @@ def solve(c, case, **stop):
 
 
 def quartical(qcdir, case):
-    from rang.formats import quartical_store as qs
+    from snel.formats import quartical_store as qs
 
     parts = qs.read_term(Path(qcdir) / f"gains-{case}", "G")
     if len(parts) != 1:

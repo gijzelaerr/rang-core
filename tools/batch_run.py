@@ -42,7 +42,7 @@ for the list's log. `--previous` reads `main`'s drift against an earlier
 batch.json; `drift` keeps the bisect over the commits between two runs.
 
 Shared stages (research/batch-run.md section 8): the stages two arms agree on,
-by `rang.core_config.stage_hash` of every stage up to there, run once, in
+by `snel.core_config.stage_hash` of every stage up to there, run once, in
 ROOT/<entry>/shared/<stage>-<key>/ (MS, flag versions and run directory); each
 arm copies that state and runs the rest. Checkpoints are kept only before a
 stage that an option of the list changes, and are deleted when the entry is
@@ -87,7 +87,7 @@ THREAD_VARS = (
 # research/batch-run.md section 3 (a1-truth: eval-ladder.md section 7)
 A1_LIMITS = {"E": 0.02, "B": 0.005}
 STATUS_LOCK = threading.Lock()
-STAGE_COMMAND = [sys.executable, "-m", "rang.core_cli"]
+STAGE_COMMAND = [sys.executable, "-m", "snel.core_cli"]
 FLAG_CHUNK_BYTES = 1 << 30  # of FLAG cells per read of `flagged_fraction`
 
 
@@ -301,14 +301,14 @@ def describe(folder):
 
 
 def build_of(python):
-    """(rang version, the commit of the checkout rang is imported from)."""
-    code = "import rang, pathlib; print(rang.__version__); print(pathlib.Path(rang.__file__).resolve())"
+    """(snelkat version, the commit of the checkout snelkat is imported from)."""
+    code = "import snel, pathlib; print(snel.__version__); print(pathlib.Path(snel.__file__).resolve())"
     out = subprocess.run(
         [python, "-c", code], capture_output=True, text=True, check=False
     )
     lines = out.stdout.split("\n")
     if out.returncode or len(lines) < 2:
-        raise SystemExit(f"{python} cannot import rang: {out.stderr.strip()[-300:]}")
+        raise SystemExit(f"{python} cannot import snel: {out.stderr.strip()[-300:]}")
     commit = None
     for parent in Path(lines[1]).parents:
         if (parent / ".git").exists():
@@ -343,7 +343,7 @@ def state_paths(folder, ms_name):
     return (
         ms,
         ms.with_name(ms.name + ".flagversions"),
-        ms.with_name(ms.name + ".rang-run"),
+        ms.with_name(ms.name + ".snel-run"),
     )
 
 
@@ -357,7 +357,7 @@ def relocate(roots, old, new):
     selfcal reuses the image stage's images only when their recorded
     command names this MS). A report that records the SHA-256 of a file
     rewritten here (image's summary, of each image report) gets the file's
-    new digest, and so on for the reports that record that one: rang checks
+    new digest, and so on for the reports that record that one: snelkat checks
     those digests before it reuses a product. Returns the files changed."""
     old, new = Path(old), Path(new)
     pairs = {
@@ -400,7 +400,7 @@ def flagged_fraction(ms, chunk=FLAG_CHUNK_BYTES):
     """The flagged fraction of the MS's visibilities (FLAG, with FLAG_ROW's
     rows counted whole), in all and per field, read in row chunks."""
     import numpy as np
-    from rang import core_ms
+    from snel import core_ms
 
     ms = Path(ms)
     with core_ms.open_table(str(ms / "FIELD")) as t:
@@ -549,14 +549,14 @@ def stage_hashes(run_dir, stages, folder):
 
 def prefix_of(root, entry, arm):
     ms = Path(entry["ms"]).name
-    return Path(root) / entry["name"] / arm / f"{ms}.rang-run" / entry["image"]
+    return Path(root) / entry["name"] / arm / f"{ms}.snel-run" / entry["image"]
 
 
 def a1_score(entry, prefix, weights, sigma_ref=None):
     card = tool("scorecard")
     design = card.design_of(entry["seed"])
     import numpy as np
-    from rang import simtruth
+    from snel import simtruth
 
     truth = {"target_components": simtruth.target_sky(design)}
     return card.image_score(
@@ -597,9 +597,9 @@ def read_arm(root, entry, arm, record, base_arm, base_record):
 
 
 def stage_keys(config, stages):
-    """`rang.core_config.stage_hash` of each stage for a configuration (as
-    read from YAML): what rang itself takes a stage's result to depend on."""
-    from rang import core_config
+    """`snel.core_config.stage_hash` of each stage for a configuration (as
+    read from YAML): what snelkat itself takes a stage's result to depend on."""
+    from snel import core_config
 
     resolved = core_config.validate(copy.deepcopy(config), list(stages))
     return [core_config.stage_hash(resolved, stage) for stage in stages]

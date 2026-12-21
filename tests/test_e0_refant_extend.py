@@ -2,8 +2,8 @@
 # `casa_cube` transcribes CASA FlagAgentExtension.cc (LGPL-2.1-or-later,
 # Associated Universities, Inc. and ESO): notices in THIRD-PARTY-NOTICES.txt.
 """E0 (research/e0-refant-extend.md): CARACal's `refant: auto`
-(`rang.cal_refant`) and CASA's `flagdata(mode='extend')` with CARACal's
-settings (`rang.flag_extend`, Rust kernel `core/src/flag_extend.rs`). The
+(`snel.cal_refant`) and CASA's `flagdata(mode='extend')` with CARACal's
+settings (`snel.flag_extend`, Rust kernel `core/src/flag_extend.rs`). The
 comparisons against CARACal's own function and CASA 6.7.6.14 are
 `examples/check_e0.py`; these tests check the rules on small cases."""
 
@@ -14,8 +14,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import cal_refant, core_config, core_ms, core_ms_write, flag_extend
-from rang import core_writeback as wb
+from snel import cal_refant, core_config, core_ms, core_ms_write, flag_extend
+from snel import core_writeback as wb
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -210,7 +210,7 @@ def test_e2_defaults_and_selfcal_auto(tmp_path):
     (antenna 0 when no antenna qualifies), image.niter defaults to 1,000,000,
     and selfcal resolves auto to the first antenna of CARACal's choice, which
     reads only ANTENNA and OBSERVATION."""
-    from rang import core_pipeline
+    from snel import core_pipeline
 
     defaults, errors = core_config.resolve({"version": 1})
     assert errors == []

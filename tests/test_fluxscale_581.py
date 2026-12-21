@@ -5,7 +5,7 @@ fewer than `order + 1` windows have positive `fderr`."""
 
 import numpy as np
 import pytest
-from rang import cal_fluxscale
+from snel import cal_fluxscale
 from test_cal_fluxscale import amplitudes, make_table
 
 

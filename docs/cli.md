@@ -1,13 +1,13 @@
 # Command line
 
-`rang-core` (also `python -m rang.core_cli`) has two parts.
+`snel` (also `python -m snel.core_cli`) has two parts.
 
 **Your own Measurement Set** ({gh}`research/w2-commands.md`):
-`rang-core flag | calibrate | apply | image | selfcal | run CONFIG MS`. One
-YAML configuration (schema `rang-config`, version 1; every key and default
+`snel flag | calibrate | apply | image | selfcal | run CONFIG MS`. One
+YAML configuration (schema `snel-config`, version 1; every key and default
 is listed under `config` below) drives every stage. The commands validate
 the whole configuration first and refuse what is not implemented yet
-(`rang-core config check --all CONFIG` checks the configuration for every stage). Today `flag` runs the Tricolour port and
+(`snel config check --all CONFIG` checks the configuration for every stage). Today `flag` runs the Tricolour port and
 writes FLAG, `calibrate` writes calibrator models (setjy, manual, lsm) to
 MODEL_DATA and either solves the `complex` term into a QuartiCal gain store
 or runs CARACal's K, G, B, A and F terms in order into CASA tables, its A
@@ -17,87 +17,87 @@ then the polcal section's Gpol, KCROSS, Xf and Df
 CORRECTED_DATA, with the parallactic angle when `apply.parang` is set, and `image` runs
 `gemclean`; `selfcal` runs CARACal's self-calibration rounds (image, model
 into MODEL_DATA, an Sp, Sa or Sd solve, apply; {gh}`research/c5-selfcal.md`).
-State and outputs go into a run directory (default `<ms>.rang-run`):
-`rang-core run` skips finished stages and resumes at a failed one. Before
+State and outputs go into a run directory (default `<ms>.snel-run`):
+`snel run` skips finished stages and resumes at a failed one. Before
 the first write to an MS its flags are saved as the CASA flag version
-`rang_original`, and before each stage writes flags as
-`rang_<stage>_<UTC time>` (the MODEL_DATA that image and selfcal write
+`snel_original`, and before each stage writes flags as
+`snel_<stage>_<UTC time>` (the MODEL_DATA that image and selfcal write
 leaves FLAG alone and saves none).
-The Stimela2 recipe `recipes/rang-chain.yaml` runs `flag`, `calibrate`,
+The Stimela2 recipe `recipes/snel-chain.yaml` runs `flag`, `calibrate`,
 `apply` and `image` in order, each as the command above
-(`stimela run recipes/rang-chain.yaml config=config.yaml ms=my.ms`; the cabs
-are in `recipes/rang-cabs.yaml`, {gh}`research/w5-stimela.md`), and so does
-the Stimela Ninja recipe `recipes/rang_ninja.py` ({doc}`howto/stimela`). The tutorial
-{doc}`tutorials/notebooks/00-ms-to-image` runs `rang-core run` and `gemclean`
+(`stimela run recipes/snel-chain.yaml config=config.yaml ms=my.ms`; the cabs
+are in `recipes/snel-cabs.yaml`, {gh}`research/w5-stimela.md`), and so does
+the Stimela Ninja recipe `recipes/snel_ninja.py` ({doc}`howto/stimela`). The tutorial
+{doc}`tutorials/notebooks/00-ms-to-image` runs `snel run` and `gemclean`
 on a simulated MS and explains each section of the configuration and each
 output ({gh}`examples/ms-to-image/config.yaml`).
 
-**The research chains:** `rang-core research STAGE VERB ARGS...`
+**The research chains:** `snel research STAGE VERB ARGS...`
 ({gh}`research/p9-cli.md`). Each stage has `run` (the driver), `compare`
 (one comparator engine: the verdict and counts against an archive) and
-`archive` (a versioned `rang.archive` file). Most stages replay a frozen
+`archive` (a versioned `snel.archive` file). Most stages replay a frozen
 campaign and need its archived inputs under `outputs/`; the stage help and
 the linked reports say which. The research recipes `recipes/core-*.yaml`
-(Stimela2, each marked `# rang-recipe: research`) call the same functions;
+(Stimela2, each marked `# snel-recipe: research`) call the same functions;
 they replay frozen campaigns and are not recipes for your own MS.
 
-**CASA's tasks** ({gh}`research/v8-open-casa.md`): `rang-core listobs MS`
+**CASA's tasks** ({gh}`research/v8-open-casa.md`): `snel listobs MS`
 summarises a Measurement Set as CASA's `listobs` does, read-only, as text or
-`--json` ({gh}`research/v8a-listobs.md`); `rang.tasks.listobs(vis=...)` is
+`--json` ({gh}`research/v8a-listobs.md`); `snel.tasks.listobs(vis=...)` is
 the same in Python under CASA's keyword names. {doc}`casa-users` maps CASA's
-tasks to rang's. `rang-core flagversions MS list | save | restore | delete`
+tasks to snelkat's. `snel flagversions MS list | save | restore | delete`
 is CASA's `flagmanager` on an MS or an MSv4 store.
 
-**Time series** ({gh}`research/ts-p1.md`): `rang-core lightcurve MS
+**Time series** ({gh}`research/ts-p1.md`): `snel lightcurve MS
 --position NAME=RA,DEC --out DIR` gives light curves at given positions from
-the residual (data column minus MODEL_DATA) after `rang-core run`, one point
+the residual (data column minus MODEL_DATA) after `snel run`, one point
 per integration by default: the exact DFT flux, the nearest pixel of the
 snapshot dirty image and its robust rms. It reads the MS only.
 
 **Spectral line** ({gh}`research/spectral-line-scope.md`,
-{gh}`research/l1-line-gate.md`): `rang-core line subtract MS` subtracts
+{gh}`research/l1-line-gate.md`): `snel line subtract MS` subtracts
 MODEL_DATA from CORRECTED_DATA once (a column keyword refuses a second
-subtraction; `--add` puts the model back); `rang-core line uvcontsub MS
+subtraction; `--add` puts the model back); `snel line uvcontsub MS
 --exclude SEL` subtracts a polynomial continuum fitted per row and
 correlation over the line-free channels, before the regrid as CARACal runs
-it; `rang-core line regrid MS OUT --outframe BARY --nchan N --start F --width
+it; `snel line regrid MS OUT --outframe BARY --nchan N --start F --width
 W` writes a new MS Doppler-regridded per row to BARY or LSRK (nearest or
-linear), as CASA `mstransform` regridms; `rang-core line doppler-factors MS
+linear), as CASA `mstransform` regridms; `snel line doppler-factors MS
 OUT` writes every row's frame factor for gemclean's `-doppler-factors` (each
 visibility gridded at its own frame frequency, no resampled MS; equal to a
-nearest regrid at the input width, issue #226); `rang-core line cube NAME` stacks
+nearest regrid at the input width, issue #226); `snel line cube NAME` stacks
 gemclean's per-channel files into one FITS cube with per-plane beams, and
-`rang-core line imcontsub CUBE --mask MASK` subtracts contsub's per-pixel
-B-spline continuum; `rang-core line qa CUBE --ms MS` writes the per-channel
+`snel line imcontsub CUBE --mask MASK` subtracts contsub's per-pixel
+B-spline continuum; `snel line qa CUBE --ms MS` writes the per-channel
 rms against the predicted natural noise, flag fraction and continuum
-residual; `rang-core line image MS --name NAME --batch K -- OPTIONS` makes
+residual; `snel line image MS --name NAME --batch K -- OPTIONS` makes
 the cube with gemclean in channel batches (each channel as a one-channel
-run, `--mask` a mask cube); `rang-core line mask CUBE` makes that mask by
-smooth+clip (SoFiA-2's algorithm in Rust, CARACal's kernels) and `rang-core
-line sofia CUBE --outdir DIR` runs an installed SoFiA-2 for the catalogue; `rang-core
+run, `--mask` a mask cube); `snel line mask CUBE` makes that mask by
+smooth+clip (SoFiA-2's algorithm in Rust, CARACal's kernels) and `snel
+line sofia CUBE --outdir DIR` runs an installed SoFiA-2 for the catalogue; `snel
 line transfer-model MS --name NAME --channels-out N [--spectral-pol K]` predicts
 the continuum model of the averaged selfcal copy into MODEL_DATA at the line
-MS's native channels; `rang-core line caracal FILE` maps a CARACal line
-section onto the `line` stage of `rang-core run`.
+MS's native channels; `snel line caracal FILE` maps a CARACal line
+section onto the `line` stage of `snel run`.
 
-**Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
+**Agents** ({doc}`mcp`): `snel mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
-Protocol (stdio, extra `rang-core[mcp]`); `--allow-write` adds `run` and
+Protocol (stdio, extra `snelkat[mcp]`); `--allow-write` adds `run` and
 `gemclean`, each confirmed by a token and preceded by a flag-version backup.
 
-`rang-core check` runs the full local checks on any platform. Every call
-writes a receipt (schema `rang.receipt` version 6: the command, its inputs,
-the environment with every recorded `RANG_*` variable, the versions of
+`snel check` runs the full local checks on any platform. Every call
+writes a receipt (schema `snel.receipt` version 7: the command, its inputs,
+the environment with every recorded `SNEL_*` variable, the versions of
 NumPy, astropy, its IERS tables and the optional libraries the command
 imported, the CPU model and the SIMD level each kernel family chose, the
 working directory, and the commit, null outside a source checkout; a Measurement Set it modified is recorded by a
 hash of its file sizes and mtimes; the stage summaries hash the flags, gain
 solutions and images written, and name the tables and settings behind a
 written column), unless `--no-receipt` is given: a research
-stage beside its output as `<output>.<verb>.rang-receipt.json`, a command
+stage beside its output as `<output>.<verb>.snel-receipt.json`, a command
 on a Measurement Set in `<run>/receipts/`. The OpenBLAS, OpenMP, MKL and
 XLA thread pools are capped at one thread where their variables are unset,
-unless `--no-pin-threads` is given or `RANG_PIN_THREADS=0` is set;
+unless `--no-pin-threads` is given or `SNEL_PIN_THREADS=0` is set;
 `RAYON_NUM_THREADS` sets the core's own threads.
 
 `gemclean`, the imager the `image` stage runs, is its own command with
@@ -110,8 +110,8 @@ checked against them by the test suite.
 ## Overview
 
 ```text
-$ rang-core -h
-usage: rang-core [--receipt PATH | --no-receipt] [--no-pin-threads] COMMAND ...
+$ snel -h
+usage: snelkat [--receipt PATH | --no-receipt] [--no-pin-threads] COMMAND ...
 
 commands for a Measurement Set (each takes a config.yaml and an MS):
   flag            CONFIG MS: flag with the Tricolour port, writing FLAG (an MSv4 store too)
@@ -130,13 +130,13 @@ other commands:
   split           MS OUT [--field F] [--chanbin N] [--timebin S]: select and average into a new MS
   flagdata        MS [key=value ...]: CASA's flagdata modes, CASA's keywords
   flagversions    MS list | save NAME | restore NAME | delete NAME: as CASA's flagmanager
-  weightversions  MS list | restore [NAME]: the weights saved before rang changed them
+  weightversions  MS list | restore [NAME]: the weights saved before snelkat changed them
   mask            IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)
   pbcor           IMAGE OUT [--beam katbeam|mauch]: divide a restored image by the primary beam
   mosaic          OUT IMAGE... [--beam katbeam|mauch]: a beam-squared-weighted linear mosaic
-  line            VERB MS ...: spectral-line steps (rang-core line -h)
+  line            VERB MS ...: spectral-line steps (snel line -h)
   lightcurve      MS --position RA,DEC --out DIR: residual snapshot light curves
-  research        STAGE VERB ARGS...: the research chains (rang-core research -h)
+  research        STAGE VERB ARGS...: the research chains (snel research -h)
   check           [--rust | --python | --all]: the full local checks, portable
   formats         check PATH | convert IN OUT: read and write the tools' formats
   mcp             [--allow-write] [--root DIR]: serve these tools to an agent (MCP, stdio)
@@ -149,17 +149,17 @@ other commands:
   spool           submit | status | stop SPOOL: spool workers, local or by Slurm or PBS
   dask            script CONFIG: the Dask executor's Slurm or PBS worker job script
 
-`rang-core COMMAND -h` describes a command. `rang-core config defaults`
+`snel COMMAND -h` describes a command. `snel config defaults`
 prints every configuration key with its default.
 ```
 
 ## `flag`
 
 ```text
-$ rang-core flag -h
-usage: rang-core flag [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
-                      [--strict-inputs]
-                      config ms
+$ snel flag -h
+usage: snel flag [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                 [--strict-inputs]
+                 config ms
 
 flag with the Tricolour port, writing FLAG (an MSv4 store too). Validates the
 configuration for the stages it runs first. A finished stage is skipped, or
@@ -169,31 +169,30 @@ finished one made by a version before a release that changed its outputs is
 stale.
 
 positional arguments:
-  config             the configuration (rang-core config defaults)
+  config             the configuration (snel config defaults)
   ms                 the Measurement Set, written in place (flag, calibrate,
                      apply, image and run: or an MSv4 store, those stages
                      only)
 
 options:
   -h, --help         show this help message and exit
-  --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
+  --run-dir RUN_DIR  the run directory with state.json (default: <ms>.snel-run
                      beside the MS)
   --force            run the stage again if it finished
-  --keep-stale-code  keep a finished stage made by a rang-core version before
-                     a release that changed its outputs, instead of running it
+  --keep-stale-code  keep a finished stage made by a snelkat version before a
+                     release that changed its outputs, instead of running it
                      again (issue #272)
   --strict-inputs    refuse, instead of warning, when the MS changed after the
-                     last finished stage (a write outside rang-core; issue
-                     #276)
+                     last finished stage (a write outside snelkat; issue #276)
 ```
 
 ## `calibrate`
 
 ```text
-$ rang-core calibrate -h
-usage: rang-core calibrate [-h] [--run-dir RUN_DIR] [--force]
-                           [--keep-stale-code] [--strict-inputs]
-                           config ms
+$ snel calibrate -h
+usage: snel calibrate [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                      [--strict-inputs]
+                      config ms
 
 solve the calibration terms, writing tables (an MSv4 store too: complex
 terms). Validates the configuration for the stages it runs first. A finished
@@ -203,31 +202,30 @@ stale one runs again; a finished one made by a version before a release that
 changed its outputs is stale.
 
 positional arguments:
-  config             the configuration (rang-core config defaults)
+  config             the configuration (snel config defaults)
   ms                 the Measurement Set, written in place (flag, calibrate,
                      apply, image and run: or an MSv4 store, those stages
                      only)
 
 options:
   -h, --help         show this help message and exit
-  --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
+  --run-dir RUN_DIR  the run directory with state.json (default: <ms>.snel-run
                      beside the MS)
   --force            run the stage again if it finished
-  --keep-stale-code  keep a finished stage made by a rang-core version before
-                     a release that changed its outputs, instead of running it
+  --keep-stale-code  keep a finished stage made by a snelkat version before a
+                     release that changed its outputs, instead of running it
                      again (issue #272)
   --strict-inputs    refuse, instead of warning, when the MS changed after the
-                     last finished stage (a write outside rang-core; issue
-                     #276)
+                     last finished stage (a write outside snelkat; issue #276)
 ```
 
 ## `apply`
 
 ```text
-$ rang-core apply -h
-usage: rang-core apply [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
-                       [--strict-inputs]
-                       config ms
+$ snel apply -h
+usage: snel apply [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                  [--strict-inputs]
+                  config ms
 
 apply the complex solutions, writing CORRECTED_DATA (an MSv4 store too).
 Validates the configuration for the stages it runs first. A finished stage is
@@ -237,31 +235,30 @@ runs again; a finished one made by a version before a release that changed its
 outputs is stale.
 
 positional arguments:
-  config             the configuration (rang-core config defaults)
+  config             the configuration (snel config defaults)
   ms                 the Measurement Set, written in place (flag, calibrate,
                      apply, image and run: or an MSv4 store, those stages
                      only)
 
 options:
   -h, --help         show this help message and exit
-  --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
+  --run-dir RUN_DIR  the run directory with state.json (default: <ms>.snel-run
                      beside the MS)
   --force            run the stage again if it finished
-  --keep-stale-code  keep a finished stage made by a rang-core version before
-                     a release that changed its outputs, instead of running it
+  --keep-stale-code  keep a finished stage made by a snelkat version before a
+                     release that changed its outputs, instead of running it
                      again (issue #272)
   --strict-inputs    refuse, instead of warning, when the MS changed after the
-                     last finished stage (a write outside rang-core; issue
-                     #276)
+                     last finished stage (a write outside snelkat; issue #276)
 ```
 
 ## `image`
 
 ```text
-$ rang-core image -h
-usage: rang-core image [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
-                       [--strict-inputs]
-                       config ms
+$ snel image -h
+usage: snel image [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                  [--strict-inputs]
+                  config ms
 
 image with gemclean (an MSv4 store too, read only). Validates the
 configuration for the stages it runs first. A finished stage is skipped, or
@@ -271,31 +268,30 @@ finished one made by a version before a release that changed its outputs is
 stale.
 
 positional arguments:
-  config             the configuration (rang-core config defaults)
+  config             the configuration (snel config defaults)
   ms                 the Measurement Set, written in place (flag, calibrate,
                      apply, image and run: or an MSv4 store, those stages
                      only)
 
 options:
   -h, --help         show this help message and exit
-  --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
+  --run-dir RUN_DIR  the run directory with state.json (default: <ms>.snel-run
                      beside the MS)
   --force            run the stage again if it finished
-  --keep-stale-code  keep a finished stage made by a rang-core version before
-                     a release that changed its outputs, instead of running it
+  --keep-stale-code  keep a finished stage made by a snelkat version before a
+                     release that changed its outputs, instead of running it
                      again (issue #272)
   --strict-inputs    refuse, instead of warning, when the MS changed after the
-                     last finished stage (a write outside rang-core; issue
-                     #276)
+                     last finished stage (a write outside snelkat; issue #276)
 ```
 
 ## `selfcal`
 
 ```text
-$ rang-core selfcal -h
-usage: rang-core selfcal [-h] [--run-dir RUN_DIR] [--force]
-                         [--keep-stale-code] [--strict-inputs]
-                         config ms
+$ snel selfcal -h
+usage: snel selfcal [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                    [--strict-inputs]
+                    config ms
 
 self-calibrate in rounds (image, model, solve, apply). Validates the
 configuration for the stages it runs first. A finished stage is skipped, or
@@ -305,31 +301,30 @@ finished one made by a version before a release that changed its outputs is
 stale.
 
 positional arguments:
-  config             the configuration (rang-core config defaults)
+  config             the configuration (snel config defaults)
   ms                 the Measurement Set, written in place (flag, calibrate,
                      apply, image and run: or an MSv4 store, those stages
                      only)
 
 options:
   -h, --help         show this help message and exit
-  --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
+  --run-dir RUN_DIR  the run directory with state.json (default: <ms>.snel-run
                      beside the MS)
   --force            run the stage again if it finished
-  --keep-stale-code  keep a finished stage made by a rang-core version before
-                     a release that changed its outputs, instead of running it
+  --keep-stale-code  keep a finished stage made by a snelkat version before a
+                     release that changed its outputs, instead of running it
                      again (issue #272)
   --strict-inputs    refuse, instead of warning, when the MS changed after the
-                     last finished stage (a write outside rang-core; issue
-                     #276)
+                     last finished stage (a write outside snelkat; issue #276)
 ```
 
 ## `run`
 
 ```text
-$ rang-core run -h
-usage: rang-core run [-h] [--run-dir RUN_DIR] [--force STAGE]
-                     [--keep-stale-code] [--strict-inputs]
-                     config ms
+$ snel run -h
+usage: snel run [-h] [--run-dir RUN_DIR] [--force STAGE] [--keep-stale-code]
+                [--strict-inputs]
+                config ms
 
 the stages of run.stages in order, resuming. Validates the configuration for
 the stages it runs first. A finished stage is skipped, or refused when its
@@ -338,37 +333,36 @@ changed, unless forced. A failed or stale one runs again; a finished one made
 by a version before a release that changed its outputs is stale.
 
 positional arguments:
-  config             the configuration (rang-core config defaults)
+  config             the configuration (snel config defaults)
   ms                 the Measurement Set, written in place (flag, calibrate,
                      apply, image and run: or an MSv4 store, those stages
                      only)
 
 options:
   -h, --help         show this help message and exit
-  --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
+  --run-dir RUN_DIR  the run directory with state.json (default: <ms>.snel-run
                      beside the MS)
   --force STAGE      run a finished stage of run.stages again (repeatable;
                      all: every stage of run.stages; average: write
                      average.out again)
-  --keep-stale-code  keep a finished stage made by a rang-core version before
-                     a release that changed its outputs, instead of running it
+  --keep-stale-code  keep a finished stage made by a snelkat version before a
+                     release that changed its outputs, instead of running it
                      again (issue #272)
   --strict-inputs    refuse, instead of warning, when the MS changed after the
-                     last finished stage (a write outside rang-core; issue
-                     #276)
+                     last finished stage (a write outside snelkat; issue #276)
 ```
 
 ## `config`
 
 ```text
-$ rang-core config -h
-usage: rang-core config [-h] {defaults,from-caracal,check} ...
+$ snel config -h
+usage: snel config [-h] {defaults,from-caracal,check} ...
 
 positional arguments:
   {defaults,from-caracal,check}
     defaults            print every key with its default and comment
-    from-caracal        a configuration from a CARACal one (rang-core config
-                        from-caracal -h)
+    from-caracal        a configuration from a CARACal one (snel config from-
+                        caracal -h)
     check               validate a configuration
 
 options:
@@ -378,11 +372,11 @@ options:
 The configuration, every key at its default:
 
 ```text
-$ rang-core config defaults
-# rang-core configuration, every key at its default.
+$ snel config defaults
+# snelkat configuration, every key at its default.
 # Required: flag.strategy (for flag), image.size and image.scale (for image).
-schema: rang-config  # always rang-config
-version: 1  # required: the schema version; this rang-core reads 1
+schema: snel-config  # always snel-config
+version: 1  # required: the schema version; this snelkat reads 1
 fields:
   fcal: []  # flux calibrators: FIELD names or ids
   bpcal: []  # bandpass calibrators (empty: the fcal fields): FIELD names or ids
@@ -391,12 +385,12 @@ fields:
   target: []  # targets: FIELD names or ids
 data:
   weights: as_is  # as_is: WEIGHT_SPECTRUM, else WEIGHT per channel; uniform: 1 (CARACal's prep.specweights), used in memory by calibrate
-  write_weights: false  # true (needs weights: uniform): the apply stage first writes WEIGHT, SIGMA and WEIGHT_SPECTRUM = 1 (and SIGMA_SPECTRUM if present) on every row, as CASA initweights(wtmode='ones', dowtsp=True) and CARACal's prep.specweights: uniform, so tools reading the MS later see the weights rang used; the original weights are kept as weight version rang_original (rang-core weightversions; issue #536) (issue #48, research/calwt-48.md)
+  write_weights: false  # true (needs weights: uniform): the apply stage first writes WEIGHT, SIGMA and WEIGHT_SPECTRUM = 1 (and SIGMA_SPECTRUM if present) on every row, as CASA initweights(wtmode='ones', dowtsp=True) and CARACal's prep.specweights: uniform, so tools reading the MS later see the weights snelkat used; the original weights are kept as weight version snel_original (snel weightversions; issue #536) (issue #48, research/calwt-48.md)
   scans: []  # SCAN_NUMBERs to use (empty: every scan)
   memory_limit_gb: 8.0  # peak resident memory a stage may use, GiB; flag, calibrate and apply chunk by time and row to stay within it (research/w3-chunking.md); gemclean (image, selfcal) refuses when its estimate is above it (research/gemclean-memlimit.md); auto: the smallest of the heavy-lock booking, the cgroup limit, the Slurm job's memory and 80 % of the memory available (issue #251)
   chunk_rows: null  # a cap on the rows of every chunk (null: what memory_limit_gb allows); a solve chunk still holds one solution interval
   executor: local  # where chunk tasks run: local, this machine (research/chunk-task-api.md); spool, workers on any nodes serving data.spool (research/multinode-executor.md); dask, Dask workers through distributed, an optional dependency (research/multinode-4.md)
-  spool: null  # executor spool: an absolute directory on a filesystem every worker mounts; start workers with python -m rang.core_spool worker DIR
+  spool: null  # executor spool: an absolute directory on a filesystem every worker mounts; start workers with python -m snel.core_spool worker DIR
   spool_wait_s: 600.0  # executor spool: seconds to wait with no live worker before failing
   dask_address: null  # executor dask: the scheduler of workers you started (tcp://host:8786; null: start the cluster data.dask_cluster names)
   dask_cluster: local  # executor dask without dask_address: local, data.processes worker processes on this machine; slurm or pbs, one dask-jobqueue job per worker (docs/howto/cluster.md)
@@ -415,11 +409,11 @@ flag:
   flagger: tricolour  # the Tricolour 0.2.1 port (research/core-d-tricolour.md)
   strategy: null  # required: a Tricolour strategy YAML, such as CARACal's mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file), or a name: tricolour:default (shipped), caracal:calibrator_firstpass, caracal:calibrator_secondpass, caracal:target_firstpass (fetched once, SHA-256 checked; issue #197), or a map from roles, calibrators or FIELD names to one of those each, such as {calibrators: cal.yaml, target: tricolour:default} (issue #199)
   fields: ["all"]  # fields to flag: all, roles or FIELD names or ids
-  pre: []  # flagdata calls run in order before the strategy, in the stage's write-back session and flag version (issue #201), such as [{mode: shadow}, {mode: quack, quackinterval: 8}]: CASA's keywords, as rang-core flagdata takes them, on their own selection (not flag.fields)
+  pre: []  # flagdata calls run in order before the strategy, in the stage's write-back session and flag version (issue #201), such as [{mode: shadow}, {mode: quack, quackinterval: 8}]: CASA's keywords, as snel flagdata takes them, on their own selection (not flag.fields)
   column: DATA  # the visibilities flagged
   static_masks: tricolour  # tricolour: the two masks shipped with Tricolour 0.2.1; none
   write: replace  # replace: FLAG becomes the strategy's flags, as Tricolour writes them; or: OR with the flags already there
-  known_rfi: none  # a known-RFI preset OR-ed into FLAG before the strategy (issue #59, research/solver-flags.md 3.3): none; meerkat_l: MeerKAT L band, three ranges on all baselines and 15 satellite and transmitter bands below 600 m (oxkat's lists, rang.meerkat.KNOWN_RFI_L); meerkat_uhf: MeerKAT UHF band, the static masks' site lines (GSM-900, aviation, DME) on every baseline (issue #182); meerkat_s: MeerKAT S band, the Globalstar band 2483.5-2495.0 MHz (SARAO's S-band page) on every baseline (issue #183)
+  known_rfi: none  # a known-RFI preset OR-ed into FLAG before the strategy (issue #59, research/solver-flags.md 3.3): none; meerkat_l: MeerKAT L band, three ranges on all baselines and 15 satellite and transmitter bands below 600 m (oxkat's lists, snel.meerkat.KNOWN_RFI_L); meerkat_uhf: MeerKAT UHF band, the static masks' site lines (GSM-900, aviation, DME) on every baseline (issue #182); meerkat_s: MeerKAT S band, the Globalstar band 2483.5-2495.0 MHz (SARAO's S-band page) on every baseline (issue #183)
   calibrator_model:
     mode: none  # none; smooth: on the calibrator fields (fcal, bpcal, gcal, xcal), the strategy flags the visibilities minus a per-baseline smooth model a(t) S(f) (research/cal-avg-flag.md), so that the uncalibrated band shape does not exceed noise-relative thresholds; experimental: measured no pass (loses antenna-local RFI; with a strategy whose windows are not scaled for averaging it flags more than native)
     width_mhz: 16.0  # smooth: the running-median width of S(f) in MHz; features narrower than half of it stay out of the model
@@ -429,11 +423,11 @@ flag:
     galactic_hi: none  # none; calibrators: flag the channels overlapping 1419.8-1421.3 MHz on the calibrator fields (fcal, bpcal, gcal, xcal) before the strategy, so that the bandpass does not see Galactic HI (unmeasured at full size)
   residual:
     mode: "off"  # residual flagging inside calibrate, then a re-solve (issue #51, research/flag-residual.md): off; calibrators: the calibrator fields against their per-scan median
-    method: rang  # rang: antenna-factorised noise, persistence and guard; quartical: QuartiCal 0.2.7's mad_flags on the same residual
+    method: rang  # snelkat: antenna-factorised noise, persistence and guard; quartical: QuartiCal 0.2.7's mad_flags on the same residual
     sigma: 5.0  # cell threshold (quartical: threshold_bl)
     global_sigma: 10.0  # quartical only: threshold_global
-    persist: 3.0  # rang only: a baseline's channel or dump whose mean z^2 exceeds this times the block's median
-    guard: 0.8  # rang only: no calibrator baseline is pushed past this flagged fraction
+    persist: 3.0  # snelkat only: a baseline's channel or dump whose mean z^2 exceeds this times the block's median
+    guard: 0.8  # snelkat only: no calibrator baseline is pushed past this flagged fraction
     tripwire: 0.05  # fail the stage when the flagged fraction of the K, G, B, Gsec or F solutions rises by more than this in the re-solve
   learned:
     mode: "off"  # off, or a learned mode (propose is the documented default when learning is on; replace only for products labelled approximate)
@@ -441,17 +435,17 @@ flag:
     force: false  # run a mode whose gates the weights file has not passed, or outside its envelope (experiments only; recorded in the receipt)
 calibrate:
   solver_flags:
-    mode: "off"  # residual flags at the gain solve (issue #58, research/solver-flags.md): after each G or B solve, flags on the residual d - g_p m g_q^* per solution interval, then a re-solve; off; quartical: QuartiCal 0.2.7's mad_flags rule; rang: antenna-factorised noise and persistence
+    mode: "off"  # residual flags at the gain solve (issue #58, research/solver-flags.md): after each G or B solve, flags on the residual d - g_p m g_q^* per solution interval, then a re-solve; off; quartical: QuartiCal 0.2.7's mad_flags rule; snelkat: antenna-factorised noise and persistence
     terms: ["G", "B"]  # the terms flagged: a type, G (every G term, such as G and Gsec) or B, or the name of a G or B term, such as Gsec
     rounds: 2  # flag passes, each followed by a re-solve of the term
     sigma: 5.0  # cell threshold (QuartiCal: threshold_bl)
     global_sigma: 10.0  # quartical only: threshold_global
-    persist: 3.0  # rang only: a baseline's channel or dump whose mean z^2 exceeds this times the interval's median
+    persist: 3.0  # snelkat only: a baseline's channel or dump whose mean z^2 exceeds this times the interval's median
     guard: 0.8  # no baseline is pushed past this flagged fraction within a solution interval (1: off)
     min_cells: 8  # a baseline with fewer unflagged cells in an interval gets none
     tripwire: 0.05  # fail the stage when a term's flagged-solution fraction rises by more than this between its first solve and its last re-solve
   model:
-    source: unity  # unity: a 1 Jy point at the phase centre; column: an existing column; setjy, manual, lsm: written to MODEL_DATA on the primary fields (rang.calmodels), then solved against
+    source: unity  # unity: a 1 Jy point at the phase centre; column: an existing column; setjy, manual, lsm: written to MODEL_DATA on the primary fields (snel.calmodels), then solved against
     column: MODEL_DATA  # the model column for source: column
     standard: null  # setjy flux standard: Stevens-Reynolds 2016 (SR2016, the default), Perley-Butler 2010 (PB2010), Perley-Butler 2017 (PB2017), Baars, CARACal 2016 (caracal); for a manual model use source: manual
     extrapolate: false  # setjy: evaluate the standard's polynomial outside its valid frequency range (warned, and recorded in the calibrate receipt); false refuses channels outside it
@@ -492,10 +486,10 @@ calibrate:
     field: ["xcal"]  # fields of the polarisation solves
     terms: []  # Gpol, KCROSS, Xf on xcal; Df with field: fcal
     model:
-      source: nrao  # the model Gpol, KCROSS and Xf solve against: nrao, CARACal's nrao_xcal.yml (3C286, 3C138; rang.calmodels.NRAO_XCAL) written to MODEL_DATA on their fields; pb2013, Perley and Butler (2013) for 3C286 at 1.45-3.75 GHz (S band; rang.calmodels.PB2013_XCAL); column: an existing column
+      source: nrao  # the model Gpol, KCROSS and Xf solve against: nrao, CARACal's nrao_xcal.yml (3C286, 3C138; snel.calmodels.NRAO_XCAL) written to MODEL_DATA on their fields; pb2013, Perley and Butler (2013) for 3C286 at 1.45-3.75 GHz (S band; snel.calmodels.PB2013_XCAL); column: an existing column
       name: null  # nrao: 3C286, 3C138 or an alias such as J1331+3030; pb2013: 3C286 or an alias (null: the field's name)
       column: MODEL_DATA  # the model column for column
-    frame: casa  # the parallactic-angle frame (rang.cal_pol; C6's provisional owner decision 1): casa, CASA's parang=True; rang, geodetic and ICRS north
+    frame: casa  # the parallactic-angle frame (snel.cal_pol; C6's provisional owner decision 1): casa, CASA's parang=True; snelkat, geodetic and ICRS north
     feed_angle_rotation: null  # degrees: the RECEPTOR_ANGLE of both receptors of every antenna used for P, in memory (CARACal writes it into FEED; MeerKAT: -90); null: FEED's
     extendflags: false  # CASA flagdata mode=extend with CARACal's settings on the Gpol, KCROSS and Xf fields, then the Df fields, before the polcal solves
   learned:
@@ -527,7 +521,7 @@ apply:
     force: false  # run a mode whose gates the weights file has not passed, or outside its envelope (experiments only; recorded in the receipt)
 image:
   imager: gemclean  # the imager
-  gemclean: auto  # the gemclean to run; auto: the installed extension's (python -m rang.gemclean), else the path of a gemclean binary
+  gemclean: auto  # the gemclean to run; auto: the installed extension's (python -m snel.gemclean), else the path of a gemclean binary
   fields: ["target"]  # one image per field
   column: auto  # auto: CORRECTED_DATA once this run's apply has finished, else DATA
   name: image  # the file prefix in <run>/image/<field>/
@@ -547,7 +541,7 @@ image:
   channels_out: 1  # output channels
   join_channels: false  # join the output channels
   fit_spectral_pol: null  # terms of the polynomial fit across joined channels
-  average_channels: 1  # adjacent channels averaged before imaging (rang's own)
+  average_channels: 1  # adjacent channels averaged before imaging (snelkat's own)
   average_channels_max_loss: null  # average fewer channels when the predicted peak loss at the image half-width is above this fraction (research/gate3c-averaging.md; null: average_channels as given, with a warning above 1 %)
   auto_mask: null  # radler's automatic mask at this many sigma (WSClean's -auto-mask; needs mgain)
   abs_auto_mask: null  # the automatic mask at this many Jy (-abs-auto-mask)
@@ -592,7 +586,7 @@ selfcal:
   gain_clip: [0.5, 2.0]  # gain amplitudes kept, [low, high] (CARACal's cal_gain_cliplow and cliphigh); [] for none
   minuvw_m: 0.0  # baselines shorter than this (metres) are not solved
   clean_cutoff: []  # per image, the auto_threshold (sigma) of image 1, 2, ..., the final image, the last repeating (CARACal's clean_cutoff); []: image.auto_threshold
-  cleanmask_method: []  # per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), breizorro (rang.mask on the image before, above cleanmask_thr times its noise map; for image 1 the image stage's image of the same run), none, or a FITS mask path (relative to this file; {field} is the field name); the last repeating (CARACal's cleanmask_method); []: image's mask settings
+  cleanmask_method: []  # per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), breizorro (snel.mask on the image before, above cleanmask_thr times its noise map; for image 1 the image stage's image of the same run), none, or a FITS mask path (relative to this file; {field} is the field name); the last repeating (CARACal's cleanmask_method); []: image's mask settings
   cleanmask_thr: []  # per image, the automatic mask's sigma where cleanmask_method is wsclean and the mask threshold where it is breizorro (there 6.5 when not given), the last repeating (CARACal's cleanmask_thr)
   cleanmask_shallow: []  # per image, where cleanmask_method is breizorro: clean to this many sigma without the mask first (gemclean -auto-mask with -fits-mask-after-auto), then inside the automatic mask or the breizorro mask; the last repeating; []: the breizorro mask from the first component
   cleanmask_boxsize: 50  # breizorro masks: the side of the noise map's box in pixels
@@ -672,7 +666,7 @@ average:
   timebin: 0.0  # seconds averaged after flag, within scans (0: none)
   out: null  # the averaged MS (default <ms stem>-avg<chanbin>[t<timebin>].ms beside the MS)
 run:
-  stages: ["flag", "calibrate", "apply", "image"]  # stages of rang-core run, executed in the order flag, calibrate, apply, image, selfcal, line (default without selfcal: add it to self-calibrate; line only when listed)
+  stages: ["flag", "calibrate", "apply", "image"]  # stages of snel run, executed in the order flag, calibrate, apply, image, selfcal, line (default without selfcal: add it to self-calibrate; line only when listed)
 # A calibration term (calibrate.*.terms, selfcal.terms):
 #   type: null  # the term
 #   name: null  # the table name (default: the type)
@@ -697,13 +691,13 @@ run:
 #   parang: null  # apply the parallactic angle while solving (default true)
 #   preavg: null  # Xf, Df: pre-averaging in seconds (not ported)
 #   clip: null  # Df: amplitude range kept, [-a, a] (default CARACal's [-0.6, 0.6]; [] for none)
-#   estimator: null  # KCROSS: casa (CASA's FFT and parabola, the default) or refined (then Newton steps, which remove the parabola's bias); K: casa, CASA's FFT and parabola on the refant's baselines for CASA's K table (issue #100; unset: rang's delay and offset fit)
+#   estimator: null  # KCROSS: casa (CASA's FFT and parabola, the default) or refined (then Newton steps, which remove the parabola's bias); K: casa, CASA's FFT and parabola on the refant's baselines for CASA's K table (issue #100; unset: snelkat's delay and offset fit)
 #   branch: null  # Xf: casa (each channel's closed-form 180-degree branch, the default; channels on the other branch from their neighbours are warned) or continuous (those channels moved to the branch that continues their neighbours, for a smooth instrumental cross-hand phase; issue #527)
 #   poltype: null  # Xf: Xfparang+QU (CASA's: the cross-hand phase and the calibrator's fractional Q, U from its parallactic-angle coverage, for a calibrator of unknown polarisation); Df: Dflls (CASA's, written as DfLLS and applied by its full inverse). Unset: Xf, Df (issue #97)
 #   reference: null  # Df with poltype Dflls: none solves the leakages with no reference antenna (CARACal's refant=''; a polarised calibrator only). Unset: the refant (issue #97)
 #   exact: null  # Df with poltype Dflls: true solves against the full Jones product D_p M D_q^H instead of CASA's linear model (3 fixed-point steps; matters only on a polarised calibrator; experimental, unmeasured on real data; issue #418)
 #   qu_from: null  # Gpol, Df: the name of an earlier Xf term with poltype Xfparang+QU; the solve's model is then the point model [1, Q, U, 0] with that term's fitted Q, U (CARACal's smodel S2; issue #97)
-#   min_data_fraction: null  # Df: flag channels whose unflagged cross-hand fraction is below this (rang's rule, CASA has none; default off)
+#   min_data_fraction: null  # Df: flag channels whose unflagged cross-hand fraction is below this (snelkat's rule, CASA has none; default off)
 #   skip_filled_b: null  # Xf, Df: flag the solutions in channels where a pre-applied B is interpolated, not solved (gap-filled); KCROSS: leave those channels out of the delay fit (issue #92; default off)
 #   strategy: null  # A: a Tricolour strategy for the corrected data
 #   minuvw_m: null  # Sd, Sp, Sa: overrides selfcal.minuvw_m for this term (issue #126)
@@ -718,11 +712,11 @@ run:
 ```
 
 ```text
-$ rang-core config check -h
-usage: rang-core config check [-h]
-                              [--stage {flag,calibrate,apply,image,selfcal,line}]
-                              [--all]
-                              config [ms]
+$ snel config check -h
+usage: snel config check [-h]
+                         [--stage {flag,calibrate,apply,image,selfcal,line}]
+                         [--all]
+                         config [ms]
 
 positional arguments:
   config
@@ -741,11 +735,11 @@ options:
 ## `formats`
 
 ```text
-$ rang-core formats -h
-usage: rang-core formats [-h] {check,convert} ...
+$ snel formats -h
+usage: snel formats [-h] {check,convert} ...
 
-`rang-core formats convert IN OUT` and `rang-core formats check PATH`
-(research/dfio-formats.md).
+`snel formats convert IN OUT` and `snel formats check PATH` (research/dfio-
+formats.md).
 
 positional arguments:
   {check,convert}
@@ -757,8 +751,8 @@ options:
 ```
 
 ```text
-$ rang-core formats check -h
-usage: rang-core formats check [-h] [--trust] path
+$ snel formats check -h
+usage: snel formats check [-h] [--trust] path
 
 positional arguments:
   path
@@ -769,8 +763,8 @@ options:
 ```
 
 ```text
-$ rang-core formats convert -h
-usage: rang-core formats convert [-h] src dst
+$ snel formats convert -h
+usage: snel formats convert [-h] src dst
 
 positional arguments:
   src
@@ -783,8 +777,8 @@ options:
 ## `listobs`
 
 ```text
-$ rang-core listobs -h
-usage: rang-core listobs [-h] [--json] [--listfile LISTFILE] [--overwrite] ms
+$ snel listobs -h
+usage: snel listobs [-h] [--json] [--listfile LISTFILE] [--overwrite] ms
 
 Summarise a Measurement Set as CASA's listobs does (research/v8a-listobs.md).
 Reads only; writes nothing to the MS.
@@ -802,8 +796,8 @@ options:
 ## `flagdata`
 
 ```text
-$ rang-core flagdata -h
-usage: rang-core flagdata [-h] ms [key=value ...]
+$ snel flagdata -h
+usage: snel flagdata [-h] ms [key=value ...]
 
 CASA's flagdata on a Measurement Set: modes manual, clip, quack, shadow,
 elevation, extend, unflag, summary, with CASA's keyword names
@@ -822,14 +816,14 @@ options:
 ## `flagversions`
 
 ```text
-$ rang-core flagversions -h
-usage: rang-core flagversions [-h] [--comment COMMENT] [--json] [--no-backup]
-                              ms {list,save,restore,delete} [name]
+$ snel flagversions -h
+usage: snel flagversions [-h] [--comment COMMENT] [--json] [--no-backup]
+                         ms {list,save,restore,delete} [name]
 
 List, save, restore or delete the flag versions of a Measurement Set
 (<ms>.flagversions, as CASA's flagmanager writes them) or of an MSv4 store
 (<store>.flagversions, a copy of each partition's flag variable). restore
-saves the flags it replaces first, as rang_restore_<UTC time>, unless --no-
+saves the flags it replaces first, as snel_restore_<UTC time>, unless --no-
 backup.
 
 positional arguments:
@@ -847,26 +841,25 @@ options:
 ## `lightcurve`
 
 ```text
-$ rang-core lightcurve -h
-usage: rang-core lightcurve [-h] [--position [NAME=]RA,DEC] [--positions CSV]
-                            --out OUT [--field FIELD] [--column COLUMN]
-                            [--model-column MODEL_COLUMN] [--no-model]
-                            [--allow-stale-model]
-                            [--interval-steps INTERVAL_STEPS] [--size SIZE]
-                            [--scale SCALE] [--no-images] [--fits]
-                            [--candidates SIGMA] [--gridder {wgrid,wstack}]
-                            [--wstack-layers N] [--wstack-kernel K]
-                            [--wstack-padding P] [--device {cpu,gpu}]
-                            [--channels-out M] [--weights {ms,unit}]
-                            [--stokes {I,V}]
-                            ms
+$ snel lightcurve -h
+usage: snel lightcurve [-h] [--position [NAME=]RA,DEC] [--positions CSV]
+                       --out OUT [--field FIELD] [--column COLUMN]
+                       [--model-column MODEL_COLUMN] [--no-model]
+                       [--allow-stale-model] [--interval-steps INTERVAL_STEPS]
+                       [--size SIZE] [--scale SCALE] [--no-images] [--fits]
+                       [--candidates SIGMA] [--gridder {wgrid,wstack}]
+                       [--wstack-layers N] [--wstack-kernel K]
+                       [--wstack-padding P] [--device {cpu,gpu}]
+                       [--channels-out M] [--weights {ms,unit}]
+                       [--stokes {I,V}]
+                       ms
 
 Light curves at given positions from the residual (data column minus
-MODEL_DATA) of a field after rang-core run, one point per interval of
---interval-steps integrations: the exact DFT flux at each position, the
-nearest pixel of the interval's dirty snapshot image and the image's robust
-rms (research/ts-p1.md). Stokes I, natural weighting, linear feeds. Reads the
-MS only; writes DIR/lightcurve.csv and DIR/lightcurve.json (strict JSON: null
+MODEL_DATA) of a field after snel run, one point per interval of --interval-
+steps integrations: the exact DFT flux at each position, the nearest pixel of
+the interval's dirty snapshot image and the image's robust rms
+(research/ts-p1.md). Stokes I, natural weighting, linear feeds. Reads the MS
+only; writes DIR/lightcurve.csv and DIR/lightcurve.json (strict JSON: null
 where a value is not a finite number, such as the flux of a fully flagged
 interval). One data description: an MS whose field has rows on another
 DATA_DESC_ID than 0 is refused.
@@ -932,8 +925,8 @@ options:
 ## `line`
 
 ```text
-$ rang-core line -h
-usage: rang-core line VERB ...
+$ snel line -h
+usage: snel line VERB ...
 
 spectral-line steps:
   subtract   MS [--add]: CORRECTED_DATA -= MODEL_DATA, guarded against a second subtraction (L5, CARACal subtractmodelcol)
@@ -946,14 +939,13 @@ spectral-line steps:
   mask       CUBE [-o MASK]: a 3-D clean mask by smooth+clip and a linker (L9, SoFiA-2's algorithm, CARACal's kernels)
   sofia      CUBE --outdir DIR [--set KEY=VALUE]: run an installed SoFiA-2 for the source catalogue (L14; GPL-3.0+, a separate program)
   transfer-model MS --name NAME [--channels-out N] [--spectral-pol K]: predict the continuum model images into MODEL_DATA at the native channels (L4)
-  caracal    CONFIG: map a CARACal 1.2.2 line section onto rang's `line` keys, and name every key rang refuses
+  caracal    CONFIG: map a CARACal 1.2.2 line section onto snelkat's `line` keys, and name every key snelkat refuses
   image      MS --name NAME [--batch K] [--mask CUBE] -- OPTIONS: a cube by gemclean in channel batches, each channel as a one-channel run (L8)
 ```
 
 ```text
-$ rang-core line subtract -h
-usage: rang-core line subtract [-h] [--add] [--column COLUMN] [--model MODEL]
-                               ms
+$ snel line subtract -h
+usage: snel line subtract [-h] [--add] [--column COLUMN] [--model MODEL] ms
 
 CORRECTED_DATA -= MODEL_DATA, guarded against a second subtraction (L5,
 CARACal subtractmodelcol)
@@ -969,10 +961,10 @@ options:
 ```
 
 ```text
-$ rang-core line uvcontsub -h
-usage: rang-core line uvcontsub [-h] [--fitspw FITSPW] [--exclude EXCLUDE]
-                                [--fitorder FITORDER] [--column COLUMN]
-                                ms
+$ snel line uvcontsub -h
+usage: snel line uvcontsub [-h] [--fitspw FITSPW] [--exclude EXCLUDE]
+                           [--fitorder FITORDER] [--column COLUMN]
+                           ms
 
 subtract a polynomial continuum per row and correlation fitted over line-free
 channels (L7, CASA uvcontsub)
@@ -992,14 +984,13 @@ options:
 ```
 
 ```text
-$ rang-core line regrid -h
-usage: rang-core line regrid [-h] [--outframe {BARY,LSRK,TOPO}]
-                             [--nchan NCHAN] [--start START] [--width WIDTH]
-                             [--restfreq RESTFREQ]
-                             [--interpolation {nearest,linear}]
-                             [--datacolumn {corrected,data,all}]
-                             [--weights {casa,propagated}] [--overwrite]
-                             ms out
+$ snel line regrid -h
+usage: snel line regrid [-h] [--outframe {BARY,LSRK,TOPO}] [--nchan NCHAN]
+                        [--start START] [--width WIDTH] [--restfreq RESTFREQ]
+                        [--interpolation {nearest,linear}]
+                        [--datacolumn {corrected,data,all}]
+                        [--weights {casa,propagated}] [--overwrite]
+                        ms out
 
 Doppler-regrid to BARY or LSRK on one grid, into a new MS (L6, CASA
 mstransform regridms)
@@ -1030,10 +1021,9 @@ options:
 ```
 
 ```text
-$ rang-core line doppler-factors -h
-usage: rang-core line doppler-factors [-h] [--outframe {BARY,LSRK}]
-                                      [--field FIELD]
-                                      ms out
+$ snel line doppler-factors -h
+usage: snel line doppler-factors [-h] [--outframe {BARY,LSRK}] [--field FIELD]
+                                 ms out
 
 the frame factor of every row, for gemclean -doppler-factors (Doppler
 correction in the gridder, no resampled MS; #226), and the common grid as
@@ -1052,13 +1042,12 @@ options:
 ```
 
 ```text
-$ rang-core line cube -h
-usage: rang-core line cube [-h] [-o OUT]
-                           [--kind {image,residual,model,psf,dirty}] [--ms MS]
-                           [--specsys {BARYCENT,LSRK,TOPOCENT}]
-                           [--restfreq RESTFREQ] [--velocity] [--drop-stokes]
-                           [--keep-empty] [--overwrite]
-                           name
+$ snel line cube -h
+usage: snel line cube [-h] [-o OUT] [--kind {image,residual,model,psf,dirty}]
+                      [--ms MS] [--specsys {BARYCENT,LSRK,TOPOCENT}]
+                      [--restfreq RESTFREQ] [--velocity] [--drop-stokes]
+                      [--keep-empty] [--overwrite]
+                      name
 
 one FITS cube from gemclean's per-channel files, per-plane beams in a BEAMS
 table (L10)
@@ -1084,12 +1073,11 @@ options:
 ```
 
 ```text
-$ rang-core line imcontsub -h
-usage: rang-core line imcontsub [-h] [--prefix PREFIX] [--mask MASK]
-                                [--order ORDER] [--segments SEGMENTS]
-                                [--seed SEED] [--no-jitter]
-                                [--fit-tol FIT_TOL] [--overwrite]
-                                cube
+$ snel line imcontsub -h
+usage: snel line imcontsub [-h] [--prefix PREFIX] [--mask MASK]
+                           [--order ORDER] [--segments SEGMENTS] [--seed SEED]
+                           [--no-jitter] [--fit-tol FIT_TOL] [--overwrite]
+                           cube
 
 image-plane continuum subtraction, contsub's per-pixel B-spline (L12, CARACal
 imcontsub)
@@ -1112,8 +1100,8 @@ options:
 ```
 
 ```text
-$ rang-core line qa -h
-usage: rang-core line qa [-h] [--ms MS] [-o OUT] cube
+$ snel line qa -h
+usage: snel line qa [-h] [--ms MS] [-o OUT] cube
 
 per-channel rms against the predicted natural noise, flag fraction and
 continuum residual, as JSON (L13)
@@ -1128,15 +1116,15 @@ options:
 ```
 
 ```text
-$ rang-core line mask -h
-usage: rang-core line mask [-h] [-o OUT] [--kernels-xy KERNELS_XY]
-                           [--kernels-z KERNELS_Z] [--threshold THRESHOLD]
-                           [--replacement REPLACEMENT] [--statistic {mad,std}]
-                           [--flux-range {negative,positive,full}] [--no-link]
-                           [--min-xy MIN_XY] [--min-z MIN_Z] [--radius RADIUS]
-                           [--keep-negative] [--scale-noise {none,spectral}]
-                           [--boxcar-f64] [--overwrite]
-                           cube
+$ snel line mask -h
+usage: snel line mask [-h] [-o OUT] [--kernels-xy KERNELS_XY]
+                      [--kernels-z KERNELS_Z] [--threshold THRESHOLD]
+                      [--replacement REPLACEMENT] [--statistic {mad,std}]
+                      [--flux-range {negative,positive,full}] [--no-link]
+                      [--min-xy MIN_XY] [--min-z MIN_Z] [--radius RADIUS]
+                      [--keep-negative] [--scale-noise {none,spectral}]
+                      [--boxcar-f64] [--overwrite]
+                      cube
 
 a 3-D clean mask by smooth+clip and a linker (L9, SoFiA-2's algorithm,
 CARACal's kernels)
@@ -1174,12 +1162,12 @@ options:
 ```
 
 ```text
-$ rang-core line sofia -h
-usage: rang-core line sofia [-h] --outdir OUTDIR [--name NAME]
-                            [--kernels-xy KERNELS_XY] [--kernels-z KERNELS_Z]
-                            [--threshold THRESHOLD] [--set KEY=VALUE]
-                            [--sofia SOFIA]
-                            cube
+$ snel line sofia -h
+usage: snel line sofia [-h] --outdir OUTDIR [--name NAME]
+                       [--kernels-xy KERNELS_XY] [--kernels-z KERNELS_Z]
+                       [--threshold THRESHOLD] [--set KEY=VALUE]
+                       [--sofia SOFIA]
+                       cube
 
 run an installed SoFiA-2 for the source catalogue (L14; GPL-3.0+, a separate
 program)
@@ -1199,12 +1187,12 @@ options:
 ```
 
 ```text
-$ rang-core line transfer-model -h
-usage: rang-core line transfer-model [-h] --name NAME [--field FIELD]
-                                     [--channels-out CHANNELS_OUT]
-                                     [--spectral-pol SPECTRAL_POL]
-                                     [--column COLUMN]
-                                     ms
+$ snel line transfer-model -h
+usage: snel line transfer-model [-h] --name NAME [--field FIELD]
+                                [--channels-out CHANNELS_OUT]
+                                [--spectral-pol SPECTRAL_POL]
+                                [--column COLUMN]
+                                ms
 
 predict the continuum model images into MODEL_DATA at the native channels (L4)
 
@@ -1226,11 +1214,11 @@ options:
 ```
 
 ```text
-$ rang-core line caracal -h
-usage: rang-core line caracal [-h] config
+$ snel line caracal -h
+usage: snel line caracal [-h] config
 
-map a CARACal 1.2.2 line section onto rang's `line` keys, and name every key
-rang refuses
+map a CARACal 1.2.2 line section onto snelkat's `line` keys, and name every
+key snelkat refuses
 
 positional arguments:
   config      a CARACal 1.2.2 configuration (or its line section)
@@ -1240,10 +1228,10 @@ options:
 ```
 
 ```text
-$ rang-core line image -h
-usage: rang-core line image [-h] --name NAME [--channels CHANNELS]
-                            [--batch BATCH] [--mask MASK]
-                            ms
+$ snel line image -h
+usage: snel line image [-h] --name NAME [--channels CHANNELS] [--batch BATCH]
+                       [--mask MASK]
+                       ms
 
 a cube by gemclean in channel batches, each channel as a one-channel run (L8)
 
@@ -1264,12 +1252,12 @@ gemclean's own options (-size, -scale, -weight, -niter, ...) follow --
 ## `mcp`
 
 ```text
-$ rang-core mcp -h
-usage: rang-core mcp [-h] [--allow-write] [--root DIR]
+$ snel mcp -h
+usage: snel mcp [-h] [--allow-write] [--root DIR]
 
-Serve rang-core's tools to an agent over the Model Context Protocol (stdio;
+Serve snelkat's tools to an agent over the Model Context Protocol (stdio;
 research/mcp-server.md). Read-only tools by default. Needs the extra: pip
-install 'rang-core[mcp]'. Stages: flag, calibrate, apply, image, selfcal.
+install 'snelkat[mcp]'. Stages: flag, calibrate, apply, image, selfcal.
 
 options:
   -h, --help     show this help message and exit
@@ -1283,8 +1271,8 @@ options:
 ## `watch`
 
 ```text
-$ rang-core watch -h
-usage: rang-core watch [-h] [--once] [--json] [--interval S] PATH [PATH ...]
+$ snel watch -h
+usage: snel watch [-h] [--once] [--json] [--interval S] PATH [PATH ...]
 
 Follow run directories or output directories without touching them. Reports
 each stage's status and time, whether its process is still there, spool tasks
@@ -1293,7 +1281,7 @@ is liveness, not progress: it cannot say how far a running stage has got.
 
 positional arguments:
   PATH          a run directory, a Measurement Set that has one beside it
-                (<ms>.rang-run), a spool directory (data.spool), or any
+                (<ms>.snel-run), a spool directory (data.spool), or any
                 directory a job writes into
 
 options:
@@ -1306,8 +1294,8 @@ options:
 ## `spool`
 
 ```text
-$ rang-core spool -h
-usage: rang-core spool [-h] {submit,status,stop} ...
+$ snel spool -h
+usage: snel spool [-h] {submit,status,stop} ...
 
 Start, follow and stop the workers of a spool executor (data.executor: spool)
 on this host or through Slurm or PBS (research/multinode-2.md). The MS, the
@@ -1327,14 +1315,14 @@ options:
 ```
 
 ```text
-$ rang-core spool submit -h
-usage: rang-core spool submit [-h] --scheduler {local,slurm,pbs,torque}
-                              --workers WORKERS [--threads THREADS]
-                              [--mem-gb MEM_GB] [--walltime WALLTIME]
-                              [--idle-exit IDLE_EXIT] [--name NAME]
-                              [--python PYTHON] [--dry-run] [--clear-stop]
-                              [--json] [--directive DIRECTIVE]
-                              spool
+$ snel spool submit -h
+usage: snel spool submit [-h] --scheduler {local,slurm,pbs,torque}
+                         --workers WORKERS [--threads THREADS]
+                         [--mem-gb MEM_GB] [--walltime WALLTIME]
+                         [--idle-exit IDLE_EXIT] [--name NAME]
+                         [--python PYTHON] [--dry-run] [--clear-stop] [--json]
+                         [--directive DIRECTIVE]
+                         spool
 
 Write a worker script into SPOOL/launch/ and submit it (one worker per array
 task). --directive adds a line to the script's header, e.g.
@@ -1364,8 +1352,8 @@ options:
 ```
 
 ```text
-$ rang-core spool status -h
-usage: rang-core spool status [-h] [--json] spool
+$ snel spool status -h
+usage: snel spool status [-h] [--json] spool
 
 positional arguments:
   spool
@@ -1376,8 +1364,8 @@ options:
 ```
 
 ```text
-$ rang-core spool stop -h
-usage: rang-core spool stop [-h] [--cancel] spool
+$ snel spool stop -h
+usage: snel spool stop [-h] [--cancel] spool
 
 positional arguments:
   spool
@@ -1390,8 +1378,8 @@ options:
 ## `research`
 
 ```text
-$ rang-core research -h
-usage: rang-core [--receipt PATH | --no-receipt] [--no-pin-threads] research STAGE VERB ARGS...
+$ snel research -h
+usage: snelkat [--receipt PATH | --no-receipt] [--no-pin-threads] research STAGE VERB ARGS...
 
 stages and verbs:
   injections      run | compare | archive
@@ -1438,30 +1426,30 @@ other research commands:
   compare         STAGE RESULT ORACLE RECEIPT: legacy form (adds `comparator`)
   trend-mirror    MIRROR SOURCE: legacy form of `trend mirror`
 
-`rang-core research STAGE -h` describes a stage's verbs. `compare` takes
+`snel research STAGE -h` describes a stage's verbs. `compare` takes
 the arguments of examples/compare_core_<stage>.py or of the stage's checker.
 ```
 
 ## `research injections`
 
 ```text
-$ rang-core research injections -h
-usage: rang-core research injections VERB ARGS...
+$ snel research injections -h
+usage: snel research injections VERB ARGS...
 
 injection campaign (research/core-phase3.md)
 
-  run             rang.core_cli.injections (-h for arguments)
-  compare         rang.core_compare 'injections': the arguments of examples/compare_core_injections.py
-  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a rang.archive
+  run             snel.core_cli.injections (-h for arguments)
+  compare         snel.core_compare 'injections': the arguments of examples/compare_core_injections.py
+  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a snel.archive
 ```
 
 ```text
-$ rang-core research injections run -h
-usage: rang-core research injections run [-h] [--seed SEED]
-                                         [--strengths STRENGTHS [STRENGTHS ...]]
-                                         [--patterns PATTERNS [PATTERNS ...]]
-                                         [--iterations ITERATIONS]
-                                         run_dir prepared_dir
+$ snel research injections run -h
+usage: snel research injections run [-h] [--seed SEED]
+                                    [--strengths STRENGTHS [STRENGTHS ...]]
+                                    [--patterns PATTERNS [PATTERNS ...]]
+                                    [--iterations ITERATIONS]
+                                    run_dir prepared_dir
 
 positional arguments:
   run_dir
@@ -1478,22 +1466,22 @@ options:
 ## `research actions`
 
 ```text
-$ rang-core research actions -h
-usage: rang-core research actions VERB ARGS...
+$ snel research actions -h
+usage: snel research actions VERB ARGS...
 
 patch-removal actions stage (research/core-phase3-actions.md)
 
-  run             rang.core_cli.actions (-h for arguments)
-  compare         rang.core_compare 'actions': the arguments of examples/compare_core_actions.py
-  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a rang.archive
+  run             snel.core_cli.actions (-h for arguments)
+  compare         snel.core_compare 'actions': the arguments of examples/compare_core_actions.py
+  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a snel.archive
 ```
 
 ```text
-$ rang-core research actions run -h
-usage: rang-core research actions run [-h] [--seed SEED]
-                                      [--action-count ACTION_COUNT]
-                                      [--iterations ITERATIONS]
-                                      run_dir prepared_dir
+$ snel research actions run -h
+usage: snel research actions run [-h] [--seed SEED]
+                                 [--action-count ACTION_COUNT]
+                                 [--iterations ITERATIONS]
+                                 run_dir prepared_dir
 
 positional arguments:
   run_dir
@@ -1509,20 +1497,20 @@ options:
 ## `research prospective`
 
 ```text
-$ rang-core research prospective -h
-usage: rang-core research prospective VERB ARGS...
+$ snel research prospective -h
+usage: snel research prospective VERB ARGS...
 
 prospective track (research/core-phase3b.md)
 
-  run             rang.core_cli.prospective (-h for arguments)
-  compare         rang.core_compare 'prospective': the arguments of examples/compare_core_prospective.py
-  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a rang.archive
+  run             snel.core_cli.prospective (-h for arguments)
+  compare         snel.core_compare 'prospective': the arguments of examples/compare_core_prospective.py
+  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a snel.archive
 ```
 
 ```text
-$ rang-core research prospective run -h
-usage: rang-core research prospective run [-h] [--iterations ITERATIONS]
-                                          run_dir inputs_dir
+$ snel research prospective run -h
+usage: snel research prospective run [-h] [--iterations ITERATIONS]
+                                     run_dir inputs_dir
 
 positional arguments:
   run_dir
@@ -1536,20 +1524,20 @@ options:
 ## `research signal`
 
 ```text
-$ rang-core research signal -h
-usage: rang-core research signal VERB ARGS...
+$ snel research signal -h
+usage: snel research signal VERB ARGS...
 
 signal track (research/core-phase3c-b.md)
 
-  run             rang.core_cli.signal (-h for arguments)
-  compare         rang.core_compare 'signal': the arguments of examples/compare_core_signal.py
-  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a rang.archive
+  run             snel.core_cli.signal (-h for arguments)
+  compare         snel.core_compare 'signal': the arguments of examples/compare_core_signal.py
+  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a snel.archive
 ```
 
 ```text
-$ rang-core research signal run -h
-usage: rang-core research signal run [-h] [--iterations ITERATIONS]
-                                     run_dir inputs_dir uvw_dir
+$ snel research signal run -h
+usage: snel research signal run [-h] [--iterations ITERATIONS]
+                                run_dir inputs_dir uvw_dir
 
 positional arguments:
   run_dir
@@ -1564,20 +1552,20 @@ options:
 ## `research trend`
 
 ```text
-$ rang-core research trend -h
-usage: rang-core research trend VERB ARGS...
+$ snel research trend -h
+usage: snel research trend VERB ARGS...
 
 trend track on a core-solved mirror (research/core-phase3-trend.md)
 
-  mirror          rang.core_cli.trend_mirror (-h for arguments)
-  run             rang.core_cli.trend (-h for arguments)
-  compare         rang.core_compare 'trend': the arguments of examples/compare_core_trend.py
-  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a rang.archive
+  mirror          snel.core_cli.trend_mirror (-h for arguments)
+  run             snel.core_cli.trend (-h for arguments)
+  compare         snel.core_compare 'trend': the arguments of examples/compare_core_trend.py
+  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a snel.archive
 ```
 
 ```text
-$ rang-core research trend mirror -h
-usage: rang-core research trend mirror [-h] mirror_dir source_dir
+$ snel research trend mirror -h
+usage: snel research trend mirror [-h] mirror_dir source_dir
 
 positional arguments:
   mirror_dir
@@ -1588,8 +1576,8 @@ options:
 ```
 
 ```text
-$ rang-core research trend run -h
-usage: rang-core research trend run [-h] run_dir mirror_dir
+$ snel research trend run -h
+usage: snel research trend run [-h] run_dir mirror_dir
 
 positional arguments:
   run_dir
@@ -1602,24 +1590,24 @@ options:
 ## `research imaging`
 
 ```text
-$ rang-core research imaging -h
-usage: rang-core research imaging VERB ARGS...
+$ snel research imaging -h
+usage: snel research imaging VERB ARGS...
 
 imaging track replay, task I (research/core-i-imaging-replay.md)
 
-  run             rang.core_cli.imaging (-h for arguments)
+  run             snel.core_cli.imaging (-h for arguments)
   replay          examples/run_core_imaging.py, unchanged (run plus both comparisons)
-  compare         rang.core_compare 'imaging': the arguments of examples/compare_core_imaging.py
-  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a rang.archive
+  compare         snel.core_compare 'imaging': the arguments of examples/compare_core_imaging.py
+  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a snel.archive
   legacy-archive  examples/archive_core_imaging.py, unchanged
 ```
 
 ```text
-$ rang-core research imaging run -h
-usage: rang-core research imaging run [-h] [--archive-dir ARCHIVE_DIR]
-                                      [--export-dir EXPORT_DIR]
-                                      [--gridder {wstack,wgrid}]
-                                      run_dir
+$ snel research imaging run -h
+usage: snel research imaging run [-h] [--archive-dir ARCHIVE_DIR]
+                                 [--export-dir EXPORT_DIR]
+                                 [--gridder {wstack,wgrid}]
+                                 run_dir
 
 positional arguments:
   run_dir
@@ -1634,24 +1622,24 @@ options:
 ## `research campaign`
 
 ```text
-$ rang-core research campaign -h
-usage: rang-core research campaign VERB ARGS...
+$ snel research campaign -h
+usage: snel research campaign VERB ARGS...
 
 LUNO campaign, task K (research/core-k-luno-campaign.md)
 
-  run             rang.core_cli.campaign (-h for arguments)
+  run             snel.core_cli.campaign (-h for arguments)
   precondition    examples/precondition_luno_campaign.py, unchanged
   compare         examples/check_luno_campaign.py, unchanged (the K checker)
-  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a rang.archive
+  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a snel.archive
   legacy-archive  examples/archive_luno_campaign.py, unchanged
 ```
 
 ```text
-$ rang-core research campaign run -h
-usage: rang-core research campaign run [-h] [--precondition PRECONDITION]
-                                       [--workers WORKERS]
-                                       [--gridder {wstack,wgrid}]
-                                       run_dir
+$ snel research campaign run -h
+usage: snel research campaign run [-h] [--precondition PRECONDITION]
+                                  [--workers WORKERS]
+                                  [--gridder {wstack,wgrid}]
+                                  run_dir
 
 positional arguments:
   run_dir
@@ -1666,23 +1654,23 @@ options:
 ## `research campaign-array`
 
 ```text
-$ rang-core research campaign-array -h
-usage: rang-core research campaign-array VERB ARGS...
+$ snel research campaign-array -h
+usage: snel research campaign-array VERB ARGS...
 
 LUNO whole-array campaign, task L1 (research/luno-array-campaign.md)
 
   run             examples/run_luno_array.py, unchanged (--gridder wstack|wgrid)
   precondition    examples/precondition_luno_array.py, unchanged
   compare         examples/check_luno_array.py, unchanged (the L1 checker)
-  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a rang.archive
+  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a snel.archive
   legacy-archive  examples/archive_luno_array.py, unchanged
 ```
 
 ## `research campaign-1830`
 
 ```text
-$ rang-core research campaign-1830 -h
-usage: rang-core research campaign-1830 VERB ARGS...
+$ snel research campaign-1830 -h
+usage: snel research campaign-1830 VERB ARGS...
 
 PKS 1830 campaign, task L2 (research/luno-1830-campaign.md)
 
@@ -1690,79 +1678,79 @@ PKS 1830 campaign, task L2 (research/luno-1830-campaign.md)
   run             examples/run_luno_1830.py, unchanged (--gridder wstack|wgrid)
   precondition    examples/precondition_luno_1830.py, unchanged
   compare         examples/check_luno_1830.py, unchanged (the L2 checker)
-  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a rang.archive
+  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a snel.archive
   legacy-archive  examples/archive_luno_1830.py, unchanged
 ```
 
 ## `research campaign-fieldmodel`
 
 ```text
-$ rang-core research campaign-fieldmodel -h
-usage: rang-core research campaign-fieldmodel VERB ARGS...
+$ snel research campaign-fieldmodel -h
+usage: snel research campaign-fieldmodel VERB ARGS...
 
 PKS 1934-638 field-model arms, task L1-M (research/l1-model-completeness.md)
 
   fetch           examples/fetch_l1m.py, unchanged
   run             examples/run_l1m.py, unchanged (--gridder wstack|wgrid)
   compare         examples/check_l1m.py, unchanged (the L1-M checker)
-  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a rang.archive
+  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a snel.archive
   legacy-archive  examples/archive_l1m.py, unchanged
 ```
 
 ## `research wgridder`
 
 ```text
-$ rang-core research wgridder -h
-usage: rang-core research wgridder VERB ARGS...
+$ snel research wgridder -h
+usage: snel research wgridder VERB ARGS...
 
 exact w-gridder ported from ducc0, task DF1 (research/df1-wgridder.md)
 
   compare         examples/compare_core_wgridder.py, unchanged (item0 | gates | threads)
-  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a rang.archive
+  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a snel.archive
 ```
 
 ## `research flags`
 
 ```text
-$ rang-core research flags -h
-usage: rang-core research flags VERB ARGS...
+$ snel research flags -h
+usage: snel research flags VERB ARGS...
 
 Tricolour strategies, task D (research/core-d-tricolour.md)
 
   run             examples/run_core_flags.py, unchanged
-  compare         rang.core_compare 'flags': the arguments of examples/compare_core_flags.py
-  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a rang.archive
+  compare         snel.core_compare 'flags': the arguments of examples/compare_core_flags.py
+  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a snel.archive
 ```
 
 ## `research weights`
 
 ```text
-$ rang-core research weights -h
-usage: rang-core research weights VERB ARGS...
+$ snel research weights -h
+usage: snel research weights VERB ARGS...
 
 imaging weights and Stokes I, task B (research/core-b-weighting.md)
 
-  compare         rang.core_compare 'weights': the arguments of examples/compare_core_weights.py
+  compare         snel.core_compare 'weights': the arguments of examples/compare_core_weights.py
 ```
 
 ## `research gridder`
 
 ```text
-$ rang-core research gridder -h
-usage: rang-core research gridder VERB ARGS...
+$ snel research gridder -h
+usage: snel research gridder VERB ARGS...
 
 w-stacking gridder, task C (research/core-c-gridder.md)
 
   run             examples/run_core_gridder.py, unchanged
-  compare         rang.core_compare 'gridder': the arguments of examples/compare_core_gridder.py
-  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a rang.archive
+  compare         snel.core_compare 'gridder': the arguments of examples/compare_core_gridder.py
+  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a snel.archive
 ```
 
 ## `research ms`
 
 ```text
-$ rang-core research ms -h
-usage: rang-core research ms VERB ARGS...
+$ snel research ms -h
+usage: snel research ms VERB ARGS...
 
 Measurement Set reader, task E (research/core-e-ms-reader.md)
 
@@ -1772,8 +1760,8 @@ Measurement Set reader, task E (research/core-e-ms-reader.md)
 ## `research meerkat`
 
 ```text
-$ rang-core research meerkat -h
-usage: rang-core research meerkat VERB ARGS...
+$ snel research meerkat -h
+usage: snel research meerkat VERB ARGS...
 
 MeerKAT MVFv4 archives through katdal, task MK1 (research/mk1-katdal.md)
 
@@ -1784,32 +1772,32 @@ MeerKAT MVFv4 archives through katdal, task MK1 (research/mk1-katdal.md)
 ## `research section6`
 
 ```text
-$ rang-core research section6 -h
-usage: rang-core research section6 VERB ARGS...
+$ snel research section6 -h
+usage: snel research section6 VERB ARGS...
 
 zarr-to-survey chain (research/core-section6.md)
 
   run             examples/prototype_section6.py, unchanged
   compare         examples/check_section6.py, unchanged (the section 6 checker)
-  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a rang.archive
+  archive         RUN_DIR OUT.json [--status S] [--compare RECEIPT]: a snel.archive
 ```
 
 ## `research backends`
 
 ```text
-$ rang-core research backends -h
-usage: rang-core research backends VERB ARGS...
+$ snel research backends -h
+usage: snel research backends VERB ARGS...
 
 two suite directories, file by file (research/core-j-packaging.md)
 
-  compare         rang.core_compare 'backends': the arguments of examples/compare_core_backends.py
+  compare         snel.core_compare 'backends': the arguments of examples/compare_core_backends.py
 ```
 
 ## `research bench`
 
 ```text
-$ rang-core research bench -h
-usage: rang-core research bench VERB ARGS...
+$ snel research bench -h
+usage: snel research bench VERB ARGS...
 
 benchmarks (research/core-f-performance.md, p1-p6)
 
@@ -1825,8 +1813,8 @@ benchmarks (research/core-f-performance.md, p1-p6)
 ## `research environment`
 
 ```text
-$ rang-core research environment -h
-usage: rang-core research environment [-h] run_dir
+$ snel research environment -h
+usage: snel research environment [-h] run_dir
 
 positional arguments:
   run_dir
@@ -1838,12 +1826,12 @@ options:
 ## `check`
 
 ```text
-$ rang-core check -h
-usage: rang-core check [-h] [--rust | --python | --all] [--only ONLY]
-                       [--skip SKIP] [--json JSON] [--fail-fast]
-                       [--pytest-paths PYTEST_PATHS] [--rebuild]
+$ snel check -h
+usage: snel check [-h] [--rust | --python | --all] [--only ONLY] [--skip SKIP]
+                  [--json JSON] [--fail-fast] [--pytest-paths PYTEST_PATHS]
+                  [--rebuild]
 
-The full local checks, portable: `rang-core check` = `python -m rang.check`
+The full local checks, portable: `snel check` = `python -m snel.check`
 
 options:
   -h, --help            show this help message and exit
@@ -1918,10 +1906,10 @@ gemclean: usage: gemclean [options] <ms> [<ms> ...]
                             diagonal gains as it is read (a sidecar the pipeline writes;
                             research/p9-selfcal-io.md section 6)
   -field <id>               field id (default 0)
-  -scans <list>             only the rows of these scans, comma-separated (rang's own;
+  -scans <list>             only the rows of these scans, comma-separated (snelkat's own;
                             also the rows the model column gets; research/w6-imaging-inputs.md)
   -unit-weights             every correlation weighs 1 in place of WEIGHT_SPECTRUM or WEIGHT,
-                            flags still applied (rang's own; not -weight uniform)
+                            flags still applied (snelkat's own; not -weight uniform)
   -j <threads>              worker threads (default: RAYON_NUM_THREADS, which heavy_lock.py run
                             sets to the hold's slots, else all cores)
   -wgridder-accuracy <eps>  gridder accuracy (default 1e-4; research/g7-defaults.md)
@@ -1960,7 +1948,7 @@ gemclean: usage: gemclean [options] <ms> [<ms> ...]
   -memory-report            print the heap held per phase and the main buffers' sizes
                             (always in -report.json)
   -memory-limit <GiB>       stop before the PSF pass when the estimated peak resident memory is
-                            above GiB (rang-core passes data.memory_limit_gb); estimated with one
+                            above GiB (snelkat passes data.memory_limit_gb); estimated with one
                             polarisation on the single-image path and for -multiscale with
                             -channels-out above 1, elsewhere not checked
                             (research/gemclean-memlimit.md, research/multiscale-memlimit.md)
@@ -1998,18 +1986,18 @@ Channels (research/g3-spectral.md; WSClean's options):
   -fit-spectral-pol <n>     fit an n-term polynomial in nu/nu_ref - 1 to every
                             component's channel values (needs -join-channels)
   -channel-range <s> <e>    image the channels s to e - 1 (ascending frequency)
-  -average-channels <n>     average n adjacent channels before imaging (rang's own:
+  -average-channels <n>     average n adjacent channels before imaging (snelkat's own:
                             Stokes I weighted means, the weights summed); prints the
                             predicted peak loss of the bandwidth decorrelation this adds
                             (research/gate3c-averaging.md) and warns above 1 % at the
                             image half-width
   -average-channels-max-loss <f>  average fewer channels when needed: the largest factor up
                             to -average-channels whose predicted peak loss at the image
-                            half-width (natural weights) is at most f (rang's own)
+                            half-width (natural weights) is at most f (snelkat's own)
   -doppler-factors <file>   grid each visibility at its own barycentric or LSRK frequency
                             (issue #226): the frame factor of every MS row, as
-                            `rang-core line doppler-factors` writes it; needs -doppler-grid
-                            and -no-update-model-required (rang's own, off by default)
+                            `snel line doppler-factors` writes it; needs -doppler-grid
+                            and -no-update-model-required (snelkat's own, off by default)
   -doppler-grid <start> <width> <n>  the output channels in the frame: n channels
                             centred at start + j * width (Hz)
   -doppler-mode <bin|split> bin (default): a visibility goes whole to the channel
@@ -2140,7 +2128,7 @@ WSClean options not implemented (refused, with this reason;
 
 ## Environment variables
 
-Every `RANG_*` variable that the package or the Rust core reads. Each receipt records the current value of every variable of the kinds result, input, speed, output, process and refused, null when unset (`environment.rang_environment`); the campaign receipts record the same under `rang_environment`. Kinds:
+Every `SNEL_*` variable that the package or the Rust core reads. Each receipt records the current value of every variable of the kinds result, input, speed, output, process and refused, null when unset (`environment.snel_environment`); the campaign receipts record the same under `snel_environment`. Kinds:
 
 - **result**: changes computed numbers, or which code or binary computes them
 - **input**: selects input data or files
@@ -2154,63 +2142,63 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 
 | Variable | Default | Kind | What it changes | Report | Read by |
 | --- | --- | --- | --- | --- | --- |
-| `RANG_FIELD_CACHE` | 1 (on) | speed | `0` turns off the calibrate chain's field cache (issue #78), which reads each calibrator field's columns once per run into a scratch file beside the MS; results are equal either way | `research/cal-io-fast.md` | `python/rang/core_fieldcache.py` |
-| `RANG_CAL_CONCURRENT` | 1 (on) | speed | `0` runs the calibrate chain's secondary section serially, not in a child process beside the polarisation solves (issue #82); results are equal either way | `research/results/cal-concurrent/README.md` | `python/rang/cal_chain.py` |
-| `RANG_FLAG_AHEAD` | 1 (on) | speed | `0` makes the calibrate chain's A steps read the corrected column back and flag their scans after the apply, not from the apply's chunks as they are written (issue #521); results are equal either way | `research/results/asec-521/README.md` | `python/rang/cal_chain.py` |
-| `RANG_MALLOC` | 1 (on; Linux with glibc only) | speed | `0` keeps glibc's malloc defaults in the calibrate stage instead of serving large blocks from the heap and never trimming it (no mmap, no trim: fewer page faults, a higher resident peak; issue #523); results are equal either way | `research/results/malloc-523/README.md` | `python/rang/core_malloc.py` |
-| `RANG_READ_SCATTER` | unset (off) | speed | `1` makes the MS reader, off Unix, read each run of a tile's wanted bytes straight into the output with positioned reads instead of reading the tile's span and copying them out (issue #462; Unix always scatters with one vectored read); `auto` or `auto:<share>` only for the tiles whose wanted bytes are at most that share of the span (default 0.5; issue #529); results are equal either way | `research/results/read-scatter-462/README.md` | `core/src/ms.rs` |
-| `RANG_SOLVE_OPTIONS` | unset (the archived solver) | result | solver options `qp_weights`, `stop`, `anderson`, `freeze`; read by `core.solve_complex` when `options=` is None | `research/l5-solver-science.md` | `python/rang/core.py` |
-| `RANG_SOLVE_TRACE` | unset (no trace) | output | file for the per-iteration solver trace; read by `core.solve_complex` when `trace=` is None | `research/l5-solver-science.md` | `python/rang/core.py` |
-| `RANG_GRIDDER_DEVICE` | cpu | result | `gpu` runs the inversion on wgpu (cargo feature `gpu`) | `research/x2-wgpu.md` | `python/rang/core_grid.py` |
-| `RANG_GRIDDER_GPU_PRECISION` | f64 | result | `f32` selects the GPU path toleranced to 1e-4 | `research/x2-wgpu.md` | `python/rang/core_grid.py` |
-| `RANG_GPU_ADAPTER` | unset (the best adapter) | result | substring of the name of the GPU adapter to use | `research/x2-wgpu.md` | `core/src/gpu/context.rs` |
-| `RANG_GPU_MEMORY_MB` | 256 | speed | device-memory budget per GPU inversion (batching only) | `research/x2-wgpu.md` | `core/src/gpu/invert.rs` |
-| `RANG_GPU_LAYERS_PER_BATCH` | unset (as many as the budget allows) | speed | upper bound on the w-layers per GPU batch | `research/x2-wgpu.md` | `core/src/gpu/invert.rs` |
-| `RANG_REQUIRE_GPU` | unset (GPU tests report a skip; `rang-core check` sets 1 on its GPU hosts) | process | `1` makes a GPU test without a usable adapter (or SHADER_F64) fail instead of skip (issue #368) | `research/x2-wgpu.md` | `core/src/gpu/tests.rs` |
-| `RANG_DF1_LIB` | no longer read | retired | was a prebuilt w-gridder library loaded through ctypes (DF1); W4-3 removed the fallback | `research/w4-3-kernels.md` | `-` |
-| `RANG_PREDICT_METHOD` | unset (recurrence) | speed | `direct` evaluates the component predict's phase with sin and cos at every channel (the africanus loop, bit for bit); the default recurrence agrees within 1e-9 of the summed component flux | `research/speed-research.md` | `core/src/predict.rs` |
-| `RANG_LIGHTCURVE_METHOD` | unset (recurrence) | speed | `direct` evaluates the light-curve DFT's phase factor with sin and cos at every sample (the kernels before issue #482's recurrence, bit for bit); the default recurrence agrees within 1e-9 of the weighted mean visibility amplitude | `research/results/lc-phasor-482/README.md` | `core/src/lightcurve.rs` |
-| `RANG_GEMCLEAN_SIMD` | unset (the best the CPU has) | speed | `scalar`, `avx2` or `avx512` caps gemclean's kernels; the gather sum agrees to rounding only | `research/gemclean.md` | `core/src/gemclean/kernels.rs` |
-| `RANG_WGRIDDER_SIMD` | unset (AVX-512 where available) | speed | `avx2` or `baseline` caps the w-gridder's instruction set | `research/df2-wgridder-speed.md` | `core/src/wgridder.rs` |
-| `RANG_WGRIDDER_PLANE_GROUP` | 1; 4 within 2 GiB of grids in gemclean | speed | w-planes gridded together; 1 takes the least memory | `research/gemclean.md` | `core/src/wgridder.rs` |
-| `RANG_GEMCLEAN_PERTURB` | unset | result | SEED,A: every visibility gemclean reads times 1 + A u (u uniform in the complex unit square), for `rang-core stability`; unset, nothing changes | `research/clean-stability-383.md` | `core/src/gemclean/input.rs` |
-| `RANG_GEMCLEAN_TRACE` | unset | output | one line on stderr as each gemclean and w-gridder stage starts (seconds, stage, threads, resident set), to locate a crash | `research/gemclean-57.md` | `core/src/gemclean/memory.rs` |
-| `RANG_PROFILE` | unset (off) | output | `1` writes `profile/<stage>.json` in the run directory for every stage a run executes (wall, CPU of the process, its threads and its children, peak memory, bytes read and written, page faults; issue #443); `spy` also records the stage with py-spy when it is installed; results are equal either way | `research/profile-flag-image.md` | `python/rang/core_stage_profile.py` |
-| `RANG_WGRIDDER_TIMING` | unset | output | phase timings of the w-gridder on stderr | `research/df2-wgridder-speed.md` | `core/src/wgridder.rs` |
-| `RANG_C1_LIB` | no longer read | retired | was a prebuilt closure-score library loaded through ctypes (C1); W4-3 moved the kernel into the extension | `research/w4-3-kernels.md` | `-` |
-| `RANG_P6` | unset (the frozen calls) | result | `1` runs the signal track's ported guard and influence functions | `research/p6-python-hotspots.md` | `python/rang/core_signal.py` |
-| `RANG_SIM_BIN` | unset (the extension) | result | a pointing-simulation binary run instead of the extension | `research/p7-architecture.md` | `python/rang/__init__.py` |
-| `RANG_FLAGGING_SUITE_IMAGE` | unset | result | the container image the trend run's configuration records | `research/flagging-parallel.md` | `python/rang/core_trend_run.py` |
-| `RANG_STRATEGY_DIR` | unset (the CARACAL strategy inputs under outputs/) | input | directory of the Tricolour strategies the notebook flags with | `research/d2-notebook.md` | `python/rang/notebook/flags.py` |
-| `RANG_FIXTURE` | unset (outputs/ska-pointing/outer_scans.zip) | input | the notebook's pointing fixture | `research/d2-notebook.md` | `python/rang/notebook/data.py` |
-| `RANG_LUNO_SLICE` | unset (task G's fetch) | input | the notebook's LUNO slice directory | `research/d2-notebook.md` | `python/rang/notebook/data.py` |
-| `RANG_LUNO_EXTRA` | unset (the solve inputs) | input | the notebook's LUNO extra-columns directory | `research/d2-notebook.md` | `python/rang/notebook/data.py` |
-| `RANG_HOLOGRAPHY_PRODUCT` | unset (outputs/b1-20261030-05-holography) | input | the notebook's holography product | `research/d3-science-notebooks.md` | `python/rang/notebook/science.py` |
-| `RANG_STRATEGY_CACHE` | unset (~/.cache/rang/strategies) | input | where a `caracal:<name>` strategy is fetched to once, checked by SHA-256 (issue #197) | `research/core-d-tricolour.md` | `python/rang/strategies.py` |
-| `RANG_NOTEBOOK_CACHE` | unset (~/.cache/rang-notebook) | process | the notebook's download cache | `research/d2-notebook.md` | `python/rang/notebook/data.py` |
-| `RANG_NOTEBOOK_LUNO` | unset (off) | process | `1` runs the notebook's LUNO section | `research/d2-notebook.md` | `python/rang/notebook/science.py` |
-| `RANG_NOTEBOOK_SLOW` | unset (off) | process | `1` runs the notebook's slow JAX audits | `research/d3-science-notebooks.md` | `python/rang/notebook/science.py` |
-| `RANG_NOTEBOOK_HOLOGRAPHY` | unset (off) | process | `1` draws the notebook's holography maps | `research/d3-science-notebooks.md` | `python/rang/notebook/science.py` |
-| `RANG_NOTEBOOK_CARTA` | 0 | process | `1` opens the notebook's images in CARTA | `research/nb-carta.md` | `python/rang/notebook/carta.py` |
-| `RANG_PIN_THREADS` | unset (caps on) | process | `0` turns off the CLI's BLAS and XLA thread caps (the thread variables themselves are recorded under `threads`) | `research/p9-cli.md` | `python/rang/core_cli.py` |
-| `RANG_CHECKALL_LOCK` | unset (~/.rang-checkall-v2.lock) | process | the check's host lock file | `research/p10-tests.md` | `python/rang/check.py` |
-| `RANG_CHECKALL_LOCKED` | unset | process | set by the check while it holds the lock | `research/p10-tests.md` | `python/rang/check.py` |
+| `SNEL_FIELD_CACHE` | 1 (on) | speed | `0` turns off the calibrate chain's field cache (issue #78), which reads each calibrator field's columns once per run into a scratch file beside the MS; results are equal either way | `research/cal-io-fast.md` | `python/snel/core_fieldcache.py` |
+| `SNEL_CAL_CONCURRENT` | 1 (on) | speed | `0` runs the calibrate chain's secondary section serially, not in a child process beside the polarisation solves (issue #82); results are equal either way | `research/results/cal-concurrent/README.md` | `python/snel/cal_chain.py` |
+| `SNEL_FLAG_AHEAD` | 1 (on) | speed | `0` makes the calibrate chain's A steps read the corrected column back and flag their scans after the apply, not from the apply's chunks as they are written (issue #521); results are equal either way | `research/results/asec-521/README.md` | `python/snel/cal_chain.py` |
+| `SNEL_MALLOC` | 1 (on; Linux with glibc only) | speed | `0` keeps glibc's malloc defaults in the calibrate stage instead of serving large blocks from the heap and never trimming it (no mmap, no trim: fewer page faults, a higher resident peak; issue #523); results are equal either way | `research/results/malloc-523/README.md` | `python/snel/core_malloc.py` |
+| `SNEL_READ_SCATTER` | unset (off) | speed | `1` makes the MS reader, off Unix, read each run of a tile's wanted bytes straight into the output with positioned reads instead of reading the tile's span and copying them out (issue #462; Unix always scatters with one vectored read); `auto` or `auto:<share>` only for the tiles whose wanted bytes are at most that share of the span (default 0.5; issue #529); results are equal either way | `research/results/read-scatter-462/README.md` | `core/src/ms.rs` |
+| `SNEL_SOLVE_OPTIONS` | unset (the archived solver) | result | solver options `qp_weights`, `stop`, `anderson`, `freeze`; read by `core.solve_complex` when `options=` is None | `research/l5-solver-science.md` | `python/snel/core.py` |
+| `SNEL_SOLVE_TRACE` | unset (no trace) | output | file for the per-iteration solver trace; read by `core.solve_complex` when `trace=` is None | `research/l5-solver-science.md` | `python/snel/core.py` |
+| `SNEL_GRIDDER_DEVICE` | cpu | result | `gpu` runs the inversion on wgpu (cargo feature `gpu`) | `research/x2-wgpu.md` | `python/snel/core_grid.py` |
+| `SNEL_GRIDDER_GPU_PRECISION` | f64 | result | `f32` selects the GPU path toleranced to 1e-4 | `research/x2-wgpu.md` | `python/snel/core_grid.py` |
+| `SNEL_GPU_ADAPTER` | unset (the best adapter) | result | substring of the name of the GPU adapter to use | `research/x2-wgpu.md` | `core/src/gpu/context.rs` |
+| `SNEL_GPU_MEMORY_MB` | 256 | speed | device-memory budget per GPU inversion (batching only) | `research/x2-wgpu.md` | `core/src/gpu/invert.rs` |
+| `SNEL_GPU_LAYERS_PER_BATCH` | unset (as many as the budget allows) | speed | upper bound on the w-layers per GPU batch | `research/x2-wgpu.md` | `core/src/gpu/invert.rs` |
+| `SNEL_REQUIRE_GPU` | unset (GPU tests report a skip; `snel check` sets 1 on its GPU hosts) | process | `1` makes a GPU test without a usable adapter (or SHADER_F64) fail instead of skip (issue #368) | `research/x2-wgpu.md` | `core/src/gpu/tests.rs` |
+| `SNEL_DF1_LIB` | no longer read | retired | was a prebuilt w-gridder library loaded through ctypes (DF1); W4-3 removed the fallback | `research/w4-3-kernels.md` | `-` |
+| `SNEL_PREDICT_METHOD` | unset (recurrence) | speed | `direct` evaluates the component predict's phase with sin and cos at every channel (the africanus loop, bit for bit); the default recurrence agrees within 1e-9 of the summed component flux | `research/speed-research.md` | `core/src/predict.rs` |
+| `SNEL_LIGHTCURVE_METHOD` | unset (recurrence) | speed | `direct` evaluates the light-curve DFT's phase factor with sin and cos at every sample (the kernels before issue #482's recurrence, bit for bit); the default recurrence agrees within 1e-9 of the weighted mean visibility amplitude | `research/results/lc-phasor-482/README.md` | `core/src/lightcurve.rs` |
+| `SNEL_GEMCLEAN_SIMD` | unset (the best the CPU has) | speed | `scalar`, `avx2` or `avx512` caps gemclean's kernels; the gather sum agrees to rounding only | `research/gemclean.md` | `core/src/gemclean/kernels.rs` |
+| `SNEL_WGRIDDER_SIMD` | unset (AVX-512 where available) | speed | `avx2` or `baseline` caps the w-gridder's instruction set | `research/df2-wgridder-speed.md` | `core/src/wgridder.rs` |
+| `SNEL_WGRIDDER_PLANE_GROUP` | 1; 4 within 2 GiB of grids in gemclean | speed | w-planes gridded together; 1 takes the least memory | `research/gemclean.md` | `core/src/wgridder.rs` |
+| `SNEL_GEMCLEAN_PERTURB` | unset | result | SEED,A: every visibility gemclean reads times 1 + A u (u uniform in the complex unit square), for `snel stability`; unset, nothing changes | `research/clean-stability-383.md` | `core/src/gemclean/input.rs` |
+| `SNEL_GEMCLEAN_TRACE` | unset | output | one line on stderr as each gemclean and w-gridder stage starts (seconds, stage, threads, resident set), to locate a crash | `research/gemclean-57.md` | `core/src/gemclean/memory.rs` |
+| `SNEL_PROFILE` | unset (off) | output | `1` writes `profile/<stage>.json` in the run directory for every stage a run executes (wall, CPU of the process, its threads and its children, peak memory, bytes read and written, page faults; issue #443); `spy` also records the stage with py-spy when it is installed; results are equal either way | `research/profile-flag-image.md` | `python/snel/core_stage_profile.py` |
+| `SNEL_WGRIDDER_TIMING` | unset | output | phase timings of the w-gridder on stderr | `research/df2-wgridder-speed.md` | `core/src/wgridder.rs` |
+| `SNEL_C1_LIB` | no longer read | retired | was a prebuilt closure-score library loaded through ctypes (C1); W4-3 moved the kernel into the extension | `research/w4-3-kernels.md` | `-` |
+| `SNEL_P6` | unset (the frozen calls) | result | `1` runs the signal track's ported guard and influence functions | `research/p6-python-hotspots.md` | `python/snel/core_signal.py` |
+| `SNEL_SIM_BIN` | unset (the extension) | result | a pointing-simulation binary run instead of the extension | `research/p7-architecture.md` | `python/snel/__init__.py` |
+| `SNEL_FLAGGING_SUITE_IMAGE` | unset | result | the container image the trend run's configuration records | `research/flagging-parallel.md` | `python/snel/core_trend_run.py` |
+| `SNEL_STRATEGY_DIR` | unset (the CARACAL strategy inputs under outputs/) | input | directory of the Tricolour strategies the notebook flags with | `research/d2-notebook.md` | `python/snel/notebook/flags.py` |
+| `SNEL_FIXTURE` | unset (outputs/ska-pointing/outer_scans.zip) | input | the notebook's pointing fixture | `research/d2-notebook.md` | `python/snel/notebook/data.py` |
+| `SNEL_LUNO_SLICE` | unset (task G's fetch) | input | the notebook's LUNO slice directory | `research/d2-notebook.md` | `python/snel/notebook/data.py` |
+| `SNEL_LUNO_EXTRA` | unset (the solve inputs) | input | the notebook's LUNO extra-columns directory | `research/d2-notebook.md` | `python/snel/notebook/data.py` |
+| `SNEL_HOLOGRAPHY_PRODUCT` | unset (outputs/b1-20261030-05-holography) | input | the notebook's holography product | `research/d3-science-notebooks.md` | `python/snel/notebook/science.py` |
+| `SNEL_STRATEGY_CACHE` | unset (~/.cache/snel/strategies) | input | where a `caracal:<name>` strategy is fetched to once, checked by SHA-256 (issue #197) | `research/core-d-tricolour.md` | `python/snel/strategies.py` |
+| `SNEL_NOTEBOOK_CACHE` | unset (~/.cache/snel-notebook) | process | the notebook's download cache | `research/d2-notebook.md` | `python/snel/notebook/data.py` |
+| `SNEL_NOTEBOOK_LUNO` | unset (off) | process | `1` runs the notebook's LUNO section | `research/d2-notebook.md` | `python/snel/notebook/science.py` |
+| `SNEL_NOTEBOOK_SLOW` | unset (off) | process | `1` runs the notebook's slow JAX audits | `research/d3-science-notebooks.md` | `python/snel/notebook/science.py` |
+| `SNEL_NOTEBOOK_HOLOGRAPHY` | unset (off) | process | `1` draws the notebook's holography maps | `research/d3-science-notebooks.md` | `python/snel/notebook/science.py` |
+| `SNEL_NOTEBOOK_CARTA` | 0 | process | `1` opens the notebook's images in CARTA | `research/nb-carta.md` | `python/snel/notebook/carta.py` |
+| `SNEL_PIN_THREADS` | unset (caps on) | process | `0` turns off the CLI's BLAS and XLA thread caps (the thread variables themselves are recorded under `threads`) | `research/p9-cli.md` | `python/snel/core_cli.py` |
+| `RANG_CHECKALL_LOCK` | unset (~/.rang-checkall-v2.lock) | process | the check's host lock file | `research/p10-tests.md` | `python/snel/check.py` |
+| `RANG_CHECKALL_LOCKED` | unset | process | set by the check while it holds the lock | `research/p10-tests.md` | `python/snel/check.py` |
 | `RANG_HEAVY_LOCK` | unset (`D:\rang\locks\heavy`; `/mnt/d/rang/locks/heavy` from WSL; `~/rang-data/locks/heavy` on other Linux and macOS hosts) | process | the shared-host lock directory of `tools/heavy_lock.py`; tests point it at a temporary directory | `research/speedup-tools.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_SLOTS` | 16 | process | threads the heavy lock shares out | `research/speedup-tools.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_MEM_GB` | 48 | process | GB the heavy lock shares out | `research/speedup-tools.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_NICE` | unset (no change of priority) | process | POSIX only: `heavy_lock.py run` starts its command under `nice -n N`, with `ionice -c3` at 19; for hosts shared with other people (nash) | `research/nash-host.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_LOCK_HELD` | unset | process | `<slots>:<mem GB>`, set by `heavy_lock.py run` for its command; a nested `run` or check inside it does not queue again | `research/speedup-tools.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_LOCK_PID` | unset | process | the hold's pid, set by `heavy_lock.py run` for its command and passed into WSL through `WSLENV`, so that `status` counts the hold's CPU inside WSL | `research/speedup-tools.md` | `tools/heavy_lock.py` |
-| `RANG_HEAVY_THREADS_SET` | unset | process | `NAME=VALUE,...`: the thread variables (RAYON/OMP/MKL/OPENBLAS_NUM_THREADS) `heavy_lock.py run` exported at the hold's slots because the command's environment left them unset; rang's BLAS caps treat these values as a ceiling, not an explicit setting | `research/lock-threads.md` | `tools/heavy_lock.py` |
+| `RANG_HEAVY_THREADS_SET` | unset | process | `NAME=VALUE,...`: the thread variables (RAYON/OMP/MKL/OPENBLAS_NUM_THREADS) `heavy_lock.py run` exported at the hold's slots because the command's environment left them unset; snelkat's BLAS caps treat these values as a ceiling, not an explicit setting | `research/lock-threads.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_DRAIN_MIN` | 15 | process | minutes later tickets may backfill past a queue head that does not fit (a ticket's own `run --drain` wins); 0: strict first come, first served | `research/lock-backfill.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_LEND_MAX` | 0.25 | process | fraction of `RANG_HEAVY_SLOTS` by which shared tickets may overbook the lock on CPU the running holds booked but measurably leave idle (memory is never lent; `run --no-lend` opts a job out, `lend <pid>` turns a running hold's lending on late); 0: no lending | `research/lock-lend.md` | `tools/heavy_lock.py` |
-| `RANG_ARCHIVE_OUTPUTS` | unset (`outputs/` of this checkout; a mangled UNC path is repaired) | input | directory holding the archived campaign outputs the full check's gain-hash gate reads | `research/speedup-tools.md` | `python/rang/check.py` |
-| `RANG_CORE_BACKEND` | unset | refused | the removed ctypes backend; anything but `extension` is refused | `research/p7-architecture.md` | `python/rang/core.py` |
-| `RANG_CORE_LIB` | unset | refused | the removed ctypes library; setting it is refused | `research/p7-architecture.md` | `python/rang/core.py` |
-| `RANG_SIM_LIB` | unset | refused | the removed ctypes library; recorded by `rang-core environment` | `research/p7-architecture.md` | `python/rang/core_cli.py` |
-| `RANG_CARTA_URL` | unset | viewer | the CARTA backend's URL | `research/nb-carta.md` | `python/rang/notebook/carta.py` |
-| `RANG_CARTA_WEBDRIVER` | unset | viewer | the CARTA backend's webdriver | `research/nb-carta.md` | `python/rang/notebook/carta.py` |
-| `RANG_CARTA_SESSION_ID` | unset | viewer | the CARTA session | `research/nb-carta.md` | `python/rang/notebook/carta.py` |
-| `RANG_CARTA_DIR` | unset (`<RANG_NOTEBOOK_CACHE>/carta`) | viewer | where the images for CARTA are written | `research/nb-carta.md` | `python/rang/notebook/carta.py` |
-| `RANG_CARTA_ROOT` | unset | viewer | that directory as the CARTA backend sees it | `research/nb-carta.md` | `python/rang/notebook/carta.py` |
-| `RANG_MS_FIXTURE` | unset (the tests skip) | test | a real Measurement Set for the reader and writer unit tests | `research/core-e-ms-reader.md` | `core/src/ms.rs` |
+| `SNEL_ARCHIVE_OUTPUTS` | unset (`outputs/` of this checkout; a mangled UNC path is repaired) | input | directory holding the archived campaign outputs the full check's gain-hash gate reads | `research/speedup-tools.md` | `python/snel/check.py` |
+| `SNEL_CORE_BACKEND` | unset | refused | the removed ctypes backend; anything but `extension` is refused | `research/p7-architecture.md` | `python/snel/core.py` |
+| `SNEL_CORE_LIB` | unset | refused | the removed ctypes library; setting it is refused | `research/p7-architecture.md` | `python/snel/core.py` |
+| `SNEL_SIM_LIB` | unset | refused | the removed ctypes library; recorded by `snel environment` | `research/p7-architecture.md` | `python/snel/core_cli.py` |
+| `SNEL_CARTA_URL` | unset | viewer | the CARTA backend's URL | `research/nb-carta.md` | `python/snel/notebook/carta.py` |
+| `SNEL_CARTA_WEBDRIVER` | unset | viewer | the CARTA backend's webdriver | `research/nb-carta.md` | `python/snel/notebook/carta.py` |
+| `SNEL_CARTA_SESSION_ID` | unset | viewer | the CARTA session | `research/nb-carta.md` | `python/snel/notebook/carta.py` |
+| `SNEL_CARTA_DIR` | unset (`<SNEL_NOTEBOOK_CACHE>/carta`) | viewer | where the images for CARTA are written | `research/nb-carta.md` | `python/snel/notebook/carta.py` |
+| `SNEL_CARTA_ROOT` | unset | viewer | that directory as the CARTA backend sees it | `research/nb-carta.md` | `python/snel/notebook/carta.py` |
+| `SNEL_MS_FIXTURE` | unset (the tests skip) | test | a real Measurement Set for the reader and writer unit tests | `research/core-e-ms-reader.md` | `core/src/ms.rs` |

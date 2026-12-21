@@ -6,8 +6,8 @@ table flush at the end of `line_regrid.regrid`."""
 
 import numpy as np
 import pytest
-from rang import core_ms_write, line_fit, line_regrid
-from rang import core_writeback as wb
+from snel import core_ms_write, line_fit, line_regrid
+from snel import core_writeback as wb
 from test_line_regrid import (
     F0,
     NANT,

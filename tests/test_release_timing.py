@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """tools/release_timing.py (issue #407): what it reads from a run directory,
 the CHANGELOG table, the disk check, and a whole `run` with a stand-in
-rang-core (POSIX: the stand-in is a shell script)."""
+snelkat (POSIX: the stand-in is a shell script)."""
 
 import importlib.util
 import json
@@ -25,7 +25,7 @@ def _write(path, value):
 
 
 def test_build_spec():
-    assert rt.build("0.7.0=/v/bin/rang-core") == ("0.7.0", "/v/bin/rang-core")
+    assert rt.build("0.7.0=/v/bin/snel") == ("0.7.0", "/v/bin/snel")
     for bad in ("0.7.0", "=x", "0.7.0="):
         with pytest.raises(Exception, match="VERSION=PATH"):
             rt.build(bad)
@@ -129,7 +129,7 @@ def test_run_refuses_bad_arguments(tmp_path):
 
 
 FAKE = """#!/bin/sh
-# rang-core <stage> CONFIG MS --run-dir RUN: a stage that records itself.
+# snel <stage> CONFIG MS --run-dir RUN: a stage that records itself.
 exec {python} - "$@" <<'EOF'
 import json, os, sys
 stage, config, ms, _, run = sys.argv[1:6]
@@ -137,7 +137,7 @@ os.makedirs(os.path.join(run, "profile"), exist_ok=True)
 path = os.path.join(run, "state.json")
 state = json.load(open(path)) if os.path.exists(path) else {{"stages": {{}}}}
 state["stages"][stage] = {{"status": "done", "seconds": 0.1,
-                          "profile_env": os.environ.get("RANG_PROFILE")}}
+                          "profile_env": os.environ.get("SNEL_PROFILE")}}
 json.dump(state, open(path, "w"))
 json.dump({{"cpu": {{}}, "memory": {{}}}},
           open(os.path.join(run, "profile", stage + ".json"), "w"))
@@ -157,7 +157,7 @@ def test_run_on_an_ms_copy(tmp_path, monkeypatch):
     config.write_text("run: {}\n", encoding="utf-8")
     exes = {}
     for version in ("0.6.0", "0.7.0"):
-        exe = tmp_path / version / "rang-core"
+        exe = tmp_path / version / "snel"
         exe.parent.mkdir()
         exe.write_text(FAKE.format(python=sys.executable, version=version))
         exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
@@ -203,7 +203,7 @@ def test_run_on_an_ms_copy(tmp_path, monkeypatch):
         assert not (out / version / "d.ms").exists()  # the copy is removed
     # The input MS is untouched.
     assert sorted(p.name for p in ms.iterdir()) == ["table.dat"]
-    assert result["builds"]["0.7.0"]["rang_core"] == str(exes["0.7.0"])
+    assert result["builds"]["0.7.0"]["snel_cli"] == str(exes["0.7.0"])
     assert result["host"] == "testhost" and result["hold"] == "none (--no-lock)"
     rows = (out / "tool-timings-rows.md").read_text(encoding="utf-8").splitlines()
     assert len(rows) == 4 and all("**host testhost**, shared host" in r for r in rows)
@@ -213,9 +213,9 @@ def _args(*extra):
     base = [
         "run",
         "--release",
-        "0.7.0=/n/rang-core",
+        "0.7.0=/n/snelkat",
         "--previous",
-        "0.6.0=/o/rang-core",
+        "0.6.0=/o/snelkat",
     ]
     return rt.parser().parse_args([*base, *extra])
 
@@ -246,7 +246,7 @@ def test_plan_lists_the_run_without_doing_it(tmp_path):
     assert labels == ["0.6.0-1", "0.7.0-1", "0.6.0-2", "0.7.0-2"]  # previous first
     first = p["steps"][:4]
     assert [s["do"] for s in first] == ["copy", "flag", "image", "remove"]
-    assert first[1]["command"][:2] == ["/o/rang-core", "flag"]
+    assert first[1]["command"][:2] == ["/o/snelkat", "flag"]
     assert first[1]["command"][-2:] == ["--run-dir", str(out / "0.6.0-1" / "run")]
     assert "pinned to 4 CPUs 0,2,4,6, 4 threads" in rt.plan_text(p)
 
@@ -338,7 +338,7 @@ def test_receipt_rows_name_host_hold_and_cpus():
     assert len(rows) == 4
     flag = rows[2]
     assert flag.startswith(
-        "| 2026-12-15 | release-timing #407 (0.7.0-1): rang-core 0.7.0 (01234567) `flag`"
+        "| 2026-12-15 | release-timing #407 (0.7.0-1): snelkat 0.7.0 (01234567) `flag`"
     )
     assert (
         "(**host nash**, exclusive, `heavy_lock.py` hold exclusive, nice 19, 32 threads, CPUs 0-31)"

@@ -1,13 +1,13 @@
 """Issue #201: `flag.pre`, flagdata calls run in the flag stage before the
 strategy, through its write-back session and flag version; byte-identical to
-running the same `rang-core flagdata` commands then `rang-core flag`."""
+running the same `snel flagdata` commands then `snel flag`."""
 
 import json
 import shutil
 
 import numpy as np
 import pytest
-from rang.formats import flagversions
+from snel.formats import flagversions
 from test_w2_commands import cli, column, make_ms, pytestmark, write_config  # noqa: F401
 
 STEPS = [
@@ -48,11 +48,11 @@ def test_flag_pre_equals_flagdata_then_flag(tmp_path, capsys):
     cli("--no-receipt", "flag", _with_pre(tmp_path, PRE), two)
     assert np.array_equal(column(one, "FLAG"), column(two, "FLAG"))
     assert np.array_equal(column(one, "FLAG_ROW"), column(two, "FLAG_ROW"))
-    # one flag version for the whole stage, its rang_original the flags before pre
+    # one flag version for the whole stage, its snel_original the flags before pre
     names = [n for n, _ in flagversions.versions(two)]
-    assert names[0] == "rang_original" and len(names) == 2
+    assert names[0] == "snel_original" and len(names) == 2
     summary = json.loads(
-        (two.with_name("two.ms.rang-run") / "flag" / "summary.json").read_text(
+        (two.with_name("two.ms.snel-run") / "flag" / "summary.json").read_text(
             encoding="utf-8"
         )
     )
@@ -89,7 +89,7 @@ def test_a_bad_pre_call_is_refused_before_anything_is_written(
 
 
 def test_pre_must_be_a_list_of_calls():
-    from rang import core_config
+    from snel import core_config
 
     _, errors = core_config.resolve({"version": 1, "flag": {"pre": [{"x": 1}]}})
     assert any(p == "flag.pre" for p, _ in errors)

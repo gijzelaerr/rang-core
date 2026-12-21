@@ -1,7 +1,7 @@
 """F5 Stage 4: train N5 on the shards (research/f5-flagger.md, section 9).
 
 Runs with NumPy and PyTorch only (the CUDA venv in WSL); imports
-`rang/f5net.py` by path, not the rang package. F3's procedure: Adam 1e-3,
+`rang/f5net.py` by path, not the snelkat package. F3's procedure: Adam 1e-3,
 30,000 steps, batch 32 windows of one baseline x 256 channels from one shard
 per step, real : simulation = 1 : 1, unweighted BCE over non-ignored cells,
 batch draws `numpy.random.default_rng(1000 + seed)` in F3's order.
@@ -37,7 +37,7 @@ import numpy as np
 import torch
 
 HERE = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("f5net", HERE / "python/rang/f5net.py")
+spec = importlib.util.spec_from_file_location("f5net", HERE / "python/snel/f5net.py")
 f5net = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(f5net)
 

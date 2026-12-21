@@ -3,10 +3,10 @@
 result-affecting setting, and the solver takes its options as an argument.
 
 - `core.solve_complex(options=, trace=)` equals the environment path bit for
-  bit, and the Rust core no longer reads `RANG_SOLVE_OPTIONS` or
-  `RANG_SOLVE_TRACE` itself;
-- the registry `core.ENVIRONMENT` names every `RANG_*` read anywhere under
-  `python/rang/`, the Rust sources or `tools/heavy_lock.py` (the shared-host
+  bit, and the Rust core no longer reads `SNEL_SOLVE_OPTIONS` or
+  `SNEL_SOLVE_TRACE` itself;
+- the registry `core.ENVIRONMENT` names every `SNEL_*` read anywhere under
+  `python/snel/`, the Rust sources or `tools/heavy_lock.py` (the shared-host
   lock, research/lock-backfill.md), so a new variable cannot be added
   silently;
 - every receipt writer records the registry.
@@ -18,14 +18,14 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core
+from snel import core
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = re.compile(r"RANG_[A-Z0-9_]*[A-Z0-9]")
-SOURCES = ("python/rang", "core/src", "core/py/src", "src", "tools/heavy_lock.py")
+NAME = re.compile(r"(?:SNEL|RANG)_[A-Z0-9_]*[A-Z0-9]")
+SOURCES = ("python/snel", "core/src", "core/py/src", "src", "tools/heavy_lock.py")
 
 needs_core = pytest.mark.skipif(
-    importlib.util.find_spec("rang._core") is None, reason="rang._core is not built"
+    importlib.util.find_spec("snel._core") is None, reason="snel._core is not built"
 )
 
 
@@ -147,16 +147,18 @@ def _source_names():
         for path in [base] if base.is_file() else sorted(base.rglob("*")):
             if path.suffix not in (".py", ".rs") or "__pycache__" in path.parts:
                 continue
+            if path.stem == "legacy":  # the names of before the rename
+                continue
             for name in NAME.findall(path.read_text(encoding="utf-8")):
                 found.setdefault(name, set()).add(path.relative_to(ROOT).as_posix())
     return found
 
 
-def test_registry_covers_every_rang_variable_in_the_sources():
+def test_registry_covers_every_snel_variable_in_the_sources():
     found = _source_names()
     registered = {v.name for v in core.ENVIRONMENT}
     missing = sorted(set(found) - registered - set(core.NOT_ENVIRONMENT))
-    assert not missing, f"add these to rang.core.ENVIRONMENT: {missing}"
+    assert not missing, f"add these to snel.core.ENVIRONMENT: {missing}"
     live = {v.name for v in core.ENVIRONMENT if v.kind != "retired"}
     stale = sorted(live - set(found))
     assert not stale, f"no longer read anywhere (mark them retired): {stale}"
@@ -167,9 +169,9 @@ def test_registry_covers_every_rang_variable_in_the_sources():
         if v.kind != "retired":
             assert v.reader in found[v.name], (v.name, sorted(found[v.name]))
     # W4-3 removed the two ctypes libraries: nothing reads them.
-    for path in (ROOT / "python/rang").rglob("*.py"):
+    for path in (ROOT / "python/snel").rglob("*.py"):
         text = path.read_text(encoding="utf-8")
-        for name in ("RANG_C1_LIB", "RANG_DF1_LIB"):
+        for name in ("SNEL_C1_LIB", "SNEL_DF1_LIB"):
             assert f'environ.get("{name}")' not in text, (path, name)
     for name in core.NOT_ENVIRONMENT:
         assert name in found
@@ -178,16 +180,16 @@ def test_registry_covers_every_rang_variable_in_the_sources():
 def test_the_rust_core_reads_no_solver_variable():
     for path in (ROOT / "core/src").rglob("*.rs"):
         text = path.read_text(encoding="utf-8")
-        assert 'RANG_SOLVE_OPTIONS")' not in text and "TRACE_VAR" not in text, path
+        assert 'SNEL_SOLVE_OPTIONS")' not in text and "TRACE_VAR" not in text, path
     solve_rs = (ROOT / "core/src/solve.rs").read_text(encoding="utf-8")
     assert "std::env" not in solve_rs and "from_env" not in solve_rs
 
 
 def test_settings_record_every_recorded_kind_and_only_those():
-    settings = core.environment_settings({"RANG_SOLVE_OPTIONS": "anderson=2"})
-    assert settings["RANG_SOLVE_OPTIONS"] == "anderson=2"
-    assert settings["RANG_GRIDDER_DEVICE"] is None
-    assert "RANG_DF1_LIB" not in settings  # retired by W4-3
+    settings = core.environment_settings({"SNEL_SOLVE_OPTIONS": "anderson=2"})
+    assert settings["SNEL_SOLVE_OPTIONS"] == "anderson=2"
+    assert settings["SNEL_GRIDDER_DEVICE"] is None
+    assert "SNEL_DF1_LIB" not in settings  # retired by W4-3
     kinds = {v.name: v.kind for v in core.ENVIRONMENT}
     assert {kinds[n] for n in settings} <= set(core.RECORDED_KINDS)
     assert set(settings) == {
@@ -196,13 +198,13 @@ def test_settings_record_every_recorded_kind_and_only_those():
 
 
 WRITERS = {
-    "python/rang/core_cli.py": 2,  # the receipt and environment.json
-    "python/rang/core_campaign.py": 1,  # K
-    "python/rang/core_campaign_array.py": 1,  # L1
-    "python/rang/core_campaign_1830.py": 1,  # L2
-    "python/rang/core_campaign_fieldmodel.py": 1,  # L1-M
-    "python/rang/core_campaign_closure.py": 1,  # C1
-    "python/rang/core_imaging.py": 1,  # I
+    "python/snel/core_cli.py": 2,  # the receipt and environment.json
+    "python/snel/core_campaign.py": 1,  # K
+    "python/snel/core_campaign_array.py": 1,  # L1
+    "python/snel/core_campaign_1830.py": 1,  # L2
+    "python/snel/core_campaign_fieldmodel.py": 1,  # L1-M
+    "python/snel/core_campaign_closure.py": 1,  # C1
+    "python/snel/core_imaging.py": 1,  # I
     "examples/run_l5_solver_study.py": 1,  # L5
 }
 

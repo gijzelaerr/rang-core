@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""`rang-core config check` usability (issues #324, #327, #329, #333): every
+"""`snel config check` usability (issues #324, #327, #329, #333): every
 problem at once, one line for one bad term, data columns checked against the
 MS, and the `--all` help. On W2's synthetic MS (`test_w2_commands.make_ms`,
 DATA only); messages and checks only, nothing is written."""
@@ -8,8 +8,8 @@ import copy
 from pathlib import Path
 
 import pytest
-from rang import core_config, core_ms_write
-from rang import core_pipeline as pipe
+from snel import core_config, core_ms_write
+from snel import core_pipeline as pipe
 from test_w4_unsupported import refused, run, twin, works, write
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -180,7 +180,7 @@ def test_column_names_keep_their_schema_pattern():
 
 
 def test_config_check_all_help_says_what_it_does(capsys):
-    from rang import core_cli
+    from snel import core_cli
 
     with pytest.raises(SystemExit):
         core_cli.dispatch(["config", "check", "-h"])

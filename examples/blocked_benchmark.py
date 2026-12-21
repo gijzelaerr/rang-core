@@ -12,11 +12,11 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
-from rang import sim_output
-from rang.beams import load_katbeam, make_beam_predictor
-from rang.blocked import audit_blocked_design, prepare_blocked_design
-from rang.observability import sky_locked_information
-from rang.pointing import Observation, component_list
+from snel import sim_output
+from snel.beams import load_katbeam, make_beam_predictor
+from snel.blocked import audit_blocked_design, prepare_blocked_design
+from snel.observability import sky_locked_information
+from snel.pointing import Observation, component_list
 
 
 def main():

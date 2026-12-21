@@ -8,7 +8,7 @@ set -uo pipefail
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 code="$root/tools/oracles/w2"
 py="$root/.venv/bin/python"
-cli=("$py" -m rang.core_cli)
+cli=("$py" -m snel.core_cli)
 run=$(realpath -m "$1")
 src=${2:-/mnt/d/rang/outputs/fp-a1-20261106-simtruth/small/a1-small.ms}
 strategy=${3:-$HOME/Github/rang/outputs/caracal-strategy-inputs-8f7bb363/mk_rfi_flagging_calibrator_fields_firstpass.yaml}
@@ -26,7 +26,7 @@ step() {  # a timed step; records the exit status, never stops the run
 config() {  # config NAME GEMCLEAN [EXTRA...]
   local name=$1 binary=$2; shift 2
   cat > "$run/$name.yaml" <<EOF
-schema: rang-config
+schema: snel-config
 version: 1
 fields:
   fcal: [J1939-6342]
@@ -68,9 +68,9 @@ step hashes-cmd "$py" "$code/oracle.py" hashes "$run/cmd.ms" "$run/out/hashes-cm
 step oracle-flag "$py" "$code/oracle.py" flag "$run/pristine.ms" "$run/strategy.yaml" "$run/out/oracle-flag.npz"
 step compare-flag "$py" "$code/compare.py" flag "$run/pristine.ms" "$run/cmd.ms" \
   "$run/out/oracle-flag.npz" "$run/out/hashes-pristine.json" "$run/out/hashes-cmd.json"
-# Criterion 3: the complex solve on the flagged copy, against rang's store.
+# Criterion 3: the complex solve on the flagged copy, against snelkat's store.
 step oracle-calibrate "$py" "$code/oracle.py" calibrate "$run/cmd.ms" J1939-6342 int 16 "$run/out/oracle-complex.qc"
-step compare-store "$py" "$code/compare.py" store "$run/cmd.ms.rang-run/calibrate/complex.qc" "$run/out/oracle-complex.qc"
+step compare-store "$py" "$code/compare.py" store "$run/cmd.ms.snel-run/calibrate/complex.qc" "$run/out/oracle-complex.qc"
 
 # Criterion 2, seeded input flags.
 copy seeded-pristine.ms
@@ -86,15 +86,15 @@ step compare-seeded-flag "$py" "$code/compare.py" flag "$run/seeded-pristine.ms"
 # Criterion 4: resume after a forced failure (a gemclean path that does not exist).
 copy resume.ms
 step run-bad "${cli[@]}" run "$run/bad.yaml" "$run/resume.ms"
-cp "$run/resume.ms.rang-run/state.json" "$run/out/state-after-bad.json"
+cp "$run/resume.ms.snel-run/state.json" "$run/out/state-after-bad.json"
 step hashes-resume-bad "$py" "$code/oracle.py" hashes "$run/resume.ms" "$run/out/hashes-resume-bad.json"
 cp "$run/resume.ms.flagversions/FLAG_VERSION_LIST" "$run/out/versions-after-bad.txt"
-(cd "$run/resume.ms.rang-run/calibrate" && find . -type f | sort | xargs sha256sum) > "$run/out/store-after-bad.txt"
+(cd "$run/resume.ms.snel-run/calibrate" && find . -type f | sort | xargs sha256sum) > "$run/out/store-after-bad.txt"
 step run-good "${cli[@]}" run "$run/good.yaml" "$run/resume.ms"
-cp "$run/resume.ms.rang-run/state.json" "$run/out/state-after-good.json"
+cp "$run/resume.ms.snel-run/state.json" "$run/out/state-after-good.json"
 step hashes-resume-good "$py" "$code/oracle.py" hashes "$run/resume.ms" "$run/out/hashes-resume-good.json"
 cp "$run/resume.ms.flagversions/FLAG_VERSION_LIST" "$run/out/versions-after-good.txt"
-(cd "$run/resume.ms.rang-run/calibrate" && find . -type f | sort | xargs sha256sum) > "$run/out/store-after-good.txt"
+(cd "$run/resume.ms.snel-run/calibrate" && find . -type f | sort | xargs sha256sum) > "$run/out/store-after-good.txt"
 step run-again "${cli[@]}" run "$run/good.yaml" "$run/resume.ms"
 sed 's/niter: 2000/niter: 1000/' "$run/good.yaml" > "$run/changed.yaml"
 sed -i 's/freqint: 16/freqint: 8/' "$run/changed.yaml"

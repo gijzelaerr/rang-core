@@ -2,8 +2,8 @@
 """F2's simulation design (research/f2-flagger.md, section 4): window, seeds, RFI."""
 
 import numpy as np
-from rang import f2flag_sim as fs
-from rang import simtruth as st
+from snel import f2flag_sim as fs
+from snel import simtruth as st
 
 
 def test_window_is_lunos():

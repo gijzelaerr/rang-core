@@ -21,8 +21,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms, core_weights, core_wgridder
-from rang.core_imaging import read_fits
+from snel import core_ms, core_weights, core_wgridder
+from snel.core_imaging import read_fits
 
 ARC = math.pi / (180.0 * 3600.0)
 SIZE = 4096

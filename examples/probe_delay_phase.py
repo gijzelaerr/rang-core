@@ -1,4 +1,4 @@
-"""Task C2b (research/c2b-delay.md), post hoc after run -02: why rang's K
+"""Task C2b (research/c2b-delay.md), post hoc after run -02: why snelkat's K
 misses CASA's on the slice and on A1 without a pre-apply.
 
 Hypothesis (written before this probe ran): QuartiCal's `delay` model has
@@ -6,7 +6,7 @@ no phase offset (zero phase at the band's mid frequency), while CASA's FFT
 peak ignores a constant phase. An unmodelled antenna phase then biases the
 least-squares delay wherever the weights are not symmetric about mid-band
 (flagged channels, RFI). If so, corrupting the model with the antenna phases
-(a G table pre-applied) brings rang to CASA's delays; CASA's own delays
+(a G table pre-applied) brings snelkat to CASA's delays; CASA's own delays
 change little when the same G is pre-applied.
 
 Host only, no new CASA run: CASA's tables are run -02's.
@@ -26,8 +26,8 @@ sys.path.insert(0, str(HERE))
 
 import check_delay as cd
 import check_gain as cg
-from rang import cal_delay
-from rang.formats import caltable
+from snel import cal_delay
+from snel.formats import caltable
 
 
 def compare(sol, info, msp, fid, ctab, ref):

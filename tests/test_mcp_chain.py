@@ -1,19 +1,19 @@
 # SPDX-License-Identifier: MIT
-"""An agent runs the whole chain through `rang-core mcp` (roadmap v0.3.0, "Done
+"""An agent runs the whole chain through `snel mcp` (roadmap v0.3.0, "Done
 when": an agent can run the chain through MCP; issue 27, piece 1;
 research/v030-readiness.md).
 
 A scripted client speaks newline-delimited JSON-RPC 2.0 to a real
-`rang-core mcp --allow-write --root DIR` over its stdin and stdout, with no
+`snel mcp --allow-write --root DIR` over its stdin and stdout, with no
 network and without the SDK's client, in the order of
 docs/agents/use-the-mcp-server.md: initialize, tools/list, listobs,
 config_check, run without `confirm` (the plan), run with the plan's token,
 then run_status until every stage is done. The script plays the user's "yes"
 to the plan. Data: a copy of the public fixture's scan 9 (J1939-6342, 4
-antennas, 4,096 channels; skipped without `RANG_FIXTURE` or the `mcp` extra).
+antennas, 4,096 channels; skipped without `SNEL_FIXTURE` or the `mcp` extra).
 Stages: flag, calibrate, apply, image and selfcal, every one of run.stages.
 
-`RANG_MCP_CHAIN_RECEIPT=PATH` also writes the transcript there (local paths
+`SNEL_MCP_CHAIN_RECEIPT=PATH` also writes the transcript there (local paths
 replaced), as in research/results/v030-mcp/.
 """
 
@@ -30,7 +30,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from rang import core_ms_write
+from snel import core_ms_write
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "python"
@@ -86,11 +86,11 @@ CONFIG = """\
 
 @pytest.fixture(scope="module")
 def fixture_scan(tmp_path_factory):
-    from rang.notebook import data as fixture_data
+    from snel.notebook import data as fixture_data
 
     source = fixture_data.find_fixture()
     if source is None:
-        pytest.skip("public fixture not present (RANG_FIXTURE)")
+        pytest.skip("public fixture not present (SNEL_FIXTURE)")
     if source.is_dir():
         return source
     if fixture_data._sha256(source) != fixture_data.FIXTURE_SHA256:
@@ -178,7 +178,7 @@ def test_run_state_survives_a_polling_reader(tmp_path):
     run_status reads it (research/v030-review.md R-01): on Windows the replace
     raised PermissionError and the run failed after a finished stage. Found by
     the chain test below; the job-file form was issue 30."""
-    from rang import core_pipeline, mcp_tools
+    from snel import core_pipeline, mcp_tools
 
     path = tmp_path / "state.json"
     core_pipeline._write_json(path, {"i": -1})
@@ -204,7 +204,7 @@ def test_read_json_missing_file_raises_at_once(tmp_path, monkeypatch):
     """A file that is really missing (no `<name>.tmp` beside it) raises
     FileNotFoundError without waiting; one with a .tmp beside it (a replace
     under way, on Windows) is retried until the short deadline, then raises."""
-    from rang import mcp_tools
+    from snel import mcp_tools
 
     monkeypatch.setattr(mcp_tools, "_REPLACE_RETRY_S", 0.3)
     sleeps = []
@@ -258,7 +258,7 @@ def _scrub(value, replacements):
 
 def test_agent_runs_the_chain_over_stdio(fixture_scan, tmp_path):
     pytest.importorskip("mcp", reason="the mcp extra is not installed")
-    from rang import __version__, core_ms
+    from snel import __version__, core_ms
 
     work = tmp_path / "work"
     work.mkdir()
@@ -274,7 +274,7 @@ def test_agent_runs_the_chain_over_stdio(fixture_scan, tmp_path):
     env["PYTHONPATH"] = os.pathsep.join(
         [str(PACKAGE), *filter(None, [env.get("PYTHONPATH")])]
     )
-    argv = [sys.executable, "-m", "rang.core_cli", "mcp", "--allow-write"]
+    argv = [sys.executable, "-m", "snel.core_cli", "mcp", "--allow-write"]
     argv += ["--root", str(work)]
     started = time.monotonic()
     client = Client(argv, env)
@@ -284,10 +284,10 @@ def test_agent_runs_the_chain_over_stdio(fixture_scan, tmp_path):
             {
                 "protocolVersion": PROTOCOL,
                 "capabilities": {},
-                "clientInfo": {"name": "rang-test-script", "version": "1"},
+                "clientInfo": {"name": "snel-test-script", "version": "1"},
             },
         )
-        assert init["serverInfo"]["name"] == "rang-core"
+        assert init["serverInfo"]["name"] == "snelkat"
         client.notify("notifications/initialized")
         names = {t["name"] for t in client.request("tools/list")["tools"]}
         assert {"listobs", "config_check", "run", "run_status"} <= names
@@ -307,12 +307,12 @@ def test_agent_runs_the_chain_over_stdio(fixture_scan, tmp_path):
         # 2. The plan writes nothing; the script then plays the user's yes.
         plan = client.call("run", {"config": str(config), "ms": str(ms)})
         assert plan["plan"]["stages"] == STAGES and plan["plan"]["writes_ms"]
-        assert plan["plan"]["flag_versions_saved_first"][0] == "rang_original"
+        assert plan["plan"]["flag_versions_saved_first"][0] == "snel_original"
         assert client.call("run_status", {"ms": str(ms)})["exists"] is False
         job = client.call(
             "run", {"config": str(config), "ms": str(ms), "confirm": plan["confirm"]}
         )
-        assert job["job"]["flag_versions_saved"] == ["rang_original"]
+        assert job["job"]["flag_versions_saved"] == ["snel_original"]
 
         # 3. Follow the job.
         polls = 0
@@ -331,7 +331,7 @@ def test_agent_runs_the_chain_over_stdio(fixture_scan, tmp_path):
             STAGES, "done"
         ), log["log"]
         names = [v["name"] for v in status["flag_versions"]]
-        assert names[0] == "rang_original"
+        assert names[0] == "snel_original"
         assert status["receipts"] >= 1
         image = Path(status["run_dir"]) / "image"
         fits = sorted(image.rglob("*-image.fits"))
@@ -345,7 +345,7 @@ def test_agent_runs_the_chain_over_stdio(fixture_scan, tmp_path):
         client.close()
     wall = time.monotonic() - started
 
-    out = os.environ.get("RANG_MCP_CHAIN_RECEIPT")
+    out = os.environ.get("SNEL_MCP_CHAIN_RECEIPT")
     if out:
         commit = subprocess.run(
             ["git", "-C", str(ROOT), "rev-parse", "HEAD"],
@@ -362,10 +362,10 @@ def test_agent_runs_the_chain_over_stdio(fixture_scan, tmp_path):
             (Path.home(), "~"),
         ]
         record = {
-            "schema": "rang.v030-mcp-chain",
+            "schema": "snel.v030-mcp-chain",
             "test": "tests/test_mcp_chain.py::test_agent_runs_the_chain_over_stdio",
             "commit": commit,
-            "rang_core": __version__,
+            "snelkat": __version__,
             "python": platform.python_version(),
             "platform": platform.platform(),
             "fixture_scan": "outer_scans/1672727931_sdp_l0_scan_9.ms (public fixture)",

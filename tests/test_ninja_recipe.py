@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Issue #70 (research/ninja-recipe.md): the Stimela Ninja recipe
-recipes/rang_ninja.py chains the cabs of recipes/rang-cabs.yaml, the ones the
+recipes/snel_ninja.py chains the cabs of recipes/snel-cabs.yaml, the ones the
 Stimela 2 recipe uses, as shinobi reads them. The cabs' inputs are checked
 against the commands' arguments and the command lines they build against the
 ones a user types. Those tests need stimela-ninja (the `stimela-ninja` extra:
@@ -13,10 +13,10 @@ import re
 from pathlib import Path
 
 import pytest
-from rang import core_cli
+from snel import core_cli
 
 ROOT = Path(__file__).resolve().parents[1]
-RECIPE = ROOT / "recipes" / "rang_ninja.py"
+RECIPE = ROOT / "recipes" / "snel_ninja.py"
 VERBS = ("flag", "calibrate", "apply", "image")
 
 
@@ -34,21 +34,21 @@ def _pipeline_arguments(verb):
 
 def test_recipe_file_is_a_user_recipe_beside_the_stimela2_cabs():
     text = RECIPE.read_text(encoding="utf-8")
-    assert text.startswith("# SPDX-License-Identifier: MIT\n# rang-recipe: user\n")
+    assert text.startswith("# SPDX-License-Identifier: MIT\n# snel-recipe: user\n")
     assert re.search(
         r'^VERBS = \("flag", "calibrate", "apply", "image"\)$', text, re.MULTILINE
     )
     # One cab source for both runners: no second copy in Python.
-    assert 'load_file(Path(__file__).with_name("rang-cabs.yaml"))' in text
+    assert 'load_file(Path(__file__).with_name("snel-cabs.yaml"))' in text
     assert "inputs_model=CommandInputs" not in text
-    assert "ninja run recipes/rang_ninja.py:chain" in text
+    assert "ninja run recipes/snel_ninja.py:chain" in text
     assert 'backend="native"' in text
     for verb in VERBS:
         assert verb in core_cli.USER_COMMANDS
 
 
 def test_the_extra_is_pinned_and_installs_nothing_where_it_cannot_run():
-    """shinobi needs Python 3.11 and fcntl (POSIX); rang-core declares 3.10
+    """shinobi needs Python 3.11 and fcntl (POSIX); snelkat declares 3.10
     and Windows, so the extra carries markers instead of failing to resolve."""
     from packaging.requirements import Requirement
 
@@ -78,7 +78,7 @@ def test_the_extra_is_pinned_and_installs_nothing_where_it_cannot_run():
 @pytest.fixture(scope="module")
 def recipe():
     pytest.importorskip("shinobi")
-    spec = importlib.util.spec_from_file_location("rang_ninja", RECIPE)
+    spec = importlib.util.spec_from_file_location("snel_ninja", RECIPE)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -87,14 +87,14 @@ def recipe():
 def test_cabs_inputs_are_the_commands_arguments(recipe):
     from shinobi.policies import build_argv
 
-    assert sorted(recipe.CABS) == sorted(f"rang-{v}" for v in VERBS)
+    assert sorted(recipe.CABS) == sorted(f"snel-{v}" for v in VERBS)
     for verb in VERBS:
-        cab = recipe.CABS[f"rang-{verb}"]
-        # A stage alone is `ninja run recipes/rang_ninja.py:<verb>`.
+        cab = recipe.CABS[f"snel-{verb}"]
+        # A stage alone is `ninja run recipes/snel_ninja.py:<verb>`.
         assert getattr(recipe, verb) is cab
         # binary: the console script, not a function called in process;
         # native also when the cab is run alone.
-        assert cab.command == f"rang-core {verb}" and cab.flavour == "binary"
+        assert cab.command == f"snel {verb}" and cab.flavour == "binary"
         assert cab.backend == "native" and cab.cache is None
         assert verb in core_cli.USER_COMMANDS
         parser, positional, options = _pipeline_arguments(verb)
@@ -116,11 +116,11 @@ def test_cabs_inputs_are_the_commands_arguments(recipe):
         for flag in ("--force", "--keep-stale-code", "--strict-inputs"):
             assert fields[named[flag]].annotation == (bool | None)
             assert isinstance(options[flag], argparse._StoreTrueAction)
-        # The command line shinobi builds is what the user types, and rang's
+        # The command line shinobi builds is what the user types, and snelkat's
         # own parser reads it back to the same values.
         inputs = cab.inputs_model(config="c.yaml", ms="my.ms")
         assert build_argv(cab, inputs.model_dump()) == [
-            "rang-core",
+            "snel",
             verb,
             "c.yaml",
             "my.ms",
@@ -129,7 +129,7 @@ def test_cabs_inputs_are_the_commands_arguments(recipe):
             config="c.yaml", ms="my.ms", run_dir="r", force=True, keep_stale_code=True
         )
         argv = build_argv(cab, inputs.model_dump())
-        assert argv[:2] == ["rang-core", verb]
+        assert argv[:2] == ["snel", verb]
         args = parser.parse_args(argv[2:])
         assert (
             args.config,
@@ -144,13 +144,13 @@ def test_cabs_inputs_are_the_commands_arguments(recipe):
 
 def test_help_describes_each_option_with_the_cabs_info(recipe):
     """`ninja run ...:chain --help` and `...:<verb> --help` say what each
-    option is, in the words of rang-cabs.yaml (no second copy in Python)."""
+    option is, in the words of snel-cabs.yaml (no second copy in Python)."""
     import yaml
     from shinobi.clickutil import build_options
 
-    cabs = yaml.safe_load(RECIPE.with_name("rang-cabs.yaml").read_text("utf-8"))
+    cabs = yaml.safe_load(RECIPE.with_name("snel-cabs.yaml").read_text("utf-8"))
     for verb in VERBS:
-        cab = recipe.CABS[f"rang-{verb}"]
+        cab = recipe.CABS[f"snel-{verb}"]
         info = {
             name.replace("-", "_"): spec["info"]
             for name, spec in cabs["cabs"][cab.name]["inputs"].items()
@@ -172,9 +172,9 @@ def test_chain_runs_the_four_commands_in_order(recipe):
     assert list(chain.inputs_model.model_fields) == ["config", "ms", "run_dir"]
     assert not chain.inputs_model.model_fields["run_dir"].is_required()
     assert [s.name for s in chain.steps] == list(VERBS)
-    assert [s.step.command for s in chain.steps] == [f"rang-core {v}" for v in VERBS]
+    assert [s.step.command for s in chain.steps] == [f"snel {v}" for v in VERBS]
     for i, step in enumerate(chain.steps):
-        assert step.step is recipe.CABS[f"rang-{step.name}"]
+        assert step.step is recipe.CABS[f"snel-{step.name}"]
         assert {k: v.field for k, v in step.wiring.items()} == {
             "config": "config",
             "ms": "ms",

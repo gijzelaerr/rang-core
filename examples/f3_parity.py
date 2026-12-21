@@ -12,9 +12,9 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import f2flag_sim as fs
-from rang import f3flag as f3
-from rang import f3net
+from snel import f2flag_sim as fs
+from snel import f3flag as f3
+from snel import f3net
 
 
 def main():

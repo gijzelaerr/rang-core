@@ -4,9 +4,9 @@
 # TS-P1 simulation with FLAG_ROW folded into FLAG, FLAG[r, :, :] |= FLAG_ROW[r]
 # (FLAG_ROW itself unchanged), so that WSClean 3.7, which reads only FLAG,
 # sees the rows the MS definition removes. Written by python-casacore inside
-# rang-o-casa:6.7.6.14, no network, never by rang code. With `unit`,
+# rang-o-casa:6.7.6.14, no network, never by snelkat code. With `unit`,
 # WEIGHT_SPECTRUM := 1 in every cell as well (arm U: the unit weights of
-# `rang-core lightcurve`'s default, as tools/oracles/ts-p3/unit_copy.sh).
+# `snel lightcurve`'s default, as tools/oracles/ts-p3/unit_copy.sh).
 #
 #   bash fold_flagrow.sh SRC_MS EXT4_DIR [unit]
 #

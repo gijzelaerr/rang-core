@@ -16,7 +16,7 @@
 //! deep copy of its in-memory table (`NewCalTable::writeToDisk`): every
 //! table is created with all its rows, filled row by row, flushed, and the
 //! main table's subtable links are defined (and flushed) after the
-//! subtables are written; `rang.core_ms_write.create_caltable` drives that
+//! subtables are written; `snel.core_ms_write.create_caltable` drives that
 //! sequence with these specs. Nothing is copied from CASA.
 
 use crate::aipsio::{KeywordValue, tp};

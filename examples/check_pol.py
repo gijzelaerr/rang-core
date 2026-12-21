@@ -28,8 +28,8 @@ sys.path.insert(0, str(HERE))
 
 import check_formats as cf
 import check_gain as cg
-from rang import cal_apply, cal_gain, cal_pol, core_ms, simtruth
-from rang.formats import caltable
+from snel import cal_apply, cal_gain, cal_pol, core_ms, simtruth
+from snel.formats import caltable
 
 CASA = "/opt/casa/bin/python"
 SETS = Path("/mnt/d/rang/outputs/c6-20261106-sets")
@@ -354,12 +354,12 @@ def df_compare(rt, ct, nant, rclip=None, cclip=None):
     return out
 
 
-# -- rang solves ----------------------------------------------------------------
+# -- snelkat solves ----------------------------------------------------------------
 
 
 def rang_terms(ms, cfg, tt, earlier, field_x=1, field_d=0):
-    """Rang's four terms. `earlier(term)` gives the earlier pol tables to
-    pre-apply: CASA's (B-cases) or rang's own (the chain)."""
+    """snelkat's four terms. `earlier(term)` gives the earlier pol tables to
+    pre-apply: CASA's (B-cases) or snelkat's own (the chain)."""
     uv = cfg["uvrange"]
     cc = [tt["K"], tt["B"]]
     ccl = [tt["K"], tt["B"], tt["G"]]
@@ -700,7 +700,7 @@ def truth(run, argv):
 
 
 def chain_truth(run, argv):
-    """Reported: rang's chain on the twin in CARACal's order, the corrected
+    """Reported: snelkat's chain on the twin in CARACal's order, the corrected
     calibrators against the truth's sky model."""
     version = arg(argv, "--version")
     crun = Path(arg(argv, "--casa"))
@@ -806,7 +806,7 @@ def readback(run, argv):
             (brun / "rang", "/rang", "ro"),
             (crun / "casa", "/casa", "ro"),
         ],
-        "casa applycal of rang's tables",
+        "casa applycal of snelkat's tables",
     )
     import shutil
 
@@ -867,7 +867,7 @@ def parang(run, argv):
         res[frame] = {"delta_rad": s, "flags_casa": int(z["FLAG"][rows].sum()),
                       "pass": bool(s["median"] <= P_TOL and s["p95"] <= P_TOL)}  # fmt: skip
     print(json.dumps(res, indent=1, default=float))
-    # Gated: the default (CASA) frame; rang's earlier frame reported.
+    # Gated: the default (CASA) frame; snelkat's earlier frame reported.
     write(
         run / "parang.json",
         {"version": version, "results": res, "pass": res["casa"]["pass"]},

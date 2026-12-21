@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.cnnflag_logits`: the F2 flagger's inference
-//! (`rang_core::cnnflag`, task F2, `research/f2-flagger.md`), for
-//! `rang.f2flag`.
+//! `snel._core.cnnflag_logits`: the F2 flagger's inference
+//! (`snelkat_core::cnnflag`, task F2, `research/f2-flagger.md`), for
+//! `snel.f2flag`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::prelude::*;
-use rang_core::cnnflag::{self, Inputs};
+use snelkat_core::cnnflag::{self, Inputs};
 
 /// Logits `(row, chan)` float32 into `out`: `data` float32 view of
 /// complex64 `(row, chan, 4)`, `flags` uint8 `(row, chan)`, `baseline` and

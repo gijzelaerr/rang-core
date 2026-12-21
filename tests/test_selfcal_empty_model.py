@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_cli, core_model, core_ms, core_ms_write
+from snel import core_cli, core_model, core_ms, core_ms_write
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -101,7 +101,7 @@ def run_selfcal(tmp_path, empty_in=(), rounds=2):
     ms, _, _ = c5.make_ms(tmp_path / "x.ms", "pa")
     config = write_config(tmp_path, fake_gemclean(tmp_path, empty_in), rounds)
     core_cli.dispatch(["selfcal", str(config), str(ms)])
-    run = Path(str(ms) + ".rang-run")
+    run = Path(str(ms) + ".snel-run")
     summary = json.loads((run / "selfcal" / "summary.json").read_text("utf-8"))
     with core_ms.open_table(ms) as t:
         data = t.getcol("DATA")
@@ -137,12 +137,12 @@ def test_an_empty_model_skips_the_solve_and_applies_unit_gains(tmp_path, capsys)
         assert r["solve"] is None and r["store"] is None
         assert r["model"] == {"empty": True}
         assert r["apply"]["rows"] > 0  # the round still applies (unit gains)
-    run = tmp_path / "x.ms.rang-run" / "selfcal" / "TGT"
+    run = tmp_path / "x.ms.snel-run" / "selfcal" / "TGT"
     assert not list(run.rglob("gains.qc"))
     assert len(summary["warnings"]) == 2
     assert "round 1: image 1 has an empty model" in summary["warnings"][0]
     assert "unit gains are applied" in summary["warnings"][1]
-    assert "rang-core: warning: selfcal: field TGT: round 2" in capsys.readouterr().err
+    assert "snel: warning: selfcal: field TGT: round 2" in capsys.readouterr().err
     # The old solve against the zero model gave unit gains: output = input.
     assert np.array_equal(out, data.astype(np.complex64))
 

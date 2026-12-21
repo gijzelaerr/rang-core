@@ -3,7 +3,7 @@
 
 import numpy as np
 import pytest
-from rang.projector import project_grouped, project_out
+from snel.projector import project_grouped, project_out
 
 
 @pytest.mark.parametrize(

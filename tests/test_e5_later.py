@@ -5,16 +5,16 @@
 import argparse
 
 import pytest
-from rang import core_cli, core_config
+from snel import core_cli, core_config
 
 # -- E5-40: command line and configuration parsing -----------------------------
 
 
 def test_version_is_a_global_option_anywhere_among_them(capsys):
-    from rang import __version__
+    from snel import __version__
 
     assert core_cli.dispatch(["--no-receipt", "--version"]) is None
-    assert capsys.readouterr().out.strip() == f"rang-core {__version__}"
+    assert capsys.readouterr().out.strip() == f"snel {__version__}"
 
 
 @pytest.mark.parametrize(
@@ -91,7 +91,7 @@ def test_unknown_term_key_lists_the_keys_of_its_type():
 
 
 def _mask_config(tmp_path, mask, cleanmask=()):
-    from rang import core_config
+    from snel import core_config
 
     raw = {
         "version": 1,
@@ -104,7 +104,7 @@ def _mask_config(tmp_path, mask, cleanmask=()):
 
 
 def test_mask_paths_resolve_against_the_configuration_file(tmp_path, monkeypatch):
-    from rang import core_pipeline
+    from snel import core_pipeline
 
     conf_dir = tmp_path / "conf"
     conf_dir.mkdir()
@@ -119,7 +119,7 @@ def test_mask_paths_resolve_against_the_configuration_file(tmp_path, monkeypatch
 def test_a_mask_only_in_the_working_directory_is_used_with_a_warning(
     tmp_path, monkeypatch
 ):
-    from rang import core_pipeline
+    from snel import core_pipeline
 
     (tmp_path / "conf").mkdir()
     (tmp_path / "m.fits").write_bytes(b"")
@@ -133,7 +133,7 @@ def test_a_mask_only_in_the_working_directory_is_used_with_a_warning(
 
 
 def test_a_missing_mask_is_refused_before_anything_runs(tmp_path, monkeypatch):
-    from rang import core_pipeline
+    from snel import core_pipeline
 
     monkeypatch.chdir(tmp_path)
     config = _mask_config(
@@ -155,16 +155,16 @@ def test_a_version_never_saved_is_not_reported_lost(tmp_path):
     during that save wrote no flags, so its rerun gets no warning."""
     import json
 
-    from rang import core_pipeline, core_writeback
-    from rang.formats import flagversions
+    from snel import core_pipeline, core_writeback
+    from snel.formats import flagversions
 
     ms = tmp_path / "x.ms"
     lost = core_pipeline._version_lost
-    assert lost(ms, "rang_flag_1", "failed")  # no .flagversions at all
+    assert lost(ms, "snel_flag_1", "failed")  # no .flagversions at all
     flagversions.root(ms).mkdir()
-    assert not lost(ms, "rang_flag_1", "failed")  # killed during the backup
-    assert not lost(ms, "rang_flag_1", "running")
-    assert lost(ms, "rang_flag_1", "done")  # it finished, so it was saved
+    assert not lost(ms, "snel_flag_1", "failed")  # killed during the backup
+    assert not lost(ms, "snel_flag_1", "running")
+    assert lost(ms, "snel_flag_1", "done")  # it finished, so it was saved
     journal = core_writeback.journal_path(ms)
-    journal.write_text(json.dumps({"flag_backup": "rang_flag_1"}), encoding="utf-8")
-    assert lost(ms, "rang_flag_1", "failed")  # a session began after the save
+    journal.write_text(json.dumps({"flag_backup": "snel_flag_1"}), encoding="utf-8")
+    assert lost(ms, "snel_flag_1", "failed")  # a session began after the save

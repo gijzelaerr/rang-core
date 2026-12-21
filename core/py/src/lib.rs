@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core`: the PyO3 extension module over the Rang core.
+//! `snel._core`: the PyO3 extension module over the snelkat core.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 //!
 //! Task J of `research/core-parallel-plan.md` (`research/core-j-packaging.md`)
-//! made this a second entry door into the C ABI of `rang_core::ffi*`; task P7
+//! made this a second entry door into the C ABI of `snelkat_core::ffi*`; task P7
 //! (`research/p7-architecture.md`) made it the only one. Every function calls
 //! the same C function a C consumer would: NumPy arrays are borrowed in place
 //! as read-only or read-write slices (never copied; arrays that are not
 //! C-contiguous and read-only outputs are refused, task W4-2), their pointers
 //! fill the `#[repr(C)]`
 //! structs, and the status code of the C function is returned for the Python
-//! wrapper to interpret. P7 adds the root crate's kernels (`rang_sim`, reached
-//! as `rang_core::sim`: gain TV, phase trend, anchored response, projector)
+//! wrapper to interpret. P7 adds the root crate's kernels (`snelkat_sim`, reached
+//! as `snelkat_core::sim`: gain TV, phase trend, anchored response, projector)
 //! and the pointing simulation's command line, and releases the GIL around every
 //! kernel call, so Python threads overlap decode, solves and images. The
-//! Measurement Set reader is a `MsTable` class over `rang_core::ms::Table`
+//! Measurement Set reader is a `MsTable` class over `snelkat_core::ms::Table`
 //! whose column bytes move into a NumPy array without a copy. No kernel code
 //! lives here.
 //!
@@ -36,20 +36,20 @@ use pyo3::exceptions::PyRuntimeError;
 use pyo3::exceptions::{PyOSError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
-use rang_core::ffi;
-use rang_core::ffi_correct::CorrectInputsC;
-use rang_core::ffi_flag::{FlagInputs, FlagOutputs};
-use rang_core::ffi_grid::{GridInputs, GridOutputs};
-use rang_core::ffi_ms_write::{
+use snelkat_core::ffi;
+use snelkat_core::ffi_correct::CorrectInputsC;
+use snelkat_core::ffi_flag::{FlagInputs, FlagOutputs};
+use snelkat_core::ffi_grid::{GridInputs, GridOutputs};
+use snelkat_core::ffi_ms_write::{
     ColumnArgs, ManagerArgs, column_descs, keyword_value, manager_specs, new_column,
 };
-use rang_core::ffi_weights::{
+use snelkat_core::ffi_weights::{
     ImagingWeightInputs, ImagingWeightOutputs, StokesIInputs, StokesIOutputs,
 };
-use rang_core::ffi_wgridder::{self, WgridderOptions};
-use rang_core::ms::{DataType, Table};
-use rang_core::ms_write::TableWriter;
-use rang_core::sim;
+use snelkat_core::ffi_wgridder::{self, WgridderOptions};
+use snelkat_core::ms::{DataType, Table};
+use snelkat_core::ms_write::TableWriter;
+use snelkat_core::sim;
 use std::ffi::c_void;
 
 // GeMClean's allocator in the extension too, as in the binary (task G8,
@@ -57,8 +57,8 @@ use std::ffi::c_void;
 // counters of -memory-report; it serves every allocation of the extension.
 #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
 #[global_allocator]
-static ALLOCATOR: rang_core::gemclean::host::HugePageAlloc =
-    rang_core::gemclean::host::HugePageAlloc;
+static ALLOCATOR: snelkat_core::gemclean::host::HugePageAlloc =
+    snelkat_core::gemclean::host::HugePageAlloc;
 
 mod cal_average;
 mod cal_delay;
@@ -117,7 +117,7 @@ fn detach<R, F: FnOnce() -> R>(py: Python<'_>, f: F) -> R {
 /// corrupt or truncated table could still panic on an unchecked index, and
 /// pyo3 would raise `PanicException`, a `BaseException` that the pipeline's
 /// `except OSError` does not catch. `IoFail` becomes an `OSError`.
-fn detach_io<T, F: FnOnce() -> rang_core::ms::Result<T>>(
+fn detach_io<T, F: FnOnce() -> snelkat_core::ms::Result<T>>(
     py: Python<'_>,
     f: F,
 ) -> std::result::Result<T, IoFail> {
@@ -315,7 +315,7 @@ fn data_address(array: &Bound<'_, PyAny>) -> PyResult<usize> {
     Err(PyValueError::new_err("unsupported array dtype"))
 }
 
-/// `rang_core_fused` on NumPy buffers; returns its status code.
+/// `snelkat_core_fused` on NumPy buffers; returns its status code.
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 fn fused(
@@ -380,24 +380,25 @@ fn fused(
         split_stats: arg_mut(
             &mut split_stats,
             "split_stats",
-            4 * rang_core::fused::SPLITS,
+            4 * snelkat_core::fused::SPLITS,
         )?,
     };
     // SAFETY: every pointer borrows a live, C-contiguous NumPy buffer held by
     // the arguments for the duration of the call, of the length the C ABI
     // documents (checked above).
     Ok(detach(py, || unsafe {
-        ffi::rang_core_fused(&inputs, &mut outputs)
+        ffi::snelkat_core_fused(&inputs, &mut outputs)
     }))
 }
 
-/// `rang_core_solve_options_parse`; returns (status, transposed qp weights,
+/// `snelkat_core_solve_options_parse`; returns (status, transposed qp weights,
 /// stop code, tolerance, anderson, freeze), the parts `solve_complex` takes.
 #[pyfunction]
 fn solve_options_parse(text: &str) -> (i32, u8, u8, f64, usize, u8) {
     let mut out = ffi::SolveOptions::default();
     // SAFETY: `text` is a live UTF-8 buffer of its length; `out` is local.
-    let status = unsafe { ffi::rang_core_solve_options_parse(text.as_ptr(), text.len(), &mut out) };
+    let status =
+        unsafe { ffi::snelkat_core_solve_options_parse(text.as_ptr(), text.len(), &mut out) };
     (
         status,
         out.transposed_qp_weights,
@@ -408,7 +409,7 @@ fn solve_options_parse(text: &str) -> (i32, u8, u8, f64, usize, u8) {
     )
 }
 
-/// `rang_core_solve_complex`; returns (status, iterations, converged fraction).
+/// `snelkat_core_solve_complex`; returns (status, iterations, converged fraction).
 /// `options` are the parts from `solve_options_parse` and `trace` the trace
 /// file or None (task W4-1: the core no longer reads the environment).
 #[pyfunction]
@@ -501,12 +502,12 @@ fn solve_complex(
     };
     // SAFETY: as in `fused`.
     let status = detach(py, || unsafe {
-        ffi::rang_core_solve_complex(&inputs, &mut outputs)
+        ffi::snelkat_core_solve_complex(&inputs, &mut outputs)
     });
     Ok((status, iterations, converged))
 }
 
-/// `rang_core_predict_components`; returns its status code.
+/// `snelkat_core_predict_components`; returns its status code.
 #[pyfunction]
 #[pyo3(signature = (nrow, nchan, nsrc, ncoeff, uvw, frequency, lm, kind, flux, coeffs, log_poly, ref_freq, gauss_shape, vis, spectra=None, threads=0))]
 #[allow(clippy::too_many_arguments)]
@@ -564,20 +565,21 @@ fn predict_components(
     };
     // SAFETY: as in `fused`.
     Ok(detach(py, || unsafe {
-        ffi::rang_core_predict_components(&inputs, &mut outputs)
+        ffi::snelkat_core_predict_components(&inputs, &mut outputs)
     }))
 }
 
-/// `rang_core_blosc_size`; returns (status, decoded length).
+/// `snelkat_core_blosc_size`; returns (status, decoded length).
 #[pyfunction]
 fn blosc_size(payload: &[u8]) -> (i32, usize) {
     let mut nbytes = 0usize;
     // SAFETY: `payload` is a live byte slice; `nbytes` one writable usize.
-    let status = unsafe { ffi::rang_core_blosc_size(payload.as_ptr(), payload.len(), &mut nbytes) };
+    let status =
+        unsafe { ffi::snelkat_core_blosc_size(payload.as_ptr(), payload.len(), &mut nbytes) };
     (status, nbytes)
 }
 
-/// `rang_core_blosc_decode` into a new `bytes` of `size` bytes; returns
+/// `snelkat_core_blosc_decode` into a new `bytes` of `size` bytes; returns
 /// (status, bytes).
 #[pyfunction]
 fn blosc_decode<'py>(
@@ -590,7 +592,7 @@ fn blosc_decode<'py>(
         // SAFETY: `buf` is the fresh bytes object's buffer of `size` bytes;
         // `payload` borrows an immutable bytes object held by the caller.
         status = detach(py, || unsafe {
-            ffi::rang_core_blosc_decode(
+            ffi::snelkat_core_blosc_decode(
                 payload.as_ptr(),
                 payload.len(),
                 buf.as_mut_ptr(),
@@ -602,7 +604,7 @@ fn blosc_decode<'py>(
     Ok((status, out))
 }
 
-/// `rang_core_blosc_decode_rows` into a new `bytes`; returns
+/// `snelkat_core_blosc_decode_rows` into a new `bytes`; returns
 /// (status, blocks decoded, bytes).
 #[pyfunction]
 fn blosc_decode_rows<'py>(
@@ -618,7 +620,7 @@ fn blosc_decode_rows<'py>(
     let out = PyBytes::new_with(py, nbytes, |buf| {
         // SAFETY: `buf` holds `nrows * row_bytes` bytes; `rows` is live.
         status = detach(py, || unsafe {
-            ffi::rang_core_blosc_decode_rows(
+            ffi::snelkat_core_blosc_decode_rows(
                 payload.as_ptr(),
                 payload.len(),
                 row_bytes,
@@ -633,18 +635,18 @@ fn blosc_decode_rows<'py>(
     Ok((status, blocks, out))
 }
 
-/// `rang_core_blosc_header`; returns (status, (nbytes, blocksize, nblocks,
+/// `snelkat_core_blosc_header`; returns (status, (nbytes, blocksize, nblocks,
 /// typesize)).
 #[pyfunction]
 fn blosc_header(head: &[u8]) -> (i32, (usize, usize, usize, usize)) {
     let mut fields = [0usize; 4];
     // SAFETY: `head` is a live byte slice; `fields` four writable values.
     let status =
-        unsafe { ffi::rang_core_blosc_header(head.as_ptr(), head.len(), fields.as_mut_ptr()) };
+        unsafe { ffi::snelkat_core_blosc_header(head.as_ptr(), head.len(), fields.as_mut_ptr()) };
     (status, (fields[0], fields[1], fields[2], fields[3]))
 }
 
-/// `rang_core_blosc_decode_block` into a caller-owned uint8 array.
+/// `snelkat_core_blosc_decode_block` into a caller-owned uint8 array.
 #[pyfunction]
 fn blosc_decode_block(
     py: Python<'_>,
@@ -656,7 +658,7 @@ fn blosc_decode_block(
     let out = c_slice_mut(&mut out, "out")?;
     // SAFETY: every slice is live for the call.
     Ok(detach(py, || unsafe {
-        ffi::rang_core_blosc_decode_block(
+        ffi::snelkat_core_blosc_decode_block(
             head.as_ptr(),
             head.len(),
             j,
@@ -668,7 +670,7 @@ fn blosc_decode_block(
     }))
 }
 
-/// `rang_core_blosc_decode_span_rows` into a caller-owned uint8 array of
+/// `snelkat_core_blosc_decode_span_rows` into a caller-owned uint8 array of
 /// `len(rows) * row_bytes` bytes.
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
@@ -689,7 +691,7 @@ fn blosc_decode_span_rows(
     }
     // SAFETY: every slice is live for the call and `out` has the documented length.
     Ok(detach(py, || unsafe {
-        ffi::rang_core_blosc_decode_span_rows(
+        ffi::snelkat_core_blosc_decode_span_rows(
             head.as_ptr(),
             head.len(),
             first,
@@ -704,7 +706,7 @@ fn blosc_decode_span_rows(
     }))
 }
 
-/// `rang_core_correct_stokes_i` on borrowed arrays (big plan P5,
+/// `snelkat_core_correct_stokes_i` on borrowed arrays (big plan P5,
 /// `research/p5-memory.md`); `added` may be None. Returns the C status.
 #[pyfunction]
 #[pyo3(signature = (nrow, nchan, ntime_bins, nfreq_bins, nant, data, weights, flags, flag_row, added, antenna1, antenna2, time_bin, freq_bin, inverse, valid, sample, weight))]
@@ -797,7 +799,7 @@ fn correct_stokes_i(
     };
     // SAFETY: every slice is live for the call and has the length checked above.
     Ok(detach(py, || unsafe {
-        rang_core::ffi_correct::rang_core_correct_stokes_i(
+        snelkat_core::ffi_correct::snelkat_core_correct_stokes_i(
             &inputs,
             sample.as_mut_ptr(),
             weight.as_mut_ptr(),
@@ -805,7 +807,7 @@ fn correct_stokes_i(
     }))
 }
 
-/// `rang_core_blosc_decode_span_rows_strided`: rows land at byte
+/// `snelkat_core_blosc_decode_span_rows_strided`: rows land at byte
 /// `offset + i * stride` of the caller-owned uint8 array `out` (P5).
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
@@ -829,7 +831,7 @@ fn blosc_decode_span_rows_strided(
     let out = &mut out[offset..];
     // SAFETY: every slice is live for the call; `out` bounds the writes.
     Ok(detach(py, || unsafe {
-        rang_core::ffi_correct::rang_core_blosc_decode_span_rows_strided(
+        snelkat_core::ffi_correct::snelkat_core_blosc_decode_span_rows_strided(
             head.as_ptr(),
             head.len(),
             first,
@@ -846,13 +848,13 @@ fn blosc_decode_span_rows_strided(
     }))
 }
 
-/// `rang_core_weight_grid_shape`; returns (status, width, height).
+/// `snelkat_core_weight_grid_shape`; returns (status, width, height).
 #[pyfunction]
 fn weight_grid_shape(width: usize, height: usize, super_weight: f64) -> (i32, usize, usize) {
     let mut shape = [0usize; 2];
     // SAFETY: `shape` holds two writable values.
     let status = unsafe {
-        rang_core::ffi_weights::rang_core_weight_grid_shape(
+        snelkat_core::ffi_weights::snelkat_core_weight_grid_shape(
             width,
             height,
             super_weight,
@@ -862,13 +864,13 @@ fn weight_grid_shape(width: usize, height: usize, super_weight: f64) -> (i32, us
     (status, shape[0], shape[1])
 }
 
-/// `rang_core_padded_size`.
+/// `snelkat_core_padded_size`.
 #[pyfunction]
 fn padded_size(trimmed: usize, padding: f64) -> usize {
-    rang_core::ffi_weights::rang_core_padded_size(trimmed, padding)
+    snelkat_core::ffi_weights::snelkat_core_padded_size(trimmed, padding)
 }
 
-/// `rang_core_stokes_i`; returns its status code.
+/// `snelkat_core_stokes_i`; returns its status code.
 #[pyfunction]
 fn stokes_i(
     py: Python<'_>,
@@ -892,11 +894,11 @@ fn stokes_i(
     };
     // SAFETY: as in `fused`.
     Ok(detach(py, || unsafe {
-        rang_core::ffi_weights::rang_core_stokes_i(&inputs, &mut outputs)
+        snelkat_core::ffi_weights::snelkat_core_stokes_i(&inputs, &mut outputs)
     }))
 }
 
-/// `rang_core_imaging_weights`; returns its status code.
+/// `snelkat_core_imaging_weights`; returns its status code.
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 fn imaging_weights(
@@ -921,10 +923,10 @@ fn imaging_weights(
     mut sums: Option<Rw<'_, f64>>,
 ) -> PyResult<i32> {
     let cells = size("nrow * nchan", &[nrow, nchan])?;
-    // The grid's length follows `rang_core_weight_grid_shape`; with an
+    // The grid's length follows `snelkat_core_weight_grid_shape`; with an
     // invalid super weight the kernel returns 1 before writing it.
     let grid_len = if super_weight > 0.0 {
-        let (w, h) = rang_core::weights::WeightGrid::shape(width, height, super_weight);
+        let (w, h) = snelkat_core::weights::WeightGrid::shape(width, height, super_weight);
         size("grid width * height", &[w, h])? / 2
     } else {
         0
@@ -957,11 +959,11 @@ fn imaging_weights(
     };
     // SAFETY: as in `fused`.
     Ok(detach(py, || unsafe {
-        rang_core::ffi_weights::rang_core_imaging_weights(&inputs, &mut outputs)
+        snelkat_core::ffi_weights::snelkat_core_imaging_weights(&inputs, &mut outputs)
     }))
 }
 
-/// `rang_core_grid_invert`; returns its status code.
+/// `snelkat_core_grid_invert`; returns its status code.
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 fn grid_invert(
@@ -1007,15 +1009,15 @@ fn grid_invert(
     let mut outputs = GridOutputs {
         dirty: arg_mut(&mut dirty, "dirty", pixels)?,
         psf: arg_mut(&mut psf, "psf", pixels)?,
-        stats: arg_mut(&mut stats, "stats", rang_core::ffi_grid::N_STATS)?,
+        stats: arg_mut(&mut stats, "stats", snelkat_core::ffi_grid::N_STATS)?,
     };
     // SAFETY: as in `fused`.
     Ok(detach(py, || unsafe {
-        rang_core::ffi_grid::rang_core_grid_invert(&inputs, &mut outputs)
+        snelkat_core::ffi_grid::snelkat_core_grid_invert(&inputs, &mut outputs)
     }))
 }
 
-/// `rang_core::gpu::ffi::grid_invert` (task X2, research/x2-wgpu.md):
+/// `snelkat_core::gpu::ffi::grid_invert` (task X2, research/x2-wgpu.md):
 /// `grid_invert`'s buffers plus the precision (`"f64"` or `"f32"`) and a
 /// float64 array of `N_TIMINGS` timings; returns 0, or raises RuntimeError
 /// with the reason when the GPU path fails.
@@ -1045,7 +1047,8 @@ fn grid_invert_gpu(
     mut stats: Rw<'_, f64>,
     mut timings: Rw<'_, f64>,
 ) -> PyResult<i32> {
-    let precision = rang_core::gpu::Precision::parse(precision).map_err(PyValueError::new_err)?;
+    let precision =
+        snelkat_core::gpu::Precision::parse(precision).map_err(PyValueError::new_err)?;
     let cells = size("nrow * nchan", &[nrow, nchan])?;
     let pixels = size("width * height", &[width, height])?;
     let inputs = GridInputs {
@@ -1068,12 +1071,12 @@ fn grid_invert_gpu(
     let mut outputs = GridOutputs {
         dirty: arg_mut(&mut dirty, "dirty", pixels)?,
         psf: arg_mut(&mut psf, "psf", pixels)?,
-        stats: arg_mut(&mut stats, "stats", rang_core::ffi_grid::N_STATS)?,
+        stats: arg_mut(&mut stats, "stats", snelkat_core::ffi_grid::N_STATS)?,
     };
-    let timings = arg_mut(&mut timings, "timings", rang_core::gpu::ffi::N_TIMINGS)?;
+    let timings = arg_mut(&mut timings, "timings", snelkat_core::gpu::ffi::N_TIMINGS)?;
     // SAFETY: as in `fused`; `timings` holds N_TIMINGS doubles.
     detach(py, || unsafe {
-        rang_core::gpu::ffi::grid_invert(&inputs, &mut outputs, precision, timings)
+        snelkat_core::gpu::ffi::grid_invert(&inputs, &mut outputs, precision, timings)
     })
     .map(|()| 0)
     .map_err(PyRuntimeError::new_err)
@@ -1084,10 +1087,10 @@ fn grid_invert_gpu(
 #[cfg(feature = "gpu")]
 #[pyfunction]
 fn grid_gpu_adapter(py: Python<'_>) -> PyResult<String> {
-    detach(py, rang_core::gpu::adapter_description).map_err(PyRuntimeError::new_err)
+    detach(py, snelkat_core::gpu::adapter_description).map_err(PyRuntimeError::new_err)
 }
 
-/// `rang_core_grid_kernel` into a caller-owned float64 array; 2 on a panic
+/// `snelkat_core_grid_kernel` into a caller-owned float64 array; 2 on a panic
 /// of the kernel (task P7; before, `(7, 2)` aborted the process).
 #[pyfunction]
 fn grid_kernel(
@@ -1102,7 +1105,11 @@ fn grid_kernel(
     }
     // SAFETY: `out` has the documented length.
     Ok(detach(py, || unsafe {
-        rang_core::ffi_grid::rang_core_grid_kernel(kernel_size, oversampling, out.as_mut_ptr())
+        snelkat_core::ffi_grid::snelkat_core_grid_kernel(
+            kernel_size,
+            oversampling,
+            out.as_mut_ptr(),
+        )
     }))
 }
 
@@ -1289,7 +1296,7 @@ fn wgridder_v2d<T: Element>(
         && mask.as_ref().is_none_or(|m| m.as_array().len() == n)
         && dirty.as_ref().is_none_or(|d| d.as_array().len() == npix)
         && psf.as_ref().is_none_or(|d| d.as_array().len() == npix)
-        && info.as_array().len() == rang_core::wgridder::N_INFO;
+        && info.as_array().len() == snelkat_core::wgridder::N_INFO;
     if !sizes_ok {
         return Err(PyValueError::new_err("gridder array sizes disagree"));
     }
@@ -1309,7 +1316,7 @@ fn wgridder_v2d<T: Element>(
     }))
 }
 
-/// `rang_core_wgridder_vis2dirty_ex2_f64`: data of either complex
+/// `snelkat_core_wgridder_vis2dirty_ex2_f64`: data of either complex
 /// precision and weights of either real precision read in place (`wgt2`,
 /// float32, multiplies a float32 `wgt` in the core); `dirty` and/or `psf`
 /// float64 outputs; `info` the plan. Returns the status code.
@@ -1341,7 +1348,7 @@ fn wgridder_vis2dirty_f64(
         dirty,
         psf,
         info,
-        ffi_wgridder::rang_core_wgridder_vis2dirty_ex2_f64,
+        ffi_wgridder::snelkat_core_wgridder_vis2dirty_ex2_f64,
     )
 }
 
@@ -1375,7 +1382,7 @@ fn wgridder_vis2dirty_f32(
         dirty,
         psf,
         info,
-        ffi_wgridder::rang_core_wgridder_vis2dirty_ex2_f32,
+        ffi_wgridder::snelkat_core_wgridder_vis2dirty_ex2_f32,
     )
 }
 
@@ -1405,7 +1412,7 @@ fn wgridder_d2v<T: Element>(
         && vis.as_array().len() == size("2 * nrow * nchan", &[2, n])?
         && wgt.len().is_none_or(|l| l == n)
         && mask.as_ref().is_none_or(|m| m.as_array().len() == n)
-        && info.as_array().len() == rang_core::wgridder::N_INFO;
+        && info.as_array().len() == snelkat_core::wgridder::N_INFO;
     if !sizes_ok {
         return Err(PyValueError::new_err("gridder array sizes disagree"));
     }
@@ -1424,7 +1431,7 @@ fn wgridder_d2v<T: Element>(
     }))
 }
 
-/// `rang_core_wgridder_dirty2vis_ex_f64`; returns its status code.
+/// `snelkat_core_wgridder_dirty2vis_ex_f64`; returns its status code.
 #[pyfunction]
 #[pyo3(signature = (opts, uvw, freq, dirty, wgt, mask, vis, info))]
 #[allow(clippy::too_many_arguments)]
@@ -1449,11 +1456,11 @@ fn wgridder_dirty2vis_f64(
         mask,
         vis,
         info,
-        ffi_wgridder::rang_core_wgridder_dirty2vis_ex_f64,
+        ffi_wgridder::snelkat_core_wgridder_dirty2vis_ex_f64,
     )
 }
 
-/// `rang_core_wgridder_dirty2vis_ex_f32`; returns its status code.
+/// `snelkat_core_wgridder_dirty2vis_ex_f32`; returns its status code.
 #[pyfunction]
 #[pyo3(signature = (opts, uvw, freq, dirty, wgt, mask, vis, info))]
 #[allow(clippy::too_many_arguments)]
@@ -1478,32 +1485,32 @@ fn wgridder_dirty2vis_f32(
         mask,
         vis,
         info,
-        ffi_wgridder::rang_core_wgridder_dirty2vis_ex_f32,
+        ffi_wgridder::snelkat_core_wgridder_dirty2vis_ex_f32,
     )
 }
 
-/// `rang_core_wgridder_kernel_row` into seven doubles; 1 past the end.
+/// `snelkat_core_wgridder_kernel_row` into seven doubles; 1 past the end.
 #[pyfunction]
 fn wgridder_kernel_row(index: usize, mut out: Rw<'_, f64>) -> PyResult<i32> {
     let Some(p) = sized_mut(&mut out, 7)? else {
         return Ok(1);
     };
     // SAFETY: `p` holds seven doubles.
-    Ok(unsafe { ffi_wgridder::rang_core_wgridder_kernel_row(index, p) })
+    Ok(unsafe { ffi_wgridder::snelkat_core_wgridder_kernel_row(index, p) })
 }
 
 /// The message of this thread's last status-1 gridder failure.
 #[pyfunction]
 fn wgridder_last_error() -> String {
     // SAFETY: a null buffer asks for the length only; `buf` then holds it.
-    let n = unsafe { ffi_wgridder::rang_core_wgridder_last_error(std::ptr::null_mut(), 0) };
+    let n = unsafe { ffi_wgridder::snelkat_core_wgridder_last_error(std::ptr::null_mut(), 0) };
     let mut buf = vec![0_u8; n];
     // SAFETY: `buf` holds `n` bytes.
-    unsafe { ffi_wgridder::rang_core_wgridder_last_error(buf.as_mut_ptr(), n) };
+    unsafe { ffi_wgridder::snelkat_core_wgridder_last_error(buf.as_mut_ptr(), n) };
     String::from_utf8_lossy(&buf).into_owned()
 }
 
-/// `rang_core_flag_rows`; returns its status code.
+/// `snelkat_core_flag_rows`; returns its status code.
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 fn flag_rows(
@@ -1565,7 +1572,7 @@ fn flag_rows(
             "steps",
             size(
                 "nsteps * STEP_WIDTH",
-                &[nsteps, rang_core::ffi_flag::STEP_WIDTH],
+                &[nsteps, snelkat_core::ffi_flag::STEP_WIDTH],
             )?,
         )?,
     };
@@ -1584,7 +1591,7 @@ fn flag_rows(
     };
     // SAFETY: as in `fused`.
     Ok(detach(py, || unsafe {
-        rang_core::ffi_flag::rang_core_flag_rows(&inputs, &mut outputs)
+        snelkat_core::ffi_flag::snelkat_core_flag_rows(&inputs, &mut outputs)
     }))
 }
 
@@ -1811,7 +1818,7 @@ fn project_out(
     Ok((status, rank))
 }
 
-/// The `rang-sim` command line (`rang_sim::cli`): (true, stdout text) or
+/// The `snelkat-sim` command line (`snelkat_sim::cli`): (true, stdout text) or
 /// (false, error message). The text lacks the final newline the binary adds.
 #[pyfunction]
 fn sim_cli(py: Python<'_>, args: Vec<String>) -> (bool, String) {
@@ -1906,7 +1913,7 @@ impl MsTable {
 }
 
 /// A column read as `MsTable.read` returns it.
-fn pack_column(py: Python<'_>, data: rang_core::ms::ColumnData) -> PyResult<Column<'_>> {
+fn pack_column(py: Python<'_>, data: snelkat_core::ms::ColumnData) -> PyResult<Column<'_>> {
     if data.shape.len() > 8 {
         return Err(PyOSError::new_err("more than 8 cell axes"));
     }
@@ -1937,7 +1944,7 @@ fn ms_serialisation_check(
     py: Python<'_>,
     path: &str,
 ) -> PyResult<(usize, usize, usize, Vec<String>)> {
-    let c = detach_io(py, || rang_core::ms_write::check_serialisation(path))?;
+    let c = detach_io(py, || snelkat_core::ms_write::check_serialisation(path))?;
     Ok((c.tables, c.ssm_files, c.tiled_headers, c.failures))
 }
 
@@ -1946,7 +1953,7 @@ fn ms_serialisation_check(
 /// it round-trips).
 #[pyfunction]
 fn ms_multifile_check(py: Python<'_>, path: &str) -> Vec<String> {
-    match detach(py, || rang_core::multifile::check(path)) {
+    match detach(py, || snelkat_core::multifile::check(path)) {
         Ok(true) => Vec::new(),
         Ok(false) => vec![format!("{path}/table.mf header differs")],
         Err(e) => vec![format!("{path}/table.mf: {}", e.0)],
@@ -1956,8 +1963,8 @@ fn ms_multifile_check(py: Python<'_>, path: &str) -> Vec<String> {
 /// A table's row count and columns (name, type code, is array), read
 /// without writing (research/e5-table-writer-rest.md).
 #[pyfunction]
-fn ms_describe(py: Python<'_>, path: &str) -> PyResult<(u64, rang_core::ms_write::ColumnList)> {
-    Ok(detach_io(py, || rang_core::ms_write::describe(path))?)
+fn ms_describe(py: Python<'_>, path: &str) -> PyResult<(u64, snelkat_core::ms_write::ColumnList)> {
+    Ok(detach_io(py, || snelkat_core::ms_write::describe(path))?)
 }
 
 /// `serialise(parse(x)) == x` as `ms_serialisation_check`, with the
@@ -1968,7 +1975,7 @@ fn ms_serialisation_check_e5(
     py: Python<'_>,
     path: &str,
 ) -> PyResult<(usize, usize, usize, usize, Vec<String>)> {
-    let c = detach_io(py, || rang_core::ms_write::check_serialisation(path))?;
+    let c = detach_io(py, || snelkat_core::ms_write::check_serialisation(path))?;
     Ok((
         c.tables,
         c.ssm_files,
@@ -1996,7 +2003,7 @@ impl MsWriter {
     /// panic the writer's state may be inconsistent (issue #379), so the
     /// table is closed without writing more: its lock is released and every
     /// later call raises "table is closed".
-    fn run<T, F: FnOnce(&mut TableWriter) -> rang_core::ms::Result<T>>(
+    fn run<T, F: FnOnce(&mut TableWriter) -> snelkat_core::ms::Result<T>>(
         &mut self,
         py: Python<'_>,
         f: F,
@@ -2111,7 +2118,7 @@ impl MsWriter {
     }
 
     /// Define a keyword: kind 0 scalar, 1 string, 2 array, 3 string array,
-    /// 4 empty record (`rang_core_ms_write_put_keyword`).
+    /// 4 empty record (`snelkat_core_ms_write_put_keyword`).
     #[pyo3(signature = (column, path, kind, code, shape, data, strings))]
     #[allow(clippy::too_many_arguments)]
     fn put_keyword(
@@ -2126,7 +2133,9 @@ impl MsWriter {
         strings: Vec<String>,
     ) -> PyResult<()> {
         let value = if kind == 3 {
-            Ok(rang_core::aipsio::KeywordValue::StringArray(shape, strings))
+            Ok(snelkat_core::aipsio::KeywordValue::StringArray(
+                shape, strings,
+            ))
         } else {
             keyword_value(kind, code, &shape, &data, 0)
         }
@@ -2318,8 +2327,8 @@ type CellTuple<'py> = (i32, Vec<i64>, Bound<'py, PyBytes>, Vec<String>);
 type RecordItem = (String, i32, i32, Vec<i64>, Vec<u8>);
 
 /// The record of a hypercube's id and coordinate values.
-fn record_of(items: Vec<RecordItem>) -> PyResult<rang_core::aipsio::Record> {
-    let mut rec = rang_core::aipsio::Record::default();
+fn record_of(items: Vec<RecordItem>) -> PyResult<snelkat_core::aipsio::Record> {
+    let mut rec = snelkat_core::aipsio::Record::default();
     for (name, kind, code, shape, data) in items {
         let value = keyword_value(kind, code, &shape, &data, 0).map_err(PyValueError::new_err)?;
         rec.define(&name, value)
@@ -2331,8 +2340,8 @@ fn record_of(items: Vec<RecordItem>) -> PyResult<rang_core::aipsio::Record> {
 /// A hypercolumn definition: name, ndim, data, coordinate and id columns.
 type HypercolumnArgs = (String, u32, Vec<String>, Vec<String>, Vec<String>);
 
-fn cell_tuple(py: Python<'_>, cell: rang_core::ms_write::Cell) -> CellTuple<'_> {
-    use rang_core::ms_write::Cell;
+fn cell_tuple(py: Python<'_>, cell: snelkat_core::ms_write::Cell) -> CellTuple<'_> {
+    use snelkat_core::ms_write::Cell;
     match cell {
         Cell::Undefined => (0, Vec::new(), PyBytes::new(py, &[]), Vec::new()),
         Cell::Values(shape, bytes) => (1, shape, PyBytes::new(py, &bytes), Vec::new()),
@@ -2340,7 +2349,7 @@ fn cell_tuple(py: Python<'_>, cell: rang_core::ms_write::Cell) -> CellTuple<'_> 
     }
 }
 
-fn writer(w: rang_core::ms::Result<TableWriter>) -> PyResult<MsWriter> {
+fn writer(w: snelkat_core::ms::Result<TableWriter>) -> PyResult<MsWriter> {
     w.map(|w| MsWriter { writer: Some(w) })
         .map_err(|e| PyOSError::new_err(e.0))
 }
@@ -2365,7 +2374,7 @@ fn ms_create_table(
     hypercolumns: Vec<HypercolumnArgs>,
     block_size: i64,
 ) -> PyResult<MsWriter> {
-    let spec = rang_core::ms_create::TableSpec {
+    let spec = snelkat_core::ms_create::TableSpec {
         desc_name: desc.0,
         desc_version: desc.1,
         desc_comment: desc.2,
@@ -2378,7 +2387,7 @@ fn ms_create_table(
         hypercolumns: hypercolumns
             .into_iter()
             .map(
-                |(name, ndim, data, coord, id)| rang_core::ms_create::Hypercolumn {
+                |(name, ndim, data, coord, id)| snelkat_core::ms_create::Hypercolumn {
                     name,
                     ndim,
                     data,
@@ -2390,7 +2399,7 @@ fn ms_create_table(
         ..Default::default()
     };
     writer(detach(py, || {
-        rang_core::ms_create::create_table(path, &spec, nrows)
+        snelkat_core::ms_create::create_table(path, &spec, nrows)
     }))
 }
 
@@ -2405,7 +2414,7 @@ fn ms_default_ms(
     let extra = column_descs(columns).map_err(PyValueError::new_err)?;
     let managers = manager_specs(managers);
     writer(detach(py, || {
-        rang_core::ms_create::default_ms(path, &extra, &managers)
+        snelkat_core::ms_create::default_ms(path, &extra, &managers)
     }))
 }
 
@@ -2421,7 +2430,7 @@ fn ms_default_ms_subtable(
     let extra = column_descs(columns).map_err(PyValueError::new_err)?;
     let managers = manager_specs(managers);
     writer(detach(py, || {
-        rang_core::ms_create::default_ms_subtable(name, path, &extra, &managers)
+        snelkat_core::ms_create::default_ms_subtable(name, path, &extra, &managers)
     }))
 }
 
@@ -2438,16 +2447,16 @@ fn ms_caltable_main(
     casa_version: String,
     nrows: u64,
 ) -> PyResult<MsWriter> {
-    let cal = rang_core::caltable::CalTable {
+    let cal = snelkat_core::caltable::CalTable {
         vis_cal,
         float_param,
         ms_name,
         pol_basis,
         casa_version,
     };
-    let spec = rang_core::caltable::main_spec(&cal).map_err(|e| PyValueError::new_err(e.0))?;
+    let spec = snelkat_core::caltable::main_spec(&cal).map_err(|e| PyValueError::new_err(e.0))?;
     writer(detach(py, || {
-        rang_core::ms_create::create_table(path, &spec, nrows)
+        snelkat_core::ms_create::create_table(path, &spec, nrows)
     }))
 }
 
@@ -2455,9 +2464,10 @@ fn ms_caltable_main(
 /// `SPECTRAL_WINDOW`, `HISTORY`) with `nrows` rows.
 #[pyfunction]
 fn ms_caltable_subtable(py: Python<'_>, path: &str, name: &str, nrows: u64) -> PyResult<MsWriter> {
-    let spec = rang_core::caltable::subtable_spec(name).map_err(|e| PyValueError::new_err(e.0))?;
+    let spec =
+        snelkat_core::caltable::subtable_spec(name).map_err(|e| PyValueError::new_err(e.0))?;
     writer(detach(py, || {
-        rang_core::ms_create::create_table(path, &spec, nrows)
+        snelkat_core::ms_create::create_table(path, &spec, nrows)
     }))
 }
 
@@ -2465,7 +2475,7 @@ fn ms_caltable_subtable(py: Python<'_>, path: &str, name: &str, nrows: u64) -> P
 /// bits) (`ms_write::array_records`, the alignment-gap mask).
 #[pyfunction]
 fn ms_array_records(py: Python<'_>, path: &str) -> PyResult<Vec<(String, u64, u32)>> {
-    detach(py, || rang_core::ms_write::array_records(path)).map_err(|e| PyOSError::new_err(e.0))
+    detach(py, || snelkat_core::ms_write::array_records(path)).map_err(|e| PyOSError::new_err(e.0))
 }
 
 /// Read cells of a table without writing (`ms_write::read_cells`).
@@ -2478,7 +2488,7 @@ fn ms_read_cells<'py>(
     count: u64,
 ) -> PyResult<Vec<CellTuple<'py>>> {
     let cells = detach(py, || {
-        rang_core::ms_write::read_cells(path, name, start, count, None)
+        snelkat_core::ms_write::read_cells(path, name, start, count, None)
     })
     .map_err(|e| PyOSError::new_err(e.0))?;
     Ok(cells.into_iter().map(|c| cell_tuple(py, c)).collect())
@@ -2529,11 +2539,11 @@ fn exact_output<T: Element>(a: &mut Rw<'_, T>, name: &str, shape: &[usize]) -> P
 fn cal_apply_last_error() -> String {
     // SAFETY: a null buffer asks for the length only; `buf` then holds it.
     let n = unsafe {
-        rang_core::cal::ffi_apply::rang_core_cal_apply_last_error(std::ptr::null_mut(), 0)
+        snelkat_core::cal::ffi_apply::snelkat_core_cal_apply_last_error(std::ptr::null_mut(), 0)
     };
     let mut buf = vec![0_u8; n];
     // SAFETY: `buf` holds `n` bytes.
-    unsafe { rang_core::cal::ffi_apply::rang_core_cal_apply_last_error(buf.as_mut_ptr(), n) };
+    unsafe { snelkat_core::cal::ffi_apply::snelkat_core_cal_apply_last_error(buf.as_mut_ptr(), n) };
     String::from_utf8_lossy(&buf).into_owned()
 }
 
@@ -2542,10 +2552,10 @@ fn len1<T: Element>(a: &Ro<'_, T>) -> usize {
     a.as_array().len()
 }
 
-/// `rang_core_cal_apply` (task C4a, research/c4a-apply.md): correct
+/// `snelkat_core_cal_apply` (task C4a, research/c4a-apply.md): correct
 /// (`direction` 0) or corrupt (1) `data` (complex64 `(nrow, nchan, 4)`)
 /// with `flags` (uint8, same shape) by the packed terms (see
-/// `rang.cal_apply.pack`) into `out_data` and `out_flags`. Raises
+/// `snel.cal_apply.pack`) into `out_data` and `out_flags`. Raises
 /// ValueError on invalid input (the core's message) and RuntimeError on a
 /// panic in the core.
 #[pyfunction]
@@ -2600,7 +2610,7 @@ fn cal_apply(
         )));
     }
     let nterm = len1(&kind);
-    let chunk = rang_core::cal::ffi_apply::ApplyChunkC {
+    let chunk = snelkat_core::cal::ffi_apply::ApplyChunkC {
         nrow,
         nchan,
         nant,
@@ -2613,7 +2623,7 @@ fn cal_apply(
         nband,
         first_chan,
     };
-    let terms = rang_core::cal::ffi_apply::ApplyTermsC {
+    let terms = snelkat_core::cal::ffi_apply::ApplyTermsC {
         nterm,
         kind: exact_input(&kind, "kind", &[nterm])?,
         time_interp: exact_input(&time_interp, "time_interp", &[nterm])?,
@@ -2650,7 +2660,7 @@ fn cal_apply(
     // for the duration of the call; the outputs are distinct writable arrays.
     let status = detach(py, || {
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
-            rang_core::cal::ffi_apply::rang_core_cal_apply(
+            snelkat_core::cal::ffi_apply::snelkat_core_cal_apply(
                 &chunk, &terms, direction, threads, od, of,
             )
         }))
@@ -2668,11 +2678,11 @@ fn cal_apply(
     }
 }
 
-/// `rang_core_cal_calwt_scale` (task calwt-terms, research/calwt-terms.md):
+/// `snelkat_core_cal_calwt_scale` (task calwt-terms, research/calwt-terms.md):
 /// CASA's `calwt` weight factor of a solve per row and correlation into
 /// `out` (float64 `(nrow, 4)`), from the rows' `time`, `antenna1`,
 /// `antenna2` and the packed tables that correct the solve's data (see
-/// `rang.cal_apply.pack`). Raises ValueError on invalid input and
+/// `snel.cal_apply.pack`). Raises ValueError on invalid input and
 /// RuntimeError on a panic in the core.
 #[pyfunction]
 #[pyo3(signature = (
@@ -2707,7 +2717,7 @@ fn cal_calwt_scale(
 ) -> PyResult<()> {
     let nrow = len1(&time);
     let nterm = len1(&kind);
-    let chunk = rang_core::cal::ffi_apply::ApplyChunkC {
+    let chunk = snelkat_core::cal::ffi_apply::ApplyChunkC {
         nrow,
         nchan: 0,
         nant,
@@ -2720,7 +2730,7 @@ fn cal_calwt_scale(
         nband: 0,
         first_chan: 0,
     };
-    let terms = rang_core::cal::ffi_apply::ApplyTermsC {
+    let terms = snelkat_core::cal::ffi_apply::ApplyTermsC {
         nterm,
         kind: exact_input(&kind, "kind", &[nterm])?,
         time_interp: exact_input(&time_interp, "time_interp", &[nterm])?,
@@ -2755,7 +2765,7 @@ fn cal_calwt_scale(
     // for the duration of the call; `out` is a distinct writable array.
     let status = detach(py, || {
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
-            rang_core::cal::ffi_apply::rang_core_cal_calwt_scale(&chunk, &terms, threads, o)
+            snelkat_core::cal::ffi_apply::snelkat_core_cal_calwt_scale(&chunk, &terms, threads, o)
         }))
         .unwrap_or(2)
     });
@@ -2771,7 +2781,7 @@ fn cal_calwt_scale(
     }
 }
 
-/// `rang_core::cal::apply::apply_jones` (task C4b, research/c4b-apply-ms.md):
+/// `snelkat_core::cal::apply::apply_jones` (task C4b, research/c4b-apply-ms.md):
 /// correct (`direction` 0) or corrupt (1) `data` (complex64 `(nrow, nchan,
 /// 4)`) with `flags` (uint8, same shape) by binned general 2x2 gains
 /// (complex128 `(ntime_bins, nfreq_bins, nant, 2, 2)`, `valid` uint8
@@ -2800,7 +2810,7 @@ fn cal_apply_jones(
     mut out_data: Rw<'_, Complex32>,
     mut out_flags: Rw<'_, u8>,
 ) -> PyResult<()> {
-    use rang_core::cal::apply::{self, BinnedJones, Chunk, Direction};
+    use snelkat_core::cal::apply::{self, BinnedJones, Chunk, Direction};
     let shape = data.as_array().shape().to_vec();
     if shape.len() != 3 || shape[2] != 4 {
         return Err(PyValueError::new_err(format!(
@@ -2895,15 +2905,16 @@ fn cal_apply_jones(
 /// The closure kernel's last error message on this thread.
 fn closure_last_error() -> String {
     // SAFETY: a null buffer asks for the length only; `buf` then holds it.
-    let n =
-        unsafe { rang_core::ffi_closure::rang_core_closure_last_error(std::ptr::null_mut(), 0) };
+    let n = unsafe {
+        snelkat_core::ffi_closure::snelkat_core_closure_last_error(std::ptr::null_mut(), 0)
+    };
     let mut buf = vec![0_u8; n];
     // SAFETY: `buf` holds `n` bytes.
-    unsafe { rang_core::ffi_closure::rang_core_closure_last_error(buf.as_mut_ptr(), n) };
+    unsafe { snelkat_core::ffi_closure::snelkat_core_closure_last_error(buf.as_mut_ptr(), n) };
     String::from_utf8_lossy(&buf).into_owned()
 }
 
-/// `rang_core_closure_scores`: per-sample closure scores of one family.
+/// `snelkat_core_closure_scores`: per-sample closure scores of one family.
 /// `data`, `model` (complex64) and `weights` (float32) are `(nrow, nchan,
 /// 4)`, `usable` (uint8) and the outputs `residual`, `tv` (float32) and
 /// `count` (uint16) `(nrow, nchan)`, the row columns (uint32) `(nrow,)`.
@@ -2942,7 +2953,7 @@ fn closure_scores(
     }
     let (nrow, nchan) = (shape[0], shape[1]);
     let nstation = stations.as_array().len();
-    let inputs = rang_core::ffi_closure::ClosureInputsC {
+    let inputs = snelkat_core::ffi_closure::ClosureInputsC {
         nrow,
         nchan,
         nant,
@@ -2967,7 +2978,7 @@ fn closure_scores(
     // for the duration of the call; the outputs are distinct writable arrays.
     let status = detach(py, || {
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
-            rang_core::ffi_closure::rang_core_closure_scores(&inputs, residual, tv, count)
+            snelkat_core::ffi_closure::snelkat_core_closure_scores(&inputs, residual, tv, count)
         }))
         .unwrap_or(2)
     });
@@ -2983,7 +2994,7 @@ fn closure_scores(
     }
 }
 
-/// `rang_core_fluxstd_eval`: `out[k] = 10^(sum_j coeffs[j] *
+/// `snelkat_core_fluxstd_eval`: `out[k] = 10^(sum_j coeffs[j] *
 /// log10(freq[k] / unit_hz)^j)`, all float64, `out` as long as `freq`.
 /// Raises ValueError when the core rejects the input (no coefficients, a
 /// non-positive frequency or unit) and RuntimeError on a panic.
@@ -3004,7 +3015,7 @@ fn fluxstd_eval(
     // `out` is a distinct writable array.
     let status = detach(py, || {
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
-            rang_core::ffi_fluxstd::rang_core_fluxstd_eval(
+            snelkat_core::ffi_fluxstd::snelkat_core_fluxstd_eval(
                 ncoeff, coeffs, unit_hz, nfreq, freq, out,
             )
         }))
@@ -3013,10 +3024,10 @@ fn fluxstd_eval(
     match status {
         0 => Ok(()),
         1 => Err(PyValueError::new_err(
-            "rang_core_fluxstd_eval rejected its input (no coefficients, or a non-positive frequency or unit)",
+            "snelkat_core_fluxstd_eval rejected its input (no coefficients, or a non-positive frequency or unit)",
         )),
         s => Err(pyo3::exceptions::PyRuntimeError::new_err(format!(
-            "rang_core_fluxstd_eval failed ({s}): a panic in the core"
+            "snelkat_core_fluxstd_eval failed ({s}): a panic in the core"
         ))),
     }
 }
@@ -3024,7 +3035,7 @@ fn fluxstd_eval(
 /// Tiles the tiled readers have read since the process started (issue #242).
 #[pyfunction]
 fn tile_reads() -> u64 {
-    rang_core::ms::tile_reads()
+    snelkat_core::ms::tile_reads()
 }
 
 /// The instruction set each runtime-dispatched kernel family chose in this
@@ -3035,18 +3046,21 @@ fn tile_reads() -> u64 {
 fn simd_dispatch(py: Python<'_>) -> PyResult<Bound<'_, pyo3::types::PyDict>> {
     let d = pyo3::types::PyDict::new(py);
     let levels = pyo3::types::PyDict::new(py);
-    levels.set_item("wgridder", rang_core::wgridder::simd_level_name())?;
-    levels.set_item("gemclean", rang_core::gemclean::kernels::level().name())?;
-    levels.set_item("leakage", rang_core::cal::leakage::level_name())?;
-    levels.set_item("cal_apply", rang_core::cal::apply::level_name())?;
-    levels.set_item("cal_diag", rang_core::cal::diag::level_name())?;
+    levels.set_item("wgridder", snelkat_core::wgridder::simd_level_name())?;
+    levels.set_item("gemclean", snelkat_core::gemclean::kernels::level().name())?;
+    levels.set_item("leakage", snelkat_core::cal::leakage::level_name())?;
+    levels.set_item("cal_apply", snelkat_core::cal::apply::level_name())?;
+    levels.set_item("cal_diag", snelkat_core::cal::diag::level_name())?;
     levels.set_item(
         "cal_delay_offset",
-        rang_core::cal::delay_offset::level_name(),
+        snelkat_core::cal::delay_offset::level_name(),
     )?;
-    levels.set_item("cal_crosshand", rang_core::cal::crosshand::level_name())?;
-    levels.set_item("multiscale", rang_core::gemclean::multiscale::level_name())?;
-    levels.set_item("ms_write", rang_core::ms_write::level_name())?;
+    levels.set_item("cal_crosshand", snelkat_core::cal::crosshand::level_name())?;
+    levels.set_item(
+        "multiscale",
+        snelkat_core::gemclean::multiscale::level_name(),
+    )?;
+    levels.set_item("ms_write", snelkat_core::ms_write::level_name())?;
     d.set_item("levels", levels)?;
     #[allow(unused_mut)]
     let mut features: Vec<&str> = Vec::new();
@@ -3068,7 +3082,7 @@ fn simd_dispatch(py: Python<'_>) -> PyResult<Bound<'_, pyo3::types::PyDict>> {
 }
 
 /// pocketfft's complex transform in place on interleaved (re, im) values
-/// (issue #185, `rang_core::pocketfft_c`): single precision. `fct` scales as
+/// (issue #185, `snelkat_core::pocketfft_c`): single precision. `fct` scales as
 /// pocketfft scales. Raises for a length with a prime factor other than 2,
 /// 3 and 5.
 #[pyfunction]
@@ -3082,12 +3096,12 @@ fn pocketfft_c64(mut buf: Rw<'_, f64>, fct: f64, forward: bool) -> PyResult<()> 
     pocketfft_c_run(buf.as_slice_mut()?, fct, forward)
 }
 
-fn pocketfft_c_run<T: rang_core::pocketfft_c::Real + PartialEq>(
+fn pocketfft_c_run<T: snelkat_core::pocketfft_c::Real + PartialEq>(
     s: &mut [T],
     fct: T,
     forward: bool,
 ) -> PyResult<()> {
-    use rang_core::pocketfft_c::{C, Plan};
+    use snelkat_core::pocketfft_c::{C, Plan};
     if !s.len().is_multiple_of(2) {
         return Err(PyValueError::new_err("interleaved complex values expected"));
     }
@@ -3111,12 +3125,12 @@ fn pocketfft_c_run<T: rang_core::pocketfft_c::Real + PartialEq>(
     Ok(())
 }
 
-/// The extension module `rang._core`.
+/// The extension module `snel._core`.
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add(
         "__doc__",
-        "PyO3 extension over the Rang core (research/core-j-packaging.md, research/p7-architecture.md)",
+        "PyO3 extension over the snelkat core (research/core-j-packaging.md, research/p7-architecture.md)",
     )?;
     m.add_function(wrap_pyfunction!(data_address, m)?)?;
     m.add_function(wrap_pyfunction!(simd_dispatch, m)?)?;
@@ -3236,7 +3250,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(smooth_clip::smooth_clip, m)?)?;
     m.add_function(wrap_pyfunction!(smooth_clip::smooth_clip_link, m)?)?;
     m.add_function(wrap_pyfunction!(flag_model::subtract_smooth_model, m)?)?;
-    m.add_function(wrap_pyfunction!(flag_residual::flag_residual_rang, m)?)?;
+    m.add_function(wrap_pyfunction!(flag_residual::flag_residual_snel, m)?)?;
     m.add_function(wrap_pyfunction!(flag_residual::flag_residual_quartical, m)?)?;
     // Issue #58: flags at the gain solve (research/solver-flags.md).
     m.add_function(wrap_pyfunction!(flag_residual::flag_residual_diag, m)?)?;
@@ -3255,7 +3269,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(gemclean_predict::gemclean_predict, m)?)?;
     // Task G8: gemclean's command line for the console script (research/g8-wheel.md).
     m.add_function(wrap_pyfunction!(gemclean_cli::gemclean_main, m)?)?;
-    // research/msv4-image.md: GeMClean fed from an MSv4 store through rang.msv4.
+    // research/msv4-image.md: GeMClean fed from an MSv4 store through snel.msv4.
     m.add_function(wrap_pyfunction!(gemclean_cli::gemclean_main_source, m)?)?;
     m.add_function(wrap_pyfunction!(gemclean_cli::gemclean_inputs, m)?)?;
     // DD12: GeMClean's multi-scale minor cycle on an image (research/dd12-msclean.md).

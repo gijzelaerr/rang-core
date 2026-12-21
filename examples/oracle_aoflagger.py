@@ -93,7 +93,7 @@ def container(jobs_dir):
         name = job["name"]
         params_path = jobs_dir / f"{name}.params.lua"
         params_path.write_text(lua_table(job["params"]))
-        os.environ["RANG_AFLAG_PARAMS"] = str(params_path)
+        os.environ["SNEL_AFLAG_PARAMS"] = str(params_path)
         strategy = flagger.load_strategy_file(job["lua"])
         images = inputs[f"{name}_img"]
         masks = inputs[f"{name}_mask"]
@@ -227,13 +227,13 @@ def parse_time(text):
 
 def load_strategy(strategy_dir, name):
     sys.path.insert(0, str(ROOT / "python"))
-    from rang import core_flag
+    from snel import core_flag
 
     return core_flag.parse_strategy((Path(strategy_dir) / name).read_text())
 
 
 def st_params(kwargs):
-    from rang import core_flag
+    from snel import core_flag
 
     params = dict(core_flag.SUM_THRESHOLD_DEFAULTS)
     params.update(kwargs)
@@ -547,7 +547,7 @@ def expand(window, ubl_index, time_inv, ncorr):
 
 def port_step(arrays, masks, ubl_index, time_inv, step, window):
     """One strategy step through the port, from window flags to window flags."""
-    from rang import core_flag
+    from snel import core_flag
 
     res = core_flag.flag_rows(
         arrays["DATA"],
@@ -567,7 +567,7 @@ def port_step(arrays, masks, ubl_index, time_inv, step, window):
 
 
 def cmd_chain(oracle, strategy_dir, variant, out, host_run=None):
-    from rang import core_flag
+    from snel import core_flag
 
     out.mkdir(parents=True, exist_ok=False)
     receipt = {
@@ -658,7 +658,7 @@ def cmd_port_cost(oracle, strategy_dir, label, out):
     """The port on the same isolated `sum_threshold` steps as `stages` (one
     step per `flag_rows` call), for the cost comparison; also checks that each
     step reproduces the oracle's window flags."""
-    from rang import core_flag
+    from snel import core_flag
 
     out.mkdir(parents=True, exist_ok=True)
     strategy_name = dict(CONTROLS)[label]

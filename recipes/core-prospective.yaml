@@ -1,6 +1,6 @@
-# rang-recipe: research
+# snel-recipe: research
 # A research recipe: it replays a frozen campaign and compares it with its
-# archive; it is not a recipe for your own Measurement Set (rang-chain.yaml).
+# archive; it is not a recipe for your own Measurement Set (snel-chain.yaml).
 # Core-native prospective track: Rust core, no Measurement Set, no solver subprocess.
 # Sits beside the frozen recipes/tv-flagging-prospective.yaml and never
 # replaces it (research/core-h-recipes.md, research/core-phase3b.md).
@@ -10,9 +10,9 @@ opts:
   log: {nest: 1}
 
 cabs:
-  rang-core-prospective:
+  snel-prospective:
     flavour: python
-    command: rang.core_cli.prospective
+    command: snel.core_cli.prospective
     inputs:
       run_dir: {dtype: str, required: true}
       inputs_dir: {dtype: Directory, required: true}
@@ -32,17 +32,17 @@ core-prospective:
     comparison: {dtype: File, implicit: '{recipe.run-dir}/compare-archive.json', path_policies: {mkdir_parent: false}}
   steps:
     confirmation:
-      cab: rang-core-prospective
+      cab: snel-prospective
       params:
         run_dir: =recipe.run-dir
         inputs_dir: =recipe.inputs-dir
         iterations: =recipe.iterations
     environment:
-      cab: rang-core-environment
+      cab: snel-environment
       params:
         run_dir: =recipe.run-dir
     compare:
-      cab: rang-core-compare
+      cab: snel-compare
       params:
         stage: prospective
         result: '{recipe.run-dir}/result.json'

@@ -2588,7 +2588,7 @@ dependencies = [
  "candle-core",
  "candle-onnx",
  "dl1-burn",
- "rang-core",
+ "snelkat-core",
  "rayon",
  "tract-linalg",
  "tract-onnx",
@@ -5430,16 +5430,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "rang-core"
+name = "snelkat-core"
 version = "0.3.0"
 dependencies = [
- "rang-sim",
+ "snelkat-sim",
  "rayon",
  "rustfft",
 ]
 
 [[package]]
-name = "rang-sim"
+name = "snelkat-sim"
 version = "0.3.0"
 
 [[package]]

@@ -5,7 +5,7 @@ sandwich, on seeded simulated arrays (tests/test_cal_delay.py's)."""
 
 import numpy as np
 import pytest
-from rang import cal_delay, core_config
+from snel import cal_delay, core_config
 from test_cal_delay import run, simulate, with_offsets
 
 TIGHT = {"stop_fraction": 1.0, "stop_criterion": 1e-12, "max_iterations": 200}

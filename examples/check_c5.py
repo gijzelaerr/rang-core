@@ -30,7 +30,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 
 import check_formats as cf
-from rang import cal_gain, cal_selfcal, core_model, core_ms
+from snel import cal_gain, cal_selfcal, core_model, core_ms
 
 QC = "/opt/qc/bin/python"
 LOCK = Path.home() / ".rang-heavy.lock"
@@ -227,7 +227,7 @@ def t0(run):
 def t0_apply(ms, sol):
     """The applied twin against MODEL_TRUE (relative to |M| on cells with
     |M| above 1 % of its maximum)."""
-    from rang import core_writeback
+    from snel import core_writeback
 
     with core_writeback.WriteBack(ms, stage="c5-t0") as w:
         cal_selfcal.apply(w, sol, input_column="DATA", output_column="CORRECTED_DATA")
@@ -308,7 +308,7 @@ def image_of(loop):
 
 def config_text(loop):
     return (
-        "schema: rang-config\nversion: 1\nfields: {target: [SIM-TARGET]}\n"
+        "schema: snel-config\nversion: 1\nfields: {target: [SIM-TARGET]}\n"
         f"image: {image_of(loop)}\nselfcal:\n"
         f"  rounds: {ROUNDS.get(loop, 2)}\n  terms: {LOOPS[loop.removesuffix('-fine')]}\n"
         "  input_column: DATA\n  refant: 0\nrun: {stages: [selfcal]}\n"
@@ -327,7 +327,7 @@ def loop(run, case, loop_name):
         env = dict(os.environ)
         env["PATH"] = f"{ROOT / 'core/target/release'}:{env['PATH']}"
         started = time.perf_counter()
-        argv = ["flock", str(LOCK), str(Path(sys.executable).parent / "rang-core"),
+        argv = ["flock", str(LOCK), str(Path(sys.executable).parent / "snel"),
                 "selfcal", str(config), str(ms), "--run-dir", str(run_dir)]  # fmt: skip
         with (d / "stage.log").open("w") as log:
             subprocess.run(["/usr/bin/time", "-v", *argv], stdout=log,
@@ -373,7 +373,7 @@ def loop(run, case, loop_name):
 
 
 def expected_bins(solint, meta, rows):
-    """The frozen rule of G4, written apart from rang.cal_selfcal: per scan
+    """The frozen rule of G4, written apart from snel.cal_selfcal: per scan
     N integrations from its start ('inf' all, 'int' 1), or CASA's bins for
     seconds; returns (bin per row, gain_time, scan per bin)."""
     t, s = meta["TIME"][rows], meta["SCAN_NUMBER"][rows]
@@ -526,7 +526,7 @@ def qc(run, case, loop_name):
             shutil.copytree(ms, copy)
             prefix = Path(r["store"]).parent / "image"
             core_model.write_model_data(copy, prefix, 3, stage="c5-qc")
-        # Precondition: rang's re-solve on the copy equals the stored gains.
+        # Precondition: snelkat's re-solve on the copy equals the stored gains.
         again = cal_selfcal.solve(
             copy, {**term}, rows=rows, field_id=3, input_column="DATA",
             model_column="MODEL_DATA", weight_column="WEIGHT_SPECTRUM", refant=0,

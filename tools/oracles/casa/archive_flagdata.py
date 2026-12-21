@@ -2,7 +2,7 @@
 """Archive CASA's flags on V8b's synthetic fixed-mode cases for CI
 (research/v8b-flagdata.md): per case the SHA-256 of `np.packbits` of FLAG
 (row, chan, corr order) and of FLAG_ROW, and CASA's summary returns, so that
-`tests/test_v8b_flagdata.py` checks rang against CASA without CASA.
+`tests/test_v8b_flagdata.py` checks snelkat against CASA without CASA.
 
 Usage: archive_flagdata.py CASA_DIR OUT.json
 """

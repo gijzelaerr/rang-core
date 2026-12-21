@@ -9,8 +9,8 @@ import json
 import sys
 from pathlib import Path
 
-from rang import f2flag as ff
-from rang import f3flag as f3
+from snel import f2flag as ff
+from snel import f3flag as f3
 
 spec = importlib.util.spec_from_file_location(
     "f2_params", Path(__file__).resolve().parent / "f2_params.py"

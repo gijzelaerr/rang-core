@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: MIT
-"""Compare rang's table reader with python-casacore on the string columns of
+"""Compare snelkat's table reader with python-casacore on the string columns of
 real Measurement Sets (research/feed-poltype-read.md).
 
 Two steps, as python-casacore runs in WSL and the reader natively:
 
     python tools/oracles/strarray/compare.py dump out.json MS...   # WSL, casacore
-    python tools/oracles/strarray/compare.py check out.json        # Windows, rang
+    python tools/oracles/strarray/compare.py check out.json        # Windows, snelkat
 
 `dump` writes every cell of every string column (scalar and array) of the
 main table and each subtable, as `getcell` returns it (None for an undefined
 cell), for at most `ROWS` rows per table. `check` reads the same cells with
-`rang.core_ms`, cell by cell and as whole columns where the shapes agree, and
+`snel.core_ms`, cell by cell and as whole columns where the shapes agree, and
 prints one line per table and a total; it exits 1 on any difference.
 IncrementalStMan string columns are outside the reader's scope: `check`
 only requires that it refuses them with its "is not supported" error.
@@ -84,7 +84,7 @@ def dump(out, mss):
 
 def check(path):
     import numpy as np
-    from rang import core_ms
+    from snel import core_ms
 
     result = json.loads(Path(path).read_text(encoding="utf-8"))
     bad = total = refused = 0
@@ -112,7 +112,7 @@ def check(path):
                         try:
                             t.getcol(col, row, 1)
                             notes.append(
-                                f"{col}[{row}] undefined in casacore, read by rang"
+                                f"{col}[{row}] undefined in casacore, read by snelkat"
                             )
                         except OSError:
                             pass

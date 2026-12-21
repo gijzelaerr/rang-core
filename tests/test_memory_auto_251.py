@@ -4,7 +4,7 @@ available; numbers unchanged; chunking (and so results) do not depend on it."""
 
 import numpy as np
 import pytest
-from rang import core_chunks, core_config, core_pipeline
+from snel import core_chunks, core_config, core_pipeline
 from test_w2_commands import cli, column, make_ms, pytestmark, write_config  # noqa: F401
 
 GIB = 1 << 30

@@ -28,7 +28,7 @@ local function box_cascade(sigma)
 end
 
 function execute(input)
-  local P = dofile(os.getenv("RANG_AFLAG_PARAMS"))
+  local P = dofile(os.getenv("SNEL_AFLAG_PARAMS"))
   local sens = SENS_PER_SIGMA * P.outlier_nsigma
   local kx, vx = box_cascade(P.spike_width_time)
   local ky, vy = box_cascade(P.spike_width_freq)

@@ -9,8 +9,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core, core_cli, core_ms_write
-from rang import lightcurve as lc
+from snel import core, core_cli, core_ms_write
+from snel import lightcurve as lc
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -66,7 +66,7 @@ def test_stokes_v_matches_the_numpy_rule():
     assert weight[3, 2] == 0.0 and vis[3, 2] == 0
     # I is the I path unchanged.
     vi, wi = lc.stokes(data, weights, flags, "I")
-    from rang import core_weights
+    from snel import core_weights
 
     vi2, wi2 = core_weights.stokes_i(data, weights, flags)
     assert np.array_equal(vi, vi2) and np.array_equal(wi, wi2)

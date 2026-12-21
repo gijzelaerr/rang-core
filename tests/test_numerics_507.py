@@ -14,7 +14,7 @@ import pytest
 import test_cal_delay
 import test_cal_gain
 import test_cal_pol
-from rang import (
+from snel import (
     cal_chain,
     cal_pol,
     core_grid,
@@ -161,7 +161,7 @@ def test_the_calibrate_summary_reports_the_count(tmp_path):
     config.write_text(CONFIG.replace("[calibrate, apply]", "[calibrate]"), "utf-8")
     state = cli("calibrate", config, ms)
     assert state["stages"]["calibrate"]["status"] == "done"
-    path = ms.with_name("x.ms.rang-run") / "calibrate" / "summary.json"
+    path = ms.with_name("x.ms.snel-run") / "calibrate" / "summary.json"
     summary = json.loads(path.read_text("utf-8"))
     by_step = {s["name"]: s.get("nonfinite_cells", 0) for s in summary["steps"]}
     assert by_step["K"] == n and 0 < by_step["G"] <= n and 0 < by_step["B"] <= n
@@ -224,7 +224,7 @@ def test_the_exact_gridder_refuses_non_finite_uvw_on_a_weighted_row():
 
 @needs_writer
 def test_core_imaging_reader_flags_rows_with_non_finite_uvw(tmp_path):
-    from rang import core_writeback
+    from snel import core_writeback
     from test_w2_commands import make_ms
 
     ms = make_ms(tmp_path / "x.ms")

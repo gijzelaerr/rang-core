@@ -6,7 +6,7 @@ import aoflagger
 import numpy as np
 f = aoflagger.AOFlagger()
 sens = 0.5
-os.environ["RANG_SENS"] = str(sens)
+os.environ["SNEL_SENS"] = str(sens)
 rng = np.random.default_rng(7)
 for lua in ("/probe/st_abs.lua", "/probe/st_abs2.lua"):
     s = f.load_strategy_file(lua)

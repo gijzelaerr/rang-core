@@ -15,8 +15,8 @@ import types
 
 import numpy as np
 import pytest
-from rang import cal_chain, core, core_ms, core_ms_write
-from rang import core_writeback as wb
+from snel import cal_chain, core, core_ms, core_ms_write
+from snel import core_writeback as wb
 from test_c2e_calibrate import calibrator_ms, reference_terms, same_table
 from test_field_cache import COLUMNS, _sha
 
@@ -88,9 +88,9 @@ def test_the_plan_refuses_what_is_not_independent(why, monkeypatch):
     elif why == "solver flags":
         kw["sf"] = {"cfg": {}}
     elif why == "env off":
-        monkeypatch.setenv("RANG_CAL_CONCURRENT", "0")
+        monkeypatch.setenv("SNEL_CAL_CONCURRENT", "0")
     elif why == "solve trace":  # one trace file per solve, one process only
-        monkeypatch.setenv("RANG_SOLVE_TRACE", "trace")
+        monkeypatch.setenv("SNEL_SOLVE_TRACE", "trace")
     elif why == "extend late":
         terms = [*terms, dict(terms[6], name="extend2")]
     assert cal_chain.concurrent_plan(terms, **kw) is None
@@ -106,7 +106,7 @@ def test_a_pooled_executor_keeps_it_serial():
 
 
 def test_the_variable_is_registered():
-    assert "RANG_CAL_CONCURRENT" in {v.name for v in core.ENVIRONMENT}
+    assert "SNEL_CAL_CONCURRENT" in {v.name for v in core.ENVIRONMENT}
 
 
 # -- known row counts --------------------------------------------------------------------
@@ -154,7 +154,7 @@ def _chain(ms, out, terms, lines):
 def test_the_chain_is_bit_for_bit_serial_and_concurrent(src, tmp_path, monkeypatch):
     arms = {}
     for arm in ("serial", "concurrent"):
-        monkeypatch.setenv("RANG_CAL_CONCURRENT", "0" if arm == "serial" else "1")
+        monkeypatch.setenv("SNEL_CAL_CONCURRENT", "0" if arm == "serial" else "1")
         ms = shutil.copytree(src, tmp_path / arm / "x.ms")
         lines = []
         before = wb.flag_writes()
@@ -186,7 +186,7 @@ def test_the_chain_is_bit_for_bit_serial_and_concurrent(src, tmp_path, monkeypat
 
 
 def test_an_error_in_the_child_fails_the_run(src, tmp_path, monkeypatch):
-    monkeypatch.setenv("RANG_CAL_CONCURRENT", "1")
+    monkeypatch.setenv("SNEL_CAL_CONCURRENT", "1")
     ms = shutil.copytree(src, tmp_path / "x.ms")
     terms = _terms()
     terms[3] = dict(terms[3], calmode="nonsense")  # Gsec, in the child
@@ -205,7 +205,7 @@ def test_skip_filled_b_is_the_same_serial_and_concurrent(src, tmp_path, monkeypa
     ]
     arms = {}
     for arm in ("serial", "concurrent"):
-        monkeypatch.setenv("RANG_CAL_CONCURRENT", "0" if arm == "serial" else "1")
+        monkeypatch.setenv("SNEL_CAL_CONCURRENT", "0" if arm == "serial" else "1")
         ms = shutil.copytree(src, tmp_path / arm / "x.ms")
         lines = []
         arms[arm] = (ms, _chain(ms, tmp_path / arm / "tables", terms, lines), lines)
@@ -266,7 +266,7 @@ def test_unshippable_arguments_run_the_block_here(src, tmp_path, monkeypatch):
     monkeypatch.setattr(cal_chain, "_unshippable", lambda payload: "test reason")
     arms = {}
     for arm in ("serial", "fallback"):
-        monkeypatch.setenv("RANG_CAL_CONCURRENT", "0" if arm == "serial" else "1")
+        monkeypatch.setenv("SNEL_CAL_CONCURRENT", "0" if arm == "serial" else "1")
         ms = shutil.copytree(src, tmp_path / arm / "x.ms")
         lines = []
         arms[arm] = (ms, _chain(ms, tmp_path / arm / "tables", _terms(), lines), lines)
@@ -292,7 +292,7 @@ import os, pathlib, pickle, sys
 ms, out, terms, marks = sys.argv[1:5]
 with open(marks, "a") as f:
     f.write(f"{os.getpid()}\\n")
-from rang import cal_chain
+from snel import cal_chain
 
 terms = pickle.loads(pathlib.Path(terms).read_bytes())
 cal_chain.run(ms, terms, out_dir=out, weight_column="WEIGHT", log=print)
@@ -315,8 +315,8 @@ def test_an_unguarded_script_runs_once(src, tmp_path, launch):
         if launch == "script"
         else [sys.executable, "-m", "unguarded_cal"]
     )
-    env = {**os.environ, "RANG_CAL_CONCURRENT": "1"}
-    env.pop("RANG_SOLVE_TRACE", None)
+    env = {**os.environ, "SNEL_CAL_CONCURRENT": "1"}
+    env.pop("SNEL_SOLVE_TRACE", None)
     run = subprocess.run(
         [*head, str(ms), str(tmp_path / "tables"), str(tmp_path / "terms.pkl"),
          str(marks)],

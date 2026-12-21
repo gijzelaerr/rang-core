@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 import pytest
-from rang import core_grid
+from snel import core_grid
 
 C_LIGHT = 299792458.0
 

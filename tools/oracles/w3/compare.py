@@ -5,7 +5,7 @@
     python compare.py config CASE ARM NROWS OUT.yaml STRATEGY
     python compare.py verdict RUN OUT.json     # every arm against U, criteria 1-8
 
-Columns are read with casacure (python-casacore's API, not rang's reader) in
+Columns are read with casacure (python-casacore's API, not snelkat's reader) in
 row chunks, so hashing a whole-array MS stays within a few hundred MB. A
 column's hash is over its cells in row order (C order, the dtype casacure
 returns); flag versions are hashed the same way, keyed by their order and
@@ -116,7 +116,7 @@ def config(case, arm, nrows, out, strategy):
         fields.append(f"  gcal: [{c['gcal']}]")
     if c["target"]:
         fields.append(f"  target: [{c['target']}]")
-    lines = ["schema: rang-config", "version: 1", "fields:", *fields]
+    lines = ["schema: snel-config", "version: 1", "fields:", *fields]
     if data:
         lines += ["data:", *[f"  {d}" for d in data]]
     lines += ["flag:", f"  strategy: {strategy}"]

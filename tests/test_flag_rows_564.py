@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: MIT
 """Issue #564: vectorised `return_inverse` baseline indexing and cached static
-masks in `rang.core_flag.flag_rows`, plus single-pass sequential `block_rows`
-MS reads and single-session `WriteBack` writes in `rang.solver_flags.flag_pass`,
+masks in `snel.core_flag.flag_rows`, plus single-pass sequential `block_rows`
+MS reads and single-session `WriteBack` writes in `snel.solver_flags.flag_pass`,
 with byte-identical outputs."""
 
 import shutil
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     cal_gain,
     core_chunks,
     core_flag,
@@ -36,7 +36,7 @@ def _reference_ubl_and_index(antenna1, antenna2):
 def test_unique_baselines_and_index_matches_dict_reference_and_caches_masks(
     monkeypatch,
 ):
-    pytest.importorskip("rang._core")
+    pytest.importorskip("snel._core")
     rng = np.random.default_rng(564)
     for nrow, nant in ((0, 4), (1, 4), (37, 6), (500, 14)):
         a1 = rng.integers(0, nant, size=nrow, dtype=np.int32)
@@ -186,7 +186,7 @@ def _flag_pass_reference(fld, tb, sol, cfg, write=None):
 def test_solver_flags_single_read_and_writeback_pass_equals_reference(
     tmp_path, monkeypatch, block_cells
 ):
-    from rang import cal_fluxscale
+    from snel import cal_fluxscale
     from test_c2e_calibrate import calibrator_ms
 
     base = calibrator_ms(tmp_path / "base.ms", seed=564)
@@ -279,7 +279,7 @@ def test_solver_flags_single_read_and_writeback_pass_equals_reference(
         tb,
         sol,
         cfg,
-        solver_flags.or_writer(ms_ref, flag_backup="rang_original", stage="calibrate"),
+        solver_flags.or_writer(ms_ref, flag_backup="snel_original", stage="calibrate"),
     )
 
     wb_sessions = []
@@ -304,7 +304,7 @@ def test_solver_flags_single_read_and_writeback_pass_equals_reference(
         tb,
         sol,
         cfg,
-        solver_flags.or_writer(ms_new, flag_backup="rang_original", stage="calibrate"),
+        solver_flags.or_writer(ms_new, flag_backup="snel_original", stage="calibrate"),
     )
 
     assert rec_new == rec_ref

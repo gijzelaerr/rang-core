@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-REPOSITORY = "https://github.com/gijzelaerr/rang-core/"
+REPOSITORY = "https://github.com/gijzelaerr/snelkat/"
 RESEARCH = ROOT / "research"
 
 # The sdist carries README.md but no research/, docs/ or .github/.
@@ -62,7 +62,7 @@ def test_readme_sections_in_order():
 def test_readme_links_are_absolute_and_exist():
     prefix = re.compile(
         rf"^(?:{re.escape(REPOSITORY)}(?:blob|tree)/main/"
-        r"|https://raw\.githubusercontent\.com/gijzelaerr/rang-core/main/)"
+        r"|https://raw\.githubusercontent\.com/gijzelaerr/snelkat/main/)"
     )
     targets = _targets(_readme())
     assert len(targets) > 20
@@ -101,7 +101,7 @@ def test_no_dated_stack_in_the_research_index():
 @checkout_only
 def test_state_structure():
     state = (RESEARCH / "STATE.md").read_text(encoding="utf-8")
-    assert state.startswith("# Rang research state\n\n## Current status\n")
+    assert state.startswith("# snelkat research state\n\n## Current status\n")
     assert state.index("## Current status") < state.index("## Log (newest first)")
     assert "STATE-history.md" in state
     assert "FINAL CHECKED PUBLICATION READY" not in state

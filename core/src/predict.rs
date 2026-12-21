@@ -36,7 +36,7 @@
 //! > NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 //! > SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 //!
-//! The translation and its integration are part of Rang (MIT).
+//! The translation and its integration are part of snelkat (MIT).
 //! Validation: `research/core-phase3c-a.md`. Positive Fourier phase, the
 //! convention of the MS and of africanus.
 
@@ -177,13 +177,13 @@ pub enum Method {
 }
 
 impl Method {
-    /// `RANG_PREDICT_METHOD`: `direct` selects `Direct`; unset, empty or
+    /// `SNEL_PREDICT_METHOD`: `direct` selects `Direct`; unset, empty or
     /// `recurrence` selects `Recurrence`.
     pub fn from_env() -> Result<Self, &'static str> {
-        match std::env::var("RANG_PREDICT_METHOD").as_deref() {
+        match crate::legacy::var("SNEL_PREDICT_METHOD").as_deref() {
             Err(_) | Ok("") | Ok("recurrence") => Ok(Method::Recurrence),
             Ok("direct") => Ok(Method::Direct),
-            Ok(_) => Err("RANG_PREDICT_METHOD must be direct or recurrence"),
+            Ok(_) => Err("SNEL_PREDICT_METHOD must be direct or recurrence"),
         }
     }
 }
@@ -461,7 +461,7 @@ pub fn predict_into_method(
     Ok(spectrum)
 }
 
-/// `predict_into_method` with the method of `RANG_PREDICT_METHOD`
+/// `predict_into_method` with the method of `SNEL_PREDICT_METHOD`
 /// (`Method::from_env`; by default `Recurrence`).
 pub fn predict_into_blocks(
     uvw: &[f64],
@@ -800,7 +800,7 @@ mod tests {
     }
 
     /// Timing at the UHF model's shape (point components, ordinary
-    /// polynomials, 4,096 channels): `cargo test --release -p rang-core
+    /// polynomials, 4,096 channels): `cargo test --release -p snelkat-core
     /// predict::tests::bench -- --ignored --nocapture`, with
     /// `PREDICT_PAR_BENCH=rows,nsrc,threads,...` to change the shape. Times
     /// both methods at each thread count and prints the recurrence's error.

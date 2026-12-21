@@ -128,7 +128,7 @@ def noise_scale(out, run=REAL_RUN, m0c=M0C):
         parts += [d.real * s, d.imag * s]
     v = np.concatenate(parts)
     k = float((1.4826 * np.median(np.abs(v - np.median(v)))) ** 2)
-    # The thermal Stokes I image noise this implies, with rang's w_I weights:
+    # The thermal Stokes I image noise this implies, with snelkat's w_I weights:
     # Var Re V_I = (k/w_xx + k/w_yy) / 4 per cell.
     wxx = np.where(flag[..., 0], 0, w[..., 0])
     wyy = np.where(flag[..., 3], 0, w[..., 3])
@@ -149,7 +149,7 @@ def noise_scale(out, run=REAL_RUN, m0c=M0C):
 
 def simulate(name, outdir, nonoise=False, d0err=False, k=None):
     """Section 2: the simulated copy of the subset and its run directory."""
-    from rang import core_ms_write
+    from snel import core_ms_write
 
     t0 = time.perf_counter()
     outdir = Path(outdir)
@@ -301,7 +301,7 @@ def grid_point(run, kind, ti, model, out, cap=500, stop_fraction=None, pinned=No
     per-direction measure) on a simulated run, with section 4's measures.
     `pinned` overrides the run's pinned directions (DD6: `[]` leaves d0
     free); a run without `truth.npz` (real data, DD6) gets no `e_d`."""
-    from rang import cal_gain
+    from snel import cal_gain
 
     run = Path(run)
     ctx = dd4.context(run, ti=ti)

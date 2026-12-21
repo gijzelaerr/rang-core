@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.cal_gain_solve_streamed`: the diagonal gain solve of
-//! `rang_core::cal::diag` streamed from a file of cell records
-//! (`rang_core::cal::diag_stream`; issue #34, `research/selfcal-memory.md`),
-//! for `rang.cal_stream`.
+//! `snel._core.cal_gain_solve_streamed`: the diagonal gain solve of
+//! `snelkat_core::cal::diag` streamed from a file of cell records
+//! (`snelkat_core::cal::diag_stream`; issue #34, `research/selfcal-memory.md`),
+//! for `snel.cal_stream`.
 
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use rang_core::cal::diag::{Kind, Settings};
-use rang_core::cal::diag_stream;
+use snelkat_core::cal::diag::{Kind, Settings};
+use snelkat_core::cal::diag_stream;
 use std::path::PathBuf;
 
 /// Bytes of one cell record of the stream file.

@@ -1,5 +1,5 @@
 """W4 (research/w4-unsupported.md): build one small MS per case from A1's
-small MS and run `rang-core config check`, `flag`, `calibrate`, `apply` and
+small MS and run `snel config check`, `flag`, `calibrate`, `apply` and
 `image` on each, against the expectations frozen in section 3 of the note
 and the comparisons of section 4.
 
@@ -21,8 +21,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_ms, core_ms_write
-from rang.formats import flagversions, quartical_store
+from snel import core_ms, core_ms_write
+from snel.formats import flagversions, quartical_store
 
 A1_SMALL = Path("/mnt/d/rang/outputs/fp-a1-20261106-simtruth/small/a1-small.ms")
 STRATEGY = (
@@ -524,7 +524,7 @@ def case_list():
 
 def base_config(strategy, gemclean):
     return {
-        "schema": "rang-config",
+        "schema": "snel-config",
         "version": 1,
         "fields": {"fcal": [FCAL], "target": [TARGET]},
         "flag": {"strategy": str(strategy)},
@@ -570,11 +570,11 @@ def fingerprint(ms):
     return out
 
 
-def rang_core(python):
+def snel_cli(python):
     return [
         python,
         "-c",
-        "import sys; from rang.core_cli import main; sys.exit(main())",
+        "import sys; from snel.core_cli import main; sys.exit(main())",
     ]
 
 
@@ -595,7 +595,7 @@ def run_step(case_dir, ms, config, command, tag, python, hashed=True):
     before = fingerprint(ms) if hashed and ms.exists() else None
     started = time.perf_counter()
     done = subprocess.run(
-        ["nice", "-n", "10", *rang_core(python), *argv],
+        ["nice", "-n", "10", *snel_cli(python), *argv],
         capture_output=True,
         text=True,
         check=False,
@@ -690,7 +690,7 @@ def port_flags(ms, strategy):
     """Criterion 5: `core_flag.flag_rows` per (field, ddid, scan) on arrays
     read with casacure, as W2 criterion 2."""
     import casacure.tables as ct
-    from rang import core_flag
+    from snel import core_flag
 
     strategies = core_flag.parse_strategy(Path(strategy).read_text(encoding="utf-8"))
     masks = [core_flag.load_static_mask(p) for p in core_flag.static_mask_files()]

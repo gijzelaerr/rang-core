@@ -10,9 +10,9 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
-from rang import sim_output
-from rang.observability import channel_design, solve_sky_locked
-from rang.pointing import Observation, component_list
+from snel import sim_output
+from snel.observability import channel_design, solve_sky_locked
+from snel.pointing import Observation, component_list
 
 
 def main():

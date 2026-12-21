@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: MIT
 """Issue #56: gemclean writes one progress line per major cycle as the cycle
 ends (cycle, peak, threshold, components so far, wall seconds), before the
-end-of-run report, and `rang-core watch` shows the last one."""
+end-of-run report, and `snel watch` shows the last one."""
 
 import importlib.util
 import re
 import subprocess
 from pathlib import Path
 
-from rang import core_pipeline, watch
+from snel import core_pipeline, watch
 
 HERE = Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("g8", HERE / "test_g8_gemclean.py")
@@ -50,5 +50,5 @@ def test_one_line_per_major_cycle_before_the_report(tmp_path):
     assert comps == sorted(comps)
     # Written as each cycle ends: every progress line comes before the summary.
     assert max(i for i, _ in found) < summary
-    # rang-core watch shows the last one.
+    # snel watch shows the last one.
     assert watch.last_cycle_line(log) == text[found[-1][0]]

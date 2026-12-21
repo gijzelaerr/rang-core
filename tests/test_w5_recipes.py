@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""W5 (research/w5-stimela.md): the user recipe calls the rang-core commands,
+"""W5 (research/w5-stimela.md): the user recipe calls the snelkat commands,
 and every research recipe is marked as one. Static text checks, as
 tests/test_core_cli.py does: no Stimela or YAML import."""
 
@@ -7,12 +7,12 @@ import argparse
 import re
 from pathlib import Path
 
-from rang import core_cli
+from snel import core_cli
 
 ROOT = Path(__file__).resolve().parents[1]
 RECIPES = sorted((ROOT / "recipes").glob("*.yaml"))
-MARKER = re.compile(r"\A# rang-recipe: (research|user)\n")
-USER = {"rang-cabs.yaml", "rang-chain.yaml"}
+MARKER = re.compile(r"\A# snel-recipe: (research|user)\n")
+USER = {"snel-cabs.yaml", "snel-chain.yaml"}
 VERBS = ("flag", "calibrate", "apply", "image")
 
 
@@ -60,22 +60,22 @@ def _pipeline_arguments(verb):
 
 
 def test_user_cabs_are_the_console_commands_with_their_arguments():
-    text = (ROOT / "recipes/rang-cabs.yaml").read_text(encoding="utf-8")
-    cabs = dict(re.findall(r"^  (rang-[\w-]+):\n((?:    .*\n)+)", text, re.MULTILINE))
-    assert sorted(cabs) == sorted(f"rang-{v}" for v in VERBS)
-    anchor = re.search(r"inputs: &rang-command-inputs\n((?:      .*\n)+)", text)
+    text = (ROOT / "recipes/snel-cabs.yaml").read_text(encoding="utf-8")
+    cabs = dict(re.findall(r"^  (snel-[\w-]+):\n((?:    .*\n)+)", text, re.MULTILINE))
+    assert sorted(cabs) == sorted(f"snel-{v}" for v in VERBS)
+    anchor = re.search(r"inputs: &snel-command-inputs\n((?:      .*\n)+)", text)
     inputs = dict(
         re.findall(
             r"^      ([\w-]+):\n((?:        .*\n)+)", anchor.group(1), re.MULTILINE
         )
     )
     for verb in VERBS:
-        body = cabs[f"rang-{verb}"]
-        assert re.search(rf"^    command: rang-core {verb}$", body, re.MULTILINE)
+        body = cabs[f"snel-{verb}"]
+        assert re.search(rf"^    command: snel {verb}$", body, re.MULTILINE)
         assert "flavour" not in body  # binary: the console script, not a function
         assert '    policies: {prefix: "--"}' in body
         if verb != "flag":
-            assert "    inputs: *rang-command-inputs" in body
+            assert "    inputs: *snel-command-inputs" in body
         assert verb in core_cli.USER_COMMANDS
         positional, options = _pipeline_arguments(verb)
         given = [n for n, b in inputs.items() if "positional: true" in b]
@@ -91,12 +91,12 @@ def test_user_cabs_are_the_console_commands_with_their_arguments():
 
 
 def test_chain_recipe_runs_the_four_commands_in_order():
-    text = (ROOT / "recipes/rang-chain.yaml").read_text(encoding="utf-8")
-    assert "_include: rang-cabs.yaml" in text
+    text = (ROOT / "recipes/snel-chain.yaml").read_text(encoding="utf-8")
+    assert "_include: snel-cabs.yaml" in text
     assert "backend: {select: native}" in text
-    assert "DEFAULT: rang-chain" in text
-    steps = re.findall(r"^    (\w+):\n      cab: (rang-\w+)\n", text, re.MULTILINE)
-    assert steps == [(v, f"rang-{v}") for v in VERBS]
+    assert "DEFAULT: snel-chain" in text
+    steps = re.findall(r"^    (\w+):\n      cab: (snel-\w+)\n", text, re.MULTILINE)
+    assert steps == [(v, f"snel-{v}") for v in VERBS]
     params = re.findall(r"^      params: (.*)$", text, re.MULTILINE)
     assert len(set(params)) == 1 and len(params) == len(VERBS)
     assert "config: =recipe.config" in params[0] and "ms: =recipe.ms" in params[0]

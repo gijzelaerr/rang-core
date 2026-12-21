@@ -50,13 +50,13 @@ pub enum Method {
 }
 
 impl Method {
-    /// `RANG_LIGHTCURVE_METHOD`: `direct` selects `Direct`; unset, empty or
+    /// `SNEL_LIGHTCURVE_METHOD`: `direct` selects `Direct`; unset, empty or
     /// `recurrence` selects `Recurrence`.
     pub fn from_env() -> Result<Self, String> {
-        match std::env::var("RANG_LIGHTCURVE_METHOD").as_deref() {
+        match crate::legacy::var("SNEL_LIGHTCURVE_METHOD").as_deref() {
             Err(_) | Ok("") | Ok("recurrence") => Ok(Method::Recurrence),
             Ok("direct") => Ok(Method::Direct),
-            Ok(_) => Err("RANG_LIGHTCURVE_METHOD must be direct or recurrence".into()),
+            Ok(_) => Err("SNEL_LIGHTCURVE_METHOD must be direct or recurrence".into()),
         }
     }
 }

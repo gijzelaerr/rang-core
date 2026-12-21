@@ -3,14 +3,14 @@
 `g_calwt`, `gpol_calwt`, `kcross_calwt` and `df_calwt`. A solve's weights
 are scaled by CASA's `calwt` factor F(p, h) F(q, h') of the pre-applied
 tables that correct its data (lower VisCal type; B, G, T scale, K, KCROSS,
-X, D do not), computed in the Rust kernel (`rang.cal_apply.calwt_scale`).
+X, D do not), computed in the Rust kernel (`snel.cal_apply.calwt_scale`).
 Off, nothing changes; on, the factor is CASA's `calcWtScale` product,
 structural no-ops stay byte-identical, the chain threads each key to its
 solve type only, and the keys are out of the stage hash at their default."""
 
 import numpy as np
 import pytest
-from rang import (
+from snel import (
     cal_apply,
     cal_bandpass,
     cal_chain,
@@ -51,7 +51,7 @@ def solved(tmp_path_factory):
 
 
 def _rows(ms, field):
-    from rang import core_ms
+    from snel import core_ms
 
     with core_ms.open_table(ms) as t:
         pick = t.getcol("FIELD_ID") == field
@@ -240,7 +240,7 @@ def test_the_keys_map_to_the_chain_types():
 
 
 def test_the_keys_are_out_of_the_stage_hash_at_their_default():
-    from rang import core_config
+    from snel import core_config
 
     raw = {"version": 1, "fields": {"fcal": ["A"]},
            "calibrate": {"primary": {"terms": [{"type": "G", "name": "G"}]}}}  # fmt: skip

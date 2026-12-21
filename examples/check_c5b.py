@@ -34,11 +34,11 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 
 import check_c5 as c5
-from rang import core_ms
+from snel import core_ms
 
 EXE = ".exe" if os.name == "nt" else ""
 GEMCLEAN = ROOT / "core" / "target" / "gemclean" / f"gemclean{EXE}"
-RANG_CORE = Path(sys.executable).parent / f"rang-core{EXE}"
+SNEL_CORE = Path(sys.executable).parent / f"snelkat{EXE}"
 LOCK = [sys.executable, str(ROOT / "tools" / "heavy_lock.py"), "run", "--"]
 
 # C5's frozen image section (research/c5-selfcal.md, section 3).
@@ -87,7 +87,7 @@ def config_text(arm, loop, run=None, case=None):
     else:
         image, masks = IMAGE_M % ("true" if arm == "m" else "false", gem), MASKS
     return (
-        "schema: rang-config\nversion: 1\nfields: {target: [SIM-TARGET]}\n"
+        "schema: snel-config\nversion: 1\nfields: {target: [SIM-TARGET]}\n"
         f"image: {image}\nselfcal:\n  rounds: 2\n  terms: {c5.LOOPS[loop]}\n"
         # model_by_baseline reads the last round's MODEL_DATA (P9: written
         # only with write_model)
@@ -128,7 +128,7 @@ def loop(run, case, arm, loop_name):
                 shutil.copy(src, ms.with_suffix(suffix))
         config = d / "config.yaml"
         config.write_text(config_text(arm, loop_name, run, case), encoding="utf-8")
-        argv = [*LOCK, str(RANG_CORE), "selfcal", str(config), str(ms),
+        argv = [*LOCK, str(SNEL_CORE), "selfcal", str(config), str(ms),
                 "--run-dir", str(run_dir)]  # fmt: skip
         started = time.perf_counter()
         with (d / "stage.log").open("w", encoding="utf-8") as log:
@@ -166,7 +166,7 @@ def model_by_baseline(ms, rows):
 
 def per_antenna_phase(sol, ms):
     """Median |Δ arg P| (deg) per antenna over its products (reported)."""
-    from rang import cal_gain
+    from snel import cal_gain
 
     truth = c5.truth_of(ms)
     t = c5.columns(ms, ["TIME"], sol.rows)["TIME"]

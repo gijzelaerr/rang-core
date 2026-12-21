@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Timing hook for research/chunk-task-api.md section 5 (the spawn overhead).
 
-On PYTHONPATH with RANG_CTA_TASKLOG set, it wraps rang.core_tasks.run when the
+On PYTHONPATH with SNEL_CTA_TASKLOG set, it wraps snel.core_tasks.run when the
 module is imported, in the parent and in every spawned worker (they inherit
 the environment), and appends "pid unix_time stage kind" to the log at each
 process's first task. Nothing else changes: the wrapper calls the original.
@@ -11,7 +11,7 @@ import os
 import sys
 import time
 
-_LOG = os.environ.get("RANG_CTA_TASKLOG")
+_LOG = os.environ.get("SNEL_CTA_TASKLOG")
 
 if _LOG:
     import importlib.abc
@@ -19,7 +19,7 @@ if _LOG:
 
     class _Hook(importlib.abc.MetaPathFinder):
         def find_spec(self, name, path, target=None):
-            if name != "rang.core_tasks":
+            if name != "snel.core_tasks":
                 return None
             spec = importlib.machinery.PathFinder.find_spec(name, path)
             if spec is None:

@@ -19,7 +19,7 @@
 //! compared at matched misfit `Q/Q_0 ∈ {0.1, 0.01, 0.001, 1e-4, 1e-5}`, the
 //! crossing located inside the step (or homotopy segment) that crosses it.
 
-use rang_core::clean::{Grid, Psf, Sampling, argmax_abs, convolve, gram, min_eigenvalue, psf};
+use snelkat_core::clean::{Grid, Psf, Sampling, argmax_abs, convolve, gram, min_eigenvalue, psf};
 use std::f64::consts::PI;
 use std::fmt::Write as _;
 use std::time::Instant;

@@ -21,14 +21,14 @@ os.environ.setdefault(
 import itertools
 
 import numpy as np
-from rang import core, core_campaign
-from rang import core_campaign_array as array
-from rang import tvflag_adjoint as ta
-from rang.core_injection_model import make_injection
-from rang.core_policy import axis_weights
-from rang.core_workflow import gain_grid
 from scipy.ndimage import binary_dilation
 from scipy.stats import rankdata
+from snel import core, core_campaign
+from snel import core_campaign_array as array
+from snel import tvflag_adjoint as ta
+from snel.core_injection_model import make_injection
+from snel.core_policy import axis_weights
+from snel.core_workflow import gain_grid
 
 SOLVER = {"max_iterations": 100, "options": "anderson=3"}
 CONVERGED_STEP = 1e-5

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
-"""Step L4 (#200): `rang-core line transfer-model`, the continuum model at
+"""Step L4 (#200): `snel line transfer-model`, the continuum model at
 the line MS's native channels, against the L-0 rules of
-research/l1-line-gate.md: `groups` equals `rang-core image`'s write bit for
+research/l1-line-gate.md: `groups` equals `snel image`'s write bit for
 bit; `polynomial` gives a point source's spectrum S(ν) at every channel
 (|V| within 1e-5 of S, phase linear in ν) and equals a one-image predict of
 the polynomial evaluated at the channel."""
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_cli, core_model, core_ms, core_ms_write, line_transfer
+from snel import core_cli, core_model, core_ms, core_ms_write, line_transfer
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -164,7 +164,7 @@ def test_autocorrelation_rows_are_zero(tmp_path, spectral_pol):
         field = t.getcol("FIELD_ID")
         a1, a2 = t.getcol("ANTENNA1"), t.getcol("ANTENNA2")
         shape = t.getcol("DATA").shape
-    from rang import core_writeback
+    from snel import core_writeback
 
     with core_writeback.WriteBack(ms, stage="t") as w:
         w.ensure_column(

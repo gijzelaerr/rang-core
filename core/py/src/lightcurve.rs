@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.lightcurve_dft`: the forced-photometry DFT of
-//! `rang_core::lightcurve` (task TS-P1, `research/ts-p1.md`), for
-//! `rang.lightcurve`.
+//! `snel._core.lightcurve_dft`: the forced-photometry DFT of
+//! `snelkat_core::lightcurve` (task TS-P1, `research/ts-p1.md`), for
+//! `snel.lightcurve`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -14,8 +14,8 @@ use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use numpy::Complex32;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use rang_core::gemclean::stokes::{Pol, form_linear};
-use rang_core::lightcurve::{dft_sums, dft_sums_grouped, dft_sums_with_groups};
+use snelkat_core::gemclean::stokes::{Pol, form_linear};
+use snelkat_core::lightcurve::{dft_sums, dft_sums_grouped, dft_sums_with_groups};
 
 /// The DFT sums of one interval: (numerator per position, weight sum,
 /// samples with a nonzero weight).

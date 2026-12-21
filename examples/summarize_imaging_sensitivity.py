@@ -8,7 +8,7 @@ import json
 import sys
 from pathlib import Path
 
-from rang.core_sensitivity import FITTED_JOBS
+from snel.core_sensitivity import FITTED_JOBS
 
 
 def _e(value, digits=2):

@@ -61,21 +61,21 @@ PAIRS = [
 
 
 def stage(name, config, ms, run_dir, timing):
-    """Run one `rang-core` stage in this process; write its wall time, peak
+    """Run one `snel` stage in this process; write its wall time, peak
     working set and exit status to `timing`."""
     import runpy
 
-    sys.argv = ["rang-core", name, config, ms, "--run-dir", run_dir]
+    sys.argv = ["snel", name, config, ms, "--run-dir", run_dir]
     start = time.perf_counter()
     status = 0
     try:
-        runpy.run_module("rang.core_cli", run_name="__main__")
+        runpy.run_module("snel.core_cli", run_name="__main__")
     except SystemExit as exc:
         status = (
             exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 1)
         )
     wall = time.perf_counter() - start
-    from rang import rusage
+    from snel import rusage
 
     peak = rusage.peak_rss_bytes()
     m, s = divmod(wall, 60)
@@ -110,7 +110,7 @@ def arm(run, case, arm, base=None):
         encoding="utf-8",
     )
     probe = subprocess.run(
-        [py, "-c", "import rang, rang._core; print(rang.__file__, rang._core.__file__)"],
+        [py, "-c", "import snel, snel._core; print(snel.__file__, snel._core.__file__)"],
         env=env, capture_output=True, text=True, check=True,
     )  # fmt: skip
     (d / "logs" / "rang-path.txt").write_text(probe.stdout, encoding="utf-8")

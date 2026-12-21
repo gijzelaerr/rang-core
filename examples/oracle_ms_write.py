@@ -18,7 +18,7 @@ the values it wrote in `<out>/values/<case>.npz` and the case list in
 `<out>/cases.json` with the wall time of every case. The host checker
 (`examples/check_ms_writer.py`) replays the same cases with the core writer
 through `apply`, which works with python-casacore's table and with
-`rang.core_ms_write.Table` alike. `readback` dumps every readable column
+`snel.core_ms_write.Table` alike. `readback` dumps every readable column
 and the keywords of the given tables (`<label>.npz` and `<label>.json`).
 """
 
@@ -78,12 +78,12 @@ def cases(fixture, luno, imaging):
             fixture,
             "",
             [
-                ("putkeyword", "RANG_D", 1.5),
-                ("putkeyword", "RANG_I", "int32:7"),
-                ("putkeyword", "RANG_S", "rang"),
-                ("putkeyword", "RANG_A", "float64:[1.0, 2.0, 3.0]"),
-                ("putkeyword", "RANG_REC", {"a": 1.0, "b": "x"}),
-                ("putcolkeyword", "DATA", "RANG_UNIT", "Jy"),
+                ("putkeyword", "SNEL_D", 1.5),
+                ("putkeyword", "SNEL_I", "int32:7"),
+                ("putkeyword", "SNEL_S", "rang"),
+                ("putkeyword", "SNEL_A", "float64:[1.0, 2.0, 3.0]"),
+                ("putkeyword", "SNEL_REC", {"a": 1.0, "b": "x"}),
+                ("putcolkeyword", "DATA", "SNEL_UNIT", "Jy"),
                 ("putcolkeyword", "UVW", "QuantumUnits", "str:['km', 'km', 'km']"),
             ],
         ),
@@ -95,7 +95,7 @@ def cases(fixture, luno, imaging):
                 ("putcol", "FLAG"),
                 ("putcol", "FLAG_ROW"),
                 ("putcol", "DATA"),
-                ("putkeyword", "RANG_D", 2.5),
+                ("putkeyword", "SNEL_D", 2.5),
             ],
         ),
         (
@@ -103,8 +103,8 @@ def cases(fixture, luno, imaging):
             fixture,
             "",
             [
-                ("addcols", "RANG_MODEL_DATA", dict(complex_desc), None),
-                ("putcol", "RANG_MODEL_DATA"),
+                ("addcols", "SNEL_MODEL_DATA", dict(complex_desc), None),
+                ("putcol", "SNEL_MODEL_DATA"),
             ],
         ),
         (
@@ -118,7 +118,7 @@ def cases(fixture, luno, imaging):
                     dict(
                         complex_desc,
                         datamanagertype="StandardStMan",
-                        datamanagergroup="RANG_IMAGING_CORRECTED",
+                        datamanagergroup="SNEL_IMAGING_CORRECTED",
                     ),
                     None,
                 ),
@@ -130,9 +130,9 @@ def cases(fixture, luno, imaging):
             fixture,
             "",
             [
-                ("addcols", "RANG_MODEL_DATA", dict(complex_desc), None),
-                ("putcol", "RANG_MODEL_DATA"),
-                ("putcell_shape", "RANG_MODEL_DATA", 3, (10, 4)),
+                ("addcols", "SNEL_MODEL_DATA", dict(complex_desc), None),
+                ("putcol", "SNEL_MODEL_DATA"),
+                ("putcell_shape", "SNEL_MODEL_DATA", 3, (10, 4)),
             ],
         ),
         (
@@ -142,15 +142,15 @@ def cases(fixture, luno, imaging):
             [
                 (
                     "addcols",
-                    "RANG_TCS",
+                    "SNEL_TCS",
                     {"valuetype": "boolean", "shape": [4096, 4]},
                     {
                         "TYPE": "TiledColumnStMan",
-                        "NAME": "RANG_TCS_DM",
+                        "NAME": "SNEL_TCS_DM",
                         "SPEC": {"DEFAULTTILESHAPE": [16, 64, 4]},
                     },
                 ),
-                ("putcol", "RANG_TCS"),
+                ("putcol", "SNEL_TCS"),
             ],
         ),
         (
@@ -160,15 +160,15 @@ def cases(fixture, luno, imaging):
             [
                 (
                     "addcols",
-                    "RANG_TSS",
+                    "SNEL_TSS",
                     {"valuetype": "float", "shape": [4096, 4]},
                     {
                         "TYPE": "TiledShapeStMan",
-                        "NAME": "RANG_TSS_DM",
+                        "NAME": "SNEL_TSS_DM",
                         "SPEC": {"DEFAULTTILESHAPE": [16, 64, 4]},
                     },
                 ),
-                ("putcol", "RANG_TSS"),
+                ("putcol", "SNEL_TSS"),
             ],
         ),
         (
@@ -178,15 +178,15 @@ def cases(fixture, luno, imaging):
             [
                 (
                     "addcols",
-                    "RANG_SSM",
+                    "SNEL_SSM",
                     dict(
                         complex_desc,
                         datamanagertype="StandardStMan",
-                        datamanagergroup="RANG_SSM_DM",
+                        datamanagergroup="SNEL_SSM_DM",
                     ),
-                    {"TYPE": "StandardStMan", "NAME": "RANG_SSM_DM", "SPEC": {}},
+                    {"TYPE": "StandardStMan", "NAME": "SNEL_SSM_DM", "SPEC": {}},
                 ),
-                ("putcol", "RANG_SSM"),
+                ("putcol", "SNEL_SSM"),
             ],
         ),
         (
@@ -200,7 +200,7 @@ def cases(fixture, luno, imaging):
         ("L-ws", luno, "", [("putcol", "WEIGHT_SPECTRUM")]),
         ("L-flagrow", luno, "", [("putcol", "FLAG_ROW")]),
         ("L-uvw", luno, "", [("putcol", "UVW")]),
-        ("L-kw", luno, "", [("putkeyword", "RANG_D", 2.5)]),
+        ("L-kw", luno, "", [("putkeyword", "SNEL_D", 2.5)]),
         ("I-corr", imaging, "", [("putcol", "CORRECTED_DATA")]),
     ]
     return out

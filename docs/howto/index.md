@@ -1,6 +1,6 @@
 # How-to guides for astronomers
 
-Task pages for a MeerKAT L-band Measurement Set. They assume rang installed
+Task pages for a MeerKAT L-band Measurement Set. They assume snelkat installed
 from source ({doc}`../installation`; 0.1.0 on PyPI lacks the chain) and the
 {doc}`../quickstart` done once.
 
@@ -12,10 +12,10 @@ from source ({doc}`../installation`; 0.1.0 on PyPI lacks the chain) and the
 | {doc}`check-results` | receipts, stage summaries, tables, images, and how to compare with CARACal or WSClean |
 | {doc}`cluster` | flag, solve and apply with spool workers from a Slurm job array or a PBS array job |
 | {doc}`stimela` | the chain as a Stimela 2 or a Stimela Ninja recipe |
-| {doc}`../limits` | what rang does not do and where it differs from the tools it was checked against |
+| {doc}`../limits` | what snelkat does not do and where it differs from the tools it was checked against |
 
 ```{warning}
-rang-core is a tested research demonstrator, not an operational
+snelkat is a tested research demonstrator, not an operational
 calibrator. The gates on real data miss in places
 ({doc}`../limits`). Compare against your usual pipeline before relying on an
 image, and report what differs ({doc}`../contributing`).

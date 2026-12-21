@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core, core_flag
+from snel import core, core_flag
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "research/results/tricolour-exact-185"))
@@ -193,7 +193,7 @@ def _straddle(s, thr, sign):
 
 def test_complex64_cell_between_the_moduli():
     """Issue #548 T2: one cell whose residual lies between the two moduli
-    at the threshold. rang complex64 gives the FMA-modulus loop's flags, not
+    at the threshold. snelkat complex64 gives the FMA-modulus loop's flags, not
     the hypotf loop's. The cell is the unflagged one nearest the threshold,
     so moving it onto the threshold barely moves the fit and the median."""
     nchan, kw = 256, {"major_cycles": 1, "or_original_from_cycle": 0}

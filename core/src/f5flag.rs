@@ -12,8 +12,8 @@
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 //!
-//! The features follow `rang.f5flag.features_numpy` (NumPy, float64) and the
-//! network `rang.f5net` (PyTorch); `tests/test_f5_flag.py` checks parity.
+//! The features follow `snel.f5flag.features_numpy` (NumPy, float64) and the
+//! network `snel.f5net` (PyTorch); `tests/test_f5_flag.py` checks parity.
 //! Plane order of the materialised features (level 0, 33 inputs): F3's 14
 //! (time and channel residuals, antenna and array medians), F4's 8 spectral,
 //! 2c's 6, 2d's 4, the mask. Level 1 drops 2d (29), level 2 also F4's 8 (21).

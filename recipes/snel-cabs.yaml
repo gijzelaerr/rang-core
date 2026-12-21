@@ -1,0 +1,53 @@
+# snel-recipe: user
+# Cabs for the commands on your own Measurement Set (docs/cli.md,
+# research/w2-commands.md, research/w5-stimela.md). Each runs the console
+# script `snel`, which must be on PATH: the command a user types, with its
+# receipt in <run>/receipts/, its thread caps and its exit status (0 ran or
+# skipped, 1 a stage failed, 2 refused before anything was written).
+cabs:
+  snel-flag:
+    info: "snel flag CONFIG MS: flag with the Tricolour port, writing FLAG."
+    command: snel flag
+    policies: {prefix: "--"}
+    inputs: &snel-command-inputs
+      config:
+        dtype: File
+        required: true
+        info: The configuration (snel config defaults), validated for every stage first.
+        policies: {positional: true}
+      ms:
+        dtype: MS
+        required: true
+        writable: true
+        info: The Measurement Set, written in place.
+        policies: {positional: true}
+      run-dir:
+        dtype: str
+        info: The run directory with state.json (default <ms>.snel-run beside the MS).
+      force:
+        dtype: bool
+        default: false
+        info: Run the stage again if it finished.
+      keep-stale-code:
+        dtype: bool
+        default: false
+        info: Keep a finished stage made by a version before a release that changed its outputs (issue 272).
+      strict-inputs:
+        dtype: bool
+        default: false
+        info: Refuse to run when the MS changed outside snelkat since the last stage finished (issue 276).
+  snel-calibrate:
+    info: "snel calibrate CONFIG MS: solve the calibration terms, writing tables."
+    command: snel calibrate
+    policies: {prefix: "--"}
+    inputs: *snel-command-inputs
+  snel-apply:
+    info: "snel apply CONFIG MS: apply the solutions, writing CORRECTED_DATA."
+    command: snel apply
+    policies: {prefix: "--"}
+    inputs: *snel-command-inputs
+  snel-image:
+    info: "snel image CONFIG MS: image with gemclean into <run>/image/."
+    command: snel image
+    policies: {prefix: "--"}
+    inputs: *snel-command-inputs

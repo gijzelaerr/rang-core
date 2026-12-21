@@ -1,8 +1,8 @@
-# rang-recipe: research
+# snel-recipe: research
 # A research recipe: it replays a frozen campaign and compares it with its
-# archive; it is not a recipe for your own Measurement Set (rang-chain.yaml).
+# archive; it is not a recipe for your own Measurement Set (snel-chain.yaml).
 # Core-native trend track: seven core baseline solves written as a mirror of
-# the concurrent suite, then the frozen rang.flagging_trend.run, unedited.
+# the concurrent suite, then the frozen snel.flagging_trend.run, unedited.
 # Sits beside the frozen recipes/tv-flagging-trend.yaml and never replaces it
 # (research/core-h-recipes.md, research/core-phase3-trend.md).
 _include: core-cabs.yaml
@@ -11,15 +11,15 @@ opts:
   log: {nest: 1}
 
 cabs:
-  rang-core-trend-mirror:
+  snel-trend-mirror:
     flavour: python
-    command: rang.core_cli.trend_mirror
+    command: snel.core_cli.trend_mirror
     inputs:
       mirror_dir: {dtype: str, required: true}
       source_dir: {dtype: Directory, required: true}
-  rang-core-trend:
+  snel-trend:
     flavour: python
-    command: rang.core_cli.trend
+    command: snel.core_cli.trend
     inputs:
       run_dir: {dtype: str, required: true}
       mirror_dir: {dtype: Directory, required: true}
@@ -38,21 +38,21 @@ core-trend:
     comparison: {dtype: File, implicit: '{recipe.run-dir}/compare-archive.json', path_policies: {mkdir_parent: false}}
   steps:
     mirror:
-      cab: rang-core-trend-mirror
+      cab: snel-trend-mirror
       params:
         mirror_dir: =recipe.mirror-dir
         source_dir: =recipe.source-dir
     ablation:
-      cab: rang-core-trend
+      cab: snel-trend
       params:
         run_dir: =recipe.run-dir
         mirror_dir: =recipe.mirror-dir
     environment:
-      cab: rang-core-environment
+      cab: snel-environment
       params:
         run_dir: =recipe.run-dir
     compare:
-      cab: rang-core-compare
+      cab: snel-compare
       params:
         stage: trend
         result: '{recipe.run-dir}/result.json'

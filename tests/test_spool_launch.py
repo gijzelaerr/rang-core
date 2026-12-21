@@ -1,4 +1,4 @@
-"""`rang-core spool submit | status | stop` (research/multinode-2.md, section
+"""`snel spool submit | status | stop` (research/multinode-2.md, section
 3): the worker scripts of each scheduler as text; a dry run submits nothing;
 a stale stop file is refused; local workers started by the launcher run the
 stages identical to one process; and, where a Slurm cluster answers (the CI
@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 import pytest
-from rang import core_launch, core_spool
+from snel import core_launch, core_spool
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
@@ -35,7 +35,7 @@ def test_the_slurm_script():
     assert text == (
         "#!/bin/bash\n"
         "#SBATCH --array=0-3\n"
-        "#SBATCH --job-name=rang-spool\n"
+        "#SBATCH --job-name=snel-spool\n"
         "#SBATCH --nodes=1\n"
         "#SBATCH --ntasks=1\n"
         "#SBATCH --cpus-per-task=2\n"
@@ -44,14 +44,14 @@ def test_the_slurm_script():
         "#SBATCH --mem=6G\n"
         "#SBATCH --time=02:00:00\n"
         "#SBATCH --account=b42\n"
-        "# rang-core spool submit: 4 spool worker(s) of 2 thread(s)\n"
+        "# snel spool submit: 4 spool worker(s) of 2 thread(s)\n"
         "# (research/multinode-2.md). Recovery is the spool's lease, so the\n"
         "# scheduler does not requeue a task.\n"
         "set -e\n"
         "export RAYON_NUM_THREADS=2\n"
         "export OMP_NUM_THREADS=2\n"
         "export OPENBLAS_NUM_THREADS=2\n"
-        f"exec {PY} -m rang.core_spool worker {SPOOL} --threads 2 --idle-exit 300\n"
+        f"exec {PY} -m snel.core_spool worker {SPOOL} --threads 2 --idle-exit 300\n"
     )
 
 
@@ -60,11 +60,11 @@ def test_the_pbs_script():
         "pbs", SPOOL, 3, threads=4, mem_gb=1.5, walltime="1:00:00",
         python=PY, logdir=LOG, extra=["-q normal", "-P ASTR1234"],
     )  # fmt: skip
-    head = text.split("# rang-core")[0]
+    head = text.split("# snel")[0]
     assert head == (
         "#!/bin/bash\n"
         "#PBS -J 0-2\n"
-        "#PBS -N rang-spool\n"
+        "#PBS -N snel-spool\n"
         "#PBS -l select=1:ncpus=4:mem=1536mb\n"
         "#PBS -j oe\n"
         f"#PBS -o {LOG}/\n"
@@ -90,11 +90,11 @@ def test_the_torque_script():
     text = core_launch.script(
         "torque", SPOOL, 2, threads=8, mem_gb=32, python=PY, logdir=LOG
     )
-    head = text.split("# rang-core")[0]
+    head = text.split("# snel")[0]
     assert head == (
         "#!/bin/bash\n"
         "#PBS -t 0-1\n"
-        "#PBS -N rang-spool\n"
+        "#PBS -N snel-spool\n"
         "#PBS -l nodes=1:ppn=8,mem=32gb\n"
         "#PBS -j oe\n"
         f"#PBS -o {LOG}/\n"
@@ -171,7 +171,7 @@ def test_a_stale_stop_file_is_refused(tmp_path):
 
 
 def test_the_command_line(tmp_path, capsys):
-    from rang import core_cli
+    from snel import core_cli
 
     spool = tmp_path / "spool"
     core_cli.main(

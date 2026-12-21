@@ -1266,8 +1266,8 @@ mod tests {
         let dir = std::env::temp_dir();
         let pid = std::process::id();
         let (sa, sb) = (
-            dir.join(format!("rang-506-a-{pid}.spill")),
-            dir.join(format!("rang-506-b-{pid}.spill")),
+            dir.join(format!("snel-506-a-{pid}.spill")),
+            dir.join(format!("snel-506-b-{pid}.spill")),
         );
         let s = settings();
         let wide = run_joined_spilling(&pairs, 2, &[1.0], 1.0, None, &s, None, Some(&sa)).unwrap();

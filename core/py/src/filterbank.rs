@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-//! `rang._core.filterbank_header` and `filterbank_read`: the SIGPROC
-//! filterbank reader of `rang_core::filterbank` (product B0,
-//! `research/bf-timeseries-scope.md`), for `rang.filterbank`.
+//! `snel._core.filterbank_header` and `filterbank_read`: the SIGPROC
+//! filterbank reader of `snelkat_core::filterbank` (product B0,
+//! `research/bf-timeseries-scope.md`), for `snel.filterbank`.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -13,7 +13,7 @@ use numpy::{IntoPyArray, PyArray1};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyList;
-use rang_core::filterbank::{self, Header, Value};
+use snelkat_core::filterbank::{self, Header, Value};
 use std::path::PathBuf;
 
 fn entries<'py>(py: Python<'py>, h: &Header) -> PyResult<Bound<'py, PyList>> {

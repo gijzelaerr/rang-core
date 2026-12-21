@@ -5,7 +5,7 @@ Usage (worktree venv; T5 in the gpu-build venv):
     python examples/ts_p1_t4t5.py t4 MS LC_DIR OUT_JSON
     python examples/ts_p1_t4t5.py t5 MS OUT_JSON [--field 3 --size 2048 --scale 2]
 
-t4 reads the candidates of a `rang-core lightcurve --candidates 5` run on the
+t4 reads the candidates of a `snel lightcurve --candidates 5` run on the
 noise-only simulation and compares the positive count at 5 sigma with the
 expected Euler characteristic of a Gaussian field whose correlation is the
 normalised PSF of interval 0 (made here from unit visibilities and the MS's
@@ -24,8 +24,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from rang import core_model, core_ms
-from rang import lightcurve as lc
+from snel import core_model, core_ms
+from snel import lightcurve as lc
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))

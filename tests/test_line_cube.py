@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MIT
-"""Step L10 (#171): `rang-core line cube` stacks GeMClean's per-channel
+"""Step L10 (#171): `snel line cube` stacks GeMClean's per-channel
 FITS into one cube: planes byte-identical, the spectral axis, SPECSYS,
 RESTFRQ, per-plane beams in a BEAMS table, VRAD, no Stokes axis and
 blanked empty channels."""
 
 import numpy as np
 import pytest
-from rang import core_cli, line_cube
+from snel import core_cli, line_cube
 
 fits = pytest.importorskip("astropy.io.fits")
 N, NCHAN, F0, DF = 16, 5, 1.4190e9, 26123.046875

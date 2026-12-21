@@ -13,9 +13,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import applycal, cal_chain, core_ms, core_ms_write, core_tasks
-from rang import core_writeback as wb
-from rang.formats import caltable
+from snel import applycal, cal_chain, core_ms, core_ms_write, core_tasks
+from snel import core_writeback as wb
+from snel.formats import caltable
 from test_c2e_calibrate import calibrator_ms, reference_terms
 
 pytestmark = pytest.mark.skipif(
@@ -176,7 +176,7 @@ def test_the_angle_table_is_the_per_antenna_angle_bit_for_bit(made, tmp_path):
     the CASA-frame angle once per field; every angle keeps the bits of the
     per-antenna `parallactic_angle`."""
     pytest.importorskip("astropy")
-    from rang import cal_pol
+    from snel import cal_pol
     from test_c6w_polwire import _with_feed
 
     ms = _with_feed(Path(shutil.copytree(made[0], tmp_path / "x.ms")))

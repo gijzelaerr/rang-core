@@ -11,7 +11,7 @@ code=$(cd "$(dirname "$0")" && pwd)
 src=$(realpath "$1")
 dst=$(realpath -m "$2")
 job=$3
-image=${RANG_CASA_IMAGE:-rang-o-casa:6.7.6.14}
+image=${SNEL_CASA_IMAGE:-rang-o-casa:6.7.6.14}
 mkdir -p "$dst"
 rsync -a --exclude out "$src/" "$dst/"
 rm -rf "$dst/out"

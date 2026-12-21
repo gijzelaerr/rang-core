@@ -61,11 +61,11 @@ for m in m1 m2; do
   cc37 "casacore371-$m" casacore "/run/$m.ms" "/run/out/$m-writes.npz" "/run/$m-pristine.ms" "/run/out/$m-casacore371.json"
   dms "daskms-$m" daskms "/run/$m.ms" "/run/out/$m-writes.npz" "/run/out/$m-daskms.json"
   casa "casa-list-$m" casa-list "/run/$m.ms" "/run/out/$m-casa-list.json"
-  # CASA restores rang's backup.
+  # CASA restores snelkat's backup.
   cpms "$run/$m.ms" "$run/$m-casarestore.ms"
-  casa "casa-restore-$m" casa-flagmanager "/run/$m-casarestore.ms" restore rang_original "/run/out/$m-casa-restore.json"
+  casa "casa-restore-$m" casa-flagmanager "/run/$m-casarestore.ms" restore snel_original "/run/out/$m-casa-restore.json"
   host "hash-casarestore-$m" "$py" "$ex" hashes "$run/$m-casarestore.ms" "$run/out/$m-casarestore-hashes.json"
-  # rang restores a version CASA saved.
+  # snelkat restores a version CASA saved.
   cpms "$run/$m-pristine.ms" "$run/$m-casasave.ms"
   casa "casa-save-$m" casa-flagmanager "/run/$m-casasave.ms" save casa_v "/run/out/$m-casa-save.json"
   host "scramble-$m" "$py" "$ex" scramble "$run/$m-casasave.ms"
@@ -77,12 +77,12 @@ for m in m1 m2; do
     cc37 "split-compare-$m-$col" split-compare "/run/$m.ms" "/run/$m-split-$col.ms" \
       "$( [ $col = corrected ] && echo CORRECTED_DATA || echo MODEL_DATA )" "/run/out/$m-split-compare-$col.json"
   done
-  # CASA writes into the CORRECTED_DATA column (added by rang on m1).
+  # CASA writes into the CORRECTED_DATA column (added by snelkat on m1).
   cpms "$run/$m.ms" "$run/$m-applycal.ms"
   casa "casa-applycal-$m" casa-applycal "/run/$m-applycal.ms" "/run/out/$m-applycal.json"
   cc37 "applycal-compare-$m" applycal-compare "/run/$m-applycal.ms" "/run/out/$m-applycal-compare.json"
   for col in DATA CORRECTED_DATA MODEL_DATA; do wsc "$m" "$col" "$m.ms"; done
-  # Reported, not gated: QuartiCal 0.2.7 solves G with rang's CORRECTED_DATA
+  # Reported, not gated: QuartiCal 0.2.7 solves G with snelkat's CORRECTED_DATA
   # (= DATA) as data and MODEL_DATA (= 2 DATA) as model: |g| = 1/sqrt(2).
   cpms "$run/$m.ms" "$run/$m-qc.ms"
   ctr rang-formats-oracle:20261030 "quartical-$m" /opt/qc/bin/goquartical \

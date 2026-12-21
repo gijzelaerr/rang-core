@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """DD9's reference solver (research/dd9-solver.md section 3): the compressed
-update against rang's Rust DD kernel on synthetic data, the gauge projection
+update against snelkat's Rust DD kernel on synthetic data, the gauge projection
 and the bootstrap pair rule."""
 
 import importlib.util
@@ -101,7 +101,7 @@ def build(sy):
 
 
 def rust(sy, cap, pinned=(), direction_update="jacobi", stop_fraction=1.0, full=False):
-    cal_gain = pytest.importorskip("rang.cal_gain")
+    cal_gain = pytest.importorskip("snel.cal_gain")
     models = np.zeros(sy["data"].shape[:2] + (len(sy["vis"]), 4), np.complex64)
     for d, v in enumerate(sy["vis"]):
         models[:, :, d, 0] = models[:, :, d, 3] = v

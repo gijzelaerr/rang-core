@@ -81,7 +81,7 @@ def model_run(run):
             k: environment[k]
             for k in (
                 "python",
-                "rang_core_backend",
+                "snelkat_core_backend",
                 "quartical_distribution_installed",
                 "quartical_importable",
                 "goquartical_on_path",

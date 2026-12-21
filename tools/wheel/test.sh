@@ -7,7 +7,7 @@
 # uv-managed CPython interpreters (default 3.10 3.11 3.12 3.13 3.14), as in
 # research/wheel.md. Per version, in OUT_DIR/py<version>/:
 #   bare     fresh venv, `uv pip install <wheel>` alone, then
-#            `import rang._core` and `import rang.core` with cargo absent
+#            `import snel._core` and `import snel.core` with cargo absent
 #   extras   install the wheel with its test and imaging extras
 #   nocargo  with cargo absent from PATH (env -i, outside the checkout): the
 #            backend is the extension from site-packages and a fused pass runs
@@ -72,7 +72,7 @@ for version in "${versions[@]}"; do
   "$venv/bin/python" -VV > "$dir/python.txt"
   run "$version" bare-install uv pip install --python "$bare/bin/python" "$wheel"
   run "$version" bare-import "${clean[@]}" "$bare/bin/python" -I -c \
-    "import rang._core, rang.core as c; print(c.backend_name(), c.library_path())"
+    "import snel._core, snel.core as c; print(c.backend_name(), c.library_path())"
   run "$version" install uv pip install --python "$venv/bin/python" "${wheel}[test,imaging]"
   uv pip freeze --python "$venv/bin/python" > "$dir/freeze.txt"
   run "$version" nocargo "${clean[@]}" bash -c "cd '$dir' && ! command -v cargo && \
@@ -89,10 +89,10 @@ for version in "${versions[@]}"; do
     # actions, D and I need files the wheel does not carry (checkout-relative
     # ROOT constants, core/data static masks): run_installed.py points those
     # names at the checkout; the code and kernels are still the wheel's.
-    shim=("${clean[@]}" RANG_WHEEL_CHECKOUT="$src" "$venv/bin/python" \
+    shim=("${clean[@]}" SNEL_WHEEL_CHECKOUT="$src" "$venv/bin/python" \
       "$src/tools/wheel/run_installed.py")
     # Since task P7 the wheel carries the root crate's kernels and the
-    # drivers need no C ABI library: no RANG_SIM_LIB or RANG_CORE_LIB.
+    # drivers need no C ABI library: no SNEL_SIM_LIB or SNEL_CORE_LIB.
     s6=("${py[@]}")
     run "$version" phase2 "${py[@]}" examples/validate_core_phase2.py "$suite/phase2"
     run "$version" section6 "${s6[@]}" examples/prototype_section6.py "$suite/section6"
