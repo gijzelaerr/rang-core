@@ -4,7 +4,7 @@
 
 <p align="center"><a href="https://github.com/gijzelaerr/snelkat/actions/workflows/publish-pypi.yml"><img src="https://github.com/gijzelaerr/snelkat/actions/workflows/publish-pypi.yml/badge.svg?branch=main" alt="wheels"></a> <a href="https://github.com/gijzelaerr/snelkat/actions/workflows/docs.yml"><img src="https://github.com/gijzelaerr/snelkat/actions/workflows/docs.yml/badge.svg?branch=main" alt="docs"></a></p>
 
-<p align="center"><a href="https://pythonic.nl/snelkat/">Documentation</a> · <a href="https://pythonic.nl/snelkat/tutorials/index.html">Tutorials</a> · <a href="https://pythonic.nl/snelkat/limits.html">Known limits</a> · <a href="https://github.com/gijzelaerr/snelkat/blob/main/research/README.md">Research index</a> · <a href="https://github.com/gijzelaerr/snelkat/blob/main/CHANGELOG.md">Changelog</a></p>
+<p align="center"><a href="https://snelkat.github.io/docs/">Documentation</a> · <a href="https://snelkat.github.io/docs/tutorials/index.html">Tutorials</a> · <a href="https://snelkat.github.io/docs/limits.html">Known limits</a> · <a href="https://github.com/gijzelaerr/snelkat/blob/main/research/README.md">Research index</a> · <a href="https://github.com/gijzelaerr/snelkat/blob/main/CHANGELOG.md">Changelog</a></p>
 
 ## What it is
 
@@ -25,7 +25,7 @@ says how to switch.
 - **Each port is checked against the tool it came from.** QuartiCal's solver reproduces to 1.4e-15,
   Tricolour's flags are identical, the casacore table writer is byte-identical to casacore 3.8.1, and
   ducc0's wgridder agrees to 1e-12 of the peak away from the field edge. The oracles and their frozen tolerances are listed in the
-  [claims rules](https://pythonic.nl/snelkat/developer/claims.html).
+  [claims rules](https://snelkat.github.io/docs/developer/claims.html).
 - **Reproducible.** Outputs are bit-identical from 1 to 16 threads and on 1 or 2 processes
   ([determinism matrix](https://github.com/gijzelaerr/snelkat/blob/main/research/determinism-matrix.md)),
   every call writes a receipt, and a run resumes where it stopped.
@@ -39,7 +39,7 @@ not shown, December 2026:
 
 - **Shown:** the ports reproduce their upstream tools (above).
 - **Real data, not passed as frozen:** L band misses some acceptance gates; UHF and S band run end to
-  end but are not validated ([known limits](https://pythonic.nl/snelkat/limits.html)).
+  end but are not validated ([known limits](https://snelkat.github.io/docs/limits.html)).
 - **Against CARACal 1.2.2 as shipped ([#430](https://github.com/gijzelaerr/snelkat/issues/430)), in
   part.** On one UHF self-calibration and imaging cut, a development row, snelkat's images are within every
   frozen bound of CARACal's and of a WSClean + QuartiCal stand-in, with GeMClean's opt-in
@@ -67,7 +67,7 @@ pip install snelkat
 One `abi3` wheel per platform serves CPython 3.10 and newer and needs no Rust compiler: Linux x86_64
 and aarch64 (glibc 2.28 or newer), macOS arm64 and x86_64, Windows x86_64. GPU paths need a source
 build. Extras (`notebook`, `mcp`, `meerkat`, `beam`, `recipes`, ...) and building from source are in
-the [installation guide](https://pythonic.nl/snelkat/installation.html).
+the [installation guide](https://snelkat.github.io/docs/installation.html).
 
 ## Quick start
 
@@ -76,25 +76,25 @@ snel config defaults > config.yaml     # every key, with its default
 snel run config.yaml my.ms             # flag, calibrate, apply, image, selfcal
 ```
 
-[The first tutorial](https://pythonic.nl/snelkat/tutorials/notebooks/00-ms-to-image.html) takes a
+[The first tutorial](https://snelkat.github.io/docs/tutorials/notebooks/00-ms-to-image.html) takes a
 simulated MeerKAT MS to an image in under a minute. `snel -h` lists the commands (`flag`,
 `calibrate`, `apply`, `image`, `selfcal`, `run`, `formats`, `line`, `mcp`); `gemclean -h` the imager's
 options.
 
 ## Documentation
 
-- [The site](https://pythonic.nl/snelkat/): installation, a quick start, how-tos for your own MS,
-  concepts, and [notes for CASA users](https://pythonic.nl/snelkat/casa-users.html).
-- [Tutorials](https://pythonic.nl/snelkat/tutorials/index.html), from a first look at radio data to
+- [The site](https://snelkat.github.io/docs/): installation, a quick start, how-tos for your own MS,
+  concepts, and [notes for CASA users](https://snelkat.github.io/docs/casa-users.html).
+- [Tutorials](https://snelkat.github.io/docs/tutorials/index.html), from a first look at radio data to
   the chain on real MeerKAT data, executed on public fixtures.
-- [Known limits](https://pythonic.nl/snelkat/limits.html), the
+- [Known limits](https://snelkat.github.io/docs/limits.html), the
   [research index](https://github.com/gijzelaerr/snelkat/blob/main/research/README.md) (negative
   results included) and the latest [STATE](https://github.com/gijzelaerr/snelkat/blob/main/research/STATE.md).
 
 ## Credits and papers
 
 snelkat ports, translates or follows the work below. If snelkat helps your research, please cite these
-papers as well as snelkat ([full list and licences](https://pythonic.nl/snelkat/licence.html)).
+papers as well as snelkat ([full list and licences](https://snelkat.github.io/docs/licence.html)).
 
 | Upstream | What snelkat takes from it | Cite |
 | --- | --- | --- |

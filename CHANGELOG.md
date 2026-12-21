@@ -10,6 +10,12 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+### Documentation
+
+- The documentation, tutorials and API reference moved to https://snelkat.github.io/docs/, beside the project's website
+  https://snelkat.github.io/. Every page at the old address, https://pythonic.nl/snelkat/, redirects to the same page there
+  (`tools/docs_redirects.py`). The site is built by the website repository from this repository's `main`.
+
 ## 0.7.0 (2026-12-21)
 
 The project has a new name, **snelkat** (command and package `snel`), a spectral-line chain, `split` and `ingest`

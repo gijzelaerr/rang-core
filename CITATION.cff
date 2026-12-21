@@ -6,7 +6,7 @@ authors:
   - family-names: "Molenaar"
     given-names: "Gijs"
 repository-code: "https://github.com/gijzelaerr/snelkat"
-url: "https://pythonic.nl/snelkat/"
+url: "https://snelkat.github.io/docs/"
 license: GPL-3.0-only
 version: 0.7.0
 abstract: "snelkat: agentic radio astronomy, MeerKAT first. A Rust core with a Python package and command line (snel) for flagging, calibration and imaging. Called rang-core up to version 0.6.0."

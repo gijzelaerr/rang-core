@@ -14,7 +14,7 @@ observation, written in the notebook from seeds by `python -m snel.simtruth_ms`
 (I4-I8); I1 and I9 need no data.
 
 Before the notebooks, or beside I2, I3 and I7:
-[MeerKAT, from voltages to an image](https://pythonic.nl/snelkat/interferometer/)
+[MeerKAT, from voltages to an image](https://snelkat.github.io/docs/interferometer/)
 is an interactive 3D model of the array in the browser. Nine chapters go from
 one dish's 1° beam through the geometric delay, the two receiver voltages, a
 live lag correlator, the fringe of one baseline, the 2016 baselines and Earth
