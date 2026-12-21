@@ -2038,7 +2038,7 @@ the five steps for Q, `selfcal` for R.
 
 This is one field on one host. It is a cost comparison at equal products, not a novelty claim.
 
-### 14.9 Post hoc change to the search (2026-12-21 13:25 SAST; after eight of Q's candidates, before R's mask probes were read and before any timed round)
+### 14.9 Post hoc change to the search (2026-12-21 13:19 SAST; after eight of Q's candidates, before R's mask probes were read and before any timed round)
 
 The search showed two faults in 14.4's equivalence test. As frozen it would have barred the
 one-socket mask for Q, the faster one, for reasons that have nothing to do with the mask.
