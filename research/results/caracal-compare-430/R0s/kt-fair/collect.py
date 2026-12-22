@@ -19,7 +19,7 @@ def spread(v):
 
 def main(rec, fair_json, out):
     runs = []
-    for d in sorted(p for p in Path(rec).iterdir() if (p / "result.json").exists()):
+    for d in sorted(p for p in Path(rec).glob("r*") if (p / "result.json").exists()):
         r = json.loads((d / "result.json").read_text())
         ev = json.loads((d / "evidence.json").read_text())
         cal = [c for c in ev["cabs"] if c["cab"].startswith("calibrate")]

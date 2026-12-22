@@ -2359,3 +2359,83 @@ snelkat 1,517 s). Whatever comes out is reported. Code:
   input in all nine files compared, FLAG included.
 
 **Status: frozen; no timed run made.**
+
+## Amendment 15 result: threaded K on R0s (2026-12-21/22, nash, rule 15 as frozen)
+
+Chain `R0s/kt-fair/chain.sh` at 81f9dc50, run root `nash:~/rang-data/outputs/20261221-tier1-K-fair/`,
+started 20:35 SAST, CHAIN-DONE 03:49. Three timed runs in a row, each in one exclusive hold on node 1's
+cores 5-35 (odd), memory preferred on node 1. All three are valid: rc 0, thread gate passed (2/2 argvs,
+2/2 logs "1+1 workers, --dist-nthread 15", no "Cannot use TBB"), neighbour load 0.25-0.28 cores
+mean, and the input check passed (the nine files equal amendment 14's input; only `HISTORY/table.f0`
+differs, which is not compared). Receipts, `runs.json` and the post's JSON:
+[R0s/kt-fair/](results/caracal-compare-430/R0s/kt-fair/).
+
+**Runs (phase D, CARACal's selfcal worker; `measure.py`)**
+
+| Run | Start (SAST) | Wall s | CPU core-s | Mean cores | Peak summed RSS | CubiCal cabs s | WSClean cabs s | Untimed steps s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| r1 | 12-21 20:42 | 7,902 | 22,620 | 2.86 | 261.3 GB | 3,090 + 2,960 | 1,821 | 367 |
+| r2 | 12-21 23:03 | 7,864 | 23,759 | 3.02 | 261.3 GB | 3,023 + 3,007 | 1,807 | 372 |
+| r3 | 12-22 01:21 | 7,817 | 23,224 | 2.97 | 261.3 GB | 3,013 + 2,966 | 1,811 | 336 |
+| **median [range]** | | **7,864 [7,817-7,902]** | **23,224** (6.45 CPU-h) | | **261.3 GB** | **6,030** | **1,811** | |
+
+Untimed steps are stage, shape, phase C (258-262 s), snapshot and held-out flags. The sum of all
+steps, the span of tier 1's 13,354 s, is 8,235 s median [8,153-8,268].
+
+**Against amendment 14 (same cores and host, the evening before; ratio of medians, range as 15.5)**
+
+| | Wall s, median [range] | K / arm |
+| --- | --- | --- |
+| K, CARACal + #1717, threaded | 7,864 [7,817-7,902] | |
+| Q, WSClean 3.7 native + QuartiCal 0.2.7, tuned | 1,627 [1,616-1,627] | 4.83 [4.81-4.89] |
+| snelkat 0.6.0 CI wheel (R-wheel) | 1,517 [1,513-1,518] | 5.18 [5.15-5.22] |
+| snelkat, x86-64-v3 build (R-v3) | 1,506 [1,499-1,509] | 5.22 [5.18-5.27] |
+
+The ranges do not overlap: threaded K is slower than Q and R on R0s. CPU: K 6.45 h, Q 2.11 h,
+R 4.32 h. Peak summed RSS: K 261 GB, Q 88 GB, R 29 GB.
+
+**Threads (15.4: "15 threads allowed, N cores used on average").** In the CubiCal cabs the busy cores
+are 2.57-2.86 on average, 15.0 at the 95th percentile, and 12-14 % of the seconds use more than
+8 cores. Each solve is about 4.8 min of reading, 40.5-41.6 min in the solver tile, about 1 min of
+writing and 3-4 min of plots. The WSClean cabs (CARACal's `-j 16`, `-parallel-gridding 1`) average
+3.7-3.9 cores. So 15 threads are granted and used in short bursts. CubiCal's serial parts set
+its time, as amendment 11's tile test showed (1.56×).
+
+**Against tier 1's as-shipped K (not like for like).** Tier 1 ran on cores 20-35 with chunking 120/1
+and one thread, and took 13,354 s for all steps; here all steps take 8,235 s, 1.62× less. Its
+CubiCal took about 11,000 s against 6,030 s here (1.8×). That factor mixes the threads with the
+shipped chunking (one 225-integration tile here, two 120-integration tiles there) and with the
+cores. A user of CARACal 1.2.2 as released gets the single-thread case: tier 1's 13,354 s is the
+figure for that, measured on other cores.
+
+**Memory.** Peak summed RSS 261.3 GB in every run. That sum counts CubiCal's 37 GB shared
+arrays more than once. By the node counters (sum of the per-node peaks), the solver held about 300 GB of anonymous plus shared memory
+in r1 (108 GB of it on node 0) and the same in r2 and r3 (133-150 GB on node 0). With
+`--membind=1`, 258 GB, the run would not have fit. Between a third and a half of K's solver memory was
+therefore remote. K's time includes that cost; Q (88 GB) and R (29 GB) were bound to node 1.
+
+**Quality (amendment 12's rule, on r3; `kt/post.sh`, 18 min, 4.6 GB).** Threaded K equals K as
+shipped within R0s's frozen bounds on all five measures:
+
+| Measure | Kt / K | Bound | Kt / Q |
+| --- | --- | --- | --- |
+| Q1 (F) | 0.99993 | 0.1 % | 1.00011 |
+| Q2 | 1.00028 | 1.5 % | 1.00380 |
+| M1 | 0.99979 | 0.2 % | 0.99977 |
+| PyBDSF | 1.00009 | 0.2 % | 1.00048 |
+| image difference | 0.027σ | 0.10σ | 0.070σ |
+
+Gains: raw f-slope parameters with equal masks (0 cells differ); delay up to 3.2e-3, gain up to
+2.0e-3. By compare.py, Kt-K phase median 0.009°, max 0.13°, delay median 0.12 ps, max 1.0 ps;
+Kt-Q phase median 0.39°, as K-Q. So threading and the shipped chunking change K's products only
+at the level of rounding and MadMax. The time is a cost at an equal product.
+
+**Reading.** On R0s, on the same 16 cores, CARACal with CubiCal threaded (PR #1717, TBB image,
+chunking as shipped) takes 7,864 s for its selfcal worker: 4.8× tuned WSClean + QuartiCal and 5.2×
+snelkat, with the same result as unthreaded CARACal. This is a cost figure for one field on one
+host, not a novelty claim. Not measured: CARACal 1.2.2 as shipped on these cores (tier 1's figure
+stands for that), and a bound-memory K (it does not fit one node).
+
+Scratch removed after the post (exact paths): `20261221-tier1-K-fair/r3` (27 G) and
+`post/score-Kt.ms`; rounds 1 and 2 by the chain; the smoke after its receipts. Kept on nash:
+`receipts/`, `post/` JSON and logs, `chain.log`.

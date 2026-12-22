@@ -1,0 +1,97 @@
+{
+ "freq_ms": "/home/gijs/rang-data/outputs/20261221-tier1-K-fair/r3/K/target-flagged.ms",
+ "solutions": {
+  "Kt": {
+   "kind": "cubical",
+   "path": "/home/gijs/rang-data/outputs/20261221-tier1-K-fair/post/Kt-export.npz",
+   "shape": [
+    2,
+    1024,
+    63,
+    2
+   ],
+   "valid_fraction": 1.0
+  },
+  "K": {
+   "kind": "cubical",
+   "path": "/home/gijs/rang-data/outputs/20261221-tier1-K-fair/post/K-export.npz",
+   "shape": [
+    2,
+    1024,
+    63,
+    2
+   ],
+   "valid_fraction": 1.0
+  },
+  "Q": {
+   "kind": "qc",
+   "path": "/home/gijs/rang-data/outputs/20261216-caracal-compare-R0s/runs/Q/out/gains-2.qc",
+   "shape": [
+    2,
+    1024,
+    63,
+    2
+   ],
+   "valid_fraction": 0.37873573908730157
+  }
+ },
+ "pairs": {
+  "Kt-K": {
+   "cells": 129024,
+   "abs_dphi_deg": {
+    "median": 0.008626028070397158,
+    "p95": 0.05145864557200382,
+    "max": 0.13271399066793255
+   },
+   "abs_dtau_ps": {
+    "median": 0.11750535802568743,
+    "p95": 0.7603092174698575,
+    "max": 1.0281263354752552
+   },
+   "abs_doffset_mid_deg": {
+    "median": 0.007572105128392143,
+    "p95": 0.033786459208308355,
+    "max": 0.046439309940562924
+   },
+   "fits": 248
+  },
+  "Kt-Q": {
+   "cells": 96832,
+   "abs_dphi_deg": {
+    "median": 0.39043668705920775,
+    "p95": 1.4652260764681801,
+    "max": 5.110756773764471
+   },
+   "abs_dtau_ps": {
+    "median": 9.41987197875125,
+    "p95": 21.837973414286317,
+    "max": 49.77112436803067
+   },
+   "abs_doffset_mid_deg": {
+    "median": 0.27277260424193817,
+    "p95": 0.7109669557573646,
+    "max": 1.1462067552762611
+   },
+   "fits": 248
+  },
+  "K-Q": {
+   "cells": 96832,
+   "abs_dphi_deg": {
+    "median": 0.388999047043739,
+    "p95": 1.4598020365788313,
+    "max": 5.125750444683388
+   },
+   "abs_dtau_ps": {
+    "median": 9.35294973578258,
+    "p95": 21.73863455610277,
+    "max": 49.99795048880914
+   },
+   "abs_doffset_mid_deg": {
+    "median": 0.2765685635642755,
+    "p95": 0.7042094820611294,
+    "max": 1.143132449778241
+   },
+   "fits": 248
+  }
+ }
+}
