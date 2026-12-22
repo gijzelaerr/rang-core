@@ -194,3 +194,20 @@ the owner's instruction. They do not apply to contributors.
   minutes) and hands back in about 15 lines.
 - Development runs natively on Windows; WSL only for the Linux oracles. Large
   data goes on `D:\rang`, not C:.
+
+### Who does what (owner, 2026-12-22)
+
+| Role | Responsible for |
+| --- | --- |
+| The owner | Goals, science choices, releases, and anything sent or published in the owner's name. |
+| The project coordinator (Claude) | Planning, priorities, the paper, literature, drafts of outgoing messages, and reviewing Codex's designs. |
+| The host coordinator (Claude, on the owner's workstation) | Every run on the shared hosts, full checks and merges, and briefing Codex. |
+| Codex | The larger code work of the current milestone, and reviewing Claude's code. |
+| Antigravity | The GPL-to-MIT rewrite, when it has capacity (not started). |
+
+1. Every issue has one owner, set in the GitHub project's Owner field, so no
+   two agents touch the same files.
+2. The writer never approves their own work: Codex reviews Claude's code, and
+   Claude reviews Codex's.
+3. Only the host coordinator merges to `main` or runs jobs on the shared hosts.
+   A science change still needs the owner's yes.
