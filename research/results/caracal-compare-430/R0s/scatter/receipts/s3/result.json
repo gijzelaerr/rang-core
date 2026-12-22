@@ -1,0 +1,27 @@
+{
+ "name": "s3",
+ "mask": "node1",
+ "env": {
+  "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+  "GRIDDER": "wgridder",
+  "PG": "3",
+  "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+  "DT": "2",
+  "ST": "8"
+ },
+ "wall_s": 1608.25,
+ "cpu_s": 7602.6,
+ "peak_rss_gb": 87.776,
+ "neighbour_mean": 0.33,
+ "neighbour_p95": 0.8300000000000001,
+ "steps": {
+  "image-1": 303.5,
+  "solve-1": 364.3,
+  "image-2": 306.3,
+  "solve-2": 345.2,
+  "image-3": 287.9
+ },
+ "rc": 0,
+ "started": "2026-12-22T06:33:45+0200",
+ "valid": true
+}

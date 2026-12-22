@@ -2411,6 +2411,8 @@ sensitivity to small numerical changes that 14.9 saw. It was not separated which
 images and logs were deleted. Whether it also explains Q1 was not tested. The number of major iterations is
 the same, so the effect on Q's time should be small; not measured.
 
+*Corrected the same day (16.1): what stopped image 3 is `-auto-mask-nmiter`, at its default 2.*
+
 The settings were not changed and nothing was rerun after this read. The reading of 2026-12-17, R
 comparable with K and with the old Q, stands for those products.
 
@@ -2627,3 +2629,144 @@ stands for that), and a bound-memory K (it does not fit one node).
 Scratch removed after the post (exact paths): `20261221-tier1-K-fair/r3` (27 G) and
 `post/score-Kt.ms`; rounds 1 and 2 by the chain; the smoke after its receipts. Kept on nash:
 `receipts/`, `post/` JSON and logs, `chain.log`.
+
+## Amendment 16 (2026-12-21, post hoc: after amendment 14's gate was read as missed; frozen before any run of it): arm Q's own scatter on R0s
+
+Amendment 15, the threaded CARACal run, is on branch `caracal-430-k-threaded`. Amendment 14's gate
+**stays missed whatever comes out here**, and no bound changes. The question is only how R's distance from Q
+compares with Q's distance from itself. Code: [R0s/scatter/](results/caracal-compare-430/R0s/scatter/);
+run root `nash:~/rang-data/outputs/20261221-q-scatter-430/`.
+
+### 16.1 Why image 3 stopped above its threshold (existing logs only)
+
+**An iteration limit: `-auto-mask-nmiter`, default 2.** WSClean's help: "Limit for the number of major iterations after having
+reached the auto-mask threshold". No arm sets it. The log of the new image 3 ends with "Performed 2 major iterations after
+reaching the auto-mask threshold. The stopping criterion is 2: not continuing deconvolution". `-nmiter` (default 12)
+was not reached.
+
+In `single` mode a major iteration cleans to the larger of the final threshold (0.5σ) and 0.1 of its starting peak
+(`-mgain 0.9`). After the mask there are two of them, so the final threshold is reached only if the second starts from a
+residual peak below ten times that threshold, about 342 µJy here.
+
+| Q, image | Start of the second iteration after the mask | Cleaned to | Ended by |
+| --- | --- | --- | --- |
+| 1, 2026-12-16 / 12-21 | 389.9 / 378.3 µJy | 39.0 / 37.8 µJy | the limit, both |
+| 2, 2026-12-16 / 12-21 | 266.9 / 265.7 µJy | 34.1 / 34.1 µJy | the threshold, both |
+| 3, 2026-12-16 | 295.1 µJy, at pixel 940,2447 | 34.2 µJy | the threshold |
+| 3, 2026-12-21 | 417.3 µJy, at the same pixel | 41.7 µJy | **the limit** |
+
+So image 3's depth hangs on one residual peak on either side of 342 µJy. This corrects the result section above, which
+named five major iterations as what stopped it. What moved the peak (build, `-parallel-gridding`, mask, or chance) is not known.
+
+### 16.2 Runs
+
+- **Q (s1-s3):** amendment 14's arm Q exactly: input, staging, page cache, SIFs, settings, node 1's 16 cores, exclusive
+  hold, nice 19, the five steps. Images and logs are kept.
+- **Q-conv (c1-c3):** the same with `-auto-mask-nmiter 12` on image 3 only (images 1 and 2 feed the solves
+  and keep their settings), so that `-nmiter`'s own default 12 is
+  the first limit left. It is timed too. It is post hoc, chosen after the miss, and replaces no arm of amendment 14.
+- **Order:** s1 c1 s2 c2 s3 c3.
+- **Image 3 alone, on r1-Q's calibrated data:** `iD` with r1-Q's argv (does the step repeat?), `iC` with the limit at 12.
+  `iC` against r1-Q separates the clean depth from the calibration. It is scored with r1-Q's gains. Diagnostic, not timed as a result.
+- **R is not rerun:** its images were byte-identical over six runs. Its scores are amendment 14's.
+- `q-fair.sh` gained two optional switches for this (`-auto-mask-nmiter`, and `-temp-dir` for `iD` and `iC`); without them
+  its argv is amendment 14's.
+- The chain starts after amendment 15's chain has ended with CHAIN-DONE. Before any pair is read, its pair code must reproduce
+  amendment 14's R-Q reading to 1e-9. A copy that could take the quota over 9,800 G is refused. One MS
+  of this chain exists at a time; the chain deletes only those.
+- An invalid run (neighbour load over 4 cores) stops the chain; it is kept on record and repeated.
+
+### 16.3 Scores
+
+`post.sh`'s Q scores for every run, as in 14.7: R0s's source list, K's catalogue and gain mask. Q1's cell mask is K's and
+that run's own invalid gains; R's Q1 uses r1-Q's. R's Q1 came out equal to seven digits under the old and the new Q's mask, so the mask matters
+little; it is not made common.
+
+### 16.4 Pairs
+
+The five measures, as |ratio − 1| (image difference: the level). **Primary:** R against s1, s2, s3, and s2-s1,
+s3-s1, s3-s2. r1-Q is left out of the primary set, because it raised the question; it and the Q of 2026-12-16 (other build and
+settings) are reported beside it. The same six pairs for Q-conv. Also `iC` and `iD` against r1-Q, `iC` against R, and c against s
+round by round.
+
+### 16.5 Names of the outcomes
+
+Per measure, with D(R,Q) the three R-Q deviations and D(Q,Q) the three Q-Q ones; the first that holds:
+
+| Name | Condition |
+| --- | --- |
+| not reproduced | every D(R,Q) inside R0s's frozen bound |
+| within Q's scatter | median D(R,Q) ≤ largest D(Q,Q) |
+| beyond Q's scatter | smallest D(R,Q) > largest D(Q,Q) |
+| unclear | neither |
+
+Overall, from the two missed measures (M1, Q1): both not reproduced: **"the miss did not recur"**, with
+s1-s3 against r1-Q beside it; both within: **"the miss is no larger than Q's own scatter"**; both
+beyond: **"the miss is larger than Q's own scatter"**; otherwise **"mixed"**, with each measure's name. The rule leans
+towards "within": a Q-Q pair carries two runs' scatter, an R-Q pair one.
+
+Also reported, gating nothing: how many of the R-Q and Q-Q pairs are inside R0s's frozen bounds; for each Q image
+whether the limit or the threshold ended it; Q-conv's names by the same rule. If a Q-conv image 3 does not
+reach its threshold, that is said and the arm is not called converged.
+
+**Clean depth explains the M1 miss** is written only if `iC` reaches its threshold and R against `iC` is inside the
+M1 bound (0.002). The same sentence for Q1 needs R against `iC` inside 0.001.
+
+Times: medians and ranges of s and c, with amendment 14's Q beside s. R against Q-conv is a ratio over different
+days and is labelled so.
+
+**What three runs can show:** scatter that is there, not its full size. "Beyond" does not exclude a rarer Q outcome, and "within"
+does not make R comparable.
+
+## Result of amendment 16 (2026-12-22, nash; measured)
+
+**The miss came from Q's CLEAN depth, not from R. Primary reading, as frozen: "mixed".** M1 is within Q's scatter
+and Q1 is not reproduced. Amendment 14's gate stays missed. Of the three new Q runs, s1's image 3 stopped at
+`-auto-mask-nmiter` 2 like r1-Q's did, and R against s1 misses M1 (1.00475). s2 and s3 reached the threshold, and R
+is within all five bounds against both. **Q-conv: "the miss did not recur".** All three image 3s reached the threshold, and R is
+within all five bounds against c1, c2 and c3. By 16.5, **clean depth explains both the M1 and the Q1 miss**: on r1-Q's own
+calibrated data, `iC` (limit 12) reached its threshold, and R against `iC` gives M1 1.00035 and Q1 0.99942. `iD` repeats r1-Q's
+image 3 to 0.005σ. The chain's pair code reproduced amendment 14's reading exactly before reading any pair.
+
+| R against | Q1 | Q2 | M1 | PyBDSF | Image diff σ | Image 3 ended by | Missed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| r1-Q (amendment 14) | 0.99891 | 0.99798 | 1.00489 | 0.99973 | 0.0613 | limit | Q1, M1 |
+| s1 | 0.99914 | 0.99825 | 1.00475 | 0.99975 | 0.0611 | limit | M1 |
+| s2 | 0.99978 | 0.99962 | 1.00069 | 1.00007 | 0.0613 | threshold | – |
+| s3 | 0.99995 | 0.99962 | 1.00048 | 1.00003 | 0.0611 | threshold | – |
+| c1 | 0.99949 | 0.99920 | 1.00024 | 0.99992 | 0.0577 | threshold (6 major iterations) | – |
+| c2 | 0.99939 | 0.99917 | 1.00039 | 1.00007 | 0.0597 | threshold (6) | – |
+| c3 | 0.99985 | 0.99943 | 1.00047 | 1.00019 | 0.0604 | threshold (5) | – |
+| iC (r1-Q's data, limit 12) | 0.99942 | 0.99905 | 1.00035 | 1.00003 | 0.0580 | threshold (6) | – |
+| Q of 2026-12-16 | 0.99981 | 0.99931 | 1.00065 | 1.00009 | 0.0590 | threshold | – |
+| Bound | 0.001 | 0.015 | 0.002 | 0.002 | 0.10 | | |
+
+Q against Q, M1: s2/s1 1.00427, s3/s1 1.00429, s3/s2 0.99999 (one Q run against another misses M1 by the same bound
+when only one of them hit the limit); c pairs 0.9999-1.0000, all five bounds met. Per-measure names (16.5), primary:
+Q1, Q2, PyBDSF and image difference "not reproduced", M1 "within Q's scatter". Q-conv: all five "not reproduced". Receipts:
+[R0s/scatter/receipts/](results/caracal-compare-430/R0s/scatter/receipts/) (`scatter.json`, every pair, each run's result,
+provenance, steps and image-3 log).
+
+### Cost (nash, node 1's 16 cores, exclusive, nice 19; Q and Q-conv 2026-12-22, R amendment 14's of 2026-12-21)
+
+| Arm | Wall s, median [range] | CPU s, median [range] (CPU-h) | Peak RSS GB, median [range] |
+| --- | --- | --- | --- |
+| Q, s1-s3 | 1,608.3 [1,601.7-1,610.3] | 7,581 [7,575-7,603] (2.11) | 88.2 [87.8-94.1] |
+| **Q-conv, c1-c3** | **1,636.3 [1,609.7-1,637.9]** | **7,829 [7,605-7,837] (2.17)** | **88.6 [87.9-95.1]** |
+| Q, amendment 14 (r1-r3) | 1,626.7 [1,616.2-1,626.8] | 7,614 [7,602-7,619] (2.11) | 88.2 [87.5-88.3] |
+| R, CI wheel | 1,516.8 [1,512.6-1,517.9] | 15,545 [15,511-15,545] (4.32) | 29.0 [28.9-29.6] |
+| R, x86-64-v3 | 1,506.1 [1,498.9-1,508.8] | 15,485 [15,443-15,507] (4.30) | 28.4 [28.0-29.0] |
+
+| Ratio of medians [min/max, max/min] | Wall | CPU | Peak RSS |
+| --- | --- | --- | --- |
+| Q-conv / R-wheel | **1.079 [1.061, 1.083]** | 0.504 | 3.06 |
+| Q-conv / R-v3 | 1.086 [1.067, 1.093] | 0.506 | 3.12 |
+| Q / R-wheel | 1.060 [1.055, 1.065] | 0.488 | 3.04 |
+| Q / R-v3 | 1.068 [1.062, 1.074] | 0.490 | 3.10 |
+| R-wheel / Q-conv | 0.927 | | |
+| R-wheel / Q | 0.943 | | |
+
+The wall ranges of R and of Q-conv do not overlap. The Q-conv image 3 that needed a sixth major iteration took
+326 s against 286-288 s. c3 needed none and took as long as s. **The ratios to R cross two days** (R ran on 2026-12-21, the Q
+arms on 2026-12-22, same host, mask and harness): amendment 14's Q was 1.1 % slower than today's s runs. Q-conv is post hoc
+(chosen after the miss). R is not tuned; Q's settings come from amendment 14's search. One field, one host.
