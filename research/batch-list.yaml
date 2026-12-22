@@ -41,3 +41,9 @@ options:
     note: research/antenna-outliers-186.md
     cut: "synthetic injection (#186, seeds 186-188): antenna-local recall 0.731 -> 0.990 at 10 sigma_b and 0.044 -> 0.961 at 2 sigma_b, no added flags on clean cells; read on target scans by section 4; unmeasured on real data"
     merged: pending
+  - id: minor-psf-n
+    stage: image
+    append: {image.extra_args: [-minor-psf, n]}
+    note: research/minor-psf-158.md
+    cut: "sim disc + point 2048^2 x 8 ch, container: run CPU 0.79x, resync beam 0.502x (bound 0.5x, missed; merged on the owner's decision 2026-12-22), Q1-Q4 pass; unmeasured at full size"
+    merged: pending
