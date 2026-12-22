@@ -1,0 +1,25 @@
+{
+ "name": "r1",
+ "mask": "k",
+ "env": {
+  "CARACAL": "/home/gijs/rang-data/outputs/20261219-tier1-K-threaded/caracal-1717",
+  "CARACAL_IMAGES": "/home/gijs/rang-data/outputs/20261219-tier1-K-threaded/caracal-1717/images",
+  "PY": "/home/gijs/rang-data/outputs/20261214-caracal-compare-S0/venv/bin/python",
+  "BPY": "/home/gijs/rang-data/outputs/20261214-caracal-compare-S0/bdsf-venv/bin/python"
+ },
+ "wall_s": 7901.59,
+ "cpu_s": 22620.4,
+ "peak_rss_gb": 261.322,
+ "neighbour_mean": 0.28,
+ "neighbour_p95": 0.6000000000000001,
+ "steps": {
+  "stage": 54.1,
+  "shape": 2.0,
+  "phase-C": 259.1,
+  "snapshot": 25.5,
+  "heldout": 26.4,
+  "phase-D": 7900.4
+ },
+ "rc": 0,
+ "started": "2026-12-21T20:42:00+0200"
+}

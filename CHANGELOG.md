@@ -10,6 +10,24 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+### Behaviour changes (changes results)
+
+- **3C 286 and 3C 138 follow the published flux scale** (#615): the `nrao` and `pb2013` polarisation-calibrator models now follow
+  Perley and Butler (2017). They were copied from CARACal's `nrao_xcal.yml`, which gives those authors' coefficients, defined
+  about 1 GHz, with a reference frequency of 1.47 GHz, so Stokes I was right only there. At 578 MHz 3C 286 is now 6.2 % and
+  3C 138 4.7 % brighter; at 3.4 GHz both are 4 % fainter. The polarised fraction and angle are unchanged, so Q and U in Jy
+  scale with I. MODEL_DATA on those fields changes and **no longer equals CARACal's**; solves against it can change too. Not
+  measured on real data. 3C 138 varies, by up to a third between epochs: the model is one epoch (2017.0), whatever the date
+  of the data. `nrao` now refuses channels outside the paper's range (3C 286 0.05-50 GHz, 3C 138 0.2-50 GHz). From the
+  0.8.0 release on, a calibrate stage finished by an earlier version is stale and runs again on resume, with the stages after it.
+
+### Options (unmeasured at full size)
+
+- `gemclean -minor-psf n` (with `-multiscale`, issue #158): the resync after each sub-minor loop subtracts the components
+  with the image-sized PSF window, circularly on a 1.1x grid, as WSClean/radler do, instead of the exact `2n` PSF. Off by
+  default; the major cycles stay exact. On a 2,048² simulated cut: 0.79x the run's CPU time, the same residual, truth
+  error and flux (`research/minor-psf-158.md`); waits for the batch run.
+
 ### Memory
 
 - Multiscale with the Fourier resync and f32 transforms (the default) keeps each scale's `2n` shape spectrum in f32, the

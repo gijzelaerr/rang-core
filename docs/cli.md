@@ -486,7 +486,7 @@ calibrate:
     field: ["xcal"]  # fields of the polarisation solves
     terms: []  # Gpol, KCROSS, Xf on xcal; Df with field: fcal
     model:
-      source: nrao  # the model Gpol, KCROSS and Xf solve against: nrao, CARACal's nrao_xcal.yml (3C286, 3C138; snel.calmodels.NRAO_XCAL) written to MODEL_DATA on their fields; pb2013, Perley and Butler (2013) for 3C286 at 1.45-3.75 GHz (S band; snel.calmodels.PB2013_XCAL); column: an existing column
+      source: nrao  # the model Gpol, KCROSS and Xf solve against: nrao, Perley and Butler (2017)'s Stokes I with CARACal's nrao_xcal.yml polarisation (3C286, 3C138; snel.calmodels.NRAO_XCAL) written to MODEL_DATA on their fields; pb2013, the same Stokes I with Perley and Butler (2013)'s polarisation, for 3C286 at 1.45-3.75 GHz (S band; snel.calmodels.PB2013_XCAL); column: an existing column
       name: null  # nrao: 3C286, 3C138 or an alias such as J1331+3030; pb2013: 3C286 or an alias (null: the field's name)
       column: MODEL_DATA  # the model column for column
     frame: casa  # the parallactic-angle frame (snel.cal_pol; C6's provisional owner decision 1): casa, CASA's parang=True; snelkat, geodetic and ICRS north
@@ -2023,6 +2023,11 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-max-scales <n> at most n automatic scales (default 0: all that fit)
   -multiscale-scale-bias <b> bias towards larger scales, lower is stronger (default 0.6)
   -multiscale-shape <shape> tapered-quadratic (default) or gaussian
+  -minor-psf <n|2n>         the multiscale resync after each sub-minor loop: 2n (default)
+                            makes each map exact with the 2n PSF; n subtracts the
+                            components with the image-sized PSF window, circularly on a
+                            1.1x grid, as WSClean/radler do: faster, not exact between
+                            major cycles. Needs the Fourier resync (research/minor-psf-158.md)
   -multiscale-gain <g>      a sub-minor loop takes its scale's peak down by g (default 0.2)
   -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
                             (default: the memory left under -memory-limit, else half

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import os
 import sys
@@ -26,6 +27,50 @@ def _load():
 
 
 ca = _load()
+
+
+@pytest.mark.parametrize(
+    "probe, reason, run, expected",
+    [
+        (77, "inputs absent: missing.ms", None, "SKIPPED (inputs absent: missing.ms)"),
+        (77, "CASA unavailable", None, "SKIPPED (CASA unavailable)"),
+        (1, "", None, "FAIL"),
+        (0, "", 1, "FAIL"),
+        (0, "", 0, "PASS"),
+    ],
+)
+def test_c6w_report(monkeypatch, tmp_path, capsys, probe, reason, run, expected):
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(ca, "wsl_ready", lambda distro: True)
+    result = ca.subprocess.CompletedProcess([], probe, (reason + "\n").encode())
+    monkeypatch.setattr(ca.subprocess, "run", lambda *args, **kwargs: result)
+
+    def tee(*args, **kwargs):
+        assert run is not None
+        return run, ""
+
+    monkeypatch.setattr(ca, "_tee", tee)
+    a = ca._parser().parse_args(["--slots", "2", "--log", str(tmp_path / "full.log")])
+    log = io.StringIO()
+    assert ca.c6w_leg(a, ROOT, log) == int(expected == "FAIL")
+    assert capsys.readouterr().out == log.getvalue() == f"c6w: {expected}\n"
+    script = tmp_path / "full.c6w.sh"
+    assert script.exists() == (run is not None)
+    if run is not None:
+        text = script.read_text(encoding="utf-8")
+        assert "for v in poldx polholdout" in text
+        assert "examples/check_c6w.py run" in text
+
+
+def test_c6w_off_for_quick_and_ci(monkeypatch):
+    monkeypatch.delenv("CI", raising=False)
+    log = io.StringIO()
+    assert ca.c6w_leg(ca._parser().parse_args(["--quick"]), ROOT, log) == 0
+    monkeypatch.setenv("CI", "true")
+    assert ca.c6w_leg(ca._parser().parse_args([]), ROOT, log) == 0
+    assert not log.getvalue()
+
 
 UNC = r"\\wsl.localhost\Ubuntu\home\gijsm\Github\rang\outputs"
 

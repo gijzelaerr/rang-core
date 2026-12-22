@@ -82,7 +82,9 @@ SLEW_S = 24.0
 START_UTC = "2024-08-18T19:09:00"
 SELFCAL_BLOCK = 8  # integrations per constant S block, from each target scan start
 
-# Polarised calibrator: CARACal's nrao_xcal.yml 3C 286 Stokes I, A0's p and chi.
+# Polarised calibrator: CARACal's nrao_xcal.yml 3C 286 Stokes I as shipped, A0's
+# p and chi. A simulated source, so its spectrum is the truth by definition; the
+# archived sets keep it (issue #615 corrected the `nrao` model, not this).
 XCAL = {
     "fluxdensity": 14.7172,
     "reffreq_hz": 1.47e9,

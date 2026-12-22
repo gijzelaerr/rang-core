@@ -39,5 +39,6 @@ else
 fi
 [ -d "$run/target-flagged.ms" ] || step snapshot cp -a "$corr" "$run/target-flagged.ms"
 step heldout "$PY" "$H/heldout.py" "$corr"
+[ "${K_PREP:-0}" = 1 ] && exit 0   # amendment 15: phase D is timed by a second call
 step phase-D cc -sw selfcal -ew selfcal
 echo "K done: $(date --iso-8601=seconds)" >> "$out/done.txt"

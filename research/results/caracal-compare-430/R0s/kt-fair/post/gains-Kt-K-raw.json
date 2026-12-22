@@ -1,0 +1,165 @@
+{
+ "export.G__delay": {
+  "max_abs": 0.0032391995191574097,
+  "n": 252,
+  "finite_differ": 0
+ },
+ "export.G__delay__grid_dir": {
+  "max_abs": 0.0,
+  "n": 1,
+  "finite_differ": 0
+ },
+ "export.G__delay__grid_freq": {
+  "max_abs": 0.0,
+  "n": 1,
+  "finite_differ": 0
+ },
+ "export.G__delay__grid_time": {
+  "max_abs": 0.0,
+  "n": 2,
+  "finite_differ": 0
+ },
+ "export.G__delay__mask": {
+  "differ": 0,
+  "n": 252
+ },
+ "export.G__delay_err": {
+  "max_abs": 8.240807801485062e-06,
+  "n": 252,
+  "finite_differ": 0
+ },
+ "export.G__delay_err__grid_dir": {
+  "max_abs": 0.0,
+  "n": 1,
+  "finite_differ": 0
+ },
+ "export.G__delay_err__grid_freq": {
+  "max_abs": 0.0,
+  "n": 1,
+  "finite_differ": 0
+ },
+ "export.G__delay_err__grid_time": {
+  "max_abs": 0.0,
+  "n": 2,
+  "finite_differ": 0
+ },
+ "export.G__delay_err__mask": {
+  "differ": 0,
+  "n": 252
+ },
+ "export.G__gain": {
+  "max_abs": 0.0020171436481177807,
+  "n": 58060800,
+  "finite_differ": 0
+ },
+ "export.G__gain__grid_dir": {
+  "max_abs": 0.0,
+  "n": 1,
+  "finite_differ": 0
+ },
+ "export.G__gain__grid_freq": {
+  "max_abs": 0.0,
+  "n": 1024,
+  "finite_differ": 0
+ },
+ "export.G__gain__grid_time": {
+  "max_abs": 0.0,
+  "n": 225,
+  "finite_differ": 0
+ },
+ "export.G__gain__mask": {
+  "differ": 0,
+  "n": 58060800
+ },
+ "export.G__gain_err": {
+  "max_abs": 8.589588105678558e-06,
+  "n": 58060800,
+  "finite_differ": 0
+ },
+ "export.G__gain_err__grid_dir": {
+  "max_abs": 0.0,
+  "n": 1,
+  "finite_differ": 0
+ },
+ "export.G__gain_err__grid_freq": {
+  "max_abs": 0.0,
+  "n": 1024,
+  "finite_differ": 0
+ },
+ "export.G__gain_err__grid_time": {
+  "max_abs": 0.0,
+  "n": 225,
+  "finite_differ": 0
+ },
+ "export.G__gain_err__mask": {
+  "differ": 0,
+  "n": 58060800
+ },
+ "export.G__phase": {
+  "max_abs": 0.0015904754400253296,
+  "n": 252,
+  "finite_differ": 0
+ },
+ "export.G__phase__grid_dir": {
+  "max_abs": 0.0,
+  "n": 1,
+  "finite_differ": 0
+ },
+ "export.G__phase__grid_freq": {
+  "max_abs": 0.0,
+  "n": 1,
+  "finite_differ": 0
+ },
+ "export.G__phase__grid_time": {
+  "max_abs": 0.0,
+  "n": 2,
+  "finite_differ": 0
+ },
+ "export.G__phase__mask": {
+  "differ": 0,
+  "n": 252
+ },
+ "export.G__phase_err": {
+  "max_abs": 2.6584602892398834e-06,
+  "n": 252,
+  "finite_differ": 0
+ },
+ "export.G__phase_err__grid_dir": {
+  "max_abs": 0.0,
+  "n": 1,
+  "finite_differ": 0
+ },
+ "export.G__phase_err__grid_freq": {
+  "max_abs": 0.0,
+  "n": 1,
+  "finite_differ": 0
+ },
+ "export.G__phase_err__grid_time": {
+  "max_abs": 0.0,
+  "n": 2,
+  "finite_differ": 0
+ },
+ "export.G__phase_err__mask": {
+  "differ": 0,
+  "n": 252
+ },
+ "score.bins": {
+  "max_abs": 0.0,
+  "n": 439425,
+  "finite_differ": 0
+ },
+ "score.freq": {
+  "max_abs": 0.0,
+  "n": 1024,
+  "finite_differ": 0
+ },
+ "score.gains": {
+  "max_abs": 0.0020171437717999923,
+  "n": 258048,
+  "finite_differ": 0
+ },
+ "score.valid": {
+  "differ": 0,
+  "n": 129024
+ }
+}

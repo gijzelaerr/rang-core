@@ -550,6 +550,7 @@ The 2026-09 simulations that led here are under [Historical pilots](#historical-
 - [Task C, the w-stacking gridder](core-c-gridder.md): within 6.1e-7 of the peak.
 - [Task B, imaging weights and Stokes I](core-b-weighting.md): bit-identical to WSClean.
 - [Imaging profile on a container cut](imaging-profile-157.md) (issues #133, #155 and #157, measured 2026-12-21, cloud timings, indicative): where GeMClean's CPU time and memory go in a joined multiscale CLEAN; f32 shape spectra lower the peak heap by 4 %, FITS byte-identical.
+- [`-minor-psf n`: radler's image-size PSF update in the multiscale resync](minor-psf-158.md) (issues #158 and #133, proposal frozen before the code 2026-12-22): the resync on the PSF window on a `ceil(1.1 n)` circular grid instead of the exact `2n` beam; rules S1 (run CPU ≤ 0.85×, resync beam ≤ 0.5×) and Q1-Q4 (residual, truth error, flux, cycles) on a 2,048² simulated cut; opt-in only.
 - [Task A, WSClean approximation sensitivity](core-a-imaging-sensitivity.md): the phase 4 tolerances.
 
 ## Measurement Set reader and writer

@@ -1,0 +1,23 @@
+# one real CubiCal tile (tile 0/2, 120 integrations), copy of R0 K msdir/base-ILTJ153010-corr.ms (54 G, final MODEL_DATA), sandbox = stimela_cubical_1.7.8-dev.sif + pip tbb==2021.6.0; nash 2026-12-19, shared 16-slot 150 G holds, nice 19, unpinned
+== nt15
+started /opt/venv/bin/gocubical --data-ms /home/gijs/Build/tmp/20261219-cubical-tbb2/corr.ms --data-column DATA --model-list MODEL_DATA --sol-jones G --g-type f-slope --g-update-type phase-diag --g-time-int 120 --g-freq-int 0 --data-time-chunk 120 --data-freq-chunk 0 --dist-ncpu 16 --dist-max-chunks 1 --dist-nthread 15 --sol-term-iters 50 --madmax-enable 1 --madmax-threshold 0,10 --g-clip-low 0.5 --g-clip-high 2.0 --weight-column WEIGHT --out-mode so --out-name /home/gijs/Build/tmp/20261219-cubi
+found 2 time chunks: 0:0:0 1:234360:120 225
+multi-process mode: 1+1 workers, --dist-nthread 15
+INFO      07:39:56 - main               [0.3/4.1 4.0/11.7 19.7Gb] submitting solver jobs for tile 0/2
+INFO      08:03:08 - solver             [x01] [82.5/86.7 88.1/99.8 19.9Gb] D0T0F0 has 2610 (0.00%) new data flags: MadMax took out 2610 visibilities (0 in final round)
+INFO      08:03:17 - main               [0.3/20.1 4.0/33.2 20.4Gb] finished processing tile 0/2
+  D0T0F0  0.434
+TIME wall 1570.92 s cpu 3313.48+598.30 rss 132239944
+cpu% per 60 s (top, solver process):
+100.0 100.0 91.7 100.0 100.0 108.3 100.0 1431 100.0 100.0 200.0 108.3 1550 108.3 91.7 100.0 108.3 100.0 100.0 100.0 100.0
+== nt0
+started /opt/venv/bin/gocubical --data-ms /home/gijs/Build/tmp/20261219-cubical-tbb2/corr.ms --data-column DATA --model-list MODEL_DATA --sol-jones G --g-type f-slope --g-update-type phase-diag --g-time-int 120 --g-freq-int 0 --data-time-chunk 120 --data-freq-chunk 0 --dist-ncpu 16 --dist-max-chunks 1 --dist-nthread 0 --sol-term-iters 50 --madmax-enable 1 --madmax-threshold 0,10 --g-clip-low 0.5 --g-clip-high 2.0 --weight-column WEIGHT --out-mode so --out-name /home/gijs/Build/tmp/20261219-cubic
+found 2 time chunks: 0:0:0 1:234360:120 225
+multi-process mode: 1+1 workers, single thread
+INFO      08:10:00 - main               [0.3/4.1 4.1/11.8 19.7Gb] submitting solver jobs for tile 0/2
+INFO      08:46:15 - solver             [x01] [82.5/86.6 86.5/98.4 19.9Gb] D0T0F0 has 2610 (0.00%) new data flags: MadMax took out 2610 visibilities (0 in final round)
+INFO      08:46:24 - main               [0.3/20.1 4.1/31.8 20.4Gb] finished processing tile 0/2
+  D0T0F0  0.434
+TIME wall 2364.01 s cpu 1974.02+390.78 rss 132190704
+cpu% per 60 s (top, solver process):
+75.0 100.0 100.0 100.0 100.0 100.0 86.7 100.0 100.0 100.0 100.0 100.0 100.0 91.7 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 100.0 91.7 100.0 100.0 100.0 100.0

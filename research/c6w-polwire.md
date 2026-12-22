@@ -428,3 +428,25 @@ Do not apply until merged; all text proposed.
 - `-03-gate3` and the check-all logs: small.
 - `~/Github/rang/outputs/status/fp-c6w.md`: can go after merge.
 - The worktree venv.
+
+## Reference fix (post hoc, 2026-12-22, #625)
+
+Gates 1 and 2 failed unnoticed from 2026-12-15 to 2026-12-22. The full
+check did not run C6w. In #458 (`f17357b9`), the pipeline switched
+`calibrate.xf_calwt` on by default. The library reference omitted
+`calwt`, so `cal_pol.xf` still used unscaled weights. The reference now
+resolves the same YAML as `snel calibrate` through `core_config` and passes
+the effective setting to Xf. All frozen tolerances are unchanged.
+
+On 2026-12-22 at `175e39cc`, rerunning the reference with `calwt=True`
+gave equal Xf and Df tables and bit-identical gate 2 outputs on all four
+fields for both versions. Run roots were
+`/mnt/d/rang/outputs/c6w-20261222-01` and
+`/mnt/d/rang/outputs/c6w-20261222-02`.
+
+Gate 4 results (median / p95)
+
+| Version | χ error vs truth | χ difference vs CASA | Relative p difference vs CASA |
+| --- | --- | --- | --- |
+| poldx | 0.550° / 0.621° (archive 0.550° / 0.621°) | 0.0026° / 0.028° | 2.4e-5 / 3.9e-4 |
+| polholdout | 0.384° / 0.555° | — | — |

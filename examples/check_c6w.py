@@ -34,7 +34,16 @@ sys.path.insert(0, str(HERE))
 
 import check_formats as cf
 from check_gain import rfi_flags
-from snel import cal_apply, cal_chain, cal_gain, cal_pol, calmodels, core_ms, simtruth
+from snel import (
+    cal_apply,
+    cal_chain,
+    cal_gain,
+    cal_pol,
+    calmodels,
+    core_config,
+    core_ms,
+    simtruth,
+)
 from snel.formats import caltable
 
 CASA = "/opt/casa/bin/python"
@@ -171,9 +180,12 @@ def casa_calls(ms):
     f, x, g = (FIELDS[i] for i in (FCAL, XCAL, GCAL))
     common = {"vis": ms, "refant": "m000", "minsnr": 3.0, "minblperant": 4}
     mode = {"refantmode": "flex"}
-    x286 = {"fluxdensity": [14.7172, 0.0, 0.0, 0.0], "spix": [-0.4507, -0.1798, 0.0357],
-            "reffreq": "1.47GHz", "polindex": [0.098], "polangle": [0.575959],
-            "rotmeas": 0.0}  # fmt: skip
+    # The pipeline's `nrao` model, so both arms solve against the same spectrum
+    # (runs before issue #615 used CARACal's nrao_xcal.yml numbers).
+    m = calmodels.NRAO_XCAL["3C286"]
+    x286 = {"fluxdensity": [m["fluxdensity"], 0.0, 0.0, 0.0], "spix": list(m["spix"]),
+            "reffreq": f"{m['reffreq_hz'] / 1e9:g}GHz", "polindex": list(m["polindex"]),
+            "polangle": list(m["polangle"]), "rotmeas": 0.0}  # fmt: skip
     cc = [f"{t}/K", f"{t}/G", f"{t}/B"]
     calls = [
         {"task": "setjy", "args": {"vis": ms, "field": f, "standard": "Stevens-Reynolds 2016",
@@ -267,7 +279,7 @@ def reference(ms, out):
     calmodels.set_model(
         ms, [FCAL], calmodels.Standard(standard="Stevens-Reynolds 2016")
     )
-    calmodels.set_model(ms, [XCAL], calmodels.caracal_xcal("3C286"))
+    calmodels.set_model(ms, [XCAL], calmodels.nrao_xcal("3C286"))
     kw = {"solint": "inf", "combine": "", "refant": ["m000"], "refantmode": "flex",
           "minsnr": 3.0, "minblperant": 4, "uvrange": UVRANGE, "max_iterations": 50,
           "stop_criterion": 1e-7, "stop_fraction": 0.99, "model": "column"}  # fmt: skip
@@ -293,7 +305,9 @@ def reference(ms, out):
     kc, ks, _ = cal_pol.kcross(ms, field_id=XCAL, solint="inf", combine="", refant=["m000"],
                                estimator="casa", gaintable=cc + [gp], interp=[LIN] * 4,
                                **common)  # fmt: skip
+    config = core_config.validate(core_config.loads(CONFIG), ["calibrate"])
     xf, _, _ = cal_pol.xf(ms, field_id=XCAL, solint="inf", combine="scan",
+                          calwt=config["calibrate"]["xf_calwt"],
                           gaintable=cc + [gp, kc], interp=[LIN] * 4 + [NEAR], **common)  # fmt: skip
     df, _, _ = cal_pol.df(ms, field_id=FCAL, solint="inf", combine="scan", refant=["m000"],
                           minsnr=3.0, minblperant=4, min_data_fraction=None,

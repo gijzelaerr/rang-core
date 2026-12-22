@@ -1,0 +1,34 @@
+{
+ "name": "iC",
+ "mask": "node1",
+ "binding": [
+  "numactl",
+  "--physcpubind=5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35",
+  "--membind=1"
+ ],
+ "cmd": [
+  "bash",
+  "/home/gijs/Worktrees/rang/q-scatter-430/research/results/caracal-compare-430/R0s/fair/q-fair.sh",
+  "/home/gijs/rang-data/outputs/20261221-q-scatter-430/iC",
+  "image-3"
+ ],
+ "env": {
+  "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+  "GRIDDER": "wgridder",
+  "PG": "3",
+  "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+  "DT": "2",
+  "ST": "8",
+  "FAIR_MS": "/home/gijs/rang-data/outputs/20261221-fair-430/r1-Q/run.ms",
+  "TMPD": "/home/gijs/rang-data/outputs/20261221-q-scatter-430/iC/tmp",
+  "AMN": "12"
+ },
+ "harness": "817748026a7c3fc823551398f9ed8caed9b49771",
+ "uptime": "08:00:07 up 44 days, 11:55, 11 users,  load average: 5.60, 4.21, 3.68",
+ "numastat_before": "                           node0           node1\nnuma_hit            415022699491    398444767498\nnuma_miss            55522115037     57692333947\nnuma_foreign         57605185602     55475491700\ninterleave_hit               491             493\nlocal_node          413428900692    395891183187\nother_node           54398275329     58142019946\n",
+ "meminfo_before": "available: 2 nodes (0-1)\nnode 0 cpus: 0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34\nnode 0 size: 257879 MB\nnode 0 free: 179131 MB\nnode 1 cpus: 1 3 5 7 9 11 13 15 17 19 21 23 25 27 29 31 33 35\nnode 1 size: 257994 MB\nnode 1 free: 142032 MB\nnode distances:\nnode   0   1 \n  0:  10  21 \n  1:  21  10 \n",
+ "governor": "schedutil",
+ "numastat_after": "                           node0           node1\nnuma_hit            415023746509    398477401343\nnuma_miss            55522115037     57692333947\nnuma_foreign         57605185602     55475491700\ninterleave_hit               491             493\nlocal_node          413429947710    395923811227\nother_node           54398275329     58142019958\n",
+ "rc": 0,
+ "meminfo_after": "available: 2 nodes (0-1)\nnode 0 cpus: 0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34\nnode 0 size: 257879 MB\nnode 0 free: 179134 MB\nnode 1 cpus: 1 3 5 7 9 11 13 15 17 19 21 23 25 27 29 31 33 35\nnode 1 size: 257994 MB\nnode 1 free: 140789 MB\nnode distances:\nnode   0   1 \n  0:  10  21 \n  1:  21  10 \n"
+}
