@@ -326,9 +326,10 @@ RUN_060 = ROOT / "tests" / "data" / "run-060"
 CHANGED_070 = ["calibrate", "apply", "image", "selfcal"]
 
 
-def _resume_060(tmp_path, monkeypatch):
-    """`run` in 0.7.0 on the state of a run that rang-core 0.6.0 finished
-    (written by the PyPI wheel), the stages' work replaced."""
+def _resume_060(tmp_path, monkeypatch, made_by=None, running="0.7.0"):
+    """`run` in `running` on the state of a run that rang-core 0.6.0 finished
+    (written by the PyPI wheel), the stages' work replaced; `made_by` records
+    another version as the one that made its stages."""
     ms = tmp_path / "x.ms"
     ms.mkdir()
     run = tmp_path / "x.ms.rang-run"
@@ -336,6 +337,13 @@ def _resume_060(tmp_path, monkeypatch):
     state = json.loads((RUN_060 / "state.json").read_text(encoding="utf-8"))
     assert all("code" not in e for e in state["stages"].values())
     state["ms"] = str(ms.resolve())
+    if made_by:
+        config = core_config.validate(
+            core_config.load(RUN_060 / "config.yaml"), list(state["stages"])
+        )
+        for stage, entry in state["stages"].items():
+            entry["code"] = dict(CODE, snelkat=made_by)
+            entry["config_sha256"] = core_config.stage_hash(config, stage)
     (run / "state.json").write_text(json.dumps(state), encoding="utf-8")
     path = tmp_path / "config.yaml"
     path.write_bytes((RUN_060 / "config.yaml").read_bytes())
@@ -350,7 +358,7 @@ def _resume_060(tmp_path, monkeypatch):
         monkeypatch.setattr(pipe, name, lambda *a: [])
     monkeypatch.setattr(pipe, "_missing_model_files", lambda *a: [])
     monkeypatch.setattr(pipe, "_malloc_limit", lambda *a: 2**33)
-    monkeypatch.setattr(pipe, "code_identity", lambda: dict(CODE, snelkat="0.7.0"))
+    monkeypatch.setattr(pipe, "code_identity", lambda: dict(CODE, snelkat=running))
     ran, lines = [], []
     monkeypatch.setattr(
         pipe,
@@ -366,6 +374,16 @@ def test_a_finished_0_6_0_run_reruns_the_stages_0_7_0_changed(tmp_path, monkeypa
     stale = [t.split(": ")[1] for t in lines if ": stale: snelkat 0.7.0 " in t]
     assert stale == CHANGED_070  # each by the table, before anything runs
     assert ran == CHANGED_070
+    assert any("flag: done" in t and "skipped" in t for t in lines)
+
+
+def test_a_finished_0_7_0_calibrate_reruns_in_0_8_0(tmp_path, monkeypatch):
+    """Issue #615: the polarisation models' Stokes I changed, so calibrate is
+    stale and the stages after it follow; flag is kept."""
+    ran, lines = _resume_060(tmp_path, monkeypatch, "0.7.0", "0.8.0")
+    stale = [t.split(": ")[1] for t in lines if ": stale: snelkat 0.8.0 " in t]
+    assert stale == ["calibrate"]
+    assert ran == ["calibrate", "apply", "image", "selfcal"]
     assert any("flag: done" in t and "skipped" in t for t in lines)
 
 
@@ -393,6 +411,8 @@ def test_behaviour_changes_table():
     for stage in core_config.STAGES:
         changed = core_config.behaviour_changes("0.6.0", "0.7.0", stage)
         assert changed == (["0.7.0"] if stage in CHANGED_070 else [])
+        changed = core_config.behaviour_changes("0.7.0", "0.8.0", stage)
+        assert changed == (["0.8.0"] if stage == "calibrate" else [])  # #615
     assert core_config.behaviour_changes(None, "0.6.0", "image") == []
     assert core_config.behaviour_changes("0.6.0", "0.6.0", "image") == []
 

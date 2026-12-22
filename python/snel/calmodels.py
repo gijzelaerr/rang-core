@@ -12,7 +12,7 @@ Task C3a (research/c3a-models.md), step 1 of the calibration chain
 
     receipt = calmodels.set_model(ms, "J1939-6342", calmodels.Standard())
     receipt = calmodels.set_model(ms, "3C286", {"standard": "manual",
-        "fluxdensity": 14.7172, "reffreq": "1.47GHz",
+        "fluxdensity": 17.705, "reffreq": "1GHz",
         "spix": [-0.4507, -0.1798, 0.0357]})
     receipt = calmodels.set_model(ms, "J1939-6342", {"skymodel": "pks1934-638.lsm"})
 
@@ -25,8 +25,9 @@ Model specifications:
   `S0 (nu/nu0)^(sum_k spix_k log10(nu/nu0)^k)`, and (task C7a,
   research/c7a-polmodels.md) Q, U from `polindex`, `polangle` and `rotmeas`
   or from `fluxdensity=[I, Q, U, V]`, V as a constant fraction of I, in
-  CASA's operation order; `NRAO_XCAL` and `caracal_xcal` hold CARACal's
-  3C286 and 3C138 models;
+  CASA's operation order; `NRAO_XCAL` and `nrao_xcal` hold the 3C286 and
+  3C138 models the pipeline uses, `CARACAL_XCAL` and `caracal_xcal` CARACal's
+  file as shipped, for parity with CASA runs (issue #615);
 - `PointStokes`: any per-channel (I, Q, U, V) of a point at the phase centre,
   mapped to the correlations (the groundwork of C1's T7);
 - `SkyModel`: a component list (Tigger `.lsm`, `.lsm.html`, a WSClean source
@@ -391,8 +392,11 @@ class Manual:
 
 # CARACal's shipped polarisation-calibrator models (`caracal/data/nrao_xcal.yml`
 # at 8f7bb363; NRAO's 2019 values at 1.47 GHz), with the aliases its polcal
-# worker adds (`polcal_worker.py` lines 1424-1427).
-NRAO_XCAL = {
+# worker adds (`polcal_worker.py` lines 1424-1427). Kept as shipped for parity
+# with CASA and CARACal runs; the pipeline does not use it. Its Stokes I is
+# right only at 1.47 GHz: the `spix` are Perley and Butler (2017)'s a1, a2, ...,
+# defined about 1 GHz, but `reffreq` puts them about 1.47 GHz (issue #615).
+CARACAL_XCAL = {
     "3C138": {
         "fluxdensity": 8.33843,
         "spix": (-0.4981, -0.1552, -0.0102, 0.0223),
@@ -413,11 +417,47 @@ NRAO_XCAL = {
 NRAO_XCAL_ALIASES = {"J1331+3030": "3C286", "J0521+1638": "3C138"}
 
 
+def _pb2017_about(source, reffreq_hz):
+    """`fluxdensity`, `spix` and `reffreq_hz` of Perley and Butler (2017)'s
+    Stokes I re-expanded about `reffreq_hz`: with x0 = log10(reffreq / 1 GHz),
+    `sum_k a_k (x + x0)^k` in powers of x. The spectrum is unchanged; the
+    reference stays where `polindex` and `polangle` are defined. The
+    published range is not carried by a `Manual`: `nrao_xcal(name, freq_hz)`
+    checks it."""
+    (piece,) = fluxstd.model(source, "Perley-Butler 2017").pieces
+    x0, a = math.log10(reffreq_hz / piece.unit_hz), piece.coeffs
+    b = [
+        sum(a[k] * math.comb(k, j) * x0 ** (k - j) for k in range(j, len(a)))
+        for j in range(len(a))
+    ]
+    return {
+        "fluxdensity": 10.0 ** b[0],
+        "spix": tuple(b[1:]),
+        "reffreq_hz": reffreq_hz,
+    }
+
+
+# The `nrao` models: CARACAL_XCAL's polarisation with Perley and Butler
+# (2017)'s Stokes I (issue #615). At 1.47 GHz Stokes I equals CARACAL_XCAL's to
+# rounding (3C286 14.71715 against 14.7172 Jy, 3C138 8.338547 against 8.33843);
+# at 578 MHz 3C286 is 6.2 % and 3C138 4.7 % brighter. p and chi are CARACal's, so Q
+# and U in Jy scale with I. 3C138 varies (a flare from 2002 on; CASA's epochs of
+# it differ by up to 33 %, research/fs2-casarundata.md): its numbers are those
+# of the paper's last epoch (CASA dates that row 2017.0), whatever the date
+# of the data. 3C286 is stable.
+NRAO_XCAL = {
+    name: dict(m, **_pb2017_about(name, m["reffreq_hz"]))
+    for name, m in CARACAL_XCAL.items()
+}
+
+
 # Perley and Butler (2013), ApJS 206, 16 (arXiv:1302.6662), Table 3 (VLA,
 # December 2010): 3C 286's p from 1.45 to 3.75 GHz as the least-squares
 # quadratic in (f - 1.47 GHz) / 1.47 GHz (largest residual 0.106 points), chi
-# their adopted 33 deg, NRAO_XCAL's Stokes I. Frozen in research/sband-gate.md
-# section 3 for S band; refused outside PB2013_RANGE_HZ (L band keeps NRAO_XCAL).
+# their adopted 33 deg, NRAO_XCAL's Stokes I (corrected since the S-band gate,
+# issue #615), so Q and U in Jy scale with it. p and chi are frozen in
+# research/sband-gate.md section 3 for S band; refused outside PB2013_RANGE_HZ
+# (L band keeps NRAO_XCAL).
 PB2013_TABLE3_3C286 = (
     (1.450e9, 0.095),
     (1.640e9, 0.099),
@@ -458,16 +498,40 @@ def pb2013_xcal(name, freq_hz=None):
     return Manual(**PB2013_XCAL[key])
 
 
-def caracal_xcal(name):
-    """CARACal's `nrao_xcal.yml` model of 3C286 or 3C138 (or an alias) as a
-    `Manual`."""
+def _xcal(table, label, name):
     key = NRAO_XCAL_ALIASES.get(str(name), str(name))
-    if key not in NRAO_XCAL:
+    if key not in table:
         raise ValueError(
-            f"no CARACal polarisation model for {name!r}; have "
-            f"{sorted(NRAO_XCAL) + sorted(NRAO_XCAL_ALIASES)}"
+            f"no {label} polarisation model for {name!r}; have "
+            f"{sorted(table) + sorted(NRAO_XCAL_ALIASES)}"
         )
-    return Manual(**NRAO_XCAL[key])
+    return Manual(**table[key])
+
+
+def nrao_xcal(name, freq_hz=None):
+    """The `nrao` model of 3C286 or 3C138 (or an alias) as a `Manual`: Stokes I
+    of Perley and Butler (2017), CARACal's constant p and chi. With `freq_hz`,
+    refuses channels outside the range the paper gives for the source
+    (0.05-50 GHz for 3C286, 0.2-50 GHz for 3C138)."""
+    model = _xcal(NRAO_XCAL, "NRAO", name)
+    nu = np.asarray([] if freq_hz is None else freq_hz, float)
+    if nu.size:
+        key = NRAO_XCAL_ALIASES.get(str(name), str(name))
+        lo, hi = fluxstd.model(key, "Perley-Butler 2017").valid_hz
+        if np.min(nu) < lo or np.max(nu) > hi:
+            raise ValueError(
+                f"the nrao model of {key} holds over {lo / 1e9:g}-{hi / 1e9:g} GHz "
+                f"(Perley and Butler 2017); channels span "
+                f"{np.min(nu) / 1e9:.4g}-{np.max(nu) / 1e9:.4g} GHz"
+            )
+    return model
+
+
+def caracal_xcal(name):
+    """CARACal's `nrao_xcal.yml` model of 3C286 or 3C138 (or an alias) as
+    shipped, a `Manual`: for parity with CASA and CARACal runs only, since its
+    Stokes I is wrong away from 1.47 GHz (issue #615)."""
+    return _xcal(CARACAL_XCAL, "CARACal", name)
 
 
 @dataclass(frozen=True)
@@ -874,6 +938,7 @@ def set_model(
 
 
 __all__ = [
+    "CARACAL_XCAL",
     "NRAO_XCAL",
     "NRAO_XCAL_ALIASES",
     "PB2013_RANGE_HZ",
@@ -886,6 +951,7 @@ __all__ = [
     "caracal_xcal",
     "correlations",
     "metadata",
+    "nrao_xcal",
     "parse_frequency",
     "pb2013_xcal",
     "set_model",

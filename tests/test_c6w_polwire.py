@@ -12,7 +12,15 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from snel import applycal, cal_pol, core_config, core_ms, core_ms_write, core_pipeline
+from snel import (
+    applycal,
+    cal_pol,
+    calmodels,
+    core_config,
+    core_ms,
+    core_ms_write,
+    core_pipeline,
+)
 from test_w2_commands import make_ms
 
 pytestmark = pytest.mark.skipif(
@@ -240,3 +248,47 @@ def test_pb2013_polcal_model_is_behind_the_band(tmp_path):
         assert bool(got) == refused, got
     default = core_config.validate(POLCAL, ["calibrate"])
     assert default["calibrate"]["polcal"]["model"]["source"] == "nrao"
+
+
+@pytest.mark.parametrize(
+    ("source", "freq_hz", "jy", "p"),
+    [
+        ("nrao", 1496788647.0, 14.582452774047852, 0.098),
+        ("nrao", 557941996.0, 22.396759033203125, 0.098),
+        ("pb2013", 3000000000.0, 9.908513069152832, None),
+    ],
+)
+def test_write_models_writes_perley_butler_2017(
+    tmp_path, monkeypatch, source, freq_hz, jy, p
+):
+    """Issue #615: MODEL_DATA as calibrate writes it holds CASA setjy's
+    Perley-Butler 2017 flux of 3C 286 (Jy, from FS2's archive), and p times it
+    in Q and U."""
+    ms = make_ms(tmp_path / "x.ms")
+    nchan = core_pipeline.inspect_ms(ms)["chan_freq"].size
+    freq = freq_hz + 1e3 * np.arange(nchan)
+    with core_ms_write.open_table(ms / "SPECTRAL_WINDOW", readonly=False) as t:
+        t.putcol("CHAN_FREQ", freq[None])
+    raw = _config(**{"calibrate.polcal.model": {"source": source, "name": "3C286"}})
+    config = core_config.validate(raw, ["calibrate"])
+    info = core_pipeline.inspect_ms(ms)
+    monkeypatch.setattr(core_pipeline, "stage_version", lambda *a: "snel_calibrate_t")
+    core_pipeline.write_models(
+        {"config": config, "info": info, "ms": ms, "original_saved_now": False}
+    )
+    with core_ms.open_table(ms) as t:
+        model = t.getcol("MODEL_DATA")[t.getcol("FIELD_ID") == 1][:, 0]
+    xx, xy, yy = model[:, 0], model[:, 1], model[:, 3]
+    assert np.allclose((xx + yy) / 2, jy, rtol=1e-6)
+    got = np.hypot((xx - yy).real / 2, xy.real) / jy
+    want = p or np.hypot(*calmodels.pb2013_xcal("3C286").stokes(freq[:1])[0, 1:3]) / jy
+    assert np.allclose(got, want, rtol=1e-5)
+
+
+def test_nrao_polcal_model_is_refused_outside_its_range():
+    config = core_config.validate(_config(), ["calibrate"])
+    info = {"fields": ["CAL", "TGT"], "columns": ["DATA"], "chan_freq": None}
+    for freq, refused in (([0.544e9, 1.088e9], False), ([0.03e9, 0.1e9], True)):
+        info["chan_freq"] = np.array(freq)
+        got = core_pipeline._polcal_problems(config, info)
+        assert bool(got) == refused, got
