@@ -421,7 +421,9 @@ def _pb2017_about(source, reffreq_hz):
     """`fluxdensity`, `spix` and `reffreq_hz` of Perley and Butler (2017)'s
     Stokes I re-expanded about `reffreq_hz`: with x0 = log10(reffreq / 1 GHz),
     `sum_k a_k (x + x0)^k` in powers of x. The spectrum is unchanged; the
-    reference stays where `polindex` and `polangle` are defined."""
+    reference stays where `polindex` and `polangle` are defined. The
+    published range is not carried by a `Manual`: `nrao_xcal(name, freq_hz)`
+    checks it."""
     (piece,) = fluxstd.model(source, "Perley-Butler 2017").pieces
     x0, a = math.log10(reffreq_hz / piece.unit_hz), piece.coeffs
     b = [
@@ -436,8 +438,13 @@ def _pb2017_about(source, reffreq_hz):
 
 
 # The `nrao` models: CARACAL_XCAL's polarisation with Perley and Butler
-# (2017)'s Stokes I (issue #615). Equal to CARACAL_XCAL at 1.47 GHz; at 578 MHz
-# 3C286 is 6.2 % and 3C138 4.7 % brighter.
+# (2017)'s Stokes I (issue #615). At 1.47 GHz Stokes I equals CARACAL_XCAL's to
+# rounding (3C286 14.71715 against 14.7172 Jy, 3C138 8.338547 against 8.33843);
+# at 578 MHz 3C286 is 6.2 % and 3C138 4.7 % brighter. p and chi are CARACal's, so Q
+# and U in Jy scale with I. 3C138 varies (a flare from 2002 on; CASA's epochs of
+# it differ by up to 33 %, research/fs2-casarundata.md): its numbers are those
+# of the paper's last epoch (CASA dates that row 2017.0), whatever the date
+# of the data. 3C286 is stable.
 NRAO_XCAL = {
     name: dict(m, **_pb2017_about(name, m["reffreq_hz"]))
     for name, m in CARACAL_XCAL.items()
@@ -448,7 +455,9 @@ NRAO_XCAL = {
 # December 2010): 3C 286's p from 1.45 to 3.75 GHz as the least-squares
 # quadratic in (f - 1.47 GHz) / 1.47 GHz (largest residual 0.106 points), chi
 # their adopted 33 deg, NRAO_XCAL's Stokes I (corrected since the S-band gate,
-# issue #615). p and chi are frozen in research/sband-gate.md section 3 for S band; refused outside PB2013_RANGE_HZ (L band keeps NRAO_XCAL).
+# issue #615), so Q and U in Jy scale with it. p and chi are frozen in
+# research/sband-gate.md section 3 for S band; refused outside PB2013_RANGE_HZ
+# (L band keeps NRAO_XCAL).
 PB2013_TABLE3_3C286 = (
     (1.450e9, 0.095),
     (1.640e9, 0.099),
@@ -499,10 +508,23 @@ def _xcal(table, label, name):
     return Manual(**table[key])
 
 
-def nrao_xcal(name):
+def nrao_xcal(name, freq_hz=None):
     """The `nrao` model of 3C286 or 3C138 (or an alias) as a `Manual`: Stokes I
-    of Perley and Butler (2017), CARACal's constant p and chi."""
-    return _xcal(NRAO_XCAL, "NRAO", name)
+    of Perley and Butler (2017), CARACal's constant p and chi. With `freq_hz`,
+    refuses channels outside the range the paper gives for the source
+    (0.05-50 GHz for 3C286, 0.2-50 GHz for 3C138)."""
+    model = _xcal(NRAO_XCAL, "NRAO", name)
+    nu = np.asarray([] if freq_hz is None else freq_hz, float)
+    if nu.size:
+        key = NRAO_XCAL_ALIASES.get(str(name), str(name))
+        lo, hi = fluxstd.model(key, "Perley-Butler 2017").valid_hz
+        if np.min(nu) < lo or np.max(nu) > hi:
+            raise ValueError(
+                f"the nrao model of {key} holds over {lo / 1e9:g}-{hi / 1e9:g} GHz "
+                f"(Perley and Butler 2017); channels span "
+                f"{np.min(nu) / 1e9:.4g}-{np.max(nu) / 1e9:.4g} GHz"
+            )
+    return model
 
 
 def caracal_xcal(name):

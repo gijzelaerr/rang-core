@@ -310,7 +310,7 @@ def test_xcal_models_and_published_angles(models):
         models("3C48")
 
 
-# Perley and Butler (2017) Table 5, log10 S against log10(nu / 1 GHz), written
+# Perley and Butler (2017), Table 5 of arXiv v1, Table 6 in ApJS: log10 S against log10(nu / 1 GHz), written
 # out here so the test does not lean on snel.fluxstd's table.
 PB2017 = {
     "3C286": (1.2481, -0.4507, -0.1798, 0.0357),
@@ -327,6 +327,36 @@ def test_nrao_xcal_flux_is_perley_butler_2017(name):
     x = np.log10(nu / 1e9)
     want = 10.0 ** sum(a * x**k for k, a in enumerate(PB2017[name]))
     assert np.allclose(calmodels.nrao_xcal(name).stokes(nu)[:, 0], want, rtol=1e-6)
+
+
+# CASA 6.7.6 `setjy(standard='Perley-Butler 2017')`, Jy, from FS2's archive
+# (research/results/fs2-casarundata.json; 3C138 on its last epoch row, 2017.0,
+# whose extra digits are within 2e-4 of the paper's over this range).
+CASA_PB2017 = {
+    "3C286": ((557941996.0, 22.396759033203125), (1010000000.0, 17.625808715820312),
+              (1496788647.0, 14.582452774047852), (3000000000.0, 9.908513069152832)),
+    "3C138": ((557941996.0, 13.344904899597168), (1010000000.0, 10.1541748046875),
+              (1496788647.0, 8.255760192871094), (3000000000.0, 5.443312168121338)),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize(("name", "rtol"), [("3C286", 1e-7), ("3C138", 2e-4)])
+def test_nrao_xcal_flux_equals_casa_setjy(name, rtol):
+    nu, casa = np.array(CASA_PB2017[name]).T
+    got = calmodels.nrao_xcal(name, nu).stokes(nu)[:, 0]
+    assert np.allclose(got, casa, rtol=rtol, atol=0)
+
+
+def test_nrao_xcal_refuses_channels_outside_the_published_range():
+    for name, inside, outside in (
+        ("3C286", [0.05e9, 50e9], [0.04e9, 1e9]),
+        ("J1331+3030", [0.544e9, 1.088e9], [1e9, 51e9]),
+        ("3C138", [0.2e9, 50e9], [0.1e9, 1e9]),
+    ):
+        want = calmodels.nrao_xcal(name)
+        assert calmodels.nrao_xcal(name, inside) == want
+        with pytest.raises(ValueError, match="holds over"):
+            calmodels.nrao_xcal(name, outside)
 
 
 def test_caracal_xcal_keeps_the_shipped_reference_frequency():

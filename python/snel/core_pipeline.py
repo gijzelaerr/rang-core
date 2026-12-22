@@ -1023,6 +1023,13 @@ def _polcal_problems(config, info):
                 f"one of {sorted(calmodels.NRAO_XCAL)} (or an alias "
                 f"{sorted(calmodels.NRAO_XCAL_ALIASES)}), or use source: column"
             )
+            continue
+        try:
+            calmodels.nrao_xcal(name, info.get("chan_freq"))
+        except ValueError as err:
+            out.append(
+                f"calibrate.polcal.model: field {info['fields'][field]!r}: {err}"
+            )
     return out
 
 
@@ -3127,7 +3134,7 @@ def write_models(ctx):
                 if config["calibrate"]["polcal"]["model"]["source"] == "pb2013":
                     spec = calmodels.pb2013_xcal(name, info.get("chan_freq"))
                 else:
-                    spec = calmodels.nrao_xcal(name)
+                    spec = calmodels.nrao_xcal(name, info.get("chan_freq"))
                 receipt = calmodels.set_model(
                     ms, [field], spec, session=w, chunk_rows=plan.rows("model")
                 )

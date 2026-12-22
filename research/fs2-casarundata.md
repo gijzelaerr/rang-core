@@ -214,6 +214,8 @@ difference on 0.856-1.712 GHz; "port" is the module now. Criteria: 1e-6 and 1 ul
   transcription error, and it moves 3C353 by up to 3.2 % in range and 0.1 % on
   L band. Which is
   right is open: the ApJS version of record was not in hand, only arXiv v1.
+  (2026-12-22: in ApJS the coefficients are Table 6, not Table 5, which is the
+  derived flux densities there. "Table 5" in this note is arXiv v1's.)
 - **3C380: a different range.** Table 5 gives 0.05-50 GHz, CASA's table 0.05-4
   GHz. The paper's text (section 7.8) calls the source variable and useful only
   at low frequencies. It also has more digits, up to 11 % in the paper's range.

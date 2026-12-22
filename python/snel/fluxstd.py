@@ -28,7 +28,9 @@ Every standard is a log-polynomial `log10 S = sum_k a_k x^k`,
 - **manual** is `setjy(standard='manual')`:
   `S = S0 (nu/nu0)^(sum_k spix_k log10(nu/nu0)^k)`, all in double.
 - **Perley-Butler 2017** is transcribed from Perley & Butler (2017, ApJS
-  230, 7, Table 5). Against `setjy` with CASA's own table (FS2,
+  230, 7): Table 5 of arXiv:1609.05940v1, which is Table 6 of the published
+  paper (its Table 5 is the measured flux densities). "Table 5" below and in
+  research/ is arXiv's. Against `setjy` with CASA's own table (FS2,
   research/fs2-casarundata.md) 3C123, 3C286, 3C295 and Hercules A are equal:
   CASA's table holds Table 5's decimals in float32, and so does this table
   for those four. CASA's table differs for the other sixteen (more digits,
