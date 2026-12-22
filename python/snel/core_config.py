@@ -672,9 +672,11 @@ SCHEMA = {
                 "source": _k(
                     "nrao",
                     "choice",
-                    "the model Gpol, KCROSS and Xf solve against: nrao, CARACal's "
-                    "nrao_xcal.yml (3C286, 3C138; snel.calmodels.NRAO_XCAL) written "
-                    "to MODEL_DATA on their fields; pb2013, Perley and Butler (2013) "
+                    "the model Gpol, KCROSS and Xf solve against: nrao, Perley and "
+                    "Butler (2017)'s Stokes I with CARACal's nrao_xcal.yml polarisation "
+                    "(3C286, 3C138; snel.calmodels.NRAO_XCAL) written "
+                    "to MODEL_DATA on their fields; pb2013, the same Stokes I "
+                    "with Perley and Butler (2013)'s polarisation, "
                     "for 3C286 at 1.45-3.75 GHz (S band; snel.calmodels.PB2013_XCAL); "
                     "column: an existing column",
                     ("nrao", "pb2013", "column"),
@@ -3483,6 +3485,9 @@ BEHAVIOUR_CHANGES = {
     # UVW and weights (#381). selfcal: madmax for all-Sd terms (#436), an empty
     # model (#502), small weights (#427), averaging (#468), image's changes.
     "0.7.0": ("calibrate", "apply", "image", "selfcal"),
+    # calibrate: Stokes I of the nrao and pb2013 polarisation models (#615).
+    # The stages after it go stale when it has run again.
+    "0.8.0": ("calibrate",),
 }
 
 # Stages record the version that made them since 0.7.0 (issue #272). One

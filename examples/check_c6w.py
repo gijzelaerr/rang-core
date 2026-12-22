@@ -171,9 +171,12 @@ def casa_calls(ms):
     f, x, g = (FIELDS[i] for i in (FCAL, XCAL, GCAL))
     common = {"vis": ms, "refant": "m000", "minsnr": 3.0, "minblperant": 4}
     mode = {"refantmode": "flex"}
-    x286 = {"fluxdensity": [14.7172, 0.0, 0.0, 0.0], "spix": [-0.4507, -0.1798, 0.0357],
-            "reffreq": "1.47GHz", "polindex": [0.098], "polangle": [0.575959],
-            "rotmeas": 0.0}  # fmt: skip
+    # The pipeline's `nrao` model, so both arms solve against the same spectrum
+    # (runs before issue #615 used CARACal's nrao_xcal.yml numbers).
+    m = calmodels.NRAO_XCAL["3C286"]
+    x286 = {"fluxdensity": [m["fluxdensity"], 0.0, 0.0, 0.0], "spix": list(m["spix"]),
+            "reffreq": f"{m['reffreq_hz'] / 1e9:g}GHz", "polindex": list(m["polindex"]),
+            "polangle": list(m["polangle"]), "rotmeas": 0.0}  # fmt: skip
     cc = [f"{t}/K", f"{t}/G", f"{t}/B"]
     calls = [
         {"task": "setjy", "args": {"vis": ms, "field": f, "standard": "Stevens-Reynolds 2016",
@@ -267,7 +270,7 @@ def reference(ms, out):
     calmodels.set_model(
         ms, [FCAL], calmodels.Standard(standard="Stevens-Reynolds 2016")
     )
-    calmodels.set_model(ms, [XCAL], calmodels.caracal_xcal("3C286"))
+    calmodels.set_model(ms, [XCAL], calmodels.nrao_xcal("3C286"))
     kw = {"solint": "inf", "combine": "", "refant": ["m000"], "refantmode": "flex",
           "minsnr": 3.0, "minblperant": 4, "uvrange": UVRANGE, "max_iterations": 50,
           "stop_criterion": 1e-7, "stop_fraction": 0.99, "model": "column"}  # fmt: skip

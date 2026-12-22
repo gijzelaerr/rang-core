@@ -325,8 +325,8 @@ count (issue #598).
 
 ### The `nrao` model at UHF (3C 286, 3C 138)
 
-The `nrao` polarisation model (`model: {source: nrao}`, CARACal's
-`nrao_xcal.yml`) fixes the calibrator's polarisation angle at its L-band
+The `nrao` polarisation model (`model: {source: nrao}`: CARACal's
+`nrao_xcal.yml`, with Stokes I corrected, below) fixes the calibrator's polarisation angle at its L-band
 value, with no Faraday rotation. At UHF that angle does not hold for 3C 286
 or 3C 138: in five MeerKAT UHF blocks the measured angle departs from the
 model's in the lower part of the band, and Xf lands half a turn off there
@@ -350,6 +350,17 @@ What to do:
   `branch_jumps` record and the target's V after applying it.
 
 Measurements: {gh}`research/xf-527b.md` (issue #527).
+
+Stokes I of the `nrao` and `pb2013` models is Perley and Butler (2017)'s.
+Up to 0.7.0 it was CARACal's, which puts their coefficients, defined about
+1 GHz, about 1.47 GHz: right only near 1.47 GHz, 6.2 % (3C 286) and 4.7 % (3C 138)
+too faint at 578 MHz and about 4 % too bright at 3.4 GHz (issue #615). CARACal's
+file as shipped stays available from Python as `snel.calmodels.caracal_xcal`.
+The models give the polarised fraction, so Q and U in Jy scale with Stokes I.
+
+3C 138 varies: CASA's epochs of it differ by up to 33 %. snelkat has one
+epoch (2017.0) and does not follow the date of the data, so do not take an
+absolute flux scale from it. 3C 286 is stable.
 
 ## A polarisation calibrator with an unknown model
 
