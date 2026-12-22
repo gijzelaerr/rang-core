@@ -1,0 +1,41 @@
+# CubiCal parallelism probes, nash 2026-12-19, image stimela_cubical_1.7.8-dev.sif (Stimela 1.8.4), CubiCal ff219d07, numba 0.55.2
+# tiny.ms = R0 K target-flagged.ms rows ANTENNA1<3 AND ANTENNA2<4 (1,350 rows, 225 ints, 1,024 ch); TBB=1: tbb-2021.6.0 wheel libtbb.so.12 on LD_LIBRARY_PATH
+== harness
+started /opt/venv/bin/gocubical --data-ms /home/gijs/Build/tmp/20261219-cubical-tbb/tiny.ms --data-column DATA --model-list MODEL_DATA --sol-jones G --g-type f-slope --g-update-type phase-diag --g-time-int 120 --g-freq-int 0 --data-time-chunk 120 --data-freq-chunk 0 --dist-ncpu 16 --dist-max-chunks 1 --sol-term-iters 50 --madmax-enable 1 --madmax-threshold 0,10 --g-clip-low 0.5 --g-clip-high 2.0 -
+Cannot use TBB threading (check your installation). Reverting to workqueue parallelization and dropping to 1 thread per worker in solvers
+multi-process mode: 1+1 workers, --dist-nthread 1
+Per-solver (worker) memory use estimated at 113.07GiB: 22.44% of total system memory.
+== shipped
+started /opt/venv/bin/gocubical --data-ms /home/gijs/Build/tmp/20261219-cubical-tbb/tiny.ms --data-column DATA --model-list MODEL_DATA --sol-jones G --g-type f-slope --g-update-type phase-diag --g-time-int 120 --g-freq-int 0 --data-time-chunk 240 --data-freq-chunk 0 --dist-ncpu 16 --dist-max-chunks 4 --sol-term-iters 50 --madmax-enable 1 --madmax-threshold 0,10 --g-clip-low 0.5 --g-clip-high 2.0 -
+Cannot use TBB threading (check your installation). Reverting to workqueue parallelization and dropping to 1 thread per worker in solvers
+multi-process mode: 1+1 workers, --dist-nthread 1
+Per-solver (worker) memory use estimated at 211.61GiB: 42.00% of total system memory.
+== shippedtbb
+started /opt/venv/bin/gocubical --data-ms /home/gijs/Build/tmp/20261219-cubical-tbb/tiny.ms --data-column DATA --model-list MODEL_DATA --sol-jones G --g-type f-slope --g-update-type phase-diag --g-time-int 120 --g-freq-int 0 --data-time-chunk 240 --data-freq-chunk 0 --dist-ncpu 16 --dist-max-chunks 4 --sol-term-iters 50 --madmax-enable 1 --madmax-threshold 0,10 --g-clip-low 0.5 --g-clip-high 2.0 -
+multi-process mode: 1+1 workers, single thread
+Per-solver (worker) memory use estimated at 211.61GiB: 42.00% of total system memory.
+== c120m4
+started /opt/venv/bin/gocubical --data-ms /home/gijs/Build/tmp/20261219-cubical-tbb/tiny.ms --data-column DATA --model-list MODEL_DATA --sol-jones G --g-type f-slope --g-update-type phase-diag --g-time-int 120 --g-freq-int 0 --data-time-chunk 120 --data-freq-chunk 0 --dist-ncpu 16 --dist-max-chunks 4 --sol-term-iters 50 --madmax-enable 1 --madmax-threshold 0,10 --g-clip-low 0.5 --g-clip-high 2.0 -
+Cannot use TBB threading (check your installation). Reverting to workqueue parallelization and dropping to 1 thread per worker in solvers
+multi-process mode: 2+1 workers, --dist-nthread 1
+Per-solver (worker) memory use estimated at 113.07GiB: 22.44% of total system memory.
+== c120m4tbb
+started /opt/venv/bin/gocubical --data-ms /home/gijs/Build/tmp/20261219-cubical-tbb/tiny.ms --data-column DATA --model-list MODEL_DATA --sol-jones G --g-type f-slope --g-update-type phase-diag --g-time-int 120 --g-freq-int 0 --data-time-chunk 120 --data-freq-chunk 0 --dist-ncpu 16 --dist-max-chunks 4 --sol-term-iters 50 --madmax-enable 1 --madmax-threshold 0,10 --g-clip-low 0.5 --g-clip-high 2.0 -
+multi-process mode: 2+1 workers, single thread
+Per-solver (worker) memory use estimated at 113.07GiB: 22.44% of total system memory.
+== tbbnth
+started /opt/venv/bin/gocubical --data-ms /home/gijs/Build/tmp/20261219-cubical-tbb/tiny.ms --data-column DATA --model-list MODEL_DATA --sol-jones G --g-type f-slope --g-update-type phase-diag --g-time-int 120 --g-freq-int 0 --data-time-chunk 240 --data-freq-chunk 0 --dist-ncpu 16 --dist-max-chunks 4 --sol-term-iters 50 --madmax-enable 1 --madmax-threshold 0,10 --g-clip-low 0.5 --g-clip-high 2.0 -
+multi-process mode: 1+1 workers, --dist-nthread 15
+Per-solver (worker) memory use estimated at 211.61GiB: 42.00% of total system memory.
+== s1
+started /opt/venv/bin/gocubical --data-ms /home/gijs/Build/tmp/20261219-cubical-tbb/tiny.ms --data-column DATA --model-list MODEL_DATA --sol-jones G --g-type f-slope --g-update-type phase-diag --g-time-int 120 --g-freq-int 0 --data-time-chunk 240 --data-freq-chunk 0 --dist-ncpu 16 --dist-max-chunks 4 --sol-term-iters 50 --madmax-enable 1 --madmax-threshold 0,10 --g-clip-low 0.5 --g-clip-high 2.0 -
+multi-process mode: 1+1 workers, single thread
+Per-solver (worker) memory use estimated at 13.65GiB: 2.71% of total system memory.
+D0T0F0 no solutions: G: 0/126 ints; flags PRIOR:172800(0.30%) MISSING:56980800(99.70%) SKIPSOL:907200(1.59%)
+TIME wall 76.12 s cpu 56.22+24.24 rss 13847616
+== s15
+started /opt/venv/bin/gocubical --data-ms /home/gijs/Build/tmp/20261219-cubical-tbb/tiny.ms --data-column DATA --model-list MODEL_DATA --sol-jones G --g-type f-slope --g-update-type phase-diag --g-time-int 120 --g-freq-int 0 --data-time-chunk 240 --data-freq-chunk 0 --dist-ncpu 16 --dist-max-chunks 4 --sol-term-iters 50 --madmax-enable 1 --madmax-threshold 0,10 --g-clip-low 0.5 --g-clip-high 2.0 -
+multi-process mode: 1+1 workers, --dist-nthread 15
+Per-solver (worker) memory use estimated at 13.65GiB: 2.71% of total system memory.
+D0T0F0 no solutions: G: 0/126 ints; flags PRIOR:172800(0.30%) MISSING:56980800(99.70%) SKIPSOL:907200(1.59%)
+TIME wall 84.39 s cpu 70.57+25.79 rss 13867552

@@ -1,0 +1,25 @@
+{
+ "name": "smoke",
+ "mask": "k",
+ "env": {
+  "CARACAL": "/home/gijs/rang-data/outputs/20261219-tier1-K-threaded/caracal-1717",
+  "CARACAL_IMAGES": "/home/gijs/rang-data/outputs/20261219-tier1-K-threaded/caracal-1717/images",
+  "PY": "/home/gijs/rang-data/outputs/20261214-caracal-compare-S0/venv/bin/python",
+  "BPY": "/home/gijs/rang-data/outputs/20261214-caracal-compare-S0/bdsf-venv/bin/python"
+ },
+ "wall_s": 1693.94,
+ "cpu_s": 3615.1,
+ "peak_rss_gb": 45.134,
+ "neighbour_mean": 1.5,
+ "neighbour_p95": 4.13,
+ "steps": {
+  "stage": 13.0,
+  "shape": 3.5,
+  "phase-C": 94.1,
+  "snapshot": 3.5,
+  "heldout": 6.1,
+  "phase-D": 1693.2
+ },
+ "rc": 0,
+ "started": "2026-12-21T20:06:02+0200"
+}

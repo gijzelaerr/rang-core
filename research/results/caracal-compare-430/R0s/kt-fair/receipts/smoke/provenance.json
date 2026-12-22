@@ -1,0 +1,29 @@
+{
+ "name": "smoke",
+ "mask": "k",
+ "binding": [
+  "numactl",
+  "--physcpubind=5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35",
+  "--preferred=1"
+ ],
+ "cmd": [
+  "bash",
+  "/home/gijs/Worktrees/rang/caracal-430-k-threaded/research/results/caracal-compare-430/k.sh",
+  "S0-kt",
+  "/home/gijs/rang-data/outputs/20261221-tier1-K-fair/smoke"
+ ],
+ "env": {
+  "CARACAL": "/home/gijs/rang-data/outputs/20261219-tier1-K-threaded/caracal-1717",
+  "CARACAL_IMAGES": "/home/gijs/rang-data/outputs/20261219-tier1-K-threaded/caracal-1717/images",
+  "PY": "/home/gijs/rang-data/outputs/20261214-caracal-compare-S0/venv/bin/python",
+  "BPY": "/home/gijs/rang-data/outputs/20261214-caracal-compare-S0/bdsf-venv/bin/python"
+ },
+ "harness": "352d855c1d108550c88b2337d88dbc1916203f29",
+ "uptime": "20:06:02 up 44 days, 1 min, 12 users,  load average: 4.45, 3.49, 1.82",
+ "numastat_before": "                           node0           node1\nnuma_hit            414611546903    395360714007\nnuma_miss            54385370807     57687377654\nnuma_foreign         57600229309     54332888425\ninterleave_hit               491             493\nlocal_node          412008023010    393391919978\nother_node           54270809057     57569663976\n",
+ "meminfo_before": "available: 2 nodes (0-1)\nnode 0 cpus: 0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34\nnode 0 size: 257879 MB\nnode 0 free: 33965 MB\nnode 1 cpus: 1 3 5 7 9 11 13 15 17 19 21 23 25 27 29 31 33 35\nnode 1 size: 257994 MB\nnode 1 free: 89963 MB\nnode distances:\nnode   0   1 \n  0:  10  21 \n  1:  21  10 \n",
+ "governor": "schedutil",
+ "numastat_after": "                           node0           node1\nnuma_hit            414660812327    395557431426\nnuma_miss            54387119763     57687377654\nnuma_foreign         57600229309     54334637381\ninterleave_hit               491             493\nlocal_node          412056298392    393503870607\nother_node           54272558013     57654373158\n",
+ "rc": 0,
+ "meminfo_after": "available: 2 nodes (0-1)\nnode 0 cpus: 0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34\nnode 0 size: 257879 MB\nnode 0 free: 8651 MB\nnode 1 cpus: 1 3 5 7 9 11 13 15 17 19 21 23 25 27 29 31 33 35\nnode 1 size: 257994 MB\nnode 1 free: 53745 MB\nnode distances:\nnode   0   1 \n  0:  10  21 \n  1:  21  10 \n"
+}
