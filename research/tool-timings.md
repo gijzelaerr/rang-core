@@ -3680,3 +3680,34 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-22 | caracal-compare-430 amendment 12 rule via `kt/post.sh` on r3 (host nash, shared 16-slot 64 GB hold, nice 19) | r3's K | 1,093 s | 4.6 GB | R0s/kt-fair/post |
 | 2026-12-22 | q-scatter-430 (#430, amendment 16): arm Q ×3, `scatter.py run s1-s3` (amendment 14's settings) (**host nash**, exclusive, node 1 cores 5-35 odd, 16 threads, nice 19) | R0s | median 1,608.3 s (1,601.7 / 1,610.3 / 1,608.3); 2.11 CPU-h | 94.1 GB | `R0s/scatter/receipts/` |
 | 2026-12-22 | q-scatter-430: arm Q-conv ×3, `scatter.py run c1-c3` (image 3 with `-auto-mask-nmiter 12`) (**host nash**, same holds) | R0s | median 1,636.3 s (1,636.3 / 1,637.9 / 1,609.7); 2.17 CPU-h | 95.1 GB | `R0s/scatter/receipts/` |
+| 2026-12-22 | [#620](sparse-predict-620.md) FITS support count on glacier, one thread | 195 saved Högbom models, two corrections | 20.12 s | – | `outputs/620/count.py`, read only |
+| 2026-12-22 | #620 GeMClean test fixture on glacier, one thread | 128², six major-cycle prefixes | 0.624 s | – | `outputs/620/cycles.py`, existing extension |
+| 2026-12-22 | #620 GeMClean point, crowded and disc fixtures on glacier, one thread | 256², four, three and three prefixes | 0.520 / 0.356 / 0.380 s | – | `outputs/620/sim.log`, existing extension, includes support counts |
+| 2026-12-22 | #620 shared lock on glacier, four slots and 8 GB | core build, focused Rust test and quick check | 120 s each | – | All three timed out on the mutex before starting |
+| 2026-12-22 | #620 independent FITS count check on glacier, one thread | 211 snapshots against the CSV | 1.39 s | – | All row, column and pixel counts agreed |
+| 2026-12-22 | #620 release core test build and visibility comparison on glacier, shared 4 slots, 8 GB | Rust 1.99.1, 42 cases | 307 s build, 0.08 s test | – | `skipping_empty_columns_keeps_visibility_bits` passed |
+| 2026-12-22 | #620 release gridder tests on glacier, shared 4 slots, 8 GB | `wgridder::tests` | 3.30 s | – | 16 passed including the visibility comparison, timing run separately, `outputs/620/gridder-tests.log` |
+| 2026-12-22 | #620 core Clippy on glacier, shared 4 slots, 8 GB | Rust 1.100.1, all targets | 14.72 s | – | `-D warnings` passed, `outputs/620/clippy.log` |
+| 2026-12-22 | [#620](sparse-predict-620.md) first rule on glacier, small cut, exclusive 16 threads | A, 3 mJy, 196,608 visibilities | 8.175 s | – | Indicative median dense / skip 766.03 / 671.27 ms, all bits matched |
+| 2026-12-22 | #620 first rule on glacier, small cut, exclusive 16 threads | B, 3 mJy, same cut | 7.940 s | – | 748.82 / 634.58 ms, all bits matched |
+| 2026-12-22 | #620 first rule on glacier, small cut, exclusive 16 threads | A, 1 mJy, same cut | 9.604 s | – | 754.56 / 961.70 ms, all bits matched, 27.5% regression, `outputs/620/pilot-timing.log` |
+| 2026-12-22 | #620 `python tools/check_all.py --quick` on glacier, shared 4 slots, 8 GB | Dense fallback above half occupancy, Rust 1.100.1 | 1,368 s | – | FAIL, `outputs/check/20261222T192015Z-quick.log`. Rust, lint, extension and output hashes (38.0 s) passed. Pytest temp access denied, WSL and gain archives unavailable |
+| 2026-12-22 | #620 release gridder tests on glacier, shared 4 slots, 8 GB | Half cutoff, 48 cases | 3.17 s | – | 16 passed, `outputs/620/fallback-gridder-tests.log` |
+| 2026-12-22 | [#620](sparse-predict-620.md) half cutoff on glacier, small cut, exclusive 16 threads | A, 3 mJy, 196,608 visibilities | 8.213 s | – | Indicative median dense / public 766.93 / 675.71 ms, all bits matched |
+| 2026-12-22 | #620 half cutoff on glacier, small cut, exclusive 16 threads | B, 3 mJy | 8.032 s | – | 758.28 / 638.02 ms, all bits matched |
+| 2026-12-22 | #620 half cutoff on glacier, small cut, exclusive 16 threads | A, 1 mJy | 8.752 s | – | 749.35 / 782.81 ms, all bits matched |
+| 2026-12-22 | #620 half cutoff on glacier, small cut, exclusive 16 threads | H3, 43.5% occupied | 5.750 s | – | 496.75 / 510.44 ms, all bits matched |
+| 2026-12-22 | #620 half cutoff on glacier, small cut, exclusive 16 threads | H8, 49.7% occupied | 1.153 s | – | 93.30 / 96.69 ms, all bits matched, `outputs/620/fallback-timing.log` |
+| 2026-12-22 | #620 full pytest retry on glacier, shared 4 slots, 8 GB | Half-cutoff extension, 4 workers, worktree temp | ~613 s | – | Stopped after stalling at 50%, 8 failure markers, `outputs/620/pytest.log` |
+| 2026-12-22 | #620 release gridder tests on glacier, shared 4 slots, 8 GB | One-third cutoff, Rust 1.100.1, 60 cases | 325 s build, 3.93 s tests | – | 16 passed, `outputs/620/final-gridder-tests.log` |
+| 2026-12-22 | #620 quick check with focused pytest on glacier, shared 4 slots, 8 GB | One-third cutoff, 8 Python files | 1,587 s | – | FAIL, `outputs/check/20261222T201125Z-quick.log`. 73 Python tests passed, 1 skipped, Rust, lint and output hashes (29.3 s) passed. Gain archive and WSL unavailable |
+| 2026-12-22 | [#620](sparse-predict-620.md) one-third cutoff on glacier, small cut, exclusive 16 threads | A, 3 mJy | 8.205 s | – | Indicative median dense / public 745.33 / 657.39 ms, all bits matched |
+| 2026-12-22 | #620 one-third cutoff on glacier, small cut, exclusive 16 threads | B, 3 mJy | 7.905 s | – | 742.61 / 633.89 ms, all bits matched |
+| 2026-12-22 | #620 one-third cutoff on glacier, small cut, exclusive 16 threads | A, 1 mJy | 8.495 s | – | 747.23 / 751.05 ms, all bits matched |
+| 2026-12-22 | #620 one-third cutoff on glacier, small cut, exclusive 16 threads | H3 | 5.466 s | – | 471.50 / 473.18 ms, all bits matched |
+| 2026-12-22 | #620 one-third cutoff on glacier, small cut, exclusive 16 threads | H8 | 1.115 s | – | 89.28 / 91.65 ms, all bits matched, `outputs/620/final-timing.log` |
+| 2026-12-22 | [#620](sparse-predict-620.md) repeat on glacier, small cut, exclusive 16 threads | A, 3 mJy | 8.008 s | – | Indicative median dense / public 750.04 / 657.31 ms, all bits matched |
+| 2026-12-22 | #620 repeat on glacier, small cut, exclusive 16 threads | B, 3 mJy | 7.889 s | – | 751.03 / 629.70 ms, all bits matched |
+| 2026-12-22 | #620 repeat on glacier, small cut, exclusive 16 threads | A, 1 mJy | 8.327 s | – | 740.04 / 731.66 ms, all bits matched |
+| 2026-12-22 | #620 repeat on glacier, small cut, exclusive 16 threads | H3 | 5.571 s | – | 476.89 / 475.21 ms, all bits matched |
+| 2026-12-22 | #620 repeat on glacier, small cut, exclusive 16 threads | H8 | 1.094 s | – | 92.56 / 90.08 ms, all bits matched, `outputs/620/repeat-timing.log` |
