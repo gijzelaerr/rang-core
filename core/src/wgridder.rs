@@ -2960,30 +2960,67 @@ impl<T: Real> DegridIn<'_, T> {
     }
 }
 
+/// Image and grid indices of the occupied columns, in image order. Compute
+/// these once per corrected model, before applying any plane's w-screen.
+/// Keep the contiguous path above one-third occupancy. The sparse FFT
+/// already lost time at 43% on glacier (research/sparse-predict-620.md).
+fn sparse_columns<T: Real>(image: &[T], cols: &[usize]) -> Option<(Vec<usize>, Vec<usize>)> {
+    let ny = cols.len();
+    if image[..ny].iter().all(|&d| d != T::zero()) {
+        return None;
+    }
+    let mut occupied = vec![false; ny];
+    // Check the count between strips to leave the inner loop vectorisable
+    // and stop reading the image once the dense path is certain.
+    for strip in image.chunks(64 * ny) {
+        for row in strip.chunks_exact(ny) {
+            for (hit, &d) in occupied.iter_mut().zip(row) {
+                *hit |= d != T::zero();
+            }
+        }
+        if occupied.iter().filter(|&&hit| hit).count() > ny / 3 {
+            return None;
+        }
+    }
+    Some(
+        cols.iter()
+            .copied()
+            .enumerate()
+            .filter(|&(j, _)| occupied[j])
+            .unzip(),
+    )
+}
+
 /// The corrected image placed on the grid with this plane's w-screen,
-/// transformed along u for the image columns, then along v for `needed`
-/// rows.
+/// transformed along u for the selected image columns, then along v for
+/// `needed` rows. Column `source(k)` goes to grid column `cols[k]`.
 #[allow(clippy::too_many_arguments)]
 fn image_to_grid<T: Real>(
     setup: &Setup,
-    ffts: &Ffts<T>,
+    tables: &Tables<T>,
     image: &[T],
     screen: &[Complex<T>],
-    inv_rows: &[usize],
     cols: &[usize],
+    source: impl Fn(usize) -> usize + Sync,
     needed: &[bool],
     grid: &mut [Complex<T>],
 ) {
+    let Tables { ffts, inv_rows, .. } = tables;
     let (nu, nv, ny) = (setup.nu, setup.nv, setup.ny);
     let (_, tny) = setup.table_dims();
-    // Only the needed rows are read after this, by the v transforms below, and
-    // their image columns are all stored below: the other columns become zero.
+    // A reused grid still holds the previous plane's v transforms. Clear
+    // padding alone if all image columns will be overwritten, otherwise
+    // clear the whole row, including the skipped columns.
     grid.par_chunks_exact_mut(nv)
         .zip(needed.par_iter())
         .with_min_len(64)
         .for_each(|(row, &hit)| {
             if hit {
-                zero_row(&mut row[ny - ny / 2..nv - ny / 2]);
+                if cols.len() == ny {
+                    zero_row(&mut row[ny - ny / 2..nv - ny / 2]);
+                } else {
+                    zero_row(row);
+                }
             }
         });
     let g = SyncPtr(grid.as_mut_ptr());
@@ -2991,6 +3028,8 @@ fn image_to_grid<T: Real>(
         || ffts.lease(),
         |work, (block, jblock)| {
             let (colbuf, scratch) = &mut **work;
+            let start = block * COL_BLOCK;
+            let j0 = source(start);
             // The columns of the block are formed, transformed and stored in
             // the work space, row by row where they meet memory in that order.
             for (r, &i) in inv_rows.iter().enumerate() {
@@ -3000,7 +3039,6 @@ fn image_to_grid<T: Real>(
                     }
                     continue;
                 }
-                let j0 = block * COL_BLOCK;
                 if let Some(&ahead) = inv_rows.get(r + PREFETCH_ROWS)
                     && ahead != usize::MAX
                 {
@@ -3010,7 +3048,7 @@ fn image_to_grid<T: Real>(
                     }
                 }
                 for c in 0..jblock.len() {
-                    let j = block * COL_BLOCK + c;
+                    let j = source(start + c);
                     let d = image[i * ny + j];
                     colbuf[c * nu + r] = if setup.do_wgridding {
                         let ph = screen[setup.table_index(i, j, tny)];
@@ -3094,7 +3132,7 @@ pub fn dirty2vis_multi<T: Real>(
     timer.lap("layout");
     let tables = Tables::<T>::new(&setup);
     let mut grids = Vec::new();
-    Ok(degrid_images::<T>(
+    Ok(degrid_images::<T, true>(
         &setup, &bl, &lay, &tables, &mut grids, false, dirty, wgt, vis, false, 0, timer,
     ))
 }
@@ -3107,7 +3145,7 @@ pub fn dirty2vis_multi<T: Real>(
 /// plane's term of a visibility depends on that plane's grid alone, and is
 /// added to the visibility in plane order, group after group (issue #500).
 #[allow(clippy::too_many_arguments)]
-fn degrid_images<T: Real>(
+fn degrid_images<T: Real, const SKIP_EMPTY: bool>(
     setup: &Setup,
     bl: &Baselines,
     lay: &Layout,
@@ -3126,14 +3164,12 @@ fn degrid_images<T: Real>(
     // The corrected copy of the image (dirty2grid_pre / apply_global_corrections).
     let mut image: Vec<T> = dirty.to_vec();
     let Tables {
-        ffts,
         coeff,
         table,
-        rows: _,
         cols,
-        inv_rows,
         corr,
         cfuv,
+        ..
     } = tables;
     let (_, tny) = setup.table_dims();
     image
@@ -3152,6 +3188,12 @@ fn degrid_images<T: Real>(
                 }
             }
         });
+    // Tests also force the original dense transform on the same model.
+    let sparse = if SKIP_EMPTY {
+        sparse_columns(&image, cols)
+    } else {
+        None
+    };
     let input = DegridIn {
         setup,
         bl,
@@ -3188,7 +3230,20 @@ fn degrid_images<T: Real>(
                 screen_par(table, w0, false, &mut screen);
             }
             timer.lap("screen");
-            image_to_grid(setup, ffts, &image, &screen, inv_rows, cols, &needed, grid);
+            if let Some((src, dst)) = &sparse {
+                image_to_grid(
+                    setup,
+                    tables,
+                    &image,
+                    &screen,
+                    dst,
+                    |k| src[k],
+                    &needed,
+                    grid,
+                );
+            } else {
+                image_to_grid(setup, tables, &image, &screen, cols, |k| k, &needed, grid);
+            }
             timer.lap("fft");
         }
         with_supp!(setup.supp, degrid_group, input, p0, &grids[..ng], out);
@@ -3638,7 +3693,7 @@ impl<T: Real> Prepared<T> {
         const CHUNK: usize = 1 << 12;
         if let Some(model) = model {
             stored.par_iter_mut().for_each(|v| *v = czero());
-            degrid_images::<T>(
+            degrid_images::<T, true>(
                 setup,
                 bl,
                 lay,
@@ -3818,6 +3873,15 @@ impl<T: Real> Prepared<T> {
         wgt: Weights,
         vis: &mut [Complex<T>],
     ) -> Result<Plan, String> {
+        self.predict::<true>(dirty, wgt, vis)
+    }
+
+    fn predict<const SKIP_EMPTY: bool>(
+        &self,
+        dirty: &[T],
+        wgt: Weights,
+        vis: &mut [Complex<T>],
+    ) -> Result<Plan, String> {
         if vis.len() != self.n
             || wgt.len().is_some_and(|l| l != self.n)
             || dirty.len() != self.opts.nx * self.opts.ny
@@ -3829,7 +3893,7 @@ impl<T: Real> Prepared<T> {
         let st = self.state();
         Ok(match &st.prepared {
             None => Plan::default(),
-            Some((setup, lay, tables)) => degrid_images::<T>(
+            Some((setup, lay, tables)) => degrid_images::<T, SKIP_EMPTY>(
                 setup,
                 &st.bl,
                 lay,
@@ -5356,6 +5420,114 @@ mod tests {
         // an active NaN still poisons the image, as in ducc0
         mask[k] = 1;
         assert!(dirty(&c, Some(&mask)).iter().any(|v| v.is_nan()));
+    }
+
+    /// Compare the public predictor with the dense column FFTs on the
+    /// same plan. Hold one grid so successive planes have to overwrite it.
+    #[test]
+    fn skipping_empty_columns_keeps_visibility_bits() {
+        fn check<T: Real>(bits: impl Fn(T) -> u64) {
+            let (nx, ny) = (96, 42);
+            let mut c = case(nx, ny, 0.18, 700.0, 120, 620);
+            c.opts.epsilon = 1e-4;
+            c.wgt[0] = -1.0; // Produce negative zeros for the empty model.
+            c.wgt[1] = 0.0; // Inactive, positive zeros.
+            let weights: Vec<_> = c.wgt.iter().map(|&w| T::of(w)).collect();
+            let wgt = T::weights(&weights);
+            for (wgrid, shift) in [(false, 0.0), (true, 0.0), (true, 0.01)] {
+                c.opts.do_wgridding = wgrid;
+                c.opts.center_x = shift;
+                let plan = Prepared::<T>::new(&c.opts, &c.uvw, &c.freq, wgt)
+                    .unwrap()
+                    .holding(1);
+                let cols = plan.state().prepared.as_ref().unwrap().2.cols.clone();
+                for count in [ny, 0, 1, 7, 9, ny / 3, ny / 3 + 1, 21, 22, ny - 1] {
+                    let mut model = vec![T::zero(); nx * ny];
+                    for d in model.iter_mut().step_by(3) {
+                        *d = T::of(-0.0);
+                    }
+                    // Straddle the wrap at ny/2 and the FFT block boundaries.
+                    // Some columns only have support far from the first row.
+                    for k in 0..count {
+                        let j = (ny - 1 + 13 * k) % ny;
+                        model[(nx - 1 - k) * ny + j] = T::of(0.5 + k as f64);
+                        if k % 2 == 1 {
+                            model[j] = T::of(-0.125);
+                        }
+                    }
+                    let mut actual = vec![czero::<T>(); c.vis.len()];
+                    plan.dirty2vis(&model, wgt, &mut actual).unwrap();
+                    let selected = sparse_columns(&model, &cols);
+                    assert_eq!(
+                        selected.as_ref().map(|(src, _)| src.len()),
+                        (count <= ny / 3).then_some(count)
+                    );
+                    let mut dense = vec![czero::<T>(); c.vis.len()];
+                    plan.predict::<false>(&model, wgt, &mut dense).unwrap();
+                    if !wgrid && count == 0 {
+                        assert_eq!(bits(dense[0].re), bits(T::of(-0.0)));
+                        assert_eq!(bits(dense[1].re), bits(T::zero()));
+                    }
+                    for (i, (a, b)) in actual.iter().zip(&dense).enumerate() {
+                        assert_eq!(
+                            (bits(a.re), bits(a.im)),
+                            (bits(b.re), bits(b.im)),
+                            "wgrid={wgrid}, shift={shift}, columns={count}, visibility={i}"
+                        );
+                    }
+                }
+            }
+        }
+        check::<f32>(|v| u64::from(v.to_bits()));
+        check::<f64>(f64::to_bits);
+    }
+
+    /// A saved square CLEAN model on a fixed visibility cut (#620). Time
+    /// complete predictions, reusing one plan and its work grids in both arms.
+    #[test]
+    #[ignore = "set MODEL_FITS to the apparent model and run in release mode"]
+    fn sparse_prediction_timing() {
+        use crate::gemclean::fits;
+        let path = std::env::var_os("MODEL_FITS").expect("MODEL_FITS");
+        let (cards, pixels) = fits::read(std::path::Path::new(&path)).unwrap();
+        let card = |key: &str| &cards.iter().find(|(k, _)| k == key).unwrap().1;
+        let n = card("NAXIS1").parse::<usize>().unwrap();
+        assert_eq!(n * n, pixels.len());
+        let cell = card("CDELT1").parse::<f64>().unwrap().abs().to_radians();
+        let model: Vec<f32> = fits::gridder_to_fits(n, &pixels)
+            .into_iter()
+            .map(|x| x as f32)
+            .collect();
+        let mut c = case(n, n, n as f64 * cell, 6000.0, 65536, 620);
+        c.opts.epsilon = 1e-4;
+        c.opts.flip_v = true;
+        c.opts.flip_w = true;
+        let plan = Prepared::<f32>::new(&c.opts, &c.uvw, &c.freq, Weights::None).unwrap();
+        let mut reference = vec![czero(); c.vis.len()];
+        let mut out = reference.clone();
+        let info = plan
+            .predict::<false>(&model, Weights::None, &mut reference)
+            .unwrap();
+        println!("{info:?}, {} threads", rayon::current_num_threads());
+        for pair in 0..=4 {
+            for skip in [pair % 2 == 0, pair % 2 != 0] {
+                let start = std::time::Instant::now();
+                if skip {
+                    plan.dirty2vis(&model, Weights::None, &mut out).unwrap();
+                } else {
+                    plan.predict::<false>(&model, Weights::None, &mut out)
+                        .unwrap();
+                }
+                let elapsed = start.elapsed();
+                for (a, b) in out.iter().zip(&reference) {
+                    assert_eq!(a.re.to_bits(), b.re.to_bits());
+                    assert_eq!(a.im.to_bits(), b.im.to_bits());
+                }
+                if pair != 0 {
+                    println!("pair {pair}, skip={skip}: {elapsed:?}");
+                }
+            }
+        }
     }
 
     #[test]
