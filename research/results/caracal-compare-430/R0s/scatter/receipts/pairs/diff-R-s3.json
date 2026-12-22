@@ -1,0 +1,18 @@
+{
+ "a": "/home/gijs/rang-data/outputs/20261221-fair-430/r1-W/selfcal/selfcal/ILTJ153010/final/image",
+ "b": "/home/gijs/rang-data/outputs/20261221-q-scatter-430/s3/out/img-3",
+ "radius_deg": 0.95,
+ "resid_rrms_a": 6.903585458167072e-05,
+ "resid_rrms_b": 6.906010889256321e-05,
+ "resid_rrms_ratio": 0.9996487941985405,
+ "diff_rms": 4.219837794940363e-06,
+ "diff_rrms": 2.4557421515055467e-06,
+ "diff_max_abs": 0.00019831955432891846,
+ "peak_a": 0.17630532383918762,
+ "peak_b": 0.17622776329517365,
+ "model_sum_a": 4.360445385520052,
+ "model_sum_b": 4.353953609602343,
+ "diff_rms_over_resid_b": 0.06110383928738315,
+ "peak_ratio": 1.0004401153516547,
+ "model_sum_ratio": 1.00149100713967
+}

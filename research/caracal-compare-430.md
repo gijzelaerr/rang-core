@@ -2316,3 +2316,56 @@ days and is labelled so.
 
 **What three runs can show:** scatter that is there, not its full size. "Beyond" does not exclude a rarer Q outcome, and "within"
 does not make R comparable.
+
+## Result of amendment 16 (2026-12-22, nash; measured)
+
+**The miss came from Q's CLEAN depth, not from R. Primary reading, as frozen: "mixed".** M1 is within Q's scatter
+and Q1 is not reproduced. Amendment 14's gate stays missed. Of the three new Q runs, s1's image 3 stopped at
+`-auto-mask-nmiter` 2 like r1-Q's did, and R against s1 misses M1 (1.00475). s2 and s3 reached the threshold, and R
+is within all five bounds against both. **Q-conv: "the miss did not recur".** All three image 3s reached the threshold, and R is
+within all five bounds against c1, c2 and c3. By 16.5, **clean depth explains both the M1 and the Q1 miss**: on r1-Q's own
+calibrated data, `iC` (limit 12) reached its threshold, and R against `iC` gives M1 1.00035 and Q1 0.99942. `iD` repeats r1-Q's
+image 3 to 0.005σ. The chain's pair code reproduced amendment 14's reading exactly before reading any pair.
+
+| R against | Q1 | Q2 | M1 | PyBDSF | Image diff σ | Image 3 ended by | Missed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| r1-Q (amendment 14) | 0.99891 | 0.99798 | 1.00489 | 0.99973 | 0.0613 | limit | Q1, M1 |
+| s1 | 0.99914 | 0.99825 | 1.00475 | 0.99975 | 0.0611 | limit | M1 |
+| s2 | 0.99978 | 0.99962 | 1.00069 | 1.00007 | 0.0613 | threshold | – |
+| s3 | 0.99995 | 0.99962 | 1.00048 | 1.00003 | 0.0611 | threshold | – |
+| c1 | 0.99949 | 0.99920 | 1.00024 | 0.99992 | 0.0577 | threshold (6 major iterations) | – |
+| c2 | 0.99939 | 0.99917 | 1.00039 | 1.00007 | 0.0597 | threshold (6) | – |
+| c3 | 0.99985 | 0.99943 | 1.00047 | 1.00019 | 0.0604 | threshold (5) | – |
+| iC (r1-Q's data, limit 12) | 0.99942 | 0.99905 | 1.00035 | 1.00003 | 0.0580 | threshold (6) | – |
+| Q of 2026-12-16 | 0.99981 | 0.99931 | 1.00065 | 1.00009 | 0.0590 | threshold | – |
+| Bound | 0.001 | 0.015 | 0.002 | 0.002 | 0.10 | | |
+
+Q against Q, M1: s2/s1 1.00427, s3/s1 1.00429, s3/s2 0.99999 (one Q run against another misses M1 by the same bound
+when only one of them hit the limit); c pairs 0.9999-1.0000, all five bounds met. Per-measure names (16.5), primary:
+Q1, Q2, PyBDSF and image difference "not reproduced", M1 "within Q's scatter". Q-conv: all five "not reproduced". Receipts:
+[R0s/scatter/receipts/](results/caracal-compare-430/R0s/scatter/receipts/) (`scatter.json`, every pair, each run's result,
+provenance, steps and image-3 log).
+
+### Cost (nash, node 1's 16 cores, exclusive, nice 19; Q and Q-conv 2026-12-22, R amendment 14's of 2026-12-21)
+
+| Arm | Wall s, median [range] | CPU s, median [range] (CPU-h) | Peak RSS GB, median [range] |
+| --- | --- | --- | --- |
+| Q, s1-s3 | 1,608.3 [1,601.7-1,610.3] | 7,581 [7,575-7,603] (2.11) | 88.2 [87.8-94.1] |
+| **Q-conv, c1-c3** | **1,636.3 [1,609.7-1,637.9]** | **7,829 [7,605-7,837] (2.17)** | **88.6 [87.9-95.1]** |
+| Q, amendment 14 (r1-r3) | 1,626.7 [1,616.2-1,626.8] | 7,614 [7,602-7,619] (2.11) | 88.2 [87.5-88.3] |
+| R, CI wheel | 1,516.8 [1,512.6-1,517.9] | 15,545 [15,511-15,545] (4.32) | 29.0 [28.9-29.6] |
+| R, x86-64-v3 | 1,506.1 [1,498.9-1,508.8] | 15,485 [15,443-15,507] (4.30) | 28.4 [28.0-29.0] |
+
+| Ratio of medians [min/max, max/min] | Wall | CPU | Peak RSS |
+| --- | --- | --- | --- |
+| Q-conv / R-wheel | **1.079 [1.061, 1.083]** | 0.504 | 3.06 |
+| Q-conv / R-v3 | 1.086 [1.067, 1.093] | 0.506 | 3.12 |
+| Q / R-wheel | 1.060 [1.055, 1.065] | 0.488 | 3.04 |
+| Q / R-v3 | 1.068 [1.062, 1.074] | 0.490 | 3.10 |
+| R-wheel / Q-conv | 0.927 | | |
+| R-wheel / Q | 0.943 | | |
+
+The wall ranges of R and of Q-conv do not overlap. The Q-conv image 3 that needed a sixth major iteration took
+326 s against 286-288 s. c3 needed none and took as long as s. **The ratios to R cross two days** (R ran on 2026-12-21, the Q
+arms on 2026-12-22, same host, mask and harness): amendment 14's Q was 1.1 % slower than today's s runs. Q-conv is post hoc
+(chosen after the miss). R is not tuned; Q's settings come from amendment 14's search. One field, one host.

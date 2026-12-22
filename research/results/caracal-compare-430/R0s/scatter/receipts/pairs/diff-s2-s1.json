@@ -1,0 +1,18 @@
+{
+ "a": "/home/gijs/rang-data/outputs/20261221-q-scatter-430/s2/out/img-3",
+ "b": "/home/gijs/rang-data/outputs/20261221-q-scatter-430/s1/out/img-3",
+ "radius_deg": 0.95,
+ "resid_rrms_a": 6.906087546753952e-05,
+ "resid_rrms_b": 6.91507154253486e-05,
+ "resid_rrms_ratio": 0.9987008094239305,
+ "diff_rms": 1.7871169982001836e-06,
+ "diff_rrms": 1.0954916004266123e-06,
+ "diff_max_abs": 0.00011429190635681152,
+ "peak_a": 0.1762489527463913,
+ "peak_b": 0.1763632446527481,
+ "model_sum_a": 4.353495220423156,
+ "model_sum_b": 4.345123907434754,
+ "diff_rms_over_resid_b": 0.025843796224052938,
+ "peak_ratio": 0.9993519516689441,
+ "model_sum_ratio": 1.001926599371327
+}

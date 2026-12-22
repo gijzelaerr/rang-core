@@ -1,0 +1,25 @@
+{
+ "name": "iC",
+ "mask": "node1",
+ "env": {
+  "SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif",
+  "GRIDDER": "wgridder",
+  "PG": "3",
+  "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache",
+  "DT": "2",
+  "ST": "8",
+  "FAIR_MS": "/home/gijs/rang-data/outputs/20261221-fair-430/r1-Q/run.ms",
+  "TMPD": "/home/gijs/rang-data/outputs/20261221-q-scatter-430/iC/tmp",
+  "AMN": "12"
+ },
+ "wall_s": 327.98,
+ "cpu_s": 1721.1,
+ "peak_rss_gb": 6.986,
+ "neighbour_mean": 0.28,
+ "neighbour_p95": 0.5700000000000001,
+ "steps": {
+  "image-3": 327.3
+ },
+ "rc": 0,
+ "started": "2026-12-22T08:00:07+0200"
+}
