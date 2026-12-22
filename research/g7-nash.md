@@ -355,3 +355,86 @@ other arms were up to 0.8 %. We read it as **level** and give the literal wordin
   - `-j 1` for the 1e-6 pair has one run each (contingency);
   - WSClean was not tuned (as frozen), and neither was GeMClean;
   - the page cache was warmed, not dropped (no root).
+
+## 9. Amendment 1, 2026-12-22, post hoc: WSClean threading search
+
+**Status: proposed** (this section is written and pushed before any of its runs). Sections 1-8
+are unchanged; everything here is post hoc.
+
+**Why.** Section 3 froze "neither tool is tuned beyond G7's arguments", and section 8.4 found
+GeMClean's `-j 16` lead to be parallel efficiency (12.7-13.1 of 16 cores busy, WSClean 5.8-8.9).
+Before the paper quotes 1.49× and 1.60×, WSClean gets its best threading and I/O settings on this
+exact case. The per-second samples of the section 8 runs (`measure.json`, 10 s bins) show WSClean
+at 1-2 cores for long stretches: the reordering pass at the start, then "Loading data in memory"
+and the prediction's writes in every major cycle. Its log shows it reorders into one part (one
+imaging-table entry: Stokes I, one channel), into `-temp-dir`, on nash's home disk.
+
+### 9.1 Prior art in the repository
+
+- caracal-compare-430 section 14.4 (nash, node 1, WSClean 3.7 native): `-parallel-gridding 3`
+  saved 30 % there because that job had three joined channels; `-parallel-deconvolution 2048`
+  (+6 %) and `-parallel-reordering 16` (+0.3 %) were slower; `-gridder tuned-wgridder` does not
+  run ("no appropriate kernel found"); FFTW built for the CPU, 1.1 % slower.
+- gemclean.md 5.6: `-parallel-deconvolution 1024` at `-j 8` on small simulated skies, faster on
+  two of three, under load (not a claim).
+- p11-parallel-deconv.md: WSClean's `-parallel-deconvolution 2048` as an oracle arm (WSL).
+
+### 9.2 Plan, frozen here
+
+- **Unchanged:** the input (the cal.ms recipe of section 2, rebuilt in a new run root and checked
+  against [`receipts/cal.ms.sha256`](results/g7-nash/receipts/cal.ms.sha256)), the WSClean 3.7 SIF,
+  every argument of section 3, `-j 16`, the node-1 mask, nice 19 / ionice -c3, one exclusive hold
+  per run with copy, sync and pre-read, `measure.py`, and section 7's validity rule.
+- **Candidates** (only options that change threading or I/O, not the method; each added to the
+  arm's section 3 command line):
+
+  | Label | Extra WSClean flags | Expectation from 9.1 / the log |
+  | --- | --- | --- |
+  | T0 | none (section 3's command, the reference) | the bar; also a same-day check against 8.1 |
+  | T1 | `-parallel-reordering 16` (default 4) | likely null: reordering is one pass |
+  | T2 | `-parallel-gridding 4` | likely null: one imaging-table entry |
+  | T3 | `-no-reorder` | reads the MS directly every cycle instead of the reordered file |
+  | T4 | `-temp-dir` on `/dev/shm` (tmpfs, bound into the container) | the reordered and predicted files in memory; tmpfs use is sampled and reported as memory |
+  | T5 | `-parallel-deconvolution 2048` | deconvolution is ~42 s of 279-388 s; changes the deconvolution, so the image rule gates it |
+  | T6 | `-parallel-deconvolution 1024` | as T5 |
+  | T7 | per arm, every single T1-T6 with a lower wall than that arm's T0, combined (the faster of T5/T6 if both) | run only for an arm with two or more such singles |
+
+  Not screened: `-deconvolution-threads` (its default is `-j`, so 16 already); `-j` other than
+  16 (fixed by the comparison); `-gridder tuned-wgridder` (does not run, 9.1); `-channels-out`,
+  `-no-min-grid-resolution` for WM, `-mgain` and the like (they change the image or the accuracy).
+- **Screen** ([`wsc-tune/screen.sh`](results/g7-nash/wsc-tune/screen.sh), driver
+  [`wsc-tune/tune.py`](results/g7-nash/wsc-tune/tune.py), which calls `g7_nash.py`'s `run`
+  unchanged): first GD and GC once each (a same-day drift check of section 8.1, and the models the
+  scorer needs, since section 8's FITS were deleted), then each candidate once on WM and on WN,
+  alternating the order per candidate. About 95 min. A candidate that fails is recorded as "does
+  not run" and the screen goes on. The screen runs are not counted in the rounds.
+- **Selection, per arm:** the candidate with the lowest screen wall, by any amount (this errs in
+  WSClean's favour), among valid runs whose product passes section 4.2's image rule against its
+  GeMClean pair (WN against GD, WM against GC; G7's scorer and `compare.py`, unchanged, on this
+  amendment's GD and GC models, [`wsc-tune/score.sh`](results/g7-nash/wsc-tune/score.sh)).
+  Products are scored in ascending order of wall, under a shared hold after the screen, never
+  between timed runs, and the first that passes is the winner.
+- **Null outcome:** if T0 is the winner of an arm, that arm gets no new rounds and section 8's
+  figure for it stands.
+- **Determinism check:** this amendment's GD and GC models against the SHA-256 in section 8's
+  receipts. Equal models show that the rebuilt input and the scored GeMClean products are the
+  same as section 8's.
+
+### 9.3 Rounds and reading, frozen here
+
+- **Rounds** ([`wsc-tune/rounds.sh`](results/g7-nash/wsc-tune/rounds.sh)): three fresh `-j 16`
+  runs of each arm with its winner, in the orders WM WN / WN WM / WM WN, under the same protocol.
+- **Image check reported with the result:** the winners' round-1 models, scored as in section 4.2
+  (WSClean's models differ per run). If a round-1 model fails the image rule, that pair's tuned
+  ratio is not quoted as a like-for-like speed figure.
+- **Reading:** section 6's rule, unchanged: the ratio WSClean / GeMClean of the medians, with the
+  range min W / max G to max W / min G, against section 8.1's three GD and GC runs; "faster" when
+  the ranges do not overlap. Peak RSS is reported the same way (with T4's tmpfs use added if T4
+  wins). Wall, CPU, CPU/wall and peak RSS are reported for every candidate.
+- **Drift:** if this amendment's T0 or GD/GC walls lie more than 1 % outside section 8.1's ranges,
+  the ratios are also given against the same-day runs, and both are reported.
+- **The paper:** the 1.49× and 1.60× figures stand, or are replaced by the tuned ratios, as read
+  by this rule.
+
+Run root `nash:~/rang-data/outputs/20261222-g7-wsc-tune/`. MS copies and FITS are deleted after
+scoring; logs, `measure.json` and `result.json` stay.
