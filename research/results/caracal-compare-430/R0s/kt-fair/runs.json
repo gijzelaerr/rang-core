@@ -1,0 +1,486 @@
+{
+ "runs": [
+  {
+   "name": "r1",
+   "started": "2026-12-21T20:42:00+0200",
+   "rc": 0,
+   "wall_s": 7901.59,
+   "cpu_s": 22620.4,
+   "peak_rss_gb": 261.322,
+   "neighbour_mean": 0.28,
+   "neighbour_p95": 0.6000000000000001,
+   "valid": true,
+   "steps": {
+    "stage": 54.1,
+    "shape": 2.0,
+    "phase-C": 259.1,
+    "snapshot": 25.5,
+    "heldout": 26.4,
+    "phase-D": 7900.4
+   },
+   "all_steps_s": 8267.5,
+   "cubical_s": 6049.6,
+   "wsclean_s": 1820.8,
+   "evidence": {
+    "argv_nthread": 2,
+    "log_nthread": 2,
+    "no_tbb_lines": 0,
+    "cubical_logs": 2,
+    "parallelism": [
+     "multi-process mode: 1+1 workers, --dist-nthread 15"
+    ],
+    "wsclean_argv": [
+     "wsclean -name /stimela_mount/output/continuum/image_1/mypipelinerun_ILTJ153010_1 -j 16 -mem 100 -abs-mem 100.0 -weight briggs 0.0 -no-mf-weighting -size 4096 4096 -scale 2.0asec -channels-out 3 -wstack-nwlayers-factor 3 -pol I -data-column DATA -niter 1000000 -auto-threshold 0.5 -auto-mask 10.0 -gain 0.1 -mgain 0.9 -join-channels -fit-spectral-pol 2 -padding 1.3 -save-source-list -parallel-gridding 1 /stimela_mount/msdir/base-ILTJ153010-corr.ms",
+     "wsclean -name /stimela_mount/output/continuum/image_2/mypipelinerun_ILTJ153010_2 -j 16 -mem 100 -abs-mem 100.0 -weight briggs 0.0 -no-mf-weighting -size 4096 4096 -scale 2.0asec -channels-out 3 -wstack-nwlayers-factor 3 -pol I -data-column CORRECTED_DATA -niter 1000000 -auto-threshold 0.5 -auto-mask 6.0 -gain 0.1 -mgain 0.9 -join-channels -fit-spectral-pol 2 -padding 1.3 -save-source-list -parallel-gridding 1 /stimela_mount/msdir/base-ILTJ153010-corr.ms",
+     "wsclean -name /stimela_mount/output/continuum/image_3/mypipelinerun_ILTJ153010_3 -j 16 -mem 100 -abs-mem 100.0 -weight briggs 0.0 -no-mf-weighting -size 4096 4096 -scale 2.0asec -channels-out 3 -wstack-nwlayers-factor 3 -pol I -data-column CORRECTED_DATA -niter 1000000 -auto-threshold 0.5 -auto-mask 6.0 -gain 0.1 -mgain 0.9 -join-channels -fit-spectral-pol 2 -padding 1.3 -save-source-list -parallel-gridding 1 /stimela_mount/msdir/base-ILTJ153010-corr.ms"
+    ],
+    "cabs": [
+     {
+      "cab": "save-mypipelinerun_selfcal_before-ms0",
+      "wall_s": 11.8,
+      "cpu_s": 6,
+      "mean_cores": 0.54,
+      "p95_cores": 0.85,
+      "share_over_2_cores": 0.0,
+      "share_over_8_cores": 0.0,
+      "peak_rss_gb": 0.6,
+      "node0_anon_shmem_peak_gb": 0.2,
+      "node0_file_pages_peak_gb": 259.5,
+      "node1_anon_shmem_peak_gb": 0.6,
+      "node1_file_pages_peak_gb": 248.4
+     },
+     {
+      "cab": "image-field0-iter1",
+      "wall_s": 687.3,
+      "cpu_s": 2568,
+      "mean_cores": 3.92,
+      "p95_cores": 15.82,
+      "share_over_2_cores": 0.28,
+      "share_over_8_cores": 0.206,
+      "peak_rss_gb": 3.2,
+      "node0_anon_shmem_peak_gb": 1.4,
+      "node0_file_pages_peak_gb": 261.2,
+      "node1_anon_shmem_peak_gb": 1.3,
+      "node1_file_pages_peak_gb": 257.6
+     },
+     {
+      "cab": "calibrate-cubical-field0-iter1",
+      "wall_s": 3090.1,
+      "cpu_s": 7619,
+      "mean_cores": 2.57,
+      "p95_cores": 14.99,
+      "share_over_2_cores": 0.132,
+      "share_over_8_cores": 0.117,
+      "peak_rss_gb": 261.3,
+      "node0_anon_shmem_peak_gb": 108.1,
+      "node0_file_pages_peak_gb": 261.1,
+      "node1_anon_shmem_peak_gb": 192.9,
+      "node1_file_pages_peak_gb": 255.1
+     },
+     {
+      "cab": "image-field0-iter2",
+      "wall_s": 604.4,
+      "cpu_s": 2207,
+      "mean_cores": 3.83,
+      "p95_cores": 15.83,
+      "share_over_2_cores": 0.295,
+      "share_over_8_cores": 0.179,
+      "peak_rss_gb": 3.1,
+      "node0_anon_shmem_peak_gb": 0.2,
+      "node0_file_pages_peak_gb": 153.7,
+      "node1_anon_shmem_peak_gb": 2.2,
+      "node1_file_pages_peak_gb": 93.7
+     },
+     {
+      "cab": "calibrate-cubical-field0-iter2",
+      "wall_s": 2959.5,
+      "cpu_s": 7273,
+      "mean_cores": 2.57,
+      "p95_cores": 14.99,
+      "share_over_2_cores": 0.13,
+      "share_over_8_cores": 0.115,
+      "peak_rss_gb": 261.3,
+      "node0_anon_shmem_peak_gb": 109.5,
+      "node0_file_pages_peak_gb": 166.6,
+      "node1_anon_shmem_peak_gb": 192.7,
+      "node1_file_pages_peak_gb": 124.3
+     },
+     {
+      "cab": "image-field0-iter3",
+      "wall_s": 529.1,
+      "cpu_s": 1889,
+      "mean_cores": 3.74,
+      "p95_cores": 15.81,
+      "share_over_2_cores": 0.279,
+      "share_over_8_cores": 0.182,
+      "peak_rss_gb": 3.2,
+      "node0_anon_shmem_peak_gb": 0.2,
+      "node0_file_pages_peak_gb": 151.2,
+      "node1_anon_shmem_peak_gb": 2.3,
+      "node1_file_pages_peak_gb": 80.5
+     },
+     {
+      "cab": "save-mypipelinerun_selfcal_after-ms0",
+      "wall_s": 14.3,
+      "cpu_s": 6,
+      "mean_cores": 0.45,
+      "p95_cores": 0.9,
+      "share_over_2_cores": 0.0,
+      "share_over_8_cores": 0.0,
+      "peak_rss_gb": 0.6,
+      "node0_anon_shmem_peak_gb": 0.2,
+      "node0_file_pages_peak_gb": 151.2,
+      "node1_anon_shmem_peak_gb": 0.6,
+      "node1_file_pages_peak_gb": 71.4
+     }
+    ],
+    "threaded": true
+   }
+  },
+  {
+   "name": "r2",
+   "started": "2026-12-21T23:02:51+0200",
+   "rc": 0,
+   "wall_s": 7863.56,
+   "cpu_s": 23758.6,
+   "peak_rss_gb": 261.316,
+   "neighbour_mean": 0.25,
+   "neighbour_p95": 0.3899999999999999,
+   "valid": true,
+   "steps": {
+    "stage": 54.7,
+    "shape": 3.3,
+    "phase-C": 262.3,
+    "snapshot": 21.6,
+    "heldout": 30.2,
+    "phase-D": 7863.2
+   },
+   "all_steps_s": 8235.3,
+   "cubical_s": 6029.5,
+   "wsclean_s": 1806.8,
+   "evidence": {
+    "argv_nthread": 2,
+    "log_nthread": 2,
+    "no_tbb_lines": 0,
+    "cubical_logs": 2,
+    "parallelism": [
+     "multi-process mode: 1+1 workers, --dist-nthread 15"
+    ],
+    "wsclean_argv": [
+     "wsclean -name /stimela_mount/output/continuum/image_1/mypipelinerun_ILTJ153010_1 -j 16 -mem 100 -abs-mem 100.0 -weight briggs 0.0 -no-mf-weighting -size 4096 4096 -scale 2.0asec -channels-out 3 -wstack-nwlayers-factor 3 -pol I -data-column DATA -niter 1000000 -auto-threshold 0.5 -auto-mask 10.0 -gain 0.1 -mgain 0.9 -join-channels -fit-spectral-pol 2 -padding 1.3 -save-source-list -parallel-gridding 1 /stimela_mount/msdir/base-ILTJ153010-corr.ms",
+     "wsclean -name /stimela_mount/output/continuum/image_2/mypipelinerun_ILTJ153010_2 -j 16 -mem 100 -abs-mem 100.0 -weight briggs 0.0 -no-mf-weighting -size 4096 4096 -scale 2.0asec -channels-out 3 -wstack-nwlayers-factor 3 -pol I -data-column CORRECTED_DATA -niter 1000000 -auto-threshold 0.5 -auto-mask 6.0 -gain 0.1 -mgain 0.9 -join-channels -fit-spectral-pol 2 -padding 1.3 -save-source-list -parallel-gridding 1 /stimela_mount/msdir/base-ILTJ153010-corr.ms",
+     "wsclean -name /stimela_mount/output/continuum/image_3/mypipelinerun_ILTJ153010_3 -j 16 -mem 100 -abs-mem 100.0 -weight briggs 0.0 -no-mf-weighting -size 4096 4096 -scale 2.0asec -channels-out 3 -wstack-nwlayers-factor 3 -pol I -data-column CORRECTED_DATA -niter 1000000 -auto-threshold 0.5 -auto-mask 6.0 -gain 0.1 -mgain 0.9 -join-channels -fit-spectral-pol 2 -padding 1.3 -save-source-list -parallel-gridding 1 /stimela_mount/msdir/base-ILTJ153010-corr.ms"
+    ],
+    "cabs": [
+     {
+      "cab": "save-mypipelinerun_selfcal_before-ms0",
+      "wall_s": 11.8,
+      "cpu_s": 5,
+      "mean_cores": 0.46,
+      "p95_cores": 0.71,
+      "share_over_2_cores": 0.0,
+      "share_over_8_cores": 0.0,
+      "peak_rss_gb": 0.6,
+      "node0_anon_shmem_peak_gb": 0.2,
+      "node0_file_pages_peak_gb": 80.1,
+      "node1_anon_shmem_peak_gb": 0.7,
+      "node1_file_pages_peak_gb": 75.6
+     },
+     {
+      "cab": "image-field0-iter1",
+      "wall_s": 678.9,
+      "cpu_s": 2536,
+      "mean_cores": 3.91,
+      "p95_cores": 15.84,
+      "share_over_2_cores": 0.277,
+      "share_over_8_cores": 0.203,
+      "peak_rss_gb": 3.0,
+      "node0_anon_shmem_peak_gb": 0.2,
+      "node0_file_pages_peak_gb": 80.1,
+      "node1_anon_shmem_peak_gb": 2.3,
+      "node1_file_pages_peak_gb": 100.8
+     },
+     {
+      "cab": "calibrate-cubical-field0-iter1",
+      "wall_s": 3022.6,
+      "cpu_s": 7781,
+      "mean_cores": 2.69,
+      "p95_cores": 14.99,
+      "share_over_2_cores": 0.141,
+      "share_over_8_cores": 0.126,
+      "peak_rss_gb": 261.3,
+      "node0_anon_shmem_peak_gb": 137.2,
+      "node0_file_pages_peak_gb": 100.0,
+      "node1_anon_shmem_peak_gb": 163.8,
+      "node1_file_pages_peak_gb": 148.7
+     },
+     {
+      "cab": "image-field0-iter2",
+      "wall_s": 602.6,
+      "cpu_s": 2218,
+      "mean_cores": 3.85,
+      "p95_cores": 15.84,
+      "share_over_2_cores": 0.273,
+      "share_over_8_cores": 0.21,
+      "peak_rss_gb": 3.0,
+      "node0_anon_shmem_peak_gb": 0.2,
+      "node0_file_pages_peak_gb": 84.3,
+      "node1_anon_shmem_peak_gb": 2.2,
+      "node1_file_pages_peak_gb": 121.0
+     },
+     {
+      "cab": "calibrate-cubical-field0-iter2",
+      "wall_s": 3006.9,
+      "cpu_s": 8245,
+      "mean_cores": 2.86,
+      "p95_cores": 14.99,
+      "share_over_2_cores": 0.155,
+      "share_over_8_cores": 0.137,
+      "peak_rss_gb": 261.3,
+      "node0_anon_shmem_peak_gb": 149.9,
+      "node0_file_pages_peak_gb": 100.0,
+      "node1_anon_shmem_peak_gb": 149.7,
+      "node1_file_pages_peak_gb": 152.6
+     },
+     {
+      "cab": "image-field0-iter3",
+      "wall_s": 525.3,
+      "cpu_s": 1891,
+      "mean_cores": 3.77,
+      "p95_cores": 15.84,
+      "share_over_2_cores": 0.281,
+      "share_over_8_cores": 0.189,
+      "peak_rss_gb": 3.1,
+      "node0_anon_shmem_peak_gb": 0.2,
+      "node0_file_pages_peak_gb": 84.3,
+      "node1_anon_shmem_peak_gb": 2.3,
+      "node1_file_pages_peak_gb": 123.7
+     },
+     {
+      "cab": "save-mypipelinerun_selfcal_after-ms0",
+      "wall_s": 11.9,
+      "cpu_s": 6,
+      "mean_cores": 0.49,
+      "p95_cores": 0.93,
+      "share_over_2_cores": 0.0,
+      "share_over_8_cores": 0.0,
+      "peak_rss_gb": 0.6,
+      "node0_anon_shmem_peak_gb": 0.2,
+      "node0_file_pages_peak_gb": 84.3,
+      "node1_anon_shmem_peak_gb": 0.9,
+      "node1_file_pages_peak_gb": 114.8
+     }
+    ],
+    "threaded": true
+   }
+  },
+  {
+   "name": "r3",
+   "started": "2026-12-22T01:20:39+0200",
+   "rc": 0,
+   "wall_s": 7817.45,
+   "cpu_s": 23223.8,
+   "peak_rss_gb": 261.315,
+   "neighbour_mean": 0.25,
+   "neighbour_p95": 0.39000000000000057,
+   "valid": true,
+   "steps": {
+    "stage": 23.6,
+    "shape": 7.5,
+    "phase-C": 257.8,
+    "snapshot": 21.2,
+    "heldout": 25.9,
+    "phase-D": 7816.6
+   },
+   "all_steps_s": 8152.6,
+   "cubical_s": 5978.9,
+   "wsclean_s": 1810.7,
+   "evidence": {
+    "argv_nthread": 2,
+    "log_nthread": 2,
+    "no_tbb_lines": 0,
+    "cubical_logs": 2,
+    "parallelism": [
+     "multi-process mode: 1+1 workers, --dist-nthread 15"
+    ],
+    "wsclean_argv": [
+     "wsclean -name /stimela_mount/output/continuum/image_1/mypipelinerun_ILTJ153010_1 -j 16 -mem 100 -abs-mem 100.0 -weight briggs 0.0 -no-mf-weighting -size 4096 4096 -scale 2.0asec -channels-out 3 -wstack-nwlayers-factor 3 -pol I -data-column DATA -niter 1000000 -auto-threshold 0.5 -auto-mask 10.0 -gain 0.1 -mgain 0.9 -join-channels -fit-spectral-pol 2 -padding 1.3 -save-source-list -parallel-gridding 1 /stimela_mount/msdir/base-ILTJ153010-corr.ms",
+     "wsclean -name /stimela_mount/output/continuum/image_2/mypipelinerun_ILTJ153010_2 -j 16 -mem 100 -abs-mem 100.0 -weight briggs 0.0 -no-mf-weighting -size 4096 4096 -scale 2.0asec -channels-out 3 -wstack-nwlayers-factor 3 -pol I -data-column CORRECTED_DATA -niter 1000000 -auto-threshold 0.5 -auto-mask 6.0 -gain 0.1 -mgain 0.9 -join-channels -fit-spectral-pol 2 -padding 1.3 -save-source-list -parallel-gridding 1 /stimela_mount/msdir/base-ILTJ153010-corr.ms",
+     "wsclean -name /stimela_mount/output/continuum/image_3/mypipelinerun_ILTJ153010_3 -j 16 -mem 100 -abs-mem 100.0 -weight briggs 0.0 -no-mf-weighting -size 4096 4096 -scale 2.0asec -channels-out 3 -wstack-nwlayers-factor 3 -pol I -data-column CORRECTED_DATA -niter 1000000 -auto-threshold 0.5 -auto-mask 6.0 -gain 0.1 -mgain 0.9 -join-channels -fit-spectral-pol 2 -padding 1.3 -save-source-list -parallel-gridding 1 /stimela_mount/msdir/base-ILTJ153010-corr.ms"
+    ],
+    "cabs": [
+     {
+      "cab": "save-mypipelinerun_selfcal_before-ms0",
+      "wall_s": 12.0,
+      "cpu_s": 6,
+      "mean_cores": 0.55,
+      "p95_cores": 0.95,
+      "share_over_2_cores": 0.0,
+      "share_over_8_cores": 0.0,
+      "peak_rss_gb": 0.6,
+      "node0_anon_shmem_peak_gb": 0.2,
+      "node0_file_pages_peak_gb": 85.4,
+      "node1_anon_shmem_peak_gb": 0.7,
+      "node1_file_pages_peak_gb": 70.4
+     },
+     {
+      "cab": "image-field0-iter1",
+      "wall_s": 680.9,
+      "cpu_s": 2540,
+      "mean_cores": 3.9,
+      "p95_cores": 15.84,
+      "share_over_2_cores": 0.278,
+      "share_over_8_cores": 0.203,
+      "peak_rss_gb": 3.1,
+      "node0_anon_shmem_peak_gb": 0.2,
+      "node0_file_pages_peak_gb": 85.4,
+      "node1_anon_shmem_peak_gb": 2.2,
+      "node1_file_pages_peak_gb": 95.5
+     },
+     {
+      "cab": "calibrate-cubical-field0-iter1",
+      "wall_s": 3012.8,
+      "cpu_s": 7771,
+      "mean_cores": 2.69,
+      "p95_cores": 15.0,
+      "share_over_2_cores": 0.14,
+      "share_over_8_cores": 0.124,
+      "peak_rss_gb": 261.3,
+      "node0_anon_shmem_peak_gb": 132.8,
+      "node0_file_pages_peak_gb": 103.2,
+      "node1_anon_shmem_peak_gb": 168.3,
+      "node1_file_pages_peak_gb": 146.3
+     },
+     {
+      "cab": "image-field0-iter2",
+      "wall_s": 602.9,
+      "cpu_s": 2214,
+      "mean_cores": 3.84,
+      "p95_cores": 15.84,
+      "share_over_2_cores": 0.271,
+      "share_over_8_cores": 0.21,
+      "peak_rss_gb": 3.0,
+      "node0_anon_shmem_peak_gb": 0.2,
+      "node0_file_pages_peak_gb": 87.5,
+      "node1_anon_shmem_peak_gb": 2.2,
+      "node1_file_pages_peak_gb": 117.8
+     },
+     {
+      "cab": "calibrate-cubical-field0-iter2",
+      "wall_s": 2966.1,
+      "cpu_s": 7741,
+      "mean_cores": 2.72,
+      "p95_cores": 14.99,
+      "share_over_2_cores": 0.142,
+      "share_over_8_cores": 0.128,
+      "peak_rss_gb": 261.3,
+      "node0_anon_shmem_peak_gb": 148.1,
+      "node0_file_pages_peak_gb": 103.7,
+      "node1_anon_shmem_peak_gb": 153.0,
+      "node1_file_pages_peak_gb": 148.8
+     },
+     {
+      "cab": "image-field0-iter3",
+      "wall_s": 526.9,
+      "cpu_s": 1899,
+      "mean_cores": 3.77,
+      "p95_cores": 15.82,
+      "share_over_2_cores": 0.278,
+      "share_over_8_cores": 0.19,
+      "peak_rss_gb": 3.2,
+      "node0_anon_shmem_peak_gb": 0.2,
+      "node0_file_pages_peak_gb": 88.0,
+      "node1_anon_shmem_peak_gb": 2.2,
+      "node1_file_pages_peak_gb": 120.5
+     },
+     {
+      "cab": "save-mypipelinerun_selfcal_after-ms0",
+      "wall_s": 11.9,
+      "cpu_s": 5,
+      "mean_cores": 0.48,
+      "p95_cores": 0.85,
+      "share_over_2_cores": 0.0,
+      "share_over_8_cores": 0.0,
+      "peak_rss_gb": 0.6,
+      "node0_anon_shmem_peak_gb": 0.2,
+      "node0_file_pages_peak_gb": 88.0,
+      "node1_anon_shmem_peak_gb": 0.7,
+      "node1_file_pages_peak_gb": 111.4
+     }
+    ],
+    "threaded": true
+   }
+  }
+ ],
+ "K": {
+  "wall_s": {
+   "median": 7863.56,
+   "min": 7817.45,
+   "max": 7901.59,
+   "n": 3
+  },
+  "cpu_s": {
+   "median": 23223.8,
+   "min": 22620.4,
+   "max": 23758.6,
+   "n": 3
+  },
+  "peak_rss_gb": {
+   "median": 261.316,
+   "min": 261.315,
+   "max": 261.322,
+   "n": 3
+  },
+  "all_steps_s": {
+   "median": 8235.3,
+   "min": 8152.6,
+   "max": 8267.5,
+   "n": 3
+  },
+  "cubical_s": {
+   "median": 6029.5,
+   "min": 5978.9,
+   "max": 6049.6,
+   "n": 3
+  },
+  "wsclean_s": {
+   "median": 1810.7,
+   "min": 1806.8,
+   "max": 1820.8,
+   "n": 3
+  }
+ },
+ "Q": {
+  "median": 1626.65,
+  "min": 1616.24,
+  "max": 1626.76,
+  "n": 3
+ },
+ "K/Q": {
+  "median": 4.83,
+  "min": 4.81,
+  "max": 4.89
+ },
+ "W": {
+  "median": 1516.79,
+  "min": 1512.64,
+  "max": 1517.85,
+  "n": 3
+ },
+ "K/W": {
+  "median": 5.18,
+  "min": 5.15,
+  "max": 5.22
+ },
+ "V": {
+  "median": 1506.12,
+  "min": 1498.88,
+  "max": 1508.81,
+  "n": 3
+ },
+ "K/V": {
+  "median": 5.22,
+  "min": 5.18,
+  "max": 5.27
+ }
+}

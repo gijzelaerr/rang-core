@@ -1,0 +1,91 @@
+2026-12-21T21:04:50+02:00 wait for amendment 15
+2026-12-22T03:49:52+02:00 queue s1
+2026-12-22T03:49:52+0200 quota 8536 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-q-scatter-430/s1/run.ms", "held_out_channels": 512}
+2026-12-22T03:50:49+0200 start s1
+2026-12-22T04:17:30+0200 end {"name": "s1", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 1601.73, "cpu_s": 7575.2, "peak_rss_gb": 94.102, "neighbour_mean": 0.29, "neighbour_p95": 0.6200000000000001, "steps": {"image-1": 304.2, "solve-1": 362.1, "image-2": 302.8, "solve-2": 346.5, "image-3": 285.5}, "rc": 0, "started": "2026-12-22T03:50:49+0200"}
+2026-12-22T04:17:31+02:00 end s1 rc=0
+2026-12-22T04:17:40+02:00 queue post-s1
+2026-12-22T04:17:40+02:00 quota 8540 G, next up to 55 G
+2026-12-22T04:17:40+02:00 post kq harness 817748026a7c3fc823551398f9ed8caed9b49771
+2026-12-22T04:29:55+02:00 post kq done
+2026-12-22T04:29:55+02:00 end post-s1 rc=0
+2026-12-22T04:30:04+02:00 queue c1
+2026-12-22T04:30:04+0200 quota 8540 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-q-scatter-430/c1/run.ms", "held_out_channels": 512}
+2026-12-22T04:30:54+0200 start c1
+2026-12-22T04:58:11+0200 end {"name": "c1", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8", "AMN": "12"}, "wall_s": 1636.26, "cpu_s": 7829.3, "peak_rss_gb": 95.12, "neighbour_mean": 0.29, "neighbour_p95": 0.6399999999999999, "steps": {"image-1": 302.7, "solve-1": 359.5, "image-2": 304.3, "solve-2": 344.0, "image-3": 325.4}, "rc": 0, "started": "2026-12-22T04:30:54+0200"}
+2026-12-22T04:58:11+02:00 end c1 rc=0
+2026-12-22T04:58:20+02:00 queue post-c1
+2026-12-22T04:58:20+02:00 quota 8544 G, next up to 55 G
+2026-12-22T04:58:20+02:00 post kq harness 817748026a7c3fc823551398f9ed8caed9b49771
+2026-12-22T05:11:17+02:00 post kq done
+2026-12-22T05:11:17+02:00 end post-c1 rc=0
+2026-12-22T05:11:26+02:00 queue s2
+2026-12-22T05:11:26+0200 quota 8544 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-q-scatter-430/s2/run.ms", "held_out_channels": 512}
+2026-12-22T05:12:16+0200 start s2
+2026-12-22T05:39:07+0200 end {"name": "s2", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 1610.26, "cpu_s": 7581.1, "peak_rss_gb": 88.169, "neighbour_mean": 0.29, "neighbour_p95": 0.6199999999999999, "steps": {"image-1": 301.7, "solve-1": 366.7, "image-2": 305.0, "solve-2": 348.5, "image-3": 288.1}, "rc": 0, "started": "2026-12-22T05:12:16+0200"}
+2026-12-22T05:39:07+02:00 end s2 rc=0
+2026-12-22T05:39:16+02:00 queue post-s2
+2026-12-22T05:39:16+02:00 quota 8547 G, next up to 55 G
+2026-12-22T05:39:16+02:00 post kq harness 817748026a7c3fc823551398f9ed8caed9b49771
+2026-12-22T05:51:37+02:00 post kq done
+2026-12-22T05:51:37+02:00 end post-s2 rc=0
+2026-12-22T05:51:46+02:00 queue c2
+2026-12-22T05:51:46+0200 quota 8548 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-q-scatter-430/c2/run.ms", "held_out_channels": 512}
+2026-12-22T05:52:37+0200 start c2
+2026-12-22T06:19:55+0200 end {"name": "c2", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8", "AMN": "12"}, "wall_s": 1637.88, "cpu_s": 7837.1, "peak_rss_gb": 88.623, "neighbour_mean": 0.29, "neighbour_p95": 0.6100000000000003, "steps": {"image-1": 302.6, "solve-1": 356.2, "image-2": 304.2, "solve-2": 348.5, "image-3": 326.2}, "rc": 0, "started": "2026-12-22T05:52:37+0200"}
+2026-12-22T06:19:56+02:00 end c2 rc=0
+2026-12-22T06:20:05+02:00 queue post-c2
+2026-12-22T06:20:05+02:00 quota 8551 G, next up to 55 G
+2026-12-22T06:20:05+02:00 post kq harness 817748026a7c3fc823551398f9ed8caed9b49771
+2026-12-22T06:32:45+02:00 post kq done
+2026-12-22T06:32:45+02:00 end post-c2 rc=0
+2026-12-22T06:32:54+02:00 queue s3
+2026-12-22T06:32:54+0200 quota 8551 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-q-scatter-430/s3/run.ms", "held_out_channels": 512}
+2026-12-22T06:33:45+0200 start s3
+2026-12-22T07:00:33+0200 end {"name": "s3", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8"}, "wall_s": 1608.25, "cpu_s": 7602.6, "peak_rss_gb": 87.776, "neighbour_mean": 0.33, "neighbour_p95": 0.8300000000000001, "steps": {"image-1": 303.5, "solve-1": 364.3, "image-2": 306.3, "solve-2": 345.2, "image-3": 287.9}, "rc": 0, "started": "2026-12-22T06:33:45+0200"}
+2026-12-22T07:00:34+02:00 end s3 rc=0
+2026-12-22T07:00:43+02:00 queue post-s3
+2026-12-22T07:00:43+02:00 quota 8481 G, next up to 55 G
+2026-12-22T07:00:43+02:00 post kq harness 817748026a7c3fc823551398f9ed8caed9b49771
+2026-12-22T07:13:02+02:00 post kq done
+2026-12-22T07:13:02+02:00 end post-s3 rc=0
+2026-12-22T07:13:11+02:00 queue c3
+2026-12-22T07:13:11+0200 quota 8481 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261221-q-scatter-430/c3/run.ms", "held_out_channels": 512}
+2026-12-22T07:14:03+0200 start c3
+2026-12-22T07:40:53+0200 end {"name": "c3", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8", "AMN": "12"}, "wall_s": 1609.72, "cpu_s": 7605.4, "peak_rss_gb": 87.861, "neighbour_mean": 0.29, "neighbour_p95": 0.6299999999999999, "steps": {"image-1": 303.6, "solve-1": 363.0, "image-2": 304.3, "solve-2": 350.5, "image-3": 287.6}, "rc": 0, "started": "2026-12-22T07:14:03+0200"}
+2026-12-22T07:40:54+02:00 end c3 rc=0
+2026-12-22T07:41:03+02:00 queue post-c3
+2026-12-22T07:41:03+02:00 quota 8485 G, next up to 55 G
+2026-12-22T07:41:03+02:00 post kq harness 817748026a7c3fc823551398f9ed8caed9b49771
+2026-12-22T07:53:52+02:00 post kq done
+2026-12-22T07:53:52+02:00 end post-c3 rc=0
+2026-12-22T07:54:02+02:00 queue iD
+2026-12-22T07:54:02+0200 quota 8485 G, this step up to 15 G
+2026-12-22T07:55:07+0200 start iD
+2026-12-22T07:59:57+0200 end {"name": "iD", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8", "FAIR_MS": "/home/gijs/rang-data/outputs/20261221-fair-430/r1-Q/run.ms", "TMPD": "/home/gijs/rang-data/outputs/20261221-q-scatter-430/iD/tmp"}, "wall_s": 289.27, "cpu_s": 1475.1, "peak_rss_gb": 7.178, "neighbour_mean": 0.29, "neighbour_p95": 0.6100000000000003, "steps": {"image-3": 289.0}, "rc": 0, "started": "2026-12-22T07:55:07+0200"}
+2026-12-22T07:59:57+02:00 end iD rc=0
+2026-12-22T07:59:57+02:00 queue iC
+2026-12-22T07:59:57+0200 quota 8486 G, this step up to 15 G
+2026-12-22T08:00:07+0200 start iC
+2026-12-22T08:05:35+0200 end {"name": "iC", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8", "FAIR_MS": "/home/gijs/rang-data/outputs/20261221-fair-430/r1-Q/run.ms", "TMPD": "/home/gijs/rang-data/outputs/20261221-q-scatter-430/iC/tmp", "AMN": "12"}, "wall_s": 327.98, "cpu_s": 1721.1, "peak_rss_gb": 6.986, "neighbour_mean": 0.28, "neighbour_p95": 0.5700000000000001, "steps": {"image-3": 327.3}, "rc": 0, "started": "2026-12-22T08:00:07+0200"}
+2026-12-22T08:05:35+02:00 end iC rc=0
+2026-12-22T08:05:35+02:00 queue post-iC
+2026-12-22T08:05:35+02:00 quota 8488 G, next up to 55 G
+2026-12-22T08:05:35+02:00 post kq harness 817748026a7c3fc823551398f9ed8caed9b49771
+2026-12-22T08:18:37+02:00 post kq done
+2026-12-22T08:18:37+02:00 end post-iC rc=0
+2026-12-22T08:18:46+02:00 queue check
+2026-12-22T08:19:38+0200 check {"q1_f": 0.9989137070666607, "q2": 0.9979816127799539, "flux_m1": 1.0048940837340463, "flux_bdsf": 0.9997321402707102, "imgdiff": 0.061320178021795346} equal {}
+2026-12-22T08:19:38+02:00 end check rc=0
+2026-12-22T08:19:38+02:00 queue pairs
+{"a": "/home/gijs/rang-data/outputs/20261221-q-scatter-430/iD/out/img-3", "b": "/home/gijs/rang-data/outputs/20261221-fair-430/r1-Q/out/img-3", "radius_deg": 0.95, "resid_rrms_a": 6.916838238284982e-05, "resid_rrms_b": 6.916616154030634e-05, "resid_rrms_ratio": 1.0000321088013853, "diff_rms": 3.347692038036824e-07, "diff_rrms": 1.4359021297423168e-07, "diff_max_abs": 2.5272369384765625e-05, "peak_a": 0.17632561922073364, "peak_b": 0.17633289098739624, "model_sum_a": 4.34435400919574, "model_sum_b": 4.344499459488816, "diff_rms_over_resid_b": 0.004840072028698554, "peak_ratio": 0.9999587611442092, "model_sum_ratio": 0.9999665208168554}
+2026-12-22T08:40:12+0200 primary "mixed"
+2026-12-22T08:40:12+0200 Q-conv "the miss did not recur"
+2026-12-22T08:40:12+02:00 end pairs rc=0
+2026-12-22T08:40:12+02:00 CHAIN-DONE
