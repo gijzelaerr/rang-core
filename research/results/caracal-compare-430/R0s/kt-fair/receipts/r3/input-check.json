@@ -1,0 +1,15 @@
+{
+ "table.f0": true,
+ "table.f0_TSM0": true,
+ "table.f13_TSM0": true,
+ "table.f15_TSM0": true,
+ "table.f16": true,
+ "table.f16i": true,
+ "table.f17": true,
+ "table.f17i": true,
+ "table.f14_TSM0": true,
+ "other_files_differ": [
+  "HISTORY/table.f0"
+ ],
+ "same_input": true
+}

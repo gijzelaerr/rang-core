@@ -1607,6 +1607,220 @@ of the solve's 482 s and is not added again.
   TBB being missing in `stimela_cubical_1.7.8-dev.sif`, as its log says. Why the image
   lacks TBB is not traced.
 
+## Amendment 11 (2026-12-19, post hoc: after the tier-1 read; before any threaded K run): why CubiCal ran on one core
+
+Owner (Gijs, 2026-12-19): share the tier-1 report with Sphe and rerun K "with a properly
+threaded caracal". Before any rerun, the cause of K's single CubiCal core was traced in the
+image, the CubiCal source it holds, the Stimela 1.8.4 cab and CARACal 1.2.2's selfcal
+worker (venv `caracal@3838e747`, as run). Probes ran on nash under shared heavy_lock holds
+on a 6-baseline copy of R0 K's `target-flagged.ms` (`ANTENNA1<3 AND ANTENNA2<4`, all 225
+integrations and 1,024 channels, 156 MB), with K's CubiCal argv (`--out-mode so`) and only
+the chunking, TBB and `--dist-nthread` varied. Scripts and log extracts:
+[R0s/k-threaded/](results/caracal-compare-430/R0s/k-threaded/).
+
+**Cause: four parts, three upstream and one ours.**
+
+1. **The image has no TBB** (Stimela cab image). `stimela_cubical_1.7.8-dev.sif` (Stimela
+   1.8.4) holds CubiCal at `ff219d07` (pip says 1.6.3; master `5686a1dc` has the same
+   threading code), numba 0.55.2, Python 3.8, Ubuntu 20.04. `numba -s`: "TBB Threading Layer
+   Available: False, Disabled due to Unknown import problem"; importing
+   `numba.np.ufunc.tbbpool` fails with `libtbb.so.12: cannot open shared object file`. No
+   `tbb` wheel is installed. Stimela-classic's `cargo/base/cubical/Dockerfile` is
+   `pip install git+https://github.com/ratt-ru/CubiCal.git` on `stimela/ddfacet:1.7.1`, and
+   CubiCal's `setup.py` does not require `tbb`. With the `tbb==2021.6.0` wheel's
+   `libtbb.so.12` on `LD_LIBRARY_PATH`, numba 0.55.2 in the same image reports the TBB layer
+   available and runs a `parallel=True` function under `THREADING_LAYER="safe"`.
+2. **CubiCal threads only when asked, and only with TBB** (CubiCal). `workers.setup_parallelism`
+   sets numba's threading layer to `"safe"` (TBB only); if that fails it logs "Cannot use TBB
+   threading ... dropping to 1 thread per worker" and forces `nthread=1`. With TBB present
+   but `--dist-nthread 0` (the default), `_setup_workers_and_threads` with `--dist-ncpu` set
+   returns "N+1 workers, single thread": N = min(ncpu-1, chunks per tile). The f-slope
+   kernels are `prange` over antennas, so threads would help only with `--dist-nthread` > 1.
+3. **CARACal's selfcal worker passes neither `dist-nthread` nor `dist-nworker`** (CARACal).
+   `selfcal_worker.py` (1.2.2, and master at 1.2.3, `6f878247`) passes `dist-ncpu` and
+   `dist-max-chunks` only; no selfcal config key reaches the thread count (only `ddcal`
+   has `dist_nworker`). So under CARACal, CubiCal's cores = concurrent data chunks, each
+   on one thread, whatever the image.
+4. **Our chunking halved the possible workers** (our harness). R0s has 225 integrations and
+   solves at 120 with the frequency axis whole (f-slope, `chan_chunk` -1 gives 0), so:
+   shipped `cal_timeslots_chunk` 240 gives one chunk; our 120 gives two, and our
+   `dist_max_chunks` 1 puts them in two tiles, one at a time.
+
+**Probe** (CubiCal's own parallelism line, one run each):
+
+| Setting | TBB | CubiCal log |
+| --- | --- | --- |
+| harness: chunk 120, max-chunks 1 (tier 1 as run) | no | Cannot use TBB; 1+1 workers, `--dist-nthread 1` |
+| shipped: chunk 240, max-chunks 4 | no | Cannot use TBB; 1+1 workers, `--dist-nthread 1` |
+| shipped, image with TBB | yes | 1+1 workers, single thread |
+| chunk 120, max-chunks 4 | no | Cannot use TBB; 2+1 workers, `--dist-nthread 1` |
+| chunk 120, max-chunks 4, image with TBB | yes | 2+1 workers, single thread |
+| shipped, image with TBB, `--dist-nthread 15` (not reachable from CARACal's config) | yes | 1+1 workers, `--dist-nthread 15` |
+
+**Real tile, threaded and not** (2026-12-19 07:37-08:47, nash, shared 16-slot 150 G holds, nice
+19, unpinned: "single run, shared host"). One CubiCal tile (tile 0 of 2, 120 integrations, K's
+tier-1 argv, `--data-single-tile 0`, `--out-mode so`) on a copy of R0 K's final
+`base-ILTJ153010-corr.ms` (54 G; MODEL_DATA from K's last WSClean predict, non-zero), in an
+apptainer sandbox of the same sif with `pip install tbb==2021.6.0` into `/opt/venv` (no
+`LD_LIBRARY_PATH` change: the image's own path holds `/opt/venv/lib`, as Stimela-classic#819
+does it). Extract: [tile-extract.txt](results/caracal-compare-430/R0s/k-threaded/tile-extract.txt).
+
+| `--dist-nthread` | CubiCal log | Solver tile (submit to finish) | Process wall | CPU core-s | Peak RSS |
+| --- | --- | --- | --- | --- | --- |
+| 0 (CARACal today), TBB present | 1+1 workers, single thread | 2,184 s | 2,364 s | 2,365 | 132 GB |
+| 15, TBB present | 1+1 workers, `--dist-nthread 15` | 1,401 s | 1,571 s | 3,912 | 132 GB |
+
+- **The threaded tile is 1.56× faster (1.50× for the process), not 15×.** The solver's
+  1-minute CPU samples are about 100 % on all but 3 of 24 (1,431 %, 200 %, 1,550 %): most of
+  the tile's time is outside the `prange` kernels (data, model and flag handling, and the
+  dense antenna-by-antenna arrays CubiCal fills serially).
+- **Same result:** chi² 0.434 in both, MadMax 2,610 flags in both, and the G gain, delay and
+  phase solutions agree to 6.9e-8 at most (float32 rounding), with equal masks.
+- For K, the inferred effect of a threaded CubiCal is CubiCal's ~11,000 s times about 0.64,
+  so roughly 7,000 s; K would then be about 9,400 s instead of 13,354 s. **This is an
+  inference from one tile, not a K run.** With `dist_max_chunks` ≥ 2 as well, the two tiles
+  could also run as two workers at once.
+
+The earlier tiny-cut probes also did not time the solver. Two timed runs on the
+cut with `--sel-chan 0~63` (single thread 76 s, 15 threads 84 s wall, 13.8 GB RSS each)
+found no solution (6 baselines; "G: 0/126 ints", 99.7 % missing), so they time I/O and
+JIT, not the solver; they say nothing about the speed-up. A first full-channel probe was
+stopped after 17 min at 181 GB RSS: CubiCal sizes its solver arrays by the ANTENNA table
+(64), not by the rows selected. The probes' `--mem` booking (16 G, then 40 G) was below
+that first probe's use; the host was otherwise empty.
+
+**Consequences.**
+- The tier-1 K figures are not inflated by our chunking relative to CARACal as shipped:
+  shipped chunking on R0s also gives one worker on one thread. Shipped chunking would
+  hold the whole 225-integration chunk in one solver (CubiCal's own estimate: 113.07 GiB per solver
+  at 120, 211.61 GiB at 240), which is why the harness cut it.
+- **No documented CARACal 1.2.2 knob and no correctly built image alone threads this solve.**
+  A TBB image changes the red log line but not the core count. The most the documented
+  knobs give on R0s is two workers (`cal_timeslots_chunk` 120 with `dist_max_chunks` ≥ 2), at most a factor of about 2 on CubiCal's 11,000 s; two 113 GiB solvers at once.
+- A "properly threaded" K needs CubiCal's `--dist-nthread` from CARACal, which is a CARACal
+  code change (the upstream PR below), plus a TBB image. Under this note's rule (no ad hoc
+  patches to CARACal) that run is not made here; the choice is the owner's. Options:
+  (a) CARACal at PR #1717 with `dist_nthread: 15` and the TBB sandbox (the only one that is
+  "properly threaded"; K about 9,400 s expected from the tile factor);
+  (b) documented knobs only, `cal_timeslots_chunk` 120 with `dist_max_chunks` 2 (two
+  single-thread workers at once);
+  (c) shipped chunking (240/4), as a check that tier 1's single core is what CARACal as
+  shipped gives.
+
+**Status: no threaded K run has been made.** Tier 1's K stands as
+CARACal 1.2.2 as shipped would run on R0s, one CubiCal core.
+
+**Filed upstream (2026-12-19, as gijzelaerr; owner-approved):**
+- [ratt-ru/CubiCal#485](https://github.com/ratt-ru/CubiCal/issues/485): solver threads need TBB, `tbb` is not a requirement.
+- [ratt-ru/Stimela-classic#819](https://github.com/ratt-ru/Stimela-classic/pull/819) (PR): `tbb==2021.6.0` in the cubical image's Dockerfile, with a build-time import check. The image was not rebuilt here.
+- [caracal-pipeline/caracal#1716](https://github.com/caracal-pipeline/caracal/issues/1716): selfcal never passes `dist-nthread`; with fix PR [#1717](https://github.com/caracal-pipeline/caracal/pull/1717) (`cal_cubical.dist_nthread`, default 0 = unchanged; not run end to end).
+- [caracal-pipeline/caracal#1718](https://github.com/caracal-pipeline/caracal/issues/1718): `refant: '0'` with the <1 km static mask drops all core antennas in K1 on L band (R2 measured, R3 predicted; refers to #1711). Retitled the same day to name refant m000 with the flag worker and the tfcrop extension, not the mask alone.
+
+Probe scratch on nash was deleted after the extracts were copied: `~/Build/tmp/20261219-cubical-tbb` (0.2 GB) and `-tbb2` (the 54 G MS copy and the 5.8 G sandbox). The sandbox can be rebuilt in about a minute (`apptainer build --fakeroot --sandbox`, then `pip install tbb==2021.6.0`).
+
+## Amendment 12 (2026-12-19 10:40 SAST, post hoc: after amendment 11's tile test; before any threaded K run): arm K, "CARACal + #1717, threaded"
+
+Owner (Gijs, 2026-12-19, "Do all 3", answering "run threaded CARACal with PR 1717"): run
+R0s's arm K with CARACal PR #1717 and `dist_nthread` 15 on a CubiCal image with TBB. This
+run is labelled **"CARACal + #1717, threaded"**. It is not CARACal as shipped, and it does
+not replace tier 1's K, which stays the as-shipped figure. Scripts:
+[R0s/kt/](results/caracal-compare-430/R0s/kt/) (`build.sh`, `chain.sh`, `post.sh`). The row
+is `R0s-kt` in `rows.json`.
+
+**What changes against tier-1 K, and nothing else:**
+- **CARACal:** PR #1717's head `c2e268b3`
+  (`gijzelaerr/caracal@selfcal-dist-nthread`), installed `--no-deps` into a new venv. The
+  venv's dependencies are 1.2.2's `venv.freeze.txt` used as the requirement list, so
+  Stimela stays 1.8.4 and every other pin is equal (`build.sh` diffs the two freezes). The
+  PR sits on master (1.2.3), not on 1.2.2. `v1.2.2..c2e268b3` touches:
+  - the PR's two files (schema key `cal_cubical.dist_nthread`; `dist-nthread` passed in
+    `calibrate_cubical` and `restore`);
+  - `dispatch_crew/noisy.py` (the line worker's noise report; selfcal does not import it);
+  - `minitestConfig.yml`, the publish workflow and the version number.
+
+  `meerkat-continuum-defaults.yml` is the same file, and `k.sh` records its SHA-256 again.
+- **Image:** `stimela_cubical_1.7.8-dev.sif` (Stimela 1.8.4's) rebuilt with
+  `tbb==2021.6.0`, the pin of Stimela-classic#819. The rebuild is the tile test's sandbox
+  overlay, not a Docker build of #819's Dockerfile:
+  - `apptainer build --fakeroot --sandbox` from the 1.2.2 sif;
+  - `pip install tbb==2021.6.0` into `/opt/venv`;
+  - `apptainer build` back to a sif of the same name, in the run's own images directory.
+    The other 13 sifs are symlinks to 1.2.2's.
+
+  Both sifs' SHA-256 are recorded. `build.sh` checks inside the image that numba's
+  threading layer is `tbb` on a `parallel=True` function under `THREADING_LAYER="safe"`
+  (CubiCal's setting), and reads `numba -s`.
+- **Threads:** `selfcal.cal_cubical.dist_nthread: 15`. With `dist-ncpu` 16 that is CubiCal's
+  "1+1 workers, `--dist-nthread 15`" (amendment 11's probe).
+- **Chunking: as shipped** (`cal_timeslots_chunk` 240, `dist_max_chunks` 4). R0s-kt drops
+  the harness's two chunking deviations.
+  - Why: amendment 11 shows threads do not need other chunking. Shipped chunking with TBB
+    and `--dist-nthread 15` gives one worker with 15 threads; the 120/1 cut was only
+    for memory on a shared lock.
+  - Memory: CubiCal estimates 211.61 GiB per solver at 240 (113.07 GiB at 120). Tier 1
+    peaked at 143 GB, so a peak of roughly 250-270 GB is expected. Each run is an
+    exclusive hold on a 503 GB host.
+  - Consequence: K's wall, RSS and result against tier-1 K reflect threads **and**
+    chunking together. With 225 integrations and solution interval 120, both chunkings
+    give the same two solution intervals (0-119, 120-224), so the solve itself is the
+    same. MadMax works per chunk, so its flags may differ.
+  - Pre-registered fallback: if round 1 fails on memory (rc ≠ 0 with an OOM or CubiCal
+    memory error), that failure is recorded here as a negative result. Then three rounds
+    run as row `R0s-kt120` (tier-1 chunking 120 / max-chunks 1, 15 threads), and that
+    run's own label says so.
+
+**Cost (as tier 1, `R0s/tier1.sh`):**
+- Three rounds of K, each in a fresh root under
+  `~/rang-data/outputs/20261219-tier1-K-threaded`.
+- Each round takes one exclusive heavy_lock hold, requested only while the lock shows no
+  hold at all. Runs are pinned to cores 20-35 (16 threads), at nice 19 and ionice -c3, under
+  `timed.sh` and `measure.py`, with the harness at this amendment's commit on nash.
+- Quota is checked before each run (used + 100 G ≤ 9,800 G).
+- Reported: the median and range of wall, CPU core-s and peak RSS, plus K/R and K/Q against
+  tier-1 R (1,651 s) and Q (2,313 s). The neighbour-load validity rule is unchanged.
+- The per-step split comes from the CARACal log's cab boundaries ("job started/complete"),
+  not from seg.py's RSS rule, together with CubiCal's own tile lines.
+- After each round, `chain.sh` checks three things in that round's logs. Rounds 2 and 3 run
+  only if round 1 passes:
+  - both gocubical command lines carry `--dist-nthread 15`;
+  - both CubiCal logs say `multi-process mode: ... --dist-nthread 15`;
+  - neither log says "Cannot use TBB".
+
+  The check exists because the PR has not run end to end before.
+
+**Fidelity: rule fixed now, before any threaded result exists.**
+- **Reference.** Tier 1 removed its K run roots, so the as-shipped products are R0's K run
+  (2026-12-14), which R0s's K links to, and R0s's frozen `post/`.
+- **What is copied and what is read.** `post.sh` copies R0s's frozen post files and never
+  writes in `20261216-caracal-compare-R0s`:
+  - `sources.json`, K and Q gains, the K-and-Q mask, F and N of K and Q, and `bounds.json`.
+
+  It then reads round 3's threaded K as arm `Kt`:
+  - Q1, F and N, on a score MS from Kt's own `target-flagged.ms`, with the frozen mask;
+  - Q2;
+  - M1;
+  - the PyBDSF ratio;
+  - the image difference.
+
+  Each measure is read against K and against Q.
+- **The rule.** Threaded K has the same result as K as shipped when every one of the five
+  measures against K lies within R0s's frozen bounds:
+  - Q1: 0.1 %;
+  - Q2: 1.5 %;
+  - M1 and PyBDSF: 0.2 %;
+  - image difference: 0.10σ.
+
+  M1 is gated here too, because both arms use the same WSClean.
+- **Reported, not gated:**
+  - the reading against Q;
+  - the gains: the raw f-slope parameters and masks, Kt against K, and compare.py's
+    phase and delay differences for Kt, K and Q. The tile test found 6.9e-8.
+  - Phase C's flag summary of each round against tier 1's.
+- **Round 3's root.** It keeps `output/` and `target-flagged.ms` until the post is read.
+  Its `msdir` is removed after its receipts are copied.
+
+**Status: amendment written; nothing built or run.**
+
 ## Amendment 13 (2026-12-19, post hoc: after the R3 pre-check; before anything of R3 is run): R3 without arm K
 
 Numbered 13 because 10 is on main and 11 and 12 are taken on branch `caracal-430-k-threaded`
@@ -2226,3 +2440,190 @@ comparable with K and with the old Q, stands for those products.
 
 Receipts: [R0s/fair/](results/caracal-compare-430/R0s/fair/) (`runs.json`, `search.json`, `input-check.json`,
 `BUILD-*.json`, `r1-split/`, `post/`). Harness for the timed rounds: `d012ad7c`.
+## Amendment 15 (2026-12-21, frozen before any timed run of it): threaded K on amendment 14's cores
+
+The owner asked for a fair, threaded CARACal time for R0s, to stand beside amendment 14's Q
+and R. Amendment 12's three runs were stopped on 2026-12-19 during round 1's first solve, on
+the owner's request. All that was read of them is image 1's time (692 s) and CubiCal's line
+"1+1 workers, --dist-nthread 15". This amendment replaces amendment
+12's cost protocol. Its software, row and fidelity rule stand. It is post hoc with respect to
+tier 1 and to amendment 14's costs, which were known when it was written (medians: Q 1,627 s,
+snelkat 1,517 s). Whatever comes out is reported. Code:
+[R0s/kt-fair/](results/caracal-compare-430/R0s/kt-fair/); run root
+`nash:~/rang-data/outputs/20261221-tier1-K-fair/`.
+
+### 15.1 What runs
+
+- Row `R0s-kt`, as amendment 12 froze it: CARACal at PR #1717's `c2e268b3`,
+  `selfcal.cal_cubical.dist_nthread: 15`, and the CubiCal image with `tbb==2021.6.0` (SHA-256
+  `4597d151…36a0`), both as built on 2026-12-19 (`build.log` ends in BUILD-OK).
+- **Every other setting is the shipped `meerkat-continuum-defaults.yml`** with the row's
+  deviations, which fit the pipeline to this cut and do not tune it. Chunking is as shipped
+  (`cal_timeslots_chunk` 240, `dist_max_chunks` 4). Images are CARACal's own (WSClean 3.6
+  from its container, not a build for this CPU), and `-parallel-gridding 1` is CARACal's.
+  K is not searched for faster settings, as R was not; Q was (14.4).
+- **Label: "CARACal + #1717, threaded".** It is not CARACal as shipped. On 2026-12-21 the
+  PR is open and Stimela-classic#819 (TBB in the image) is closed, neither merged.
+- **What a user of the shipped release gets:** CARACal 1.2.2 has no option that reaches
+  CubiCal's thread count, and its CubiCal image has no TBB, so each CubiCal worker runs on
+  one thread (amendment 11), and shipped chunking gives one worker on R0s. The figure for that
+  is tier 1's 13,354 s. It was taken on other cores (20-35, eight on each socket), with
+  chunking 120/1, and it includes staging and phase C. It is not rerun here.
+
+### 15.2 Input and timed span
+
+- Each run makes its own input with `k.sh`: `cp -a` of `base.ms`, a real copy, never a
+  symlink (checked); shape; phase C; the snapshot; the held-out channels flagged. Phase C
+  has to run in place, because CARACal's selfcal worker needs its flag versions.
+- **Check, every run:** the snapshot `target-flagged.ms` against amendment 14's
+  `input-check.json`: SHA-256 equal for the files of UVW, DATA, WEIGHT_SPECTRUM, WEIGHT and
+  SIGMA, and FLAG equal by file, or else cell for cell. Otherwise the chain stops.
+- **Timed span: phase D only**, CARACal's selfcal worker from start to exit. The headline is
+  `measure.py`'s wall of the second `k.sh` call, the same instrument as for Q and R. It holds
+  about a second of `k.sh`'s own start-up; phase D's wall from `steps.tsv` stands beside it. It starts from the same flagged MS as amendment 14's Q and R, whose staging
+  is not timed either. It includes what CARACal does around the five steps (two flag-version
+  saves, start-up, plots). The untimed steps' walls are reported from `steps.tsv`, and the sum of
+  all steps is given beside tier 1's 13,354 s, which had that span.
+- **Page cache:** before the clock starts, the MS, CARACal's venv and its CASA, CubiCal and
+  WSClean images are read in full, as in 14.6. CubiCal compiles its numba kernels in every
+  process (`use_cache = False` in its source), so that time is in the span.
+
+### 15.3 Cores and memory
+
+- The 16 cores of amendment 14: node 1's 5-35, odd (`numactl --physcpubind`), nice 19,
+  ionice -c3, one exclusive heavy_lock hold per run.
+- **One difference: `--preferred=1` instead of `--membind=1`.** CubiCal estimates 211.61 GiB
+  for its solver arrays at the shipped chunking, before its I/O worker and shared arrays.
+  Node 1 has 258 GB, and a bound run could be killed or swap. Preferred memory uses node 1
+  first and then node 0, which can only cost K remote accesses, not cores. How much went to
+  node 0 is recorded every 10 s per node (`node-memory.tsv`, with the page cache) and reported.
+- Quota: each run starts only if used + 100 G stays under 9,800 G. One run's MS exists at a
+  time.
+
+### 15.4 Runs, validity, gates
+
+- **Three valid runs; median and range** of wall, CPU time and peak RSS. Peak RSS is the summed
+  VmRSS as for Q and R; it counts CubiCal's shared arrays once per process, so the
+  per-node peak of anonymous plus shared memory is reported beside it.
+- **Valid** at a mean neighbour load of at most 4 cores (14.6). An invalid run keeps its
+  receipts and is repeated by the chain as `rNb`, then `rNc`; after that the chain stops.
+- **Thread gate, each run:** both gocubical argvs and both CubiCal logs show
+  `--dist-nthread 15`, and no log says "Cannot use TBB". If it fails, the chain stops, the
+  run is recorded, and no time is called threaded.
+- **Thread evidence, each run and cab:** mean and 95th-percentile busy cores and the share of
+  seconds above 2 and above 8 cores (`evidence.json`, from `measure.py`'s 1 s samples cut at
+  CARACal's job lines).
+- **If CubiCal passes the gate and still keeps about one core busy** (mean under 2 in the
+  calibrate cabs), the time stands and is reported as "15 threads allowed, N cores used on
+  average". Nothing is changed to get more. Amendment 11's tile (1.56×) says this is likely.
+- Any other failure stops the chain. If the cause is memory, that is recorded as a negative
+  result, and three runs of `R0s-kt120` (amendment 12's fallback) are started by hand under this
+  protocol, named `rN-120` and labelled so.
+- No setting changes after a timed run has been read.
+
+### 15.5 Reading
+
+- K/R and K/Q are ratios of medians against amendment 14's (R-wheel, and Q as tuned), with the
+  range from min K / max other to max K / min other. "Slower" is written only when the ranges do
+  not overlap.
+- Tier 1's as-shipped K stands beside it, labelled with its cores, chunking and span.
+- The three arms ran on the same host, cores and day or the next, not interleaved.
+- **Quality:** amendment 12's rule, unchanged, on round 3 (`kt/post.sh`): five measures
+  against K as shipped within R0s's frozen bounds. If one misses, the time is reported as
+  not from an equal product.
+- One field, one host. It is a cost figure at the tested settings, not a novelty claim.
+
+### 15.6 Before the first timed run
+
+- **Smoke** (2026-12-21 20:03-20:34 SAST, nash, shared 16-slot hold on the cores of 15.3): row
+  `S0-kt`, #65's 300 s cut with S0's own chunking and `dist_nthread` 15. It tests the harness
+  and the thread gate, and its times are not used. The gate passes: 2 of 2 argvs, 2 of 2 logs
+  ("1+1 workers, --dist-nthread 15"), no "Cannot use TBB".
+- **CubiCal does use several threads, for a small part of its time.** In the two calibrate cabs
+  the busy cores are 1.86 and 1.90 on average and 9.6 and 9.7 at the 95th percentile; 12 % of
+  the seconds are above 2 cores and 6 % above 8. The low average is therefore expected on
+  R0s too, and is reported as 15.4 says.
+- **Input check, read only:** `r1-K/K/target-flagged.ms` of 2026-12-19 equals amendment 14's
+  input in all nine files compared, FLAG included.
+
+**Status: frozen; no timed run made.**
+
+## Amendment 15 result: threaded K on R0s (2026-12-21/22, nash, rule 15 as frozen)
+
+Chain `R0s/kt-fair/chain.sh` at 81f9dc50, run root `nash:~/rang-data/outputs/20261221-tier1-K-fair/`,
+started 20:35 SAST, CHAIN-DONE 03:49. Three timed runs in a row, each in one exclusive hold on node 1's
+cores 5-35 (odd), memory preferred on node 1. All three are valid: rc 0, thread gate passed (2/2 argvs,
+2/2 logs "1+1 workers, --dist-nthread 15", no "Cannot use TBB"), neighbour load 0.25-0.28 cores
+mean, and the input check passed (the nine files equal amendment 14's input; only `HISTORY/table.f0`
+differs, which is not compared). Receipts, `runs.json` and the post's JSON:
+[R0s/kt-fair/](results/caracal-compare-430/R0s/kt-fair/).
+
+**Runs (phase D, CARACal's selfcal worker; `measure.py`)**
+
+| Run | Start (SAST) | Wall s | CPU core-s | Mean cores | Peak summed RSS | CubiCal cabs s | WSClean cabs s | Untimed steps s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| r1 | 12-21 20:42 | 7,902 | 22,620 | 2.86 | 261.3 GB | 3,090 + 2,960 | 1,821 | 367 |
+| r2 | 12-21 23:03 | 7,864 | 23,759 | 3.02 | 261.3 GB | 3,023 + 3,007 | 1,807 | 372 |
+| r3 | 12-22 01:21 | 7,817 | 23,224 | 2.97 | 261.3 GB | 3,013 + 2,966 | 1,811 | 336 |
+| **median [range]** | | **7,864 [7,817-7,902]** | **23,224** (6.45 CPU-h) | | **261.3 GB** | **6,030** | **1,811** | |
+
+Untimed steps are stage, shape, phase C (258-262 s), snapshot and held-out flags. The sum of all
+steps, the span of tier 1's 13,354 s, is 8,235 s median [8,153-8,268].
+
+**Against amendment 14 (same cores and host, the evening before; ratio of medians, range as 15.5)**
+
+| | Wall s, median [range] | K / arm |
+| --- | --- | --- |
+| K, CARACal + #1717, threaded | 7,864 [7,817-7,902] | |
+| Q, WSClean 3.7 native + QuartiCal 0.2.7, tuned | 1,627 [1,616-1,627] | 4.83 [4.81-4.89] |
+| snelkat 0.6.0 CI wheel (R-wheel) | 1,517 [1,513-1,518] | 5.18 [5.15-5.22] |
+| snelkat, x86-64-v3 build (R-v3) | 1,506 [1,499-1,509] | 5.22 [5.18-5.27] |
+
+The ranges do not overlap: threaded K is slower than Q and R on R0s. CPU: K 6.45 h, Q 2.11 h,
+R 4.32 h. Peak summed RSS: K 261 GB, Q 88 GB, R 29 GB.
+
+**Threads (15.4: "15 threads allowed, N cores used on average").** In the CubiCal cabs the busy cores
+are 2.57-2.86 on average, 15.0 at the 95th percentile, and 12-14 % of the seconds use more than
+8 cores. Each solve is about 4.8 min of reading, 40.5-41.6 min in the solver tile, about 1 min of
+writing and 3-4 min of plots. The WSClean cabs (CARACal's `-j 16`, `-parallel-gridding 1`) average
+3.7-3.9 cores. So 15 threads are granted and used in short bursts. CubiCal's serial parts set
+its time, as amendment 11's tile test showed (1.56×).
+
+**Against tier 1's as-shipped K (not like for like).** Tier 1 ran on cores 20-35 with chunking 120/1
+and one thread, and took 13,354 s for all steps; here all steps take 8,235 s, 1.62× less. Its
+CubiCal took about 11,000 s against 6,030 s here (1.8×). That factor mixes the threads with the
+shipped chunking (one 225-integration tile here, two 120-integration tiles there) and with the
+cores. A user of CARACal 1.2.2 as released gets the single-thread case: tier 1's 13,354 s is the
+figure for that, measured on other cores.
+
+**Memory.** Peak summed RSS 261.3 GB in every run. That sum counts CubiCal's 37 GB shared
+arrays more than once. By the node counters (sum of the per-node peaks), the solver held about 300 GB of anonymous plus shared memory
+in r1 (108 GB of it on node 0) and the same in r2 and r3 (133-150 GB on node 0). With
+`--membind=1`, 258 GB, the run would not have fit. Between a third and a half of K's solver memory was
+therefore remote. K's time includes that cost; Q (88 GB) and R (29 GB) were bound to node 1.
+
+**Quality (amendment 12's rule, on r3; `kt/post.sh`, 18 min, 4.6 GB).** Threaded K equals K as
+shipped within R0s's frozen bounds on all five measures:
+
+| Measure | Kt / K | Bound | Kt / Q |
+| --- | --- | --- | --- |
+| Q1 (F) | 0.99993 | 0.1 % | 1.00011 |
+| Q2 | 1.00028 | 1.5 % | 1.00380 |
+| M1 | 0.99979 | 0.2 % | 0.99977 |
+| PyBDSF | 1.00009 | 0.2 % | 1.00048 |
+| image difference | 0.027σ | 0.10σ | 0.070σ |
+
+Gains: raw f-slope parameters with equal masks (0 cells differ); delay up to 3.2e-3, gain up to
+2.0e-3. By compare.py, Kt-K phase median 0.009°, max 0.13°, delay median 0.12 ps, max 1.0 ps;
+Kt-Q phase median 0.39°, as K-Q. So threading and the shipped chunking change K's products only
+at the level of rounding and MadMax. The time is a cost at an equal product.
+
+**Reading.** On R0s, on the same 16 cores, CARACal with CubiCal threaded (PR #1717, TBB image,
+chunking as shipped) takes 7,864 s for its selfcal worker: 4.8× tuned WSClean + QuartiCal and 5.2×
+snelkat, with the same result as unthreaded CARACal. This is a cost figure for one field on one
+host, not a novelty claim. Not measured: CARACal 1.2.2 as shipped on these cores (tier 1's figure
+stands for that), and a bound-memory K (it does not fit one node).
+
+Scratch removed after the post (exact paths): `20261221-tier1-K-fair/r3` (27 G) and
+`post/score-Kt.ms`; rounds 1 and 2 by the chain; the smoke after its receipts. Kept on nash:
+`receipts/`, `post/` JSON and logs, `chain.log`.

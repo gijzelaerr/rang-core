@@ -1,0 +1,115 @@
+{
+ "argv_nthread": 2,
+ "log_nthread": 2,
+ "no_tbb_lines": 0,
+ "cubical_logs": 2,
+ "parallelism": [
+  "multi-process mode: 1+1 workers, --dist-nthread 15"
+ ],
+ "wsclean_argv": [
+  "wsclean -name /stimela_mount/output/continuum/image_1/mypipelinerun_ILTJ153010_1 -j 16 -mem 100 -abs-mem 100.0 -weight briggs 0.0 -no-mf-weighting -size 4096 4096 -scale 2.0asec -channels-out 3 -wstack-nwlayers-factor 3 -pol I -data-column DATA -niter 1000000 -auto-threshold 0.5 -auto-mask 10.0 -gain 0.1 -mgain 0.9 -join-channels -fit-spectral-pol 2 -padding 1.3 -save-source-list -parallel-gridding 1 /stimela_mount/msdir/base-ILTJ153010-corr.ms",
+  "wsclean -name /stimela_mount/output/continuum/image_2/mypipelinerun_ILTJ153010_2 -j 16 -mem 100 -abs-mem 100.0 -weight briggs 0.0 -no-mf-weighting -size 4096 4096 -scale 2.0asec -channels-out 3 -wstack-nwlayers-factor 3 -pol I -data-column CORRECTED_DATA -niter 1000000 -auto-threshold 0.5 -auto-mask 6.0 -gain 0.1 -mgain 0.9 -join-channels -fit-spectral-pol 2 -padding 1.3 -save-source-list -parallel-gridding 1 /stimela_mount/msdir/base-ILTJ153010-corr.ms",
+  "wsclean -name /stimela_mount/output/continuum/image_3/mypipelinerun_ILTJ153010_3 -j 16 -mem 100 -abs-mem 100.0 -weight briggs 0.0 -no-mf-weighting -size 4096 4096 -scale 2.0asec -channels-out 3 -wstack-nwlayers-factor 3 -pol I -data-column CORRECTED_DATA -niter 1000000 -auto-threshold 0.5 -auto-mask 6.0 -gain 0.1 -mgain 0.9 -join-channels -fit-spectral-pol 2 -padding 1.3 -save-source-list -parallel-gridding 1 /stimela_mount/msdir/base-ILTJ153010-corr.ms"
+ ],
+ "cabs": [
+  {
+   "cab": "save-mypipelinerun_selfcal_before-ms0",
+   "wall_s": 11.8,
+   "cpu_s": 5,
+   "mean_cores": 0.46,
+   "p95_cores": 0.71,
+   "share_over_2_cores": 0.0,
+   "share_over_8_cores": 0.0,
+   "peak_rss_gb": 0.6,
+   "node0_anon_shmem_peak_gb": 0.2,
+   "node0_file_pages_peak_gb": 80.1,
+   "node1_anon_shmem_peak_gb": 0.7,
+   "node1_file_pages_peak_gb": 75.6
+  },
+  {
+   "cab": "image-field0-iter1",
+   "wall_s": 678.9,
+   "cpu_s": 2536,
+   "mean_cores": 3.91,
+   "p95_cores": 15.84,
+   "share_over_2_cores": 0.277,
+   "share_over_8_cores": 0.203,
+   "peak_rss_gb": 3.0,
+   "node0_anon_shmem_peak_gb": 0.2,
+   "node0_file_pages_peak_gb": 80.1,
+   "node1_anon_shmem_peak_gb": 2.3,
+   "node1_file_pages_peak_gb": 100.8
+  },
+  {
+   "cab": "calibrate-cubical-field0-iter1",
+   "wall_s": 3022.6,
+   "cpu_s": 7781,
+   "mean_cores": 2.69,
+   "p95_cores": 14.99,
+   "share_over_2_cores": 0.141,
+   "share_over_8_cores": 0.126,
+   "peak_rss_gb": 261.3,
+   "node0_anon_shmem_peak_gb": 137.2,
+   "node0_file_pages_peak_gb": 100.0,
+   "node1_anon_shmem_peak_gb": 163.8,
+   "node1_file_pages_peak_gb": 148.7
+  },
+  {
+   "cab": "image-field0-iter2",
+   "wall_s": 602.6,
+   "cpu_s": 2218,
+   "mean_cores": 3.85,
+   "p95_cores": 15.84,
+   "share_over_2_cores": 0.273,
+   "share_over_8_cores": 0.21,
+   "peak_rss_gb": 3.0,
+   "node0_anon_shmem_peak_gb": 0.2,
+   "node0_file_pages_peak_gb": 84.3,
+   "node1_anon_shmem_peak_gb": 2.2,
+   "node1_file_pages_peak_gb": 121.0
+  },
+  {
+   "cab": "calibrate-cubical-field0-iter2",
+   "wall_s": 3006.9,
+   "cpu_s": 8245,
+   "mean_cores": 2.86,
+   "p95_cores": 14.99,
+   "share_over_2_cores": 0.155,
+   "share_over_8_cores": 0.137,
+   "peak_rss_gb": 261.3,
+   "node0_anon_shmem_peak_gb": 149.9,
+   "node0_file_pages_peak_gb": 100.0,
+   "node1_anon_shmem_peak_gb": 149.7,
+   "node1_file_pages_peak_gb": 152.6
+  },
+  {
+   "cab": "image-field0-iter3",
+   "wall_s": 525.3,
+   "cpu_s": 1891,
+   "mean_cores": 3.77,
+   "p95_cores": 15.84,
+   "share_over_2_cores": 0.281,
+   "share_over_8_cores": 0.189,
+   "peak_rss_gb": 3.1,
+   "node0_anon_shmem_peak_gb": 0.2,
+   "node0_file_pages_peak_gb": 84.3,
+   "node1_anon_shmem_peak_gb": 2.3,
+   "node1_file_pages_peak_gb": 123.7
+  },
+  {
+   "cab": "save-mypipelinerun_selfcal_after-ms0",
+   "wall_s": 11.9,
+   "cpu_s": 6,
+   "mean_cores": 0.49,
+   "p95_cores": 0.93,
+   "share_over_2_cores": 0.0,
+   "share_over_8_cores": 0.0,
+   "peak_rss_gb": 0.6,
+   "node0_anon_shmem_peak_gb": 0.2,
+   "node0_file_pages_peak_gb": 84.3,
+   "node1_anon_shmem_peak_gb": 0.9,
+   "node1_file_pages_peak_gb": 114.8
+  }
+ ],
+ "threaded": true
+}
