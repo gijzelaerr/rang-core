@@ -190,6 +190,49 @@ impl Convolver {
         smooth_at_least(n + side / 2 + 1).min(2 * n)
     }
 
+    /// `-minor-psf n` (issue #158, research/minor-psf-158.md): the `2n` PSF
+    /// `psf2n` (centred on `(n, n)`) restricted to offsets `−n/2 ..= n/2 − 1`
+    /// on both axes, as radler's `CorrectResidualDirty` takes it, convolved
+    /// circularly on the `m × m` grid of [`Convolver::window_side`]. The image
+    /// sits at the grid's corner, not its centre: a circular convolution
+    /// commutes with the shift, so what wraps back into the image is the same.
+    pub fn circular_window(n: usize, psf2n: &[f64]) -> Result<Convolver, String> {
+        let w = 2 * n;
+        if n < 2 || psf2n.len() != w * w {
+            return Err("the PSF must be 2n × 2n with n ≥ 2".into());
+        }
+        let m = Convolver::window_side(n);
+        let half = (n / 2) as isize;
+        // Grid index to offset: 0..m/2 forward, the rest backward.
+        let off = move |i: usize| -> Option<isize> {
+            let o = if i < m / 2 { i as isize } else { i as isize - m as isize };
+            (-half..half).contains(&o).then_some(o)
+        };
+        let value = move |r: usize, x: usize| -> f64 {
+            match (off(r), off(x)) {
+                (Some(dy), Some(dx)) => {
+                    psf2n[(n as isize + dy) as usize * w + (n as isize + dx) as usize]
+                }
+                _ => 0.0,
+            }
+        };
+        Convolver::on_grid(n, m, value, n / 2, m / 2 + 1)
+    }
+
+    /// The grid side of [`Convolver::circular_window`]: the smallest even size
+    /// with no prime factor above 7 that is at least `ceil(1.1 n)` (radler's
+    /// padding, made a fast FFT size).
+    pub fn window_side(n: usize) -> usize {
+        let mut at = (1.1 * n as f64).ceil() as usize;
+        loop {
+            let m = smooth_at_least(at);
+            if m.is_multiple_of(2) {
+                return m;
+            }
+            at = m + 1;
+        }
+    }
+
     /// The grid side this convolver transforms on.
     pub fn grid(&self) -> usize {
         self.m
@@ -484,14 +527,25 @@ impl Convolver {
     /// and the largest magnitude of the imaginary part left out. An even
     /// kernel (radler's shapes) has a real spectrum, so that part is rounding.
     pub fn real_spectrum(n: usize, side: usize, values: &[f64]) -> Result<(Vec<f64>, f64), String> {
+        Convolver::real_spectrum_on(n, 2 * n, side, values)
+    }
+
+    /// [`Convolver::real_spectrum`] on an `m × m` grid (`m ≥ n`, even), all
+    /// `m/2 + 1` columns: for a convolver on that grid
+    /// ([`Convolver::circular_window`]). On `m = 2n` the same values.
+    pub fn real_spectrum_on(
+        n: usize,
+        m: usize,
+        side: usize,
+        values: &[f64],
+    ) -> Result<(Vec<f64>, f64), String> {
         if n == 0 || side == 0 || side.is_multiple_of(2) || values.len() != side * side {
             return Err("the kernel must be side × side with an odd side".into());
         }
         let h = side / 2;
-        if h >= n {
+        if h >= n || 2 * h >= m || m < n || !m.is_multiple_of(2) {
             return Err("the kernel must be narrower than the image".into());
         }
-        let m = 2 * n;
         let value = move |r: usize, x: usize| -> f64 {
             // Grid index to offset, as in `compact`.
             let off = |i: usize| -> Option<usize> {
@@ -509,7 +563,7 @@ impl Convolver {
             }
         };
         let c = Convolver::planned(n, m)?;
-        let mut spectrum = vec![0.0; (n + 1) * m];
+        let mut spectrum = vec![0.0; (m / 2 + 1) * m];
         let im = std::sync::Mutex::new(0.0_f64);
         c.kernel_columns(value, h, &mut spectrum, |o, col| {
             let mut top = 0.0_f64;
