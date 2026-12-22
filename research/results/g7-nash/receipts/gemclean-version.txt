@@ -1,0 +1,3 @@
+/home/gijs/rang-data/outputs/20261222-g7-nash/venv-070/bin/gemclean:4: FutureWarning: RANG_ARCHIVE_OUTPUTS, RANG_FIXTURE: rang is now snelkat; set SNEL_* instead of RANG_* (the old names stop working after 0.7.0)
+  from snel.gemclean import main
+gemclean 0.7.0

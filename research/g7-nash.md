@@ -1,7 +1,22 @@
 # g7-nash: GeMClean against WSClean on nash, G7's pilot comparison redone (paper section 5.2)
 
-Status, 2026-12-22: **protocol frozen; not yet run.** Sections 1-7 are written and committed before
-the first timed run. Any later change is dated and labelled post hoc.
+Status, 2026-12-22: **measured** (section 8). Sections 1-7 were frozen in `63ece223`, committed
+2026-12-22 11:53:48 SAST. The first timed run started at 13:22:42 SAST and the last ended at
+19:27:04 SAST. No change was made to sections 1-7 after the freeze.
+
+**Result.** Both pairs pass the frozen image rule (restored difference 0.024 σ, largest 1.9-2.1
+mJy), so the times compare the same image.
+- **At `-j 16` GeMClean is faster:** 1.49× (GD-WN, accuracy 1e-6) and 1.60× (GC-WM, 1e-4, the
+  defaults). The ranges do not overlap.
+- **At `-j 1` WSClean is faster in the default pair:** GeMClean takes 1.31× WSClean's wall. In the
+  1e-6 pair the two are level (0.997, one run each).
+- **Memory:** GeMClean's peak RSS is 2.2× (GD) and 1.7× (GC) WSClean's.
+- **CPU time:** equal in the 1e-6 pair. In the default pair GeMClean uses 1.37× WSClean's CPU time.
+  Its `-j 16` lead comes from using 12.7-13.1 of the 16 cores, where WSClean uses 5.8-8.9.
+
+GeMClean stops after 3 major cycles, WSClean after 5. WSClean stops above the threshold (inner peak
+3.47-3.51 mJy against 3.00), so two of G7's class B measures differ as G7 had found (ΔQ/Q 3e-3,
+Δ peak 0.47-0.51 mJy). No novelty claim.
 
 G7 ([g7-defaults.md](g7-defaults.md) sections 10-11) timed GeMClean against WSClean 3.7 at
 matched gridder accuracy on the ESO 137-006 pilot. It ran on a Windows workstation, with WSClean
@@ -202,3 +217,141 @@ The note reports the medians per arm and thread count.
 Scripts: [`results/g7-nash/`](results/g7-nash/) (setup, smoke, driver, instrument, scorer,
 chain). Run root `nash:~/rang-data/outputs/20261222-g7-nash/` (`runs/<arm>-j<j>-r<rep>/`,
 `scores/`). Raw outputs stay on nash. Compact receipts are committed under `results/g7-nash/`.
+
+## 8. Result (2026-12-22, nash; measured)
+
+All 20 timed runs ended with rc 0 and are valid. Neighbour load was at most 0.28 cores mean and
+0.68 cores p95. GeMClean's reports show f64 and 1e-6 (GD) and f32 and 1e-4 (GC) in every run.
+
+The budget contingency of section 5 applied. The four `-j 1` round-1 runs took 10,224 s against
+the 5,400 s limit, so `-j 1` rounds 2 and 3 ran GC and WM only; GD and WN at `-j 1` have one run
+each. The chain took 13:22:42-19:27:04 SAST. Then the scoring ran under a shared 8-slot hold:
+24.5 min, 13.6 GB.
+
+### 8.1 Times, CPU, memory, major cycles
+
+Wall and peak RSS are from `measure.py`. CPU is the process group's user plus system time, and
+CPU/wall is that over the wall. Values are medians, with the range in brackets.
+
+| Arm | `-j` | Runs | Wall s | CPU s | CPU/wall | Peak RSS GB | Major cycles |
+| --- | ---: | ---: | --- | ---: | ---: | --- | ---: |
+| GD (GeMClean, f64, 1e-6) | 16 | 3 | **260.0** [259.8-262.0] | 3,416 | 13.1 | 18.37 [18.36-18.37] | 3 |
+| WN (WSClean, 1e-6, no min. grid) | 16 | 3 | **388.4** [385.8-389.4] | 3,436 | 8.8 | 8.35 [8.35-8.38] | 5 |
+| GC (GeMClean, f32, 1e-4, default) | 16 | 3 | **174.1** [174.0-174.5] | 2,216 | 12.7 | 13.13 [13.12-13.13] | 3 |
+| WM (WSClean, defaults) | 16 | 3 | **278.9** [277.0-278.9] | 1,621 | 5.8 | 7.77 [7.77-7.78] | 5 |
+| GD | 1 | 1 | **3,226.7** | 3,127 | 0.97 | 18.27 | 3 |
+| WN | 1 | 1 | **3,215.9** | 3,115 | 0.97 | 8.33 | 5 |
+| GC | 1 | 3 | **2,143.3** [2,141.7-2,145.4] | 2,076 | 0.97 | 12.87 | 3 |
+| WM | 1 | 3 | **1,630.6** [1,627.7-1,640.2] | 1,576 | 0.97 | 7.75 | 5 |
+
+Each ratio is WSClean / GeMClean of the medians, with [min W / max G, max W / min G]. Above 1,
+GeMClean is ahead.
+
+| Pair | `-j` | Wall | Section 6 wording | CPU | Peak RSS |
+| --- | ---: | --- | --- | --- | --- |
+| WN / GD | 16 | **1.494** [1.472, 1.499] | GeMClean faster | 1.006 [0.989, 1.009] | 0.454 [0.454, 0.456] |
+| WM / GC | 16 | **1.602** [1.588, 1.603] | GeMClean faster | 0.731 [0.725, 0.733] | 0.592 [0.592, 0.593] |
+| WN / GD | 1 | **0.997** (one run each) | see below | 0.996 | 0.456 |
+| WM / GC | 1 | **0.761** [0.759, 0.766] | WSClean faster | 0.759 [0.758, 0.765] | 0.602 |
+
+**WN / GD at `-j 1`.** This pair has one run per arm. Section 6's rule, applied to single points,
+reads "WSClean faster" by 11 s (0.3 %). One run cannot show a range, and the `-j 1` spreads of the
+other arms were up to 0.8 %. We read it as **level** and give the literal wording beside it.
+
+### 8.2 Phases (medians, s; from the normal outputs, section 5.1)
+
+| Arm | `-j` | Read + weights | PSF | Initial dirty | Major cycles | Minor | Resync | Restore + write |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GD | 16 | 2.2 + 6.6 | 68.4 | 28.6 | 120.1 | 2.7 | 14.6 | 3.1 |
+| GC | 16 | 2.2 + 6.6 | 39.5 | 19.1 | 72.9 | 2.7 | 14.1 | 3.1 |
+| GD | 1 | 17.3 + 28.5 | 774.3 | 320.1 | 1,823.3 | 2.9 | 181.0 | 6.7 |
+| GC | 1 | 17.3 + 28.5 | 517.8 | 217.6 | 1,093.7 | 2.9 | 184.1 | 6.6 |
+
+| Arm | `-j` | Inversion | Prediction | Deconvolution |
+| --- | ---: | ---: | ---: | ---: |
+| WN | 16 | 214.7 | 110.5 | 42.8 |
+| WM | 16 | 148.3 | 69.2 | 42.0 |
+| WN | 1 | 1,825.0 | 1,308.6 | 62.8 |
+| WM | 1 | 880.7 | 666.7 | 62.1 |
+
+- GeMClean's normal output does not split gridding from FFT inside a major cycle. WSClean's does not
+  give reordering or the PSF apart; both are inside its inversion.
+- WSClean loaded the data in memory in every run.
+- At `-j 1` GeMClean's major cycles and PSF cost more than WSClean's inversion and prediction
+  together in the default pair: 1,094 + 518 s against 881 + 667 s. That holds although GeMClean
+  runs 3 major cycles to WSClean's 5.
+
+### 8.3 Accuracy (section 4)
+
+- **Settings (4.1):** met in all 20 runs.
+- **Products (4.2):** scored on the `-j 16` round-1 models with G7's exact scorer. The block check
+  gives the exact dirty image within 6.9e-8 of the peak of GD's `dirty.fits` (bound 1e-5).
+  σ = 0.959 mJy, and the common beam is GD's.
+
+| Pair | Restored rms / σ | Largest, mJy | ΔQ/Q | Δ inner peak, mJy | ΔS/S | Frozen image rule |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| GD − WN | 0.0237 | 2.071 | −3.05e-3 | −0.465 | 6.5e-4 | **the same image** |
+| GC − WM | 0.0237 | 1.892 | −3.06e-3 | −0.509 | 7.2e-4 | **the same image** |
+| GC − GD | 0.0189 | 1.648 | 1.3e-5 | 0.000 | 6.4e-5 | (class B pass) |
+| bound | 0.1 | 3 | (1e-3, reported) | (0.3, reported) | (1e-3, reported) | |
+
+| Arm | Q/Q0 | Inner rms, mJy | Inner peak, mJy | Model flux, Jy | Negative, Jy | Pixels |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GD | 2.650117e-2 | 1.0926 | 3.004 | 83.7621 | −7.3984 | 43,369 |
+| GC | 2.650150e-2 | 1.0927 | 3.004 | 83.7675 | −7.3888 | 43,473 |
+| WN | 2.658221e-2 | 1.0969 | 3.469 | 83.7079 | −7.2522 | 42,558 |
+| WM | 2.658279e-2 | 1.0969 | 3.513 | 83.7069 | −7.2496 | 42,623 |
+
+- **Both pairs are inside the frozen image rule.** The times therefore compare the same image at
+  matched accuracy.
+- As G7 found, WSClean stops above the threshold. Its misfit is 0.3 % higher, so ΔQ/Q and the inner
+  peak are outside G7's class B bounds. These were reported, not gated, as frozen in 4.2.
+- **Input check.** The rebuilt MS gives GD's Q/Q0 2.650117e-2 against G7's 2.649969e-2 (5.6e-5
+  relative, from a different binary). WN's Q/Q0 is 2.658221e-2, equal to G7's WN to the printed
+  digits. The data difference of section 2 is therefore too small to show in the scores.
+- **Determinism.** GeMClean's model is byte-identical over all repeats and both thread counts: GD's
+  in 4 runs, GC's in 6. WSClean's model differs in every run: 4 runs of WN, 6 of WM. This is G7's
+  finding for WM, and now for WN too.
+
+### 8.4 Against G7 (Windows/WSL) and the paper
+
+| Pair | G7, Windows native GeMClean | G7, GeMClean in WSL | nash, both native Linux |
+| --- | --- | --- | --- |
+| 1e-6, `-j 16` | 1.55 | – | **1.49** |
+| 1e-4, `-j 16` | 1.52 | 1.04 (LX/WM) | **1.60** |
+| 1e-6, `-j 1` | 1.13 | – | **1.00** (level, one run each) |
+| 1e-4, `-j 1` | 0.76 | 0.81 | **0.76** |
+| Peak memory, GeMClean / WSClean | 2.0-2.4 | 2.0 | **2.2 (GD), 1.7 (GC)** |
+
+**Statements in snelkat-paper section 5.2 that change.** The paper is not edited here.
+
+- The bracketed "to re-measure on nash" text can be replaced. On a Linux host with both tools built
+  for Linux (snelkat 0.7.0's PyPI wheel; WSClean 3.7 `-march=native`), at matched accuracy and on
+  the same image, GeMClean is 1.49× (1e-6) and 1.60× (1e-4, the defaults) faster at 16 threads.
+- **"Level (0.96) at 16 threads", the WSL figure, does not hold on Linux.** That figure came from
+  GeMClean's read through 9p in WSL.
+- At one thread GeMClean is 1.31× slower with the defaults (as in G7: 1.24× through WSL, 1.31×
+  native) and level at 1e-6.
+- The Limitations line "2.0 to 2.4 times WSClean's memory … (to be confirmed on Linux)" becomes
+  confirmed on Linux at **1.7× (default) to 2.2× (1e-6)**.
+- Worth saying with the speed figure: GeMClean's `-j 16` advantage is parallel efficiency
+  (12.7-13.1 of 16 cores busy, WSClean 5.8-8.9). With the defaults GeMClean uses 1.37× WSClean's
+  CPU time.
+
+### 8.5 Receipts, not checked, cleanup
+
+- **Receipts** ([`results/g7-nash/receipts/`](results/g7-nash/receipts/)):
+  - per run: `result.json`, `cmd.txt` and GeMClean's `g-report.json`;
+  - `summary.json`/`.md` (from [`collect.py`](results/g7-nash/collect.py)) and `scores/`;
+  - `chain.log`, `setup.log`;
+  - the rebuilt MS's hashes, the WSClean SIF's provenance and the venv's package list.
+- **On nash** (`~/rang-data/outputs/20261222-g7-nash/`, 452 MB): every run's `log.txt`,
+  `time.txt`, `measure.json` (per-second samples) and `provenance.json`. Deleted after scoring: the
+  MS copies (each right after its run), the rebuilt `cal.ms`, the input links, the FITS files, the
+  exact residuals and the venv. Quota was 9,046 G at the end.
+- **Not checked:**
+  - one field, one host and one image size;
+  - no multiscale, masks or channel joins;
+  - `-j 1` for the 1e-6 pair has one run each (contingency);
+  - WSClean was not tuned (as frozen), and neither was GeMClean;
+  - the page cache was warmed, not dropped (no root).
