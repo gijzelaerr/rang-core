@@ -84,3 +84,28 @@ micro-benchmark of one resync-shaped convolution (n = 2048, 2n grid, all
   2048 the compact grids all differ, so (a) as written needs a common grid and
   a tolerance.
 - **Thread scaling (#134)** cannot be measured on four cores; nash only.
+
+## Later arms (2026-12-22)
+
+3. **`-minor-psf n` (#158).** Measured under its own note,
+   `research/minor-psf-158.md`; merged opt-in (PR 614).
+4. **Fast FFT sizes for the scale convolvers (null).** In the cache,
+   rustfft 6.4.1's cost per point varies by up to 1.8× (f32) between 7-smooth
+   sizes: 2058, 2100, 2250, 2268 and 2430 are slow, and 2160, 2304 and 2560
+   are fast (one thread, best of 150 passes over 32 transforms). The compact
+   grids at n = 2048 (scale kernel sides 13 to 717) are 2058, 2100, 2160,
+   2240 and 2430. Taking the smallest size of the form 2^a 3^b 5^c 7^d with
+   a ≥ 3, c ≤ 1 and d ≤ 1 costs on average 1.06× the best size in reach
+   (f32; 1.34× for the smallest 7-smooth size), over needs from 1,100 to
+   4,000. Rounding changes only, because each grid still holds the whole
+   linear convolution. On the cut above, in interleaved pairs (base, new,
+   new, base), map convolutions plus find maxima went from 32.4 and 32.8 s
+   to 31.1 and 31.7 s, about 3.5 % of those steps and under 1 % of the run.
+   The new rounding also changed the path (342 to 347 sub-minor loops), so
+   run totals cannot be compared. The cause is that the scale convolutions
+   are bound by memory traffic, and the butterflies are a small share of
+   their time. Dropped, not committed.
+5. **WSClean beside snelkat in the container (not possible).** radler's
+   source host is not reachable from the cloud container. Ubuntu's wsclean
+   3.4 package lacks `libradler.so`, and conda-forge has no wsclean. A
+   per-phase comparison with WSClean on the same cut needs nash.
