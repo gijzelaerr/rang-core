@@ -128,6 +128,10 @@ Their χ of 33° from 1 to 8.8 GHz is an **adopted** value (their Table 4: RM 0,
 - χ: `polangle` (0.575959,) rad (33.0°), `rotmeas` 0.
 - I: NRAO_XCAL's 3C 286 I unchanged (14.7172 Jy at 1.47 GHz, spix
   (−0.4507, −0.1798, 0.0357)), so the new model changes only Q and U.
+  (Post hoc, 2026-12-22, issue #615: these are Perley and Butler 2017's
+  coefficients about 1 GHz, not 1.47 GHz, so this I is 2.6 % too bright at
+  2.4 GHz. The gate ran with it in both arms; `snel.calmodels` has the
+  corrected I since, and `CARACAL_XCAL` keeps these numbers.)
 - `reffreq` 1.47 GHz. **Valid 1.45-3.75 GHz**; rang refuses it on channels
   outside that range ("behind the band"). `name` must be 3C286 or an alias.
 - Secular change: Table 5 gives +0.77 to +1.0 points per century at 1.5-4.9

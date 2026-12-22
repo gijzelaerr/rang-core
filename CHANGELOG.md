@@ -10,6 +10,15 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+### Behaviour changes (changes results)
+
+- **3C 286 and 3C 138 have the right flux** (#615): the `nrao` and `pb2013` polarisation-calibrator models now follow
+  Perley and Butler (2017). They were copied from CARACal's `nrao_xcal.yml`, which gives those authors' coefficients, defined
+  about 1 GHz, with a reference frequency of 1.47 GHz, so Stokes I was right only there. At 578 MHz 3C 286 is now 6.2 % and
+  3C 138 4.7 % brighter; at 3.4 GHz both are 4 % fainter. The polarised fraction and angle are unchanged. MODEL_DATA on
+  those fields changes and **no longer equals CARACal's**; solves against it can change too. Not measured on real data. A
+  finished calibrate stage made by 0.7.0 runs again on resume.
+
 ### Memory
 
 - Multiscale with the Fourier resync and f32 transforms (the default) keeps each scale's `2n` shape spectrum in f32, the

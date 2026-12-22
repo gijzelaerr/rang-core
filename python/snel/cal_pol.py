@@ -44,7 +44,7 @@ the zenith.
 `snel calibrate` runs these terms from its polcal section through
 `snel.cal_chain.run`, and `snel apply` applies P with
 `snel.applycal.applycal(parang=True)` (task C6w, research/c6w-polwire.md);
-the polarised calibrator models are C7a's `snel.calmodels.NRAO_XCAL`.
+the polarised calibrator models are `snel.calmodels.NRAO_XCAL`.
 
 Issue #97 (research/polcal-strategies-97.md): `df(poltype='Dflls')` writes
 CASA's `DfLLS Jones` (the same least-squares solve; applied as a general

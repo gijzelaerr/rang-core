@@ -672,8 +672,9 @@ SCHEMA = {
                 "source": _k(
                     "nrao",
                     "choice",
-                    "the model Gpol, KCROSS and Xf solve against: nrao, CARACal's "
-                    "nrao_xcal.yml (3C286, 3C138; snel.calmodels.NRAO_XCAL) written "
+                    "the model Gpol, KCROSS and Xf solve against: nrao, Perley and "
+                    "Butler (2017)'s Stokes I with CARACal's nrao_xcal.yml polarisation "
+                    "(3C286, 3C138; snel.calmodels.NRAO_XCAL) written "
                     "to MODEL_DATA on their fields; pb2013, Perley and Butler (2013) "
                     "for 3C286 at 1.45-3.75 GHz (S band; snel.calmodels.PB2013_XCAL); "
                     "column: an existing column",

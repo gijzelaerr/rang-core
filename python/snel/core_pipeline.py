@@ -3120,14 +3120,14 @@ def write_models(ctx):
                     f"outside its valid {lo / 1e6:.3f}-{hi / 1e6:.3f} MHz)"
                 )
         if polcal:
-            # Task C6w: CARACal's nrao_xcal.yml model on the polcal fields
+            # Task C6w: the nrao or pb2013 model on the polcal fields
             # (Gpol, KCROSS, Xf), one field at a time.
             records = []
             for field, name in polcal:
                 if config["calibrate"]["polcal"]["model"]["source"] == "pb2013":
                     spec = calmodels.pb2013_xcal(name, info.get("chan_freq"))
                 else:
-                    spec = calmodels.caracal_xcal(name)
+                    spec = calmodels.nrao_xcal(name)
                 receipt = calmodels.set_model(
                     ms, [field], spec, session=w, chunk_rows=plan.rows("model")
                 )
