@@ -1,0 +1,50 @@
+# The list this batch run read (2026-12-22, first weekly run, nash, entry
+# eso137-l): research/batch-list.yaml at main 00030d25, with three changes
+# made before the run, post hoc to each option's merge (README.md, "Decisions
+# before the run"). research/batch-list.yaml itself is unchanged.
+options:
+  - id: galactic-hi-cal
+    stage: flag
+    set: {flag.line_safe.galactic_hi: calibrators}
+    note: research/l1-line-gate.md
+    merged: aa037222
+  - id: phase-lsq
+    stage: calibrate
+    set: {calibrate.phase_least_squares: true, calibrate.average_freq: true}
+    note: research/phase-lsq-428.md
+    merged: pending
+  - id: vdiff-reweight
+    stage: apply
+    set: {apply.reweight.mode: stokes_v_diff}
+    note: research/vdiff-reweight-417.md
+    merged: pending
+  # Fitted to the entry: the entry's own selfcal schedule (Sp, Sp, Sa at 60 s)
+  # with solver_step least_squares on its Sp terms (the note's section 4 sets
+  # the option "on the batch set's Sp terms"). The list's row replaces the
+  # schedule with Sp, Sa and the default solints.
+  - id: sp-phase-least-squares
+    stage: selfcal
+    set:
+      selfcal.terms:
+        - {type: Sp, solint: 60s, solver_step: least_squares}
+        - {type: Sp, solint: 60s, solver_step: least_squares}
+        - {type: Sa, solint: 60s}
+    note: research/sp-phase-from-ap-533.md
+    merged: pending
+  # Fitted to the entry: the entry's strategy (firstpass-avg8.yaml) with the
+  # antenna_outliers task inserted before flag_autos, as the list's strategy
+  # inserts it into the shipped one; an absolute path, since snel reads a
+  # strategy relative to the arm's config.yaml.
+  - id: antenna-outliers
+    stage: flag
+    set: {flag.strategy: /home/gijs/rang-data/batch-set/eso137-l/firstpass-avg8-antenna-outliers.yaml}
+    note: research/antenna-outliers-186.md
+    merged: pending
+  # Not an option: the reference arm research/phase-lsq-428.md section 4 reads
+  # phase-lsq against (average_freq alone, which the option needs). Its own
+  # arm is on-phase-lsq-base; in `all` it adds nothing (phase-lsq sets it too).
+  - id: phase-lsq-base
+    stage: calibrate
+    set: {calibrate.average_freq: true}
+    note: research/phase-lsq-428.md
+    merged: "-"

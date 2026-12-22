@@ -69,3 +69,7 @@ research/lofar-l0.md found on LOFAR data. The chain test checks that K and G (ap
 all three arms and that Gp differs between them, and that the key is refused without
 `average_freq` and together with `casa_phase_weights`. Batch-list row `phase-lsq` added; the
 claim waits for a batch run.
+
+## Batch run 2026-12-22 (nash, eso137-l): not measurable there
+
+The option's arm is byte-identical to the `average_freq`-only arm (0 of 401 files differ): the entry's calibration has no `calmode p` solve. Section 4's rule could not be read; the row stays on the list for a set with a phase-only term. Archive: [research/results/batch/2026-12-22/README.md](results/batch/2026-12-22/README.md).

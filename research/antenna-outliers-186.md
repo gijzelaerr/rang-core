@@ -120,3 +120,7 @@ task adds about 2 % to the strategy's wall time (785 s against 771 s over the si
   counts both times.
 
 The pass sends section 4 (E2-N target scans) to a host. Batch-list row: `antenna-outliers`.
+
+## Batch run 2026-12-22 (nash, eso137-l): not measurable there
+
+Run with the entry's own strategy (`firstpass-avg8.yaml`) plus the task, by absolute path (the row's repository path is not found from an arm). The task ran and added 0 cells: the input carries the flags of an earlier run of the same strategy (64.4 % flagged). Section 4's rule could not be read; the row stays on the list for a set with received flags. Archive: [research/results/batch/2026-12-22/README.md](results/batch/2026-12-22/README.md).

@@ -1,0 +1,1813 @@
+{
+ "date": "2026-12-22",
+ "host": "nash",
+ "commit": "v0.7.0-26-g00030d252f74",
+ "version": "0.7.0",
+ "tool": "v0.7.0-26-g00030d252f74",
+ "options": [
+  {
+   "id": "galactic-hi-cal",
+   "stage": "flag",
+   "set": {
+    "flag.line_safe.galactic_hi": "calibrators"
+   },
+   "note": "research/l1-line-gate.md",
+   "merged": "aa037222"
+  },
+  {
+   "id": "phase-lsq",
+   "stage": "calibrate",
+   "set": {
+    "calibrate.phase_least_squares": true,
+    "calibrate.average_freq": true
+   },
+   "note": "research/phase-lsq-428.md",
+   "merged": "pending"
+  },
+  {
+   "id": "vdiff-reweight",
+   "stage": "apply",
+   "set": {
+    "apply.reweight.mode": "stokes_v_diff"
+   },
+   "note": "research/vdiff-reweight-417.md",
+   "merged": "pending"
+  },
+  {
+   "id": "sp-phase-least-squares",
+   "stage": "selfcal",
+   "set": {
+    "selfcal.terms": [
+     {
+      "type": "Sp",
+      "solint": "60s",
+      "solver_step": "least_squares"
+     },
+     {
+      "type": "Sp",
+      "solint": "60s",
+      "solver_step": "least_squares"
+     },
+     {
+      "type": "Sa",
+      "solint": "60s"
+     }
+    ]
+   },
+   "note": "research/sp-phase-from-ap-533.md",
+   "merged": "pending"
+  },
+  {
+   "id": "antenna-outliers",
+   "stage": "flag",
+   "set": {
+    "flag.strategy": "/home/gijs/rang-data/batch-set/eso137-l/firstpass-avg8-antenna-outliers.yaml"
+   },
+   "note": "research/antenna-outliers-186.md",
+   "merged": "pending"
+  },
+  {
+   "id": "phase-lsq-base",
+   "stage": "calibrate",
+   "set": {
+    "calibrate.average_freq": true
+   },
+   "note": "research/phase-lsq-428.md",
+   "merged": "-"
+  }
+ ],
+ "entries": {
+  "eso137-l": {
+   "culprits": [],
+   "interactions": [],
+   "arms": {
+    "defaults": {
+     "options": [],
+     "seconds": 7329.97359418869,
+     "copy_seconds": 179.2775353952311,
+     "stages": {
+      "flag": {
+       "exit": 0,
+       "seconds": 207.65801762603223
+      },
+      "calibrate": {
+       "exit": 0,
+       "seconds": 150.18924405565485
+      },
+      "apply": {
+       "exit": 0,
+       "seconds": 83.40339392609894
+      },
+      "selfcal": {
+       "exit": 0,
+       "seconds": 6660.7735508829355
+      }
+     },
+     "flagged": {
+      "all": 0.6443154788076763,
+      "fields": {
+       "J1939-6342": 0.6256390579236668,
+       "ESO137-001": 0.6486318071897585
+      },
+      "seconds": 5.881067804060876
+     },
+     "reading": "base"
+    },
+    "all": {
+     "options": [
+      "galactic-hi-cal",
+      "phase-lsq",
+      "vdiff-reweight",
+      "sp-phase-least-squares",
+      "antenna-outliers",
+      "phase-lsq-base"
+     ],
+     "seconds": 7732.589954614639,
+     "copy_seconds": 179.50171813368797,
+     "stages": {
+      "flag": {
+       "exit": 0,
+       "seconds": 207.81790619296953
+      },
+      "calibrate": {
+       "exit": 0,
+       "seconds": 149.78067269688472
+      },
+      "apply": {
+       "exit": 0,
+       "seconds": 480.13842191314325
+      },
+      "selfcal": {
+       "exit": 0,
+       "seconds": 6667.710049869958
+      }
+     },
+     "flagged": {
+      "all": 0.6441017509490614,
+      "fields": {
+       "J1939-6342": 0.6256685736840499,
+       "ESO137-001": 0.6483618630280863
+      },
+      "seconds": 5.847782711964101
+     },
+     "reading": "changed",
+     "ratios": {
+      "1_ring_rms": 1.0031996576680908,
+      "2_residual_rms_inner": 0.9983663676557653,
+      "3_peaks_minus_base": 7,
+      "4_compact_max_rel": 0.010222628199727524,
+      "6_deepest_negative": 1.490150939509347,
+      "5_negative_model": 1.1309517532151254
+     },
+     "numbers": {
+      "sigma_ujy": 19.85568480067741,
+      "ring_rms_ujy": 19.894719190588823,
+      "residual_rms_inner_ujy": 23.299001666548918,
+      "residual_peaks_5sigma": 7,
+      "deepest_negative_ujy": -1054.308726452291,
+      "deepest_negative_r_arcmin": 14.708713403965689,
+      "peak_jy": 0.2407890260219574,
+      "spots": [
+       [
+        2635,
+        2539
+       ],
+       [
+        2978,
+        2290
+       ],
+       [
+        2398,
+        2434
+       ],
+       [
+        3057,
+        3043
+       ],
+       [
+        2648,
+        2208
+       ],
+       [
+        2738,
+        444
+       ],
+       [
+        1470,
+        3756
+       ],
+       [
+        2548,
+        1772
+       ],
+       [
+        4084,
+        3423
+       ],
+       [
+        2248,
+        2053
+       ],
+       [
+        2042,
+        4395
+       ],
+       [
+        3004,
+        1504
+       ],
+       [
+        1996,
+        1546
+       ],
+       [
+        557,
+        1270
+       ],
+       [
+        3407,
+        1146
+       ],
+       [
+        948,
+        1299
+       ],
+       [
+        1307,
+        2774
+       ],
+       [
+        2497,
+        2863
+       ],
+       [
+        1911,
+        2433
+       ],
+       [
+        2052,
+        648
+       ]
+      ],
+      "spot_values_jy": [
+       0.12628120183944702,
+       0.12280941009521484,
+       0.10433643311262131,
+       0.059477679431438446,
+       0.05103345960378647,
+       0.020128283649683,
+       0.01977764442563057,
+       0.015799159184098244,
+       0.014992362819612026,
+       0.015052858740091324,
+       0.013452859595417976,
+       0.010485096834599972,
+       0.009258758276700974,
+       0.008547255769371986,
+       0.008164294995367527,
+       0.008007514290511608,
+       0.007993806153535843,
+       0.007417759858071804,
+       0.007290540263056755,
+       0.006691507529467344
+      ],
+      "radii_arcmin": [
+       12.0,
+       25.0,
+       10.0,
+       55.0
+      ],
+      "model_jy": 66.06541308005453,
+      "negative_model_jy": -9.114887493253672,
+      "model_outer_positive_jy": 12.46519303685997,
+      "model_outer_negative_jy": -7.773619180516246
+     }
+    },
+    "on-galactic-hi-cal": {
+     "options": [
+      "galactic-hi-cal"
+     ],
+     "seconds": 7622.377707958221,
+     "copy_seconds": 348.99364644661546,
+     "stages": {
+      "flag": {
+       "exit": 0,
+       "seconds": 209.76168163726106
+      },
+      "calibrate": {
+       "exit": 0,
+       "seconds": 172.2832068381831
+      },
+      "apply": {
+       "exit": 0,
+       "seconds": 102.35458563128486
+      },
+      "selfcal": {
+       "exit": 0,
+       "seconds": 6739.588282318786
+      }
+     },
+     "flagged": {
+      "all": 0.6443154788076763,
+      "fields": {
+       "J1939-6342": 0.6256390579236668,
+       "ESO137-001": 0.6486318071897585
+      },
+      "seconds": 6.030769358854741
+     },
+     "reading": "not worse",
+     "ratios": {
+      "1_ring_rms": 1.0,
+      "2_residual_rms_inner": 1.0,
+      "3_peaks_minus_base": 0,
+      "4_compact_max_rel": 0.0,
+      "6_deepest_negative": 1.0,
+      "5_negative_model": 1.0
+     },
+     "numbers": {
+      "sigma_ujy": 19.782527793176996,
+      "ring_rms_ujy": 19.831265928492773,
+      "residual_rms_inner_ujy": 23.337125950322847,
+      "residual_peaks_5sigma": 0,
+      "deepest_negative_ujy": -707.5180765241385,
+      "deepest_negative_r_arcmin": 14.684196436986257,
+      "peak_jy": 0.2416045218706131,
+      "spots": [
+       [
+        2635,
+        2539
+       ],
+       [
+        2978,
+        2290
+       ],
+       [
+        2398,
+        2434
+       ],
+       [
+        3057,
+        3043
+       ],
+       [
+        2648,
+        2208
+       ],
+       [
+        2738,
+        444
+       ],
+       [
+        1470,
+        3756
+       ],
+       [
+        2548,
+        1772
+       ],
+       [
+        4084,
+        3423
+       ],
+       [
+        2248,
+        2053
+       ],
+       [
+        2042,
+        4395
+       ],
+       [
+        3004,
+        1504
+       ],
+       [
+        1996,
+        1546
+       ],
+       [
+        557,
+        1270
+       ],
+       [
+        3407,
+        1146
+       ],
+       [
+        948,
+        1299
+       ],
+       [
+        1307,
+        2774
+       ],
+       [
+        2497,
+        2863
+       ],
+       [
+        1911,
+        2433
+       ],
+       [
+        2052,
+        648
+       ]
+      ],
+      "spot_values_jy": [
+       0.12652766704559326,
+       0.12278670072555542,
+       0.10360214114189148,
+       0.0589832104742527,
+       0.050594184547662735,
+       0.02028466947376728,
+       0.01986761949956417,
+       0.01596233621239662,
+       0.014988867565989494,
+       0.01491590216755867,
+       0.013538609258830547,
+       0.010460658930242062,
+       0.009346135891973972,
+       0.00848348718136549,
+       0.008213945664465427,
+       0.008037585765123367,
+       0.007988017052412033,
+       0.007413100451231003,
+       0.007308021187782288,
+       0.006674847099930048
+      ],
+      "radii_arcmin": [
+       12.0,
+       25.0,
+       10.0,
+       55.0
+      ],
+      "model_jy": 66.45745035451574,
+      "negative_model_jy": -8.059483941150823,
+      "model_outer_positive_jy": 11.950217130038391,
+      "model_outer_negative_jy": -6.844041766232467
+     }
+    },
+    "on-phase-lsq": {
+     "options": [
+      "phase-lsq"
+     ],
+     "seconds": 7551.343091011047,
+     "copy_seconds": 348.94390762224793,
+     "stages": {
+      "flag": {
+       "exit": 0,
+       "seconds": 210.86146089900285
+      },
+      "calibrate": {
+       "exit": 0,
+       "seconds": 170.22475624503568
+      },
+      "apply": {
+       "exit": 0,
+       "seconds": 103.2739570979029
+      },
+      "selfcal": {
+       "exit": 0,
+       "seconds": 6668.462681305595
+      }
+     },
+     "flagged": {
+      "all": 0.6441017509490614,
+      "fields": {
+       "J1939-6342": 0.6256685736840499,
+       "ESO137-001": 0.6483618630280863
+      },
+      "seconds": 6.046921292785555
+     },
+     "reading": "not worse",
+     "ratios": {
+      "1_ring_rms": 1.0022743565805838,
+      "2_residual_rms_inner": 1.0111127973153053,
+      "3_peaks_minus_base": 7,
+      "4_compact_max_rel": 0.004237719428287434,
+      "6_deepest_negative": 1.1654894896515593,
+      "5_negative_model": 1.01400778990751
+     },
+     "numbers": {
+      "sigma_ujy": 19.818052482826683,
+      "ring_rms_ujy": 19.87636929865855,
+      "residual_rms_inner_ujy": 23.596466700930534,
+      "residual_peaks_5sigma": 7,
+      "deepest_negative_ujy": -824.604881927371,
+      "deepest_negative_r_arcmin": 14.684196436986257,
+      "peak_jy": 0.24171628057956696,
+      "spots": [
+       [
+        2635,
+        2539
+       ],
+       [
+        2978,
+        2290
+       ],
+       [
+        2398,
+        2434
+       ],
+       [
+        3057,
+        3043
+       ],
+       [
+        2648,
+        2208
+       ],
+       [
+        2738,
+        444
+       ],
+       [
+        1470,
+        3756
+       ],
+       [
+        2548,
+        1772
+       ],
+       [
+        4084,
+        3423
+       ],
+       [
+        2248,
+        2053
+       ],
+       [
+        2042,
+        4395
+       ],
+       [
+        3004,
+        1504
+       ],
+       [
+        1996,
+        1546
+       ],
+       [
+        557,
+        1270
+       ],
+       [
+        3407,
+        1146
+       ],
+       [
+        948,
+        1299
+       ],
+       [
+        1307,
+        2774
+       ],
+       [
+        2497,
+        2863
+       ],
+       [
+        1911,
+        2433
+       ],
+       [
+        2052,
+        648
+       ]
+      ],
+      "spot_values_jy": [
+       0.12653297185897827,
+       0.1229219138622284,
+       0.10350478440523148,
+       0.05898227542638779,
+       0.05054853856563568,
+       0.020276540890336037,
+       0.019869087263941765,
+       0.01596113108098507,
+       0.01498811412602663,
+       0.014912069775164127,
+       0.013532601296901703,
+       0.010456882417201996,
+       0.0093466155230999,
+       0.008494201116263866,
+       0.00821064505726099,
+       0.008036917075514793,
+       0.00799550861120224,
+       0.0074108135886490345,
+       0.00729192141443491,
+       0.006703133229166269
+      ],
+      "radii_arcmin": [
+       12.0,
+       25.0,
+       10.0,
+       55.0
+      ],
+      "model_jy": 66.1550840619268,
+      "negative_model_jy": -8.172379498961414,
+      "model_outer_positive_jy": 11.736682700676354,
+      "model_outer_negative_jy": -6.936162355586747
+     }
+    },
+    "on-vdiff-reweight": {
+     "options": [
+      "vdiff-reweight"
+     ],
+     "seconds": 8212.160453081131,
+     "copy_seconds": 348.9972525415942,
+     "stages": {
+      "flag": {
+       "exit": 0,
+       "seconds": 208.4717716742307
+      },
+      "calibrate": {
+       "exit": 0,
+       "seconds": 158.93688821606338
+      },
+      "apply": {
+       "exit": 0,
+       "seconds": 549.5840810248628
+      },
+      "selfcal": {
+       "exit": 0,
+       "seconds": 6898.231976635288
+      }
+     },
+     "flagged": {
+      "all": 0.6443154788076763,
+      "fields": {
+       "J1939-6342": 0.6256390579236668,
+       "ESO137-001": 0.6486318071897585
+      },
+      "seconds": 5.952867180109024
+     },
+     "reading": "not worse",
+     "ratios": {
+      "1_ring_rms": 1.0,
+      "2_residual_rms_inner": 1.0,
+      "3_peaks_minus_base": 0,
+      "4_compact_max_rel": 0.0,
+      "6_deepest_negative": 1.0,
+      "5_negative_model": 1.0
+     },
+     "numbers": {
+      "sigma_ujy": 19.782527793176996,
+      "ring_rms_ujy": 19.831265928492773,
+      "residual_rms_inner_ujy": 23.337125950322847,
+      "residual_peaks_5sigma": 0,
+      "deepest_negative_ujy": -707.5180765241385,
+      "deepest_negative_r_arcmin": 14.684196436986257,
+      "peak_jy": 0.2416045218706131,
+      "spots": [
+       [
+        2635,
+        2539
+       ],
+       [
+        2978,
+        2290
+       ],
+       [
+        2398,
+        2434
+       ],
+       [
+        3057,
+        3043
+       ],
+       [
+        2648,
+        2208
+       ],
+       [
+        2738,
+        444
+       ],
+       [
+        1470,
+        3756
+       ],
+       [
+        2548,
+        1772
+       ],
+       [
+        4084,
+        3423
+       ],
+       [
+        2248,
+        2053
+       ],
+       [
+        2042,
+        4395
+       ],
+       [
+        3004,
+        1504
+       ],
+       [
+        1996,
+        1546
+       ],
+       [
+        557,
+        1270
+       ],
+       [
+        3407,
+        1146
+       ],
+       [
+        948,
+        1299
+       ],
+       [
+        1307,
+        2774
+       ],
+       [
+        2497,
+        2863
+       ],
+       [
+        1911,
+        2433
+       ],
+       [
+        2052,
+        648
+       ]
+      ],
+      "spot_values_jy": [
+       0.12652766704559326,
+       0.12278670072555542,
+       0.10360214114189148,
+       0.0589832104742527,
+       0.050594184547662735,
+       0.02028466947376728,
+       0.01986761949956417,
+       0.01596233621239662,
+       0.014988867565989494,
+       0.01491590216755867,
+       0.013538609258830547,
+       0.010460658930242062,
+       0.009346135891973972,
+       0.00848348718136549,
+       0.008213945664465427,
+       0.008037585765123367,
+       0.007988017052412033,
+       0.007413100451231003,
+       0.007308021187782288,
+       0.006674847099930048
+      ],
+      "radii_arcmin": [
+       12.0,
+       25.0,
+       10.0,
+       55.0
+      ],
+      "model_jy": 66.45745035451574,
+      "negative_model_jy": -8.059483941150823,
+      "model_outer_positive_jy": 11.950217130038391,
+      "model_outer_negative_jy": -6.844041766232467
+     }
+    },
+    "on-sp-phase-least-squares": {
+     "options": [
+      "sp-phase-least-squares"
+     ],
+     "seconds": 7998.707490205765,
+     "copy_seconds": 430.4702523588203,
+     "stages": {
+      "flag": {
+       "exit": 0,
+       "seconds": 280.1952997581102
+      },
+      "calibrate": {
+       "exit": 0,
+       "seconds": 201.08151563908905
+      },
+      "apply": {
+       "exit": 0,
+       "seconds": 149.2294363686815
+      },
+      "selfcal": {
+       "exit": 0,
+       "seconds": 6888.871208944824
+      }
+     },
+     "flagged": {
+      "all": 0.6440962100842963,
+      "fields": {
+       "J1939-6342": 0.6256390579236668,
+       "ESO137-001": 0.6483618630280863
+      },
+      "seconds": 5.83962144702673
+     },
+     "reading": "changed",
+     "ratios": {
+      "1_ring_rms": 1.0027005486696852,
+      "2_residual_rms_inner": 1.0025442712768395,
+      "3_peaks_minus_base": 5,
+      "4_compact_max_rel": 0.010379926331263833,
+      "6_deepest_negative": 1.686526476034523,
+      "5_negative_model": 1.1119390158657132
+     },
+     "numbers": {
+      "sigma_ujy": 19.841026471925,
+      "ring_rms_ujy": 19.884821227314138,
+      "residual_rms_inner_ujy": 23.396501929562238,
+      "residual_peaks_5sigma": 5,
+      "deepest_negative_ujy": -1193.2479683309793,
+      "deepest_negative_r_arcmin": 14.708713403965689,
+      "peak_jy": 0.24080327153205872,
+      "spots": [
+       [
+        2635,
+        2539
+       ],
+       [
+        2978,
+        2290
+       ],
+       [
+        2398,
+        2434
+       ],
+       [
+        3057,
+        3043
+       ],
+       [
+        2648,
+        2208
+       ],
+       [
+        2738,
+        444
+       ],
+       [
+        1470,
+        3756
+       ],
+       [
+        2548,
+        1772
+       ],
+       [
+        4084,
+        3423
+       ],
+       [
+        2248,
+        2053
+       ],
+       [
+        2042,
+        4395
+       ],
+       [
+        3004,
+        1504
+       ],
+       [
+        1996,
+        1546
+       ],
+       [
+        557,
+        1270
+       ],
+       [
+        3407,
+        1146
+       ],
+       [
+        948,
+        1299
+       ],
+       [
+        1307,
+        2774
+       ],
+       [
+        2497,
+        2863
+       ],
+       [
+        1911,
+        2433
+       ],
+       [
+        2052,
+        648
+       ]
+      ],
+      "spot_values_jy": [
+       0.12623541057109833,
+       0.12274622917175293,
+       0.10426494479179382,
+       0.05944952368736267,
+       0.05104374885559082,
+       0.02015209197998047,
+       0.01977369375526905,
+       0.01579664833843708,
+       0.014992332085967064,
+       0.01504514180123806,
+       0.01344627607613802,
+       0.010485460981726646,
+       0.009259296581149101,
+       0.008516862988471985,
+       0.008158285170793533,
+       0.008005880750715733,
+       0.007993302308022976,
+       0.007394202519208193,
+       0.007279972080141306,
+       0.0066905394196510315
+      ],
+      "radii_arcmin": [
+       12.0,
+       25.0,
+       10.0,
+       55.0
+      ],
+      "model_jy": 66.46185770237288,
+      "negative_model_jy": -8.961654641908765,
+      "model_outer_positive_jy": 12.765379402978454,
+      "model_outer_negative_jy": -7.6328221255499855
+     }
+    },
+    "on-antenna-outliers": {
+     "options": [
+      "antenna-outliers"
+     ],
+     "seconds": 7885.536659479141,
+     "copy_seconds": 430.47212599078193,
+     "stages": {
+      "flag": {
+       "exit": 0,
+       "seconds": 288.59187596896663
+      },
+      "calibrate": {
+       "exit": 0,
+       "seconds": 198.9848218029365
+      },
+      "apply": {
+       "exit": 0,
+       "seconds": 135.09634095989168
+      },
+      "selfcal": {
+       "exit": 0,
+       "seconds": 6783.034689196851
+      }
+     },
+     "flagged": {
+      "all": 0.6443154788076763,
+      "fields": {
+       "J1939-6342": 0.6256390579236668,
+       "ESO137-001": 0.6486318071897585
+      },
+      "seconds": 5.923284738790244
+     },
+     "reading": "not worse",
+     "ratios": {
+      "1_ring_rms": 1.0,
+      "2_residual_rms_inner": 1.0,
+      "3_peaks_minus_base": 0,
+      "4_compact_max_rel": 0.0,
+      "6_deepest_negative": 1.0,
+      "5_negative_model": 1.0
+     },
+     "numbers": {
+      "sigma_ujy": 19.782527793176996,
+      "ring_rms_ujy": 19.831265928492773,
+      "residual_rms_inner_ujy": 23.337125950322847,
+      "residual_peaks_5sigma": 0,
+      "deepest_negative_ujy": -707.5180765241385,
+      "deepest_negative_r_arcmin": 14.684196436986257,
+      "peak_jy": 0.2416045218706131,
+      "spots": [
+       [
+        2635,
+        2539
+       ],
+       [
+        2978,
+        2290
+       ],
+       [
+        2398,
+        2434
+       ],
+       [
+        3057,
+        3043
+       ],
+       [
+        2648,
+        2208
+       ],
+       [
+        2738,
+        444
+       ],
+       [
+        1470,
+        3756
+       ],
+       [
+        2548,
+        1772
+       ],
+       [
+        4084,
+        3423
+       ],
+       [
+        2248,
+        2053
+       ],
+       [
+        2042,
+        4395
+       ],
+       [
+        3004,
+        1504
+       ],
+       [
+        1996,
+        1546
+       ],
+       [
+        557,
+        1270
+       ],
+       [
+        3407,
+        1146
+       ],
+       [
+        948,
+        1299
+       ],
+       [
+        1307,
+        2774
+       ],
+       [
+        2497,
+        2863
+       ],
+       [
+        1911,
+        2433
+       ],
+       [
+        2052,
+        648
+       ]
+      ],
+      "spot_values_jy": [
+       0.12652766704559326,
+       0.12278670072555542,
+       0.10360214114189148,
+       0.0589832104742527,
+       0.050594184547662735,
+       0.02028466947376728,
+       0.01986761949956417,
+       0.01596233621239662,
+       0.014988867565989494,
+       0.01491590216755867,
+       0.013538609258830547,
+       0.010460658930242062,
+       0.009346135891973972,
+       0.00848348718136549,
+       0.008213945664465427,
+       0.008037585765123367,
+       0.007988017052412033,
+       0.007413100451231003,
+       0.007308021187782288,
+       0.006674847099930048
+      ],
+      "radii_arcmin": [
+       12.0,
+       25.0,
+       10.0,
+       55.0
+      ],
+      "model_jy": 66.45745035451574,
+      "negative_model_jy": -8.059483941150823,
+      "model_outer_positive_jy": 11.950217130038391,
+      "model_outer_negative_jy": -6.844041766232467
+     }
+    },
+    "on-phase-lsq-base": {
+     "options": [
+      "phase-lsq-base"
+     ],
+     "seconds": 8063.045643568039,
+     "copy_seconds": 430.42771440697834,
+     "stages": {
+      "flag": {
+       "exit": 0,
+       "seconds": 289.35240094410256
+      },
+      "calibrate": {
+       "exit": 0,
+       "seconds": 188.63969226693735
+      },
+      "apply": {
+       "exit": 0,
+       "seconds": 147.42064355313778
+      },
+      "selfcal": {
+       "exit": 0,
+       "seconds": 6959.168164535891
+      }
+     },
+     "flagged": {
+      "all": 0.6441017509490614,
+      "fields": {
+       "J1939-6342": 0.6256685736840499,
+       "ESO137-001": 0.6483618630280863
+      },
+      "seconds": 5.944039582274854
+     },
+     "reading": "not worse",
+     "ratios": {
+      "1_ring_rms": 1.0022743565805838,
+      "2_residual_rms_inner": 1.0111127973153053,
+      "3_peaks_minus_base": 7,
+      "4_compact_max_rel": 0.004237719428287434,
+      "6_deepest_negative": 1.1654894896515593,
+      "5_negative_model": 1.01400778990751
+     },
+     "numbers": {
+      "sigma_ujy": 19.818052482826683,
+      "ring_rms_ujy": 19.87636929865855,
+      "residual_rms_inner_ujy": 23.596466700930534,
+      "residual_peaks_5sigma": 7,
+      "deepest_negative_ujy": -824.604881927371,
+      "deepest_negative_r_arcmin": 14.684196436986257,
+      "peak_jy": 0.24171628057956696,
+      "spots": [
+       [
+        2635,
+        2539
+       ],
+       [
+        2978,
+        2290
+       ],
+       [
+        2398,
+        2434
+       ],
+       [
+        3057,
+        3043
+       ],
+       [
+        2648,
+        2208
+       ],
+       [
+        2738,
+        444
+       ],
+       [
+        1470,
+        3756
+       ],
+       [
+        2548,
+        1772
+       ],
+       [
+        4084,
+        3423
+       ],
+       [
+        2248,
+        2053
+       ],
+       [
+        2042,
+        4395
+       ],
+       [
+        3004,
+        1504
+       ],
+       [
+        1996,
+        1546
+       ],
+       [
+        557,
+        1270
+       ],
+       [
+        3407,
+        1146
+       ],
+       [
+        948,
+        1299
+       ],
+       [
+        1307,
+        2774
+       ],
+       [
+        2497,
+        2863
+       ],
+       [
+        1911,
+        2433
+       ],
+       [
+        2052,
+        648
+       ]
+      ],
+      "spot_values_jy": [
+       0.12653297185897827,
+       0.1229219138622284,
+       0.10350478440523148,
+       0.05898227542638779,
+       0.05054853856563568,
+       0.020276540890336037,
+       0.019869087263941765,
+       0.01596113108098507,
+       0.01498811412602663,
+       0.014912069775164127,
+       0.013532601296901703,
+       0.010456882417201996,
+       0.0093466155230999,
+       0.008494201116263866,
+       0.00821064505726099,
+       0.008036917075514793,
+       0.00799550861120224,
+       0.0074108135886490345,
+       0.00729192141443491,
+       0.006703133229166269
+      ],
+      "radii_arcmin": [
+       12.0,
+       25.0,
+       10.0,
+       55.0
+      ],
+      "model_jy": 66.1550840619268,
+      "negative_model_jy": -8.172379498961414,
+      "model_outer_positive_jy": 11.736682700676354,
+      "model_outer_negative_jy": -6.936162355586747
+     }
+    }
+   },
+   "sharing": {
+    "cuts": [],
+    "checkpoints": {},
+    "stage_seconds_not_rerun": 0.0,
+    "checkpoint_copy_seconds": 0.0
+   },
+   "defaults": {
+    "hashes": {
+     "flag/summary.json": "6f3bfc85d75c407e5835be2cff69dc35090b8ec9db83c9c29f7b77e79d2ae176",
+     "calibrate/B0/ANTENNA/table.dat": "7e9d687a0315fc5ca268cfc713c2d7a123dfc32d0ed30c71a65f659f3e200c3f",
+     "calibrate/B0/ANTENNA/table.f0": "c002efb22af4c7ac1ff3b98be7334b20bf75f1eb2c3b90f00f2db573ba029fe0",
+     "calibrate/B0/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B0/FIELD/table.dat": "d5476a9e55489453dae3e6b17c39c952fe8774ac51d1057cf6b33f91ab3dc1ea",
+     "calibrate/B0/FIELD/table.f0": "30a88eef3b86a01bf936f487cb67429c62e09da34053de7ed4f4e62a445a20ca",
+     "calibrate/B0/FIELD/table.f0i": "19963779d27b0800bed7f69916ce2b6a78517dd2851097e34ff18b0505d3badb",
+     "calibrate/B0/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B0/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/B0/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/B0/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B0/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/B0/OBSERVATION/table.f0": "6e2cc4a3e471ef8733a6798aac6688f45eeca3fc5905065f622b1f3d551d875b",
+     "calibrate/B0/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B0/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/B0/SPECTRAL_WINDOW/table.f0": "8a4999f018e431fe98fe03ca88b4eec3384f1a4b74fa3c826eb1e80e9fb30c75",
+     "calibrate/B0/SPECTRAL_WINDOW/table.f0i": "6945f4404fde5ea6814480db50007f26c8a8e72dcdfcab16e16e130b6d95c834",
+     "calibrate/B0/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B0/table.dat": "d1f60f9b64c8de9e2d4be3da5caad3546bcf9240243b42a52b01b3baf799b2ad",
+     "calibrate/B0/table.f0": "82497ab0beebadd41679c2ed6351eb7dc2ba2686dfb55166515e19ac52370d0b",
+     "calibrate/B0/table.f0i": "0e0d090f9565026d3f46fd90893c582427d52ff0e1854ffb9cbf5acca010626c",
+     "calibrate/B0/table.info": "9554c63f9e027a5015e199e61f5ee4c184c5ba5c25b8f1634ce91f676476608b",
+     "calibrate/B1/ANTENNA/table.dat": "7e9d687a0315fc5ca268cfc713c2d7a123dfc32d0ed30c71a65f659f3e200c3f",
+     "calibrate/B1/ANTENNA/table.f0": "c002efb22af4c7ac1ff3b98be7334b20bf75f1eb2c3b90f00f2db573ba029fe0",
+     "calibrate/B1/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B1/FIELD/table.dat": "d5476a9e55489453dae3e6b17c39c952fe8774ac51d1057cf6b33f91ab3dc1ea",
+     "calibrate/B1/FIELD/table.f0": "30a88eef3b86a01bf936f487cb67429c62e09da34053de7ed4f4e62a445a20ca",
+     "calibrate/B1/FIELD/table.f0i": "19963779d27b0800bed7f69916ce2b6a78517dd2851097e34ff18b0505d3badb",
+     "calibrate/B1/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B1/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/B1/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/B1/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B1/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/B1/OBSERVATION/table.f0": "6e2cc4a3e471ef8733a6798aac6688f45eeca3fc5905065f622b1f3d551d875b",
+     "calibrate/B1/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B1/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/B1/SPECTRAL_WINDOW/table.f0": "8a4999f018e431fe98fe03ca88b4eec3384f1a4b74fa3c826eb1e80e9fb30c75",
+     "calibrate/B1/SPECTRAL_WINDOW/table.f0i": "6945f4404fde5ea6814480db50007f26c8a8e72dcdfcab16e16e130b6d95c834",
+     "calibrate/B1/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B1/table.dat": "d1f60f9b64c8de9e2d4be3da5caad3546bcf9240243b42a52b01b3baf799b2ad",
+     "calibrate/B1/table.f0": "3e7825792dd9b5a46c3a47ec33cb3e45bd45ee36d224c4b59f65acc4a67d1667",
+     "calibrate/B1/table.f0i": "e771cbd97ca375ec0226bfbe3c3bddb2355f56f5070be832eb894f19b0ec4608",
+     "calibrate/B1/table.info": "9554c63f9e027a5015e199e61f5ee4c184c5ba5c25b8f1634ce91f676476608b",
+     "calibrate/G0/ANTENNA/table.dat": "7e9d687a0315fc5ca268cfc713c2d7a123dfc32d0ed30c71a65f659f3e200c3f",
+     "calibrate/G0/ANTENNA/table.f0": "c002efb22af4c7ac1ff3b98be7334b20bf75f1eb2c3b90f00f2db573ba029fe0",
+     "calibrate/G0/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G0/FIELD/table.dat": "d5476a9e55489453dae3e6b17c39c952fe8774ac51d1057cf6b33f91ab3dc1ea",
+     "calibrate/G0/FIELD/table.f0": "30a88eef3b86a01bf936f487cb67429c62e09da34053de7ed4f4e62a445a20ca",
+     "calibrate/G0/FIELD/table.f0i": "19963779d27b0800bed7f69916ce2b6a78517dd2851097e34ff18b0505d3badb",
+     "calibrate/G0/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G0/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/G0/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/G0/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G0/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/G0/OBSERVATION/table.f0": "6e2cc4a3e471ef8733a6798aac6688f45eeca3fc5905065f622b1f3d551d875b",
+     "calibrate/G0/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G0/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/G0/SPECTRAL_WINDOW/table.f0": "78261a3db57d0ef3082c4f4c87a8ddf47236a6dacb59868bc0801707ec79291b",
+     "calibrate/G0/SPECTRAL_WINDOW/table.f0i": "522657a50b2da5cee0b59f2dc9aa309ba9e26b4d1f0fc22de239ce5876d5cb6a",
+     "calibrate/G0/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G0/table.dat": "bc3116a47a6b6f892182b2b91d5dfcd189a05e95e158f8036846458596c06590",
+     "calibrate/G0/table.f0": "566e6cbb4d92932eb8a65135810e7581538533aa5ac5b584a4043aa629677eb3",
+     "calibrate/G0/table.f0i": "661f0423a5ec1d13a29417032f86c4c0195d706ba97e2123a9dd0151803e47df",
+     "calibrate/G0/table.info": "d6e07d70ab1bfb1c7c9bc143f9ebfcc6f297fdec57885239b2dce172757a6591",
+     "calibrate/G1/ANTENNA/table.dat": "7e9d687a0315fc5ca268cfc713c2d7a123dfc32d0ed30c71a65f659f3e200c3f",
+     "calibrate/G1/ANTENNA/table.f0": "c002efb22af4c7ac1ff3b98be7334b20bf75f1eb2c3b90f00f2db573ba029fe0",
+     "calibrate/G1/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G1/FIELD/table.dat": "d5476a9e55489453dae3e6b17c39c952fe8774ac51d1057cf6b33f91ab3dc1ea",
+     "calibrate/G1/FIELD/table.f0": "30a88eef3b86a01bf936f487cb67429c62e09da34053de7ed4f4e62a445a20ca",
+     "calibrate/G1/FIELD/table.f0i": "19963779d27b0800bed7f69916ce2b6a78517dd2851097e34ff18b0505d3badb",
+     "calibrate/G1/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G1/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/G1/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/G1/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G1/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/G1/OBSERVATION/table.f0": "6e2cc4a3e471ef8733a6798aac6688f45eeca3fc5905065f622b1f3d551d875b",
+     "calibrate/G1/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G1/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/G1/SPECTRAL_WINDOW/table.f0": "78261a3db57d0ef3082c4f4c87a8ddf47236a6dacb59868bc0801707ec79291b",
+     "calibrate/G1/SPECTRAL_WINDOW/table.f0i": "522657a50b2da5cee0b59f2dc9aa309ba9e26b4d1f0fc22de239ce5876d5cb6a",
+     "calibrate/G1/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G1/table.dat": "bc3116a47a6b6f892182b2b91d5dfcd189a05e95e158f8036846458596c06590",
+     "calibrate/G1/table.f0": "eb4ba3bdbf5c730cf00f508f85a7d1aaf421ba6135ccbe2a8d7c87d779fad2f4",
+     "calibrate/G1/table.f0i": "a651eb199bdaedfa1d5f8968924ff03fd30708e1757f7ede8cf3f6f41fd2f043",
+     "calibrate/G1/table.info": "d6e07d70ab1bfb1c7c9bc143f9ebfcc6f297fdec57885239b2dce172757a6591",
+     "calibrate/K0/ANTENNA/table.dat": "7e9d687a0315fc5ca268cfc713c2d7a123dfc32d0ed30c71a65f659f3e200c3f",
+     "calibrate/K0/ANTENNA/table.f0": "c002efb22af4c7ac1ff3b98be7334b20bf75f1eb2c3b90f00f2db573ba029fe0",
+     "calibrate/K0/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K0/FIELD/table.dat": "d5476a9e55489453dae3e6b17c39c952fe8774ac51d1057cf6b33f91ab3dc1ea",
+     "calibrate/K0/FIELD/table.f0": "30a88eef3b86a01bf936f487cb67429c62e09da34053de7ed4f4e62a445a20ca",
+     "calibrate/K0/FIELD/table.f0i": "19963779d27b0800bed7f69916ce2b6a78517dd2851097e34ff18b0505d3badb",
+     "calibrate/K0/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K0/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/K0/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/K0/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K0/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/K0/OBSERVATION/table.f0": "6e2cc4a3e471ef8733a6798aac6688f45eeca3fc5905065f622b1f3d551d875b",
+     "calibrate/K0/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K0/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/K0/SPECTRAL_WINDOW/table.f0": "78261a3db57d0ef3082c4f4c87a8ddf47236a6dacb59868bc0801707ec79291b",
+     "calibrate/K0/SPECTRAL_WINDOW/table.f0i": "522657a50b2da5cee0b59f2dc9aa309ba9e26b4d1f0fc22de239ce5876d5cb6a",
+     "calibrate/K0/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K0/table.dat": "19aaca676dc9930c554208f013606ff5924cda67d96bb08befcfbfcf766b23e9",
+     "calibrate/K0/table.f0": "61175fbf1a220e07c3a2f75e031eb0ed55c2f6540611d64de93fbc0473163a0f",
+     "calibrate/K0/table.f0i": "9da4a5e24998f691c83e5ab773c300761aa171497167cfe86d502f30fa6fdb3c",
+     "calibrate/K0/table.info": "dc4396dfbaf0a3bb58370cec4792cce044da8616e7ff6551f32cc335d1d0c57a",
+     "calibrate/K1/ANTENNA/table.dat": "7e9d687a0315fc5ca268cfc713c2d7a123dfc32d0ed30c71a65f659f3e200c3f",
+     "calibrate/K1/ANTENNA/table.f0": "c002efb22af4c7ac1ff3b98be7334b20bf75f1eb2c3b90f00f2db573ba029fe0",
+     "calibrate/K1/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K1/FIELD/table.dat": "d5476a9e55489453dae3e6b17c39c952fe8774ac51d1057cf6b33f91ab3dc1ea",
+     "calibrate/K1/FIELD/table.f0": "30a88eef3b86a01bf936f487cb67429c62e09da34053de7ed4f4e62a445a20ca",
+     "calibrate/K1/FIELD/table.f0i": "19963779d27b0800bed7f69916ce2b6a78517dd2851097e34ff18b0505d3badb",
+     "calibrate/K1/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K1/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/K1/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/K1/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K1/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/K1/OBSERVATION/table.f0": "6e2cc4a3e471ef8733a6798aac6688f45eeca3fc5905065f622b1f3d551d875b",
+     "calibrate/K1/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K1/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/K1/SPECTRAL_WINDOW/table.f0": "78261a3db57d0ef3082c4f4c87a8ddf47236a6dacb59868bc0801707ec79291b",
+     "calibrate/K1/SPECTRAL_WINDOW/table.f0i": "522657a50b2da5cee0b59f2dc9aa309ba9e26b4d1f0fc22de239ce5876d5cb6a",
+     "calibrate/K1/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K1/table.dat": "19aaca676dc9930c554208f013606ff5924cda67d96bb08befcfbfcf766b23e9",
+     "calibrate/K1/table.f0": "45e3d83096991909a803578600198a89bb9f823351e785633258dc01300b9604",
+     "calibrate/K1/table.f0i": "668e53dac8a21ac65442ab6a95b978157fcef57ce067214f2e9a73bb499bf407",
+     "calibrate/K1/table.info": "dc4396dfbaf0a3bb58370cec4792cce044da8616e7ff6551f32cc335d1d0c57a",
+     "calibrate/summary.json": "aad8eaa2db78401ca23a50a538cdc56f3f84ce957f74fc7403edf66d8cf32511",
+     "apply/summary.json": "2b971796bc25673577fece7a780d6c620c2c933f08142c8c89e0ccb4dc330127",
+     "selfcal/ESO137-001/final/image-0000-dirty.fits": "45840f29a90026c3ca13121fe089343dbe0e83c731ff376319c414f3498a0f12",
+     "selfcal/ESO137-001/final/image-0000-image.fits": "96a869b0b513a9e9ee366085e692b480067842435b731648e3805a43aa1d99fc",
+     "selfcal/ESO137-001/final/image-0000-model.fits": "a22ff131006027843b753c5aca5bc57f8260415792569a7908e434159aff49ce",
+     "selfcal/ESO137-001/final/image-0000-psf.fits": "8c136cc2d664facc5391ab28770efefb5cafa8560dd3b10ccc685d5426dbe298",
+     "selfcal/ESO137-001/final/image-0000-residual.fits": "39ac7cf1d49cb2a5df6de9ceb6b749786545aacc953a0704dd678ba193514a9e",
+     "selfcal/ESO137-001/final/image-0001-dirty.fits": "c56a63618b19edb3e7ea37f98bc2b47edb8428b329f0573478c58ef0db3658f8",
+     "selfcal/ESO137-001/final/image-0001-image.fits": "52730877c0e7c94b36f560eb0321c4ef31261dcfd8492052beafe9cdad89f4e9",
+     "selfcal/ESO137-001/final/image-0001-model.fits": "1955976f8053f2c3bd867d04e5584420fe74a5ff848416d092792a358312ab6b",
+     "selfcal/ESO137-001/final/image-0001-psf.fits": "dd6ab1e5966d5c218d2a0eb11de958402cf61918aca5e4fa600c0d0029f2c45d",
+     "selfcal/ESO137-001/final/image-0001-residual.fits": "b584462d9859f43b93dac7d69e2f5b904621a16a6533ce047b1dafc6c14de5b7",
+     "selfcal/ESO137-001/final/image-0002-dirty.fits": "55f8bdd81373f80db770ac7765f972baa842a83bb6478991dde2c1f786722639",
+     "selfcal/ESO137-001/final/image-0002-image.fits": "4dd8bd321c6598dfd6d1ad299cc5ab81a3f5cc3eb92b68642fa0f7fc574dd09c",
+     "selfcal/ESO137-001/final/image-0002-model.fits": "0fc6db61ff4f5342d9b94157fb539af0628be452ee6864cacfa5239f2e9dffc2",
+     "selfcal/ESO137-001/final/image-0002-psf.fits": "1bd27e2b481702bcf87c2d7d16b576dd3b58f184867d941951ad3a8f6b0a8697",
+     "selfcal/ESO137-001/final/image-0002-residual.fits": "8b70bd23eade3cc3137d010eb8d27713f05760f7cac3d4d5f1ddedddf16575fb",
+     "selfcal/ESO137-001/final/image-0003-dirty.fits": "9c93f019d42d02587e958838e72d66d3da6ab14f0be0b717d3c578912c9e35fb",
+     "selfcal/ESO137-001/final/image-0003-image.fits": "47dc3d59c6b3242b9f7268e3e8d86cd2d96f1706a9a666e76291f4faecfe6314",
+     "selfcal/ESO137-001/final/image-0003-model.fits": "8dbf81c7bed744f117cb375a1983b3901d2f05246cc2a0435c44cb6aba93b64b",
+     "selfcal/ESO137-001/final/image-0003-psf.fits": "fa65797f2ce9513adf1b606815ba9b97e83ddf96ff0fb269c1864011e8846c9b",
+     "selfcal/ESO137-001/final/image-0003-residual.fits": "9d08655b0287f1b8641661817d8426cfbc68e328d62789e885b3baaaa238faaf",
+     "selfcal/ESO137-001/final/image-0004-dirty.fits": "eb379a2f143c798b754e2085e1d65f55450127570e32f852042b96b396572d92",
+     "selfcal/ESO137-001/final/image-0004-image.fits": "1952b56df3f2db603f00f2a238f2e14bfa8095af6453524219c2b4528d15a812",
+     "selfcal/ESO137-001/final/image-0004-model.fits": "9b53da6f4bbd51c1154757402290fb93a39311dba1080b4789504444518951e4",
+     "selfcal/ESO137-001/final/image-0004-psf.fits": "adc68e06c248709f01fe170f84b0a8f5c12049c7d598ac51be41b9655e09d32f",
+     "selfcal/ESO137-001/final/image-0004-residual.fits": "93c6017915227cb7800c74c933a6792252dce10a862090c70cbe89af46c4a4b4",
+     "selfcal/ESO137-001/final/image-0005-dirty.fits": "ce86752bc503805f5b58a13220730cb5f87eaf9bf6704231df6e34efda2e080d",
+     "selfcal/ESO137-001/final/image-0005-image.fits": "7d319e79b1332b0eba834119ad4bf3cfef84e4fb21e2637fcd1e3855428516ce",
+     "selfcal/ESO137-001/final/image-0005-model.fits": "d3eaa18819390d6e0b4facad91c29f96885653e9e01cac4f195f2e5ba8997d40",
+     "selfcal/ESO137-001/final/image-0005-psf.fits": "aa88040652bff269897be1f9e3c3806b791ecf6a0bad8563e3e6d23ce0891f1e",
+     "selfcal/ESO137-001/final/image-0005-residual.fits": "706f724cbd8cc4c7dbcf12e2d34e130f8967ae20c408f4a6f306efea407d6b23",
+     "selfcal/ESO137-001/final/image-MFS-dirty.fits": "4a5de8aadade2e9ac7a18576b2a6c5a41972ef6f4e51a3dc13950eda23c6c394",
+     "selfcal/ESO137-001/final/image-MFS-image.fits": "4d7c71729f2a5156e3770814bf7e9d461b0038cc71b5732f4662033199bda8da",
+     "selfcal/ESO137-001/final/image-MFS-model.fits": "b80fa22d29cc29552612313c64eb4284ab515e19f4d844e8434bc6c2dbb05baa",
+     "selfcal/ESO137-001/final/image-MFS-psf.fits": "0235d4da20648ab25bbad30775a9e62f87bacfc0b2a7a23ea251c1421258b908",
+     "selfcal/ESO137-001/final/image-MFS-residual.fits": "33664a7007057a33d9682033b119e30236f35a4687c704361e1a25e724ee558f",
+     "selfcal/ESO137-001/final/image-mask.json": "e44969c280c2ab15f1b318a777f6af11d7b5c22b36e4d7b6255f68dccc616a40",
+     "selfcal/ESO137-001/final/image-report.json": "440eee0898c3e38ce114f23ad61fb57100c8ab3b3fc190bf45d2db212cd22722",
+     "selfcal/ESO137-001/round-1/gains.qc/.zgroup": "2383746e67b4bcc2762b3f100f06c3fa2d5f149ab5a8e5da5d33521464a01959",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/.zgroup": "2383746e67b4bcc2762b3f100f06c3fa2d5f149ab5a8e5da5d33521464a01959",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/.zattrs": "31a02364e01425059a9516dc8d7702034d6497d8ef6b7a8064815432cd1662e5",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/.zgroup": "2383746e67b4bcc2762b3f100f06c3fa2d5f149ab5a8e5da5d33521464a01959",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/.zmetadata": "2148f984ab4ea3d144db0b67d6cf067d76f053d626af5d65b6592cc791a5abcd",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/antenna/.zarray": "8a5d6bbfecac18caa25d4d10fb67c6641f0daeeee78a675e77cf56e9e8f6d341",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/antenna/.zattrs": "90750ed0816ee907c2c634e20b77b7c3cc4860cf5a6d8f3ab42de819fbe47f3a",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/antenna/0": "37f078a5ce6cd53d2fba771843be138e625b11d9b53661f0a8a8900056e1306c",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/conv_iter/.zarray": "8c4a1b723a83e5f8df7e7a02baa2b66adef9c80053cd36562abace977db20d42",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/conv_iter/.zattrs": "3f0cfa1a062ffe1ec1d4174e7c9d949a038b64aadfcfd397ffbe76c1e1ef7de6",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/conv_iter/0.0": "2f2d1a13fad03a7b4c27edc1a5d33875cf406480ff5e6f994d4115ceabe38e42",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/conv_perc/.zarray": "b74d417e292575593f158b62aa23ba3295d917d7016f2001015286b231afd701",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/conv_perc/.zattrs": "3f0cfa1a062ffe1ec1d4174e7c9d949a038b64aadfcfd397ffbe76c1e1ef7de6",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/conv_perc/0.0": "4c2bf2f3dbeababc77cce9caece39410ade668c6e05607f2617d399a5c4107a3",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/correlation/.zarray": "a609f446a85610a72270cc3459c86d201162f169ac34cea98346e3c1c57c9ae5",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/correlation/.zattrs": "7800f51f05d97b9bdfa4717dbd3c73c3ca53bf7a61e29eeb7735ab598b42f342",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/correlation/0": "44cf1d546f77341f59f59a436761d1eb453961ba43bd209d4253c57df0120f31",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/direction/.zarray": "5fdadb9f0dc109f067aaa5e1ce07e3735c7c9d0fc47ee0220437cf915871e39c",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/direction/.zattrs": "401bd21774e6e6002250344e1a47012a1b14e274893feca24827c36d51306055",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/direction/0": "bad0808abcb5a443a9ff28b9a851d171d6e4652316434a3de378ea57f66c80eb",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/freq_chunk/.zarray": "ddc1034400fb9dcc729e088f48c9ce1dba69e5869c4d46bf57bc21939f932f09",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/freq_chunk/.zattrs": "a2308412ce187845081cb396660e4c2b8a04878c05cf0c0ed8c39ea8aded8ee4",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/freq_chunk/0": "2f2d1a13fad03a7b4c27edc1a5d33875cf406480ff5e6f994d4115ceabe38e42",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/gain_flags/.zarray": "436fe7bd1fa0aa0cb53f1fa02ec0983c025134f6bab6d194bdfed77947000f2a",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/gain_flags/.zattrs": "a9f1ec76d62cdb6e7ebe0755790672e8c3ec4251695d1fc6ea01c56210b3556b",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/gain_flags/0.0.0.0": "97d3d0347896aef7560beb7aae5d1d35f40d8498ae08cf91217e585bbf17ae36",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/gain_freq/.zarray": "6267141184fdce322b153654aff0e758ffc5945fa6b5f4ea4be98adb671144d0",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/gain_freq/.zattrs": "280ef0b16908ac7f615aaca47d101b42a3b7239cc9a24c79f6020e52568b4c64",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/gain_freq/0": "b0d7393f6af0c14cd96703250736ec5ba5f1a9f47cfd448640302c64e2eddfab",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/gain_time/.zarray": "ff41039bc8b8fb046d6c56469e489232ccae10e845dd8e998ca95006f01f5dcf",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/gain_time/.zattrs": "c8ed2b70deff7b4e240085c0283e253977e8626240dc1e9511c939b13ca14e5f",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/gain_time/0": "0b36f773262252c6af43cf56b380fb2c928e0546e0750dd1d9c465b25065abe7",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/gains/.zarray": "6368a0f98162f5a5fe434b7dbe56eb87a8085c6661c7a68223fde9f49a6e5674",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/gains/.zattrs": "4c49fa3ff8b08e575f7bdb1dae35d5695c77ffcf721eee71e3b4699ede15a636",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/gains/0.0.0.0.0": "137ed78fe735d331ba39483f128979f46a277cb7ae93aad1c75acda61de4c6e8",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/jhj/.zarray": "6368a0f98162f5a5fe434b7dbe56eb87a8085c6661c7a68223fde9f49a6e5674",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/jhj/.zattrs": "4c49fa3ff8b08e575f7bdb1dae35d5695c77ffcf721eee71e3b4699ede15a636",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/jhj/0.0.0.0.0": "341f8d233c6af3e85bc9eafaac6caa5e9007ef1936db5478410ad6824e481d9d",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/time_chunk/.zarray": "ddc1034400fb9dcc729e088f48c9ce1dba69e5869c4d46bf57bc21939f932f09",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/time_chunk/.zattrs": "1bcbbe4fc11fcac91a67f778e150f6e020dedd05631c95d6ee4a26a55ab4e0ee",
+     "selfcal/ESO137-001/round-1/gains.qc/Sp/Sp_0/time_chunk/0": "2f2d1a13fad03a7b4c27edc1a5d33875cf406480ff5e6f994d4115ceabe38e42",
+     "selfcal/ESO137-001/round-1/image-0000-dirty.fits": "f59ceba2b2ae0a1065844d830a39bcd21e9515af60300c726792f3a8930bdf4c",
+     "selfcal/ESO137-001/round-1/image-0000-image.fits": "a7d7a20c99c6f853d6e70b4c0af80d28122a4845317186b7342bfa43891c93d2",
+     "selfcal/ESO137-001/round-1/image-0000-model.fits": "ccfabadd9e924889c84cd3c15a76bdcdc2b2d8acdff9572c910c2d19b4b4b169",
+     "selfcal/ESO137-001/round-1/image-0000-psf.fits": "836c1769c0421518bd71ba6ea07dbdb30b445b5eaa2327d67a31e41000ec8a70",
+     "selfcal/ESO137-001/round-1/image-0000-residual.fits": "9b4c1de992add10e5227e360b84bc2d8292f52ee3aef9ce7dc6c7b3729b1a68c",
+     "selfcal/ESO137-001/round-1/image-0001-dirty.fits": "d4adde5b2781f74851cc004c4d0f806d5ec41f405bb62b2ab3dd16c4e80d6bc2",
+     "selfcal/ESO137-001/round-1/image-0001-image.fits": "658dca457ab725ab521a737f2c2a70caae989a54a747150287d8ead884b5dfac",
+     "selfcal/ESO137-001/round-1/image-0001-model.fits": "f31a76f24fed05834511c4711ef7f1c7215e662d8e972e29c447219235c0cd0f",
+     "selfcal/ESO137-001/round-1/image-0001-psf.fits": "18e8871700462a1bd4b756b1661db44a553d27056e87c458595f84db649ed961",
+     "selfcal/ESO137-001/round-1/image-0001-residual.fits": "40e639591d03a4b228579cfbb66eac5076b47fb14fb2ae2230f6d7ffa3cb6347",
+     "selfcal/ESO137-001/round-1/image-0002-dirty.fits": "8995c0c9ba2d9b3881e7586a6e26659454542a6c5dee09fd27f6e415e46861a4",
+     "selfcal/ESO137-001/round-1/image-0002-image.fits": "dde0e43c2e91b0ac790dbaa5ef57bc5473fa1fc42a656d54a2fdd189eb13dacf",
+     "selfcal/ESO137-001/round-1/image-0002-model.fits": "e3d388e3492a93ed80f94060bf5e59db500b6e1f8f5fb24d496fd312b566c6bb",
+     "selfcal/ESO137-001/round-1/image-0002-psf.fits": "278cfe98e1e83142ed1858b048557cd9153ea4024267b3a7aa96d51396d6aee9",
+     "selfcal/ESO137-001/round-1/image-0002-residual.fits": "cc073440caae3ad414c05c63ad01cca776da0a302229853b7c8cdba7ae6a1402",
+     "selfcal/ESO137-001/round-1/image-0003-dirty.fits": "41efd7ef2782e53c3560b3b1f98d157979391529ee6323ad0eb631ca655d7b00",
+     "selfcal/ESO137-001/round-1/image-0003-image.fits": "25a60570c215aa0d9aed5fb45fe15e3fd9d18586cde061d30dc8a7a7f5fdc9ca",
+     "selfcal/ESO137-001/round-1/image-0003-model.fits": "a78632bda77eab196e6c2171fb3a95c9d36a3d4a9fce1981ac3f64ee0f8df481",
+     "selfcal/ESO137-001/round-1/image-0003-psf.fits": "ca577df1478aec2beacdaaa788e706f5945c32a20fa2b9af474008e7af7be9b7",
+     "selfcal/ESO137-001/round-1/image-0003-residual.fits": "8b62e1c88959be7b7d0b7c60b2209f7eff4931699c6fd05e9edac936aee3491d",
+     "selfcal/ESO137-001/round-1/image-0004-dirty.fits": "e0058a1fd13e3d1ae5c50c5997388e07b97849ea1ad0505820654f949228ee07",
+     "selfcal/ESO137-001/round-1/image-0004-image.fits": "f0b0b734aa066efffeba4bc3109da989e9dc1343b2470ed65ea9eb49819d8adf",
+     "selfcal/ESO137-001/round-1/image-0004-model.fits": "acc6f67ccf803e5aed2c7f73b1dca9f2709e7679a72588d0c443d64a52259e2b",
+     "selfcal/ESO137-001/round-1/image-0004-psf.fits": "528c311864c9ad57c4057648895853e4c1eaf3d8412ab551864c9bcd03f00939",
+     "selfcal/ESO137-001/round-1/image-0004-residual.fits": "187c2c03de15170ea3adcefd6fb8cf6b6ec395e41d35d517a49ac92fb990ee82",
+     "selfcal/ESO137-001/round-1/image-0005-dirty.fits": "1aeb7ff0de3aa692e732ce09a12762857e8ebbdb617448bd33dbdfb9eac990f5",
+     "selfcal/ESO137-001/round-1/image-0005-image.fits": "1a138cbfb14ba621b29dbe8cf8aad667ecd5aa14b36529d2842c9d409e304562",
+     "selfcal/ESO137-001/round-1/image-0005-model.fits": "f4c9ae78686771520408bcccefef5bc08bf8358cb29c3a437e019e3cfa4a8f45",
+     "selfcal/ESO137-001/round-1/image-0005-psf.fits": "7a945390699ea6de3edf09f297f9a89df4c584a0db849c4c68f914d6e3b7809e",
+     "selfcal/ESO137-001/round-1/image-0005-residual.fits": "a5f07689fe5988d97a96aff6f466a07b685d08f75a825df98e5381b2b10f2920",
+     "selfcal/ESO137-001/round-1/image-MFS-dirty.fits": "1c6055ec607893d0ab5b815b6750ca39068cdd9bcafa72bb26aac93e8fe7a0fb",
+     "selfcal/ESO137-001/round-1/image-MFS-image.fits": "c2a03b9b5508a28d4eb3b33bb8b5f937ad6aa784a085c1baac1e5024c67a602c",
+     "selfcal/ESO137-001/round-1/image-MFS-model.fits": "b2f977e100b512fede1f73bd967fdfb35e06db60b9675566f1cb1b07bcbf108b",
+     "selfcal/ESO137-001/round-1/image-MFS-psf.fits": "67ba6c1586f67a185523aa7bfac654b512fd9d2406075a061140038627b02eb9",
+     "selfcal/ESO137-001/round-1/image-MFS-residual.fits": "5f51a88fb7c400e75cb9b875a500c45450340b02c72be8ede64e571f194da699",
+     "selfcal/ESO137-001/round-1/image-mask.json": "edd3c2913aa397a0d20ed16585a971674f17d38af6800f48ca9ecf20a00719bf",
+     "selfcal/ESO137-001/round-1/image-report.json": "fe0ec87eeef3635337930aa6baa94ae5c5fe594afc20ca3c9c02c309fc098069",
+     "selfcal/ESO137-001/round-2/gains.qc/.zgroup": "2383746e67b4bcc2762b3f100f06c3fa2d5f149ab5a8e5da5d33521464a01959",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/.zgroup": "2383746e67b4bcc2762b3f100f06c3fa2d5f149ab5a8e5da5d33521464a01959",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/.zattrs": "31a02364e01425059a9516dc8d7702034d6497d8ef6b7a8064815432cd1662e5",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/.zgroup": "2383746e67b4bcc2762b3f100f06c3fa2d5f149ab5a8e5da5d33521464a01959",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/.zmetadata": "2148f984ab4ea3d144db0b67d6cf067d76f053d626af5d65b6592cc791a5abcd",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/antenna/.zarray": "8a5d6bbfecac18caa25d4d10fb67c6641f0daeeee78a675e77cf56e9e8f6d341",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/antenna/.zattrs": "90750ed0816ee907c2c634e20b77b7c3cc4860cf5a6d8f3ab42de819fbe47f3a",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/antenna/0": "37f078a5ce6cd53d2fba771843be138e625b11d9b53661f0a8a8900056e1306c",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/conv_iter/.zarray": "8c4a1b723a83e5f8df7e7a02baa2b66adef9c80053cd36562abace977db20d42",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/conv_iter/.zattrs": "3f0cfa1a062ffe1ec1d4174e7c9d949a038b64aadfcfd397ffbe76c1e1ef7de6",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/conv_iter/0.0": "2f2d1a13fad03a7b4c27edc1a5d33875cf406480ff5e6f994d4115ceabe38e42",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/conv_perc/.zarray": "b74d417e292575593f158b62aa23ba3295d917d7016f2001015286b231afd701",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/conv_perc/.zattrs": "3f0cfa1a062ffe1ec1d4174e7c9d949a038b64aadfcfd397ffbe76c1e1ef7de6",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/conv_perc/0.0": "4c2bf2f3dbeababc77cce9caece39410ade668c6e05607f2617d399a5c4107a3",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/correlation/.zarray": "a609f446a85610a72270cc3459c86d201162f169ac34cea98346e3c1c57c9ae5",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/correlation/.zattrs": "7800f51f05d97b9bdfa4717dbd3c73c3ca53bf7a61e29eeb7735ab598b42f342",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/correlation/0": "44cf1d546f77341f59f59a436761d1eb453961ba43bd209d4253c57df0120f31",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/direction/.zarray": "5fdadb9f0dc109f067aaa5e1ce07e3735c7c9d0fc47ee0220437cf915871e39c",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/direction/.zattrs": "401bd21774e6e6002250344e1a47012a1b14e274893feca24827c36d51306055",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/direction/0": "bad0808abcb5a443a9ff28b9a851d171d6e4652316434a3de378ea57f66c80eb",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/freq_chunk/.zarray": "ddc1034400fb9dcc729e088f48c9ce1dba69e5869c4d46bf57bc21939f932f09",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/freq_chunk/.zattrs": "a2308412ce187845081cb396660e4c2b8a04878c05cf0c0ed8c39ea8aded8ee4",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/freq_chunk/0": "2f2d1a13fad03a7b4c27edc1a5d33875cf406480ff5e6f994d4115ceabe38e42",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/gain_flags/.zarray": "436fe7bd1fa0aa0cb53f1fa02ec0983c025134f6bab6d194bdfed77947000f2a",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/gain_flags/.zattrs": "a9f1ec76d62cdb6e7ebe0755790672e8c3ec4251695d1fc6ea01c56210b3556b",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/gain_flags/0.0.0.0": "97d3d0347896aef7560beb7aae5d1d35f40d8498ae08cf91217e585bbf17ae36",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/gain_freq/.zarray": "6267141184fdce322b153654aff0e758ffc5945fa6b5f4ea4be98adb671144d0",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/gain_freq/.zattrs": "280ef0b16908ac7f615aaca47d101b42a3b7239cc9a24c79f6020e52568b4c64",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/gain_freq/0": "b0d7393f6af0c14cd96703250736ec5ba5f1a9f47cfd448640302c64e2eddfab",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/gain_time/.zarray": "ff41039bc8b8fb046d6c56469e489232ccae10e845dd8e998ca95006f01f5dcf",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/gain_time/.zattrs": "c8ed2b70deff7b4e240085c0283e253977e8626240dc1e9511c939b13ca14e5f",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/gain_time/0": "0b36f773262252c6af43cf56b380fb2c928e0546e0750dd1d9c465b25065abe7",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/gains/.zarray": "6368a0f98162f5a5fe434b7dbe56eb87a8085c6661c7a68223fde9f49a6e5674",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/gains/.zattrs": "4c49fa3ff8b08e575f7bdb1dae35d5695c77ffcf721eee71e3b4699ede15a636",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/gains/0.0.0.0.0": "91e5ffbe6d364d8eaa32bad916bdcc129c974973a372a691e22c6e633120e199",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/jhj/.zarray": "6368a0f98162f5a5fe434b7dbe56eb87a8085c6661c7a68223fde9f49a6e5674",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/jhj/.zattrs": "4c49fa3ff8b08e575f7bdb1dae35d5695c77ffcf721eee71e3b4699ede15a636",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/jhj/0.0.0.0.0": "341f8d233c6af3e85bc9eafaac6caa5e9007ef1936db5478410ad6824e481d9d",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/time_chunk/.zarray": "ddc1034400fb9dcc729e088f48c9ce1dba69e5869c4d46bf57bc21939f932f09",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/time_chunk/.zattrs": "1bcbbe4fc11fcac91a67f778e150f6e020dedd05631c95d6ee4a26a55ab4e0ee",
+     "selfcal/ESO137-001/round-2/gains.qc/Sp/Sp_0/time_chunk/0": "2f2d1a13fad03a7b4c27edc1a5d33875cf406480ff5e6f994d4115ceabe38e42",
+     "selfcal/ESO137-001/round-2/image-0000-dirty.fits": "824b3e20f2a3cd323babe36cd79b5b76351ab6b93b9a475f7342e024938bc362",
+     "selfcal/ESO137-001/round-2/image-0000-image.fits": "bf1d13f05882ef18cbc3ddd6ad405c55c2e1cf056ba325cfe232ef410c4848e0",
+     "selfcal/ESO137-001/round-2/image-0000-model.fits": "b0c70d0da3e099fdfa3ecb435777a08d1b3114e46a14192bac375f8c51736c6b",
+     "selfcal/ESO137-001/round-2/image-0000-psf.fits": "88a3b8043d60253104fea80abeed275885a74b26ce65751f1be543da9da7514c",
+     "selfcal/ESO137-001/round-2/image-0000-residual.fits": "83396c75aab962dac018bb2cbfd32bf0ffee9b186c31f9410b1942c4dcb9b057",
+     "selfcal/ESO137-001/round-2/image-0001-dirty.fits": "51a1b48b9b5cefa3b884d76e35b25a347c18aa52919c4791f300af41c43f0638",
+     "selfcal/ESO137-001/round-2/image-0001-image.fits": "950ef0f4cf590937af96b80918080138bd276457e54eb15777988cb94d409ff5",
+     "selfcal/ESO137-001/round-2/image-0001-model.fits": "66f643e56d1db61c95c3269c2d5e87e4771090e595fbeb03263457048823b2da",
+     "selfcal/ESO137-001/round-2/image-0001-psf.fits": "a6eb7db2a7d1737e63b0eff513d9b67d0bd8d062a1f74ef52cbdd6ba3d9958f2",
+     "selfcal/ESO137-001/round-2/image-0001-residual.fits": "36b869f870d590b94436579d1c6ce879704177b5393e188d41325123d99a6c95",
+     "selfcal/ESO137-001/round-2/image-0002-dirty.fits": "1fff45e5007155e1e79aeb0be459ec02077b38711e16b8d4be2d8e7edbeac3dd",
+     "selfcal/ESO137-001/round-2/image-0002-image.fits": "ec7e4bb6d546efe0e3d0971776e8a609927ced940f473a2b48855d5ee131199d",
+     "selfcal/ESO137-001/round-2/image-0002-model.fits": "b56da9de611a3d643adfccc7e5fe5bdad93d7f1dbeb0316292685ff4d25f17a1",
+     "selfcal/ESO137-001/round-2/image-0002-psf.fits": "fd963bdd08a0eb9cd39b73a1e60723044f288046a0880aa277be775b3cbdfccd",
+     "selfcal/ESO137-001/round-2/image-0002-residual.fits": "53d96b09323bc7367d90a3bb5b65499832af814b5a131ed96302c6374324c4e8",
+     "selfcal/ESO137-001/round-2/image-0003-dirty.fits": "9e2320d3a97707a1386d962e4a74e068ccbde8e27ab66fc04e6f7e166ff98e73",
+     "selfcal/ESO137-001/round-2/image-0003-image.fits": "3a85c7af0d621b7e417dc650db0d66b411ca4963a9d1c723591e6a366aa97d86",
+     "selfcal/ESO137-001/round-2/image-0003-model.fits": "115823caeb8234c52ed501112a6251904d85062e94c91d92d17ea9e19d8ab0a6",
+     "selfcal/ESO137-001/round-2/image-0003-psf.fits": "ae25535d22a98ce7ca143f32e30e506a2556054cc16ac92098d4b5aadefac63d",
+     "selfcal/ESO137-001/round-2/image-0003-residual.fits": "ec253ef6dee15b607dbbe1151b9dfb7a3943d5fa1a3f0449e7d400e37d9a12b7",
+     "selfcal/ESO137-001/round-2/image-0004-dirty.fits": "23a3af3d7253b34d4b9d72d8205d8aa614d032b893c039769d6785b77be2a9ce",
+     "selfcal/ESO137-001/round-2/image-0004-image.fits": "887f5f063d162f371ccd62530a047dadd39e6951caa777401e1d615c175b469b",
+     "selfcal/ESO137-001/round-2/image-0004-model.fits": "72363ddabb020890a910eb15d4a406632e5cf5960adf10fdd66fbf3f74240c39",
+     "selfcal/ESO137-001/round-2/image-0004-psf.fits": "ee661f8717c396ef995800e061635b4432b8acdba44b1e59e792f579ba8f9f2d",
+     "selfcal/ESO137-001/round-2/image-0004-residual.fits": "b058192fa9585d1685c4fc9a3a0e0553216f8405ba9e823103f6dff63ef5cd09",
+     "selfcal/ESO137-001/round-2/image-0005-dirty.fits": "3d1b533114e78751b2b27b8d4727396bab4f8804f87f265cebd7354bd68db2cc",
+     "selfcal/ESO137-001/round-2/image-0005-image.fits": "1bc721e481826afda1bea252088f89828944eddbf22db79c32dc53a3085598fb",
+     "selfcal/ESO137-001/round-2/image-0005-model.fits": "6a415adb94ea61ee6b8771818e5f805521af7b58e0e500710110cd0a37cf04cd",
+     "selfcal/ESO137-001/round-2/image-0005-psf.fits": "94940da275889c3899592cbbe03d185ea8be7bf87c8db2f45a41cdad31c9daee",
+     "selfcal/ESO137-001/round-2/image-0005-residual.fits": "cdfa6320e56ceb2571a660de8d80cb2f18c62a70e6d0a2fbfaba279918940ca7",
+     "selfcal/ESO137-001/round-2/image-MFS-dirty.fits": "b3662f4074f766f199b63e4f98e2c14555bd3df190cf343c8674ef9928847ee8",
+     "selfcal/ESO137-001/round-2/image-MFS-image.fits": "66fc49b23f9df5993d4b1085f055437f76d03f76b98db7b62fb13620053fa6c6",
+     "selfcal/ESO137-001/round-2/image-MFS-model.fits": "7e896990743205a654c30627e5dd106f00a1df4d3ab73732edb73457fd02164a",
+     "selfcal/ESO137-001/round-2/image-MFS-psf.fits": "5fb73ae8246acf9bd7c41656798716067981a5de9d17c3feb4434b5c9e9308b3",
+     "selfcal/ESO137-001/round-2/image-MFS-residual.fits": "e2f26107bcc00cb53cb539b7ea3d3293a8f1010fe7eca49b21115379a3719b7c",
+     "selfcal/ESO137-001/round-2/image-mask.json": "a9ee936ea7d3fa41629bdb70a104c66f564ae1a24f86afcf07ccdb2bd2757fde",
+     "selfcal/ESO137-001/round-2/image-report.json": "1582c1d0f64130431ea2eaa53aa710d36dc32339feed118ea0cd0605367679e4",
+     "selfcal/ESO137-001/round-3/gains.qc/.zgroup": "2383746e67b4bcc2762b3f100f06c3fa2d5f149ab5a8e5da5d33521464a01959",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/.zgroup": "2383746e67b4bcc2762b3f100f06c3fa2d5f149ab5a8e5da5d33521464a01959",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/.zattrs": "078110a7f319309ac3555ab39578193d9cb2250b0ec6c9344371120fb4d885d9",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/.zgroup": "2383746e67b4bcc2762b3f100f06c3fa2d5f149ab5a8e5da5d33521464a01959",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/.zmetadata": "b65d243c08c0543f6bfd43f19c0845e09e0d4b371b5b463e2af41f595b0b0fb2",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/antenna/.zarray": "8a5d6bbfecac18caa25d4d10fb67c6641f0daeeee78a675e77cf56e9e8f6d341",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/antenna/.zattrs": "90750ed0816ee907c2c634e20b77b7c3cc4860cf5a6d8f3ab42de819fbe47f3a",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/antenna/0": "37f078a5ce6cd53d2fba771843be138e625b11d9b53661f0a8a8900056e1306c",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/conv_iter/.zarray": "8c4a1b723a83e5f8df7e7a02baa2b66adef9c80053cd36562abace977db20d42",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/conv_iter/.zattrs": "3f0cfa1a062ffe1ec1d4174e7c9d949a038b64aadfcfd397ffbe76c1e1ef7de6",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/conv_iter/0.0": "2f2d1a13fad03a7b4c27edc1a5d33875cf406480ff5e6f994d4115ceabe38e42",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/conv_perc/.zarray": "b74d417e292575593f158b62aa23ba3295d917d7016f2001015286b231afd701",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/conv_perc/.zattrs": "3f0cfa1a062ffe1ec1d4174e7c9d949a038b64aadfcfd397ffbe76c1e1ef7de6",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/conv_perc/0.0": "4c2bf2f3dbeababc77cce9caece39410ade668c6e05607f2617d399a5c4107a3",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/correlation/.zarray": "a609f446a85610a72270cc3459c86d201162f169ac34cea98346e3c1c57c9ae5",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/correlation/.zattrs": "7800f51f05d97b9bdfa4717dbd3c73c3ca53bf7a61e29eeb7735ab598b42f342",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/correlation/0": "44cf1d546f77341f59f59a436761d1eb453961ba43bd209d4253c57df0120f31",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/direction/.zarray": "5fdadb9f0dc109f067aaa5e1ce07e3735c7c9d0fc47ee0220437cf915871e39c",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/direction/.zattrs": "401bd21774e6e6002250344e1a47012a1b14e274893feca24827c36d51306055",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/direction/0": "bad0808abcb5a443a9ff28b9a851d171d6e4652316434a3de378ea57f66c80eb",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/freq_chunk/.zarray": "ddc1034400fb9dcc729e088f48c9ce1dba69e5869c4d46bf57bc21939f932f09",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/freq_chunk/.zattrs": "a2308412ce187845081cb396660e4c2b8a04878c05cf0c0ed8c39ea8aded8ee4",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/freq_chunk/0": "2f2d1a13fad03a7b4c27edc1a5d33875cf406480ff5e6f994d4115ceabe38e42",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/gain_flags/.zarray": "436fe7bd1fa0aa0cb53f1fa02ec0983c025134f6bab6d194bdfed77947000f2a",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/gain_flags/.zattrs": "a9f1ec76d62cdb6e7ebe0755790672e8c3ec4251695d1fc6ea01c56210b3556b",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/gain_flags/0.0.0.0": "8378c4c7ada661a82bbd7a1bc345abd7998d57637a305217e66805e96c7e4a48",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/gain_freq/.zarray": "6267141184fdce322b153654aff0e758ffc5945fa6b5f4ea4be98adb671144d0",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/gain_freq/.zattrs": "280ef0b16908ac7f615aaca47d101b42a3b7239cc9a24c79f6020e52568b4c64",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/gain_freq/0": "b0d7393f6af0c14cd96703250736ec5ba5f1a9f47cfd448640302c64e2eddfab",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/gain_time/.zarray": "ff41039bc8b8fb046d6c56469e489232ccae10e845dd8e998ca95006f01f5dcf",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/gain_time/.zattrs": "c8ed2b70deff7b4e240085c0283e253977e8626240dc1e9511c939b13ca14e5f",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/gain_time/0": "0b36f773262252c6af43cf56b380fb2c928e0546e0750dd1d9c465b25065abe7",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/gains/.zarray": "6368a0f98162f5a5fe434b7dbe56eb87a8085c6661c7a68223fde9f49a6e5674",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/gains/.zattrs": "4c49fa3ff8b08e575f7bdb1dae35d5695c77ffcf721eee71e3b4699ede15a636",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/gains/0.0.0.0.0": "699bc0a9dceb5f3febb956e142bccc6e06c861d294d099d7434f9db03170ca36",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/jhj/.zarray": "6368a0f98162f5a5fe434b7dbe56eb87a8085c6661c7a68223fde9f49a6e5674",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/jhj/.zattrs": "4c49fa3ff8b08e575f7bdb1dae35d5695c77ffcf721eee71e3b4699ede15a636",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/jhj/0.0.0.0.0": "341f8d233c6af3e85bc9eafaac6caa5e9007ef1936db5478410ad6824e481d9d",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/time_chunk/.zarray": "ddc1034400fb9dcc729e088f48c9ce1dba69e5869c4d46bf57bc21939f932f09",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/time_chunk/.zattrs": "1bcbbe4fc11fcac91a67f778e150f6e020dedd05631c95d6ee4a26a55ab4e0ee",
+     "selfcal/ESO137-001/round-3/gains.qc/Sa/Sa_0/time_chunk/0": "2f2d1a13fad03a7b4c27edc1a5d33875cf406480ff5e6f994d4115ceabe38e42",
+     "selfcal/ESO137-001/round-3/image-0000-dirty.fits": "5e11ff3727b9300d5dbeaea6b8e6dcad05bcdd2fb09bb818ce3839c468950d5c",
+     "selfcal/ESO137-001/round-3/image-0000-image.fits": "8567caa4143c6b13e4de5802192891242411e9072f2775079e8e8efbe46b68b3",
+     "selfcal/ESO137-001/round-3/image-0000-model.fits": "b3254c2c040c4c53536c807809e7adc5765722b3bf55f0e337daf813fb716e92",
+     "selfcal/ESO137-001/round-3/image-0000-psf.fits": "35801b84ceba12f69f10743aebfaa776fb3375aae9820305486fd66a815ed4c2",
+     "selfcal/ESO137-001/round-3/image-0000-residual.fits": "d22a2f8b4fddb0517805b100918506b3f5c435d7e94d3dea4c7202fc7205739d",
+     "selfcal/ESO137-001/round-3/image-0001-dirty.fits": "8cd44ffc405dcb7750062d83e7773ee3dfb4d3ee985803449169b90c62a677c6",
+     "selfcal/ESO137-001/round-3/image-0001-image.fits": "cdbc9128d28874a67193e9a7ad9bed1723cd8db20818a635b96b903602d4cc21",
+     "selfcal/ESO137-001/round-3/image-0001-model.fits": "34a82dd63f104fac8b2dd1f59614167b200658a2fc00ae85ef40683dfd268062",
+     "selfcal/ESO137-001/round-3/image-0001-psf.fits": "14fa721fb231167baaaaf6f0f8c02fc3957dea023382e7b66eac8274aa39cf84",
+     "selfcal/ESO137-001/round-3/image-0001-residual.fits": "8a9f086034f21594fd5e51d110d049927f19b3027618410a0a178d499338883d",
+     "selfcal/ESO137-001/round-3/image-0002-dirty.fits": "43e2cd0bbcac6884638f4dad632ff6e38b89b8c4716dfcc368ea0b7227c1d80b",
+     "selfcal/ESO137-001/round-3/image-0002-image.fits": "5a31d5942b080f5acea20aadd9174977759bf2eced6da8abe25be71486dc5de0",
+     "selfcal/ESO137-001/round-3/image-0002-model.fits": "fd2b8efc18b02943213618e0ee33eb86722a03cb4c7ad56f90b5d9ebf12d41f2",
+     "selfcal/ESO137-001/round-3/image-0002-psf.fits": "e7d232f1d219d4ad71df07ef19be9bce730dda249ce94c9f02613e623368dad9",
+     "selfcal/ESO137-001/round-3/image-0002-residual.fits": "8ea3ecb084655185e08b60f975289e63a8ecfc8b10c7207c5b23171142ee3c4a",
+     "selfcal/ESO137-001/round-3/image-0003-dirty.fits": "942a93cb248c75936ade8f3b38240601aa55049f6a9009b60ea4f94556c300ea",
+     "selfcal/ESO137-001/round-3/image-0003-image.fits": "378da6e338a403152071114b223a2294758f4bd2902756d6374e57945a003e21",
+     "selfcal/ESO137-001/round-3/image-0003-model.fits": "4102acc218ad78bf6da73e1f193f22918ea55265edec5012254263610ce2d2de",
+     "selfcal/ESO137-001/round-3/image-0003-psf.fits": "c185cc3110f1a3efd1b3f50b5fb77a2b6ae884461c2b737207325db691cc4426",
+     "selfcal/ESO137-001/round-3/image-0003-residual.fits": "d59d22d59ff0aa7a9c8e6f35a7a2e62eb8a5ab626bdf295f2b045094c0cf8fcb",
+     "selfcal/ESO137-001/round-3/image-0004-dirty.fits": "5e7e35afb51cd8d446ec18bdc7c556f84c5aa4e10f37a4ad4338159c27dbbf3d",
+     "selfcal/ESO137-001/round-3/image-0004-image.fits": "8df310654b7ea19983747359f1b56ec7b78d27a26843f5737120984c23c3a55c",
+     "selfcal/ESO137-001/round-3/image-0004-model.fits": "15d5bfee7496ba8c0f298aea0563f7deb823eb651dc45cdb0352a9b072df5c38",
+     "selfcal/ESO137-001/round-3/image-0004-psf.fits": "4d31d212fc442fc6d9ea60b7fcc58f4a6dbbdc04649c9b8c1b8c81bfa204c284",
+     "selfcal/ESO137-001/round-3/image-0004-residual.fits": "8a82ed6893b7ee5b76c84c0771dda3039fe1009ebe9510a54ff7ec2848e8fc44",
+     "selfcal/ESO137-001/round-3/image-0005-dirty.fits": "31b47f54681c4f478a539042ec2e5c53b2be85606aab85965fa7eeefa3804645",
+     "selfcal/ESO137-001/round-3/image-0005-image.fits": "210593bbab0764e9d9c4e9bec12de0d13dd81140cb6f1f76973dc6a05b8d39d7",
+     "selfcal/ESO137-001/round-3/image-0005-model.fits": "8c800659134830e22ae3c3861b8f9a6134f6e103c50ef84aa28c0cbd22a85066",
+     "selfcal/ESO137-001/round-3/image-0005-psf.fits": "164f5731a78b3f9d5fb83db3248897c3147a1e6b10cca0e27ba5f844b0a329b9",
+     "selfcal/ESO137-001/round-3/image-0005-residual.fits": "f26b1188fc30875bb477d6d644dc32218da197cc9a41cd7809b182fc0c7cfc3d",
+     "selfcal/ESO137-001/round-3/image-MFS-dirty.fits": "762927640c5ddca417f88e64152e8a21326e8f905a5ae60006febb4df05c4375",
+     "selfcal/ESO137-001/round-3/image-MFS-image.fits": "e7e9f0e1530d0bb43e162248a5a3e51f39dc7b4ee4ad07f13b5a3fd5b6dc30cd",
+     "selfcal/ESO137-001/round-3/image-MFS-model.fits": "cf40b6252c74cfa85d2d291fac1b5647a433fa9844de8f44aefc27957a2ca28c",
+     "selfcal/ESO137-001/round-3/image-MFS-psf.fits": "5b2eac1db6fa80f74d9daff87055fa07718b54b8385d9702b3f777108ee4c03d",
+     "selfcal/ESO137-001/round-3/image-MFS-residual.fits": "7ec1d22cf22514cea81f995f732a55fe36231ee26ee4c89f23046f2eb953767f",
+     "selfcal/ESO137-001/round-3/image-mask.json": "e76e8e4ec03cb91696460b0bf8509e5dd4b74d64a0b078bcbe886aed8b8c596a",
+     "selfcal/ESO137-001/round-3/image-report.json": "d0ba808419ef3304344db975cbdf584ef1db31e2dfe9fe27be9f76d42ded35b8",
+     "selfcal/summary.json": "e8df6d1d16facccf18ecd217bcf49ab99450cca73862ce19945d57a040ea8bd8"
+    },
+    "numbers": {
+     "sigma_ujy": 19.782527793176996,
+     "ring_rms_ujy": 19.831265928492773,
+     "residual_rms_inner_ujy": 23.337125950322847,
+     "residual_peaks_5sigma": 0,
+     "deepest_negative_ujy": -707.5180765241385,
+     "deepest_negative_r_arcmin": 14.684196436986257,
+     "peak_jy": 0.2416045218706131,
+     "spots": [
+      [
+       2635,
+       2539
+      ],
+      [
+       2978,
+       2290
+      ],
+      [
+       2398,
+       2434
+      ],
+      [
+       3057,
+       3043
+      ],
+      [
+       2648,
+       2208
+      ],
+      [
+       2738,
+       444
+      ],
+      [
+       1470,
+       3756
+      ],
+      [
+       2548,
+       1772
+      ],
+      [
+       4084,
+       3423
+      ],
+      [
+       2248,
+       2053
+      ],
+      [
+       2042,
+       4395
+      ],
+      [
+       3004,
+       1504
+      ],
+      [
+       1996,
+       1546
+      ],
+      [
+       557,
+       1270
+      ],
+      [
+       3407,
+       1146
+      ],
+      [
+       948,
+       1299
+      ],
+      [
+       1307,
+       2774
+      ],
+      [
+       2497,
+       2863
+      ],
+      [
+       1911,
+       2433
+      ],
+      [
+       2052,
+       648
+      ]
+     ],
+     "spot_values_jy": [
+      0.12652766704559326,
+      0.12278670072555542,
+      0.10360214114189148,
+      0.0589832104742527,
+      0.050594184547662735,
+      0.02028466947376728,
+      0.01986761949956417,
+      0.01596233621239662,
+      0.014988867565989494,
+      0.01491590216755867,
+      0.013538609258830547,
+      0.010460658930242062,
+      0.009346135891973972,
+      0.00848348718136549,
+      0.008213945664465427,
+      0.008037585765123367,
+      0.007988017052412033,
+      0.007413100451231003,
+      0.007308021187782288,
+      0.006674847099930048
+     ],
+     "radii_arcmin": [
+      12.0,
+      25.0,
+      10.0,
+      55.0
+     ],
+     "model_jy": 66.45745035451574,
+     "negative_model_jy": -8.059483941150823,
+     "model_outer_positive_jy": 11.950217130038391,
+     "model_outer_negative_jy": -6.844041766232467
+    }
+   }
+  }
+ }
+}
