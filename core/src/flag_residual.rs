@@ -363,13 +363,96 @@ fn qc_bl_id(a1: u32, a2: u32, nant: usize) -> usize {
     a1 * (2 * nant - a1 - 1) / 2 + a2
 }
 
-/// Median and MAD of `v` (reordered), as QuartiCal: `med = median(v)`,
-/// `mad = median(|v - med|)`, single precision.
+/// Median and MAD of disposable samples, in single precision. Once the
+/// median is known, the reordered samples can hold their own deviations.
 fn med_mad(v: &mut [f32]) -> Option<(f32, f32)> {
+    let med = median_f32(v)?;
+    for x in v.iter_mut() {
+        *x = (*x - med).abs();
+    }
+    Some((median_f32(v)?, med))
+}
+
+/// Original allocating version for the serial reference and bit comparisons.
+#[cfg(test)]
+fn med_mad_serial(v: &mut [f32]) -> Option<(f32, f32)> {
     let med = median_f32(v)?;
     let mut dev: Vec<f32> = v.iter().map(|x| (x - med).abs()).collect();
     let mad = median_f32(&mut dev)?;
     Some((mad, med))
+}
+
+/// Global statistics must leave the baseline slices intact. For large chunks
+/// select each median in two read-only passes using one 16-bit histogram.
+/// For small chunks a disposable copy costs less than the histogram.
+fn global_med_mad(samples: &[f32]) -> Option<(f32, f32)> {
+    const BINS: usize = 1 << 16;
+    if std::mem::size_of_val(samples) <= BINS * size_of::<usize>() {
+        return med_mad(&mut samples.to_vec());
+    }
+    let mut counts = vec![0usize; BINS];
+    let med = radix_median(samples.iter().copied(), &mut counts);
+    let mad = radix_median(samples.iter().map(|x| (x - med).abs()), &mut counts);
+    Some((mad, med))
+}
+
+/// As `median_f32` on nonempty input. Unsigned keys follow `f32::total_cmp`:
+/// flip the sign bit for positives and complement every bit for negatives.
+fn radix_median(values: impl ExactSizeIterator<Item = f32> + Clone, counts: &mut [usize]) -> f32 {
+    fn key(x: f32) -> u32 {
+        let bits = x.to_bits();
+        bits ^ (((bits as i32 >> 31) as u32) | 0x8000_0000)
+    }
+    fn decode(k: u32) -> f32 {
+        f32::from_bits(if k >> 31 == 0 { !k } else { k ^ 0x8000_0000 })
+    }
+    // Find the bin containing the requested rank and its rank within the bin.
+    fn locate(counts: &[usize], mut rank: usize) -> (usize, usize) {
+        for (i, &count) in counts.iter().enumerate() {
+            if rank < count {
+                return (i, rank);
+            }
+            rank -= count;
+        }
+        unreachable!("rank must be within the sample count")
+    }
+
+    let n = values.len();
+    counts.fill(0);
+    for x in values.clone() {
+        counts[(key(x) >> 16) as usize] += 1;
+    }
+    let (high, rank) = locate(counts, n / 2);
+    // If the two middle keys straddle high words, also keep the greatest
+    // key below this bin while counting its low words.
+    let split = n.is_multiple_of(2) && rank == 0;
+    let mut lower = 0;
+    counts.fill(0);
+    for x in values {
+        let k = key(x);
+        let bin = (k >> 16) as usize;
+        if bin == high {
+            counts[(k & 0xffff) as usize] += 1;
+        } else if split && bin < high {
+            lower = lower.max(k);
+        }
+    }
+    let (low, within) = locate(counts, rank);
+    let value = |word| decode(((high << 16) | word) as u32);
+    let hi = value(low);
+    if n % 2 == 1 {
+        return hi;
+    }
+    let lo = if split {
+        decode(lower)
+    } else if within > 0 {
+        hi
+    } else {
+        value(counts[..low].iter().rposition(|&n| n != 0).unwrap())
+    };
+    // median_f32 takes the lower half's maximum starting at -infinity,
+    // including when that entire half consists of negative NaNs.
+    (f32::NEG_INFINITY.max(lo) + hi) / 2.0
 }
 
 /// QuartiCal 0.2.7's `mad_flags` on one data chunk (unwhitened residual,
@@ -401,7 +484,6 @@ pub fn flags_quartical(
     let ids: Vec<usize> = (0..nrow).map(|r| qc_bl_id(a1[r], a2[r], nant)).collect();
     let part =
         |r: usize, c: usize, k: usize, im: usize| res[((r * nchan + c) * ncorr + k) * 2 + im];
-    let unflagged = |r: usize, c: usize| flag[r * nchan + c] != 1;
     let scale = 1.4826_f32;
     let inf_or = |t: f64| if t * t == 0.0 { f64::INFINITY } else { t * t };
     let (bl_t2, gbl_t2, maxdev2) = (
@@ -414,24 +496,40 @@ pub fn flags_quartical(
         .iter()
         .flat_map(|&k| [(k, 0usize), (k, 1usize)])
         .collect();
+    // Every part has the same mask. Count once to give each baseline an
+    // exact slice, even for interleaved rows and entirely flagged baselines.
+    let mut offsets = vec![0usize; nbl + 1];
+    for (r, &b) in ids.iter().enumerate() {
+        offsets[b + 1] += flag[r * nchan..(r + 1) * nchan]
+            .iter()
+            .filter(|&&f| f != 1)
+            .count();
+    }
+    for b in 0..nbl {
+        offsets[b + 1] += offsets[b];
+    }
     // per (correlation, part): the global (mad, med), the baselines' (mad, med)
     type MedMad = ((f32, f32), Vec<(f32, f32)>);
     let med: Vec<MedMad> = parts
         .par_iter()
         .map(|&(k, im)| {
-            let mut all = Vec::new();
-            let mut per: Vec<Vec<f32>> = vec![Vec::new(); nbl];
-            for r in 0..nrow {
+            let mut samples = vec![0.0; offsets[nbl]];
+            let mut cursor = offsets[..nbl].to_vec();
+            for (r, &b) in ids.iter().enumerate() {
+                let next = &mut cursor[b];
                 for c in 0..nchan {
-                    if unflagged(r, c) {
-                        let v = part(r, c, k, im);
-                        all.push(v);
-                        per[ids[r]].push(v);
+                    if flag[r * nchan + c] != 1 {
+                        samples[*next] = part(r, c, k, im);
+                        *next += 1;
                     }
                 }
             }
-            let g = med_mad(&mut all).unwrap_or((0.0, 0.0));
-            drop(all);
+            let g = global_med_mad(&samples).unwrap_or((0.0, 0.0));
+            let mut remaining = samples.as_mut_slice();
+            let mut per: Vec<_> = offsets
+                .windows(2)
+                .map(|w| remaining.split_off_mut(..w[1] - w[0]).unwrap())
+                .collect();
             let b: Vec<(f32, f32)> = per
                 .par_iter_mut()
                 .map(|v| med_mad(v).unwrap_or((0.0, 0.0)))
@@ -585,11 +683,11 @@ fn flags_quartical_serial(
                     }
                 }
             }
-            if let Some(m) = med_mad(&mut all) {
+            if let Some(m) = med_mad_serial(&mut all) {
                 gbl[im] = m;
             }
             for (b, v) in per.iter_mut().enumerate() {
-                if let Some(m) = med_mad(v) {
+                if let Some(m) = med_mad_serial(v) {
                     bl[b][im] = m;
                 }
             }
@@ -1142,6 +1240,48 @@ mod tests {
         assert!(n < nrow * nchan / 50, "{n} flagged");
     }
 
+    #[test]
+    fn mad_buffers_match_allocating_mad_bits() {
+        let bits = |s: Option<(f32, f32)>| s.map(|(mad, med)| (mad.to_bits(), med.to_bits()));
+        let check = |v: &[f32]| {
+            let expected = bits(med_mad_serial(&mut v.to_vec()));
+            assert_eq!(bits(med_mad(&mut v.to_vec())), expected, "{v:?}");
+            assert_eq!(bits(global_med_mad(v)), expected, "{v:?}");
+        };
+        check(&[]);
+        check(&[-0.0]);
+        check(&[-0.0, 0.0]);
+        check(&[2.0, -1.0, 2.0, 2.0, 4.0, 4.0]);
+        check(&[f32::MAX, f32::MAX]);
+        check(&[f32::NEG_INFINITY, 0.0, 1.0, 2.0, f32::INFINITY, f32::NAN]);
+        let mut seed = 623;
+        // Exercise both sides of the switch from a copy to radix selection.
+        let samples: Vec<_> = (0..=131_074).map(|_| gauss(&mut seed) as f32).collect();
+        for n in [1, 2, 63, 256, 131_072, 131_073, 131_074] {
+            check(&samples[..n]);
+        }
+    }
+
+    #[test]
+    fn radix_median_matches_selection_bits() {
+        let mut counts = vec![0; 1 << 16];
+        let mut check = |v: &[f32]| {
+            let expected = median_f32(&mut v.to_vec()).unwrap();
+            let actual = radix_median(v.iter().copied(), &mut counts);
+            assert_eq!(actual.to_bits(), expected.to_bits(), "{v:?}");
+        };
+        // Middle keys in different high words, in the same high word, and tied.
+        check(&[-9.0, -2.0, 1.0, 3.0]);
+        check(&[4.0, 2.0, 2.0_f32.next_up(), -3.0]);
+        check(&[-3.0, 2.0, 2.0, 4.0]);
+        check(&[-0.0, 0.0]);
+        check(&[-0.0, -0.0]);
+        check(&[f32::NEG_INFINITY, f32::INFINITY]);
+        check(&[-f32::NAN, 3.0]);
+        check(&[1.0, f32::NAN, f32::NAN]);
+        check(&[f32::MAX, f32::MAX]);
+    }
+
     /// Issue #435: the parallel rule is the serial one byte for byte, with
     /// flags (1 and other nonzero values), NaN and infinite residuals, a
     /// baseline of zero MAD, autocorrelations, two and one correlations, and
@@ -1188,8 +1328,11 @@ mod tests {
                 *v = 0.0;
             }
         }
-        // baseline (1, 2): every value 0.5, so its MAD is zero
+        // One baseline has no samples and another has zero MAD.
         for r in 0..nrow {
+            if a1[r] == 2 && a2[r] == 3 {
+                flag[r * nchan..(r + 1) * nchan].fill(1);
+            }
             if a1[r] == 1 && a2[r] == 2 {
                 for c in 0..nchan {
                     for k in 0..ncorr {
