@@ -271,6 +271,7 @@ CLI receipts are `snel.receipt` version 2 from then on (key
 
 ## The core port and simplification
 
+- [Scratch space for QuartiCal residual flags (#623)](results/mad-buffers-623/README.md) (2026-12-22, glacier, synthetic small cut). A single baseline gather, radix selection for large global statistics and in-place deviations reduced peak live Rust allocation from 706.8 to 200.6 MiB and median wall time from 320.0 to 155.4 ms. All masks matched the serial rule.
 - [W4-2 and W4-7, boundary checks](w4-2-boundaries.md): sized, C-order and overflow checks on every extension binding; `flag_rows` lengths; span-row coverage; zarr order and dtype checks and the out-of-order fallback in `core_fetch`; the `gpu` feature in `snel check`.
 - [W4 final review](w4-review.md): no archived result is affected and the kernels are bit-identical across thread counts; 17 findings (1 high, the solver options missing from receipts; 8 medium; 8 low); v0.1.0 is go after W4-1, W4-3 and W4-5.
 - [W4-3, closure and flux-standard kernels in the extension](w4-3-kernels.md): no kernel call runs Cargo; standalone builders and dead fallbacks deleted; byte-identical, and a wheel without cargo runs both (W4R-06, W4R-16).
