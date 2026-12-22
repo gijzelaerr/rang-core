@@ -151,3 +151,7 @@ scope note lists the v0.8.0 candidates).
 Rerun, 2026-12-14, nash, main 42439a86 (after #200, #204, #208; rules of #192 comment 7709510890): **L-1 still does not pass.** Pass now: L4 (rel L2 3.8e-7), L1 (CASA on spw 0:41~42, FLAG exact). Fail: L6 nearest and linear on WEIGHT_SPECTRUM only (rang = CASA × 1.0000285, max rel 2.86e-5 and 1.37e-4 against 1e-6 and 1e-4; DATA and FLAG agree), L8 (read now; dirty 4.5e-6, PSF 1.5e-6 against 3e-7). Table in [results/l1-line-gate](results/l1-line-gate/README.md) section 4.
 
 Second rerun of L6 and L8, 2026-12-14, nash, main 8b1ec134 (after #204b; rang's L8 arm at `-wgridder-accuracy 1e-6`, as WSClean's): L6 nearest **passes** (WEIGHT_SPECTRUM max rel 1.28e-7), L8 **passes** (dirty 2.4e-7, PSF 1.2e-7 against 3e-7), L6 linear **fails** in 13 cells (WEIGHT_SPECTRUM max rel 1.09e-4 against 1e-4; median ratio 1.0000001). Gate L-1 does not pass on that row; L12 at 1,000 km/s is unread. Section 5 of [results/l1-line-gate](results/l1-line-gate/README.md).
+
+## Batch run 2026-12-22 (nash, eso137-l): not measurable there
+
+`flag.line_safe.galactic_hi: calibrators` added 0 cells: the entry's flag stage covers the target only (`flag.fields: [target]`). No batch-run rule is frozen in this note; the row stays on the list. Archive: [research/results/batch/2026-12-22/README.md](results/batch/2026-12-22/README.md).

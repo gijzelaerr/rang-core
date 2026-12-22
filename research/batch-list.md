@@ -10,7 +10,7 @@ full size; its reading moves the row to the log below.
 (batch-run.md section 7); since 2026-12-14 arms share the stages they agree on and the table
 holds the flagged fraction (sections 8 and 10, checked on a dev fixture on nash). The set of
 full-size runs is [batch-set-nash.yaml](batch-set-nash.yaml): since 2026-12-21 the ESO 137-006
-entry alone, weekly. No batch run has been made yet.
+entry alone, weekly. First batch run 2026-12-22 ([results/batch/2026-12-22](results/batch/2026-12-22/README.md)): four of its five options changed nothing on that entry and wait for a set that can read them.
 
 ## Waiting
 
@@ -37,3 +37,8 @@ whoever reads the option's own arm by its note's rule.
 | Batch run (date, commit, entry) | Option | Reading | Decision |
 | --- | --- | --- | --- |
 | no batch run (2026-12-15, owner decision on #458) | xf-calwt | removed before a batch run: the owner turned `calibrate.xf_calwt` on by default on the case in research/xf-calwt-458.md section 5 | default on; `xf_calwt: false` keeps the old weighting |
+| 2026-12-22 `v0.7.0-26-g00030d25` eso137-l | sp-phase-least-squares | changed alone (compact peak 1.04 %), not worse; fitted to the entry's Sp, Sp, Sa schedule | null by sp-phase-from-ap-533.md section 4: residual robust rms +0.07 %; removed from the list, stays off |
+| 2026-12-22 `v0.7.0-26-g00030d25` eso137-l | galactic-hi-cal | not worse alone; 0 cells flagged (the entry flags the target only) | not measurable on this entry; stays on the list |
+| 2026-12-22 `v0.7.0-26-g00030d25` eso137-l | phase-lsq | not worse alone; byte-identical to the average_freq-only arm (no calmode p term) | not measurable on this entry; stays on the list |
+| 2026-12-22 `v0.7.0-26-g00030d25` eso137-l | vdiff-reweight | not worse alone; no pipeline product changed (unit imaging weights) | null by vdiff-reweight-417.md section 4 on dirty images with the MS weights (V rms -5.6 %, compact flux 3.3 %); the pipeline images do not see it here; stays on the list |
+| 2026-12-22 `v0.7.0-26-g00030d25` eso137-l | antenna-outliers | not worse alone; 0 cells added (input already flagged), fitted to firstpass-avg8 | not measurable on this entry; stays on the list |

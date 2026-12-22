@@ -1,0 +1,244 @@
+# Empty columns before the prediction FFT (#620)
+
+**The sparsity test survives.** On glacier (Windows, 2026-12-22) the two
+3 mJy Högbom pilot models left 68.1% and 78.0% of their columns empty.
+The deeper 1 mJy model left only 0.46% empty. These are two flag selections
+on one field and a depth comparison. On a small synthetic visibility
+cut with these saved models, the final predictor saved 11.8% and 14.6%
+at 3 mJy (repeat 12.4% and 16.2%). The 1 mJy control changed direction
+between runs. Every timed prediction matched the dense visibility bits.
+
+## Measurements
+
+Count a pixel when its corrected value differs from zero, with both signs
+of zero empty. The first FFT transforms along `i` at fixed `j` in the
+gridder's `image[i * ny + j]`. Thus an occupied FFT column is a FITS row.
+Counts exclude FFT padding. [All 211 counts](results/sparse-predict-620.csv)
+give the saved path, completed major cycle (`final` if unknown), image
+side, occupied columns, rows and pixels. Paths starting with `outputs/620`
+are worktree fixtures. All others are relative to `D:\rang\outputs`.
+
+### Real pilot
+
+The [pilot](gemclean-heldout.md) used received flags (A) and additional
+baseline flags (B). [Issue #28](gemclean-stop28.md) saved these models
+under `stop28-20261116/pilot/{a,b}-*mjy-{default,e0.02}-model.fits`,
+4096² at 3 arcsec, Briggs 0.5, gain 0.1. Each shorter run's cycle records
+match the prefix of the default run after removing `seconds`. Only these
+endpoints were saved. Component totals alone cannot reconstruct the
+other cycles. No observation was reprocessed.
+
+| Selection | Stop | Cycle | Columns | Rows | Pixels |
+| --- | --- | ---: | ---: | ---: | ---: |
+| A, 3 mJy | 0.02 | 3 | 1305 | 1592 | 43366 |
+| A, 3 mJy | default | 5 | 1305 | 1592 | 43376 |
+| B, 3 mJy | both | 3 | 901 | 872 | 22132 |
+| A, 1 mJy | 0.02 | 4 | 4077 | 3999 | 379882 |
+| A, 1 mJy | default | 8 | 4077 | 4000 | 380354 |
+
+The 195 archived inputs include 67 from `stop28-20261116`, 96 channel
+models from `20261216-host167` (GeMClean and WSClean), 16 from
+`u23-20261113-01/gc/gc-hogbom-r1`, 15 from `w4` and one from
+`ts-p1-20261116`. Excluded multiscale runs, primary-beam corrected
+products and MFS summaries. Several channels and repeat runs share support.
+
+### Small Högbom fixtures
+
+Each entry is **columns / rows / pixels** of the cumulative model after
+that cycle. GeMClean skips prediction on the initial zero model.
+
+| Cycle | Test fixture, 128² | Point, 256² | Crowded, 256² | Disc, 256² |
+| ---: | --- | --- | --- | --- |
+| 1 | 2 / 3 / 3 | 17 / 17 / 18 | 26 / 25 / 29 | 11 / 11 / 12 |
+| 2 | 3 / 3 / 5 | 37 / 36 / 42 | 197 / 201 / 444 | 142 / 177 / 670 |
+| 3 | 4 / 7 / 10 | 94 / 80 / 119 | 237 / 234 / 752 | 167 / 202 / 1046 |
+| 4 | 71 / 86 / 390 | 182 / 181 / 350 | | |
+| 5 | 101 / 103 / 733 | | | |
+| 6 | 105 / 104 / 793 | | | |
+
+Base `db819203`. Used glacier's existing `snel._core` (SHA-256
+`cbc3fc566f8d939ddbe385489012e32c58083d0997e220b36be76b3f34305b8e`).
+`tests/test_gemclean_report_determinism.py::make_ms` supplies the test
+sky and sampling (seed 20261130, 336 rows × 8 channels). On that sampling
+also used the `core/src/gemclean/sim.rs` sky recipes reproduced in Python
+(xorshift seed 20261102, 50 points, 5000 crowded sources or eight discs
+and 20 points). For these three, predict with `dirty2vis`, ε 1e-9, flip v
+and w, add 0.005 Jy Gaussian noise per part and correlation
+(`default_rng(20261102)`, real then imaginary), store complex64.
+These are small cuts of the sky recipes on the fixture baselines.
+
+GeMClean single scale, one thread, 30 arcsec, Briggs 0, gain 0.1, mgain
+0.8, 2000 components, auto-threshold 1 on the original fixture and
+absolute threshold 1 mJy on the others. Increased `-nmiter` from 1 to the
+component stop and checked component-count prefixes. Local scripts and
+products in `outputs/620/{cycles.py,sim.py,count.py,sim.log,*-report.json}`.
+
+For the saved FITS I evaluated the centred `Setup::global_corrections`
+formula in NumPy (Gauss–Legendre ES correction in u, v and w, n-shift on,
+no division by n). The historical FFT plans were unavailable. Used
+explicit grid side 1.5 times the image side and kernel rows 220 (f32)
+and 682 (f64). Checked every pixel's zero mask before and after each
+correction. Neither changed support. Also checked the 16 small models
+using the f32 plans returned by the installed gridder at ε 1e-4
+(128², row 198, grid 216² and 256², row 220, grid 392²). The numbers
+measure corrected FITS snapshots, with the precision limits of the files.
+
+## Implementation and checks
+
+`degrid_images` used to pass every image column to `image_to_grid` on
+every active plane. Even a completely empty column incurred a full
+u transform. The change collects occupied image indices and their
+wrapped grid destinations once after correction. It checks occupancy
+after each strip of 64 rows. Above one-third occupancy it stops the
+scan and uses the contiguous dense path. The sparse path
+clears needed rows before writing into them because a reused grid
+can still hold a previous plane's v FFT.
+The row FFTs and phase-screen calculation are unchanged.
+
+The first build, test and quick-check attempts timed out creating
+`D:\rang\locks\heavy-mutex`. Once the lock was writable, the release
+build and all 16 non-ignored `wgridder::tests` passed under the shared
+four-slot, 8 GB lock on glacier for the initial version
+(`outputs/620/gridder-tests.log`).
+
+`skipping_empty_columns_keeps_visibility_bits` used the same prepared plan
+for the public predictor and a forced dense prediction. Both components
+matched via `to_bits` on all 42 original cases, all 48 at the half cutoff
+and all 60 at the final one-third cutoff, including both signs of zero.
+The final test uses f32 and f64, 0, 1, 7, 9, 14, 15, 21, 22, 41 and 42
+occupied columns, no w-gridding, centred w-gridding and a shifted centre.
+The image grew from 64 × 42 to 96 × 42 to exercise a partial second
+strip. Each case uses a single reusable grid and 120 rows × 3 channels
+(seed 620, ε 1e-4). Both revised versions passed all 16 gridder tests
+(`outputs/620/{fallback,final}-gridder-tests.log`).
+
+The quick check on the half-occupancy version
+(`outputs/check/20261222T192015Z-quick.{log,json}`) **failed**. Ruff
+0.17.3 and its format check, the three Cargo format and Clippy checks
+(`-D warnings`), `git diff --check`, the release builds, Rust tests
+(23 root and 532 core passed, 1 and 5 ignored), extension build and
+Windows output hashes passed. All eight stages matched the glacier
+reference `079b840a` on `win32-amd64-ucrt10.0.26100`. Pytest could not
+create its default temp directory. The sandbox denied access to the
+Ubuntu archive share, so the gain gate lacked its inputs, and the
+Linux leg could not start Ubuntu.
+
+Reran the full Python suite with `TMPDIR` in `outputs/620/t`. Stopped it
+after it stalled at 50% (`outputs/620/pytest.log`, 1,910 pass, 90 skip
+and 8 failure markers, no final summary). The last active tests involved
+MCP or Zarr. Even `asyncio.run(asyncio.sleep(0))` in this venv hung in
+`socket.accept` while building the event loop's socket pair. The eight
+failures were not diagnosed.
+
+On the final code, reran `python tools/check_all.py --quick` with
+`-- --pytest-paths` limited to eight files. The exact command and step
+results are in `outputs/check/20261222T201125Z-quick.{log,json}`.
+The same Rust, formatting, Clippy, extension and output-hash checks
+passed. Pytest passed 73 and skipped one in 9.57 s. The gain archive
+and Linux leg remained unavailable, so this check also **failed**.
+
+## Indicative prediction timing on glacier, small cut
+
+Windows, 16 Rayon threads, exclusive `heavy_lock.py run --`. Used the
+release core library test binary built under the shared lock. For each
+saved model, set `MODEL_FITS` to the file's absolute path and run
+`wgridder::tests::sparse_prediction_timing --exact --ignored --nocapture`.
+Each pair compares forced dense prediction with the public predictor
+on the same prepared f32 plan. The initial dense prediction is the
+reference. Discard one warm-up pair, then alternate the order over four
+pairs, dense first on pairs 1 and 3. Compare both visibility components
+with the reference via `to_bits` after each call, outside the timer.
+Times include correction, FFTs, degridding and clearing the work grids.
+They exclude FITS I/O, plan construction and the rest of CLEAN. Savings
+are one minus the ratio of the two median prediction times.
+
+Synthetic UVW from `case`, seed 620, 65,536 rows × three channels
+(1.0, 1.2 and 1.4 GHz), maximum |w| 6,000 λ at 1.4 GHz, no weights,
+flip v and w, ε 1e-4. All three default-stop pilot plans used kernel
+220, support 7, 6160² grid and 15 planes.
+
+### First run and change of rule (2026-12-22)
+
+Initially even one empty column triggered the sparse path. All visibility
+comparisons passed. Rust 1.99.1, `outputs/620/{time620.py,pilot-timing.log}`.
+
+| Pilot | Dense pairs (ms) | Initial pairs (ms) | Dense / initial median (ms) | Time saved |
+| --- | --- | --- | ---: | ---: |
+| A, 3 mJy | 802.03, 767.46, 739.77, 764.61 | 682.00, 707.27, 660.54, 656.49 | 766.03 / 671.27 | 12.4% |
+| B, 3 mJy | 761.29, 741.02, 749.24, 748.40 | 635.72, 633.33, 646.28, 633.43 | 748.82 / 634.58 | 15.3% |
+| A, 1 mJy | 753.03, 753.90, 755.22, 782.91 | 951.08, 958.15, 965.24, 985.70 | 754.56 / 961.70 | −27.5% |
+
+The deep model saved only 19 transforms out of 4096 per plane while
+still clearing entire rows and gathering indexed columns. It lost time
+in every pair. The individual costs were not isolated.
+
+### Half-occupancy cutoff (post hoc, 2026-12-22)
+
+Retained the contiguous path above half occupancy and checked two more
+saved models just below the cutoff. H3 is
+`stop28-20261116/bright/h3-plus100-default-model.fits` (1780 of 4096
+columns, 9 planes, grid 6160²). H8 is
+`stop28-20261116/wsclean/h8-abs-nominres-hogbom-j8-model.fits` (1017 of
+2048, 7 planes, grid 3080²). Both use kernel 220. All comparisons
+passed. Rust 1.100.1, `outputs/620/{recheck620.py,fallback-timing.log}`.
+Compare each rule with its own dense arm, as the compiler changed
+after the first run.
+
+| Model | Dense pairs (ms) | Half-cutoff pairs (ms) | Dense / public median (ms) | Time saved |
+| --- | --- | --- | ---: | ---: |
+| A, 3 mJy | 745.37, 748.81, 801.89, 785.06 | 661.40, 671.27, 691.95, 680.15 | 766.93 / 675.71 | 11.9% |
+| B, 3 mJy | 763.52, 748.10, 768.00, 753.03 | 642.66, 632.90, 636.08, 639.97 | 758.28 / 638.02 | 15.9% |
+| A, 1 mJy | 746.26, 746.80, 812.45, 751.91 | 765.61, 752.07, 836.13, 800.01 | 749.35 / 782.81 | −4.5% |
+| H3 | 482.97, 524.24, 505.70, 487.79 | 501.86, 515.97, 533.56, 504.90 | 496.75 / 510.44 | −2.8% |
+| H8 | 92.87, 93.14, 93.46, 95.42 | 96.01, 96.51, 96.87, 98.97 | 93.30 / 96.69 | −3.6% |
+
+At 43.5% and 49.7% occupancy the sparse path lost time in seven of eight
+pairs. The deep model now used the dense FFTs but still scanned the full
+image. Four pairs cannot isolate the cost of the scan from timing noise.
+
+### One-third cutoff (post hoc, 2026-12-22)
+
+Use the sparse path up to one-third occupancy. This keeps both sparse
+pilot cases (22.0% and 31.9%) and avoids both slower boundary cases.
+Stop counting when a strip takes the model above the cutoff. This is
+a heuristic chosen on these cuts. A full-grid crossover for other
+layouts, hosts or precisions has not been measured.
+
+Rust 1.100.1, release `--lib` test binary, `outputs/620/final-timing.log`.
+The public predictor used sparse columns for the 3 mJy pilots only.
+
+| Model | Dense pairs (ms) | Final pairs (ms) | Dense / public median (ms) | Time saved |
+| --- | --- | --- | ---: | ---: |
+| A, 3 mJy | 747.16, 742.78, 759.80, 743.50 | 668.48, 645.58, 660.54, 654.24 | 745.33 / 657.39 | 11.8% |
+| B, 3 mJy | 748.05, 744.72, 740.50, 740.35 | 633.19, 634.60, 629.38, 643.88 | 742.61 / 633.89 | 14.6% |
+| A, 1 mJy | 750.98, 758.91, 740.17, 743.48 | 756.04, 758.09, 746.07, 738.31 | 747.23 / 751.05 | −0.5% |
+| H3 | 471.03, 488.82, 466.63, 471.97 | 480.26, 468.31, 478.05, 466.37 | 471.50 / 473.18 | −0.4% |
+| H8 | 88.93, 89.09, 96.81, 89.46 | 88.87, 89.65, 117.64, 93.65 | 89.28 / 91.65 | −2.7% |
+
+The third H8 pair differed by 21.5%. Kept that pair and repeated the
+entire set once, post hoc, using the same binary and order
+(`outputs/620/repeat-timing.log`). In both runs all 196,608 complex
+visibilities per call matched the dense reference via `to_bits`.
+
+| Model | Dense pairs (ms) | Repeat pairs (ms) | Dense / public median (ms) | Time saved |
+| --- | --- | --- | ---: | ---: |
+| A, 3 mJy | 753.97, 746.11, 756.37, 739.83 | 655.47, 659.15, 681.23, 650.46 | 750.04 / 657.31 | 12.4% |
+| B, 3 mJy | 748.43, 754.80, 738.52, 753.64 | 629.21, 630.19, 631.39, 624.72 | 751.03 / 629.70 | 16.2% |
+| A, 1 mJy | 752.00, 731.65, 748.43, 724.09 | 728.82, 745.94, 725.81, 734.50 | 740.04 / 731.66 | 1.1% |
+| H3 | 483.42, 470.31, 507.34, 470.36 | 471.62, 466.91, 489.21, 478.79 | 476.89 / 475.21 | 0.4% |
+| H8 | 92.25, 101.45, 92.87, 89.10 | 92.43, 91.08, 89.08, 88.72 | 92.56 / 90.08 | 2.7% |
+
+The two sparse pilots each saved time in all eight pairs. All three
+dense-path controls changed direction between runs. The controls
+show no consistent gain. The reason for the H8 outlier is unknown.
+
+## For the coordinator
+
+The gain gate, full pytest and Linux leg still need a host check.
+The measurements apply only to the prediction step on glacier.
+Full-size timing on nash remains with the coordinator.
+
+As a follow-up, accumulate components in their original order by pixel,
+apply the same correction and evaluate the phase screen only where the
+corrected sums survive cancellation. Check that separately against dense
+prediction before considering it for Högbom.

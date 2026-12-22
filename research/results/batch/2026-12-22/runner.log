@@ -1,0 +1,26 @@
+08:56:08 running eso137-l/defaults
+08:56:08 running eso137-l/all
+11:05:12 running eso137-l/on-vdiff-reweight
+11:05:12 running eso137-l/on-phase-lsq
+11:05:12 running eso137-l/on-galactic-hi-cal
+Terminated
+rc=143 wall=8916
+---
+19:31:41 running eso137-l/on-antenna-outliers
+19:31:41 running eso137-l/on-sp-phase-least-squares
+19:31:41 running eso137-l/on-phase-lsq-base
+eso137-l defaults [-] 7330 s: base; flagged 64.432 %
+eso137-l all [galactic-hi-cal, phase-lsq, vdiff-reweight, sp-phase-least-squares, antenna-outliers, phase-lsq-base] 7733 s: changed 1_ring_rms +1.003, 2_residual_rms_inner +0.9984, 3_peaks_minus_base 7, 4_compact_max_rel +0.01022, 6_deepest_negative +1.49, 5_negative_model +1.131; flagged 64.410 % (-0.021 pt)
+eso137-l on-galactic-hi-cal [galactic-hi-cal] 7622 s: not worse 1_ring_rms +1, 2_residual_rms_inner +1, 3_peaks_minus_base 0, 4_compact_max_rel +0, 6_deepest_negative +1, 5_negative_model +1; flagged 64.432 % (+0.000 pt)
+eso137-l on-phase-lsq [phase-lsq] 7551 s: not worse 1_ring_rms +1.002, 2_residual_rms_inner +1.011, 3_peaks_minus_base 7, 4_compact_max_rel +0.004238, 6_deepest_negative +1.165, 5_negative_model +1.014; flagged 64.410 % (-0.021 pt)
+eso137-l on-vdiff-reweight [vdiff-reweight] 8212 s: not worse 1_ring_rms +1, 2_residual_rms_inner +1, 3_peaks_minus_base 0, 4_compact_max_rel +0, 6_deepest_negative +1, 5_negative_model +1; flagged 64.432 % (+0.000 pt)
+eso137-l on-sp-phase-least-squares [sp-phase-least-squares] 7999 s: changed 1_ring_rms +1.003, 2_residual_rms_inner +1.003, 3_peaks_minus_base 5, 4_compact_max_rel +0.01038, 6_deepest_negative +1.687, 5_negative_model +1.112; flagged 64.410 % (-0.022 pt)
+eso137-l on-antenna-outliers [antenna-outliers] 7886 s: not worse 1_ring_rms +1, 2_residual_rms_inner +1, 3_peaks_minus_base 0, 4_compact_max_rel +0, 6_deepest_negative +1, 5_negative_model +1; flagged 64.432 % (+0.000 pt)
+eso137-l on-phase-lsq-base [phase-lsq-base] 8063 s: not worse 1_ring_rms +1.002, 2_residual_rms_inner +1.011, 3_peaks_minus_base 7, 4_compact_max_rel +0.004238, 6_deepest_negative +1.165, 5_negative_model +1.014; flagged 64.410 % (-0.021 pt)
+| 2026-12-22 `v0.7.0-26-g00030d252f74` eso137-l | `galactic-hi-cal` | not worse alone | its note's rule is read on its own arm |
+| 2026-12-22 `v0.7.0-26-g00030d252f74` eso137-l | `phase-lsq` | not worse alone | its note's rule is read on its own arm |
+| 2026-12-22 `v0.7.0-26-g00030d252f74` eso137-l | `vdiff-reweight` | not worse alone | its note's rule is read on its own arm |
+| 2026-12-22 `v0.7.0-26-g00030d252f74` eso137-l | `sp-phase-least-squares` | changed alone | its note's rule is read on its own arm |
+| 2026-12-22 `v0.7.0-26-g00030d252f74` eso137-l | `antenna-outliers` | not worse alone | its note's rule is read on its own arm |
+| 2026-12-22 `v0.7.0-26-g00030d252f74` eso137-l | `phase-lsq-base` | not worse alone | its note's rule is read on its own arm |
+21:47:14 done: /home/gijs/rang-data/outputs/20261222-batch/batch.json

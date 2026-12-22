@@ -249,6 +249,8 @@ ESO 137-006 entry alone, on its own copy under `~/rang-data/batch-set/`. It star
 carries; they are the same for every arm. The UHF entry leaves the weekly set (about 50 h per chain). The run
 takes shared slots and never an exclusive hold. The text below is the proposal as it was.
 
+**First run 2026-12-22** ([results/batch/2026-12-22](results/batch/2026-12-22/README.md)): eight arms, `--no-share`, `all` changed but not worse, no option better. Four of the five options changed no image on this entry (no calibrator flagging, no `calmode p` term, unit imaging weights, input already flagged), so the set as decided cannot read them; choosing a set that can is open for the owner.
+
 [batch-set-nash.yaml](batch-set-nash.yaml) writes out section 5's proposal: `eso137-l` (ESO
 137-006, L band, flag to selfcal) and `uhf-1752418159` (the block of UHF gate run D, flag to
 selfcal), both scored on `image-terms`. **It is a proposal: the owner has not chosen the
