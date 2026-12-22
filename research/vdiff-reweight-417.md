@@ -87,3 +87,7 @@ That is within every frozen bound.
 
 What this does not show: that real short-baseline V on E2-N behaves like a slow sinusoid (weights-48
 section 8 suggests so, but RFI residue may vary faster). Section 4's batch-run reading decides.
+
+## Batch run 2026-12-22 (nash, eso137-l): null on dirty images; the pipeline does not see it there
+
+The entry images with unit weights (`data.weights: uniform`), so only the apply summary differs from the defaults. Read on dirty images of each arm's MS with its own weights (Briggs -0.5, the target): V robust rms 19.09 → 18.03 µJy/beam (-5.6 %), but the median compact-source flux changes by 3.3 % (9 sources above 50σ in the dirty I image), above section 4's 1 %: **null**. The row stays on the list for a set with `as_is` weights. Archive: [research/results/batch/2026-12-22/README.md](results/batch/2026-12-22/README.md).

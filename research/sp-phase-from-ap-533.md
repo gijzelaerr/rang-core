@@ -280,3 +280,7 @@ open case is closed by section 11.
 `solver_step` (values `quartical`, `least_squares`), so that #534's Sd term can take the same key.
 Sections 7-13 and the `ls-*.json` archives were produced under the old name; `sim533ls.py` now
 passes the new one.
+
+## Batch run 2026-12-22 (nash, eso137-l): null
+
+First batch run, `main` 00030d25, the row fitted to the entry (`solver_step: least_squares` on its two Sp terms, schedule Sp, Sp, Sa at 60 s kept). Section 4's rule: the selfcal residual robust rms is +0.07 % against the defaults (17.889 against 17.877 µJy/beam), so **null**; selfcal 6,889 s against 6,661 s, on a shared host beside other jobs, not comparable. The runner reads the arm as changed (a compact peak 1.04 % off), not worse. The row leaves the list; the option stays off. Archive: [research/results/batch/2026-12-22/README.md](results/batch/2026-12-22/README.md).
