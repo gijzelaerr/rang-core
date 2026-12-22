@@ -321,11 +321,12 @@ PB2017 = {
 @pytest.mark.parametrize("name", sorted(PB2017))
 def test_nrao_xcal_flux_is_perley_butler_2017(name):
     """Issue #615: Stokes I is the published spectrum over UHF, L and S band,
-    not its coefficients about 1.47 GHz."""
+    not its coefficients about 1.47 GHz. 1e-6: fluxstd holds 3C 286's
+    coefficients in float32, as CASA's table does (1.04e-7 here)."""
     nu = np.linspace(0.544e9, 3.75e9, 200)
     x = np.log10(nu / 1e9)
     want = 10.0 ** sum(a * x**k for k, a in enumerate(PB2017[name]))
-    assert np.allclose(calmodels.nrao_xcal(name).stokes(nu)[:, 0], want, rtol=1e-7)
+    assert np.allclose(calmodels.nrao_xcal(name).stokes(nu)[:, 0], want, rtol=1e-6)
 
 
 def test_caracal_xcal_keeps_the_shipped_reference_frequency():
