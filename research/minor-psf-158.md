@@ -113,3 +113,11 @@ pass. Why the resync gains only 2× and not the 3.3× of the grid area: the row
 inverse still runs `n/2` transforms (now of 2,268 instead of 4,096), and a
 2,268-point transform (2² · 3⁴ · 7) costs more per point in rustfft than a
 power of two. Not merged under this rule; the owner decides (section below).
+
+## Owner decision (2026-12-22, post hoc)
+
+Gijs chose "Merge opt-in anyway" on the question whether to merge although
+the resync-beam bound missed by 0.4 %. The option merges off by default with
+a row in `batch-list.yaml`; no claim is made. The batch run on nash (timing,
+and WSClean 3.7 multiscale on the same MS as the oracle) reads it.
+
