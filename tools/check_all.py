@@ -35,7 +35,10 @@ itself with the worktree's own venv. In order (research/speedup-tools.md):
 4. **archive**: `SNEL_ARCHIVE_OUTPUTS` is repaired or defaulted by
    `snel.check` itself (`archive_outputs`), so the gate finds the archive
    whichever shell started the check.
-5. **log**: `<worktree>/outputs/check/<UTC time>-<full|quick>.log` and
+5. **C6w**: full local checks on Windows run both polarisation cases in
+   WSL when the C6 inputs and CASA image are present. The Linux pytest
+   selection is independent of this oracle.
+6. **log**: `<worktree>/outputs/check/<UTC time>-<full|quick>.log` and
    `.json` (snel.check's per-step record); the last line is
    `check_all: PASS` or `check_all: FAIL`, with the log path.
 
@@ -618,6 +621,72 @@ def linux_leg(a: argparse.Namespace, root: Path, out) -> int:
     return 0 if status == 0 else 1
 
 
+# CASA runs inside check_formats.CASA_IMAGE on WSL. Probe it without pulling.
+C6W_PROBE = """\
+sets=/mnt/d/rang/outputs/c6-20261106-sets
+for v in poldx polholdout; do
+    for f in "$sets/$v"/{a1-$v.ms,a1-$v.rfi_mask.npz,truth.json}; do
+        if [ ! -e "$f" ]; then echo "inputs absent: $f"; exit 77; fi
+    done
+done
+if ! docker run --pull=never --rm --network none rang-o-casa:6.7.6.14 \
+    sh -c 'test -x /opt/casa/bin/python'; then
+    echo "CASA unavailable: /opt/casa/bin/python in WSL Docker"
+    exit 77
+fi
+"""
+
+C6W_RUN = """\
+export C6W_SNEL_CORE="$M/venv/bin/snel"
+base=$(mktemp -d /mnt/d/rang/outputs/c6w-$(date -u +%Y%m%d)-XXXXXXXX)
+echo "c6w: $base"
+rc=0
+for v in poldx polholdout; do
+    "$M/venv/bin/python" examples/check_c6w.py run "$base/$v" --version "$v" || rc=1
+done
+# A passing run's 2.4 GB of MS copies go; a failing one is kept to read.
+if [ "$rc" = 0 ]; then rm -rf -- "$base"; echo "c6w: removed $base"; fi
+exit "$rc"
+"""
+
+
+def c6w_leg(a: argparse.Namespace, root: Path, out) -> int:
+    """Run both oracles against the locked Linux mirror of this worktree."""
+    if a.quick or os.environ.get("CI"):
+        return 0
+    wsl = ["wsl", "-d", a.wsl_distro, "--", "bash"]
+    status = 0
+    if sys.platform != "win32" or not wsl_ready(a.wsl_distro):
+        reason = f"WSL distro {a.wsl_distro!r} unavailable"
+    else:
+        probe = subprocess.run(
+            [*wsl, "-s"], check=False, input=C6W_PROBE.encode(), stdout=subprocess.PIPE
+        )
+        status = probe.returncode
+        reason = ""
+        if status == 77:
+            reason = probe.stdout.decode(errors="replace").strip()
+            status = 0
+        elif not status:
+            script = Path(a.log).with_suffix(".c6w.sh")
+            script.write_text(
+                linux_script(root, [], a.slots) + C6W_RUN,
+                encoding="utf-8",
+                newline="\n",
+            )
+            status, _ = _tee(
+                [*wsl, wsl_path(script)],
+                root,
+                dict(os.environ),
+                out,
+                feed=lambda f: stream_tree(root, f),
+            )
+    verdict = "FAIL" if status else f"SKIPPED ({reason})" if reason else "PASS"
+    print(f"c6w: {verdict}", flush=True)
+    out.write(f"c6w: {verdict}\n")
+    return status
+
+
 # --- running -----------------------------------------------------------------
 
 
@@ -667,8 +736,9 @@ def inner(a: argparse.Namespace) -> int:
             write_stamps(root, want)
         leg_started = time.perf_counter()
         leg = linux_leg(a, root, out) if a.linux != "off" else 0
+        oracle = c6w_leg(a, root, out)
         leg_wall = time.perf_counter() - leg_started
-        status = status or leg
+        status = status or leg or oracle
         wall = time.perf_counter() - started
         verdict = "PASS" if status == 0 else "FAIL"
         line = f"check_all: {verdict} in {wall:.0f} s (lock wait excluded"

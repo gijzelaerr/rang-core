@@ -34,7 +34,16 @@ sys.path.insert(0, str(HERE))
 
 import check_formats as cf
 from check_gain import rfi_flags
-from snel import cal_apply, cal_chain, cal_gain, cal_pol, calmodels, core_ms, simtruth
+from snel import (
+    cal_apply,
+    cal_chain,
+    cal_gain,
+    cal_pol,
+    calmodels,
+    core_config,
+    core_ms,
+    simtruth,
+)
 from snel.formats import caltable
 
 CASA = "/opt/casa/bin/python"
@@ -293,7 +302,9 @@ def reference(ms, out):
     kc, ks, _ = cal_pol.kcross(ms, field_id=XCAL, solint="inf", combine="", refant=["m000"],
                                estimator="casa", gaintable=cc + [gp], interp=[LIN] * 4,
                                **common)  # fmt: skip
+    config = core_config.validate(core_config.loads(CONFIG), ["calibrate"])
     xf, _, _ = cal_pol.xf(ms, field_id=XCAL, solint="inf", combine="scan",
+                          calwt=config["calibrate"]["xf_calwt"],
                           gaintable=cc + [gp, kc], interp=[LIN] * 4 + [NEAR], **common)  # fmt: skip
     df, _, _ = cal_pol.df(ms, field_id=FCAL, solint="inf", combine="scan", refant=["m000"],
                           minsnr=3.0, minblperant=4, min_data_fraction=None,
