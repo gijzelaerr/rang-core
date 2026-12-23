@@ -245,6 +245,20 @@ pub struct Predictor {
     pub single: bool,
 }
 
+/// Reused across blocks of one prediction. Only the working precision is
+/// populated. The gridder plan itself depends on the UVW of each block.
+#[derive(Default)]
+pub struct PredictBuffers {
+    single: Scratch<f32>,
+    double: Scratch<f64>,
+}
+
+#[derive(Default)]
+struct Scratch<T> {
+    image: Vec<T>,
+    vis: Vec<Complex<T>>,
+}
+
 impl Predictor {
     /// `models` in output-channel order; the gridder's options are those of
     /// gemclean's measurement (`flip_v`, `flip_w`, accuracy, w-term).
@@ -336,10 +350,39 @@ impl Predictor {
     /// the MS's channels `freq`: `rows × nchan`, zero in channels without a
     /// model.
     pub fn predict(&self, uvw: &[f64], freq: &[f64]) -> Result<Vec<Complex<f32>>, String> {
+        let mut out = vec![Complex::default(); uvw.len() / 3 * freq.len()];
+        self.predict_into(uvw, freq, &mut out, &mut PredictBuffers::default())?;
+        Ok(out)
+    }
+
+    /// Storage for the model pixels, converted plane and largest gridder
+    /// visibility buffer. The caller accounts for its own output blocks.
+    pub fn buffer_bytes(&self, rows: usize) -> usize {
+        let mut widths = vec![0usize; self.models.len()];
+        for &k in self.map.iter().flatten() {
+            widths[k] += 1;
+        }
+        let width = widths.into_iter().max().unwrap_or(0);
+        let pixels = self.models[0].pixels.len();
+        let real = if self.single { 4 } else { 8 };
+        self.models.len() * pixels * 8 + (pixels + 2 * rows * width) * real
+    }
+
+    /// As [`Self::predict`], writing directly into a caller-owned block.
+    pub fn predict_into(
+        &self,
+        uvw: &[f64],
+        freq: &[f64],
+        out: &mut [Complex<f32>],
+        buffers: &mut PredictBuffers,
+    ) -> Result<(), String> {
+        if !uvw.len().is_multiple_of(3) || out.len() != uvw.len() / 3 * freq.len() {
+            return Err("uvw must be rows × 3 and out rows × nchan".into());
+        }
         if self.single {
-            self.predict_in::<f32>(uvw, freq)
+            self.predict_in(uvw, freq, out, &mut buffers.single)
         } else {
-            self.predict_in::<f64>(uvw, freq)
+            self.predict_in(uvw, freq, out, &mut buffers.double)
         }
     }
 
@@ -347,7 +390,9 @@ impl Predictor {
         &self,
         uvw: &[f64],
         freq: &[f64],
-    ) -> Result<Vec<Complex<f32>>, String> {
+        out: &mut [Complex<f32>],
+        scratch: &mut Scratch<T>,
+    ) -> Result<(), String> {
         if freq.len() != self.map.len() {
             return Err(format!(
                 "{} channels given, the channel map has {}",
@@ -357,21 +402,32 @@ impl Predictor {
         }
         let rows = uvw.len() / 3;
         let nchan = freq.len();
-        let mut out = vec![Complex::new(0.0f32, 0.0); rows * nchan];
+        out.fill(Complex::default());
         if rows == 0 {
-            return Ok(out);
+            return Ok(());
         }
+        let Scratch { image, vis } = scratch;
         for (k, model) in self.models.iter().enumerate() {
             let chans: Vec<usize> = (0..nchan).filter(|&c| self.map[c] == Some(k)).collect();
             if chans.is_empty() || model.pixels.iter().all(|&p| p == 0.0) {
                 continue;
             }
             let f: Vec<f64> = chans.iter().map(|&c| freq[c]).collect();
-            let image: Vec<T> = model.pixels.par_iter().map(|&p| T::of(p)).collect();
+            model
+                .pixels
+                .par_iter()
+                .map(|&p| T::of(p))
+                .collect_into_vec(image);
             let m = chans.len();
-            let mut vis = vec![Complex::new(T::of(0.0), T::of(0.0)); rows * m];
-            wgridder::dirty2vis(&self.opts, uvw, &f, &image, None, None, &mut vis)?;
-            drop(image);
+            // Unequal channel groups must not double the retained allocation.
+            // dirty2vis clears every element, including inactive cells.
+            let len = rows * m;
+            if vis.len() < len {
+                vis.reserve_exact(len - vis.len());
+                vis.resize(len, Complex::default());
+            }
+            let vis = &mut vis[..len];
+            wgridder::dirty2vis(&self.opts, uvw, &f, image, None, None, vis)?;
             out.par_chunks_mut(nchan)
                 .zip(vis.par_chunks(m))
                 .for_each(|(o, v)| {
@@ -380,7 +436,7 @@ impl Predictor {
                     }
                 });
         }
-        Ok(out)
+        Ok(())
     }
 }
 

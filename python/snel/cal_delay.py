@@ -746,7 +746,9 @@ def zero_kept_of_chunks(results):
     return kept
 
 
-def _solve_field(fld, tb, *, budget, what, average=False, on_solved=None, **opts):
+def _solve_field(
+    fld, tb, *, budget, what, average=False, on_solved=None, chunk_plan=None, **opts
+):
     """`solve` on the rows of `fld` (`snel.cal_gain._Field`) in chunks of
     whole intervals under `budget` (task W3b; None: one call), the stop test
     replayed (`snel.cal_chunks.replayed`); K's referencing is per interval,
@@ -754,6 +756,8 @@ def _solve_field(fld, tb, *, budget, what, average=False, on_solved=None, **opts
     averaged in time within each interval. `on_solved(chunk, arr, sol)`
     (issue #435, without `average`): called after each chunk's final solve
     with the chunk's prepared arrays, still in memory, and its solution.
+    `chunk_plan` is Sd's unaveraged plan when already made to size the
+    in-memory model cache.
     Returns `(DelaySolution, row weights)`."""
     from . import cal_chunks
 
@@ -774,7 +778,7 @@ def _solve_field(fld, tb, *, budget, what, average=False, on_solved=None, **opts
             avg.time_bin,
         )
     else:
-        chunks, block = cal_chunks.plan(
+        chunks, block = chunk_plan or cal_chunks.plan(
             tb, nchan, 4, budget, per_channel=False, what=what
         )
         flag_row, ant1, ant2, bins = fld.flag_row, m["ANTENNA1"], m["ANTENNA2"], tb

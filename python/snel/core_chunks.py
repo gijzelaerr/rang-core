@@ -220,8 +220,12 @@ class ChainBudget:
         """GiB a solve on `nrows` rows needs for a chunk of `cells` cells
         (and, per channel, a block of one whole row), the process
         included."""
+        return _gib(self.fixed_bytes + self.solve_bytes(nrows, cells, per_channel))
+
+    def solve_bytes(self, nrows, cells, per_channel):
+        """Bytes of field metadata and chunk arrays charged to chunk_bytes."""
         cell = self.cell_bytes * int(cells) * (2 if per_channel else 1)
-        return _gib(self.fixed_bytes + CHAIN_ROW_BYTES * int(nrows) + cell)
+        return CHAIN_ROW_BYTES * int(nrows) + cell
 
 
 def _cgroup_limit_bytes(root=Path("/sys/fs/cgroup")):
