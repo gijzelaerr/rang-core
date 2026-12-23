@@ -3722,3 +3722,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-22 | #620 repeat on glacier, small cut, exclusive 16 threads | A, 1 mJy | 8.327 s | – | 740.04 / 731.66 ms, all bits matched |
 | 2026-12-22 | #620 repeat on glacier, small cut, exclusive 16 threads | H3 | 5.571 s | – | 476.89 / 475.21 ms, all bits matched |
 | 2026-12-22 | #620 repeat on glacier, small cut, exclusive 16 threads | H8 | 1.094 s | – | 92.56 / 90.08 ms, all bits matched, `outputs/620/repeat-timing.log` |
+| 2026-12-23 | cpu-430 (nash): snel selfcal R0s (main ef26764b) and Q-conv (WSClean 3.7 + QuartiCal), node 1, exclusive | #430 R0s cut | R 1,504.8 s at 16 threads (median of 3), 13,237.7 s at 1; Q-conv 1,661.0 s at 16, 7,698.9 s at 1 | R 27.3 GB, Q-conv 88 GB (70.5 GB at 1 thread) | R at 4/8/12 threads 3,894.9/2,259.7/1,755.7 s; CPU-s R 15,416 (16) / 13,222 (1), Q 7,854 / 7,674; [cpu-attribution-430.md](cpu-attribution-430.md) |

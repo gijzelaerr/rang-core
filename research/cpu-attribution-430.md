@@ -203,7 +203,7 @@ CPU excess is work per core and how much is parallel overhead.
 - **Validity:** a one-core run stays valid at a neighbour load of up to 4 cores, as for the other runs.
   The other 15 cores of node 1 stay idle under the exclusive hold.
 
-## 9. Result (measured, nash, 2026-12-23; profiles and scaling round 1, the rest pending)
+## 9. Result (measured, nash, 2026-12-23; every set run)
 
 Run root `nash:~/rang-data/outputs/20261223-cpu-430/`. Receipts are in
 [results/cpu-430/receipts/](results/cpu-430/receipts/):
@@ -212,7 +212,10 @@ Run root `nash:~/rang-data/outputs/20261223-cpu-430/`. Receipts are in
 - `runs.json` and `scaling.json`;
 - `spy-P-M.txt`.
 
-All runs ended rc 0 and were valid, with a neighbour load of 0.26-0.34 cores.
+All 19 runs (3 profiles, 12 scaling runs, 2 one-thread arms, 2 smokes) ended rc 0 and were valid,
+with a neighbour load of 0.25-0.34 cores. The chain ran 2026-12-23 08:07-21:29 SAST. Between the round-3
+holds, two shared jobs of #633 step 1 ran (its release build and its staging copy) and one shared
+WSClean 3.8 smoke; none overlapped an exclusive hold.
 
 ### 9.1 Checks
 
@@ -271,21 +274,89 @@ All runs ended rc 0 and were valid, with a neighbour load of 0.26-0.34 cores.
   - At the end the main thread spends 27 s hashing outputs for the receipt (SHA-256, serial).
 - **Idle cores at 16 threads.** N × wall − CPU is 9,323 core-s for R (P-M) and 18,722 for Q-conv.
 
-### 9.3 Thread scaling of R (M; round 1 of 3, rounds 2 and 3 pending)
+### 9.3 Thread scaling of R (M; three rounds, median and range; P1-M for one thread)
 
-| Threads | Wall s | CPU-s | Mean cores | Efficiency vs 4 | Images (3) wall | Solve (2) wall | Apply (2) wall |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 4 | 3,894.9 | 13,769 | 3.5 | 1.00 | 2,791 | 968 | 104 |
-| 8 | 2,259.7 | 14,097 | 6.2 | 0.86 | 1,524 | 606 | 98 |
-| 12 | 1,755.9 | 14,650 | 8.3 | 0.74 | 1,132 | 497 | 95 |
-| 16 | 1,504.8 | 15,416 | 10.2 | 0.65 | 946 | 432 | 96 |
+| Threads | Wall s (median, range) | CPU-s (median, range) | Mean cores | Efficiency vs 1 | Efficiency vs 4 | Images (3) wall | Solve (2) wall | Apply (2) wall |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 13,237.7 (one run) | 13,222 (one run) | 1.0 | 1.00 | – | 10,024 | – | 142 |
+| 4 | 3,894.9 (3,890.9-3,897.0) | 13,769 (13,758-13,774) | 3.5 | 0.85 | 1.00 | 2,791 | 968 | 104 |
+| 8 | 2,259.7 (2,258.4-2,266.9) | 14,115 (14,097-14,122) | 6.2 | 0.73 | 0.86 | 1,526 | 606 | 98 |
+| 12 | 1,755.7 (1,751.9-1,755.9) | 14,658 (14,650-14,659) | 8.3 | 0.63 | 0.74 | 1,132 | 496 | 95 |
+| 16 | 1,504.8 (1,504.7-1,512.0) | 15,416 (15,414-15,418) | 10.2 | 0.55 | 0.65 | 946 | 432 | 96 |
 
-- **Rule 1 reads "rising".** CPU-s rises 12 % from 4 to 16 threads (+1,648 CPU-s), just over the frozen 10 %.
-  But even at 4 threads R uses 13,769 CPU-s, 1.75 times Q-conv's 7,854 at 16. Most of the excess is work, not
-  scaling overhead.
-- **The rise is mostly in the images**, +1,340 CPU-s (10,417 to 11,757). The solve adds +282.
-- **Wall gain from 8 to 16 threads.**
-  - Images: 1.61×.
-  - Solve: 1.40×.
-  - Apply: none (104 to 96 s). The apply is serial (rule 2).
-- One-thread arms (amendment 1) are pending.
+- **The rounds agree** to within 0.5 % in wall and 0.15 % in CPU-s.
+- **Rule 1 reads "rising"**, from 4 to 16 threads (+12 %) and from 1 to 16 (+17 %, +2,194 CPU-s).
+  - The images hold +1,337 of the rise from 4 to 16 (10,417 to 11,754 CPU-s).
+  - The solve holds +278 (3,177 to 3,455).
+  - The apply holds +26.
+- **The wall gain above 12 threads is 14 %** (1,756 to 1,505 s). The frozen bar for an issue on the default
+  thread count is under 5 %, so none is filed.
+- **Rule 2: the apply's wall does not fall** from 8 to 16 threads (98 to 96 s; 142 s on one thread). It is a
+  serial limit and gets an issue.
+- **Even on one thread, R uses 1.72 times Q-conv's CPU** (13,222 against 7,674 CPU-s). Most of R's excess is
+  work per core, not scaling overhead.
+
+### 9.4 Work per core and overhead of scaling (P1-M and P1-Q, one thread; P-M and P-Q, 16 threads)
+
+| Component | R(1) CPU-s | Q(1) CPU-s | R(1)/Q(1) | R(1) − Q(1) | R overhead, 16 − 1 | Q overhead, 16 − 1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Deconvolution** | **5,418** | 302 | **17.9** | **+5,117** | +1,233 | +69 |
+| Grid + FFT, PSF and beams | 2,850 | 1,753 | 1.63 | +1,098 | +234 | +21 |
+| Predict / degrid (R: gemclean + the solve's model; Q: prediction + MODEL_DATA write) | 2,818 | 2,382 | 1.18 | +436 | +125 | +47 |
+| Calibration solve (R: excl. predict; Q: QuartiCal execute) | 1,500 | 3,079 | 0.49 | −1,578 | +378 | +29 |
+| Apply (R only) | 131 | – | – | +131 | +40 | – |
+| I/O, read and other (as 9.2) | 494 | 159 | 3.1 | +335 | +296 | +14 |
+| **Total** (P-M less py-spy's 223 CPU-s at 16) | **13,222** | **7,674** | **1.72** | **+5,548** | **+2,320** | **+180** |
+
+- **R's deconvolution does 18 times WSClean's work on one core.**
+  - Per image the resyncs take 1,644, 1,866 and 1,875 s of one-core wall, against 5-7 s in the minor loops.
+  - The resync counts are the same as at 16 threads (510, 564, 551; `tau` 506, 561, 545).
+  - 1,233 CPU-s more at 16 threads is the resync's parallel overhead. That is 53 % of R's whole scaling overhead.
+- **Grid + FFT is a single-core cause**, at 1.6 times WSClean's inversion per core:
+  - vis2dirty grid is 471 s per image, FFT 331 s and screen 58 s;
+  - dirty2vis degrid is 309 s and FFT 70 s;
+  - it scales well, with an overhead of +234.
+- **Predict is just above the bar per core** (+436). The solve's prediction (1,542 CPU-s on one core)
+  includes the second prediction of the first block (section 9.2).
+- **R's solve does half QuartiCal's work per core** (0.49). This is R's calibration lead, and it holds on one
+  thread too.
+- **Q-conv's overhead of scaling is 2 %** (7,674 to 7,854). Its 16-thread run keeps 4.7 cores busy, so it barely
+  scales.
+
+### 9.5 Causes and issues (rule 3 bars: ≥ 400 CPU-s over Q-conv, or ≥ 45 s serial wall at 16 threads)
+
+| # | Cause | Measure | Kind | Where it goes (rule 4) |
+| --- | --- | --- | --- | --- |
+| 1 | Joined deconvolution's Fourier resyncs: 1,625 resyncs (1,612 `tau`), as R0s runs without `-fast-subminor` | +6,281 CPU-s at 16 threads, +5,117 on one core; 79 % of the excess | single-core, plus scaling (+1,233) | comment on #633 (and #541); #633's step 1 measures `-fast-subminor` on image 1 |
+| 2 | Gridding and FFT CPU per image | +1,310 at 16, +1,098 on one core (1.63×) | single-core | comment on #133 |
+| 3 | The solve's model prediction: a second prediction of the first block, and a prediction GeMClean already made | +513 at 16, +436 on one core; about 540 CPU-s and 46 s re-predicted | single-core | comments on #631 and #119 |
+| 4 | Serial main-thread work: the apply (96-104 s, flat from 4 to 16 threads, 1.7 cores, 77 % MS I/O), the solve's serial MS read (56 s) and solver-flag pass (22 s), and the receipt's SHA-256 (27 s) | ≥ 45 s serial wall | serial | new issue #637 |
+
+- **Below the bar** (recorded as nulls):
+  - I/O and other is +335 CPU-s on one core. It is +617 at 16 threads, from overhead.
+  - Apply CPU is 171 CPU-s.
+  - No component of R's solve is a cause: it uses less CPU than QuartiCal's.
+- **Rule 5:** no cause has gone away on main (ef26764b) against the anchor. P-W and P-M differ by 1.5 % in CPU
+  and give identical pixels.
+
+### 9.6 What is uncertain
+
+- **The trace windows split deconvolution from gridding by time stamps, at a sampling period of 0.5 s.**
+  Work in a window shorter than one sample goes to its neighbour. The 16-thread profile (P-M) also carries
+  py-spy's 4 %.
+- **The predict and solve split in R's parent comes from step walls and trace lines**, not from a
+  per-function profile. The py-spy figures (9.2) are on the main thread only. Rust worker threads are not
+  sampled; perf is closed on nash.
+- **One host, one field, one socket.** Section 8 still holds. The one-thread arms are one round each.
+- **Q-conv's one-thread arm uses `-parallel-gridding 1` and dask 1**, and the comparison of work per core
+  assumes these do not change WSClean's or QuartiCal's work, only its parallelism.
+
+
+### 9.7 For the coordinator
+
+- **Filed:** #637 (`kind: speed`, `area: selfcal`, v0.8.0, Owner unset).
+- **Comments with numbers:** #633, #133, #631 and #119.
+- **Proposed, not implemented:** every direction named in the issues. Nothing in this note changes code.
+- **Next on R's CPU:**
+  - #633 step 1 (`-fast-subminor` on image 1) is the test of cause 1;
+  - after it, #631 and #133.
