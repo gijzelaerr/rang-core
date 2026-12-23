@@ -16,7 +16,9 @@ mJy), so the times compare the same image.
 - **Amendment 1 (section 9, post hoc, 2026-12-23): WSClean tuned.** Of six threading and I/O
   settings tried against the reference, only `-temp-dir` on `/dev/shm` was faster (2-3 %, for 8.5 GB of tmpfs). With it,
   GeMClean is still faster at `-j 16`, with ranges apart: **1.47× (1e-6) and 1.56× (1e-4)**, same
-  image. Against a same-day GD run that ran 2.6 % slow, the 1e-6 figure is 1.42×.
+  image. Side-by-side pairs (9.5) give **1.46× and 1.55×**, with GeMClean's memory 1.09× and
+  0.81× WSClean's when its /dev/shm files are counted. These are the paper's figures. The one
+  GD run 2.6 % slow (cause unknown) was a one-off.
 
 GeMClean stops after 3 major cycles, WSClean after 5. WSClean stops above the threshold (inner peak
 3.47-3.51 mJy against 3.00), so two of G7's class B measures differ as G7 had found (ΔQ/Q 3e-3,
@@ -547,3 +549,43 @@ GD run of 9.4 (268.8 s, 2.6 % above section 8.1's 259.8-262.0 s) stays in the re
   - GD's spread is given over every GD run: section 8's three, 9.4's one and these three.
   - If the cause of 9.4's 2.6 % stays unknown, this note says so. A cause is named only if one
     is found.
+
+#### 9.5 Result (2026-12-23 03:03-04:13 SAST, nash; measured)
+
+All 12 runs ended with rc 0 and are valid, with neighbour load 0.23-0.24 cores. The rebuilt
+`cal.ms` equals section 8's by SHA-256. Every GD and GC model is byte-identical to section 8's.
+The pairs ran in this order: GD, WN, GD, WN, GD, WN, then GC, WM, GC, WM, GC, WM. The chain's
+own log was lost: a launch error sent its stdout to /dev/null. Each run's `result.json`,
+`log.txt` and `measure.json` are complete.
+
+| Arm | Walls s (pair 1, 2, 3) | Median | CPU s | Peak RSS GB | + tmpfs GB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| GD | 261.4, 261.8, 261.4 | **261.4** | 3,427 | 18.38 | – |
+| WN+T4 | 382.0, 383.9, 381.0 | **382.0** | 3,444 | 8.35 | 8.46 |
+| GC | 174.1, 174.8, 174.2 | **174.2** | 2,211 | 13.13 | – |
+| WM+T4 | 270.4, 270.3, 271.8 | **270.4** | 1,613 | 7.74 | 8.46 |
+
+The paper's single pairing is tuned WSClean, with its /dev/shm files counted as memory. Under
+section 6's rule, using these side-by-side runs only:
+
+| Pair | Wall, W/G | Wording | CPU, W/G | Memory, GeMClean / (WSClean RSS + tmpfs, at most) |
+| --- | --- | --- | ---: | ---: |
+| WN+T4 / GD (1e-6) | **1.461 [1.455, 1.469]** | GeMClean faster | 1.005 | **1.09** (18.38 / 16.81 GB) |
+| WM+T4 / GC (1e-4, defaults) | **1.552 [1.546, 1.561]** | GeMClean faster | 0.730 | **0.81** (13.13 / 16.20 GB) |
+
+- **The 268.8 s GD run of 9.4 was a one-off.** These three GD runs (261.4-261.8 s) lie inside
+  9.3's 1 % band. Over all seven GD runs at `-j 16` the spread is 259.8-268.8 s: section 8's
+  259.8, 260.0 and 262.0; 9.4's 268.8; and 261.4, 261.8, 261.4 here. Without 9.4's run it is
+  259.8-262.0 s. The cause of the 2.6 % is unknown. That run was the first after `calibrate` in
+  the setup, with the same model, more CPU time (3,549 s against 3,425-3,446 s) and the same
+  neighbour load, but nothing found explains it.
+- **The figures for the paper**, tuned WSClean with tmpfs counted:
+  - GeMClean is 1.46× faster at 1e-6 and 1.55× faster at 1e-4, with ranges apart, on the same
+    image (9.4's image check).
+  - GeMClean's memory is 1.09× and 0.81× WSClean's.
+  - 9.4's figures from separate rounds (1.466 and 1.561) agree to within 0.6 %.
+- **Kept apart, the default-settings pair** (section 8): 1.49× and 1.60× faster, and GeMClean's
+  memory 2.2× and 1.7× WSClean's.
+- Receipts: [`receipts/wsc-tune/pair/`](results/g7-nash/receipts/wsc-tune/pair/), `tab2.txt` and
+  `setup2.log`. Deleted on nash: the rebuilt `cal.ms`, the input links and gains, the venv, the
+  wheel and the 20 FITS files. The run root is 2.1 MB, and the quota was 8,831 G at the end.
