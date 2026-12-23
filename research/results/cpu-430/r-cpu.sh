@@ -9,7 +9,7 @@ run=$1; venv=$2; cfg=$3; n=$4; out=$run/out; steps=$out/steps.tsv; ms=$run/run.m
 export OMP_NUM_THREADS=$n OPENBLAS_NUM_THREADS=$n MKL_NUM_THREADS=$n RAYON_NUM_THREADS=$n
 sed "s/^  threads: 16$/  threads: $n/" "$cfg" > "$run/selfcal.yaml"
 grep -q "^  threads: $n$" "$run/selfcal.yaml" || { echo "threads not set"; exit 2; }
-pre=(); [ -n "${SPY:-}" ] && pre=("$SPY" record --native --subprocesses --threads --rate 20 \
+pre=(); [ -n "${SPY:-}" ] && pre=("$SPY" record --native --subprocesses --threads --idle --rate 20 \
   --format speedscope -o "$out/selfcal.speedscope.json" --)
 rc=0; t0=$(date +%s.%N)
 "${pre[@]}" "$venv/bin/snel" selfcal --run-dir "$run/selfcal" "$run/selfcal.yaml" "$ms" > "$out/selfcal.log" 2>&1 || rc=$?
