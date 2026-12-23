@@ -340,6 +340,55 @@ limit or rule above.
   causes are a bad reference antenna, low polarised signal-to-noise, an alias
   peak, or how the solver starts. Do not change the solver without a cause.
 
+## Amendment 2 (2026-12-23, before any run on the new tables)
+
+Dated, recorded before any of the tables below has been read by us or any
+block run. It changes no limit or rule above; it adds a hypothesis test that
+comes first.
+
+- **New information (unchecked).** In private correspondence (2026-12-23),
+  Killick reported fitted cross-hand delays of 0.02–0.16 ns on every L-band
+  block and 0.07–0.36 ns (typically 0.13 ns) on most UHF blocks, but 1.0–1.6 ns
+  on eight UHF blocks. Those eight are reported to share a 180° phase step
+  somewhere between about 670 and 910 MHz. Killick also reported 3C138 blocks
+  whose phase breaks up near 1000 MHz, with the band top 40–125° from the rest.
+  These are an outside party's findings, not measured here. Block identities
+  stay in the private key.
+- **Hypothesis H-step.** The 1.0–1.6 ns delays are not real. A KCROSS fit over
+  the whole band fits one slope through a 180° step and so returns a delay far
+  from the true one, and the constant Xf phase taken from the band top then
+  inherits the error. This is the solver fault that Amendment 1 left open, with
+  a named mechanism. It does not say what makes the step.
+- **Test 1, synthetic, before any table.** Simulate parallel- and cross-hand
+  visibilities for a polarised calibrator with a known cross-hand delay
+  (0.13 ns, and 0 and 0.36 ns as controls) plus a 180° cross-hand phase step at
+  a known frequency (700, 800 and 900 MHz, and no step as the control) on the
+  UHF band and channelisation of the #527 tables, with the noise of the
+  existing synthetic calibration. Run snelkat's own KCROSS and Xf solves
+  unchanged. H-step predicts fitted delays of about 1.0–1.6 ns with a step and
+  the true delay without one. H-step **holds** if every stepped case gives a
+  fitted delay more than 0.5 ns from the true one and every unstepped control
+  is within 0.05 ns of it; **fails** if any stepped case is within 0.05 ns of
+  the true delay; anything else is **undecided** and recorded as such.
+- **Test 2, the tables.** Only after test 1 is recorded: read the reported
+  KCROSS and Xf tables. For each block, fit the cross-hand phase per side of
+  the largest phase jump separately. H-step is supported on a block if each
+  side's slope corresponds to under 0.4 ns and the jump is 180° ± 30°. Report
+  every block, including those that do not fit.
+- **If H-step holds.** Rework the solve before any arm is scored: the delay is
+  solved on one side of a step (or on the frequency range chosen below), or
+  held at a value set from the unstepped blocks, and the constant Xf phase is
+  taken from a range chosen by the model's feed-frame U (largest |U_f| under
+  the Perley et al. angles), not from the band top. Those choices, with their
+  limits, go in a further dated amendment before any arm is run on real data.
+  The `kcross-suspect` limit of Amendment 1 is then set from test 1's control
+  spread.
+- **Still open.** What makes the step (instrumental, a feed or band-edge
+  effect, or the model) stays an open question unless test 2 settles it, and
+  is not tested here. The #615 flux-scale report from the same correspondence
+  (3C286 high at 578 and 1054 MHz after the reference correction, RFI and
+  saturation unchecked) is tracked under #615, not here.
+
 ## What is not known
 
 - Equation 9 gives −17.84° at 540 MHz where the prose says near −10°
