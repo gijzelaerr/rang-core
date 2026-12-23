@@ -149,6 +149,11 @@ fits agreed within 0.0000002° after wrapping. All 36 summary rows agree
 with the channel record to display precision. The [run log](../../tool-timings.md)
 includes the scoped Windows checks and the failed first pytest launch.
 
+## Test 3 (Amendment 3)
+
+H-step matched 4 of 8 large-delay blocks and all 9 controls.
+The verdict is **undecided**.
+
 ## For the coordinator
 
 A step alone suffices to displace this estimator on this synthetic UHF grid.
