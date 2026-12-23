@@ -318,7 +318,7 @@ impl Convolver {
 
     /// `reach`: the kernel's rows further than this from row 0 (around the
     /// grid) are zero.
-    fn on_grid<F>(
+    pub(super) fn on_grid<F>(
         n: usize,
         m: usize,
         kernel: F,
