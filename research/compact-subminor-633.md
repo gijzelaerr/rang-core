@@ -190,6 +190,32 @@ before then.
   for deciding step 2. Whether F stands as a measured speed option at full
   size is for the batch run.
 
+### Step 1 harness (dated 2026-12-23, before any T2 run)
+
+[step1.py](results/compact-subminor-633/step1.py) and [chain.sh](results/compact-subminor-633/chain.sh)
+run step 1 as frozen above. Choices the section leaves open, fixed here before the run:
+
+- **Build.** `tools/wheel/build.py` of `main` 000d234f (as cpu-430: x86-64 baseline, runtime
+  SIMD dispatch), one venv for R and F; commit, wheel and `.so` hashes in `venv/BUILD`.
+- **Stage.** The input hashes against `input-check.json`'s list, a real copy
+  (`cp -a`), the held-out flags with `heldout.py`, `sync`, one pre-read before the hold.
+- **Arms.** R: R0s round 1's recorded argv with `-auto-mask-nmiter 2` written out (the
+  default). F: R plus `-fast-subminor`. W: `q-fair.sh`'s image 1 plus
+  `-no-update-model-required -auto-mask-nmiter 2`, WSClean 3.7 native SIF (as #430 Q-conv).
+  All on node 1's 16 cores (`numactl` odd cores 5–35, `--membind=1`), measured by cpu-430's
+  `sampler.py` on core 0; R and F with `SNEL_GEMCLEAN_TRACE` and `SNEL_WGRIDDER_TIMING`.
+- **Deconvolution CPU.** cpu-430's `attrib.py` row `deconvolution (minor+resync)`: CPU from
+  the end of each gridder call to that cycle's `cycle k: minor` mark (candidate set, minor
+  loop, corrections, resyncs). Reported with an inclusive figure that adds `image (other)`
+  (the work after the mark and before the next gridder call: model updates, diagnostics).
+  W's figure is the CPU inside WSClean's `== Deconvolving` sections.
+- **Full rebuilds.** The report's `work.full_scans`: every `Working::refresh_all` (each
+  resync, mask set and stage start), once across channels. Candidate-set builds are not in it.
+- **Validity.** A run counts when it exits 0 and the neighbour load outside node 1 averages
+  ≤ 4 cores. A failed F run is recorded as a result and the hold goes on; a failed R1 stops it.
+- **Plumbing smoke.** One F run at 1024² on cpu-430's smoke cut (#65's 300 s cut), under a
+  shared hold, checks the argv, live trace lines and the attribution rows. It reads nothing.
+
 ## Review (Claude, glacier, 2026-12-23)
 
 - Timing moved from glacier to nash: speed figures come only from the fast
