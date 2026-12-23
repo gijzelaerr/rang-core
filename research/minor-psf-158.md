@@ -121,3 +121,39 @@ the resync-beam bound missed by 0.4 %. The option merges off by default with
 a row in `batch-list.yaml`; no claim is made. The batch run on nash (timing,
 and WSClean 3.7 multiscale on the same MS as the oracle) reads it.
 
+
+## Amendment 1, 2026-12-23: the batch reading, frozen before the first batch run that holds the option
+
+Written before any full-size run with `-minor-psf n`. The batch runner reads
+harm only (`batch-run.md` sections 1 and 3); this section is the note's own
+rule for the `on-minor-psf-n` arm, read by the session that owns the note.
+
+**Pair.** The weekly ESO 137-006 entry (`batch-set-nash.yaml`, multiscale,
+config B): arm `on-minor-psf-n` against arm `defaults` of the same batch run,
+same commit, same MS copy, same host (nash), on the entry's final image. The
+`defaults` arm is the plain control. No arm is rerun to improve a reading.
+
+**Quality (all must hold).**
+- **B1 harm:** the runner's reading is not worse (ring rms 12-25' at most
+  1.02x, residual rms inside 10' at most 1.05x of `defaults`).
+- **B2 compact flux:** each of the runner's 20 brightest compact sources of
+  `defaults` within 1 % of `defaults`' pixel, and their median ratio within
+  0.995-1.005.
+- **B3 total flux:** total model flux of the final image within 1 % of
+  `defaults`'.
+- **B4 restored difference:** rms of (arm − `defaults`) restored MFS image
+  inside 10' at most 0.10 sigma, sigma being 1.4826 times the MAD of the
+  `defaults` residual there.
+- **B5 cycles:** major cycles of every imaging step at most `defaults`' plus one.
+
+**Cost (the purpose).**
+- **B6:** the imaging stages' process CPU of the arm at most 0.85x
+  `defaults`'. Wall and peak RSS are reported, not read. Single pair, so the
+  reading is labelled one sample.
+
+**Decision.** B1-B6 all hold: the claim "same images at at most 0.85x imaging
+CPU on ESO 137-006" is recorded and the default question goes to the owner.
+B1-B5 hold and B6 misses: null on speed, stays off, row removed. Any of B1-B5
+fails: null on quality, stays off, row removed, recorded here. A WSClean 3.7
+multiscale run on the same MS is reported beside it where the batch run has
+one; it is not gated here.
