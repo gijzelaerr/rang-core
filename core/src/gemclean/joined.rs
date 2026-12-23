@@ -171,7 +171,7 @@ fn subtract_step(
 struct State<'a> {
     beams: Vec<&'a Beam>,
     a: Vec<f64>,
-    buffers: [Vec<f64>; 2],
+    delta: Vec<f64>,
     /// One work space for every beam's resync convolution: the entries are
     /// convolved one after another (research/gemclean-memory3.md, arm A).
     conv_work: super::ConvolverBuffers,
@@ -397,6 +397,95 @@ pub(crate) fn spill_read(
     Ok(images)
 }
 
+/// One worker owns whole tile rows and whole inverse FFT pairs. The last
+/// channel finishes the maxima in raster order, including ties and empty
+/// masks, before the integrated rows leave the cache (#632).
+struct ResyncBand<'a> {
+    start: usize,
+    residual: narrow::Values<'a>,
+    map: &'a mut [f64],
+    sum: &'a mut [f64],
+    upper: &'a mut [f64],
+    pixel: &'a mut [usize],
+}
+
+impl ResyncBand<'_> {
+    fn put<R: Copy + Into<f64>>(
+        &mut self,
+        y: usize,
+        pair: &[super::Complex<R>],
+        first: bool,
+        weight: f64,
+    ) {
+        let n = pair.len();
+        let lo = y * n;
+        let hi = (lo + 2 * n).min(self.map.len());
+        let map = &mut self.map[lo..hi];
+        let sum = &mut self.sum[lo..hi];
+        match &self.residual {
+            narrow::Values::Wide(r) => update_pair(map, sum, &r[lo..hi], pair, first, weight),
+            narrow::Values::Narrow(r) => update_pair(map, sum, &r[lo..hi], pair, first, weight),
+        }
+    }
+
+    fn refresh(&mut self, y: usize, n: usize, tile: usize, level: Level, mask: Option<&[bool]>) {
+        let tiles = n.div_ceil(tile);
+        for row in y..(y + 2).min(self.sum.len() / n) {
+            let base = self.start + row * n;
+            for (x, segment) in self.sum[row * n..(row + 1) * n].chunks(tile).enumerate() {
+                let t = row / tile * tiles + x;
+                let (best, pixel) = (&mut self.upper[t], &mut self.pixel[t]);
+                let p = base + x * tile;
+                if let Some(m) = mask {
+                    if row.is_multiple_of(tile) {
+                        (*best, *pixel) = (0.0, usize::MAX);
+                    }
+                    for (i, v) in segment.iter().enumerate() {
+                        if m[p + i] && (*pixel == usize::MAX || v.abs() > *best) {
+                            (*best, *pixel) = (v.abs(), p + i);
+                        }
+                    }
+                } else {
+                    if row.is_multiple_of(tile) {
+                        (*best, *pixel) = (-1.0, p);
+                    }
+                    let v = kernels::max_abs_value(level, segment);
+                    if v > *best {
+                        *best = v;
+                        *pixel = p + segment.iter().position(|x| x.abs() == v).unwrap_or(0);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Widen before subtracting. Even the first term is added to +0.0, as
+/// in `integrate` (a first product of -0.0 must not survive as -0.0).
+fn update_pair<V: Copy + Into<f64>, R: Copy + Into<f64>>(
+    map: &mut [f64],
+    sum: &mut [f64],
+    residual: &[V],
+    pair: &[super::Complex<R>],
+    first: bool,
+    weight: f64,
+) {
+    let n = pair.len();
+    for (y, ((map, sum), r)) in map
+        .chunks_mut(n)
+        .zip(sum.chunks_mut(n))
+        .zip(residual.chunks(n))
+        .enumerate()
+    {
+        for (((out, s), &v), z) in map.iter_mut().zip(sum).zip(r).zip(pair) {
+            let conv = if y == 0 { z.re } else { z.im };
+            let value = v.into() - conv.into();
+            *out = value;
+            *s = (if first { 0.0 } else { *s }) + weight * value;
+        }
+    }
+}
+
 impl State<'_> {
     /// Every channel's map made exact, `r̃_k = r_k − B_k (m_k − m_k,major)`,
     /// then the integrated map from them.
@@ -410,20 +499,53 @@ impl State<'_> {
         touched: &Touched,
         residuals: &[Image],
     ) -> Result<(), String> {
-        let [delta, conv] = &mut self.buffers;
+        let (n, tile, level) = (work.n, work.tile.min(work.n), work.level);
+        // An odd tile boundary can split a pair. Assign two tile rows then.
+        let rows = if tile.is_multiple_of(2) { 1 } else { 2 };
+        let height = rows * tile;
+        let mask = work.mask.as_deref();
+        self.delta.resize(models.slot.len(), 0.0);
         for k in 0..maps.len() {
-            delta.resize(models.slot.len(), 0.0);
-            conv.resize(models.slot.len(), 0.0);
-            touched.delta_into(k, models, delta);
-            self.beams[k]
-                .convolver
-                .apply_into_with(delta, conv, &mut self.conv_work);
-            touched.clear(delta);
-            residuals[k].minus_into(conv, &mut maps[k])?;
+            touched.delta_into(k, models, &mut self.delta);
+            let last = k + 1 == maps.len();
+            let bands = maps[k]
+                .par_chunks_mut(height * n)
+                .zip(work.r.par_chunks_mut(height * n))
+                .zip(work.upper.par_chunks_mut(rows * work.tiles))
+                .zip(work.pixel.par_chunks_mut(rows * work.tiles))
+                .enumerate()
+                .map(|(b, (((map, sum), upper), pixel))| {
+                    let start = b * height * n;
+                    let residual = residuals[k].band(start, map.len())?;
+                    Ok(ResyncBand {
+                        start,
+                        residual,
+                        map,
+                        sum,
+                        upper,
+                        pixel,
+                    })
+                });
+            macro_rules! apply {
+                ($c:expr, $buffers:expr) => {
+                    $c.apply_bands(&self.delta, $buffers, height, bands, |band, y, pair| {
+                        band.put(y, pair, k == 0, self.a[k]);
+                        if last {
+                            band.refresh(y, n, tile, level, mask);
+                        }
+                    })
+                };
+            }
+            let result = match &self.beams[k].convolver.0 {
+                super::Precise::Double(c) => apply!(c, &mut self.conv_work.double),
+                super::Precise::Single(c) => apply!(c, &mut self.conv_work.single),
+            };
+            touched.clear(&mut self.delta);
+            result?;
             since[k].clear();
         }
-        work.r = integrate(maps, &self.a);
-        work.refresh_all();
+        work.stale.fill(false);
+        work.work.full_scans += 1;
         Ok(())
     }
 
@@ -438,7 +560,7 @@ impl State<'_> {
         touched: &Touched,
         residuals: &[Image],
     ) -> Result<(), String> {
-        let [delta, _] = &mut self.buffers;
+        let delta = &mut self.delta;
         for k in 0..maps.len() {
             delta.resize(models.slot.len(), 0.0);
             touched.delta_into(k, models, delta);
@@ -650,7 +772,7 @@ fn joined<M: Measurement>(
     let mut st = State {
         beams: channels.iter().map(|c| c.1).collect(),
         a: a.clone(),
-        buffers: [Vec::new(), Vec::new()],
+        delta: Vec::new(),
         conv_work: super::ConvolverBuffers::default(),
     };
     let mut timings = Timings::default();
@@ -1131,6 +1253,9 @@ fn joined<M: Measurement>(
 }
 
 #[cfg(test)]
+mod resync_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::clean_certified::{Complex, WgridMeasurement};
@@ -1444,7 +1569,7 @@ mod tests {
             .collect()
     }
 
-    fn xorshift(seed: u64) -> impl FnMut() -> f64 {
+    pub(super) fn xorshift(seed: u64) -> impl FnMut() -> f64 {
         let mut state = seed;
         move || {
             state ^= state << 13;
