@@ -1,0 +1,178 @@
+# Compact Högbom sub-minor loops in GeMClean (#633)
+
+**Proposal, 2026-12-23. It is frozen once Gijs says yes to it.** Codex owns the proposal, and Claude (glacier)
+has reviewed it. Nothing is implemented or measured yet. Wait for Gijs's approval
+before writing code. Append results below the protocol and date any change
+to it, marking changes made after seeing results as post hoc.
+
+**Licence mark — from GPL source.** The suggestion came from a review that
+read GPL deconvolution code. This note and any implementation use only
+snelkat's own work and published papers. The references are Clark (1980,
+A&A 89, 377) on correcting a batch of components and [Offringa & Smirnov
+(2017, MNRAS 471, 301)](https://arxiv.org/abs/1706.06786) on sub-minor
+loops. WSClean is a black-box oracle.
+
+## 1. Hypothesis and cause
+
+On #430's R0s imaging cut, keeping only candidate residuals and model
+increments in the sub-minor loop will at least halve deconvolution CPU time
+against R0s and save at least 10% against the existing candidate loop,
+while meeting the WSClean tolerances below.
+
+The [R0s configuration](results/caracal-compare-430/rang-selfcal-r0s.yaml)
+uses `single` **without** `-fast-subminor`. In the #430 profile
+(`e00bcb7b:research/cpu-attribution-430.md` §9.2, P-M and P-Q, nash,
+16 threads), deconvolution took 6,651 CPU-s in R and 370 in Q-conv.
+The difference accounts for 79% of R's CPU excess. Across three images
+the resyncs took 439 s wall and the minor loops 14 s. Of 1,625 reported
+resyncs, 1,612 occurred when the ordinary working map's error bound
+pushed `tau` below 0.5.
+
+[Issue #541](major-single-541.md) already removes that reason to resync.
+In [SubMinor](../core/src/gemclean.rs) and the [joined loop](../core/src/gemclean/joined.rs)
+the pick and its value come from the same candidate residuals and the
+exterior error bound is zero. The loops still update ordinary patches
+on every pick (`subtract_patch` or `subtract_step`), keep pending steps
+and rebuild full maps at the periodic and threshold checks. Comparing
+against #541 separately isolates the saving from removing this work.
+
+## 2. Proposed option
+
+`-compact-subminor` is off by default and requires `-fast-subminor`.
+Keep both existing paths when it is absent. With both flags, start each
+plain or joined Högbom stage from its full residual and active mask.
+Keep #541's fixed candidate set, first maximum in pixel order, channel
+weights, spectral fit, image-sized PSF window, gains and stopping rules.
+Update only the candidate residuals and accumulate per-channel model
+increments there, with no ordinary patch updates or full-map resyncs
+between picks.
+
+Apply the increments once before a mask or stage transition. Rebuild full
+working maps only where the next stage or a diagnostic needs them, including
+the end-of-cycle comparison with the exact residual. Keep the major-cycle
+measurement of the updated model and return its final exact residual.
+The candidate updates omit PSF offsets outside the window and cannot
+supply that result. Picks and the frozen mask can change relative
+to R0s, so this takes the [science route](eval-ladder.md).
+
+## 3. Frozen arms and cut
+
+| Arm | Settings beyond the common ones |
+| --- | --- |
+| R | GeMClean as in R0s, ordinary Högbom |
+| F | R plus `-fast-subminor` (#541 control) |
+| C | F plus `-compact-subminor` |
+| W | WSClean 3.7, default fast sub-minor loop, wgridder |
+
+**Fixture first.** Repeat [#541 §4](major-single-541.md) P (plain) and
+J (three joined channels), in `single` and `dual` to exercise continued
+stages. Use its [settings](results/major-single-541/run.sh) and H6 from
+`examples/gemclean_bench_simulate.py`, 800 points, 1024² at 1.5″, 64
+antennas, 2 h at 8 s, eight channels over 1.3–1.5 GHz, 20 µJy noise.
+Fix sky seed 20261702 and noise seed 20261712. Use the same MS for all
+arms. These are correctness checks only.
+
+**T2 cut — R0s image 1 alone.** This image precedes both selfcal solves.
+Use [#430 amendment 14.2](caracal-compare-430.md)'s
+`20261221-fair-430/K/target-flagged.ms` from the [#65 cut](selfcal-caracal-65.md),
+public MeerKAT UHF block 1752418159 (SCI-20241101-MH-01, [SARAO credit](uhf-s-fetch.md)),
+ILTJ153010, 225 integrations, 439,425 rows and 1,024 averaged channels.
+Verify the [input hashes](results/caracal-compare-430/R0s/fair/input-check.json)
+before applying [the held-out flags](results/caracal-compare-430/heldout.py)
+on a copy (zero-based channel modulo 8 in {3, 4, 5, 6}). All arms read
+the same flags, weights and `DATA`, field 0, without updating the MS.
+No random draw or seed on this development cut. Read it once under this
+rule after the fixture passes.
+
+Use [R's first image](results/caracal-compare-430/R0s/fair/r1-split/W-selfcal-summary.json)
+and [W's image-1 settings](results/caracal-compare-430/R0s/fair/q-fair.sh).
+Fix Stokes I, 4096² at 2″, Briggs 0, padding 1.3, no MF weighting,
+gridder accuracy 1e-4, three joined channels with a two-term spectral fit,
+`-gain 0.1 -mgain 0.9 -niter 1000000 -major-iteration-mode single`,
+`-auto-mask 10 -auto-threshold 0.5 -auto-mask-nmiter 2` and `-j 16`.
+Use `-parallel-gridding 3` on W alone and `-no-update-model-required` on
+both imagers. Run the cut on nash, where its inputs are. Budget 1–2 h once staged. At roughly 5–7 min per image,
+nine GeMClean images and one W reference take about 50–70 min.
+
+## 4. Frozen measures and kill test
+
+1. **Byte-identical off.** On P and J in both modes, compare the pre-change
+   and proposed builds with identical build settings, inputs and output
+   names. Run R and F separately. Require identical file sets and SHA-256
+   of every FITS file and `mask.json` for each pair. Any difference blocks
+   the change.
+2. **Oracle.** On every fixture pair C/W require [#541's X1, X3, F1 and
+   F2](results/major-single-541/score.py). The mask finishing iteration
+   must match, major counts differ by at most one and total model flux by
+   at most 1% of W. For **every** truth point ≥ 200σ, require the absolute
+   difference in model flux in a 6-pixel-radius disc of N pixels to be
+   ≤ 0.02 `|F_W|` + 3σ√(2N/Ω), where F_W is W's model flux in that disc.
+   Use W's inner two-thirds residual σ = 1.4826 MAD and restoring beam
+   area Ω in pixels. In [#541 §5](major-single-541.md) the total flux
+   passed while one or two of 200 apertures failed.
+
+   Check C's final residual in the plain and joined unit tests against
+   a fresh measurement of its final model, pixel by pixel with `to_bits`
+   at the same output precision.
+
+   On T2 require the same iteration and total flux bounds. Use
+   [imgdiff](results/cubical-oracle/imgdiff.py) on the MFS products within
+   0.95° of centre. Define σ there as 1.4826 times the residual MAD.
+   Require rms of the restored difference ≤ 0.10 σ_W, and both σ and
+   restored peak within 1% of W. Sum model flux over the whole plane. Score
+   every C repeat and report R/W and F/W alongside. A failed C run,
+   non-finite product or missed bound kills the proposal before speed counts.
+3. **Cost.** On nash (Linux, 36 cores, an exclusive host lock, nice 19,
+   indicative cut timings, after the cpu-430 chain), run R F C, F C R and C R F,
+   all at `-j 16`. Run W once there for quality. Use the same release build for R, F and C. Sum process
+   user + kernel CPU seconds across the minor stages including setup,
+   resyncs, model updates and diagnostics, excluding the major visibility
+   calculation. Record whole-image CPU, wall and peak working set too.
+   Count every full working-map rebuild once across channels, including
+   stage and diagnostic calls omitted by `Resyncs::total()`. Record causes,
+   CPU per rebuild and exact major residual calls separately.
+4. **Decision.** Missing input, oracle or control evidence leaves the
+   test **undecided**. The proposal **survives** only if 1–2 pass, C has
+   zero in-loop resyncs and fewer full rebuilds than F in each round, and
+   the median of the three paired deconvolution CPU ratios is ≤ 0.50
+   for C/R and ≤ 0.90 for C/F. Otherwise it is **killed**. Record a cost
+   miss as a null even if C beats R.
+
+## 5. Estimates before the test
+
+The #430 receipt `e00bcb7b:research/results/cpu-430/receipts/attrib-P-M.json`
+records five cycles on image 1, 506 `tau` and four threshold resyncs,
+134.49 s resync wall and 4.28 s minor wall.
+
+- **Count.** If F follows [W's five stage lengths](results/caracal-compare-430/R0s/fair/r1-split/Q-image-1.log)
+  (318, 3,669, 4,760, 8,786 and 20,002 picks), its 2,000-step interval
+  alone gives 17 periodic rebuilds. Expect C to have **zero** in-loop
+  triggers and **about five** full rebuilds for cycle diagnostics (about
+  15 over three similar images). The five exact major updates are separate.
+- **CPU.** Use 134.49 / 510 ≈ 0.26 s per reported trigger as a rough
+  rebuild cost. Allow 30 s wall for candidate work, using W's 30.89 s
+  deconvolution wall on image 1 only as a scale. At R's profiled 14.4
+  busy cores, (30 + 5 × 0.26) × 14.4 gives **about 450 CPU-s** for C's
+  deconvolution on image 1, or roughly 1,350 CPU-s across three similar
+  images. Candidate counts, scan cost, occupancy and the saving over F
+  are unknown. The estimate assumes no saving per rebuild.
+
+## Review (Claude, glacier, 2026-12-23)
+
+- Timing moved from glacier to nash: speed figures come only from the fast
+  Linux host (owner, 2026-12-19), and the T2 inputs are on nash.
+- **Arm F alone may take most of the saving.** Section 1 says R0s runs without
+  `-fast-subminor`, and #541's candidate loop already removes the `tau` trigger
+  behind 1,612 of the 1,625 resyncs. #541 measured F as close to WSClean on
+  simulated fixtures. It is not yet on `research/batch-list.md`. The F/R ratio
+  here is therefore a result in its own right, and C/F is what decides #633.
+
+## For the coordinator
+
+After review and owner approval, retain every arm, hash, version, command,
+run path, seed, timing and failed or null result with the measured verdict.
+Keep raw products in ignored outputs and link compact receipts here.
+A pass permits consideration for an opt-in merge only. At merge, mark the
+option unmeasured at full size in the CHANGELOG and add both flags to its
+[batch list](batch-list.md) entry. Leave any full-size claim to the batch
+on `main` and any default change to Gijs.
