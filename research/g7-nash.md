@@ -674,3 +674,34 @@ Choices the plan left open, fixed here before the first timed run. Scripts:
 - **Inputs are this run root's own.** cal.ms is rebuilt and checked against section 8's list.
   Amendment 14's R0s input is a real copy, checked file by file against `input-check.json`. The
   quota cap is 9,500 G (fair.py's own is 9,800 G).
+
+### 10.1 Change to amendment 2, 2026-12-23, before any 3.8 timing run (owner: "keep it fair and complete")
+
+The 5 % rule was too loose: snelkat's wall lead on #430 is only about 7 %, so a 4 % change in
+WSClean would matter. Section 10 changes as follows, and this replaces its rule and step list.
+
+- **Reported whatever it shows.** The paper reports 3.8 for both comparisons (5.2 and #430), in
+  wall, CPU and memory. No threshold decides whether it is mentioned.
+- **Settings search first.** Compare `wsclean --help` of 3.7 and 3.8, and the 3.8 changelog, for
+  new or changed options that affect speed (threading, gridding, reordering, temp files). If
+  there are any, 3.8 gets a short search on the 5.2 job at `-j 16`, like section 9.2 (one run per
+  candidate, and a candidate is kept only if it is ≥ 2 % faster with the same image). The winner
+  is used in the timed rounds. If there are none, 3.7's tuned settings (T4) are used, and the
+  note says so.
+- **Timed rounds, in one exclusive session, each a triple of snelkat, 3.8 and 3.7, in rotating
+  order:**
+  1. 5.2, `-j 16`: GD/WN and GC/WM, three triples each.
+  2. #430 R0s: R (snelkat) and Q-conv (amendment 16 settings) on 3.8 and 3.7, three triples.
+  3. 5.2, `-j 1`, required: GC/WM three triples and GD/WN one triple, matching section 8's counts.
+- **Reading.**
+  - Per triple: snelkat/3.8, snelkat/3.7 and 3.8/3.7 ratios of wall, CPU (user + system) and
+    peak memory, with section 9.5's memory pairing.
+  - Per comparison: the median ratio and range, and "faster" by section 6 when the ranges do not
+    overlap.
+  - Image bounds as before, reported pass or fail. A failed run counts and is not rerun.
+- **Paper.** The paper states, for both comparisons, both versions' numbers and which version
+  its headline uses. If 3.8 changes snelkat's ratio against WSClean, by any amount, the headline
+  moves to 3.8.
+- **Estimate.** About 13–15 h of exclusive time: ~1.75 h for step 1, ~4 h for step 2, ~7 h for
+  step 3, and up to ~1.5 h for the search. It still runs after the cpu-430 chain and before
+  #633 step 1.
