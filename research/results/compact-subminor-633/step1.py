@@ -47,6 +47,7 @@ MASK = [
 ]
 ORDER = ["R1", "F1", "F2", "R2", "R3", "F3", "W"]
 MS = T / "run.ms"
+sys.path.insert(0, str(HERE))  # attrib.py, sampler.py (from cpu-430)
 
 
 def log(*a):
@@ -126,7 +127,12 @@ def stage():
         sh(["sync", "-f", MS])
 
 
-def argv(arm, name):
+SMOKE = (
+    O / "20261214-caracal-compare-S0/runs/K/target-flagged.ms"
+)  # cpu-430's smoke cut
+
+
+def argv(arm, name, ms=MS):
     if arm == "W":
         return [
             "apptainer", "exec", SIF, "stdbuf", "-oL", "-eL", "wsclean", "-name", T / name / "image",
@@ -136,24 +142,27 @@ def argv(arm, name):
             "-auto-threshold", "0.5", "-auto-mask", "10", "-fit-spectral-pol", "2",
             "-save-source-list", "-no-mf-weighting", "-j", "16", "-abs-mem", "100",
             "-parallel-gridding", "3", "-gridder", "wgridder", "-major-iteration-mode", "single",
-            "-no-update-model-required", "-auto-mask-nmiter", "2", MS,
+            "-no-update-model-required", "-auto-mask-nmiter", "2", ms,
         ]  # fmt: skip
     a = [str(T / "venv/bin/python"), *ARGV[1:]]
     a[a.index("-name") + 1] = str(T / name / "image")
-    a[-1] = str(MS)
+    a[-1] = str(ms)
     a[-1:-1] = ["-auto-mask-nmiter", "2"]
+    if ms != MS:  # plumbing smoke: 1024^2 on the smoke cut, nothing read from it
+        i = a.index("-size")
+        a[i + 1 : i + 3] = ["1024", "1024"]
     if arm == "F":
         a[-1:-1] = ["-fast-subminor"]
     return a
 
 
-def run_one(name):
-    arm = name[0]
+def run_one(name, ms=MS):
+    arm = name[0] if not name.startswith("smoke-") else name[6]
     d = T / name
     if (d / "result.json").exists():
         return
     d.mkdir(exist_ok=True)
-    cmd = argv(arm, name)
+    cmd = argv(arm, name, ms)
     env = dict(os.environ, OMP_NUM_THREADS="16", OPENBLAS_NUM_THREADS="16", MKL_NUM_THREADS="16",
                RAYON_NUM_THREADS="16")  # fmt: skip
     if arm != "W":
@@ -174,8 +183,23 @@ def run_one(name):
     r["valid"] = rc == 0 and m["neighbour_cores_mean"] <= 4.0
     dump(d / "result.json", r)
     log("end", json.dumps({k: v for k, v in r.items() if k != "cmd"}))
-    if rc:
+    if (
+        rc and name == "R1"
+    ):  # no control: stop; a failed F run is a result (step 1's rule)
         sys.exit(f"{name} rc={rc}")
+
+
+def smoke():
+    """Plumbing only (shared hold): F's argv on the smoke cut, trace lines live, attrib rows."""
+    run_one("smoke-F", SMOKE)
+    import attrib
+
+    a = attrib.attribute(T / "smoke-F")
+    print(json.dumps([(r["component"], r["cpu_s"]) for r in a["rows"]]))
+    rep = json.loads((T / "smoke-F/image-report.json").read_text())["run"]
+    print(
+        json.dumps({k: rep[k] for k in ("resyncs", "work", "seconds", "major_cycles")})
+    )
 
 
 def runs():
@@ -189,15 +213,14 @@ def runs():
 def gem(name):
     rep = json.loads((T / name / "image-report.json").read_text())
     run = rep["run"]
-    sys.path.insert(0, str(HERE))
     import attrib
 
     a = attrib.attribute(T / name)
-    dec = sum(
-        r["cpu_s"]
-        for r in a["rows"]
-        if r["component"].endswith("deconvolution (minor+resync)")
-    )
+    rows = {r["component"]: r["cpu_s"] for r in a["rows"]}
+    dec = rows.get("gemclean: deconvolution (minor+resync)", 0.0)
+    # Inclusive (section 4.3: setup, model updates, diagnostics): plus the work between the
+    # `cycle k: minor` mark and the next gridder call, attrib's `image (other)`.
+    dec_inc = dec + rows.get("gemclean: image (other)", 0.0)
     log_ = (T / name / "gemclean.log").read_text()
     mask_it = None
     for ln in log_.splitlines():
@@ -208,6 +231,7 @@ def gem(name):
         "model_flux_report": run["model_flux"], "stop": run["stop"], "mask_iteration": mask_it,
         "resyncs": run["resyncs"], "full_scans": run["work"]["full_scans"],
         "seconds": run["seconds"], "deconvolution_cpu_s": round(dec, 1),
+        "deconvolution_inclusive_cpu_s": round(dec_inc, 1),
         "attrib": a["rows"],
     }  # fmt: skip
 
@@ -222,7 +246,6 @@ def wsc(name):
             mask_it = cur
         if ln.endswith("major iterations were performed."):
             major = int(ln.split()[0])
-    sys.path.insert(0, str(HERE))
     import attrib
 
     a = attrib.attribute(T / name)
@@ -233,6 +256,7 @@ def wsc(name):
     )
     summ = [ln for ln in txt if ln.startswith("Inversion: ")]
     return {"major_cycles": major, "mask_iteration": mask_it, "deconvolution_cpu_s": round(dec, 1),
+            "deconvolution_inclusive_cpu_s": round(dec, 1),
             "summary": summ, "attrib": a["rows"]}  # fmt: skip
 
 
@@ -251,11 +275,23 @@ def imgdiff(a, b):
 
 
 def score():
-    res = {name: json.loads((T / name / "result.json").read_text()) for name in ORDER}
+    res, ok = {}, {}
     for name in ORDER:
-        res[name].update(wsc(name) if name == "W" else gem(name))
+        p = T / name / "result.json"
+        res[name] = (
+            json.loads(p.read_text()) if p.exists() else {"name": name, "rc": None}
+        )
+        try:
+            res[name].update(wsc(name) if name == "W" else gem(name))
+            ok[name] = res[name]["rc"] == 0
+        except Exception as e:  # noqa: BLE001  a failed run is a result, recorded as such
+            res[name]["error"] = repr(e)
+            ok[name] = False
     bounds = {}
     for name in ORDER[:-1]:
+        if not (ok[name] and ok["W"]):
+            bounds[name] = {"checks": {}, "all": False, "failed_run": True}
+            continue
         d = imgdiff(name, "W")
         g, w = res[name], res["W"]
         checks = {
@@ -267,21 +303,27 @@ def score():
             "peak_within_1pc": abs(d["peak_ratio"] - 1) <= 0.01,
         }
         bounds[name] = {"imgdiff": d, "checks": checks, "all": all(checks.values())}
-    pairs = [("F1", "R1"), ("F2", "R2"), ("F3", "R3")]
+    pairs = [
+        (f, r) for f, r in [("F1", "R1"), ("F2", "R2"), ("F3", "R3")] if ok[f] and ok[r]
+    ]
 
     def ratio(key):
         rs = [res[f][key] / res[r][key] for f, r in pairs]
         return {
+            "pairs": pairs,
             "rounds": [round(x, 4) for x in rs],
-            "median": round(statistics.median(rs), 4),
+            "median": round(statistics.median(rs), 4) if rs else None,
         }
 
-    cost = {
-        k: ratio(k) for k in ("deconvolution_cpu_s", "cpu_s", "wall_s", "peak_rss_gb")
-    }
-    f_all = all(bounds[n]["all"] for n in ("F1", "F2", "F3")) and all(
-        res[n]["rc"] == 0 for n in ("F1", "F2", "F3")
+    keys = (
+        "deconvolution_cpu_s",
+        "deconvolution_inclusive_cpu_s",
+        "cpu_s",
+        "wall_s",
+        "peak_rss_gb",
     )
+    cost = {k: ratio(k) for k in keys}
+    f_all = all(bounds[n]["all"] for n in ("F1", "F2", "F3"))
     out_ = {"runs": {k: {x: v for x, v in r.items() if x != "attrib"} for k, r in res.items()},
             "bounds": bounds, "cost_F_over_R": cost,
             "verdict_F": "meets the image bounds" if f_all else "fails the image bounds",
@@ -292,12 +334,17 @@ def score():
     rec.mkdir(exist_ok=True)
     dump(rec / "step1.json", out_)
     for name in ORDER:
-        dump(rec / f"attrib-{name}.json", {"rows": res[name]["attrib"]})
+        if "attrib" in res[name]:
+            dump(rec / f"attrib-{name}.json", {"rows": res[name]["attrib"]})
     print(json.dumps({"verdict_F": out_["verdict_F"], "cost": cost,
                       "bounds": {k: v["checks"] for k, v in bounds.items()}}, indent=1))  # fmt: skip
 
 
 if __name__ == "__main__":
-    {"build": lambda: build(sys.argv[2]), "stage": stage, "runs": runs, "score": score}[
-        sys.argv[1]
-    ]()
+    {
+        "build": lambda: build(sys.argv[2]),
+        "stage": stage,
+        "smoke": smoke,
+        "runs": runs,
+        "score": score,
+    }[sys.argv[1]]()
