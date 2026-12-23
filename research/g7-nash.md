@@ -837,3 +837,27 @@ changes.
      markers were set beforehand so that it ends after the search.
    - The steps then run in one further exclusive hold (`inner2.sh`), which `chain.sh` takes as
      soon as the first one ends. `DONE` is written when it ends.
+
+### 10.5 Note, 2026-12-23 23:05 SAST: a neighbour's delete inside the search hold
+
+At about 22:32 SAST another agent on nash deleted about 70 GB without `ionice`. That was inside
+the search hold (`inner.sh`, exclusive from 22:20). Hold 2 (the timed triples) started at
+22:51:53, after the delete, so no timed triple was in that window.
+
+The search runs in the window, from their `measure.json` (neighbour cores = host cores minus
+the run's own, once a second; I/O is not sampled):
+
+| Run | Start | Wall (s) | Neighbour mean | Neighbour max (at) |
+| --- | --- | --- | --- | --- |
+| s-T4-WM (3.8) | 22:28:52 | 271.68 | 0.30 | 1.45 (t = 228 s, 22:32:40) |
+| s-T4-WN (3.8) | 22:33:45 | 373.24 | 0.25 | 1.33 (t = 247 s) |
+| s-IM-WM (3.8), for comparison | 22:46:56 | 273.64 | 0.23 | 1.12 (t = 1 s) |
+
+- s-T4-WM has the only rise that fits the delete: about 1.3-1.45 cores for about 12 s
+  (t = 218-230 s). That is far below the validity limit of 4 cores. Its wall is 0.5 % above 9.5's
+  3.7 T4 figure (270.4 s), which is within run-to-run spread.
+- The search decision does not depend on it. A disturbance can only have slowed s-T4-WM, and
+  `-in-memory` was already 0.7 % slower than it (the rule asks for ≥2 % faster). So 3.8 uses T4
+  either way.
+- Decision: nothing is rerun. The search is one run per candidate and not a triple. The runs
+  stay in the record as they are.
