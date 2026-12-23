@@ -9,7 +9,8 @@ runs=("$@")
 [ ${#runs[@]} -gt 0 ] || runs=(P-W P-M P-Q
   S-N16-r1 S-N12-r1 S-N8-r1 S-N4-r1
   S-N12-r2 S-N8-r2 S-N4-r2 S-N16-r2
-  S-N8-r3 S-N4-r3 S-N16-r3 S-N12-r3)
+  S-N8-r3 S-N4-r3 S-N16-r3 S-N12-r3
+  P1-Q P1-M)
 for r in "${runs[@]}"; do
   for try in 1 2 3; do
     python3 "$here/cpu430.py" done "$r" && break

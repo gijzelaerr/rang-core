@@ -9,7 +9,8 @@ set -euo pipefail
 run=$1; shift; out=$run/out; steps=$out/steps.tsv; ms=${FAIR_MS:-$run/run.ms}; mkdir -p "$out"
 [ -d "$ms" ] && [ ! -L "$ms" ] || { echo "$ms is not a real directory"; exit 2; }
 FMT=/home/gijs/rang-data/oracle-images/rang-formats-oracle_20261030.sif
-export OMP_NUM_THREADS=16 OPENBLAS_NUM_THREADS=16 MKL_NUM_THREADS=16 NUMBA_NUM_THREADS=16
+NT=${NT:-16}   # cpu-430 amendment 1: threads (16 as amendment 14)
+export OMP_NUM_THREADS=$NT OPENBLAS_NUM_THREADS=$NT MKL_NUM_THREADS=$NT NUMBA_NUM_THREADS=$NT
 gr=(-gridder "$GRIDDER"); [ "$GRIDDER" = wstacking ] && gr+=(-wstack-nwlayers-factor 3)
 [ -n "${PDEC:-}" ] && gr+=(-parallel-deconvolution "$PDEC")
 [ -n "${PREO:-}" ] && gr+=(-parallel-reordering "$PREO")
@@ -22,7 +23,7 @@ image() {  # k column automask [extra...]
       -scale 2.0asec -niter 1000000 -gain 0.1 -mgain 0.9 -pol I \
       -channels-out 3 -join-channels -auto-threshold 0.5 -auto-mask "$am" \
       -fit-spectral-pol 2 -save-source-list -no-mf-weighting \
-      -j 16 -abs-mem 100 -parallel-gridding "$PG" "${gr[@]}" \
+      -j "$NT" -abs-mem 100 -parallel-gridding "$PG" "${gr[@]}" \
       -major-iteration-mode single "$@" "$ms" )
 }
 solve() {  # k

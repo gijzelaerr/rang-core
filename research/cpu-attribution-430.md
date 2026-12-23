@@ -174,6 +174,35 @@ Each 0.5 s sample's CPU is assigned to one component, from the process it ran in
 - No full-size timing claim. S's times are a speed investigation's measurement on a development row, not
   a release timing.
 
+## Amendment 1 (2026-12-23, before any R0s run; only #65's 300 s cut had run, as a harness smoke): one-thread arms
+
+**Why:** the coordinator asked for this before the runs. Per-core efficiency is to be separated from scaling
+overhead. The frozen plan had no one-thread arm, so the 4/8/12/16 curve alone could not say how much of R's
+CPU excess is work per core and how much is parallel overhead.
+
+**Added sets.** Both are profiles: one round each, with the trace variables of section 5 and no py-spy.
+
+| Set | Arm | Threads | Cores | Settings |
+| --- | --- | --- | --- | --- |
+| P1-M | M | 1 | node 1's core 5, `--membind=1` | `image.threads: 1`; `RAYON_NUM_THREADS`, `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` all 1 |
+| P1-Q | Q-conv | 1 | the same | `-j 1`, `-parallel-gridding 1`, QuartiCal `dask.threads 1` × `solver.threads 1`, `NUMBA_NUM_THREADS` and the BLAS variables all 1; everything else is Q-conv's |
+
+- **Changed settings:** `-parallel-gridding 1` and dask 1 for P1-Q are changes, because Q-conv's 3 and 2 have no
+  meaning on one thread. WSClean's products do not depend on `-parallel-gridding` within 14.9's rule.
+- **Timing:** they run at the end of the chain, after set S. Expected: R about 4 h (15,500 CPU-s on one core,
+  less any parallel overhead) and Q-conv about 2.2 h, so the chain grows to about 16-17 h.
+- **Reading:**
+  - Per component, the one-thread CPU-s is that tool's work per core. Section 6's component table gains
+    a column R(1)/Q(1).
+  - The overhead of scaling is CPU(N) − CPU(1) per component, for R at N = 4, 8, 12, 16 and for Q-conv at 16
+    (P-Q).
+  - Section 7's rules apply unchanged. Rule 1 ("flat" or "rising") is read from N = 1 to 16 as well as from 4
+    to 16.
+  - A component whose one-thread CPU-s is above Q-conv's one-thread CPU-s by the 400 CPU-s bar of rule 3 is a
+    single-core cause. Its issue says so, as distinct from a scaling cause.
+- **Validity:** a one-core run stays valid at a neighbour load of up to 4 cores, as for the other runs.
+  The other 15 cores of node 1 stay idle under the exclusive hold.
+
 ## 9. Result
 
 Not yet run.

@@ -166,6 +166,8 @@ def spec(name):
     """(arm, threads, profile) of a run name."""
     if name in ("P-W", "P-M", "P-Q"):
         return name[2], 16, True
+    if name in ("P1-M", "P1-Q"):  # amendment 1: one thread, one core
+        return name[3], 1, True
     if name.startswith("S-N"):
         n = int(name[3:].split("-")[0])
         assert n in (4, 8, 12, 16), name
@@ -194,7 +196,10 @@ def run(name, src=None):
     if arm == "Q":
         files = [Path(fair.SIF["native"]), Path(fair.FMT)]
         env = {"SIF": fair.SIF["native"], "GRIDDER": "wgridder", "PG": "3", "NC": str(NC),
-               "DT": "2", "ST": "8", "AMN": "12"}  # fmt: skip
+               "DT": "2", "ST": "8", "AMN": "12", "NT": str(n)}  # fmt: skip
+        # amendment 1: -j 1, one gridding thread, one dask and one solver thread
+        if n == 1:
+            env.update(PG="1", DT="1", ST="1")
         cmd = [
             "bash",
             HERE / "q-cpu.sh",
@@ -216,7 +221,7 @@ def run(name, src=None):
                 "SNEL_GEMCLEAN_TRACE": "1",
                 "SNEL_WGRIDDER_TIMING": "1",
             }
-            if arm == "M":
+            if arm == "M" and n == 16:
                 env["SPY"] = str(SPY_VENV / "bin/py-spy")
     fair.preread("cpu", d / "run.ms", *files)
     prov = {
