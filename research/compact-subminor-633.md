@@ -265,6 +265,50 @@ run step 1 as frozen above. Choices the section leaves open, fixed here before t
   step 2. Arm C would now have to save at least 10 % of F's 294 CPU-s of deconvolution (section 4.4's C/F ≤ 0.90).
   F already meets section 4.4's C/R ≤ 0.50 on its own (0.144).
 
+### Step 1: where F's whole-image CPU goes (from the step 1 receipts, no new runs; added 2026-12-23 after the result)
+
+- **Sources:** `receipts/attrib-full-*.json`, medians over F1-F3. The three runs agree within 3 %.
+- **Measured:** each component's CPU-s. These come from `sampler.py`'s per-process CPU, split by the trace windows.
+- **Measured in wall only:** the wgridder's parts (`SNEL_WGRIDDER_TIMING`) and the report's read, weights,
+  PSF and write seconds.
+- **Inferred:** where a CPU figure is split into parts, it is shared out in proportion to those walls. The PSF
+  and residual split of gridding is shared out by call count.
+
+| Part | F CPU-s | F wall s | How it is known | W CPU-s | W wall s |
+| --- | ---: | ---: | --- | ---: | ---: |
+| **Gridding (vis2dirty), all 21 calls** | **912** | 73.7 | measured | **563**, WSClean inversion incl. PSF and FFTs | 103 |
+| – grid kernel | 413 | 33.2 | inferred from part walls | – | – |
+| – FFT | 320 | 25.8 | inferred | – | – |
+| – set-up, layout, values, scan | 106 | 8.5 | inferred | – | – |
+| – screen (w-screens), zero, corrections | 76 | 6.1 | inferred | – | – |
+| – of which the PSF (3 of 21 calls) | about 130 | – | inferred by call count; the PSF grid may differ in size | – | – |
+| **Degridding / predict (dirty2vis), 15 calls (5 majors × 3 channels)** | **420** | 35.3 | measured | **748**, WSClean prediction | 103 |
+| – degrid kernel | 240 | 19.9 | inferred | – | – |
+| – set-up | 95 | 7.9 | inferred | – | – |
+| – FFT | 51 | 4.3 | inferred | – | – |
+| – screen, phases, zero | 35 | 2.9 | inferred | – | – |
+| **Deconvolution** (minor + resync) | 294 | 24.6 | measured | 105 | 31.1 |
+| Work between the `minor` mark and the next gridder call (`image (other)`: model updates, spectral fit, diagnostics) | 103 | 14.4 | measured | – | – |
+| PSF fit and beams, excluding the gridder | 109 | 7.0 | measured | in the inversion | – |
+| Read and weights | 100 | 20.3 | measured | 21, reorder (read and reorder) | 21.8 |
+| – read / weights | about 26 / 69 | 5.2 / 14.0 | inferred from the report's walls | – | – |
+| Restore and write | 32 | 14.4 | measured | 7 | 4.8 |
+| **Total** | **1,975** | 190.6 | measured | **1,445** | 265.5 |
+
+- **Outside deconvolution, F uses 1,681 CPU-s and W 1,340.** The gap of 341 is made up of three parts:
+  - gridding at +349;
+  - PSF, beams and the model work between cycles at +212;
+  - read and weights at +79.
+
+  Degridding offsets them at −328.
+- **F's gridding uses 1.6 times W's CPU in 0.72 times its wall.** F keeps 12.4 cores busy against W's 5.5.
+  - Per call, vis2dirty takes 43 CPU-s and dirty2vis 28.
+  - The kernel and the FFT are close in wall (33 s against 26 s). The FFT is the largest single item after
+    the grid kernel.
+- **W's split is less fine.** The log gives inversion, prediction, deconvolution, reorder and restore. Its
+  inversion includes the PSF, weighting and FFTs, so the sub-rows have no W column. W's windows come from its
+  stamped section markers. Its summary line gives inversion 113.7 s, prediction 92.4 s and deconvolution 30.8 s.
+
 ## Review (Claude, glacier, 2026-12-23)
 
 - Timing moved from glacier to nash: speed figures come only from the fast

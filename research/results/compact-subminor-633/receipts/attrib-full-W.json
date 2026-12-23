@@ -1,0 +1,115 @@
+{
+ "run": "/home/gijs/rang-data/outputs/20261223-compact-subminor-633/W",
+ "wall_s": 265.54,
+ "cpu_s": 1444.6,
+ "cpu_user_s": 1328.0,
+ "cpu_sys_s": 116.6,
+ "rows": [
+  {
+   "component": "wsclean: wsclean degrid/predict",
+   "cpu_s": 747.8,
+   "wall_s": 103.1,
+   "cores": 7.25,
+   "sys_s": 32.9,
+   "mean_busy_threads": 7.46,
+   "busy_hist": {
+    "1": 51,
+    "2": 20,
+    "3": 1,
+    "4": 1,
+    "6": 17,
+    "7": 14,
+    "8": 20,
+    "12": 12,
+    "13": 33,
+    "14": 1,
+    "16": 3,
+    "17": 2,
+    "18": 17
+   }
+  },
+  {
+   "component": "wsclean: wsclean grid+FFT",
+   "cpu_s": 563.4,
+   "wall_s": 103.1,
+   "cores": 5.47,
+   "sys_s": 44.5,
+   "mean_busy_threads": 5.43,
+   "busy_hist": {
+    "0": 1,
+    "1": 22,
+    "2": 51,
+    "3": 27,
+    "4": 1,
+    "5": 1,
+    "7": 8,
+    "8": 50,
+    "9": 1,
+    "12": 27,
+    "13": 3
+   }
+  },
+  {
+   "component": "wsclean: wsclean deconvolution",
+   "cpu_s": 105.2,
+   "wall_s": 31.1,
+   "cores": 3.38,
+   "sys_s": 25.7,
+   "mean_busy_threads": 4.36,
+   "busy_hist": {
+    "1": 45,
+    "16": 13
+   }
+  },
+  {
+   "component": "wsclean: wsclean reorder (I/O)",
+   "cpu_s": 21.3,
+   "wall_s": 21.8,
+   "cores": 0.98,
+   "sys_s": 9.4,
+   "mean_busy_threads": 1.0,
+   "busy_hist": {
+    "1": 41
+   }
+  },
+  {
+   "component": "wsclean: wsclean restore+write",
+   "cpu_s": 6.5,
+   "wall_s": 4.8,
+   "cores": 1.36,
+   "sys_s": 3.9,
+   "mean_busy_threads": 1.0,
+   "busy_hist": {
+    "1": 9
+   }
+  },
+  {
+   "component": "wsclean: wsclean (other)",
+   "cpu_s": 0.4,
+   "wall_s": 1.0,
+   "cores": 0.37,
+   "sys_s": 0.2,
+   "mean_busy_threads": 0.5,
+   "busy_hist": {
+    "0": 1,
+    "1": 1
+   }
+  },
+  {
+   "component": "other",
+   "cpu_s": 0.0,
+   "wall_s": 265.0,
+   "cores": 0.0,
+   "sys_s": 0.0,
+   "mean_busy_threads": 0.0,
+   "busy_hist": {
+    "0": 494
+   }
+  }
+ ],
+ "info": {},
+ "kinds": {
+  "1550946": "other",
+  "1550966": "wsclean"
+ }
+}

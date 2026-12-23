@@ -1,0 +1,157 @@
+{
+ "run": "/home/gijs/rang-data/outputs/20261223-compact-subminor-633/F3",
+ "wall_s": 190.22,
+ "cpu_s": 1968.1,
+ "cpu_user_s": 1853.1,
+ "cpu_sys_s": 115.0,
+ "rows": [
+  {
+   "component": "gemclean: grid+FFT",
+   "cpu_s": 910.0,
+   "wall_s": 73.7,
+   "cores": 12.36,
+   "sys_s": 19.0,
+   "mean_busy_threads": 12.96,
+   "busy_hist": {
+    "1": 26,
+    "5": 1,
+    "6": 1,
+    "8": 1,
+    "15": 1,
+    "16": 108
+   }
+  },
+  {
+   "component": "gemclean: degrid/predict",
+   "cpu_s": 419.9,
+   "wall_s": 35.3,
+   "cores": 11.9,
+   "sys_s": 7.8,
+   "mean_busy_threads": 12.36,
+   "busy_hist": {
+    "1": 16,
+    "16": 50
+   }
+  },
+  {
+   "component": "gemclean: deconvolution (minor+resync)",
+   "cpu_s": 289.5,
+   "wall_s": 24.1,
+   "cores": 12.03,
+   "sys_s": 37.0,
+   "mean_busy_threads": 14.0,
+   "busy_hist": {
+    "1": 6,
+    "16": 39
+   }
+  },
+  {
+   "component": "gemclean: psf+beams (non-gridder)",
+   "cpu_s": 108.8,
+   "wall_s": 7.0,
+   "cores": 15.64,
+   "sys_s": 0.5,
+   "mean_busy_threads": 16.0,
+   "busy_hist": {
+    "16": 13
+   }
+  },
+  {
+   "component": "gemclean: image (other)",
+   "cpu_s": 108.5,
+   "wall_s": 15.0,
+   "cores": 7.25,
+   "sys_s": 7.8,
+   "mean_busy_threads": 6.07,
+   "busy_hist": {
+    "0": 3,
+    "1": 13,
+    "2": 1,
+    "3": 1,
+    "7": 1,
+    "16": 8,
+    "17": 1
+   }
+  },
+  {
+   "component": "gemclean: read+weights",
+   "cpu_s": 100.2,
+   "wall_s": 20.3,
+   "cores": 4.94,
+   "sys_s": 32.4,
+   "mean_busy_threads": 3.03,
+   "busy_hist": {
+    "0": 9,
+    "1": 17,
+    "6": 9,
+    "12": 1,
+    "16": 2
+   }
+  },
+  {
+   "component": "gemclean: restore+write",
+   "cpu_s": 31.2,
+   "wall_s": 14.4,
+   "cores": 2.16,
+   "sys_s": 10.5,
+   "mean_busy_threads": 1.0,
+   "busy_hist": {
+    "1": 27
+   }
+  }
+ ],
+ "info": {
+  "gemclean F3": {
+   "calls": 36,
+   "calls_by_kind": {
+    "vis2dirty": 21,
+    "dirty2vis": 15
+   },
+   "gridder_wall_s": 107.9,
+   "parts_wall_s": {
+    "vis2dirty.scan": 0.71,
+    "vis2dirty.layout": 2.32,
+    "vis2dirty.values": 1.62,
+    "vis2dirty.setup": 3.84,
+    "vis2dirty.grid": 33.15,
+    "vis2dirty.screen": 4.42,
+    "vis2dirty.fft": 25.25,
+    "vis2dirty.zero": 1.57,
+    "vis2dirty.corrections": 0.1,
+    "dirty2vis.setup": 7.87,
+    "dirty2vis.screen": 1.47,
+    "dirty2vis.fft": 4.28,
+    "dirty2vis.degrid": 19.91,
+    "dirty2vis.zero": 0.08,
+    "dirty2vis.phases": 1.33
+   },
+   "minor_cycles": 5,
+   "report_seconds": {
+    "read": 5.218188961,
+    "weights": 14.016741676,
+    "psf_and_beams": 44.569407173,
+    "write": 13.491070375,
+    "wall": 189.501573529
+   },
+   "run_seconds": {
+    "initial_dirty": 11.164952253,
+    "minor": 15.230633823,
+    "correction": 0.0030938639999999904,
+    "resync": 6.229245581000001,
+    "major": 75.697700894,
+    "total": 111.268292865
+   },
+   "resyncs": {
+    "drift": 0,
+    "tau": 0,
+    "every": 18,
+    "threshold": 1,
+    "total": 19
+   },
+   "major_cycles": 5
+  }
+ },
+ "kinds": {
+  "1549527": "gemclean"
+ }
+}
