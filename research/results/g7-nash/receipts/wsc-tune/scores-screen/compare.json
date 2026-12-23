@@ -1,0 +1,58 @@
+{
+ "sigma_jy": 0.0009593627479741225,
+ "beam_asec_deg": [
+  16.86016825429743,
+  9.620462872412507,
+  -51.36115975465641
+ ],
+ "pairs": {
+  "GC-GD": {
+   "restored_rms_over_sigma": 0.018943190294216972,
+   "restored_largest_jy": 0.001648295896228058,
+   "dq_over_q": 1.2604729573077487e-05,
+   "inner_peak_change_jy": -2.580058748881918e-07,
+   "flux_change_rel": 6.435407014390875e-05,
+   "class_b_pass": true
+  },
+  "WN-GD": {
+   "restored_rms_over_sigma": 0.023667519131131135,
+   "restored_largest_jy": 0.0020711924090898726,
+   "dq_over_q": 0.0030581427683441143,
+   "inner_peak_change_jy": 0.00046490768460078326,
+   "flux_change_rel": -0.0006464583437561952,
+   "class_b_pass": false
+  },
+  "WM-GD": {
+   "restored_rms_over_sigma": 0.023726266650965482,
+   "restored_largest_jy": 0.0020463219568176427,
+   "dq_over_q": 0.0030272870237184678,
+   "inner_peak_change_jy": 0.0005230893657911196,
+   "flux_change_rel": -0.0006984470606241427,
+   "class_b_pass": false
+  },
+  "GD-WN": {
+   "restored_rms_over_sigma": 0.023667519131131135,
+   "restored_largest_jy": 0.0020711924090898726,
+   "dq_over_q": -0.003048819044431397,
+   "inner_peak_change_jy": -0.00046490768460078326,
+   "flux_change_rel": 0.0006468765224815334,
+   "class_b_pass": false
+  },
+  "GC-WM": {
+   "restored_rms_over_sigma": 0.023421692043853415,
+   "restored_largest_jy": 0.002401118336509911,
+   "dq_over_q": -0.003005583530125938,
+   "inner_peak_change_jy": -0.0005233473716660078,
+   "flux_change_rel": 0.0007633342793517383,
+   "class_b_pass": false
+  },
+  "GC-WN": {
+   "restored_rms_over_sigma": 0.023360626996043923,
+   "restored_largest_jy": 0.0019077281557044468,
+   "dq_over_q": -0.0030362527443978916,
+   "inner_peak_change_jy": -0.00046516569047567145,
+   "flux_change_rel": 0.0007112722217625444,
+   "class_b_pass": false
+  }
+ }
+}

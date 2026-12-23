@@ -1,0 +1,591 @@
+# g7-nash: GeMClean against WSClean on nash, G7's pilot comparison redone (paper section 5.2)
+
+Status, 2026-12-22: **measured** (section 8). Sections 1-7 were frozen in `63ece223`, committed
+2026-12-22 11:53:48 SAST. The first timed run started at 13:22:42 SAST and the last ended at
+19:27:04 SAST. No change was made to sections 1-7 after the freeze.
+
+**Result.** Both pairs pass the frozen image rule (restored difference 0.024 σ, largest 1.9-2.1
+mJy), so the times compare the same image.
+- **At `-j 16` GeMClean is faster:** 1.49× (GD-WN, accuracy 1e-6) and 1.60× (GC-WM, 1e-4, the
+  defaults). The ranges do not overlap.
+- **At `-j 1` WSClean is faster in the default pair:** GeMClean takes 1.31× WSClean's wall. In the
+  1e-6 pair the two are level (0.997, one run each).
+- **Memory:** GeMClean's peak RSS is 2.2× (GD) and 1.7× (GC) WSClean's.
+- **CPU time:** equal in the 1e-6 pair. In the default pair GeMClean uses 1.37× WSClean's CPU time.
+  Its `-j 16` lead comes from using 12.7-13.1 of the 16 cores, where WSClean uses 5.8-8.9.
+- **Amendment 1 (section 9, post hoc, 2026-12-23): WSClean tuned.** Of six threading and I/O
+  settings tried against the reference, only `-temp-dir` on `/dev/shm` was faster (2-3 %, for 8.5 GB of tmpfs). With it,
+  GeMClean is still faster at `-j 16`, with ranges apart: **1.47× (1e-6) and 1.56× (1e-4)**, same
+  image. Side-by-side pairs (9.5) give **1.46× and 1.55×**, with GeMClean's memory 1.09× and
+  0.81× WSClean's when its /dev/shm files are counted. These are the paper's figures. The one
+  GD run 2.6 % slow (cause unknown) was a one-off.
+
+GeMClean stops after 3 major cycles, WSClean after 5. WSClean stops above the threshold (inner peak
+3.47-3.51 mJy against 3.00), so two of G7's class B measures differ as G7 had found (ΔQ/Q 3e-3,
+Δ peak 0.47-0.51 mJy). No novelty claim.
+
+G7 ([g7-defaults.md](g7-defaults.md) sections 10-11) timed GeMClean against WSClean 3.7 at
+matched gridder accuracy on the ESO 137-006 pilot. It ran on a Windows workstation, with WSClean
+in Docker under WSL. Native GeMClean was 1.55× (default form before G7) and 1.52× (coarse)
+faster at `-j 16`. GeMClean built in WSL, on the same OS layer as WSClean, was level at `-j 16`
+(0.96× of WSClean's wall) and 1.24× slower at `-j 1`. It used 2.0-2.4× WSClean's memory. The
+paper (`snelkat-paper`, section 5.2 and the Limitations list) keeps these figures out until a
+Linux run replaces them; the owner's rule is speed comparisons only on nash (2026-12-19). This
+note is that run. It is a cost comparison at matched accuracy on one field and one host, not a
+novelty claim.
+
+## 1. Question and hypothesis
+
+On nash, with both tools built for Linux, are GeMClean's wall time, CPU time and peak memory on
+G7's pilot, at G7's settings and matched gridder accuracy, below or above WSClean 3.7's?
+
+Hypothesis, from G7's same-OS figures: at `-j 16` the two are close, between level and 1.5×
+in GeMClean's favour; at `-j 1` WSClean's default (WM) is faster than coarse GeMClean (GC);
+GeMClean's peak memory is about twice WSClean's. Any outcome is reported, a reversed one
+included.
+
+## 2. Data
+
+- **G7's pilot**: ESO 137-006, 512 channels (989.75-1096.54 MHz), 823,500 rows, XX and YY,
+  field 0, `DATA`. G7's copy (`D:\rang\outputs\20261103-gemclean-heldout\real\cal.ms`) was lost
+  in the 2026-12-10 D: wipe, and no copy is left on nash. It was **rebuilt on nash** on
+  2026-12-22. The recipe is G7's: `gainload` and `calibrate` of `examples/gemclean_heldout_real.py`
+  at `4eea9dff`, in cal2-rebuild's venv. The inputs are cal2-rebuild's SHA-256-checked pilot store
+  (hard links) and gains ([results/cal2-rebuild/README.md](results/cal2-rebuild/README.md)). Run
+  root `nash:~/rang-data/outputs/20261222-g7-nash/`, the MS at `inputs/cal.ms`, read-only.
+- **Checks, done before freezing:**
+  - `calibrate` reports 823,500 rows, a flag fraction of 0.281415 (28.14 %, as cal2-rebuild) and
+    101,308 new gain-flag cells.
+  - Size: 10,354,016,545 bytes, equal to the copy taken from the workstation on 2026-12-07
+    ([v5-obit checks](results/v5-obit/checks/cal.ms.copied)).
+  - Main table against that copy's recorded hashes
+    ([`cal.ms-sha256.txt`](results/v5-obit/checks/cal.ms-sha256.txt)): 6 of 8 files are equal.
+    `table.f0_TSM0` and `table.f1_TSM0`, the tiled data columns, differ. cal2-rebuild found the
+    same for DATA and left its cause open. **The input therefore equals G7's in layout, rows,
+    flags and size, but not bit for bit in its data.**
+- **Smoke run** ([`smoke.sh`](results/g7-nash/smoke.sh), 2026-12-22 11:37-11:52, shared
+  4-slot holds, not timed): each arm's command line on a 512 × 512 cut, 100 iterations, 4 threads.
+  All four ended with rc 0, in 283 s (GD), 192 s (GC), 283 s (WN) and 163 s (WM). GeMClean's
+  reports show f64 at 1e-6 (GD) and f32 at 1e-4 (GC). WSClean loaded the data in memory.
+- Both tools read the same rebuilt MS, so the comparison is fair whatever the difference. Its size
+  is read in section 4: GD's exact Q/Q0 against G7's `2.649969e-2`. It is reported, not a gate.
+
+## 3. Arms and commands
+
+G7's settings (section 1 of g7-defaults.md), unchanged:
+
+`-size 4096 4096 -scale 3asec -weight briggs 0.5 -niter 1000000 -gain 0.1 -nmiter 1000
+-abs-threshold 0.003 -data-column DATA -field 0`
+
+| Arm | Tool | Arm's own flags | Pairs with |
+| --- | --- | --- | --- |
+| GD | GeMClean, snelkat 0.7.0 | `-double -wgridder-accuracy 1e-6 -no-update-model-required` | WN |
+| GC | GeMClean, snelkat 0.7.0 | `-single -wgridder-accuracy 1e-4 -no-update-model-required` (0.7.0's default form) | WM |
+| WN | WSClean 3.7 | `-gridder wgridder -no-min-grid-resolution -wgridder-accuracy 1e-6 -pol I -no-update-model-required -mgain 0.8` | GD |
+| WM | WSClean 3.7 | `-gridder wgridder -pol I -no-update-model-required -mgain 0.8` (its default grid, accuracy 1e-4) | GC |
+
+- Every arm adds `-j <threads>` and `-name <run dir>/<g or w>`.
+- WSClean also gets `-temp-dir <run dir>/tmp`. At `-j 1` it gets `-parallel-reordering 1` too,
+  as in G7.
+- **Neither tool is tuned beyond G7's arguments.**
+- GeMClean's major-cycle rule is its own: no `-mgain`, as in G7. `-major-iteration-mode` acts
+  only with auto-masking, which is not used here.
+- **Not G7's binary.** snelkat 0.7.0 ships defaults that G7's `c7ca268` lacked. They are kept as
+  shipped and stated here:
+  - `-stop-tolerance 0.02`: stop when the exact peak after a major cycle is below 1.02 × the
+    threshold (stop28-default.md);
+  - `-stale-floor 0.01`;
+  - single-precision multiscale transforms, which play no part here.
+- **snelkat**: `snelkat==0.7.0`, the manylinux_2_28 x86_64 wheel from public PyPI. Its SHA-256
+  is `7b007ed7…bc0` (checked). It is installed fresh in its own venv (`venv-070`, CPython 3.12.3,
+  uv) and run through its `gemclean` console script. The wheel is built for `x86-64` with
+  run-time dispatch, as CI builds it.
+- **WSClean**: 3.7 (`4f395b2`), the native nash build
+  `~/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif`. It is built with
+  `-O3 -march=native` for this CPU, SIF SHA-256 `d6b77253…91a6`, the build #430 amendment 14
+  used. It runs with `apptainer exec --cleanenv --env OMP_NUM_THREADS=<j>`, binding only the run
+  directory.
+- Exact command lines: [`g7_nash.py`](results/g7-nash/g7_nash.py) (`command()`); each run
+  writes its own `cmd.txt`.
+
+## 4. Matched accuracy
+
+**Definition (G7's, section 3 of g7-defaults.md):** the pairs GD-WN, both at gridder accuracy
+1e-6 with no coarser grid, and GC-WM, both at 1e-4 with WSClean's default grid. "Accuracy
+matched" in the result means:
+
+1. **Settings, a gate.** GeMClean's own `-report.json` must show its pair's precision and
+   accuracy: `gridder_single` false and `wgridder_accuracy` 1e-6 for GD, true and 1e-4 for GC.
+   A run that shows otherwise stops the chain. WSClean's log does not print its gridder accuracy
+   or grid choice (checked in the smoke run), so its record is the command line in each run's
+   `cmd.txt`.
+2. **Products, reported beside the times.** G7's exact scoring (section 4 of g7-defaults.md) runs
+   on the `-j 16` round-1 models of all four arms, unchanged: [`g7_score.py`](results/g7-nash/g7_score.py)
+   and [`compare.py`](results/g7-nash/compare.py), copied with only their imports and paths
+   changed. The block check (the exact dirty image against GD's `dirty.fits` to 1e-5 of the peak)
+   must pass, or no score is used.
+   - Reported per pair: restored rms / σ, largest restored difference, ΔQ/Q, Δ inner peak and
+     ΔS/S, with G7's class B bounds beside them.
+   - **Known before running:** in G7 the oracle pairs already exceeded two class B bounds.
+     ΔQ/Q was −3.1e-3 and −3.3e-3 (bound 1e-3), and the inner peak moved 0.47 and 0.59 mJy
+     (bound 0.3), because WSClean stops above the threshold. GC−WM's ΔS/S sat on the 1e-3 bound.
+     These measures are therefore not a gate.
+   - **The image is held to two bounds:** a common-beam restored-image difference of at most
+     0.1 σ in rms and at most 3 mJy in its largest value, on the inner field. G7 had 0.024 σ and
+     2.07-2.26 mJy. A pair inside both is written "matched accuracy, the same image". A pair
+     outside either is written "matched settings, different products", and its time ratio is
+     not quoted as a like-for-like speed figure.
+3. **Determinism, reported.** The SHA-256 of every run's model FITS. G7 found GeMClean's models
+   identical across repeats and thread counts, and WSClean `minres` different in every run.
+
+## 5. Timing method
+
+- **Host:** nash, 2 × Xeon E5-2695 v4 (36 cores, no SMT, AVX2 and FMA, no AVX-512), Ubuntu,
+  `schedutil` governor, as in #430 amendment 14.
+- **Pinning (amendment 14's):**
+  - `-j 16`: `numactl --physcpubind=5,7,…,35 --membind=1`, 16 cores of node 1 and its memory.
+  - `-j 1`: `numactl --physcpubind=35 --membind=1`, one core of node 1.
+  - Both tools get the same mask. Everything a run does is under it: staging, pre-read and the
+    timed command. Every run is under nice 19 and ionice -c3.
+- **Threads:** `-j 16` and `-j 1`, with `OMP_NUM_THREADS`, `RAYON_NUM_THREADS` and
+  `OPENBLAS_NUM_THREADS` set to the same number.
+- **One exclusive `heavy_lock.py` hold per run.** `run --` waits for an otherwise idle host. Inside
+  the hold, in this order:
+  1. a real copy of `cal.ms` into the run directory (`cp -a`, checked not to be a link);
+  2. `sync`;
+  3. the copy and the arm's program files (the venv or the SIF) read in full, so the page cache
+     is treated alike for both arms (amendment 14.6; no root, so the cache is not dropped);
+  4. the timed command.
+
+  The copy is deleted after the run.
+- **Measures, per run:**
+  - [`measure.py`](results/g7-nash/measure.py), #430's instrument, copied unchanged: wall
+    (monotonic, start to exit), the process group's CPU time, peak summed RSS sampled every
+    second, and the neighbour load (host busy cores minus the run's own, mean and p95);
+  - GNU `time -v` inside it: user and system time, maximum RSS;
+  - phase times and major cycles as each tool already reports them (section 5.1);
+  - `numastat` before and after, the hold's lock status, and the quota.
+- **Valid** when rc is 0, the mean neighbour load is at most **4 cores** (amendment 14.6), and
+  the log shows the pair's accuracy (section 4.1). An invalid run is kept in the record and
+  repeated, at most twice.
+- **Repeats and order:**
+  - `-j 16`: three rounds, in the orders GD GC WN WM / WM WN GC GD / GD GC WN WM.
+  - Then `-j 1`: three rounds in the same orders.
+- **Budget contingency (written now):** if the four `-j 1` round-1 runs take more than 5,400 s
+  together, `-j 1` rounds 2 and 3 run only GC and WM, 0.7.0's default pair. GD and WN at `-j 1`
+  then have one run each, reported as such.
+- Driver: [`chain.sh`](results/g7-nash/chain.sh). It ends with `EXCLUSIVE-DONE`; then
+  [`post.sh`](results/g7-nash/post.sh) runs the scoring under a shared hold.
+
+### 5.1 Phase breakdown (from the normal outputs only)
+
+No flag, instrumentation or profiler is added to a timed run. The breakdown uses what each tool
+writes anyway. The logs of every timed run stay in its run directory on nash (`log.txt`,
+`time.txt`, `measure.json`, and GeMClean's `g-report.json`).
+
+- **GeMClean** (`g-report.json`, `seconds` and `run.seconds`): read, weights, PSF (2N), initial
+  dirty image, major cycles, minor cycles, resyncs, restore and write. The number of major cycles
+  and components is also given. Gridding and FFT inside a major cycle are not reported apart in
+  the normal output, so they are not split here.
+- **WSClean** (its log): the closing `Inversion: …, prediction: …, deconvolution: …` line, the
+  number of major iterations, and whether it loaded the data in memory. Reordering and PSF are
+  inside these, or not reported apart.
+
+The note reports the medians per arm and thread count.
+
+## 6. Reading (decision rule)
+
+- **Per arm and thread count:** the median and range of the valid runs' wall time, CPU time
+  (user + system) and peak RSS.
+- **Per pair** (GD-WN and GC-WM, at `-j 16` and at `-j 1`): the ratio WSClean / GeMClean of the
+  medians, for wall, CPU and peak RSS. Its range runs from min W / max G to max W / min G.
+- **Wording of a pair's wall:**
+  - "GeMClean faster" when the two arms' wall ranges do not overlap and GeMClean's lies lower;
+  - "WSClean faster" when they do not overlap the other way;
+  - "level" when they overlap.
+
+  Like-for-like speed is quoted only for a pair that holds section 4.2's two image bounds.
+- **The paper:** each statement in section 5.2's bracket, and the Limitations line on memory,
+  is set against the matching measured figure. The figures for 5.2 are GD-WN and GC-WM at
+  `-j 16` and `-j 1`. Ranges overlapping, or one pair one way and the other pair the other way,
+  are reported as they come.
+
+## 7. Tolerances (frozen)
+
+| What | Tolerance |
+| --- | --- |
+| Valid run | rc 0, mean neighbour load ≤ 4 cores, the pair's accuracy in the log |
+| Scorer block check | exact dirty image vs GD's `dirty.fits` ≤ 1e-5 of the peak |
+| "The same image" (per pair) | restored-difference rms ≤ 0.1 σ and largest ≤ 3 mJy, inner field |
+| "Faster" | wall ranges of the two arms do not overlap |
+| Quota | each run stops before starting if quota + 30 G > 9,500 G |
+
+Scripts: [`results/g7-nash/`](results/g7-nash/) (setup, smoke, driver, instrument, scorer,
+chain). Run root `nash:~/rang-data/outputs/20261222-g7-nash/` (`runs/<arm>-j<j>-r<rep>/`,
+`scores/`). Raw outputs stay on nash. Compact receipts are committed under `results/g7-nash/`.
+
+## 8. Result (2026-12-22, nash; measured)
+
+All 20 timed runs ended with rc 0 and are valid. Neighbour load was at most 0.28 cores mean and
+0.68 cores p95. GeMClean's reports show f64 and 1e-6 (GD) and f32 and 1e-4 (GC) in every run.
+
+The budget contingency of section 5 applied. The four `-j 1` round-1 runs took 10,224 s against
+the 5,400 s limit, so `-j 1` rounds 2 and 3 ran GC and WM only; GD and WN at `-j 1` have one run
+each. The chain took 13:22:42-19:27:04 SAST. Then the scoring ran under a shared 8-slot hold:
+24.5 min, 13.6 GB.
+
+### 8.1 Times, CPU, memory, major cycles
+
+Wall and peak RSS are from `measure.py`. CPU is the process group's user plus system time, and
+CPU/wall is that over the wall. Values are medians, with the range in brackets.
+
+| Arm | `-j` | Runs | Wall s | CPU s | CPU/wall | Peak RSS GB | Major cycles |
+| --- | ---: | ---: | --- | ---: | ---: | --- | ---: |
+| GD (GeMClean, f64, 1e-6) | 16 | 3 | **260.0** [259.8-262.0] | 3,416 | 13.1 | 18.37 [18.36-18.37] | 3 |
+| WN (WSClean, 1e-6, no min. grid) | 16 | 3 | **388.4** [385.8-389.4] | 3,436 | 8.8 | 8.35 [8.35-8.38] | 5 |
+| GC (GeMClean, f32, 1e-4, default) | 16 | 3 | **174.1** [174.0-174.5] | 2,216 | 12.7 | 13.13 [13.12-13.13] | 3 |
+| WM (WSClean, defaults) | 16 | 3 | **278.9** [277.0-278.9] | 1,621 | 5.8 | 7.77 [7.77-7.78] | 5 |
+| GD | 1 | 1 | **3,226.7** | 3,127 | 0.97 | 18.27 | 3 |
+| WN | 1 | 1 | **3,215.9** | 3,115 | 0.97 | 8.33 | 5 |
+| GC | 1 | 3 | **2,143.3** [2,141.7-2,145.4] | 2,076 | 0.97 | 12.87 | 3 |
+| WM | 1 | 3 | **1,630.6** [1,627.7-1,640.2] | 1,576 | 0.97 | 7.75 | 5 |
+
+Each ratio is WSClean / GeMClean of the medians, with [min W / max G, max W / min G]. Above 1,
+GeMClean is ahead.
+
+| Pair | `-j` | Wall | Section 6 wording | CPU | Peak RSS |
+| --- | ---: | --- | --- | --- | --- |
+| WN / GD | 16 | **1.494** [1.472, 1.499] | GeMClean faster | 1.006 [0.989, 1.009] | 0.454 [0.454, 0.456] |
+| WM / GC | 16 | **1.602** [1.588, 1.603] | GeMClean faster | 0.731 [0.725, 0.733] | 0.592 [0.592, 0.593] |
+| WN / GD | 1 | **0.997** (one run each) | see below | 0.996 | 0.456 |
+| WM / GC | 1 | **0.761** [0.759, 0.766] | WSClean faster | 0.759 [0.758, 0.765] | 0.602 |
+
+**WN / GD at `-j 1`.** This pair has one run per arm. Section 6's rule, applied to single points,
+reads "WSClean faster" by 11 s (0.3 %). One run cannot show a range, and the `-j 1` spreads of the
+other arms were up to 0.8 %. We read it as **level** and give the literal wording beside it.
+
+### 8.2 Phases (medians, s; from the normal outputs, section 5.1)
+
+| Arm | `-j` | Read + weights | PSF | Initial dirty | Major cycles | Minor | Resync | Restore + write |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GD | 16 | 2.2 + 6.6 | 68.4 | 28.6 | 120.1 | 2.7 | 14.6 | 3.1 |
+| GC | 16 | 2.2 + 6.6 | 39.5 | 19.1 | 72.9 | 2.7 | 14.1 | 3.1 |
+| GD | 1 | 17.3 + 28.5 | 774.3 | 320.1 | 1,823.3 | 2.9 | 181.0 | 6.7 |
+| GC | 1 | 17.3 + 28.5 | 517.8 | 217.6 | 1,093.7 | 2.9 | 184.1 | 6.6 |
+
+| Arm | `-j` | Inversion | Prediction | Deconvolution |
+| --- | ---: | ---: | ---: | ---: |
+| WN | 16 | 214.7 | 110.5 | 42.8 |
+| WM | 16 | 148.3 | 69.2 | 42.0 |
+| WN | 1 | 1,825.0 | 1,308.6 | 62.8 |
+| WM | 1 | 880.7 | 666.7 | 62.1 |
+
+- GeMClean's normal output does not split gridding from FFT inside a major cycle. WSClean's does not
+  give reordering or the PSF apart; both are inside its inversion.
+- WSClean loaded the data in memory in every run.
+- At `-j 1` GeMClean's major cycles and PSF cost more than WSClean's inversion and prediction
+  together in the default pair: 1,094 + 518 s against 881 + 667 s. That holds although GeMClean
+  runs 3 major cycles to WSClean's 5.
+
+### 8.3 Accuracy (section 4)
+
+- **Settings (4.1):** met in all 20 runs.
+- **Products (4.2):** scored on the `-j 16` round-1 models with G7's exact scorer. The block check
+  gives the exact dirty image within 6.9e-8 of the peak of GD's `dirty.fits` (bound 1e-5).
+  σ = 0.959 mJy, and the common beam is GD's.
+
+| Pair | Restored rms / σ | Largest, mJy | ΔQ/Q | Δ inner peak, mJy | ΔS/S | Frozen image rule |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| GD − WN | 0.0237 | 2.071 | −3.05e-3 | −0.465 | 6.5e-4 | **the same image** |
+| GC − WM | 0.0237 | 1.892 | −3.06e-3 | −0.509 | 7.2e-4 | **the same image** |
+| GC − GD | 0.0189 | 1.648 | 1.3e-5 | 0.000 | 6.4e-5 | (class B pass) |
+| bound | 0.1 | 3 | (1e-3, reported) | (0.3, reported) | (1e-3, reported) | |
+
+| Arm | Q/Q0 | Inner rms, mJy | Inner peak, mJy | Model flux, Jy | Negative, Jy | Pixels |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GD | 2.650117e-2 | 1.0926 | 3.004 | 83.7621 | −7.3984 | 43,369 |
+| GC | 2.650150e-2 | 1.0927 | 3.004 | 83.7675 | −7.3888 | 43,473 |
+| WN | 2.658221e-2 | 1.0969 | 3.469 | 83.7079 | −7.2522 | 42,558 |
+| WM | 2.658279e-2 | 1.0969 | 3.513 | 83.7069 | −7.2496 | 42,623 |
+
+- **Both pairs are inside the frozen image rule.** The times therefore compare the same image at
+  matched accuracy.
+- As G7 found, WSClean stops above the threshold. Its misfit is 0.3 % higher, so ΔQ/Q and the inner
+  peak are outside G7's class B bounds. These were reported, not gated, as frozen in 4.2.
+- **Input check.** The rebuilt MS gives GD's Q/Q0 2.650117e-2 against G7's 2.649969e-2 (5.6e-5
+  relative, from a different binary). WN's Q/Q0 is 2.658221e-2, equal to G7's WN to the printed
+  digits. The data difference of section 2 is therefore too small to show in the scores.
+- **Determinism.** GeMClean's model is byte-identical over all repeats and both thread counts: GD's
+  in 4 runs, GC's in 6. WSClean's model differs in every run: 4 runs of WN, 6 of WM. This is G7's
+  finding for WM, and now for WN too.
+
+### 8.4 Against G7 (Windows/WSL) and the paper
+
+| Pair | G7, Windows native GeMClean | G7, GeMClean in WSL | nash, both native Linux |
+| --- | --- | --- | --- |
+| 1e-6, `-j 16` | 1.55 | – | **1.49** |
+| 1e-4, `-j 16` | 1.52 | 1.04 (LX/WM) | **1.60** |
+| 1e-6, `-j 1` | 1.13 | – | **1.00** (level, one run each) |
+| 1e-4, `-j 1` | 0.76 | 0.81 | **0.76** |
+| Peak memory, GeMClean / WSClean | 2.0-2.4 | 2.0 | **2.2 (GD), 1.7 (GC)** |
+
+**Statements in snelkat-paper section 5.2 that change.** The paper is not edited here.
+
+- The bracketed "to re-measure on nash" text can be replaced. On a Linux host with both tools built
+  for Linux (snelkat 0.7.0's PyPI wheel; WSClean 3.7 `-march=native`), at matched accuracy and on
+  the same image, GeMClean is 1.49× (1e-6) and 1.60× (1e-4, the defaults) faster at 16 threads.
+- **"Level (0.96) at 16 threads", the WSL figure, does not hold on Linux.** That figure came from
+  GeMClean's read through 9p in WSL.
+- At one thread GeMClean is 1.31× slower with the defaults (as in G7: 1.24× through WSL, 1.31×
+  native) and level at 1e-6.
+- The Limitations line "2.0 to 2.4 times WSClean's memory … (to be confirmed on Linux)" becomes
+  confirmed on Linux at **1.7× (default) to 2.2× (1e-6)**.
+- Worth saying with the speed figure: GeMClean's `-j 16` advantage is parallel efficiency
+  (12.7-13.1 of 16 cores busy, WSClean 5.8-8.9). With the defaults GeMClean uses 1.37× WSClean's
+  CPU time.
+
+### 8.5 Receipts, not checked, cleanup
+
+- **Receipts** ([`results/g7-nash/receipts/`](results/g7-nash/receipts/)):
+  - per run: `result.json`, `cmd.txt` and GeMClean's `g-report.json`;
+  - `summary.json`/`.md` (from [`collect.py`](results/g7-nash/collect.py)) and `scores/`;
+  - `chain.log`, `setup.log`;
+  - the rebuilt MS's hashes, the WSClean SIF's provenance and the venv's package list.
+- **On nash** (`~/rang-data/outputs/20261222-g7-nash/`, 452 MB): every run's `log.txt`,
+  `time.txt`, `measure.json` (per-second samples) and `provenance.json`. Deleted after scoring: the
+  MS copies (each right after its run), the rebuilt `cal.ms`, the input links, the FITS files, the
+  exact residuals and the venv. Quota was 9,046 G at the end.
+- **Not checked:**
+  - one field, one host and one image size;
+  - no multiscale, masks or channel joins;
+  - `-j 1` for the 1e-6 pair has one run each (contingency);
+  - WSClean was not tuned (as frozen), and neither was GeMClean;
+  - the page cache was warmed, not dropped (no root).
+
+## 9. Amendment 1, 2026-12-22, post hoc: WSClean threading search
+
+**Status: measured** (9.4). Sections 9.1-9.3 were pushed in `bbad6f62` before any of their runs
+and are unchanged. Sections 1-8 are unchanged; everything here is post hoc.
+
+**Why.** Section 3 froze "neither tool is tuned beyond G7's arguments", and section 8.4 found
+GeMClean's `-j 16` lead to be parallel efficiency (12.7-13.1 of 16 cores busy, WSClean 5.8-8.9).
+Before the paper quotes 1.49× and 1.60×, WSClean gets its best threading and I/O settings on this
+exact case. The per-second samples of the section 8 runs (`measure.json`, 10 s bins) show WSClean
+at 1-2 cores for long stretches: the reordering pass at the start, then "Loading data in memory"
+and the prediction's writes in every major cycle. Its log shows it reorders into one part (one
+imaging-table entry: Stokes I, one channel), into `-temp-dir`, on nash's home disk.
+
+### 9.1 Prior art in the repository
+
+- caracal-compare-430 section 14.4 (nash, node 1, WSClean 3.7 native): `-parallel-gridding 3`
+  saved 30 % there because that job had three joined channels; `-parallel-deconvolution 2048`
+  (+6 %) and `-parallel-reordering 16` (+0.3 %) were slower; `-gridder tuned-wgridder` does not
+  run ("no appropriate kernel found"); FFTW built for the CPU, 1.1 % slower.
+- gemclean.md 5.6: `-parallel-deconvolution 1024` at `-j 8` on small simulated skies, faster on
+  two of three, under load (not a claim).
+- p11-parallel-deconv.md: WSClean's `-parallel-deconvolution 2048` as an oracle arm (WSL).
+
+### 9.2 Plan, frozen here
+
+- **Unchanged:** the input (the cal.ms recipe of section 2, rebuilt in a new run root and checked
+  against [`receipts/cal.ms.sha256`](results/g7-nash/receipts/cal.ms.sha256)), the WSClean 3.7 SIF,
+  every argument of section 3, `-j 16`, the node-1 mask, nice 19 / ionice -c3, one exclusive hold
+  per run with copy, sync and pre-read, `measure.py`, and section 7's validity rule.
+- **Candidates** (only options that change threading or I/O, not the method; each added to the
+  arm's section 3 command line):
+
+  | Label | Extra WSClean flags | Expectation from 9.1 / the log |
+  | --- | --- | --- |
+  | T0 | none (section 3's command, the reference) | the bar; also a same-day check against 8.1 |
+  | T1 | `-parallel-reordering 16` (default 4) | likely null: reordering is one pass |
+  | T2 | `-parallel-gridding 4` | likely null: one imaging-table entry |
+  | T3 | `-no-reorder` | reads the MS directly every cycle instead of the reordered file |
+  | T4 | `-temp-dir` on `/dev/shm` (tmpfs, bound into the container) | the reordered and predicted files in memory; tmpfs use is sampled and reported as memory |
+  | T5 | `-parallel-deconvolution 2048` | deconvolution is ~42 s of 279-388 s; changes the deconvolution, so the image rule gates it |
+  | T6 | `-parallel-deconvolution 1024` | as T5 |
+  | T7 | per arm, every single T1-T6 with a lower wall than that arm's T0, combined (the faster of T5/T6 if both) | run only for an arm with two or more such singles |
+
+  Not screened: `-deconvolution-threads` (its default is `-j`, so 16 already); `-j` other than
+  16 (fixed by the comparison); `-gridder tuned-wgridder` (does not run, 9.1); `-channels-out`,
+  `-no-min-grid-resolution` for WM, `-mgain` and the like (they change the image or the accuracy).
+- **Screen** ([`wsc-tune/screen.sh`](results/g7-nash/wsc-tune/screen.sh), driver
+  [`wsc-tune/tune.py`](results/g7-nash/wsc-tune/tune.py), which calls `g7_nash.py`'s `run`
+  unchanged): first GD and GC once each (a same-day drift check of section 8.1, and the models the
+  scorer needs, since section 8's FITS were deleted), then each candidate once on WM and on WN,
+  alternating the order per candidate. About 95 min. A candidate that fails is recorded as "does
+  not run" and the screen goes on. The screen runs are not counted in the rounds.
+- **Selection, per arm:** the candidate with the lowest screen wall, by any amount (this errs in
+  WSClean's favour), among valid runs whose product passes section 4.2's image rule against its
+  GeMClean pair (WN against GD, WM against GC; G7's scorer and `compare.py`, unchanged, on this
+  amendment's GD and GC models, [`wsc-tune/score.sh`](results/g7-nash/wsc-tune/score.sh)).
+  Products are scored in ascending order of wall, under a shared hold after the screen, never
+  between timed runs, and the first that passes is the winner.
+- **Null outcome:** if T0 is the winner of an arm, that arm gets no new rounds and section 8's
+  figure for it stands.
+- **Determinism check:** this amendment's GD and GC models against the SHA-256 in section 8's
+  receipts. Equal models show that the rebuilt input and the scored GeMClean products are the
+  same as section 8's.
+
+### 9.3 Rounds and reading, frozen here
+
+- **Rounds** ([`wsc-tune/rounds.sh`](results/g7-nash/wsc-tune/rounds.sh)): three fresh `-j 16`
+  runs of each arm with its winner, in the orders WM WN / WN WM / WM WN, under the same protocol.
+- **Image check reported with the result:** the winners' round-1 models, scored as in section 4.2
+  (WSClean's models differ per run). If a round-1 model fails the image rule, that pair's tuned
+  ratio is not quoted as a like-for-like speed figure.
+- **Reading:** section 6's rule, unchanged: the ratio WSClean / GeMClean of the medians, with the
+  range min W / max G to max W / min G, against section 8.1's three GD and GC runs; "faster" when
+  the ranges do not overlap. Peak RSS is reported the same way (with T4's tmpfs use added if T4
+  wins). Wall, CPU, CPU/wall and peak RSS are reported for every candidate.
+- **Drift:** if this amendment's T0 or GD/GC walls lie more than 1 % outside section 8.1's ranges,
+  the ratios are also given against the same-day runs, and both are reported.
+- **The paper:** the 1.49× and 1.60× figures stand, or are replaced by the tuned ratios, as read
+  by this rule.
+
+Run root `nash:~/rang-data/outputs/20261222-g7-wsc-tune/`. MS copies and FITS are deleted after
+scoring; logs, `measure.json` and `result.json` stay.
+
+### 9.4 Result (2026-12-22/23, nash; measured)
+
+Sections 9.1-9.3 were committed in `bbad6f62` at 2026-12-22 22:28:20 SAST; the first timed run started at 22:35:10. The screen ran 22:35-00:25 SAST, the rounds 00:52-01:27. Every run ended with rc 0 and is valid
+(neighbour load at most 0.28 cores mean). The rebuilt `cal.ms` is equal to section 8's by SHA-256
+over every file, and this amendment's GD and GC models are byte-identical to section 8's.
+
+**Screen** (one run each, `-j 16`, node 1; wall from `measure.py`; CPU is user + system):
+
+| Label | Flags | WM wall s | WM CPU s | WM CPU/wall | WM RSS GB | WN wall s | WN CPU s | WN CPU/wall | WN RSS GB | Read |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| T0 | none | 281.0 | 1,632 | 5.81 | 7.75 | 388.9 | 3,429 | 8.82 | 8.35 | reference |
+| T1 | `-parallel-reordering 16` | 282.1 | 1,628 | 5.77 | 7.77 | 390.2 | 3,436 | 8.81 | 8.35 | null (+0.4 %, +0.3 %) |
+| T2 | `-parallel-gridding 4` | 533.4 | 1,585 | 2.97 | 7.83 | 924.7 | 3,164 | 3.42 | 8.45 | 1.9-2.4× slower; ~3 cores busy, consistent with one gridding job's threads split four ways |
+| T3 | `-no-reorder` | 433.2 | 1,860 | 4.29 | 4.37 | 538.2 | 3,668 | 6.81 | 5.01 | 1.4-1.5× slower: reads the MS every cycle; less memory |
+| **T4** | `-temp-dir` on `/dev/shm` | **271.8** | 1,617 | 5.95 | 7.68 (+8.46 tmpfs) | **381.0** | 3,434 | 9.01 | 8.36 (+8.46 tmpfs) | **faster by 3.3 % and 2.0 %** |
+| T5 | `-parallel-deconvolution 2048` | 307.1 | 1,678 | 5.46 | 9.05 | 416.5 | 3,503 | 8.41 | 9.52 | slower: deconvolution 68 s instead of 42 s |
+| T6 | `-parallel-deconvolution 1024` | 284.2 | 1,663 | 5.85 | 8.52 | 394.3 | 3,484 | 8.83 | 9.06 | slower: deconvolution 46 s |
+| T7 | – | – | – | – | – | – | – | – | – | not run: only T4 beat T0 in either arm |
+
+- **T4's gain is in the prediction**, the writes of the model visibilities to the temporary
+  files: 62.8 s instead of 70.1 s (WM) and 104.1 s instead of 112.0 s (WN). Inversion and
+  deconvolution do not change. Its tmpfs held 8.46 GB at its peak (sampled every 2 s), memory
+  that `measure.py`'s RSS does not count.
+- **What stays serial.** Even with T4, WSClean keeps 5.9 (WM) and 9.0 (WN) of 16 cores busy.
+  The reordering pass and the "Loading data in memory" step of every major cycle run on one or
+  two cores, and no option screened here parallelises them.
+- **Drift check.** T0 lies within 1 % of section 8.1's ranges (WM 281.0 s against 277.0-278.9;
+  WN 388.9 s inside 385.8-389.4). GC (173.9 s) is 0.1 s below its range (174.0-174.5), within 1 %. **GD (268.8 s) lies 2.6 %
+  above section 8.1's 259.8-262.0 s**, more than 1 % outside, so section 9.3's drift rule
+  applies and the WN ratio is also given against this run. GD's model is byte-identical to
+  section 8's, so the input and the work done are the same.
+
+**Selection.** T4 has the lowest wall in both arms. Its screen products pass the image rule
+(scored first, as frozen): GD − WN 0.0237 σ and 2.071 mJy; GC − WM 0.0234 σ and 2.401 mJy
+(bounds 0.1 σ and 3 mJy). The scorer's block check gives 6.9e-8 of the peak. **The winner is
+T4 for both arms.**
+
+**Rounds** (three fresh runs per arm with T4):
+
+| Arm | Wall s | CPU s | CPU/wall | Peak RSS GB | + tmpfs GB | Major cycles |
+| --- | --- | ---: | ---: | --- | ---: | ---: |
+| WN + T4 | **381.2** [381.2-382.8] | 3,422 | 8.98 | 8.35 [8.35-8.35] | 8.46 | 5 |
+| WM + T4 | **271.7** [270.4-271.8] | 1,612 | 5.93 | 7.74 [7.68-7.77] | 8.46 | 5 |
+
+**Ratios** (section 6's rule; WSClean with T4 over section 8.1's GeMClean runs):
+
+| Pair | Wall | Section 6 wording | CPU | Peak RSS | Peak RSS + tmpfs (at most) |
+| --- | --- | --- | ---: | ---: | ---: |
+| WN+T4 / GD | **1.466** [1.455, 1.473] | GeMClean faster | 1.002 | 0.455 | 0.915 |
+| WM+T4 / GC | **1.561** [1.550, 1.562] | GeMClean faster | 0.727 | 0.589 | 1.234 |
+| WN+T4 / GD, same-day GD (drift rule) | 1.418 [1.418, 1.424] | (one GD run) | 0.964 | 0.454 | 0.914 |
+
+**Image check of the rounds (section 9.3)**, round-1 models with G7's scorer: GD − WN+T4 0.0237 σ
+and 2.071 mJy; GC − WM+T4 0.0235 σ and 1.948 mJy (bounds 0.1 σ and 3 mJy). **Both pairs are the
+same image**, so the tuned ratios are like-for-like. As in section 8.3, WSClean stops above the
+threshold (inner peak 0.47-0.51 mJy above GeMClean's, ΔQ/Q −3.0e-3); these are reported, not
+gated. WSClean's models differ in every run, as before.
+
+**What changes for the paper.**
+- With WSClean's fastest threading and I/O setting found here, GeMClean stays faster at 16
+  threads, with ranges that do not overlap: **1.47× at 1e-6 and 1.56× at 1e-4 (the defaults)**,
+  in place of 1.49× and 1.60×. Against the same-day GD run, the 1e-6 figure is 1.42×.
+- The tuning is worth 2-3 % to WSClean on this case, and it costs 8.5 GB of RAM as tmpfs. Counted
+  with that, WSClean's memory is at most 16.2-16.8 GB (the two peaks need not coincide), level
+  with GeMClean's (GeMClean 1.09× at 1e-6, 0.81× at 1e-4). Two pairings are possible for the
+  paper: the tuned speed with the tuned memory (1.47×/1.56× faster, memory 1.09×/0.81×), or
+  WSClean's defaults for both (section 8: 1.49×/1.60×, memory 2.2×/1.7×). This note does not
+  choose; it is the coordinator's call.
+- The tuning does not change the reason for the lead: WSClean's serial reading and reordering
+  steps keep it at 6-9 of 16 cores busy, against GeMClean's 12.7-13.1.
+
+**Not checked:** other WSClean options that change the method or the accuracy (out of scope by
+9.2); `-j` above 16 for WSClean; a tuned GeMClean; a dropped page cache (no root).
+
+Receipts: [`results/g7-nash/receipts/wsc-tune/`](results/g7-nash/receipts/wsc-tune/) (each run's
+`result.json`, `cmd.txt` and `tmpfs.json`, the screen and rounds logs, the scores, and in `glue/` the
+nash-side `go.sh` and `next.sh` that chained setup, screen, the T4 image-rule test, rounds and
+scoring, with `tab.py` (as `tab.py.txt`) and the winners' flag files). On nash
+(`~/rang-data/outputs/20261222-g7-wsc-tune/`) every run's `log.txt`, `time.txt`, `measure.json`
+and `provenance.json` stay. Deleted after scoring: the rebuilt `cal.ms`, the input links and
+gains, the venv and wheel, and all 90 FITS files (each MS copy went right after its run). The run
+root is 1.5 MB; quota 8,831 G at the end.
+
+### 9.5 Addition, 2026-12-23, post hoc: side-by-side pairs (plan, written before the runs)
+
+The coordinator asked for this, to settle the 1e-6 figure after 9.4's drift. The single same-day
+GD run of 9.4 (268.8 s, 2.6 % above section 8.1's 259.8-262.0 s) stays in the record.
+
+- **Input:** `cal.ms` and the venv are rebuilt in the same run root with the same recipe
+  (`wsc-tune/setup.sh`). The rebuild is checked against section 8's SHA-256 list, and each
+  GeMClean model against section 8's SHA-256.
+- **Runs** ([`wsc-tune/pairs.sh`](results/g7-nash/wsc-tune/pairs.sh)): section 5's protocol
+  (exclusive, node 1, copy, sync, pre-read, `measure.py`), `-j 16`, in this order:
+  - GD, WN+T4, alternating: three pairs;
+  - then GC, WM+T4, alternating: three pairs, if the host has room.
+- **Reading, frozen here:**
+  - Per pair: section 6's ratio of the medians of these runs alone, with the range min W / max G
+    to max W / min G; "faster" when the ranges do not overlap.
+  - Memory is WSClean's peak RSS plus its peak tmpfs use, at most (the two peaks need not
+    coincide), against GeMClean's peak RSS. This is the pairing the paper uses for both speed
+    and memory. Section 8's default-settings pair is kept apart.
+  - GD's spread is given over every GD run: section 8's three, 9.4's one and these three.
+  - If the cause of 9.4's 2.6 % stays unknown, this note says so. A cause is named only if one
+    is found.
+
+#### 9.5 Result (2026-12-23 03:03-04:13 SAST, nash; measured)
+
+All 12 runs ended with rc 0 and are valid, with neighbour load 0.23-0.24 cores. The rebuilt
+`cal.ms` equals section 8's by SHA-256. Every GD and GC model is byte-identical to section 8's.
+The pairs ran in this order: GD, WN, GD, WN, GD, WN, then GC, WM, GC, WM, GC, WM. The chain's
+own log was lost: a launch error sent its stdout to /dev/null. Each run's `result.json`,
+`log.txt` and `measure.json` are complete.
+
+| Arm | Walls s (pair 1, 2, 3) | Median | CPU s | Peak RSS GB | + tmpfs GB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| GD | 261.4, 261.8, 261.4 | **261.4** | 3,427 | 18.38 | – |
+| WN+T4 | 382.0, 383.9, 381.0 | **382.0** | 3,444 | 8.35 | 8.46 |
+| GC | 174.1, 174.8, 174.2 | **174.2** | 2,211 | 13.13 | – |
+| WM+T4 | 270.4, 270.3, 271.8 | **270.4** | 1,613 | 7.74 | 8.46 |
+
+The paper's single pairing is tuned WSClean, with its /dev/shm files counted as memory. Under
+section 6's rule, using these side-by-side runs only:
+
+| Pair | Wall, W/G | Wording | CPU, W/G | Memory, GeMClean / (WSClean RSS + tmpfs, at most) |
+| --- | --- | --- | ---: | ---: |
+| WN+T4 / GD (1e-6) | **1.461 [1.455, 1.469]** | GeMClean faster | 1.005 | **1.09** (18.38 / 16.81 GB) |
+| WM+T4 / GC (1e-4, defaults) | **1.552 [1.546, 1.561]** | GeMClean faster | 0.730 | **0.81** (13.13 / 16.20 GB) |
+
+- **The 268.8 s GD run of 9.4 was a one-off.** These three GD runs (261.4-261.8 s) lie inside
+  9.3's 1 % band. Over all seven GD runs at `-j 16` the spread is 259.8-268.8 s: section 8's
+  259.8, 260.0 and 262.0; 9.4's 268.8; and 261.4, 261.8, 261.4 here. Without 9.4's run it is
+  259.8-262.0 s. The cause of the 2.6 % is unknown. That run was the first after `calibrate` in
+  the setup, with the same model, more CPU time (3,549 s against 3,425-3,446 s) and the same
+  neighbour load, but nothing found explains it.
+- **The figures for the paper**, tuned WSClean with tmpfs counted:
+  - GeMClean is 1.46× faster at 1e-6 and 1.55× faster at 1e-4, with ranges apart, on the same
+    image (9.4's image check).
+  - GeMClean's memory is 1.09× and 0.81× WSClean's.
+  - 9.4's figures from separate rounds (1.466 and 1.561) agree to within 0.6 %.
+- **Kept apart, the default-settings pair** (section 8): 1.49× and 1.60× faster, and GeMClean's
+  memory 2.2× and 1.7× WSClean's.
+- Receipts: [`receipts/wsc-tune/pair/`](results/g7-nash/receipts/wsc-tune/pair/), `tab2.txt` and
+  `setup2.log`. Deleted on nash: the rebuilt `cal.ms`, the input links and gains, the venv, the
+  wheel and the 20 FITS files. The run root is 2.1 MB, and the quota was 8,831 G at the end.
