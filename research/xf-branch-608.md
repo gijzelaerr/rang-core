@@ -448,6 +448,69 @@ What makes the step stays open and is not tested here. Re-solving KCROSS from
 the visibilities of the four large-delay blocks held on nash goes at the back
 of the nash queue and is read under the same rule as test 3.
 
+## Amendment 4 (2026-12-23, before test 3 is read and before any arm)
+
+Dated; revises Amendment 3's proposal and freezes the real-data re-solve.
+
+### Changes to the proposed solve
+
+1. **No substituted delay.** Amendment 3 step 3 (hold the delay at the band's
+   unstepped median) is withdrawn: it replaces a failed solve with an assumed
+   number. A delay above the 0.5 ns `kcross-suspect` limit instead **fails the
+   block's QC** with a warning naming the limit and the fitted value; nothing
+   downstream uses the delay silently.
+2. **Second arm: the squared cross-hand phasor** (suggested by the
+   coordinator, untested). Fit the delay on the square of the model-normalised
+   cross-hand spectrum: a 180° sign flip vanishes when squared, so the step no
+   longer cancels the sum, and the fitted slope is twice the delay slope. Costs
+   to measure: higher noise at low polarised signal, per-channel weights for the
+   squared term, and half the unambiguous delay range. It needs no step
+   detection. It is an arm, not the answer.
+3. **Comparison before any real-data arm.** On test 1's grid, seeds 608–610,
+   true delays 0, 0.13, 0.36 ns, steps at 700/800/900 MHz and none, and in
+   addition polarised S/N lowered to the range of the real blocks (frozen in
+   the next amendment from the per-block tables): arm O (one-sided fit after
+   step detection) and arm Q (squared phasor) against the current whole-band
+   fit. An arm passes if every case is within 0.05 ns of the true delay at the
+   test 1 noise and within 0.1 ns at the lowered S/N, and no unstepped case
+   moves by more than 0.01 ns from the current solve.
+
+Neither arm removes the step. The fix belongs to the source of the step.
+
+### Model sign or instrumental step?
+
+If the model's feed-frame U_f has the wrong sign over part of the band (an
+angle or Faraday-rotation error), the step sits where the model's U_f
+crosses zero, which depends on the feed angle and on λ². An instrumental step
+does not. The observation that separates them, read per block on scans at
+different feed angles:
+
+- **Model sign:** the step frequency moves between scans as the predicted U_f
+  zero crossing moves (within one 32 MHz bin of the prediction), and differs
+  between calibrators of different EVPA and RM (3C286, 3C138).
+- **Instrumental:** the step frequency is the same in every scan of a block
+  (within one bin) whatever the feed angle, and does not follow the model's
+  zero crossing.
+
+Anything else is undecided. This needs per-scan cross-hand phase, which the
+nash re-solve below provides; the outside party's Perley 2026 per-block fits
+are read beside it as context, not as a gate.
+
+### Re-solve from our own visibilities (nash, back of the queue)
+
+Frozen now, before it runs. Inputs: the four large-delay blocks with polcal
+visibilities and rang's own tables in the #527 bundle, copied into our own
+run root. Run snelkat's current KCROSS solve on each:
+
+- (a) whole band, as shipped; (b) restricted to the wider side of the step
+  found by Amendment 3 step 1 (bins, 180° ± 30°).
+- H-step is **supported** on a block if (a) is within 0.1 ns of the stored
+  rang table's delay and above 0.5 ns, and (b) is below 0.4 ns in magnitude;
+  **contradicted** if (a) reproduces the large delay and (b) does too, or if (a)
+  is below 0.5 ns; otherwise undecided. Overall: supported if at least 3 of 4
+  blocks are supported and none contradicted.
+- Per-scan cross-hand phase is saved for the model-or-instrument reading above.
+
 ## What is not known
 
 - Equation 9 gives −17.84° at 540 MHz where the prose says near −10°
