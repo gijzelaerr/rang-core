@@ -274,17 +274,9 @@ def run(name, src=None):
 def r_summary(d):
     """Per-step walls and gemclean's own timers from the selfcal summary, and whether the
     images equal amendment 14's r1-W by SHA-256."""
-    st = json.loads((d / "selfcal/state.json").read_text())
-    summ = None
-    for v in (
-        st.get("stages", {}).values() if isinstance(st.get("stages"), dict) else []
-    ):
-        if isinstance(v, dict) and "summary" in v:
-            summ = v["summary"]
-    if summ is None:
-        summ = st
-    (d / "selfcal-state.json").write_text(json.dumps(st, indent=1))
-    f = find_fields(st)
+    summ = json.loads((d / "selfcal/selfcal/summary.json").read_text())
+    (d / "selfcal-summary.json").write_text(json.dumps(summ, indent=1))
+    f = summ["fields"][0]
     ref = json.loads((FAIR / "r1-split/W-selfcal-summary.json").read_text())["fields"][
         0
     ]
@@ -299,7 +291,8 @@ def r_summary(d):
             "image": rd["image"]["wall_seconds"], "model": rd["model"]["wall_seconds"],
             "predict": rd["model"].get("predict_seconds"), "solve": rd["solve"]["wall_seconds"],
             "solver_flags": rd["solve"]["settings"].get("solver_flags", {}).get("seconds"),
-            "apply": rd["apply"]["wall_seconds"], "gemclean_seconds": rep.get("seconds"),
+            "apply": rd["apply"]["wall_seconds"],
+            "blocks": rd["model"].get("blocks"), "blocks_predicted": rd["model"].get("blocks_predicted"), "gemclean_seconds": rep.get("seconds"),
             "gemclean_threads": rep.get("threads"),
         })  # fmt: skip
         res["fits"][f"round-{k + 1}"] = (
@@ -312,27 +305,6 @@ def r_summary(d):
                     "gemclean_threads": rep.get("threads"), "clean": f["final_image"].get("clean")}  # fmt: skip
     res["fits"]["final"] = f["final_image"]["files"] == ref["final_image"]["files"]
     return res
-
-
-def find_fields(o):
-    if isinstance(o, dict):
-        if (
-            "fields" in o
-            and isinstance(o["fields"], list)
-            and o["fields"]
-            and "rounds" in o["fields"][0]
-        ):
-            return o["fields"][0]
-        for v in o.values():
-            r = find_fields(v)
-            if r:
-                return r
-    elif isinstance(o, list):
-        for v in o:
-            r = find_fields(v)
-            if r:
-                return r
-    return None
 
 
 def done(name):

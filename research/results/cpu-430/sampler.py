@@ -186,6 +186,8 @@ def main(argv):
                 if pid not in procs:
                     procs[pid] = {"cmd": cmdline(pid), "ppid": int(f[1]),
                                   "start_s": round(boot + int(f[19]) / TICK - wall0, 2)}  # fmt: skip
+                elif procs[pid]["cmd"] != (c := cmdline(pid)) and c:  # after an exec
+                    procs[pid]["cmd"] = c
                 th.update(threads(pid))
             busy, total = host_busy()
             cpu = sum(seen.values())
