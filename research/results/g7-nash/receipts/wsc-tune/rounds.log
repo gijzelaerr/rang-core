@@ -1,0 +1,25 @@
+2026-12-23T00:52:21+02:00 queue win WM r1 @shm
+2026-12-23T00:52:41+0200 start WM-j16-r1
+2026-12-23T00:57:14+0200 end {"name": "WM-j16-r1", "rc": 0, "wall_s": 271.79, "cpu_s": 1612.5, "peak_rss_gb": 7.773, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T00:57:16+02:00 end win WM r1 rc=0
+2026-12-23T00:57:16+02:00 queue win WN r1 @shm
+2026-12-23T00:57:37+0200 start WN-j16-r1
+2026-12-23T01:03:59+0200 end {"name": "WN-j16-r1", "rc": 0, "wall_s": 381.21, "cpu_s": 3422.5, "peak_rss_gb": 8.349, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T01:04:01+02:00 end win WN r1 rc=0
+2026-12-23T01:04:01+02:00 queue win WN r2 @shm
+2026-12-23T01:04:19+0200 start WN-j16-r2
+2026-12-23T01:10:43+0200 end {"name": "WN-j16-r2", "rc": 0, "wall_s": 382.77, "cpu_s": 3440.7, "peak_rss_gb": 8.348, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T01:10:45+02:00 end win WN r2 rc=0
+2026-12-23T01:10:45+02:00 queue win WM r2 @shm
+2026-12-23T01:11:06+0200 start WM-j16-r2
+2026-12-23T01:15:39+0200 end {"name": "WM-j16-r2", "rc": 0, "wall_s": 271.69, "cpu_s": 1608.8, "peak_rss_gb": 7.685, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T01:15:41+02:00 end win WM r2 rc=0
+2026-12-23T01:15:41+02:00 queue win WM r3 @shm
+2026-12-23T01:16:00+0200 start WM-j16-r3
+2026-12-23T01:20:32+0200 end {"name": "WM-j16-r3", "rc": 0, "wall_s": 270.36, "cpu_s": 1613.0, "peak_rss_gb": 7.742, "neighbour_mean": 0.24, "valid": true}
+2026-12-23T01:20:34+02:00 end win WM r3 rc=0
+2026-12-23T01:20:34+02:00 queue win WN r3 @shm
+2026-12-23T01:20:54+0200 start WN-j16-r3
+2026-12-23T01:27:16+0200 end {"name": "WN-j16-r3", "rc": 0, "wall_s": 381.22, "cpu_s": 3422.0, "peak_rss_gb": 8.347, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T01:27:18+02:00 end win WN r3 rc=0
+2026-12-23T01:27:18+02:00 ROUNDS-DONE

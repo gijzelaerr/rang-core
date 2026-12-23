@@ -1,0 +1,30 @@
+T0   WM-j16-r1    rc=0 wall=  281.0 cpu=   1632 cw= 5.81 rss=  7.75 tmpfs= 0.00 nb=0.28 valid=True inv=149.58 pred=70.09 dec=42.59 maj=5 model=918865d63622
+T0   WN-j16-r1    rc=0 wall=  388.9 cpu=   3429 cw= 8.82 rss=  8.35 tmpfs= 0.00 nb=0.27 valid=True inv=215.36 pred=111.99 dec=42.67 maj=5 model=cad7560a408b
+T1   WM-j16-r1    rc=0 wall=  282.1 cpu=   1628 cw= 5.77 rss=  7.77 tmpfs= 0.00 nb=0.28 valid=True inv=149.41 pred=70.52 dec=42.18 maj=5 model=66af929da9ee
+T1   WN-j16-r1    rc=0 wall=  390.2 cpu=   3436 cw= 8.81 rss=  8.35 tmpfs= 0.00 nb=0.27 valid=True inv=216.74 pred=111.55 dec=42.87 maj=5 model=5c6e1e934b5e
+T2   WM-j16-r1    rc=0 wall=  533.4 cpu=   1585 cw= 2.97 rss=  7.83 tmpfs= 0.00 nb=0.26 valid=True inv=285.05 pred=185.76 dec=42.74 maj=5 model=8ac1d34afb3b
+T2   WN-j16-r1    rc=0 wall=  924.7 cpu=   3164 cw= 3.42 rss=  8.45 tmpfs= 0.00 nb=0.25 valid=True inv=521.21 pred=341.9 dec=42.81 maj=5 model=3549a4b7e97c
+T3   WM-j16-r1    rc=0 wall=  433.2 cpu=   1860 cw= 4.29 rss=  4.37 tmpfs= 0.00 nb=0.27 valid=True inv=251.05 pred=138.6 dec=41.74 maj=5 model=b0dd0fd77f1e
+T3   WN-j16-r1    rc=0 wall=  538.2 cpu=   3668 cw= 6.81 rss=  5.01 tmpfs= 0.00 nb=0.26 valid=True inv=316.76 pred=176.71 dec=43.0 maj=5 model=d0caefdb9c1f
+T4   WM-j16-r1    rc=0 wall=  271.8 cpu=   1617 cw= 5.95 rss=  7.68 tmpfs= 8.46 nb=0.23 valid=True inv=150.2 pred=62.8 dec=41.86 maj=5 model=f39b17b73c64
+T4   WN-j16-r1    rc=0 wall=  381.0 cpu=   3434 cw= 9.01 rss=  8.36 tmpfs= 8.46 nb=0.23 valid=True inv=217.31 pred=104.05 dec=42.71 maj=5 model=b9275b8d6e23
+T5   WM-j16-r1    rc=0 wall=  307.1 cpu=   1678 cw= 5.46 rss=  9.05 tmpfs= 0.00 nb=0.28 valid=True inv=149.54 pred=70.17 dec=67.86 maj=5 model=bc1256b73285
+T5   WN-j16-r1    rc=0 wall=  416.5 cpu=   3503 cw= 8.41 rss=  9.52 tmpfs= 0.00 nb=0.26 valid=True inv=217.12 pred=112.78 dec=67.72 maj=5 model=de94c4a2a52a
+T6   WM-j16-r1    rc=0 wall=  284.2 cpu=   1663 cw= 5.85 rss=  8.52 tmpfs= 0.00 nb=0.28 valid=True inv=148.78 pred=70.11 dec=45.59 maj=5 model=cd6e2fed7347
+T6   WN-j16-r1    rc=0 wall=  394.3 cpu=   3484 cw= 8.83 rss=  9.06 tmpfs= 0.00 nb=0.26 valid=True inv=216.26 pred=112.2 dec=45.34 maj=5 model=50ce285f0458
+gem  GC-j16-r1    rc=0 wall=  173.9 cpu=   2208 cw=12.70 rss= 13.14 tmpfs= 0.00 nb=0.23 valid=True inv=None pred=None dec=None maj=3 model=107b754e404e
+gem  GD-j16-r1    rc=0 wall=  268.8 cpu=   3549 cw=13.21 rss= 18.38 tmpfs= 0.00 nb=0.23 valid=True inv=None pred=None dec=None maj=3 model=1d784e1b5619
+scores-rounds GC-j16-r1    rc=0 wall=  173.9 cpu=   2208 cw=12.70 rss= 13.14 tmpfs= 0.00 nb=0.23 valid=True inv=None pred=None dec=None maj=3 model=107b754e404e
+scores-rounds GD-j16-r1    rc=0 wall=  268.8 cpu=   3549 cw=13.21 rss= 18.38 tmpfs= 0.00 nb=0.23 valid=True inv=None pred=None dec=None maj=3 model=1d784e1b5619
+scores-rounds WM-j16-r1    rc=0 wall=  271.8 cpu=   1612 cw= 5.93 rss=  7.77 tmpfs= 8.46 nb=0.23 valid=True inv=150.26 pred=62.59 dec=41.84 maj=5 model=4befda107cb9
+scores-rounds WN-j16-r1    rc=0 wall=  381.2 cpu=   3422 cw= 8.98 rss=  8.35 tmpfs= 8.46 nb=0.23 valid=True inv=216.87 pred=104.53 dec=43.0 maj=5 model=b94f8b2dc6d6
+scores-screen GC-j16-r1    rc=0 wall=  173.9 cpu=   2208 cw=12.70 rss= 13.14 tmpfs= 0.00 nb=0.23 valid=True inv=None pred=None dec=None maj=3 model=107b754e404e
+scores-screen GD-j16-r1    rc=0 wall=  268.8 cpu=   3549 cw=13.21 rss= 18.38 tmpfs= 0.00 nb=0.23 valid=True inv=None pred=None dec=None maj=3 model=1d784e1b5619
+scores-screen WM-j16-r1    rc=0 wall=  271.8 cpu=   1617 cw= 5.95 rss=  7.68 tmpfs= 8.46 nb=0.23 valid=True inv=150.2 pred=62.8 dec=41.86 maj=5 model=f39b17b73c64
+scores-screen WN-j16-r1    rc=0 wall=  381.0 cpu=   3434 cw= 9.01 rss=  8.36 tmpfs= 8.46 nb=0.23 valid=True inv=217.31 pred=104.05 dec=42.71 maj=5 model=b9275b8d6e23
+win  WM-j16-r1    rc=0 wall=  271.8 cpu=   1612 cw= 5.93 rss=  7.77 tmpfs= 8.46 nb=0.23 valid=True inv=150.26 pred=62.59 dec=41.84 maj=5 model=4befda107cb9
+win  WM-j16-r2    rc=0 wall=  271.7 cpu=   1609 cw= 5.92 rss=  7.68 tmpfs= 8.46 nb=0.23 valid=True inv=149.71 pred=62.7 dec=42.42 maj=5 model=369e7e09a6f1
+win  WM-j16-r3    rc=0 wall=  270.4 cpu=   1613 cw= 5.97 rss=  7.74 tmpfs= 8.46 nb=0.24 valid=True inv=149.47 pred=62.63 dec=41.88 maj=5 model=98354937a462
+win  WN-j16-r1    rc=0 wall=  381.2 cpu=   3422 cw= 8.98 rss=  8.35 tmpfs= 8.46 nb=0.23 valid=True inv=216.87 pred=104.53 dec=43.0 maj=5 model=b94f8b2dc6d6
+win  WN-j16-r2    rc=0 wall=  382.8 cpu=   3441 cw= 8.99 rss=  8.35 tmpfs= 8.46 nb=0.23 valid=True inv=217.62 pred=104.61 dec=43.01 maj=5 model=c6a53b3ed21e
+win  WN-j16-r3    rc=0 wall=  381.2 cpu=   3422 cw= 8.98 rss=  8.35 tmpfs= 8.46 nb=0.23 valid=True inv=216.1 pred=104.58 dec=42.96 maj=5 model=de59f62c2f1d
