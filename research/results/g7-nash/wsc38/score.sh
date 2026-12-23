@@ -3,7 +3,7 @@
 # Section 10.1 scoring, one shared hold after the exclusive one (nothing timed runs meanwhile):
 # 5.2's image check on triple 1's -j 16 models (G7's scorer and compare38.py: 3.8 against 3.7,
 # and each WSClean model against its GeMClean pair), then #430's (post-q.sh per Q-conv run,
-# q38.py check, q38.py pairs), then tab38.py.
+# post-rf.sh per RF run, q38.py check, q38.py pairs), rfcheck.py (10.4), then tab38.py.
 #   heavy_lock.py run --slots 16 --mem 64 -- nice -n 19 ionice -c3 bash score.sh
 set -uo pipefail
 H=$(cd "$(dirname "$0")" && pwd)
@@ -26,8 +26,18 @@ for n in q37-1 q38-1 q37-2 q38-2 q37-3 q38-3; do
   if bash "$H/post-q.sh" "$n" > "$W/logs/post-$n.log" 2>&1; then touch "$Q/$n/post-ok"; else log "post $n FAILED"; rc_all=1; fi
   bash "$H/clean.sh" "post-$n"
 done
+for n in rF-1 rF-2 rF-3; do  # section 10.4: RF's R scores (catalogue, gains, Q1)
+  [ -f "$Q/$n/result.json" ] || { log "no run $n"; continue; }
+  [ -f "$Q/post-$n.ok" ] && continue
+  log "post $n"
+  if bash "$H/post-rf.sh" "$n" > "$W/logs/post-$n.log" 2>&1; then touch "$Q/post-$n.ok"; else log "post $n FAILED"; rc_all=1; fi
+  bash "$H/clean.sh" "post-$n"
+done
 "$PY" "$H/q38.py" check > "$W/logs/check.log" 2>&1 && log "check equal" || { log "CHECK-DIFFERS"; rc_all=1; }
 "$PY" "$H/q38.py" pairs > "$W/logs/pairs.log" 2>&1 && log "pairs done" || { log "PAIRS-FAILED"; rc_all=1; }
+for s in build run compare; do  # section 10.4 item 4: RF's build against #633 step 1's (main)
+  "$PY" "$H/rfcheck.py" $s >> "$W/logs/rfcheck.log" 2>&1 || { log "rfcheck $s FAILED"; rc_all=1; break; }
+done
 python3 -I "$H/tab38.py" > "$W/tab.md" 2>&1 || rc_all=1
 log "SCORE-END rc=$rc_all"
 exit $rc_all

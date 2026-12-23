@@ -41,7 +41,10 @@ for ((i = 0; i < 1440; i++)); do [ -e "$S633" ] && break; sleep 60; done
 [ -e "$S633" ] || { log "#633 step 1: waited 24 h"; exit 7; }
 log "#633 step 1 DONE: $(head -c 300 "$S633" | tr '\n' ' ')"
 log "quota $(quota -w | awk '/^\//{print int($2/1048576) " G"}')"
-$LOCK run -- $NICE bash "$H/inner.sh"; rc=$?
+# 10.4: the search ran in a first hold under inner.sh (steps pre-marked); wait for it to end
+for ((i = 0; i < 240; i++)); do pgrep -f "[w]sc38/inner.sh" > /dev/null || break; sleep 60; done
+[ -f "$W/search.json" ] || $LOCK run -- $NICE bash "$H/inner.sh"
+$LOCK run -- $NICE bash "$H/inner2.sh"; rc=$?
 log "exclusive hold ended rc=$rc"
 done_marker "exclusive hold ended rc=$rc"
 $LOCK run --slots 16 --mem 64 -- $NICE bash "$H/score.sh"; rc=$?

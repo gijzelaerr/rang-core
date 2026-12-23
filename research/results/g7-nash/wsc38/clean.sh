@@ -17,5 +17,11 @@ case $1 in
   post-q38-1) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/post-q38-1/post/score-Q.ms" ;;
   post-q38-2) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/post-q38-2/post/score-Q.ms" ;;
   post-q38-3) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/post-q38-3/post/score-Q.ms" ;;
+  rF-1) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/rF-1/run.ms" ;;
+  rF-2) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/rF-2/run.ms" ;;
+  rF-3) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/rF-3/run.ms" ;;
+  post-rF-1) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/post-rF-1/post/score-R.ms" ;;
+  post-rF-2) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/post-rF-2/post/score-R.ms" ;;
+  post-rF-3) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/post-rF-3/post/score-R.ms" ;;
   *) echo "no literal path for $1"; exit 2 ;;
 esac

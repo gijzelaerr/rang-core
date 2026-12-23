@@ -147,11 +147,16 @@ def main():
         show(title, out[key], names)
     q = {
         "R": [load(Q / f"rW-{k}/result.json") for k in (1, 2, 3)],
+        "RF": [load(Q / f"rF-{k}/result.json") for k in (1, 2, 3)],
         "38": [load(Q / f"q38-{k}/result.json") for k in (1, 2, 3)],
         "37": [load(Q / f"q37-{k}/result.json") for k in (1, 2, 3)],
     }
     out["430-R0s"] = compare(q, ("R", "38", "37"))
     show("#430 R0s, R / Q-conv", out["430-R0s"], ("R", "38", "37"))
+    out["430-R0s-RF"] = compare(q, ("RF", "38", "37"))
+    show("#430 R0s, RF / Q-conv (10.4)", out["430-R0s-RF"], ("RF", "38", "37"))
+    out["430-RF-R"] = compare(q, ("RF", "R", "37"))
+    show("#430 R0s, RF / R (10.4)", out["430-RF-R"], ("RF", "R", "37"))
     print(
         "\nR FITS equal to amendment 14's r1-W:",
         [r and r.get("fits_equal_amendment14_r1W") for r in q["R"]],

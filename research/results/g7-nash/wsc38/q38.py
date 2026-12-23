@@ -40,19 +40,34 @@ _prefix = scatter.prefix
 def prefix(a):
     if a in A16:
         return OLD16 / a / "out/img-3-MFS-image.fits"
+    if a.startswith(("rF", "rW")):
+        return next((T / a / "selfcal/selfcal").glob("*/final/*-MFS-image.fits"))
     return _prefix(a)
 
 
 scatter.prefix = prefix
 
 
+def rf_config():
+    """Section 10.4: R0s's selfcal config with `-fast-subminor` added to image.extra_args."""
+    import yaml
+
+    p = T / "rang-selfcal-r0s-rf.yaml"
+    if not p.exists():
+        c = yaml.safe_load(fair.CFG.read_text())
+        c["image"]["extra_args"] = [*c["image"]["extra_args"], "-fast-subminor"]
+        p.write_text(yaml.safe_dump(c, sort_keys=False))
+    return p
+
+
 def run_r(name):
     w = json.loads((fair.T / "search/results.json").read_text())["winner"]
     mask, root, v = w["mask"], T / name, fair.T / "venv-W"
+    cfg = rf_config() if name.startswith("rF") else fair.CFG
     fair.need(45)
     fair.stage(fair.PRISTINE, root, mask)
     fair.preread(mask, root / "run.ms", v / "lib")
-    cmd = ["bash", C430 / "fair/r-fair.sh", root, v, fair.CFG]
+    cmd = ["bash", C430 / "fair/r-fair.sh", root, v, cfg]
     r = fair.measured(name, root, mask, cmd)
     r["fits_sha256"] = {
         str(p.relative_to(root / "selfcal")): fair.sha(p)
@@ -67,7 +82,7 @@ def run_r(name):
 
 
 def run(name):
-    if name.startswith("rW"):
+    if name.startswith(("rW", "rF")):
         return run_r(name)
     mask, e = scatter.settings()
     e["AMN"] = scatter.LIMIT
@@ -109,10 +124,11 @@ def gather(P, arms):
             scatter.gather(P, [a])
             continue
         src = (OLD16 if a in A16 else T) / f"post-{a}/post"
+        tag = "R" if a.startswith("rF") else "Q"
         for k in ("F", "N", "cat"):
             q = P / f"{k}-{a}.json"
             if not q.exists():
-                q.write_bytes((src / f"{k}-Q.json").read_bytes())
+                q.write_bytes((src / f"{k}-{tag}.json").read_bytes())
 
 
 def check():
@@ -127,8 +143,11 @@ def pairs():
         for v in ("38", "37")
     )
     mine = [*old, *new]
-    gather(P, ["R", *mine, *A16])
-    todo = [
+    rf = [f"rF-{k}" for k in (1, 2, 3) if (T / f"post-rF-{k}.ok").exists()]
+    gather(P, ["R", *mine, *A16, *rf])
+    todo = [(f, q) for f in rf for q in mine]  # 10.4: RF against each Q-conv arm
+    todo += [(f, "R") for f in rf]  # RF against R, beside
+    todo += [
         ("R", q) for q in (*mine, *A16)
     ]  # R (amendment 14's scores) against every Q-conv
     todo += [

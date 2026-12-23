@@ -769,3 +769,71 @@ The chain of the first plan was stopped before it took the exclusive lock: SIGKI
 - A first launch ran an empty copy of the script, because the ssh pipe did not carry it. It did
   nothing and exited 0, and is kept as `build38-empty-script.log`. The build was then run from the
   checkout.
+
+### 10.4 Amendment, 2026-12-23 22:50 SAST: an RF arm (`-fast-subminor`), post hoc
+
+**This arm was added after the coordinator saw #633 step 1's result** (compact-subminor-633.md,
+"Step 1 result"). There, F (R plus `-fast-subminor`) met every T2 bound against WSClean 3.7. It
+used 0.144× R's deconvolution CPU and 0.527× its whole-image CPU, on image 1 alone, built from
+main `000d234f`. The arm is post hoc. It is written and pushed before any timed round that
+includes it. At the time of writing, only the settings search had run (GD, GC, then 3.8 T4 WM;
+the rest of the search was running). No triple had started. Nothing else in the protocol
+changes.
+
+1. **#430 R0s: arm RF.** RF is R's build, amendment 14's arm R as it ran there (`venv-W`), plus
+   `-fast-subminor` appended to `image.extra_args` of R0s's selfcal config
+   (`q/rang-selfcal-r0s-rf.yaml`, made by `q38.py`).
+   - **A correction to the brief:** R is not the released 0.7.0 wheel. It is amendment 14's CI
+     wheel of `4846ab73` (2026-12-21 09:23). That commit is an ancestor of `v0.7.0` (`3e354051`),
+     and no commit between them touches `core/src`. So R and RF run the 0.7.0 code, but not the
+     0.7.0 PyPI wheel file.
+   - **Four arms in three rounds**, rotating R, RF, Q(3.8), Q(3.7) / RF, Q(3.8), Q(3.7), R /
+     Q(3.8), Q(3.7), R, RF.
+   - **Scoring.** Each RF run gets post.sh's R scores (PyBDSF catalogue, gains, Q1 with
+     amendment 14's K and r1-Q cell mask; `post-rf.sh`).
+   - **Image bounds.** All five of R0s's frozen bounds apply to RF against each Q-conv run. RF
+     against R is reported beside them.
+   - **R stays** and is still reported.
+2. **5.2 jobs: no RF arm.** The 5.2 job is Högbom, but GD and GC run with GeMClean's own
+   major-cycle rule (no `-mgain`, section 3). `cli.rs` at v0.7.0 refuses `-fast-subminor` without
+   `-mgain` or `-minor-to-threshold` ("radler's candidate set is defined on the peak fraction").
+   An RF arm there would need a second flag that changes the arm's major-cycle rule, so RF is left
+   out of 5.2, at `-j 16` and at `-j 1`. GD+`-mgain 0.8`+`-fast-subminor` would be a new arm and
+   would need its own amendment.
+3. **Post hoc:** RF is post hoc, as stated above.
+4. **Build check.** After the timed hold, in the shared scoring hold (`rfcheck.py`), step 1's F
+   argv is run once with R's build (`4846ab73`) and once with a fresh release wheel of main
+   `000d234f` (step 1's venv was deleted from nash), on one staged copy of the input, untimed.
+   - The FITS are compared byte for byte. If they are not identical, `imgdiff.py` gives the
+     difference against the T2 bounds.
+   - `git log v0.7.0..000d234f -- core/src` lists 6 commits. Those that touch `core/src/gemclean`
+     are `0f3894ab` (`-minor-psf n`, the multiscale resync's PSF window) and `21fdee9f`
+     (multiscale shape spectra in f32). Both are multiscale only and do not touch the Högbom loop.
+     If the images differ anyway, the cause will be named.
+5. **How WSClean runs its minor and sub-minor loops here** (from the command lines, `--help` and
+   the logs only):
+   - **5.2 (WN, WM), 3.7 and 3.8 alike.** The loop is Högbom (no `-multiscale`), with
+     `-gain 0.1`, `-mgain 0.8`, `-nmiter 1000` and `-abs-threshold 0.003`. There is no mask and no
+     `-parallel-deconvolution`.
+     - The sub-minor optimisation is WSClean's default. `-no-fast-subminor` is not given; its help
+       reads "Do not use the subminor loop optimization during cleaning. Default: use the
+       optimization." 3.7's help adds "(non-multiscale)".
+     - The logs of both versions say "… in this major iteration with sub-minor optimization".
+       There were 5 major iterations in the 3.8 T4 search runs and in 9.5's 3.7 runs.
+   - **#430 Q-conv, 3.7 and 3.8 alike.** The loop is Högbom, with `-gain 0.1`, `-mgain 0.9`,
+     `-auto-threshold 0.5`, `-auto-mask 10`/`6`, `-channels-out 3 -join-channels
+     -fit-spectral-pol 2` and `-major-iteration-mode single`. `-auto-mask-nmiter 12` applies to
+     image 3 only. There is no `-parallel-deconvolution`.
+     - The sub-minor optimisation is the default. Amendment 16's c1 image-3 log says "6081 in
+       this major iteration with sub-minor optimization".
+
+     No WSClean, radler or ducc0 source was read.
+   - GeMClean's own help describes `-fast-subminor` as radler's candidate set: "WSClean's default
+     Högbom".
+6. **Hours.** RF adds three R0s runs, about 25 min each with staging, and three scoring passes
+   of about 12 min each. The build check adds about 30-40 min. So the exclusive time grows by
+   about 1.3 h, to about 14.5-16.5 h, and the scoring by about 1.2 h.
+   - The settings search ran in its own exclusive hold (`inner.sh`, from 22:20). Its step
+     markers were set beforehand so that it ends after the search.
+   - The steps then run in one further exclusive hold (`inner2.sh`), which `chain.sh` takes as
+     soon as the first one ends. `DONE` is written when it ends.
