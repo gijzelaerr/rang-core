@@ -589,3 +589,45 @@ section 6's rule, using these side-by-side runs only:
 - Receipts: [`receipts/wsc-tune/pair/`](results/g7-nash/receipts/wsc-tune/pair/), `tab2.txt` and
   `setup2.log`. Deleted on nash: the rebuilt `cal.ms`, the input links and gains, the venv, the
   wheel and the 20 FITS files. The run root is 2.1 MB, and the quota was 8,831 G at the end.
+
+## 10. Amendment 2, 2026-12-23: WSClean 3.8 against 3.7 (plan and rule, written before any 3.8 run)
+
+**Why.** There was no particular reason for the paper to use 3.7 rather than 3.8 (owner,
+2026-12-23). [#47](https://github.com/gijzelaerr/snelkat/issues/47) found 3.8 level with 3.7 at
+16 threads and 6–23 % slower at one thread with minres, on glacier (WSL). This amendment is a
+check, not a redo. Its purpose is to decide which version the paper's WSClean tables use.
+
+**Build.** WSClean 3.8 (tag `v3.8`, commit recorded), built exactly as the 3.7 SIF of section 3:
+the same definition file with only the WSClean revision changed, `-O3 -march=native`, the same
+compiler, base image, EveryBeam, IDG and library versions. Record the SIF SHA-256. A library that
+3.8 forces to change is recorded by name and version, and the build is still used.
+
+**Runs.** Section 5's protocol (exclusive hold, node 1, copied input, sync, pre-read,
+`measure.py`), on section 9.5's rebuilt input, checked against section 8's SHA-256 list:
+1. `-j 16`, tuned (T4, `-temp-dir` on /dev/shm): WN+T4 on 3.7 and on 3.8 alternating, three
+   pairs, then WM+T4 the same way.
+2. `-j 1`, WM (the default settings, without T4): one run of each version, if the host is still
+   free after step 3. Otherwise it is left out and reported as not run.
+3. #430 R0s, arm Q-conv with the settings of
+   [caracal-compare-430 amendment 16](caracal-compare-430.md): three 3.8 rounds alternating with
+   at least one 3.7 round as the anchor (3.7, 3.8, 3.8, 3.8 if only one fits; 3.7 and 3.8
+   alternating if two fit), on amendment 16's inputs and checks.
+
+The order is 1, 3, 2. The whole check is expected to take about 3–3.5 h, plus about 1.5 h for
+step 2. It runs on nash after the cpu-430 chain and before #633 step 1.
+
+**Reading, frozen here.**
+- For each pair (step 1) and each round against the anchor (step 3), report the 3.8/3.7 ratio of
+  wall, CPU (user + system) and peak memory. Memory uses section 9.5's pairing (RSS plus peak
+  tmpfs).
+- Image agreement, 3.8 against 3.7, by section 7's "the same image" (restored-difference rms
+  ≤ 0.1 σ and largest ≤ 3 mJy, inner field) for step 1. For step 3, use amendment 16's own image
+  checks. A miss is reported as is, and is not rerun.
+- **Rule.** If 3.8 is within 5 % of 3.7 in wall on every step 1 pair and every step 3 round, the
+  paper keeps its 3.7 tables and says that 3.8 was checked and how it differed. Otherwise the
+  paper's WSClean numbers move to 3.8, with GeMClean rounds run alongside under a later dated
+  amendment.
+- 3.8 is run with 3.7's tuned settings. 3.8's own threading options were not searched, so the
+  result is stated for those settings only. It is not claimed that 3.7's tuning winner is also
+  3.8's.
+- A failed run counts as a failure and is not dropped.
