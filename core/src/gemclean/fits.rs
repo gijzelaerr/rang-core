@@ -81,6 +81,29 @@ pub fn write(
     bitpix: i32,
     cards: &[Card],
 ) -> Result<(), String> {
+    write_image(path, width, height, data, bitpix, cards, false)
+}
+
+/// Write a square gridder image directly into the FITS byte buffer.
+pub(super) fn write_grid(
+    path: &Path,
+    n: usize,
+    grid: &[f64],
+    bitpix: i32,
+    cards: &[Card],
+) -> Result<(), String> {
+    write_image(path, n, n, grid, bitpix, cards, true)
+}
+
+fn write_image(
+    path: &Path,
+    width: usize,
+    height: usize,
+    data: &[f64],
+    bitpix: i32,
+    cards: &[Card],
+    transpose: bool,
+) -> Result<(), String> {
     if data.len() != width * height {
         return Err("data must be width × height".into());
     }
@@ -122,7 +145,18 @@ pub fn write(
     let padded = payload.div_ceil(2880) * 2880;
     let mut bytes = header.into_bytes();
     bytes.reserve(padded);
-    if bitpix == -32 {
+    if transpose {
+        let start = bytes.len();
+        bytes.resize(start + payload, 0);
+        let out = &mut bytes[start..];
+        if bitpix == -32 {
+            transpose_grid(width, data, out.as_chunks_mut::<4>().0, |v| {
+                (v as f32).to_be_bytes()
+            });
+        } else {
+            transpose_grid(width, data, out.as_chunks_mut::<8>().0, f64::to_be_bytes);
+        }
+    } else if bitpix == -32 {
         for &v in data {
             bytes.extend_from_slice(&(v as f32).to_be_bytes());
         }
@@ -313,8 +347,15 @@ pub fn read(path: &Path) -> Result<(RawCards, Vec<f64>), String> {
 
 /// FITS order of a square gridder image: `fits[y * n + x] = grid[x * n + y]`.
 pub fn gridder_to_fits(n: usize, grid: &[f64]) -> Vec<f64> {
-    const TILE: usize = 32;
     let mut out = vec![0.0; n * n];
+    transpose_grid(n, grid, &mut out, |v| v);
+    out
+}
+
+/// Apply the output conversion in the tiled transpose so the writer needs
+/// no second pass over a temporary f64 image.
+fn transpose_grid<T>(n: usize, grid: &[f64], out: &mut [T], encode: impl Fn(f64) -> T) {
+    const TILE: usize = 32;
     for y0 in (0..n).step_by(TILE) {
         let y1 = (y0 + TILE).min(n);
         for x0 in (0..n).step_by(TILE) {
@@ -322,12 +363,11 @@ pub fn gridder_to_fits(n: usize, grid: &[f64]) -> Vec<f64> {
             for y in y0..y1 {
                 let dst = &mut out[y * n + x0..y * n + x1];
                 for (dx, x) in (x0..x1).enumerate() {
-                    dst[dx] = grid[x * n + y];
+                    dst[dx] = encode(grid[x * n + y]);
                 }
             }
         }
     }
-    out
 }
 
 /// The WCS cards of `snel.core_grid.wcs_header`: a SIN image of `n × n`
@@ -428,6 +468,42 @@ pub fn wcs_cards_band(ra: f64, dec: f64, n: usize, scale: f64, low: f64, high: f
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn grid_writer_matches_separate_transpose_and_encoding() {
+        let dir = std::env::temp_dir().join(format!("gemclean-grid-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let reference = dir.join("reference.fits");
+        let direct = dir.join("direct.fits");
+        for n in [1, 31, 32, 33, 79] {
+            let mut grid: Vec<f64> = (0..n * n).map(|i| (i as f64 - 12.0) / 7.0).collect();
+            for (v, special) in grid.iter_mut().zip([
+                -0.0,
+                f64::INFINITY,
+                f64::NEG_INFINITY,
+                f64::from_bits(0x7ff8_1234_5678_9abc),
+                f64::from_bits(1),
+                f64::MAX,
+            ]) {
+                *v = special;
+            }
+            let fits: Vec<_> = (0..n * n).map(|i| grid[(i % n) * n + i / n]).collect();
+            let transposed = gridder_to_fits(n, &grid);
+            for (x, y) in transposed.iter().zip(&fits) {
+                assert_eq!(x.to_bits(), y.to_bits());
+            }
+            let cards = wcs_cards(1.0, -0.5, n, 1e-5, &[1e9]);
+            for bitpix in [-32, -64] {
+                write(&reference, n, n, &fits, bitpix, &cards).unwrap();
+                write_grid(&direct, n, &grid, bitpix, &cards).unwrap();
+                assert_eq!(
+                    std::fs::read(&direct).unwrap(),
+                    std::fs::read(&reference).unwrap()
+                );
+            }
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn a_later_card_of_a_key_replaces_the_earlier_in_place() {
