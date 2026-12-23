@@ -315,6 +315,31 @@ above, and both C1 signs preserved. Partial recovery, inapplicability or a safe
 `undecided` earns no repair credit. Missing evidence leaves the claim
 open. A C1 sign change kills the arm immediately.
 
+## Amendment 1 (2026-12-23, before any run)
+
+Dated, recorded before any real or synthetic block has been run. It changes no
+limit or rule above.
+
+- **Branch convention.** In private correspondence (2026-12-23), Ben Hugo said
+  his "180 + θ" means the same as this note's θ + 180°. The sign convention in
+  "Cause and hypotheses" stands.
+- **Delay plausibility.** In the same correspondence he warned that residual
+  slopes like the #527 tables' 0.47°/MHz most likely mean the KCROSS solve has
+  diverged. Read as a cross-hand delay, that slope is about 1.3 ns, while he
+  expects the true MeerKAT cross-hand delay to be at most about 10–100 ps.
+  This is expert opinion, not measured here. If it is right, the slopes that
+  set δ_branch come from a solver fault, not from a real phase swing.
+- **Added check (proposed, not implemented).** Phase 0 step 1 also reports each
+  block's fitted KCROSS delay against a plausibility limit. A delay over the
+  limit marks the block `kcross-suspect`. It is reported next to the branch
+  decision, and the arms are still scored. The limit, and how to tell
+  divergence from a real delay, are ours to set from the synthetic calibration
+  and the receipts. They go in a later dated amendment before the blind seeds.
+  Nothing above takes an outside figure as a gate.
+- **Open question.** Why KCROSS diverges on these blocks is unknown. Possible
+  causes are a bad reference antenna, low polarised signal-to-noise, an alias
+  peak, or how the solver starts. Do not change the solver without a cause.
+
 ## What is not known
 
 - Equation 9 gives −17.84° at 540 MHz where the prose says near −10°
