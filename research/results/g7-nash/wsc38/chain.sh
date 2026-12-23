@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Section 10 on nash. Waits (bounded) for the 3.8 build, the setup and the cpu-430 chain; smokes
+# Section 10.1 on nash. Waits (bounded) for the 3.8 build, the setup, the cpu-430 chain and
+# #633 step 1's DONE; smokes
 # 3.8 in a shared hold; runs inner.sh in ONE exclusive hold; writes $W/DONE when that hold ends,
-# or on any earlier exit (another task's #633 step 1 waits for it); then scores in one shared hold.
+# or on any earlier exit (the next task waits for it); then scores in one shared hold.
 #   setsid nohup bash chain.sh >> $W/chain.log 2>&1 < /dev/null &
 set -uo pipefail
 H=$(cd "$(dirname "$0")" && pwd)
@@ -21,11 +22,11 @@ wait_for() {  # WHAT FILE PATTERN-OK PATTERN-FAIL MINUTES
 }
 log "chain at $(git -C "$H" rev-parse HEAD)"
 wait_for build "$W/logs/build38.log" "BUILD-RC=0" "BUILD-RC=[1-9]" 600
-wait_for setup "$W/logs/setup.log" "SETUP-DONE" "SETUP-RC=[1-9]" 600
+wait_for setup "$W/logs/setup.log" "SETUP-RC=0" "SETUP-RC=[1-9]" 600
 log "3.8 SIF $(sha256sum "$SIF38" | cut -c1-64)"
 if [ ! -f "$W/ok/smoke" ]; then
   $LOCK run --slots 4 --mem 16 -- $NICE bash "$H/smoke38.sh" > "$W/logs/smoke38.log" 2>&1
-  grep -c "rc=0" "$W/logs/smoke38.log" | grep -qx 4 || { log "SMOKE-FAILED"; exit 8; }
+  grep -c "rc=0" "$W/logs/smoke38.log" | grep -qx 5 || { log "SMOKE-FAILED"; exit 8; }
   touch "$W/ok/smoke"
 fi
 log "smoke ok; waiting for cpu-430"
@@ -34,7 +35,11 @@ for ((i = 0; i < 1440; i++)); do  # at most 24 h
   sleep 60
 done
 grep -q "CHAIN-DONE\|CHAIN-STOPPED" "$CPU430" || { log "cpu-430: waited 24 h"; exit 7; }
-log "cpu-430: $(grep -o "CHAIN-DONE\|CHAIN-STOPPED.*" "$CPU430" | tail -1)"
+log "cpu-430: $(grep -o "CHAIN-DONE\|CHAIN-STOPPED.*" "$CPU430" | tail -1); waiting for #633 step 1"
+S633=/home/gijs/rang-data/outputs/20261223-633s1/DONE   # coordinator, 2026-12-23: #633 step 1 runs first
+for ((i = 0; i < 1440; i++)); do [ -e "$S633" ] && break; sleep 60; done
+[ -e "$S633" ] || { log "#633 step 1: waited 24 h"; exit 7; }
+log "#633 step 1 DONE: $(head -c 300 "$S633" | tr '\n' ' ')"
 log "quota $(quota -w | awk '/^\//{print int($2/1048576) " G"}')"
 $LOCK run -- $NICE bash "$H/inner.sh"; rc=$?
 log "exclusive hold ended rc=$rc"

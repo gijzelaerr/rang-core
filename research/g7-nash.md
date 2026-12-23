@@ -705,3 +705,67 @@ WSClean would matter. Section 10 changes as follows, and this replaces its rule 
 - **Estimate.** About 13–15 h of exclusive time: ~1.75 h for step 1, ~4 h for step 2, ~7 h for
   step 3, and up to ~1.5 h for the search. It still runs after the cpu-430 chain and before
   #633 step 1.
+
+### 10.2 How the changed plan is run, 2026-12-23 (written before any 3.8 timing run)
+
+The first "10.1" above (the post hoc choices) stays in force where the change does not replace it.
+Its one-anchor order, its step 2 test, its single-GD reference run and the 5 % rule are gone.
+The chain of the first plan was stopped before it took the exclusive lock: SIGKILL, so that no
+`DONE` was written, and nothing was timed. The 3.8 SIF and the inputs were already made then
+(10.3 gives their provenance). The scripts were reworked as follows (`wsc38/`).
+
+- **Settings search.** The `--help` diff of 3.7 and 3.8 (`search/help.diff` in the receipts) and
+  the 3.8 changelog list two new options that touch I/O on this job:
+  - `-in-memory` ("Read entire data into memory at the start of the run");
+  - `-node-local-temp-dir`. Its default is the `-temp-dir`, which T4 already puts on /dev/shm, so
+    it cannot do better than T4 here and is not run.
+
+  Excluded, as in 9.2:
+  - options that change the method or the data: `-sort-ms`, sisco compression, `-rm-deconvolution`
+    and `-multiscale-fits-mask`;
+  - facet, BDA and multiscale items, which this job does not use;
+  - `-compound-jobs`, which is a rename;
+  - `tuned-wgridder`, which is removed in 3.8.
+
+  The changelog's gridder changes ("wgridder recentering", the updated ducc0 wgridder, vectorised
+  image-weight gridding) have no option; they are in 3.8 itself. The search runs GD and GC once,
+  then 3.8 with T4 and with T4 + `-in-memory` on WM and WN (`-j 16`, one run each). A candidate is
+  scored (G7's scorer, compare.py's measure against its GeMClean pair) only if it is at least 2 %
+  faster than T4. `select38.py` keeps it only if it is ≥ 2 % faster and the same image. Otherwise
+  3.8 uses T4.
+- **Triples**, rotating snelkat, 3.8, 3.7 / 3.8, 3.7, snelkat / 3.7, snelkat, 3.8:
+  - 5.2 at `-j 16`: GD/WN, then GC/WM. snelkat is 0.7.0 as in section 3. 3.7 uses T4; 3.8 uses
+    the search's winner.
+  - #430 R0s: R is amendment 14's arm R as it ran there (the CI wheel, `venv-W`, `r-fair.sh`; the
+    arm amendment 16's Q-conv ratio is quoted against). Q-conv is amendment 16's on 3.8 and on
+    3.7. R's FITS are compared with amendment 14's r1-W by SHA-256. R's quality pairs use
+    amendment 14's R scores, which is valid only if its images are byte-identical, and this is
+    reported. Each Q-conv run is scored as in amendment 16. Pairs:
+    - R against every run;
+    - 3.8 against 3.7 within each triple, and each version against itself;
+    - 3.7 against amendment 16's c1-c3.
+  - 5.2 at `-j 1`: GC/WM three triples, then GD/WN one triple, with section 8's commands
+    (`-parallel-reordering 1`, no T4, as section 8 compared them).
+- **Image checks for 5.2:** triple 1's `-j 16` models (rep 1 keeps its FITS). The pairs are
+  WN38−WN37 and WM38−WM37, and each WSClean model against its GeMClean pair. Results are reported
+  pass or fail.
+- **Order.** The coordinator moved #633 step 1 ahead of this check, so the exclusive hold now waits
+  for the cpu-430 `CHAIN-DONE` and then for `~/rang-data/outputs/20261223-633s1/DONE`. There is
+  still one hold for the search and steps 1-3, and `DONE` is written when it ends. Scoring follows
+  in one shared hold. `tab38.py` writes `summary.json`, with every ratio of 10.1 and no rule.
+
+### 10.3 Build provenance (2026-12-23, nash)
+
+- The SIF was built in 5 min 49 s, in a shared hold of 8 slots and 16 GB (`build38.sh`).
+- WSClean 3.8 is `386ba535d72fca77b141ecac95c06462f7a8da9d` (tag `v3.8`, "WSClean version 3.8
+  (2026-11-10)"). The SIF's SHA-256 is
+  `37924c2608873120824c7a7e74403d76ab5caa7608eaea4b19f045182fee7877`.
+- The fetched dependencies are aocommon `dbee2ed9`, radler `703c1bd7`, schaapcommon `35f91f80`,
+  xtensor `f115228a` and xtl `c52350e2`. `libschaapthreading.so` is the one shared library outside
+  the system's.
+- The definition file's SHA-256 equals 3.7's. Podman reused 3.7's base and apt layers from its
+  cache (`b1b5a127`, `4f322aa2`). Both SIFs have the same package list, gcc 13.3.0
+  (`pkgs.diff` empty), and `PORTABLE=OFF`.
+- A first launch ran an empty copy of the script, because the ssh pipe did not carry it. It did
+  nothing and exited 0, and is kept as `build38-empty-script.log`. The build was then run from the
+  checkout.

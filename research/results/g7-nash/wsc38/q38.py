@@ -1,14 +1,16 @@
 # SPDX-License-Identifier: MIT
 """g7-nash section 10 (amendment 2), step 3: #430 R0s arm Q-conv on WSClean 3.7 and 3.8.
 
-    $PY q38.py run NAME     # one timed round, inside the exclusive hold; NAME q37-1 or q38-N
+    $PY q38.py run NAME     # one timed run, inside the exclusive hold: q37-N, q38-N or rW-N
     $PY q38.py check        # amendment 14's R-Q reading reproduced by this code (1e-9)
     $PY q38.py pairs        # the five measures for every pair below, and R0s's bounds
 
 Amendment 16's scatter.py and fair.py, unchanged, imported with the run root moved to this
 amendment's and the input moved to its own copy (q/K/target-flagged.ms, checked against
 input-check.json by setup-wsc38.sh). A round is scatter.py's Q-conv run (amendment 14's arm Q,
-`-auto-mask-nmiter 12` on image 3) with the 3.8 SIF in place of 3.7 for q38-N.
+`-auto-mask-nmiter 12` on image 3) with the 3.8 SIF in place of 3.7 for q38-N. rW-N is
+amendment 14's arm R as it ran there (fair.py's run: snelkat's CI wheel, venv-W, r-fair.sh), in
+this run root; its FITS SHA-256 are compared with amendment 14's r1-W.
 """
 
 import itertools
@@ -44,7 +46,29 @@ def prefix(a):
 scatter.prefix = prefix
 
 
+def run_r(name):
+    w = json.loads((fair.T / "search/results.json").read_text())["winner"]
+    mask, root, v = w["mask"], T / name, fair.T / "venv-W"
+    fair.need(45)
+    fair.stage(fair.PRISTINE, root, mask)
+    fair.preread(mask, root / "run.ms", v / "lib")
+    cmd = ["bash", C430 / "fair/r-fair.sh", root, v, fair.CFG]
+    r = fair.measured(name, root, mask, cmd)
+    r["fits_sha256"] = {
+        str(p.relative_to(root / "selfcal")): fair.sha(p)
+        for p in sorted((root / "selfcal").rglob("*.fits"))
+    }
+    ref = json.loads((fair.T / "r1-W/result.json").read_text()).get("fits_sha256", {})
+    r["fits_equal_amendment14_r1W"] = bool(ref) and r["fits_sha256"] == ref
+    fair.dump(root / "result.json", r)
+    if not r["valid"]:
+        fair.log("NEIGHBOUR-LOAD", name, r["neighbour_mean"])
+        sys.exit(5)
+
+
 def run(name):
+    if name.startswith("rW"):
+        return run_r(name)
     mask, e = scatter.settings()
     e["AMN"] = scatter.LIMIT
     if name.startswith("q38"):
@@ -98,13 +122,25 @@ def check():
 
 def pairs():
     P = T / "pairs"
-    new = sorted(p.name for p in T.glob("q38-*") if (p / "result.json").exists())
-    mine = ["q37-1", *new]
+    new, old = (
+        [f"q{v}-{k}" for k in (1, 2, 3) if (T / f"q{v}-{k}/post-ok").exists()]
+        for v in ("38", "37")
+    )
+    mine = [*old, *new]
     gather(P, ["R", *mine, *A16])
-    todo = [("R", q) for q in (*mine, *A16)]
-    todo += [(b, "q37-1") for b in new]  # 3.8 against the 3.7 anchor
-    todo += [(b, a) for a, b in itertools.combinations(new, 2)]  # 3.8 against itself
-    todo += [("q37-1", c) for c in A16]  # the anchor against amendment 16's 3.7 rounds
+    todo = [
+        ("R", q) for q in (*mine, *A16)
+    ]  # R (amendment 14's scores) against every Q-conv
+    todo += [
+        (f"q38-{n[-1]}", n) for n in old if f"q38-{n[-1]}" in new
+    ]  # 3.8 vs 3.7, per triple
+    for f in (new, old):
+        todo += [
+            (b, a) for a, b in itertools.combinations(f, 2)
+        ]  # each version against itself
+    todo += [
+        (o, c) for o in old[:1] for c in A16
+    ]  # 3.7 against amendment 16's 3.7 rounds
     res = {f"{a}-{b}": scatter.pair(P, a, b) for a, b in todo}
     frozen = json.loads((scatter.R_POST / "bounds.json").read_text())["bounds"]
     ends = {

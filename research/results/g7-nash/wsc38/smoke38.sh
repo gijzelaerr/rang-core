@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 # Section 10: a 512-pixel smoke of the 3.8 SIF with every flag set the timed runs use (WN+T4,
-# WM+T4, -j 1 WM, and q-fair.sh's image line with -auto-mask-nmiter 12), on cal.ms, 100
+# WN+T4 -in-memory, WM+T4, -j 1 WM, and q-fair.sh's image line with -auto-mask-nmiter 12), on cal.ms, 100
 # iterations, 4 threads, --cleanenv. Untimed and not read; it only shows that 3.8 runs them.
 set -uo pipefail
 H=$(cd "$(dirname "$0")" && pwd)
@@ -16,6 +16,7 @@ run() {  # NAME FLAGS...
   echo "smoke $n rc=$?"; tail -2 "$S/$n.log"
 }
 run WN -gridder wgridder -no-min-grid-resolution -wgridder-accuracy 1e-6 -pol I -no-update-model-required "${c[@]}" -mgain 0.8 -j 4
+run WNim -gridder wgridder -no-min-grid-resolution -wgridder-accuracy 1e-6 -pol I -no-update-model-required "${c[@]}" -mgain 0.8 -j 4 -in-memory
 run WM -gridder wgridder -pol I -no-update-model-required "${c[@]}" -mgain 0.8 -j 4
 run WMj1 -gridder wgridder -pol I -no-update-model-required "${c[@]}" -mgain 0.8 -j 1 -parallel-reordering 1
 run Q -field 0 -data-column DATA -weight briggs 0 -size 512 512 -padding 1.3 -scale 2.0asec -niter 100 \

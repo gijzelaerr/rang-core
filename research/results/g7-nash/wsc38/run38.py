@@ -1,14 +1,16 @@
 # SPDX-License-Identifier: MIT
-"""g7-nash section 10 (amendment 2): WSClean 3.8 against 3.7 on G7's case. Inside the exclusive hold.
+"""g7-nash section 10.1: snelkat, WSClean 3.8 and 3.7 on G7's case. Inside the exclusive hold.
 
-    python3 -I run38.py ref                  # GD once (untimed for the rule): beam, sigma, block check
-    python3 -I run38.py j16 VER ARM PAIR     # step 1: ARM (WN or WM) with T4, WSClean VER (37 or 38)
-    python3 -I run38.py j1 VER               # step 2: WM at -j 1, default settings (no T4)
+    python3 -I run38.py j16 VER ARM REP [FLAG ...]   # WSClean VER (37, 38) at -j 16; FLAGs as tune.py
+    python3 -I run38.py gem16 ARM REP                # GeMClean (snelkat 0.7.0) GD or GC at -j 16
+    python3 -I run38.py search LABEL ARM [FLAG ...]  # one search run of 3.8 (or GD/GC), -j 16
+    python3 -I run38.py j1 VER ARM REP               # WSClean VER at -j 1, section 8's command
+    python3 -I run38.py gem1 ARM REP                 # GeMClean at -j 1
 
 Section 9's tune.py and g7_nash.py run, unchanged (copy, sync, pre-read, measure.py, node 1,
 validity), with the run root moved to this amendment's and the SIF chosen by VER. Runs land in
-R/v<VER>/runs/<ARM>-j16-r<PAIR>/ (pair 1 keeps its FITS for the image check, g7_nash.py's rule),
-R/ref/runs/GD-j16-r1/ and R/j1-v<VER>/runs/WM-j1-r1/.
+R/<v37|v38|gem|search-LABEL|j1-v37|j1-v38|j1-gem>/runs/<ARM>-j<J>-r<REP>/. Rep 1 at -j 16 keeps
+its FITS (g7_nash.py's rule) for the image checks.
 """
 
 import sys
@@ -31,17 +33,30 @@ tune.R = R
 
 
 def main(a):
-    if a[0] == "ref":
-        return tune.main("ref", "GD", "1", [])
-    if a[0] == "j16":
-        ver, arm, pair = a[1:4]
-        assert arm in ("WN", "WM"), arm
+    k = a[0]
+    if k == "j16":
+        ver, arm, rep, flags = a[1], a[2], a[3], a[4:]
+        assert arm in g.WSC, arm
         g.SIF = SIF[ver]
-        return tune.main(f"v{ver}", arm, pair, ["@shm"])
-    if a[0] == "j1":
-        g.SIF = SIF[a[1]]
-        g.R = R / f"j1-v{a[1]}"
-        return g.run("WM", 1, 1)
+        return tune.main(f"v{ver}", arm, rep, flags)
+    if k == "gem16":
+        assert a[1] in g.GEM, a[1]
+        return tune.main("gem", a[1], a[2], [])
+    if k == "search":
+        label, arm, flags = a[1], a[2], a[3:]
+        g.SIF = SIF["38"]
+        return tune.main(f"search-{label}", arm, "1", flags)
+    if k in ("j1", "gem1"):
+        if k == "j1":
+            ver, arm, rep = a[1:4]
+            assert arm in g.WSC, arm
+            g.SIF = SIF[ver]
+            g.R = R / f"j1-v{ver}"
+        else:
+            arm, rep = a[1:3]
+            assert arm in g.GEM, arm
+            g.R = R / "j1-gem"
+        return g.run(arm, 1, rep)
     sys.exit(__doc__)
 
 
