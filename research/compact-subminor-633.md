@@ -157,6 +157,39 @@ records five cycles on image 1, 506 `tau` and four threshold resyncs,
   images. Candidate counts, scan cost, occupancy and the saving over F
   are unknown. The estimate assumes no saving per rebuild.
 
+## Step 1: the existing option alone (dated 2026-12-23, before any run)
+
+Owner, 2026-12-23: test the existing `-fast-subminor` before any new code. So
+the plan is split in two. Step 1 below is frozen now. Arm C and step 2 wait
+until Gijs has seen step 1's result and said yes; no code is written for C
+before then.
+
+- **Arms.** R, F and W from section 3, with no new code. R and F use one
+  release build of `main` at a recorded commit.
+- **Cut and settings.** T2 from section 3 (R0s image 1 alone, its input
+  checks, held-out flags, 4096² at 2″, three joined channels, `-j 16`).
+  No fixture runs, because #541 has already run them for F.
+- **Host and order.** On nash after the cpu-430 chain, under an exclusive
+  heavy-lock hold, nice 19. Three rounds R F, F R, R F, then W once.
+  About an hour.
+- **Image rule.** Apply section 4.2's T2 bounds to F against W:
+  - the mask-finishing iteration matches;
+  - major counts differ by at most one;
+  - total model flux is within 1% of W;
+  - within 0.95° of centre, the restored-difference rms is ≤ 0.10 σ_W, and
+    σ and the restored peak are within 1% of W.
+
+  Report R against W on the same measures. Any failed F run or missed bound
+  makes the F result `fails the image bounds`.
+- **Cost, reported and not gated.** Per round and as the median paired F/R
+  ratio:
+  - deconvolution CPU (section 4.3's definition), whole-image CPU, wall and
+    peak RSS;
+  - the resync counts by cause, and the full rebuilds.
+- **What it decides.** Nothing about defaults. It gives Gijs the F numbers
+  for deciding step 2. Whether F stands as a measured speed option at full
+  size is for the batch run.
+
 ## Review (Claude, glacier, 2026-12-23)
 
 - Timing moved from glacier to nash: speed figures come only from the fast
