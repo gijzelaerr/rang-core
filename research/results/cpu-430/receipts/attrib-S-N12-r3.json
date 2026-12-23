@@ -1,0 +1,207 @@
+{
+ "run": "S-N12-r3",
+ "wall_s": 1751.94,
+ "cpu_s": 14658.1,
+ "cpu_user_s": 13960.6,
+ "cpu_sys_s": 697.5,
+ "rows": [
+  {
+   "component": "gemclean: image (unsplit)",
+   "cpu_s": 11111.9,
+   "wall_s": 1130.8,
+   "cores": 9.83,
+   "sys_s": 410.7,
+   "mean_busy_threads": 10.14,
+   "busy_hist": {
+    "0": 12,
+    "1": 306,
+    "2": 8,
+    "3": 3,
+    "4": 3,
+    "5": 3,
+    "6": 27,
+    "7": 2,
+    "8": 8,
+    "9": 6,
+    "10": 6,
+    "11": 3,
+    "12": 1710,
+    "13": 3
+   }
+  },
+  {
+   "component": "selfcal: solve (excl. predict)",
+   "cpu_s": 3347.9,
+   "wall_s": 493.3,
+   "cores": 6.79,
+   "sys_s": 203.5,
+   "mean_busy_threads": 6.9,
+   "busy_hist": {
+    "0": 1,
+    "1": 411,
+    "2": 8,
+    "3": 1,
+    "4": 7,
+    "5": 1,
+    "6": 1,
+    "7": 2,
+    "9": 1,
+    "10": 1,
+    "11": 4,
+    "12": 484,
+    "13": 1
+   }
+  },
+  {
+   "component": "selfcal: apply",
+   "cpu_s": 163.2,
+   "wall_s": 96.2,
+   "cores": 1.7,
+   "sys_s": 74.4,
+   "mean_busy_threads": 1.64,
+   "busy_hist": {
+    "0": 21,
+    "1": 142,
+    "2": 1,
+    "4": 5,
+    "12": 11
+   }
+  },
+  {
+   "component": "selfcal: finish",
+   "cpu_s": 18.6,
+   "wall_s": 18.7,
+   "cores": 0.99,
+   "sys_s": 1.0,
+   "mean_busy_threads": 1.0,
+   "busy_hist": {
+    "1": 35
+   }
+  },
+  {
+   "component": "selfcal: calibration (other)",
+   "cpu_s": 12.1,
+   "wall_s": 8.6,
+   "cores": 1.41,
+   "sys_s": 6.6,
+   "mean_busy_threads": 0.75,
+   "busy_hist": {
+    "0": 4,
+    "1": 12
+   }
+  },
+  {
+   "component": "selfcal: waits for gemclean",
+   "cpu_s": 3.2,
+   "wall_s": 1132.4,
+   "cores": 0.0,
+   "sys_s": 1.2,
+   "mean_busy_threads": 0.0,
+   "busy_hist": {
+    "0": 2102,
+    "1": 1
+   }
+  },
+  {
+   "component": "selfcal: model",
+   "cpu_s": 1.2,
+   "wall_s": 2.1,
+   "cores": 0.55,
+   "sys_s": 0.1,
+   "mean_busy_threads": 0.5,
+   "busy_hist": {
+    "0": 2,
+    "1": 2
+   }
+  },
+  {
+   "component": "other",
+   "cpu_s": 0.0,
+   "wall_s": 1751.4,
+   "cores": 0.0,
+   "sys_s": 0.0,
+   "mean_busy_threads": 0.0,
+   "busy_hist": {
+    "0": 3261
+   }
+  }
+ ],
+ "info": {
+  "gemclean round-1": {
+   "report_seconds": {
+    "read": 5.251561814,
+    "weights": 14.532157992,
+    "psf_and_beams": 52.825147171,
+    "write": 13.629421006,
+    "wall": 362.584269674
+   },
+   "run_seconds": {
+    "initial_dirty": 13.103734018,
+    "minor": 4.144929958000066,
+    "correction": 0.16060305400000024,
+    "resync": 160.30330165199993,
+    "major": 95.121754502,
+    "total": 275.468128552
+   },
+   "resyncs": {
+    "drift": 0,
+    "tau": 506,
+    "every": 0,
+    "threshold": 4,
+    "total": 510
+   },
+   "major_cycles": 5
+  },
+  "gemclean round-2": {
+   "report_seconds": {
+    "read": 5.018188209,
+    "weights": 14.474121999,
+    "psf_and_beams": 53.118347677,
+    "write": 13.677440702,
+    "wall": 386.912010294
+   },
+   "run_seconds": {
+    "initial_dirty": 13.202825557,
+    "minor": 4.7052991880000254,
+    "correction": 0.2198733249999996,
+    "resync": 184.03364390399997,
+    "major": 94.985436178,
+    "total": 299.73557695
+   },
+   "resyncs": {
+    "drift": 0,
+    "tau": 561,
+    "every": 0,
+    "threshold": 3,
+    "total": 564
+   },
+   "major_cycles": 5
+  },
+  "gemclean final": {
+   "report_seconds": {
+    "read": 5.026569955,
+    "weights": 14.503750023,
+    "psf_and_beams": 53.267559234,
+    "write": 13.666434778,
+    "wall": 380.888158342
+   },
+   "run_seconds": {
+    "initial_dirty": 13.124118988,
+    "minor": 4.583177277000001,
+    "correction": 0.21964158599999936,
+    "resync": 177.99801892000002,
+    "major": 94.97630945499999,
+    "total": 293.500917024
+   },
+   "resyncs": {
+    "drift": 0,
+    "tau": 545,
+    "every": 0,
+    "threshold": 6,
+    "total": 551
+   },
+   "major_cycles": 5
+  },
+  "selfcal parent": {}
+ }
+}

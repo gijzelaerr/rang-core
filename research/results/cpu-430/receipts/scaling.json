@@ -1,0 +1,425 @@
+{
+ "1": {
+  "runs": 1,
+  "wall_s": [
+   13237.7,
+   13237.7,
+   13237.7
+  ],
+  "cpu_s": [
+   13221.8,
+   13221.8,
+   13221.8
+  ],
+  "cpu_sys_s": [
+   550.3,
+   550.3,
+   550.3
+  ],
+  "peak_rss_gb": [
+   26.4,
+   26.4,
+   26.4
+  ],
+  "mean_cores": 1.0,
+  "steps_image_s": [
+   10023.1,
+   10023.1,
+   10023.1
+  ],
+  "steps_solve_s": [
+   3041.6,
+   3041.6,
+   3041.6
+  ],
+  "steps_apply_s": [
+   141.8,
+   141.8,
+   141.8
+  ],
+  "predict_s": [
+   1586.5,
+   1586.5,
+   1586.5
+  ],
+  "fits_equal_a14": [
+   false
+  ],
+  "component_cpu_s": {
+   "gemclean: deconvolution (minor+resync)": [
+    5418.4,
+    5418.4,
+    5418.4
+   ],
+   "gemclean: grid+FFT": [
+    2753.1,
+    2753.1,
+    2753.1
+   ],
+   "selfcal: predict (solve model)": [
+    1541.5,
+    1541.5,
+    1541.5
+   ],
+   "selfcal: solve (excl. predict)": [
+    1500.2,
+    1500.2,
+    1500.2
+   ],
+   "gemclean: degrid/predict": [
+    1276.0,
+    1276.0,
+    1276.0
+   ],
+   "gemclean: read+weights": [
+    214.7,
+    214.7,
+    214.7
+   ],
+   "gemclean: image (other)": [
+    179.0,
+    179.0,
+    179.0
+   ],
+   "selfcal: apply": [
+    131.1,
+    131.1,
+    131.1
+   ],
+   "gemclean: psf+beams (non-gridder)": [
+    97.2,
+    97.2,
+    97.2
+   ],
+   "gemclean: restore+write": [
+    81.3,
+    81.3,
+    81.3
+   ],
+   "selfcal: finish": [
+    18.6,
+    18.6,
+    18.6
+   ],
+   "selfcal: calibration (other)": [
+    7.9,
+    7.9,
+    7.9
+   ]
+  },
+  "efficiency_vs_1": 1.0,
+  "efficiency_vs_4": 1.177
+ },
+ "4": {
+  "runs": 3,
+  "wall_s": [
+   3894.9,
+   3890.9,
+   3897.0
+  ],
+  "cpu_s": [
+   13768.7,
+   13758.2,
+   13774.2
+  ],
+  "cpu_sys_s": [
+   607.8,
+   607.1,
+   608.8
+  ],
+  "peak_rss_gb": [
+   27.2,
+   27.2,
+   27.3
+  ],
+  "mean_cores": 3.54,
+  "steps_image_s": [
+   2791.0,
+   2786.2,
+   2793.7
+  ],
+  "steps_solve_s": [
+   968.3,
+   967.6,
+   968.4
+  ],
+  "steps_apply_s": [
+   104.2,
+   104.1,
+   104.8
+  ],
+  "predict_s": [
+   453.7,
+   453.2,
+   454.1
+  ],
+  "fits_equal_a14": [
+   false,
+   false,
+   false
+  ],
+  "component_cpu_s": {
+   "gemclean: image (unsplit)": [
+    10417.0,
+    10402.7,
+    10419.9
+   ],
+   "selfcal: solve (excl. predict)": [
+    3177.0,
+    3173.2,
+    3177.7
+   ],
+   "selfcal: apply": [
+    147.3,
+    141.6,
+    147.6
+   ],
+   "selfcal: finish": [
+    18.4,
+    18.4,
+    18.7
+   ],
+   "selfcal: calibration (other)": [
+    9.0,
+    8.7,
+    12.5
+   ]
+  },
+  "efficiency_vs_1": 0.85,
+  "efficiency_vs_4": 1.0
+ },
+ "8": {
+  "runs": 3,
+  "wall_s": [
+   2259.7,
+   2258.4,
+   2266.9
+  ],
+  "cpu_s": [
+   14115.3,
+   14097.3,
+   14121.8
+  ],
+  "cpu_sys_s": [
+   652.0,
+   651.4,
+   653.3
+  ],
+  "peak_rss_gb": [
+   27.3,
+   27.3,
+   27.3
+  ],
+  "mean_cores": 6.24,
+  "steps_image_s": [
+   1525.9,
+   1523.7,
+   1527.0
+  ],
+  "steps_solve_s": [
+   606.2,
+   606.1,
+   606.3
+  ],
+  "steps_apply_s": [
+   98.4,
+   95.5,
+   102.2
+  ],
+  "predict_s": [
+   261.6,
+   261.5,
+   262.1
+  ],
+  "fits_equal_a14": [
+   false,
+   false,
+   false
+  ],
+  "component_cpu_s": {
+   "gemclean: image (unsplit)": [
+    10675.7,
+    10657.0,
+    10681.0
+   ],
+   "selfcal: solve (excl. predict)": [
+    3250.2,
+    3245.0,
+    3252.7
+   ],
+   "selfcal: apply": [
+    156.9,
+    153.9,
+    161.1
+   ],
+   "selfcal: finish": [
+    18.8,
+    18.5,
+    18.9
+   ],
+   "selfcal: calibration (other)": [
+    11.4,
+    7.9,
+    12.9
+   ]
+  },
+  "efficiency_vs_1": 0.732,
+  "efficiency_vs_4": 0.862
+ },
+ "12": {
+  "runs": 3,
+  "wall_s": [
+   1755.7,
+   1751.9,
+   1755.9
+  ],
+  "cpu_s": [
+   14658.1,
+   14650.1,
+   14659.1
+  ],
+  "cpu_sys_s": [
+   703.5,
+   697.5,
+   707.6
+  ],
+  "peak_rss_gb": [
+   27.3,
+   27.2,
+   27.3
+  ],
+  "mean_cores": 8.35,
+  "steps_image_s": [
+   1132.2,
+   1131.3,
+   1132.4
+  ],
+  "steps_solve_s": [
+   496.5,
+   493.0,
+   497.2
+  ],
+  "steps_apply_s": [
+   95.3,
+   95.3,
+   96.5
+  ],
+  "predict_s": [
+   200.1,
+   199.0,
+   200.3
+  ],
+  "fits_equal_a14": [
+   false,
+   false,
+   false
+  ],
+  "component_cpu_s": {
+   "gemclean: image (unsplit)": [
+    11109.8,
+    11097.3,
+    11111.9
+   ],
+   "selfcal: solve (excl. predict)": [
+    3347.9,
+    3347.5,
+    3356.1
+   ],
+   "selfcal: apply": [
+    163.2,
+    159.7,
+    164.9
+   ],
+   "selfcal: finish": [
+    18.6,
+    18.5,
+    18.9
+   ],
+   "selfcal: calibration (other)": [
+    13.4,
+    12.1,
+    13.8
+   ]
+  },
+  "efficiency_vs_1": 0.628,
+  "efficiency_vs_4": 0.739
+ },
+ "16": {
+  "runs": 3,
+  "wall_s": [
+   1504.8,
+   1504.7,
+   1512.0
+  ],
+  "cpu_s": [
+   15416.4,
+   15414.1,
+   15418.1
+  ],
+  "cpu_sys_s": [
+   756.8,
+   754.2,
+   757.5
+  ],
+  "peak_rss_gb": [
+   27.3,
+   27.3,
+   27.3
+  ],
+  "mean_cores": 10.24,
+  "steps_image_s": [
+   945.7,
+   945.7,
+   946.0
+  ],
+  "steps_solve_s": [
+   431.7,
+   431.6,
+   432.1
+  ],
+  "steps_apply_s": [
+   96.3,
+   96.0,
+   103.0
+  ],
+  "predict_s": [
+   170.0,
+   169.8,
+   170.2
+  ],
+  "fits_equal_a14": [
+   false,
+   false,
+   false
+  ],
+  "component_cpu_s": {
+   "gemclean: image (unsplit)": [
+    11754.2,
+    11752.9,
+    11756.8
+   ],
+   "selfcal: solve (excl. predict)": [
+    3455.3,
+    3455.3,
+    3459.5
+   ],
+   "selfcal: apply": [
+    173.3,
+    171.7,
+    175.4
+   ],
+   "selfcal: finish": [
+    18.5,
+    18.4,
+    18.6
+   ],
+   "selfcal: calibration (other)": [
+    8.7,
+    5.2,
+    9.5
+   ]
+  },
+  "efficiency_vs_1": 0.55,
+  "efficiency_vs_4": 0.647
+ }
+}

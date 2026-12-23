@@ -1,0 +1,113 @@
+2026-12-23T05:56:33+02:00 P-W try 1
+2026-12-23T05:56:33+0200 quota 8859 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/P-W/run.ms", "held_out_channels": 512}
+2026-12-23T05:57:28+0200 start P-W {"arm": "W", "threads": 16, "profile": true}
+2026-12-23T06:22:34+0200 end {"name": "P-W", "arm": "W", "threads": 16, "profile": true, "rc": 0, "wall_s": 1506.6, "cpu_s": 15530.5, "cpu_user_s": 14775.6, "cpu_sys_s": 754.9, "peak_rss_gb": 28.778, "neighbour_mean": 0.29, "neighbour_p95": 0.65, "steps": {"selfcal": 1506.1}, "started": "2026-12-23T05:57:28+0200", "final": {"image": 320.1419442240149, "gemclean_seconds": {"read": 4.881076975, "weights": 13.8787512, "psf_and_beams": 44.964799775, "write": 13.540173796, "wall": 319.802173847}, "gemclean_threads": 16, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T06:22:41+02:00 P-W rc=0
+2026-12-23T06:22:41+02:00 P-M try 1
+2026-12-23T06:22:41+0200 quota 8862 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/P-M/run.ms", "held_out_channels": 512}
+2026-12-23T06:23:36+0200 start P-M {"arm": "M", "threads": 16, "profile": true}
+2026-12-23T06:49:44+0200 end {"name": "P-M", "arm": "M", "threads": 16, "profile": true, "rc": 0, "wall_s": 1567.76, "cpu_s": 15764.8, "cpu_user_s": 14841.3, "cpu_sys_s": 923.4, "peak_rss_gb": 27.314, "neighbour_mean": 0.3, "neighbour_p95": 0.67, "steps": {"selfcal": 1567.5}, "started": "2026-12-23T06:23:36+0200", "final": {"image": 331.55754997814074, "gemclean_seconds": {"read": 5.221875912, "weights": 14.542679157, "psf_and_beams": 46.707908638, "write": 14.379431231, "wall": 331.195531149}, "gemclean_threads": 16, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T06:49:51+02:00 P-M rc=0
+2026-12-23T06:49:51+02:00 P-Q try 1
+2026-12-23T06:49:51+0200 quota 8866 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/P-Q/run.ms", "held_out_channels": 512}
+2026-12-23T06:50:46+0200 start P-Q {"arm": "Q", "threads": 16, "profile": true}
+2026-12-23T07:18:27+0200 end {"name": "P-Q", "arm": "Q", "threads": 16, "profile": true, "rc": 0, "wall_s": 1661.03, "cpu_s": 7854.5, "cpu_user_s": 7172.3, "cpu_sys_s": 682.2, "peak_rss_gb": 88.037, "neighbour_mean": 0.34, "neighbour_p95": 0.8, "steps": {"image-1": 307.2, "solve-1": 364.0, "image-2": 308.1, "solve-2": 352.4, "image-3": 328.8}, "started": "2026-12-23T06:50:46+0200", "valid": true}
+2026-12-23T07:18:37+02:00 P-Q rc=0
+2026-12-23T07:18:37+02:00 S-N16-r1 try 1
+2026-12-23T07:18:37+0200 quota 8870 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/S-N16-r1/run.ms", "held_out_channels": 512}
+2026-12-23T07:19:41+0200 start S-N16-r1 {"arm": "M", "threads": 16, "profile": false}
+2026-12-23T07:44:45+0200 end {"name": "S-N16-r1", "arm": "M", "threads": 16, "profile": false, "rc": 0, "wall_s": 1504.75, "cpu_s": 15416.4, "cpu_user_s": 14659.6, "cpu_sys_s": 756.8, "peak_rss_gb": 27.278, "neighbour_mean": 0.28, "neighbour_p95": 0.64, "steps": {"selfcal": 1504.6}, "started": "2026-12-23T07:19:41+0200", "final": {"image": 319.2571422839537, "gemclean_seconds": {"read": 5.022571357, "weights": 13.950367155, "psf_and_beams": 45.408958181, "write": 13.486813809, "wall": 318.910345756}, "gemclean_threads": 16, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T07:44:54+02:00 S-N16-r1 rc=0
+2026-12-23T07:44:54+02:00 S-N12-r1 try 1
+2026-12-23T07:44:54+0200 quota 8870 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/S-N12-r1/run.ms", "held_out_channels": 512}
+2026-12-23T07:45:49+0200 start S-N12-r1 {"arm": "M", "threads": 12, "profile": false}
+2026-12-23T08:15:05+0200 end {"name": "S-N12-r1", "arm": "M", "threads": 12, "profile": false, "rc": 0, "wall_s": 1755.87, "cpu_s": 14650.1, "cpu_user_s": 13942.5, "cpu_sys_s": 707.6, "peak_rss_gb": 27.28, "neighbour_mean": 0.27, "neighbour_p95": 0.61, "steps": {"selfcal": 1755.7}, "started": "2026-12-23T07:45:49+0200", "final": {"image": 382.1002925238572, "gemclean_seconds": {"read": 5.1401131079999995, "weights": 14.599770376, "psf_and_beams": 53.097875502, "write": 13.63589301, "wall": 381.753662324}, "gemclean_threads": 12, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T08:15:13+02:00 S-N12-r1 rc=0
+2026-12-23T08:15:13+02:00 S-N8-r1 try 1
+2026-12-23T08:15:13+0200 quota 8870 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/S-N8-r1/run.ms", "held_out_channels": 512}
+2026-12-23T08:16:08+0200 start S-N8-r1 {"arm": "M", "threads": 8, "profile": false}
+2026-12-23T08:53:48+0200 end {"name": "S-N8-r1", "arm": "M", "threads": 8, "profile": false, "rc": 0, "wall_s": 2259.72, "cpu_s": 14097.3, "cpu_user_s": 13445.3, "cpu_sys_s": 652.0, "peak_rss_gb": 27.251, "neighbour_mean": 0.26, "neighbour_p95": 0.59, "steps": {"selfcal": 2259.4}, "started": "2026-12-23T08:16:08+0200", "final": {"image": 515.303623647429, "gemclean_seconds": {"read": 5.447037505, "weights": 14.92153034, "psf_and_beams": 70.697315194, "write": 14.233104152, "wall": 514.97804561}, "gemclean_threads": 8, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T08:53:56+02:00 S-N8-r1 rc=0
+2026-12-23T08:53:56+02:00 S-N4-r1 try 1
+2026-12-23T08:53:56+0200 quota 8870 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/S-N4-r1/run.ms", "held_out_channels": 512}
+2026-12-23T08:54:51+0200 start S-N4-r1 {"arm": "M", "threads": 4, "profile": false}
+2026-12-23T09:59:46+0200 end {"name": "S-N4-r1", "arm": "M", "threads": 4, "profile": false, "rc": 0, "wall_s": 3894.89, "cpu_s": 13768.7, "cpu_user_s": 13161.7, "cpu_sys_s": 607.1, "peak_rss_gb": 27.257, "neighbour_mean": 0.25, "neighbour_p95": 0.58, "steps": {"selfcal": 3894.8}, "started": "2026-12-23T08:54:51+0200", "final": {"image": 942.6260631969199, "gemclean_seconds": {"read": 8.076812694, "weights": 16.566811614, "psf_and_beams": 127.511246507, "write": 15.931305694, "wall": 942.299005669}, "gemclean_threads": 4, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T09:59:53+02:00 S-N4-r1 rc=0
+2026-12-23T09:59:53+02:00 S-N12-r2 try 1
+2026-12-23T09:59:54+0200 quota 8870 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/S-N12-r2/run.ms", "held_out_channels": 512}
+2026-12-23T10:00:49+0200 start S-N12-r2 {"arm": "M", "threads": 12, "profile": false}
+2026-12-23T10:30:05+0200 end {"name": "S-N12-r2", "arm": "M", "threads": 12, "profile": false, "rc": 0, "wall_s": 1755.65, "cpu_s": 14659.1, "cpu_user_s": 13955.6, "cpu_sys_s": 703.5, "peak_rss_gb": 27.276, "neighbour_mean": 0.28, "neighbour_p95": 0.62, "steps": {"selfcal": 1755.2}, "started": "2026-12-23T10:00:49+0200", "final": {"image": 381.76515436777845, "gemclean_seconds": {"read": 5.080655326, "weights": 14.571210682, "psf_and_beams": 53.204611421, "write": 13.708916891, "wall": 381.437595879}, "gemclean_threads": 12, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T10:30:13+02:00 S-N12-r2 rc=0
+2026-12-23T10:30:13+02:00 S-N8-r2 try 1
+2026-12-23T10:30:13+0200 quota 8870 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/S-N8-r2/run.ms", "held_out_channels": 512}
+2026-12-23T10:31:09+0200 start S-N8-r2 {"arm": "M", "threads": 8, "profile": false}
+2026-12-23T11:08:47+0200 end {"name": "S-N8-r2", "arm": "M", "threads": 8, "profile": false, "rc": 0, "wall_s": 2258.42, "cpu_s": 14115.3, "cpu_user_s": 13464.0, "cpu_sys_s": 651.4, "peak_rss_gb": 27.278, "neighbour_mean": 0.26, "neighbour_p95": 0.59, "steps": {"selfcal": 2258.3}, "started": "2026-12-23T10:31:09+0200", "final": {"image": 516.2354798000306, "gemclean_seconds": {"read": 5.393136614, "weights": 14.837463853, "psf_and_beams": 70.768855073, "write": 14.224749916, "wall": 515.91296943}, "gemclean_threads": 8, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T11:08:55+02:00 S-N8-r2 rc=0
+2026-12-23T11:08:56+02:00 S-N4-r2 try 1
+2026-12-23T11:08:56+0200 quota 8870 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/S-N4-r2/run.ms", "held_out_channels": 512}
+2026-12-23T11:09:51+0200 start S-N4-r2 {"arm": "M", "threads": 4, "profile": false}
+2026-12-23T12:14:42+0200 end {"name": "S-N4-r2", "arm": "M", "threads": 4, "profile": false, "rc": 0, "wall_s": 3890.87, "cpu_s": 13758.2, "cpu_user_s": 13149.4, "cpu_sys_s": 608.8, "peak_rss_gb": 27.245, "neighbour_mean": 0.26, "neighbour_p95": 0.58, "steps": {"selfcal": 3890.3}, "started": "2026-12-23T11:09:51+0200", "final": {"image": 946.2324849623255, "gemclean_seconds": {"read": 8.100660171, "weights": 16.530060229, "psf_and_beams": 127.419215765, "write": 15.949342158, "wall": 945.881681139}, "gemclean_threads": 4, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T12:14:50+02:00 S-N4-r2 rc=0
+2026-12-23T12:14:50+02:00 S-N16-r2 try 1
+2026-12-23T12:14:50+0200 quota 8870 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/S-N16-r2/run.ms", "held_out_channels": 512}
+2026-12-23T12:15:45+0200 start S-N16-r2 {"arm": "M", "threads": 16, "profile": false}
+2026-12-23T12:40:50+0200 end {"name": "S-N16-r2", "arm": "M", "threads": 16, "profile": false, "rc": 0, "wall_s": 1504.68, "cpu_s": 15414.1, "cpu_user_s": 14659.9, "cpu_sys_s": 754.2, "peak_rss_gb": 27.28, "neighbour_mean": 0.29, "neighbour_p95": 0.63, "steps": {"selfcal": 1504.6}, "started": "2026-12-23T12:15:45+0200", "final": {"image": 318.76863612188026, "gemclean_seconds": {"read": 4.993072306, "weights": 14.023794155, "psf_and_beams": 44.861781467, "write": 13.444148127, "wall": 318.428189848}, "gemclean_threads": 16, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T12:40:59+02:00 S-N16-r2 rc=0
+2026-12-23T12:40:59+02:00 S-N8-r3 try 1
+2026-12-23T12:40:59+0200 quota 8870 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/S-N8-r3/run.ms", "held_out_channels": 512}
+2026-12-23T12:41:56+0200 start S-N8-r3 {"arm": "M", "threads": 8, "profile": false}
+2026-12-23T13:19:43+0200 end {"name": "S-N8-r3", "arm": "M", "threads": 8, "profile": false, "rc": 0, "wall_s": 2266.92, "cpu_s": 14121.8, "cpu_user_s": 13468.5, "cpu_sys_s": 653.3, "peak_rss_gb": 27.278, "neighbour_mean": 0.26, "neighbour_p95": 0.6, "steps": {"selfcal": 2266.5}, "started": "2026-12-23T12:41:56+0200", "final": {"image": 515.0240162219852, "gemclean_seconds": {"read": 5.466611317, "weights": 14.876971301, "psf_and_beams": 70.556335452, "write": 14.245729434, "wall": 514.700327809}, "gemclean_threads": 8, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T13:19:51+02:00 S-N8-r3 rc=0
+2026-12-23T13:19:51+02:00 S-N4-r3 try 1
+2026-12-23T13:19:51+0200 quota 8870 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/S-N4-r3/run.ms", "held_out_channels": 512}
+2026-12-23T13:20:46+0200 start S-N4-r3 {"arm": "M", "threads": 4, "profile": false}
+2026-12-23T14:25:43+0200 end {"name": "S-N4-r3", "arm": "M", "threads": 4, "profile": false, "rc": 0, "wall_s": 3896.99, "cpu_s": 13774.2, "cpu_user_s": 13166.4, "cpu_sys_s": 607.8, "peak_rss_gb": 27.244, "neighbour_mean": 0.26, "neighbour_p95": 0.59, "steps": {"selfcal": 3896.4}, "started": "2026-12-23T13:20:46+0200", "final": {"image": 950.3672383069061, "gemclean_seconds": {"read": 8.066474021, "weights": 16.5588816, "psf_and_beams": 127.932523873, "write": 16.009561253, "wall": 950.039028012}, "gemclean_threads": 4, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T14:25:52+02:00 S-N4-r3 rc=0
+2026-12-23T14:25:52+02:00 S-N16-r3 try 1
+heavy_lock: waiting for head 01798027507762017170-linux-1197383.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for shared jobs to fit
+2026-12-23T14:32:42+0200 quota 8871 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/S-N16-r3/run.ms", "held_out_channels": 512}
+2026-12-23T14:33:39+0200 start S-N16-r3 {"arm": "M", "threads": 16, "profile": false}
+2026-12-23T14:58:51+0200 end {"name": "S-N16-r3", "arm": "M", "threads": 16, "profile": false, "rc": 0, "wall_s": 1511.95, "cpu_s": 15418.1, "cpu_user_s": 14660.6, "cpu_sys_s": 757.5, "peak_rss_gb": 27.283, "neighbour_mean": 0.29, "neighbour_p95": 0.67, "steps": {"selfcal": 1511.7}, "started": "2026-12-23T14:33:39+0200", "final": {"image": 318.8670011111535, "gemclean_seconds": {"read": 4.968425606, "weights": 14.033869476, "psf_and_beams": 45.209673704, "write": 13.539057892, "wall": 318.530389019}, "gemclean_threads": 16, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T14:58:59+02:00 S-N16-r3 rc=0
+2026-12-23T14:58:59+02:00 S-N12-r3 try 1
+heavy_lock: waiting for head 01798029153736218902-linux-1218532.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for head 01798030690772363332-linux-1232420.json, which fits
+heavy_lock: waiting for shared jobs to fit
+2026-12-23T15:00:49+0200 quota 8891 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/S-N12-r3/run.ms", "held_out_channels": 512}
+2026-12-23T15:01:43+0200 start S-N12-r3 {"arm": "M", "threads": 12, "profile": false}
+2026-12-23T15:30:55+0200 end {"name": "S-N12-r3", "arm": "M", "threads": 12, "profile": false, "rc": 0, "wall_s": 1751.94, "cpu_s": 14658.1, "cpu_user_s": 13960.6, "cpu_sys_s": 697.5, "peak_rss_gb": 27.242, "neighbour_mean": 0.28, "neighbour_p95": 0.64, "steps": {"selfcal": 1751.7}, "started": "2026-12-23T15:01:44+0200", "final": {"image": 381.20825261296704, "gemclean_seconds": {"read": 5.026569955, "weights": 14.503750023, "psf_and_beams": 53.267559234, "write": 13.666434778, "wall": 380.888158342}, "gemclean_threads": 12, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T15:31:03+02:00 S-N12-r3 rc=0
+2026-12-23T15:31:03+02:00 P1-Q try 1
+heavy_lock: waiting for head 01798030876477261540-linux-1234748.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for head 01798031013494158561-linux-1236200.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for shared jobs to fit
+2026-12-23T15:37:23+0200 quota 8923 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/P1-Q/run.ms", "held_out_channels": 512}
+2026-12-23T15:38:18+0200 start P1-Q {"arm": "Q", "threads": 1, "profile": true}
+2026-12-23T17:46:37+0200 end {"name": "P1-Q", "arm": "Q", "threads": 1, "profile": true, "rc": 0, "wall_s": 7698.92, "cpu_s": 7674.2, "cpu_user_s": 7064.0, "cpu_sys_s": 610.2, "peak_rss_gb": 70.525, "neighbour_mean": 0.27, "neighbour_p95": 0.6, "steps": {"image-1": 1437.2, "solve-1": 1580.7, "image-2": 1445.4, "solve-2": 1561.5, "image-3": 1673.9}, "started": "2026-12-23T15:38:18+0200", "valid": true}
+2026-12-23T17:46:46+02:00 P1-Q rc=0
+2026-12-23T17:46:46+02:00 P1-M try 1
+heavy_lock: waiting for head 01798033041777379337-linux-1271357.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for shared jobs to fit
+2026-12-23T17:47:46+0200 quota 8927 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-cpu-430/P1-M/run.ms", "held_out_channels": 512}
+2026-12-23T17:48:50+0200 start P1-M {"arm": "M", "threads": 1, "profile": true}
+2026-12-23T21:29:27+0200 end {"name": "P1-M", "arm": "M", "threads": 1, "profile": true, "rc": 0, "wall_s": 13237.67, "cpu_s": 13221.8, "cpu_user_s": 12671.5, "cpu_sys_s": 550.3, "peak_rss_gb": 26.44, "neighbour_mean": 0.25, "neighbour_p95": 0.58, "steps": {"selfcal": 13237.4}, "started": "2026-12-23T17:48:50+0200", "final": {"image": 3420.7150110057555, "gemclean_seconds": {"read": 26.721465357, "weights": 39.310059846, "psf_and_beams": 451.893843232, "write": 25.815195895, "wall": 3420.396852963}, "gemclean_threads": 1, "clean": {"components": 47611, "major_cycles": 5, "stop": "Threshold"}}, "valid": true}
+2026-12-23T21:29:34+02:00 P1-M rc=0
+2026-12-23T21:29:34+02:00 CHAIN-DONE
