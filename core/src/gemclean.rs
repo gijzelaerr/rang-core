@@ -153,6 +153,48 @@ mod conv64 {
     use super::*;
     type R = f64;
     include!("gemclean/convolver_body.rs");
+
+    #[test]
+    fn restoration_matches_full_gaussian_grid() {
+        for (n, a, b, c, bounded) in [
+            (256, 0.068, -0.025, 0.044, true),
+            (129, 0.25, 0.25, 0.5, true),
+            (128, 0.5, 0.0, 0.5, true),
+            (65, 0.5, -0.75, 0.5, false),
+            (64, 0.01, 0.0, 0.01, false),
+        ] {
+            let beam = RestoringBeam::from_quadratic(a, b, c, 0);
+            let reach = beam.kernel_reach(n);
+            assert_eq!(reach < n, bounded);
+            let grid = beam.kernel_double(n);
+            for (i, v) in grid.iter().enumerate() {
+                let (x, y) = (i / (2 * n), i % (2 * n));
+                if x.abs_diff(n) > reach || y.abs_diff(n) > reach {
+                    assert_eq!(v.to_bits(), 0, "n={n}, ({x},{y})");
+                }
+            }
+            let full = Convolver::new(n, &grid).unwrap();
+            let direct = beam.convolver(n);
+            assert_eq!(direct.grid(), 2 * n);
+            assert_eq!(direct.spectrum.len(), full.spectrum.len());
+            for (x, y) in direct.spectrum.iter().zip(&full.spectrum) {
+                assert_eq!(x.re.to_bits(), y.re.to_bits());
+                assert_eq!(x.im.to_bits(), y.im.to_bits());
+            }
+            let mut model = vec![0.0; n * n];
+            model[0] = 0.125;
+            model[n + n / 2] = -0.7;
+            model[n * n - 1] = 0.42;
+            let residual: Vec<f64> = (0..n * n).map(|i| (i % 23) as f64 * 1e-6).collect();
+            let smooth = full.apply(&model);
+            let got = direct.apply(&model);
+            let restored = restore(n, &model, &residual, &beam);
+            for i in 0..n * n {
+                assert_eq!(got[i].to_bits(), smooth[i].to_bits());
+                assert_eq!(restored[i].to_bits(), (smooth[i] + residual[i]).to_bits());
+            }
+        }
+    }
 }
 
 /// The same code with `f32` transforms around `f64` images
@@ -2452,6 +2494,43 @@ impl RestoringBeam {
         (-(self.a * x * x + self.b * x * y + self.c * y * y)).exp()
     }
 
+    /// Outside this square the Gaussian rounds to +0. With d = min(a, c)
+    /// and |b| ≤ d, 2|xy| ≤ x² + y² gives Q ≥ d (x² + y²) / 2.
+    /// Leave a wide rounding margin (exp(-1024) is far below half the
+    /// smallest f64 subnormal). Fall back to the full grid if the bound
+    /// does not apply or the products could overflow.
+    fn kernel_reach(&self, n: usize) -> usize {
+        let d = self.a.min(self.c);
+        let limit = f64::MAX / (4.0 * n as f64 * n as f64);
+        if d > 0.0 && self.b.abs() <= d && self.a <= limit && self.c <= limit {
+            n.min((2048.0 / d).sqrt().ceil() as usize)
+        } else {
+            n
+        }
+    }
+
+    /// Give the FFT the same centre shift as `Convolver::new`, evaluating
+    /// the beam directly in its row pairs on the original 2n grid.
+    fn convolver(&self, n: usize) -> conv64::Convolver {
+        let reach = self.kernel_reach(n);
+        let offset = |i: usize| {
+            if i < n {
+                i as f64
+            } else {
+                i as f64 - (2 * n) as f64
+            }
+        };
+        let kernel = |r: usize, col: usize| {
+            let (x, y) = (offset(r), offset(col));
+            if x.abs().max(y.abs()) > reach as f64 {
+                0.0
+            } else {
+                self.value(x, y)
+            }
+        };
+        conv64::Convolver::on_grid(n, 2 * n, kernel, reach, n + 1).expect("valid kernel size")
+    }
+
     /// The Gaussian on the `2n × 2n` grid centred on `(n, n)`, gridder layout
     /// (row = `X`, column = `Y`), for a [`Convolver`].
     pub fn kernel_double(&self, n: usize) -> Vec<f64> {
@@ -2605,7 +2684,7 @@ fn fit_quadrant(n: usize, psf2n: &[f64], half: usize, estimate: f64) -> Option<R
 
 /// The restored image `residual + model ⊛ G` with the Gaussian at unit peak.
 pub fn restore(n: usize, model: &[f64], residual: &[f64], beam: &RestoringBeam) -> Vec<f64> {
-    let conv = Convolver::new(n, &beam.kernel_double(n)).expect("valid kernel size");
+    let conv = beam.convolver(n);
     let smooth = conv.apply(model);
     smooth.iter().zip(residual).map(|(s, r)| s + r).collect()
 }

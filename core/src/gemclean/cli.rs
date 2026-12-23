@@ -1364,7 +1364,7 @@ fn write_image(
 ) -> Result<(), String> {
     let mut cards = base.to_vec();
     cards.extend_from_slice(extra);
-    fits::write(path, n, n, &fits::gridder_to_fits(n, grid), bitpix, &cards)
+    fits::write_grid(path, n, grid, bitpix, &cards)
 }
 
 /// The beam, the fitted restoring beam and the CLEAN run.

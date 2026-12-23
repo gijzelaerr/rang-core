@@ -3772,3 +3772,37 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-23 | #608 scoped quick check, 4 slots, glacier Windows shared | fmt, Ruff, Clippy, extension, array and licence tests | 33 s | – | FAIL, pytest denied access to the shared temp directory, `outputs/check/20261223T193427Z-quick.log` |
 | 2026-12-23 | #608 scoped quick check, 4 slots, glacier Windows shared | same selection with TMP and TEMP under `outputs/xf-step-608/tmp` | 25 s | – | PASS, 35 Python tests, `outputs/check/20261223T193512Z-quick.log` |
 | 2026-12-23 | #608 test 1 repeat, 4 slots, glacier Windows shared | same 36 synthetic solves | 2.62 s | – | `outputs/xf-step-608/spectra.csv.gz` matched the archived first run byte for byte |
+| 2026-12-23 | overhead-f GeMClean simulation, 4 slots, glacier Windows shared | S1 | 2.558 s | – | `outputs/oh/S1.ms`, 181,440 rows |
+| 2026-12-23 | overhead-f GeMClean simulation, 4 slots, glacier Windows shared | H4 | 14.106 s | – | `outputs/oh/H4.ms`, 1,814,400 rows |
+| 2026-12-23 | overhead-f GeMClean base, 4 slots, glacier Windows shared | S1 | 15.580 s | 1.36 GiB | `outputs/oh/S1-j4-base/`, 51.9688 CPU s |
+| 2026-12-23 | overhead-f GeMClean prof, 1 slot, glacier Windows shared | S1 | 31.951 s | 1.35 GiB | `outputs/oh/S1-j1-prof/`, 32.3594 CPU s |
+| 2026-12-23 | overhead-f GeMClean weight-prof, 1 slot, glacier Windows shared | S1 | 1.209 s | – | `outputs/oh/S1-j1-weight-prof/`, 1.1875 CPU s |
+| 2026-12-23 | overhead-f GeMClean prof, 16 slots, glacier Windows shared | S1 | 10.880 s | 1.39 GiB | `outputs/oh/S1-j16-prof/`, 114.6250 CPU s |
+| 2026-12-23 | overhead-f GeMClean weight-prof, 16 slots, glacier Windows shared | S1 | 0.433 s | – | `outputs/oh/S1-j16-weight-prof/`, 2.0625 CPU s |
+| 2026-12-23 | overhead-f GeMClean base, 4 slots, glacier Windows shared | H4 | 25.398 s | 1.37 GiB | `outputs/oh/H4-j4-base/`, 94.6094 CPU s |
+| 2026-12-23 | overhead-f GeMClean trial, 4 slots, glacier Windows shared | S1 | 15.110 s | 1.36 GiB | `outputs/oh/S1-j4-trial/`, 51.8281 CPU s |
+| 2026-12-23 | overhead-f GeMClean trial, 4 slots, glacier Windows shared | H4 | 26.388 s | 1.37 GiB | `outputs/oh/H4-j4-trial/`, 99.8906 CPU s |
+| 2026-12-23 | overhead-f GeMClean p1-base, 16 slots, glacier Windows shared | S1 | 10.883 s | 1.39 GiB | `outputs/oh/S1-j16-p1-base/`, 115.3438 CPU s |
+| 2026-12-23 | overhead-f GeMClean p1-trial, 16 slots, glacier Windows shared | S1 | 10.250 s | 1.39 GiB | `outputs/oh/S1-j16-p1-trial/`, 113.6562 CPU s |
+| 2026-12-23 | overhead-f GeMClean p2-trial, 16 slots, glacier Windows shared | S1 | 10.133 s | 1.39 GiB | `outputs/oh/S1-j16-p2-trial/`, 113.4219 CPU s |
+| 2026-12-23 | overhead-f GeMClean p2-base, 16 slots, glacier Windows shared | S1 | 10.846 s | 1.39 GiB | `outputs/oh/S1-j16-p2-base/`, 117.7656 CPU s |
+| 2026-12-23 | overhead-f GeMClean p3-base, 16 slots, glacier Windows shared | S1 | 11.097 s | 1.39 GiB | `outputs/oh/S1-j16-p3-base/`, 113.5625 CPU s |
+| 2026-12-23 | overhead-f GeMClean p3-trial, 16 slots, glacier Windows shared | S1 | 10.098 s | 1.38 GiB | `outputs/oh/S1-j16-p3-trial/`, 113.5469 CPU s |
+| 2026-12-23 | overhead-f GeMClean p4-trial, 16 slots, glacier Windows shared | S1 | 10.386 s | 1.39 GiB | `outputs/oh/S1-j16-p4-trial/`, 114.6094 CPU s |
+| 2026-12-23 | overhead-f GeMClean p4-base, 16 slots, glacier Windows shared | S1 | 11.166 s | 1.39 GiB | `outputs/oh/S1-j16-p4-base/`, 119.5312 CPU s |
+| 2026-12-23 | overhead-f GeMClean p5-base, 16 slots, glacier Windows shared | S1 | 11.364 s | 1.39 GiB | `outputs/oh/S1-j16-p5-base/`, 117.4375 CPU s |
+| 2026-12-23 | overhead-f GeMClean p5-trial, 16 slots, glacier Windows shared | S1 | 10.530 s | 1.39 GiB | `outputs/oh/S1-j16-p5-trial/`, 115.6562 CPU s |
+| 2026-12-23 | overhead-f GeMClean p1-base, 1 slot, glacier Windows shared | S1 | 32.812 s | 1.34 GiB | `outputs/oh/S1-j1-p1-base/`, 33.2344 CPU s |
+| 2026-12-23 | overhead-f GeMClean p1-trial, 1 slot, glacier Windows shared | S1 | 30.116 s | 1.34 GiB | `outputs/oh/S1-j1-p1-trial/`, 30.4219 CPU s |
+| 2026-12-23 | overhead-f GeMClean p2-trial, 1 slot, glacier Windows shared | S1 | 30.853 s | 1.34 GiB | `outputs/oh/S1-j1-p2-trial/`, 31.2344 CPU s |
+| 2026-12-23 | overhead-f GeMClean p2-base, 1 slot, glacier Windows shared | S1 | 32.199 s | 1.34 GiB | `outputs/oh/S1-j1-p2-base/`, 32.5625 CPU s |
+| 2026-12-23 | overhead-f GeMClean p3-base, 1 slot, glacier Windows shared | S1 | 31.885 s | 1.34 GiB | `outputs/oh/S1-j1-p3-base/`, 32.2656 CPU s |
+| 2026-12-23 | overhead-f GeMClean p3-trial, 1 slot, glacier Windows shared | S1 | 30.818 s | 1.34 GiB | `outputs/oh/S1-j1-p3-trial/`, 31.1875 CPU s |
+| 2026-12-23 | overhead-f GeMClean p4-trial, 1 slot, glacier Windows shared | S1 | 30.968 s | 1.34 GiB | `outputs/oh/S1-j1-p4-trial/`, 31.4688 CPU s |
+| 2026-12-23 | overhead-f GeMClean p4-base, 1 slot, glacier Windows shared | S1 | 31.886 s | 1.34 GiB | `outputs/oh/S1-j1-p4-base/`, 32.5000 CPU s |
+| 2026-12-23 | overhead-f GeMClean p5-base, 1 slot, glacier Windows shared | S1 | 31.313 s | 1.34 GiB | `outputs/oh/S1-j1-p5-base/`, 31.7812 CPU s |
+| 2026-12-23 | overhead-f GeMClean p5-trial, 1 slot, glacier Windows shared | S1 | 29.752 s | 1.34 GiB | `outputs/oh/S1-j1-p5-trial/`, 30.3125 CPU s |
+| 2026-12-23 | overhead-f Gaussian diagnostic, 4 slots, glacier Windows shared | S1 control PSFs | 0.88 s | – | `outputs/oh/zero.log`, including lock, 23,853–43,741 nonzero samples per kernel |
+| 2026-12-23 | overhead-f shifted Gaussian check, 4 slots, glacier Windows shared | S1 control PSFs | 1.01 s | – | `outputs/oh/zero2.log`, including lock, all 67,108,864 samples match by `to_bits` |
+| 2026-12-23 | overhead-f scoped quick check, 4 slots, glacier Windows shared | Rust, GeMClean, licence register and output hashes | 450 s | – | `outputs/check/20261223T205745Z-quick.log`, pytest denied shared temp access, output hashes passed |
+| 2026-12-23 | overhead-f scoped quick check, 4 slots, glacier Windows shared | same selection with worktree pytest temp | 169 s | – | `outputs/check/20261223T210524Z-quick.log`, PASS including eight output-hash stages |
