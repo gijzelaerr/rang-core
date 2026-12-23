@@ -312,6 +312,101 @@ expected gain (B/R ≈ 0.94) is close to the 5% bar, so a null is likely
 and is to be recorded as one. Nash timings on the R0s or ESO cut come
 from the coordinator after the glacier cut, as for #632.
 
+## Amendment 1, 2026-12-23, before any timing
+
+This amendment is post hoc to the four-thread exactness checks below
+and precedes the first paired timing. The shared-lock elapsed times
+do not count. It supersedes the timing schedule and budget in §§3 and
+4.3 and the choice of cut for nash in the review.
+
+### Timing host and thread counts
+
+Use the **same §3 joined disc** on both hosts. Timings on glacier
+(native Windows) are indicative only. **The merge decision uses nash
+(Linux).** The coordinator puts these runs at the back of the nash
+queue. On each host take the exclusive lock and run one process at a
+time. Keep H4 at `-j 4` for quality, the parent and oracle checks in
+§§4.1–4.2 and the interrupted-pair rule in §4.3. Check bytes and counts
+against the local control on every repeat.
+
+For each host and thread count, report both arms' **deconvolution CPU
+and wall seconds** over the same §4.3 intervals, each paired B/R and
+the median of the three ratios for each measure. Also report beam CPU
+per update as in §4.3. Lower CPU per update at one thread indicates a
+cheaper update even without competing workers. A gain confined to 16
+threads is consistent with less memory contention, though timings alone
+cannot establish the cause.
+
+Apply the 5% test to the **median paired deconvolution CPU B/R** in
+each series. Report the two verdicts separately even when they disagree.
+
+| Result | Pair order on each host | 5% test | Required for merge on nash |
+| --- | --- | ---: | ---: |
+| Single-core (`-j 1`) | R B, B R, R B | ≤ 0.95 | ≤ 1.01 |
+| Multithreaded (`-j 16`) | R B, B R, R B | ≤ 0.95 | ≤ 0.95 |
+
+**The 16-thread result decides**, subject to no single-core regression
+above 1%. Keep §4.3's median paired beam CPU per update B/R < 1 at
+`-j 16` on nash. Unchanged counts, exactness and image bounds remain
+mandatory. Missing nash evidence leaves the decision open unless a
+failure already kills the proposal.
+
+### Options considered and rejected
+
+These are estimates from snelkat's code and earlier cuts. The quantities
+saved differ across options and cannot be added. Any option that changes
+the image needs a separate science proposal.
+
+- **Run longer at scale zero.** In the [ESO replay](scale0-loops.md)
+  scale zero won again after 244 loops. Skipping all 244 updates would
+  save at most about 12% of image wall time. Raising `-multiscale-gain`
+  changes which candidates compete and when other scales can win.
+- **Use a PSF patch and defer the full update.** Candidates already get
+  the full PSF update at scale zero. The same replay could certify the
+  leading scale at only 40 of 381 ends, worth about 1.9% of image wall
+  time even before patch costs. Both approaches change the update count.
+- **Shrink the beam grid.** A [1.5n grid](speed-research-2.md) saves
+  44% of grid points but aliases distant sidelobes. The existing
+  [`-minor-psf n` window](minor-psf-158.md) suggests about 50% less
+  beam wall time on the disc (ratio 0.502, just above its 0.50 limit).
+  It changed model flux and remains a separate opt-in test.
+- **Coarsen only large scales.** Scales ≥ 89 px accounted for
+  [107 of 337 disc updates](results/multiscale-resync-635/exactness.json).
+  Halving each grid dimension there saves about 24% of all beam grid
+  points (`¾ × 107/337`) but drops spectral detail. On ESO, even
+  [restricting component centres](coarse-scales.md) while retaining
+  full-grid resyncs gave on-source rms differences of 4.69σ and 5.28σ,
+  above the 1.55σ limit.
+- **Transform fewer columns.** [`-beam-band`](beam-band-131.md) suggests
+  a few percent of image wall time (4.5% on dev-img-3k, below its 5%
+  bar). It changed the component count at threshold and the image bytes.
+- **Prune the column FFTs.** The
+  [convolver](../core/src/gemclean/convolver_body.rs#L687) already skips
+  zero input row pairs. Exploiting the zero-padded half of each column
+  and discarding half the inverse outputs earlier would need a new FFT
+  plan. Even saving one of 12 radix-2 stages each way at length 4,096
+  gives about 2% of deconvolution CPU if all column time goes to
+  equal-cost stages (`0.51 × 0.5 / 12`, §5). Actual savings and rounding
+  are unknown.
+- **Choose faster FFT lengths.** Expect no saving on the disc beam,
+  already a power of two. [#157](imaging-profile-157.md) changed the
+  compact grids instead, saving under 1% of the run in scale work and
+  changing the loop count from 342 to 347.
+- **Cache the beam times the shape.** On a shaped update this could
+  [cut spectrum reads](imaging-profile-157.md) from 12 to 8 bytes per
+  coefficient. At 4,096 × 2,049 complex f32 values per product, eight
+  channels and six used nonzero scales would take 3 GiB just for those
+  products. Defer until the saving after cache evictions is clear.
+- **Fuse channel integration into inverse rows.** Subtraction is already
+  fused (§2). Even eliminating *all* non-beam resync work on the §5 disc
+  would save only `(75.9 − 69.6) / 137.4 ≈ 4.6%` of minor plus resync
+  wall time. Preserving channel order also constrains parallel lanes.
+- **Offload the FFTs.** Expect no wall saving with a transfer per
+  convolution. On glacier [P12](p12-gpu-conv.md) took 132 ms for one
+  f32 GPU beam convolution at 4,096² against 81–82 ms on 16 CPU threads.
+  Keeping maps on the GPU would require a separate implementation and
+  numerical checks.
+
 ## Results (2026-12-23)
 
 **Implementation, #635.** The row-major buffer separated successive
@@ -399,8 +494,9 @@ help check (39 passed). The full Python suite and Linux leg remain open.
 ### For the coordinator
 
 **Kill test not decided.** §4.1 passed here at four threads. The
-WSClean 3.7 checks in §4.2 and the three exclusive 16-thread CPU pairs
-in §4.3 remain open. Recheck file identity and per-scale counts in each
-pair. Use the same R/B binary with the environment setting above and
-collect the process CPU deltas separately from the built-in elapsed
-timers. The archive gate needs a checkout with its inputs.
+WSClean 3.7 checks in §4.2 and Amendment 1's exclusive pairs at one and
+16 threads remain open on glacier (indicative) and nash (decisive).
+Recheck file identity and per-scale counts in each pair. Use the same
+binary for R and B on each host with the environment setting above.
+Collect process CPU and wall deltas over matching intervals. The archive
+gate needs a checkout with its inputs.
