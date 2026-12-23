@@ -1,0 +1,32 @@
+/home/gijs/rang-data/outputs/20261222-g7-nash/wheel/snelkat-0.7.0-cp310-abi3-manylinux_2_28_x86_64.whl: OK
+Using CPython 3.12.3 interpreter at: /usr/bin/python3.12
+Creating virtual environment at: venv-070
+Activate with: source venv-070/bin/activate
+error: No virtual environment found for Python 3.14; run `uv venv` to create an environment, or pass `--system` to install into a non-virtual environment
+/home/gijs/rang-data/outputs/20261222-g7-nash/wheel/snelkat-0.7.0-cp310-abi3-manylinux_2_28_x86_64.whl: OK
+Using CPython 3.12.3 interpreter at: /usr/bin/python3.12
+Creating virtual environment at: venv-070
+Activate with: source venv-070/bin/activate
+Using Python 3.12.3 environment at: venv-070
+Resolved 8 packages in 658ms
+Prepared 1 package in 99ms
+Installed 8 packages in 424ms
+ + astropy==8.0.3
+ + astropy-iers-data==0.2026.12.21.0.35.56
+ + numpy==2.5.5
+ + packaging==26.4
+ + pyerfa==2.0.1.5
+ + pyyaml==6.0.5
+ + scipy==1.18.1
+ + snelkat==0.7.0 (from file:///home/gijs/rang-data/outputs/20261222-g7-nash/wheel/snelkat-0.7.0-cp310-abi3-manylinux_2_28_x86_64.whl)
+Using Python 3.12.3 environment at: venv-070
+quota 2026-12-22T11:29:51 before gainload: 8969 G
+gainload 	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:10.82
+gainload 	Maximum resident set size (kbytes): 1362772
+{'gain_freq_vs_chan_freq_max_hz': 0.0, 'gain_times': 450, 'gain_flag_fraction': 0.018783014571949, 'gain_nonfinite': 0, 'amp_median': 0.7496486316862198, 'amp_p01_p99': [0.6092693519043686, 0.8897626812060456], 'gain_time_first_minus_row_time_first_s': 0.0}
+quota 2026-12-22T11:30:02 before calibrate: 8970 G
+calibrate 	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:24.22
+calibrate 	Maximum resident set size (kbytes): 4296904
+{'flag_cells': 237307414, 'cells': 843264000, 'gain_new_flag_cells': 101308, 'flag_fraction': 0.28141532663554947, 'rows': 823500, 'seconds': 321.90284315822646}
+quota 2026-12-22T11:36:01 after calibrate: 8979 G
+SETUP-DONE

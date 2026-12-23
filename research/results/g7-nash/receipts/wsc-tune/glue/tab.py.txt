@@ -1,0 +1,8 @@
+import json, glob, os, statistics as st
+R = os.path.expanduser("~/rang-data/outputs/20261222-g7-wsc-tune")
+for f in sorted(glob.glob(R + "/*/runs/*/result.json")):
+    r = json.load(open(f)); lab = f.split("/")[-4]
+    t = f.replace("result.json", "tmpfs.json")
+    tm = json.load(open(t))["peak_bytes"] / 1e9 if os.path.exists(t) else 0
+    ph = r["phases"]
+    print(f'{lab:4} {r["name"]:12} rc={r["rc"]} wall={r["wall_s"]:7.1f} cpu={r["cpu_s"]:7.0f} cw={r["cpu_s"]/r["wall_s"]:5.2f} rss={r["peak_rss_gb"]:6.2f} tmpfs={tm:5.2f} nb={r["neighbour_mean"]:.2f} valid={r["valid"]} inv={ph.get("inversion")} pred={ph.get("prediction")} dec={ph.get("deconvolution")} maj={ph.get("major_cycles")} model={r["sha256"].get("model","")[:12]}')

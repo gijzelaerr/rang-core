@@ -1,0 +1,34 @@
+{
+ "name": "WM-j16-r3",
+ "arm": "WM",
+ "j": 16,
+ "rep": 3,
+ "rc": 0,
+ "wall_s": 271.78,
+ "cpu_s": 1613.2,
+ "peak_rss_gb": 7.736,
+ "neighbour_mean": 0.24,
+ "neighbour_p95": 0.3799999999999999,
+ "time_v": {
+  "user_s": "1547.11",
+  "sys_s": "68.05",
+  "maxrss_kb": "7587612"
+ },
+ "started": "2026-12-23T04:02:25+0200",
+ "sha256": {
+  "model": "b83adf910362ae1d37ab445e86d97abe23e858c9c8cef460aaacad43f121c905",
+  "image": "213267a70d5940399967a1010a285e803ae59627a23881f5e923bfad3aef9a18",
+  "residual": "b5d5b95a31fef8b3584999e2983dc0fc9d1f87c79bfe870bae28ced773868de4",
+  "dirty": "bf910388267c060843d59b994f1e25070093613dbbd8594a908c6fc21defef92",
+  "psf": "8e94a1305933dda86492c15dfc826a2d1088b3bcf47205c08aad516f6672499c"
+ },
+ "phases": {
+  "inversion": 149.74,
+  "prediction": 62.84,
+  "deconvolution": 41.99,
+  "major_cycles": 5,
+  "loaded_in_memory": true
+ },
+ "accuracy_ok": true,
+ "valid": true
+}

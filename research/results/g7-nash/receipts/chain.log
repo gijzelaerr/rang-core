@@ -1,0 +1,86 @@
+2026-12-22T11:54:27+02:00 queue GD-j16-r1
+heavy_lock: waiting for shared jobs to fit
+2026-12-22T13:22:42+0200 start GD-j16-r1
+2026-12-22T13:27:05+0200 end {"name": "GD-j16-r1", "rc": 0, "wall_s": 262.02, "cpu_s": 3446.1, "peak_rss_gb": 18.362, "neighbour_mean": 0.26, "valid": true}
+2026-12-22T13:27:07+02:00 end GD-j16-r1 rc=0
+2026-12-22T13:27:07+02:00 queue GC-j16-r1
+2026-12-22T13:27:25+0200 start GC-j16-r1
+2026-12-22T13:30:20+0200 end {"name": "GC-j16-r1", "rc": 0, "wall_s": 173.99, "cpu_s": 2216.1, "peak_rss_gb": 13.132, "neighbour_mean": 0.23, "valid": true}
+2026-12-22T13:30:22+02:00 end GC-j16-r1 rc=0
+2026-12-22T13:30:22+02:00 queue WN-j16-r1
+2026-12-22T13:30:40+0200 start WN-j16-r1
+2026-12-22T13:37:11+0200 end {"name": "WN-j16-r1", "rc": 0, "wall_s": 389.35, "cpu_s": 3443.8, "peak_rss_gb": 8.348, "neighbour_mean": 0.26, "valid": true}
+2026-12-22T13:37:13+02:00 end WN-j16-r1 rc=0
+2026-12-22T13:37:13+02:00 queue WM-j16-r1
+2026-12-22T13:37:29+0200 start WM-j16-r1
+2026-12-22T13:42:10+0200 end {"name": "WM-j16-r1", "rc": 0, "wall_s": 278.91, "cpu_s": 1620.8, "peak_rss_gb": 7.777, "neighbour_mean": 0.28, "valid": true}
+2026-12-22T13:42:11+02:00 end WM-j16-r1 rc=0
+2026-12-22T13:42:12+02:00 queue WM-j16-r2
+2026-12-22T13:42:29+0200 start WM-j16-r2
+2026-12-22T13:47:08+0200 end {"name": "WM-j16-r2", "rc": 0, "wall_s": 277.0, "cpu_s": 1609.5, "peak_rss_gb": 7.771, "neighbour_mean": 0.27, "valid": true}
+2026-12-22T13:47:10+02:00 end WM-j16-r2 rc=0
+2026-12-22T13:47:10+02:00 queue WN-j16-r2
+2026-12-22T13:47:27+0200 start WN-j16-r2
+2026-12-22T13:53:54+0200 end {"name": "WN-j16-r2", "rc": 0, "wall_s": 385.82, "cpu_s": 3407.3, "peak_rss_gb": 8.377, "neighbour_mean": 0.27, "valid": true}
+2026-12-22T13:53:56+02:00 end WN-j16-r2 rc=0
+2026-12-22T13:53:56+02:00 queue GC-j16-r2
+2026-12-22T13:54:14+0200 start GC-j16-r2
+2026-12-22T13:57:09+0200 end {"name": "GC-j16-r2", "rc": 0, "wall_s": 174.12, "cpu_s": 2214.1, "peak_rss_gb": 13.116, "neighbour_mean": 0.23, "valid": true}
+2026-12-22T13:57:11+02:00 end GC-j16-r2 rc=0
+2026-12-22T13:57:11+02:00 queue GD-j16-r2
+2026-12-22T13:57:28+0200 start GD-j16-r2
+2026-12-22T14:01:50+0200 end {"name": "GD-j16-r2", "rc": 0, "wall_s": 259.81, "cpu_s": 3416.3, "peak_rss_gb": 18.37, "neighbour_mean": 0.23, "valid": true}
+2026-12-22T14:01:51+02:00 end GD-j16-r2 rc=0
+2026-12-22T14:01:51+02:00 queue GD-j16-r3
+2026-12-22T14:02:09+0200 start GD-j16-r3
+2026-12-22T14:06:30+0200 end {"name": "GD-j16-r3", "rc": 0, "wall_s": 259.98, "cpu_s": 3413.7, "peak_rss_gb": 18.373, "neighbour_mean": 0.23, "valid": true}
+2026-12-22T14:06:32+02:00 end GD-j16-r3 rc=0
+2026-12-22T14:06:32+02:00 queue GC-j16-r3
+2026-12-22T14:06:50+0200 start GC-j16-r3
+2026-12-22T14:09:45+0200 end {"name": "GC-j16-r3", "rc": 0, "wall_s": 174.48, "cpu_s": 2220.9, "peak_rss_gb": 13.131, "neighbour_mean": 0.23, "valid": true}
+2026-12-22T14:09:47+02:00 end GC-j16-r3 rc=0
+2026-12-22T14:09:47+02:00 queue WN-j16-r3
+2026-12-22T14:10:05+0200 start WN-j16-r3
+2026-12-22T14:16:35+0200 end {"name": "WN-j16-r3", "rc": 0, "wall_s": 388.45, "cpu_s": 3436.3, "peak_rss_gb": 8.348, "neighbour_mean": 0.27, "valid": true}
+2026-12-22T14:16:37+02:00 end WN-j16-r3 rc=0
+2026-12-22T14:16:37+02:00 queue WM-j16-r3
+2026-12-22T14:16:54+0200 start WM-j16-r3
+2026-12-22T14:21:34+0200 end {"name": "WM-j16-r3", "rc": 0, "wall_s": 278.87, "cpu_s": 1623.6, "peak_rss_gb": 7.771, "neighbour_mean": 0.28, "valid": true}
+2026-12-22T14:21:36+02:00 end WM-j16-r3 rc=0
+2026-12-22T14:21:36+02:00 queue GD-j1-r1
+2026-12-22T14:21:54+0200 start GD-j1-r1
+2026-12-22T15:15:41+0200 end {"name": "GD-j1-r1", "rc": 0, "wall_s": 3226.68, "cpu_s": 3126.6, "peak_rss_gb": 18.272, "neighbour_mean": 0.22, "valid": true}
+2026-12-22T15:15:44+02:00 end GD-j1-r1 rc=0
+2026-12-22T15:15:44+02:00 queue GC-j1-r1
+2026-12-22T15:16:01+0200 start GC-j1-r1
+2026-12-22T15:51:44+0200 end {"name": "GC-j1-r1", "rc": 0, "wall_s": 2141.65, "cpu_s": 2075.1, "peak_rss_gb": 12.873, "neighbour_mean": 0.22, "valid": true}
+2026-12-22T15:51:46+02:00 end GC-j1-r1 rc=0
+2026-12-22T15:51:46+02:00 queue WN-j1-r1
+2026-12-22T15:52:03+0200 start WN-j1-r1
+2026-12-22T16:45:40+0200 end {"name": "WN-j1-r1", "rc": 0, "wall_s": 3215.88, "cpu_s": 3114.6, "peak_rss_gb": 8.329, "neighbour_mean": 0.22, "valid": true}
+2026-12-22T16:45:42+02:00 end WN-j1-r1 rc=0
+2026-12-22T16:45:42+02:00 queue WM-j1-r1
+2026-12-22T16:45:59+0200 start WM-j1-r1
+2026-12-22T17:13:21+0200 end {"name": "WM-j1-r1", "rc": 0, "wall_s": 1640.25, "cpu_s": 1588.3, "peak_rss_gb": 7.755, "neighbour_mean": 0.23, "valid": true}
+2026-12-22T17:13:23+02:00 end WM-j1-r1 rc=0
+2026-12-22T17:13:23+02:00 j1 round 1 wall sum 10224 s
+2026-12-22T17:13:23+02:00 contingency: j1 rounds 2-3 GC and WM only
+2026-12-22T17:13:23+02:00 queue WM-j1-r2
+2026-12-22T17:13:41+0200 start WM-j1-r2
+2026-12-22T17:40:50+0200 end {"name": "WM-j1-r2", "rc": 0, "wall_s": 1627.66, "cpu_s": 1575.0, "peak_rss_gb": 7.755, "neighbour_mean": 0.23, "valid": true}
+2026-12-22T17:40:52+02:00 end WM-j1-r2 rc=0
+2026-12-22T17:40:52+02:00 queue GC-j1-r2
+2026-12-22T17:41:10+0200 start GC-j1-r2
+2026-12-22T18:16:55+0200 end {"name": "GC-j1-r2", "rc": 0, "wall_s": 2143.35, "cpu_s": 2075.9, "peak_rss_gb": 12.873, "neighbour_mean": 0.22, "valid": true}
+2026-12-22T18:16:57+02:00 end GC-j1-r2 rc=0
+2026-12-22T18:16:57+02:00 queue GC-j1-r3
+heavy_lock: waiting for head 01797955112544735828-linux-436617.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for shared jobs to fit
+2026-12-22T18:23:46+0200 start GC-j1-r3
+2026-12-22T18:59:33+0200 end {"name": "GC-j1-r3", "rc": 0, "wall_s": 2145.45, "cpu_s": 2078.5, "peak_rss_gb": 12.873, "neighbour_mean": 0.22, "valid": true}
+2026-12-22T18:59:35+02:00 end GC-j1-r3 rc=0
+2026-12-22T18:59:35+02:00 queue WM-j1-r3
+2026-12-22T18:59:52+0200 start WM-j1-r3
+2026-12-22T19:27:04+0200 end {"name": "WM-j1-r3", "rc": 0, "wall_s": 1630.58, "cpu_s": 1576.0, "peak_rss_gb": 7.755, "neighbour_mean": 0.23, "valid": true}
+2026-12-22T19:27:06+02:00 end WM-j1-r3 rc=0
+2026-12-22T19:27:06+02:00 EXCLUSIVE-DONE

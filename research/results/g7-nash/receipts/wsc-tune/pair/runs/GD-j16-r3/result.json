@@ -1,0 +1,44 @@
+{
+ "name": "GD-j16-r3",
+ "arm": "GD",
+ "j": 16,
+ "rep": 3,
+ "rc": 0,
+ "wall_s": 261.36,
+ "cpu_s": 3425.4,
+ "peak_rss_gb": 18.368,
+ "neighbour_mean": 0.23,
+ "neighbour_p95": 0.3800000000000008,
+ "time_v": {
+  "user_s": "3382.14",
+  "sys_s": "43.73",
+  "maxrss_kb": "17931856"
+ },
+ "started": "2026-12-23T03:31:30+0200",
+ "sha256": {
+  "model": "1d784e1b56197c87c4d6bb339a4b1b63c65d5473dd3ec79bf5862431e1d4a744",
+  "image": "329d93dc0f3b929f1d224c9a9ba5f15ba6327eaf879f59c4c5117e5e19f41540",
+  "residual": "3919b5b582dd937ff092d9c8b9f8b6ed131aec15b4fd8eb2af12571c45d3c70c",
+  "dirty": "81bd8b93d6e91544b202e1e15c3111ab2ce0533d5598a3e7f3dd10c33b718fe2",
+  "psf": "66dbd52beb3059c3a4e3dd53796a45c66da3dab3fae986560aa8fa61f3619c29"
+ },
+ "phases": {
+  "read": 2.293664434,
+  "weights": 6.646487076,
+  "psf": 69.295094639,
+  "initial_dirty": 28.68957744,
+  "major": 120.24302985,
+  "minor": 2.7814190800000027,
+  "resync": 14.507869259999998,
+  "clean": 167.138823058,
+  "restore_write": 3.101498239,
+  "wall": 260.482783122,
+  "major_cycles": 3,
+  "components": 58335,
+  "gridder_single": false,
+  "wgridder_accuracy": 1e-06,
+  "peak_memory_bytes": 18362220544
+ },
+ "accuracy_ok": true,
+ "valid": true
+}
