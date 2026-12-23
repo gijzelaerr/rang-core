@@ -631,3 +631,46 @@ step 2. It runs on nash after the cpu-430 chain and before #633 step 1.
   result is stated for those settings only. It is not claimed that 3.7's tuning winner is also
   3.8's.
 - A failed run counts as a failure and is not dropped.
+
+### 10.1 Post hoc, 2026-12-23 (written before any 3.8 run; nothing above is changed)
+
+Choices the plan left open, fixed here before the first timed run. Scripts:
+[`results/g7-nash/wsc38/`](results/g7-nash/wsc38/), run root
+`nash:~/rang-data/outputs/20261223-wsc38/`.
+
+- **Build.** `wsc38/build38.sh` is the 3.7 recipe (`native-oracles/build_wsclean.sh`) with
+  `--build-arg WSCLEAN_TAG=v3.8`, in its own directory
+  (`~/rang-data/oracles/wsclean-native-nash-3.8/`), so nothing next to the 3.7 SIF is
+  overwritten. The definition file is the same one (SHA-256 checked against 3.7's
+  `cefa2ae2…`), but for v3.8 it takes its own `else` branch: the full build with
+  `cmake --install`, which fetches radler, schaapcommon and aocommon through CMake's
+  FetchContent and links them as shared libraries. That is more than "only the WSClean revision
+  changed". Their commits are kept as `wsclean-deps.txt`. The podman layer cache is kept, so the
+  base and apt layers are 3.7's if they are still cached; the installed packages of the two SIFs
+  are listed and compared (`pkgs.diff`).
+- **Smoke.** Before the hold, 3.8 runs each timed flag set on a 512-pixel cut of cal.ms
+  (`smoke38.sh`, shared hold, untimed, not read).
+- **One GD run** (`ref`), the first in the hold, is untimed for the rule. Step 1's image check needs
+  GD's beam, σ and dirty image (compare.py's measure), and no GD products are left on nash. Its
+  model is checked against section 8's SHA-256.
+- **Step 1's image check** uses pair 1's models, which are kept by g7_nash.py's rule (round 1 keeps
+  its FITS), as 9.3 did. It uses G7's scorer unchanged and compare.py's measure for WN38−WN37 and
+  WM38−WM37 (`compare38.py`), with each against GD beside.
+- **Step 3: one anchor.** The plan's 3-3.5 h estimate counts one anchor, so the order is 3.7, 3.8,
+  3.8, 3.8 (`q37-1`, `q38-1`, `q38-2`, `q38-3`), all Q-conv. Each 3.8 round is divided by `q37-1`.
+- **Step 3's image checks**, amendment 16's measures and R0s's frozen bounds:
+  - R against every round;
+  - each 3.8 round against the anchor, and the 3.8 rounds against each other;
+  - the anchor against amendment 16's c1-c3 (also 3.7), beside;
+  - for every image 3, whether it ended at its threshold or at a limit.
+
+  `scatter.py check`, amendment 14's R-Q reading to 1e-9, runs before any pair is read.
+- **Step 2's "host still free":** after step 3, no other job waits in heavy_lock's queue, and the
+  hold has lasted at most 4.5 h.
+- **One exclusive hold** for ref, step 1, step 3 and step 2 (`inner.sh`, with no nested lock).
+  `DONE` is written when it ends. All scoring then runs in one shared hold (`score.sh`), so no
+  scoring falls between timed runs.
+- **A failed run** is logged in `failed.txt` and counted, and the chain goes on to the next run.
+- **Inputs are this run root's own.** cal.ms is rebuilt and checked against section 8's list.
+  Amendment 14's R0s input is a real copy, checked file by file against `input-check.json`. The
+  quota cap is 9,500 G (fair.py's own is 9,800 G).

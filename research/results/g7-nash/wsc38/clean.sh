@@ -1,0 +1,14 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Remove one Measurement Set this amendment made: exact literal paths only. Images and logs stay.
+case $1 in
+  q37-1) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/q37-1/run.ms" ;;
+  q38-1) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/q38-1/run.ms" ;;
+  q38-2) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/q38-2/run.ms" ;;
+  q38-3) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/q38-3/run.ms" ;;
+  post-q37-1) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/post-q37-1/post/score-Q.ms" ;;
+  post-q38-1) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/post-q38-1/post/score-Q.ms" ;;
+  post-q38-2) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/post-q38-2/post/score-Q.ms" ;;
+  post-q38-3) rm -rf -- "/home/gijs/rang-data/outputs/20261223-wsc38/q/post-q38-3/post/score-Q.ms" ;;
+  *) echo "no literal path for $1"; exit 2 ;;
+esac

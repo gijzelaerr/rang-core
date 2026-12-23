@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: MIT
+"""g7-nash section 10 (amendment 2), step 3: #430 R0s arm Q-conv on WSClean 3.7 and 3.8.
+
+    $PY q38.py run NAME     # one timed round, inside the exclusive hold; NAME q37-1 or q38-N
+    $PY q38.py check        # amendment 14's R-Q reading reproduced by this code (1e-9)
+    $PY q38.py pairs        # the five measures for every pair below, and R0s's bounds
+
+Amendment 16's scatter.py and fair.py, unchanged, imported with the run root moved to this
+amendment's and the input moved to its own copy (q/K/target-flagged.ms, checked against
+input-check.json by setup-wsc38.sh). A round is scatter.py's Q-conv run (amendment 14's arm Q,
+`-auto-mask-nmiter 12` on image 3) with the 3.8 SIF in place of 3.7 for q38-N.
+"""
+
+import itertools
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+C430 = HERE.parents[1] / "caracal-compare-430/R0s"
+sys.path[:0] = [str(C430 / "scatter"), str(C430 / "fair"), str(C430.parent)]
+import bounds
+import fair
+import scatter
+
+W = Path("/home/gijs/rang-data/outputs/20261223-wsc38")
+T = W / "q"
+OLD16 = Path("/home/gijs/rang-data/outputs/20261221-q-scatter-430")
+SIF38 = "/home/gijs/rang-data/oracles/wsclean-native-nash-3.8/rang-wsclean-native-nash_3.8.sif"
+scatter.T = T
+fair.PRISTINE = T / "K/target-flagged.ms"
+fair.QUOTA = 9500  # this task's cap, below fair.py's 9,800 G
+A16 = ("c1", "c2", "c3")  # amendment 16's Q-conv rounds on 3.7, beside the anchor
+_prefix = scatter.prefix
+
+
+def prefix(a):
+    if a in A16:
+        return OLD16 / a / "out/img-3-MFS-image.fits"
+    return _prefix(a)
+
+
+scatter.prefix = prefix
+
+
+def run(name):
+    mask, e = scatter.settings()
+    e["AMN"] = scatter.LIMIT
+    if name.startswith("q38"):
+        e["SIF"] = SIF38
+    else:
+        assert name.startswith("q37"), name
+    root = T / name
+    fair.need(60)
+    fair.stage(fair.PRISTINE, root, mask)
+    fair.preread(mask, root / "run.ms", e["SIF"], fair.FMT, fair.NC)
+    cmd = ["bash", C430 / "fair/q-fair.sh", root, *scatter.STEPS]
+    r = fair.measured(name, root, mask, cmd, e)
+    r["image3_end"] = ended(root)
+    fair.dump(root / "result.json", r)
+    f = json.loads((fair.T / "input-check.json").read_text())["sha256"]
+    for n in ("table.f14_TSM0", "table.dat"):
+        assert fair.sha(fair.PRISTINE / n) == f[n], n
+    if not r["valid"]:
+        fair.log("NEIGHBOUR-LOAD", name, r["neighbour_mean"])
+        sys.exit(5)
+
+
+def ended(root):
+    """Whether image 3 stopped at its threshold or at a major-iteration limit (16.1)."""
+    t = (root / "out/image-3.log").read_text(errors="replace")
+    n = re.findall(r"(\d+) major iterations were performed", t)
+    return {
+        "threshold": "because the threshold was reached" in t,
+        "limit": "not continuing deconvolution" in t,
+        "major_iterations": int(n[-1]) if n else None,
+    }
+
+
+def gather(P, arms):
+    P.mkdir(parents=True, exist_ok=True)
+    for a in arms:
+        if a in ("R", "r1", "old"):
+            scatter.gather(P, [a])
+            continue
+        src = (OLD16 if a in A16 else T) / f"post-{a}/post"
+        for k in ("F", "N", "cat"):
+            q = P / f"{k}-{a}.json"
+            if not q.exists():
+                q.write_bytes((src / f"{k}-Q.json").read_bytes())
+
+
+def check():
+    gather(T / "check", ["R", "r1"])
+    scatter.check()
+
+
+def pairs():
+    P = T / "pairs"
+    new = sorted(p.name for p in T.glob("q38-*") if (p / "result.json").exists())
+    mine = ["q37-1", *new]
+    gather(P, ["R", *mine, *A16])
+    todo = [("R", q) for q in (*mine, *A16)]
+    todo += [(b, "q37-1") for b in new]  # 3.8 against the 3.7 anchor
+    todo += [(b, a) for a, b in itertools.combinations(new, 2)]  # 3.8 against itself
+    todo += [("q37-1", c) for c in A16]  # the anchor against amendment 16's 3.7 rounds
+    res = {f"{a}-{b}": scatter.pair(P, a, b) for a, b in todo}
+    frozen = json.loads((scatter.R_POST / "bounds.json").read_text())["bounds"]
+    ends = {
+        a: json.loads((T / a / "result.json").read_text()).get("image3_end")
+        for a in mine
+    }
+    fair.dump(T / "pairs.json", {
+        "pairs": res, "bounds": frozen, "image3_end": ends,
+        "within_bounds": {k: bounds.read_against(v, frozen) for k, v in res.items()},
+    })  # fmt: skip
+    fair.log("pairs", len(res))
+
+
+if __name__ == "__main__":
+    {"run": run, "check": check, "pairs": pairs}[sys.argv[1]](*sys.argv[2:])
