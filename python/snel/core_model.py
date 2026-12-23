@@ -4,7 +4,7 @@
 `snel image` with `image.write_model: true` runs gemclean with
 `-no-update-model-required` (so the binary does not write the MS) and then
 calls `write_model_data`, which predicts the model images gemclean wrote
-with the same Rust predictor the binary uses (`snel._core.gemclean_predict`,
+with the same Rust predictor the binary uses (`snel._core.GemcleanPredictor`,
 `snelkat_core::gemclean::predict`) and writes the column through
 `core_writeback.WriteBack` (its lock, journal and flag backup;
 research/w1-writeback.md). The rows, blocks and cells are the binary's, so
@@ -18,6 +18,7 @@ both paths write the same bits (research/g6-predict.md):
   clearcal's unity).
 """
 
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -160,43 +161,26 @@ def empty_model(name, channels_out=1):
 
 
 def _predictor(
-    ms, name, field, *, data_desc, scans, channels_out, channel_range,
+    ms, name, field, *, data_desc, channels_out, channel_range,
     average_channels, epsilon, wgridding, single,
 ):  # fmt: skip
     """What `write_model_data` and `ModelRows` share: the band, the hands,
-    the channel map, gemclean's rows and `predict(uvw)` (complex64 `(row,
+    the channel map and `predict(uvw)` (complex64 `(row,
     channel)`, Stokes I)."""
     ms = Path(ms)
     freq, corr, phase_dir = band(ms, field, data_desc)
     a, b = _hands(corr)
     nchan, ncorr = len(freq), len(corr)
-    cmap = np.asarray(
-        _core.gemclean_channel_map(
-            freq,
-            int(channels_out),
-            None if channel_range is None else tuple(int(v) for v in channel_range),
-            int(average_channels),
-        )
-    )
-    mapped = np.flatnonzero(cmap >= 0)
-    rows = selected_rows(ms, field, data_desc, scans)
     rng = None if channel_range is None else tuple(int(v) for v in channel_range)
+    # Read and check the images once, before opening any write-back session.
+    native = _core.GemcleanPredictor(
+        str(name), int(channels_out), rng, int(average_channels),
+        float(epsilon), bool(wgridding), bool(single), phase_dir, freq,
+    )  # fmt: skip
 
     def predict(uvw):
-        out = np.zeros((uvw.shape[0], nchan), np.complex64)
-        _core.gemclean_predict(
-            str(name),
-            int(channels_out),
-            rng,
-            int(average_channels),
-            float(epsilon),
-            bool(wgridding),
-            bool(single),
-            phase_dir,
-            uvw,
-            freq,
-            out,
-        )
+        out = np.empty((uvw.shape[0], nchan), np.complex64)
+        native.predict(uvw, out)
         return out
 
     return {
@@ -204,8 +188,8 @@ def _predictor(
         "b": b,
         "nchan": nchan,
         "ncorr": ncorr,
-        "mapped": mapped,
-        "rows": rows,
+        "mapped": np.asarray(native.mapped, np.int64),
+        "native": native,
         "predict": predict,
     }
 
@@ -240,12 +224,13 @@ def write_model_data(
     (the identity test's reference)."""
     ms = Path(ms)
     p = _predictor(
-        ms, name, field, data_desc=data_desc, scans=scans, channels_out=channels_out,
+        ms, name, field, data_desc=data_desc, channels_out=channels_out,
         channel_range=channel_range, average_channels=average_channels,
         epsilon=epsilon, wgridding=wgridding, single=single,
     )  # fmt: skip
     a, b, nchan, ncorr = p["a"], p["b"], p["nchan"], p["ncorr"]
-    mapped, rows, predict = p["mapped"], p["rows"], p["predict"]
+    mapped, predict = p["mapped"], p["predict"]
+    rows = selected_rows(ms, field, data_desc, scans)
 
     def fill(values, start, n, blocks):
         sel, vis = blocks.rows_in(start, n)
@@ -259,8 +244,6 @@ def write_model_data(
         values[r[:, None], mapped[None, :], :] = cells
         return values, len(r)
 
-    # Read the images and check their centre before anything is written.
-    predict(np.zeros((0, 3), np.float64))
     written = 0
     with core_writeback.WriteBack(ms, stage=stage, chunk_rows=chunk_rows) as w:
         blocks = _Blocks(w, rows, predict, nchan)
@@ -314,7 +297,8 @@ class ModelRows:
     ncorr)`, the parallel hands the prediction and the other correlations 0
     in every mapped channel, bit for bit the column's values. The selected
     rows are predicted in `write_model_data`'s blocks (a block's values
-    depend on the rows gridded with it), the last block kept; `rows` outside
+    depend on the rows gridded with it). Keep the last block and, during a
+    budgeted replay, the blocks needed again. Rows outside
     gemclean's selection (autocorrelations) get 0. `uvw` is the UVW of
     `rows` (None: read here). Every channel must have a model image
     (`complete`): a channel without one keeps the column's old value, which
@@ -325,17 +309,7 @@ class ModelRows:
         channel_range=None, average_channels=1, epsilon=1e-6, wgridding=True,
         single=False,
     ):  # fmt: skip
-        p = _predictor(
-            ms, name, field, data_desc=data_desc, scans=scans,
-            channels_out=channels_out, channel_range=channel_range,
-            average_channels=average_channels, epsilon=epsilon, wgridding=wgridding,
-            single=single,
-        )  # fmt: skip
-        self.a, self.b = p["a"], p["b"]
-        self.nchan, self.ncorr = p["nchan"], p["ncorr"]
-        self.mapped, self.predict = p["mapped"], p["predict"]
-        self.complete = len(self.mapped) == self.nchan
-        self.selected = p["rows"]
+        self.selected = selected_rows(ms, field, data_desc, scans)
         self.name, self.field, self.scans = str(name), int(field), scans
         self.channels_out = int(channels_out)
         rows = np.asarray(rows, np.int64)
@@ -362,15 +336,60 @@ class ModelRows:
             raise ValueError("ModelRows: the rows do not cover gemclean's selection")
         self.where = np.empty(len(self.selected), np.int64)
         self.where[self.index[hit]] = np.flatnonzero(hit)
+        p = _predictor(
+            ms, name, field, data_desc=data_desc, channels_out=channels_out,
+            channel_range=channel_range, average_channels=average_channels,
+            epsilon=epsilon, wgridding=wgridding, single=single,
+        )  # fmt: skip
+        self.a, self.b = p["a"], p["b"]
+        self.nchan, self.ncorr = p["nchan"], p["ncorr"]
+        self.mapped, self.predict = p["mapped"], p["predict"]
+        self.complete = len(self.mapped) == self.nchan
         self.size = int(_core.gemclean_block_rows(self.nchan))
         self.block, self.vis = -1, None
         self.blocks_predicted = 0
         self.predict_seconds = 0.0
-        self.predict(np.zeros((0, 3), np.float64))  # read the images, check the centre
+        self.native = p["native"]
+        self._replay = {}
+        self.cache_bytes = self.cache_hits = 0
+
+    @contextmanager
+    def replay_cache(self, positions, available):
+        """Keep blocks covering the replayed chunks if the whole set fits.
+
+        Charge the native buffers and one working block as well. A block
+        shared by two chunks is stored once, including a short last block.
+        Never change the gridder blocks or the solve's chunk plan to fit.
+        """
+        n = len(self.selected)
+        self.cache_bytes = 0
+        if n > self.size:
+            left = available - self.native.buffer_bytes(self.size)
+            row_bytes = self.nchan * np.dtype(np.complex64).itemsize
+            if left >= self.size * row_bytes:
+                wanted = set()
+                for pos in positions:
+                    wanted.update(np.unique(self.index[pos] // self.size).tolist())
+                wanted.discard(-1)  # outside the selection
+                kept = sum(min(self.size, n - b * self.size) for b in wanted)
+                working = min(self.size, n - kept)
+                if (kept + working) * row_bytes <= left:
+                    self._replay = dict.fromkeys(wanted)
+                    self.cache_bytes = kept * row_bytes
+        try:
+            yield
+        finally:
+            self._replay.clear()
+            self.native.release_buffers()
 
     def _load(self, block):
         import time
 
+        cached = self._replay.get(block)
+        if cached is not None:
+            self.block, self.vis = block, cached
+            self.cache_hits += 1
+            return
         sel = np.arange(
             block * self.size, min((block + 1) * self.size, len(self.selected))
         )
@@ -378,6 +397,8 @@ class ModelRows:
         started = time.perf_counter()
         self.vis = None
         self.vis = self.predict(uvw)
+        if block in self._replay:
+            self._replay[block] = self.vis
         self.predict_seconds += time.perf_counter() - started
         self.block = block
         self.blocks_predicted += 1
@@ -414,6 +435,9 @@ class ModelRows:
                 vis = vis[:, mapped]
                 out[r[:, None], mapped[None, :], self.a] = vis
                 out[r[:, None], mapped[None, :], self.b] = vis
+            del vis  # a slice can otherwise hold the previous block through _load
+        if not self._replay:
+            self.native.release_buffers()
         return out
 
     def summary(self):
@@ -429,5 +453,7 @@ class ModelRows:
             "block_rows": self.size,
             "blocks": -(-len(self.selected) // self.size),
             "blocks_predicted": self.blocks_predicted,
+            "cache_bytes": self.cache_bytes,
+            "cache_hits": self.cache_hits,
             "predict_seconds": self.predict_seconds,
         }

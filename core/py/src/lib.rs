@@ -3267,6 +3267,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(gemclean_predict::gemclean_block_rows, m)?)?;
     m.add_function(wrap_pyfunction!(gemclean_predict::gemclean_channel_map, m)?)?;
     m.add_function(wrap_pyfunction!(gemclean_predict::gemclean_predict, m)?)?;
+    m.add_class::<gemclean_predict::GemcleanPredictor>()?;
     // Task G8: gemclean's command line for the console script (research/g8-wheel.md).
     m.add_function(wrap_pyfunction!(gemclean_cli::gemclean_main, m)?)?;
     // research/msv4-image.md: GeMClean fed from an MSv4 store through snel.msv4.

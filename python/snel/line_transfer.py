@@ -210,6 +210,8 @@ def transfer(
     nchan, ncorr = len(freq), len(corr)
     with tempfile.TemporaryDirectory(prefix="snel-terms-") as tmp:
         names = _write_terms(paths, terms, tmp)
+        del images, terms  # the native predictors own the coefficient images
+        rows = core_model.selected_rows(ms, int(field))
         predictors = []
         for n in names:
             try:
@@ -219,7 +221,6 @@ def transfer(
                         n,
                         int(field),
                         data_desc=0,
-                        scans=None,
                         channels_out=1,
                         channel_range=None,
                         average_channels=1,
@@ -228,16 +229,16 @@ def transfer(
                         single=False,
                     )
                 )
-                predictors[-1]["predict"](np.zeros((0, 3), np.float64))
             except ValueError as exc:
                 raise TransferError(str(exc)) from None
-        rows = predictors[0]["rows"]
         step = max(1, BLOCK_BYTES // max(1, nchan * 8 * (len(names) + 1)))
 
         def model_of(uvw):
             out = np.zeros((uvw.shape[0], nchan), np.complex128)
             for k, p in enumerate(predictors):
                 out += p["predict"](uvw) * powers[k][None, :]
+                # Keep only one term's gridder scratch live at a time.
+                p["native"].release_buffers()
             return out.astype(np.complex64)
 
         def fill(w, values, start, n):
