@@ -242,8 +242,8 @@ def imgdiff(a, b):
         [
             T / "venv/bin/python",
             RES / "cubical-oracle/imgdiff.py",
-            T / a / "img",
-            T / b / "img",
+            T / a / "image",
+            T / b / "image",
             o,
         ]
     )
