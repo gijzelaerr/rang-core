@@ -525,3 +525,25 @@ scoring, with `tab.py` (as `tab.py.txt`) and the winners' flag files). On nash
 and `provenance.json` stay. Deleted after scoring: the rebuilt `cal.ms`, the input links and
 gains, the venv and wheel, and all 90 FITS files (each MS copy went right after its run). The run
 root is 1.5 MB; quota 8,831 G at the end.
+
+### 9.5 Addition, 2026-12-23, post hoc: side-by-side pairs (plan, written before the runs)
+
+The coordinator asked for this, to settle the 1e-6 figure after 9.4's drift. The single same-day
+GD run of 9.4 (268.8 s, 2.6 % above section 8.1's 259.8-262.0 s) stays in the record.
+
+- **Input:** `cal.ms` and the venv are rebuilt in the same run root with the same recipe
+  (`wsc-tune/setup.sh`). The rebuild is checked against section 8's SHA-256 list, and each
+  GeMClean model against section 8's SHA-256.
+- **Runs** ([`wsc-tune/pairs.sh`](results/g7-nash/wsc-tune/pairs.sh)): section 5's protocol
+  (exclusive, node 1, copy, sync, pre-read, `measure.py`), `-j 16`, in this order:
+  - GD, WN+T4, alternating: three pairs;
+  - then GC, WM+T4, alternating: three pairs, if the host has room.
+- **Reading, frozen here:**
+  - Per pair: section 6's ratio of the medians of these runs alone, with the range min W / max G
+    to max W / min G; "faster" when the ranges do not overlap.
+  - Memory is WSClean's peak RSS plus its peak tmpfs use, at most (the two peaks need not
+    coincide), against GeMClean's peak RSS. This is the pairing the paper uses for both speed
+    and memory. Section 8's default-settings pair is kept apart.
+  - GD's spread is given over every GD run: section 8's three, 9.4's one and these three.
+  - If the cause of 9.4's 2.6 % stays unknown, this note says so. A cause is named only if one
+    is found.
