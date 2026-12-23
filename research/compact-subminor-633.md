@@ -298,7 +298,7 @@ run step 1 as frozen above. Choices the section leaves open, fixed here before t
 - **Outside deconvolution, F uses 1,681 CPU-s and W 1,340.** The gap of 341 is made up of three parts:
   - gridding at +349;
   - PSF, beams and the model work between cycles at +212;
-  - read and weights at +79.
+  - read and weights at +79, and restore and write at +25.
 
   Degridding offsets them at −328.
 - **F's gridding uses 1.6 times W's CPU in 0.72 times its wall.** F keeps 12.4 cores busy against W's 5.5.
