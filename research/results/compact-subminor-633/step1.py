@@ -112,8 +112,9 @@ def build(src):
 def stage():
     ref = json.loads(INPUT_CHECK.read_text())["sha256"]
     got = tree_sha(SRC_MS)
-    check = {"source": str(SRC_MS), "equal": got == ref, "files": len(got),
-             "differ": sorted(k for k in ref if ref[k] != got.get(k))}  # fmt: skip
+    differ = sorted(k for k in ref if ref[k] != got.get(k))
+    check = {"source": str(SRC_MS), "equal": not differ, "files": len(got), "reference_files": len(ref),
+             "differ_or_missing": differ, "extra": sorted(set(got) - set(ref))}  # fmt: skip
     dump(T / "input-check.json", check)
     log("input", json.dumps(check))
     if not check["equal"]:
@@ -128,7 +129,7 @@ def stage():
 def argv(arm, name):
     if arm == "W":
         return [
-            "apptainer", "exec", SIF, "stdbuf", "-oL", "-eL", "wsclean", "-name", T / name / "img",
+            "apptainer", "exec", SIF, "stdbuf", "-oL", "-eL", "wsclean", "-name", T / name / "image",
             "-field", "0", "-data-column", "DATA", "-weight", "briggs", "0", "-size", "4096", "4096",
             "-padding", "1.3", "-scale", "2.0asec", "-niter", "1000000", "-gain", "0.1",
             "-mgain", "0.9", "-pol", "I", "-channels-out", "3", "-join-channels",
@@ -138,7 +139,7 @@ def argv(arm, name):
             "-no-update-model-required", "-auto-mask-nmiter", "2", MS,
         ]  # fmt: skip
     a = [str(T / "venv/bin/python"), *ARGV[1:]]
-    a[a.index("-name") + 1] = str(T / name / "img")
+    a[a.index("-name") + 1] = str(T / name / "image")
     a[-1] = str(MS)
     a[-1:-1] = ["-auto-mask-nmiter", "2"]
     if arm == "F":
@@ -186,7 +187,7 @@ def runs():
 
 
 def gem(name):
-    rep = json.loads((T / name / "img-report.json").read_text())
+    rep = json.loads((T / name / "image-report.json").read_text())
     run = rep["run"]
     sys.path.insert(0, str(HERE))
     import attrib
