@@ -3764,3 +3764,9 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-23 | #155 GeMClean base, 1 slot, glacier Windows shared | disc | 290.29 s | 4.42 GiB | `outputs/fm155/disc-j1p3-base/`, 205.203 deconvolution CPU s |
 | 2026-12-23 | #155 GeMClean shared grids and fused scans, 1 slot, glacier Windows shared | disc | 277.40 s | 4.18 GiB | `outputs/fm155/disc-j1p3-opt/`, 192.906 deconvolution CPU s |
 | 2026-12-23 | #155 scoped quick check, 4 slots, glacier Windows shared | Windows Rust, GeMClean pytest and output hashes | 514.00 s | – | PASS, `outputs/check/20261223T170139Z-quick.log` |
+| 2026-12-23 | #608 release extension build, 4 slots, glacier Windows shared | `3aaf6f37` | 257 s | – | PASS, `outputs/check/20261223T192738Z-quick.log` |
+| 2026-12-23 | #608 Amendment 2 test 1, 4 slots, glacier Windows shared | 36 synthetic KCROSS and Xf fits, 1,024 channels | 2.76 s | – | H-step holds, [report](results/xf-step-608/README.md), `outputs/xf-step-608/spectra.csv.gz` |
+| 2026-12-23 | #608 Rust cross-hand tests, 4 slots, glacier Windows shared | `cal::crosshand::tests` including build | 44.83 s | – | 7 passed |
+| 2026-12-23 | #608 scoped quick check, 4 slots, glacier Windows shared | fmt, Ruff, Clippy, extension, array and licence tests | 33 s | – | FAIL, pytest denied access to the shared temp directory, `outputs/check/20261223T193427Z-quick.log` |
+| 2026-12-23 | #608 scoped quick check, 4 slots, glacier Windows shared | same selection with TMP and TEMP under `outputs/xf-step-608/tmp` | 25 s | – | PASS, 35 Python tests, `outputs/check/20261223T193512Z-quick.log` |
+| 2026-12-23 | #608 test 1 repeat, 4 slots, glacier Windows shared | same 36 synthetic solves | 2.62 s | – | `outputs/xf-step-608/spectra.csv.gz` matched the archived first run byte for byte |

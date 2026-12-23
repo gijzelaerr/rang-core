@@ -11,6 +11,7 @@ Each entry is one report and its verdict, newest first within a section.
 - **Handoff of 2026-12-14:** [handoff-2026-12-14.md](handoff-2026-12-14.md): the day's merges, #131 still running on nash, the next issues in order and the owner decisions open; start the next coordinator session there.
 ## Start here
 
+- [KCROSS across a 180° step (#608)](results/xf-step-608/README.md) (2026-12-23, Amendment 2, synthetic test 1). H-step holds. All 27 stepped delay errors were 1.153–1.364 ns and the nine controls were within 0.000309 ns. The step suppresses the Fourier peak at the true delay. Real blocks remain untested.
 - [Misfit fold (#621)](results/misfit-fold-621/README.md) (2026-12-23, engineering, killed). Parallel misfit terms with a serial fold were bit-identical, but at 16 threads total CPU rose 4.9% (wall -5%), and at one thread the serial pass was 0.95% of cycle wall (glacier, synthetic 3 M visibilities, indicative).
 - [Multiscale peak searches on shared compact grids (#155)](results/find-maxima-155/README.md) (2026-12-23, engineering, synthetic disc on glacier). Sharing forward transforms and scanning inverse rows reduced median paired deconvolution CPU by 5.36% at one thread and 2.51% at 16. All 54 H4 and disc FITS and mask files matched byte for byte at four threads.
 - [Compact Högbom sub-minor loops (#633)](compact-subminor-633.md) (frozen proposal, 2026-12-23, unmeasured). Test whether keeping residuals and model increments on #541's candidates cuts deconvolution CPU time on R0s image 1 while matching WSClean 3.7 within the frozen bounds.
