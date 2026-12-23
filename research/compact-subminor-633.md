@@ -216,6 +216,55 @@ run step 1 as frozen above. Choices the section leaves open, fixed here before t
 - **Plumbing smoke.** One F run at 1024² on cpu-430's smoke cut (#65's 300 s cut), under a
   shared hold, checks the argv, live trace lines and the attribution rows. It reads nothing.
 
+## Step 1 result (measured, nash, 2026-12-23 21:50-22:20 SAST)
+
+**F meets the image bounds.** So does R. This is an indicative timing on a cut, with no change to defaults.
+
+- **Build:** `main` 000d234f; wheel SHA-256 `c11ff7c6f25b…`, `.so` `0ae5309eadd3…`
+  ([BUILD](results/compact-subminor-633/receipts/BUILD)).
+- **Input:** the input check equal on all 63 files
+  ([input-check.json](results/compact-subminor-633/receipts/input-check.json)), 512 held-out channels.
+- **Hold:** one exclusive hold, order R1 F1, F2 R2, R3 F3, then W. All seven runs ended rc 0 with a
+  neighbour load of 0.27 cores.
+- **Run root:** `nash:~/rang-data/outputs/20261223-compact-subminor-633/`.
+- **Receipts:** [receipts/](results/compact-subminor-633/receipts/) (`step1.json`, `attrib-*.json`, `chain.log`).
+- **Before the hold:** a plumbing smoke on the smoke cut (`smoke-F`) passed under a shared hold.
+
+**Image bounds (section 4.2, against W)** are identical in all three rounds of each arm:
+
+| Bound | F | R |
+| --- | --- | --- |
+| Mask-finishing iteration (W: 3) | 3, pass | 3, pass |
+| Major cycles (W: 5) | 5, pass | 5, pass |
+| Total model flux / W (within 1 %) | 1.00028, pass | 1.00138, pass |
+| Restored-difference rms / σ_W (≤ 0.10) | 0.024, pass | 0.055, pass |
+| σ / σ_W (within 1 %) | 0.99978, pass | 0.99903, pass |
+| Restored peak / W (within 1 %) | 0.99996, pass | 0.99954, pass |
+
+**Cost** (16 threads, node 1). F/R is the median of the three pairs, with the range in brackets.
+
+| Measure | R (median) | F (median) | F/R | W (one run) |
+| --- | ---: | ---: | ---: | ---: |
+| Deconvolution CPU-s (minor + resync) | 2,043 | 294 | **0.144** (0.142-0.146) | 105 |
+| Deconvolution CPU-s, inclusive (+ `image (other)`) | 2,132 | 396 | 0.184 (0.182-0.187) | 105 |
+| Whole-image CPU-s | 3,751 | 1,975 | **0.527** (0.5265-0.5271) | 1,445 |
+| Wall s | 304.9 | 190.6 | **0.625** (0.6251-0.6257) | 265.5 |
+| Peak RSS GB | 12.35 | 12.31 | 0.993 (0.991-1.000) | 6.96 |
+| Resyncs (drift / tau / every / threshold) | 0 / 506 / 0 / 4 | 0 / 0 / 18 / 1 | – | – |
+| Full rebuilds (`work.full_scans`) | 520 | 35 | 0.067 | – |
+| Resync wall s / minor wall s | 130.3 / 4.0 | 6.2 / 15.2 | – | WSClean deconvolution 30.8 s |
+| Components | 42,513 | 39,549 | – | 37,535 iterations |
+
+- **F removes the `tau` trigger.** All 506 `tau` resyncs are gone, as section 1 expected. The 18 periodic
+  rebuilds that remain match section 5's estimate of 17.
+- **Against W, on image 1 alone:**
+  - F is faster in wall (0.72× W).
+  - F uses 1.37 times W's CPU.
+  - F's deconvolution uses 2.8 times W's CPU.
+- **What it decides:** nothing about defaults (step 1's rule). These are the F numbers for Gijs's decision on
+  step 2. Arm C would now have to save at least 10 % of F's 294 CPU-s of deconvolution (section 4.4's C/F ≤ 0.90).
+  F already meets section 4.4's C/R ≤ 0.50 on its own (0.144).
+
 ## Review (Claude, glacier, 2026-12-23)
 
 - Timing moved from glacier to nash: speed figures come only from the fast

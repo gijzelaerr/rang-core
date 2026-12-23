@@ -1,0 +1,94 @@
+{
+ "rows": [
+  {
+   "busy_hist": {
+    "1": 6,
+    "16": 251
+   },
+   "component": "gemclean: deconvolution (minor+resync)",
+   "cores": 14.88,
+   "cpu_s": 2042.8,
+   "mean_busy_threads": 15.65,
+   "sys_s": 70.9,
+   "wall_s": 137.3
+  },
+  {
+   "busy_hist": {
+    "1": 24,
+    "2": 1,
+    "12": 1,
+    "13": 1,
+    "15": 1,
+    "16": 114
+   },
+   "component": "gemclean: grid+FFT",
+   "cores": 12.36,
+   "cpu_s": 938.1,
+   "mean_busy_threads": 13.31,
+   "sys_s": 18.7,
+   "wall_s": 75.9
+  },
+  {
+   "busy_hist": {
+    "1": 14,
+    "16": 53
+   },
+   "component": "gemclean: degrid/predict",
+   "cores": 12.33,
+   "cpu_s": 441.4,
+   "mean_busy_threads": 12.87,
+   "sys_s": 7.3,
+   "wall_s": 35.8
+  },
+  {
+   "busy_hist": {
+    "1": 1,
+    "16": 13
+   },
+   "component": "gemclean: psf+beams (non-gridder)",
+   "cores": 15.11,
+   "cpu_s": 113.1,
+   "mean_busy_threads": 14.93,
+   "sys_s": 1.2,
+   "wall_s": 7.5
+  },
+  {
+   "busy_hist": {
+    "0": 10,
+    "1": 17,
+    "6": 9,
+    "16": 2
+   },
+   "component": "gemclean: read+weights",
+   "cores": 4.93,
+   "cpu_s": 100.7,
+   "mean_busy_threads": 2.71,
+   "sys_s": 32.8,
+   "wall_s": 20.4
+  },
+  {
+   "busy_hist": {
+    "1": 17,
+    "10": 1,
+    "16": 8
+   },
+   "component": "gemclean: image (other)",
+   "cores": 6.43,
+   "cpu_s": 89.0,
+   "mean_busy_threads": 5.96,
+   "sys_s": 7.7,
+   "wall_s": 13.8
+  },
+  {
+   "busy_hist": {
+    "1": 27
+   },
+   "component": "gemclean: restore+write",
+   "cores": 2.21,
+   "cpu_s": 31.9,
+   "mean_busy_threads": 1.0,
+   "sys_s": 10.8,
+   "wall_s": 14.4
+  }
+ ]
+}
