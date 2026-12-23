@@ -5024,6 +5024,10 @@ def _selfcal_model_rows(ctx, field, prefix, rows):
     img = config["image"]
     extra = [str(a) for a in img["extra_args"]]
     rng = _extra_flag(extra, "-channel-range", 2)
+    # A partial band needs the column's old cells. Let the column path
+    # build and validate its predictor once instead of loading the FITS twice.
+    if rng is not None and tuple(map(int, rng)) != (0, ctx["info"]["cell"][0]):
+        return None
     model = core_model.ModelRows(
         ctx["ms"],
         prefix,
@@ -5213,7 +5217,7 @@ def stage_selfcal(ctx):
                     model = memory.summary()
                     # the model step's own time; its predict is in the solve's
                     model["wall_seconds"] = setup
-                    memory = None  # its kept block (up to 1 GiB) goes
+                    memory = None  # release the model images and last block
                 store = where / "gains.qc"
                 cal_selfcal.to_store(sol, store, info["antennas"], field_name=name)
                 last, last_round = sol, k

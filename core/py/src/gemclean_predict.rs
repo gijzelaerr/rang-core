@@ -13,7 +13,7 @@
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use snelkat_core::gemclean::predict::{self, Predictor};
+use snelkat_core::gemclean::predict::{self, PredictBuffers, Predictor};
 
 /// Selected rows per gridder call for `nchan` channels.
 #[pyfunction]
@@ -58,33 +58,101 @@ pub fn gemclean_predict(
     phase_dir: (f64, f64),
     uvw: Ro<'_, f64>,
     freq: Ro<'_, f64>,
-    mut out: Rw<'_, numpy::Complex32>,
+    out: Rw<'_, numpy::Complex32>,
 ) -> PyResult<()> {
-    let uvw = c_slice(&uvw, "uvw")?;
-    let freq = c_slice(&freq, "freq")?;
-    let out = c_slice_mut(&mut out, "out")?;
-    if uvw.len() % 3 != 0 || out.len() != uvw.len() / 3 * freq.len() {
-        return Err(PyValueError::new_err(
-            "uvw must be rows × 3 and out rows × nchan",
-        ));
+    GemcleanPredictor::new(
+        py,
+        name,
+        channels_out,
+        channel_range,
+        average_channels,
+        epsilon,
+        wgridding,
+        single,
+        phase_dir,
+        freq,
+    )?
+    .predict(py, uvw, out)
+}
+
+/// One snapshot of the model files and band, local to a solve or write.
+#[pyclass]
+pub struct GemcleanPredictor {
+    pred: Predictor,
+    freq: Vec<f64>,
+    buffers: PredictBuffers,
+}
+
+#[pymethods]
+impl GemcleanPredictor {
+    #[new]
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature = (name, channels_out, channel_range, average_channels, epsilon, wgridding, single, phase_dir, freq))]
+    fn new(
+        py: Python<'_>,
+        name: String,
+        channels_out: usize,
+        channel_range: Option<(usize, usize)>,
+        average_channels: usize,
+        epsilon: f64,
+        wgridding: bool,
+        single: bool,
+        phase_dir: (f64, f64),
+        freq: Ro<'_, f64>,
+    ) -> PyResult<Self> {
+        let freq = c_slice(&freq, "freq")?.to_vec();
+        detach(py, || -> Result<Self, String> {
+            let pred = Predictor::from_files(
+                &name,
+                &freq,
+                channels_out,
+                channel_range,
+                average_channels,
+                epsilon,
+                wgridding,
+                single,
+            )?;
+            pred.check_centre(phase_dir)?;
+            Ok(Self {
+                pred,
+                freq,
+                buffers: PredictBuffers::default(),
+            })
+        })
+        .map_err(PyValueError::new_err)
     }
-    let result = detach(py, || -> Result<(), String> {
-        let pred = Predictor::from_files(
-            &name,
-            freq,
-            channels_out,
-            channel_range,
-            average_channels,
-            epsilon,
-            wgridding,
-            single,
-        )?;
-        pred.check_centre(phase_dir)?;
-        let vis = pred.predict(uvw, freq)?;
-        for (o, v) in out.iter_mut().zip(vis) {
-            *o = numpy::Complex32::new(v.re, v.im);
-        }
-        Ok(())
-    });
-    result.map_err(PyValueError::new_err)
+
+    #[getter]
+    fn mapped(&self) -> Vec<usize> {
+        self.pred
+            .map
+            .iter()
+            .enumerate()
+            .filter_map(|(c, k)| k.map(|_| c))
+            .collect()
+    }
+
+    fn buffer_bytes(&self, rows: usize) -> usize {
+        self.pred.buffer_bytes(rows)
+    }
+
+    /// Drop scratch before a solve that has no room to keep it resident.
+    fn release_buffers(&mut self) {
+        self.buffers = PredictBuffers::default();
+    }
+
+    fn predict(
+        &mut self,
+        py: Python<'_>,
+        uvw: Ro<'_, f64>,
+        mut out: Rw<'_, numpy::Complex32>,
+    ) -> PyResult<()> {
+        let uvw = c_slice(&uvw, "uvw")?;
+        let out = c_slice_mut(&mut out, "out")?;
+        detach(py, || {
+            self.pred
+                .predict_into(uvw, &self.freq, out, &mut self.buffers)
+        })
+        .map_err(PyValueError::new_err)
+    }
 }

@@ -14,7 +14,9 @@ import numpy as np
 import pytest
 from snel import (
     cal_chunks,
+    cal_delay,
     cal_selfcal,
+    core_chunks,
     core_cli,
     core_config,
     core_model,
@@ -108,6 +110,134 @@ def test_a_channel_without_an_image_is_not_complete(tmp_path):
         core_model.ModelRows(ms, tmp_path / "m", 0, np.arange(10))
 
 
+def test_partial_band_only_loads_images_in_the_column_path(tmp_path):
+    config, errors = core_config.resolve({"version": 1})
+    assert not errors
+    config["image"]["extra_args"] = ["-channel-range", "2", "6"]
+    ctx = {"config": config, "info": {"cell": (8, 4)}}
+    # No MS or FITS access until the write, which validates the range.
+    assert pipe._selfcal_model_rows(ctx, 0, tmp_path / "m", np.arange(10)) is None
+
+
+@pytest.mark.parametrize("single", [False, True])
+def test_predictor_belongs_to_one_model_generation(tmp_path, monkeypatch, single):
+    small_blocks(monkeypatch, 7)
+    ms = g6.make_ms(tmp_path / "x.ms")
+    name = tmp_path / "m"
+    sky(name, g6.CENTRE, channels=2)
+    kw = {"channels_out": 2, "single": single}
+    core_model.write_model_data(ms, name, 0, stage="test", **kw)
+    written = column(ms, "MODEL_DATA")
+    rows = core_model.selected_rows(ms, 0)
+    model = core_model.ModelRows(ms, name, 0, rows, **kw)
+    # Replace the files in place before even the first nonempty prediction.
+    for path in core_model.model_paths(name, 2):
+        g6.write_fits(path, np.zeros((64, 64)), 2.0 / 3600, g6.CENTRE)
+    pos = np.arange(len(rows))
+    assert written[rows].any()
+    assert model(pos).tobytes() == written[rows].tobytes()
+    fresh = core_model.ModelRows(ms, name, 0, rows, **kw)
+    assert not fresh(pos).any()
+
+
+@pytest.mark.parametrize("single", [False, True])
+def test_reused_predictor_clears_short_blocks_and_unmapped_channels(tmp_path, single):
+    name = tmp_path / "m"
+    sky(name, g6.CENTRE, channels=2)
+    # Two unequal groups, one empty image, and channels outside the range.
+    g6.write_fits(f"{name}-0000-model.fits", np.zeros((64, 64)), 2 / 3600, g6.CENTRE)
+    freq = np.linspace(1e9, 1.5e9, 8)
+    args = (str(name), 2, (1, 6), 1, 1e-6, True, single, g6.CENTRE)
+    native = core_model._core.GemcleanPredictor(*args, freq)
+    rng = np.random.default_rng(631)
+    for n in (7, 2, 7):
+        uvw = rng.uniform(-300, 300, (n, 3))
+        got = np.full((n, 8), np.nan, np.complex64)
+        fresh = np.zeros_like(got)
+        core_model._core.gemclean_predict(*args, uvw, freq, fresh)
+        native.predict(uvw, got)
+        assert got.tobytes() == fresh.tobytes()
+        assert not got[:, [0, 1, 2, 6, 7]].any()
+        assert got[:, 5].any()
+    with pytest.raises(ValueError, match="rows"):
+        native.predict(uvw, got[:-1])
+
+
+@pytest.mark.parametrize(
+    ("keep_states", "start", "predictions"),
+    [(True, None, 6), (False, None, 8), (True, "phase", 10)],
+)
+def test_sd_multiblock_replay_with_and_without_headroom(
+    tmp_path, monkeypatch, keep_states, start, predictions
+):
+    # Two 90-row chunks. The first uses blocks 0,1 and the last 1,2,3.
+    # Sd resumes the first from its states, or replays both without them.
+    small_blocks(monkeypatch, 50)
+    if not keep_states:
+        monkeypatch.setattr(cal_chunks, "KEPT_STATE_BYTES", 0)
+    term = {"name": "S", "type": "Sd", "solint": 3, "start": start}
+    # First two full blocks plus one working block, or all four (last
+    # short) when a phase solve precedes Sd or every chunk is replayed.
+    kept_rows = 100 if keep_states and start is None else 180
+    native = 2 * 64 * 64 * 8 + 50 * c5.NCHAN * 16
+    states = cal_delay.state_bytes(50, 2, 1, c5.NCHAN, c5.NANT) if keep_states else 0
+    need = native + states + (150 if kept_rows == 100 else 180) * c5.NCHAN * 8
+    results = {}
+    for arm in ("column", "tight", "room"):
+        path = tmp_path / arm
+        path.mkdir()
+        ms, _, bins = c5.make_ms(path / "x.ms", "pa", noise=0.05)
+        rows = np.arange(len(bins))
+        sky(path / "m", c5.CENTRE)
+        model = None
+        if arm == "column":
+            core_model.write_model_data(ms, path / "m", 0, stage="test")
+            expected = column(ms, "MODEL_DATA")
+        else:
+            model = core_model.ModelRows(ms, path / "m", 0, rows)
+        budget = core_chunks.ChainBudget(
+            chunk_bytes=core_chunks.CHAIN_ROW_BYTES * len(rows)
+            + core_chunks.CELL_BYTES["selfcal"] * 90 * c5.NCHAN * 4
+            + need
+            - int(arm == "tight"),  # one byte too little
+            chunk_rows=90,
+            cell_bytes=core_chunks.CELL_BYTES["selfcal"],
+        )
+        sol = cal_selfcal.solve(
+            ms, term, rows=rows, field_id=0, input_column="DATA",
+            model_column="MODEL_DATA", weight_column="WEIGHT", budget=budget, model=model,
+        )  # fmt: skip
+        with wb.WriteBack(ms, stage="test") as w:
+            cal_selfcal.apply(
+                w, sol, input_column="DATA", output_column="CORRECTED_DATA"
+            )
+        results[arm] = tuple(
+            a.tobytes()
+            for a in (
+                sol.gains,
+                sol.flags,
+                sol.delays,
+                sol.offsets,
+                column(ms, "CORRECTED_DATA"),
+                column(ms, "FLAG"),
+            )
+        )
+        if model is not None:
+            summary = model.summary()
+            assert summary["blocks"] == 4
+            # End of solve drops the pins, even if the caller keeps ModelRows.
+            assert model(rows).tobytes() == expected.tobytes()
+            assert model.blocks_predicted == summary["blocks_predicted"] + 4
+            if arm == "tight":
+                assert summary["blocks_predicted"] == predictions
+                assert summary["cache_hits"] == summary["cache_bytes"] == 0
+            else:
+                assert summary["blocks_predicted"] == 4
+                assert summary["cache_hits"] == predictions - 4
+                assert summary["cache_bytes"] == kept_rows * c5.NCHAN * 8
+    assert results["room"] == results["tight"] == results["column"]
+
+
 def make_target(path, monkeypatch):
     """c5's MS with MODEL_DATA predicted from `sky` (several blocks)."""
     small_blocks(monkeypatch, 11)
@@ -152,8 +282,6 @@ def test_averaged_solves_against_the_model_in_memory_are_bit_identical(
     "term", [{"type": "Sa", "solint": 3}, {"type": "Sd", "solint": 3}]
 )
 def test_unaveraged_and_chunked_solves_are_bit_identical(tmp_path, monkeypatch, term):
-    from snel import core_chunks
-
     ms, rows = make_target(tmp_path, monkeypatch)
     kw = {
         "rows": rows, "field_id": 0, "input_column": "DATA", "model_column": "MODEL_DATA",

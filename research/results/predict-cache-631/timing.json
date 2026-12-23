@@ -1,0 +1,66 @@
+{
+  "base": "000d234f14027d64fd337f373dd673f2786f267a",
+  "host": "glacier",
+  "threads": 1,
+  "order": "main first in even pairs, pair zero is warmup",
+  "iterations": 21,
+  "hashes": {
+    "model": "65d66bbb39957662cc1530a193b3a5451d504891eea0bcded4f137f97f925725",
+    "gains": "acd923ed5cc1084ae0aae178c638c20ca0f08dad3ae284b983a30a1dc4105072",
+    "flags": "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+    "delays": "424533ff17a75d0f12fdfd514491e807b5b8c6118568bd9a4695f7a572b2ee6c",
+    "offsets": "bbd584816264df0890194aa3405ada19b425dcc22ac739f636f17b266a24614e",
+    "CORRECTED_DATA": "a2e88d2aea7e474c3adb0b2650d62f9a22c2a746ee3fe375245ee22d946eca4d",
+    "FLAG": "b6e6d0ef201c489c78b3d783aa4486909d2089fe2ef487dc331e1066e26c7cb8"
+  },
+  "main": {
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "predict_seconds": [
+      0.2879459,
+      0.267093,
+      0.2683586,
+      0.2668477,
+      0.2696989,
+      0.2710078,
+      0.2806683
+    ],
+    "median_predict_seconds": 0.26902875,
+    "seconds": [
+      0.7652717,
+      0.7192136,
+      0.7181299,
+      0.7206088,
+      0.7245152,
+      0.748961,
+      0.7417327
+    ],
+    "median_seconds": 0.722562
+  },
+  "branch": {
+    "blocks": 4,
+    "blocks_predicted": 4,
+    "cache_bytes": 1638400,
+    "cache_hits": 2,
+    "predict_seconds": [
+      0.1660035,
+      0.1649835,
+      0.1682288,
+      0.1726041,
+      0.172886,
+      0.1697664,
+      0.1738044
+    ],
+    "median_predict_seconds": 0.17118525,
+    "seconds": [
+      0.6127807,
+      0.6250129,
+      0.6449581,
+      0.6456056,
+      0.6418175,
+      0.6229345,
+      0.6465512
+    ],
+    "median_seconds": 0.6433878
+  }
+}

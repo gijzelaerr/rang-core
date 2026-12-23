@@ -73,6 +73,7 @@ core/src/gemclean/fits.rs,342,a,-,-,-,0,-,-
 core/src/gemclean/host.rs,366,a,-,-,-,0,-,-
 core/src/gemclean/input.rs,1052,b-copyleft,schaapcommon,GPL-3.0-or-later,"schaapcommon b553fd25 reordering.cc ExtractData, ExtractWeights (stokes_cell); WSClean selection rules c-src",24,"stokes_cell (ExtractData, ExtractWeights)",-
 core/src/gemclean/joined.rs,1066,c-src,radler,LGPL-3.0-only,"radler generic_clean.cc, subminor_loop.cc, image_set.cc flow (v030-fix header: AND LGPL-3.0-only)",60,"joined-channel clean flow (radler generic_clean, subminor_loop, image_set)",rewrite later (owner 2026-11-26)
+core/src/gemclean/joined/resync_tests.rs,255,a,-,-,-,0,-,-
 core/src/gemclean/kernels.rs,415,a,-,-,-,0,-,-
 core/src/gemclean/mask.rs,557,b-copyleft,radler,LGPL-3.0-only; aocommon GPL-3.0,"radler 76fe4474 radler.cc Perform, gain_calculations.h; aocommon aa4d6a47 image.h MedianAndStdDevFromMAD",220,"auto-mask state machine (radler Perform, gain_calculations); MAD to sigma (aocommon)",rewrite later (owner 2026-11-26)
 core/src/gemclean/measure.rs,975,a,-,-,-,0,-,-
