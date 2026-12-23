@@ -1,0 +1,302 @@
+{
+ "4": {
+  "runs": 1,
+  "wall_s": [
+   3894.9,
+   3894.9,
+   3894.9
+  ],
+  "cpu_s": [
+   13768.7,
+   13768.7,
+   13768.7
+  ],
+  "cpu_sys_s": [
+   607.1,
+   607.1,
+   607.1
+  ],
+  "peak_rss_gb": [
+   27.3,
+   27.3,
+   27.3
+  ],
+  "mean_cores": 3.54,
+  "steps_image_s": [
+   2791.0,
+   2791.0,
+   2791.0
+  ],
+  "steps_solve_s": [
+   968.4,
+   968.4,
+   968.4
+  ],
+  "steps_apply_s": [
+   104.2,
+   104.2,
+   104.2
+  ],
+  "predict_s": [
+   454.1,
+   454.1,
+   454.1
+  ],
+  "fits_equal_a14": [
+   false
+  ],
+  "component_cpu_s": {
+   "gemclean: image (unsplit)": [
+    10417.0,
+    10417.0,
+    10417.0
+   ],
+   "selfcal: solve (excl. predict)": [
+    3173.2,
+    3173.2,
+    3173.2
+   ],
+   "selfcal: apply": [
+    147.3,
+    147.3,
+    147.3
+   ],
+   "selfcal: finish": [
+    18.7,
+    18.7,
+    18.7
+   ],
+   "selfcal: calibration (other)": [
+    9.0,
+    9.0,
+    9.0
+   ]
+  },
+  "efficiency_vs_4": 1.0
+ },
+ "8": {
+  "runs": 1,
+  "wall_s": [
+   2259.7,
+   2259.7,
+   2259.7
+  ],
+  "cpu_s": [
+   14097.3,
+   14097.3,
+   14097.3
+  ],
+  "cpu_sys_s": [
+   652.0,
+   652.0,
+   652.0
+  ],
+  "peak_rss_gb": [
+   27.3,
+   27.3,
+   27.3
+  ],
+  "mean_cores": 6.24,
+  "steps_image_s": [
+   1523.7,
+   1523.7,
+   1523.7
+  ],
+  "steps_solve_s": [
+   606.2,
+   606.2,
+   606.2
+  ],
+  "steps_apply_s": [
+   98.4,
+   98.4,
+   98.4
+  ],
+  "predict_s": [
+   261.6,
+   261.6,
+   261.6
+  ],
+  "fits_equal_a14": [
+   false
+  ],
+  "component_cpu_s": {
+   "gemclean: image (unsplit)": [
+    10657.0,
+    10657.0,
+    10657.0
+   ],
+   "selfcal: solve (excl. predict)": [
+    3245.0,
+    3245.0,
+    3245.0
+   ],
+   "selfcal: apply": [
+    161.1,
+    161.1,
+    161.1
+   ],
+   "selfcal: finish": [
+    18.8,
+    18.8,
+    18.8
+   ],
+   "selfcal: calibration (other)": [
+    11.4,
+    11.4,
+    11.4
+   ]
+  },
+  "efficiency_vs_4": 0.862
+ },
+ "12": {
+  "runs": 1,
+  "wall_s": [
+   1755.9,
+   1755.9,
+   1755.9
+  ],
+  "cpu_s": [
+   14650.1,
+   14650.1,
+   14650.1
+  ],
+  "cpu_sys_s": [
+   707.6,
+   707.6,
+   707.6
+  ],
+  "peak_rss_gb": [
+   27.3,
+   27.3,
+   27.3
+  ],
+  "mean_cores": 8.34,
+  "steps_image_s": [
+   1132.2,
+   1132.2,
+   1132.2
+  ],
+  "steps_solve_s": [
+   497.2,
+   497.2,
+   497.2
+  ],
+  "steps_apply_s": [
+   95.3,
+   95.3,
+   95.3
+  ],
+  "predict_s": [
+   200.1,
+   200.1,
+   200.1
+  ],
+  "fits_equal_a14": [
+   false
+  ],
+  "component_cpu_s": {
+   "gemclean: image (unsplit)": [
+    11097.3,
+    11097.3,
+    11097.3
+   ],
+   "selfcal: solve (excl. predict)": [
+    3356.1,
+    3356.1,
+    3356.1
+   ],
+   "selfcal: apply": [
+    159.7,
+    159.7,
+    159.7
+   ],
+   "selfcal: finish": [
+    18.5,
+    18.5,
+    18.5
+   ],
+   "selfcal: calibration (other)": [
+    13.4,
+    13.4,
+    13.4
+   ]
+  },
+  "efficiency_vs_4": 0.739
+ },
+ "16": {
+  "runs": 1,
+  "wall_s": [
+   1504.8,
+   1504.8,
+   1504.8
+  ],
+  "cpu_s": [
+   15416.4,
+   15416.4,
+   15416.4
+  ],
+  "cpu_sys_s": [
+   756.8,
+   756.8,
+   756.8
+  ],
+  "peak_rss_gb": [
+   27.3,
+   27.3,
+   27.3
+  ],
+  "mean_cores": 10.25,
+  "steps_image_s": [
+   945.7,
+   945.7,
+   945.7
+  ],
+  "steps_solve_s": [
+   431.6,
+   431.6,
+   431.6
+  ],
+  "steps_apply_s": [
+   96.3,
+   96.3,
+   96.3
+  ],
+  "predict_s": [
+   169.8,
+   169.8,
+   169.8
+  ],
+  "fits_equal_a14": [
+   false
+  ],
+  "component_cpu_s": {
+   "gemclean: image (unsplit)": [
+    11756.8,
+    11756.8,
+    11756.8
+   ],
+   "selfcal: solve (excl. predict)": [
+    3455.3,
+    3455.3,
+    3455.3
+   ],
+   "selfcal: apply": [
+    171.7,
+    171.7,
+    171.7
+   ],
+   "selfcal: finish": [
+    18.5,
+    18.5,
+    18.5
+   ],
+   "selfcal: calibration (other)": [
+    8.7,
+    8.7,
+    8.7
+   ]
+  },
+  "efficiency_vs_4": 0.647
+ }
+}

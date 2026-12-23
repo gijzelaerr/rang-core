@@ -203,6 +203,89 @@ CPU excess is work per core and how much is parallel overhead.
 - **Validity:** a one-core run stays valid at a neighbour load of up to 4 cores, as for the other runs.
   The other 15 cores of node 1 stay idle under the exclusive hold.
 
-## 9. Result
+## 9. Result (measured, nash, 2026-12-23; profiles and scaling round 1, the rest pending)
 
-Not yet run.
+Run root `nash:~/rang-data/outputs/20261223-cpu-430/`. Receipts are in
+[results/cpu-430/receipts/](results/cpu-430/receipts/):
+
+- `attrib-*.json`, the per-component tables;
+- `runs.json` and `scaling.json`;
+- `spy-P-M.txt`.
+
+All runs ended rc 0 and were valid, with a neighbour load of 0.26-0.34 cores.
+
+### 9.1 Checks
+
+- **The anchor reproduces.** P-W took 1,506.6 s wall and 15,530 CPU-s, against amendment 14's W at 1,516.8 s
+  and 15,545 CPU-s.
+- **The trace costs nothing measurable.** P-W, the run with the trace, is the one the anchor reproduces.
+- **py-spy costs about 4 %.** P-M took 1,567.8 s, against S-N16-r1's 1,504.8 s without py-spy. P-M is read for
+  its shares only.
+- **Main's products equal the anchor's.** All 60 of P-M's FITS images are pixel-identical to P-W's, with
+  47,611 components and model flux 4.360445 Jy in both. The SHA-256 test in `result.json` compares whole
+  files, so it fails on the header (version 0.7.0, `ORIGIN`). It is not a pixel test.
+- **Q-conv reproduces.** P-Q took 1,661.0 s and 7,854 CPU-s, against amendment 16's 1,636 s and 7,829 CPU-s.
+
+### 9.2 Attribution at 16 threads (P-M for R, P-Q for Q-conv; CPU-s, wall s, mean cores)
+
+| Component | R CPU-s | R wall | R cores | Q-conv CPU-s | Q-conv wall | Q cores | R − Q CPU-s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Deconvolution** (R: minor loops + Fourier resyncs; Q: WSClean deconvolution) | **6,651** | 463 | 14.4 | 370 | 135 | 2.7 | **+6,281** |
+| Grid + FFT (R: vis2dirty and the PSF/beam set-up; Q: inversion) | 3,084 | 251 | 12.3 | 1,774 | 324 | 5.5 | +1,310 |
+| Predict / degrid (R: gemclean's major cycles + the solve's model; Q: WSClean prediction + MODEL_DATA write) | 2,942 | 251 | 11.7 | 2,429 | 368 | 6.6 | +513 |
+| Calibration solve (R: solve less prediction, solver flags; Q: QuartiCal execute, which also writes CORRECTED_DATA) | 1,879 | 312 | 6.0 | 3,108 | 650 | 4.8 | −1,229 |
+| Apply (R only; Q's is inside the solve) | 171 | 98 | 1.7 | – | – | – | +171 |
+| I/O, read and other (R: gemclean read+weights, restore+write, other; finish; Q: reorder, graph build, restore+write, finish) | 790 | 179 | – | 173 | 182 | – | +617 |
+| py-spy (P-M only) | 223 | – | – | – | – | – | – |
+| **Total** | **15,765** | 1,568 | 10.1 | **7,854** | 1,661 | 4.7 | **+7,911** |
+
+- **Deconvolution is 79 % of R's excess.** The GeMClean report splits it by wall.
+  - The three images have 1,625 resyncs in all (510, 564 and 551). 1,612 of them are `tau` resyncs, triggered by
+    the minor cycle's error certificate (`-tau-min 0.5`).
+  - The resyncs take 439 s of wall (134, 155 and 150 s per image).
+  - The minor loops take 14 s and the corrections under 1 s.
+  - Q's deconvolution is 31, 50 and 53 s per image (WSClean's summary).
+  - The resync runs on 14-16 busy threads, so it is efficient parallel work, but there is a great deal of it.
+- **Grid + FFT.** R's gridder is faster in wall than WSClean's inversion (251 s against 324 s), and it is the
+  main reason the images are not slower still. It uses 1.7 times the CPU.
+  - Per image, 21 vis2dirty calls and 15 dirty2vis calls (`SNEL_WGRIDDER_TIMING`).
+  - vis2dirty: grid 34 s and FFT 26 s per image.
+  - dirty2vis: degrid 20 s and FFT 6 s.
+- **The solve's prediction predicts each model block 1.5 times.** `model` reports `blocks 4, blocks_predicted 6`
+  in both rounds, on the anchor and on main.
+  - `ModelRows` keeps only the last block, and the solve's `replayed_kept` reads the first time chunk twice
+    (record, then resume).
+  - The solve's prediction takes 139 s and 1,626 CPU-s. About a third of that, some 46 s and 540 CPU-s, is
+    blocks predicted a second time.
+  - Q predicts once per major cycle inside WSClean and writes MODEL_DATA. R predicts in gemclean's major cycles
+    and again for the solve.
+- **R's calibration uses less CPU than QuartiCal's**, and also less wall: 312 + 98 s against 650 s for the
+  QuartiCal executions. This is the measured source of R's wall lead.
+  - The main thread runs serial code during the solve (py-spy, P-M; the solve's 447 s over two rounds):
+    - 206 s predicting the model, in the main thread's call stack; the work runs in parallel underneath;
+    - 140 s in the Sd solve, 74 % of it waiting on rayon;
+    - 56 s reading the MS, serial;
+    - 22 s in the solver-flag pass;
+    - 20 s of NumPy conversion.
+  - The apply takes 88 s on the main thread, 77 % of it in MS I/O (`readv`, `write`), at 1.7 cores.
+  - At the end the main thread spends 27 s hashing outputs for the receipt (SHA-256, serial).
+- **Idle cores at 16 threads.** N × wall − CPU is 9,323 core-s for R (P-M) and 18,722 for Q-conv.
+
+### 9.3 Thread scaling of R (M; round 1 of 3, rounds 2 and 3 pending)
+
+| Threads | Wall s | CPU-s | Mean cores | Efficiency vs 4 | Images (3) wall | Solve (2) wall | Apply (2) wall |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 | 3,894.9 | 13,769 | 3.5 | 1.00 | 2,791 | 968 | 104 |
+| 8 | 2,259.7 | 14,097 | 6.2 | 0.86 | 1,524 | 606 | 98 |
+| 12 | 1,755.9 | 14,650 | 8.3 | 0.74 | 1,132 | 497 | 95 |
+| 16 | 1,504.8 | 15,416 | 10.2 | 0.65 | 946 | 432 | 96 |
+
+- **Rule 1 reads "rising".** CPU-s rises 12 % from 4 to 16 threads (+1,648 CPU-s), just over the frozen 10 %.
+  But even at 4 threads R uses 13,769 CPU-s, 1.75 times Q-conv's 7,854 at 16. Most of the excess is work, not
+  scaling overhead.
+- **The rise is mostly in the images**, +1,340 CPU-s (10,417 to 11,757). The solve adds +282.
+- **Wall gain from 8 to 16 threads.**
+  - Images: 1.61×.
+  - Solve: 1.40×.
+  - Apply: none (104 to 96 s). The apply is serial (rule 2).
+- One-thread arms (amendment 1) are pending.
