@@ -767,6 +767,126 @@ impl Convolver {
         &z[..self.n]
     }
 
+    /// Compact kernels on the same grid see the same input in a scale
+    /// search. Transform it once, retaining only a block of forward columns
+    /// per worker. Each kernel still has its own complex product and inverse.
+    pub(super) fn compact_pass(input: &[f64], group: &mut [(&Self, &mut ConvolverBuffers)]) {
+        let first = group[0].0;
+        let (n, m, keep) = (first.n, first.m, first.keep);
+        assert_eq!(input.len(), n * n);
+        if group.len() == 1 {
+            first.spectral_pass(input, group[0].1, None);
+            return;
+        }
+
+        // All buffers are distinct. Gather each block from the first and
+        // overwrite its columns only after saving the whole block in scratch.
+        for (conv, buf) in group.iter_mut() {
+            assert_eq!((conv.n, conv.m, conv.keep), (n, m, keep));
+            assert_eq!(conv.spectrum.len(), keep * m);
+            if buf.rows.len() < n * keep {
+                buf.rows.resize(n * keep, ZERO);
+            }
+        }
+        let buf = &mut *group[0].1;
+        buf.nonzero.resize(n, false);
+        first.forward_rows(
+            n,
+            |y, x| input[y * n + x],
+            n,
+            &mut buf.rows,
+            &mut buf.nonzero,
+        );
+        let outputs: Vec<_> = group
+            .iter_mut()
+            .map(|(conv, buf)| (*conv, SyncPtr(buf.rows.as_mut_ptr())))
+            .collect();
+        let marks = &group[0].1.nonzero;
+        let stride = m + COLUMN_PAD;
+        let scale = (1.0 / (m * m) as f64) as R;
+        (0..keep.div_ceil(COLUMN_BLOCK))
+            .into_par_iter()
+            .for_each_init(
+                || (first.lease(), outputs[1].0.lease()),
+                |(work, saved), block| {
+                    let (columns, scratch, _) = &mut **work;
+                    let forward = &mut saved.0;
+                    let c0 = block * COLUMN_BLOCK;
+                    let h = COLUMN_BLOCK.min(keep - c0);
+                    for (r, &hit) in marks.iter().enumerate() {
+                        if !hit {
+                            for j in 0..h {
+                                forward[j * stride + r] = ZERO;
+                            }
+                            continue;
+                        }
+                        // SAFETY: the n rows have keep entries each. This task
+                        // alone accesses columns c0..c0+h, including on writeback.
+                        let line = unsafe {
+                            std::slice::from_raw_parts(outputs[0].1.get().add(r * keep + c0), h)
+                        };
+                        for (j, v) in line.iter().enumerate() {
+                            forward[j * stride + r] = *v;
+                        }
+                    }
+                    for j in 0..h {
+                        let col = &mut forward[j * stride..j * stride + m];
+                        col[n..].fill(ZERO);
+                        first.forward.process_with_scratch(col, scratch);
+                    }
+                    for (conv, ptr) in &outputs {
+                        for j in 0..h {
+                            let src = &forward[j * stride..j * stride + m];
+                            let col = &mut columns[j * stride..j * stride + m];
+                            let spec = &conv.spectrum[(c0 + j) * m..(c0 + j + 1) * m];
+                            for ((v, u), k) in col.iter_mut().zip(src).zip(spec) {
+                                *v = *u * (k * scale);
+                            }
+                            conv.inverse.process_with_scratch(col, scratch);
+                        }
+                        for r in 0..n {
+                            // SAFETY: same disjoint columns as in the gather.
+                            // The buffers cannot resize until the parallel loop joins.
+                            let line = unsafe {
+                                std::slice::from_raw_parts_mut(ptr.get().add(r * keep + c0), h)
+                            };
+                            for (j, v) in line.iter_mut().enumerate() {
+                                *v = columns[j * stride + r];
+                            }
+                        }
+                    }
+                },
+            );
+    }
+
+    /// Consume the real and imaginary rows of each inverse pair in scratch,
+    /// before widening to a full f64 image. Skip pairs outside the requested
+    /// rows. The last imaginary row is padding when n is odd.
+    pub(super) fn inverse_pairs<T: Send>(
+        &self,
+        buf: &ConvolverBuffers,
+        needed: Option<&[bool]>,
+        read: impl Fn(usize, &[C64]) -> T + Sync + Send,
+    ) -> impl ParallelIterator<Item = T> {
+        let n = self.n;
+        buf.rows[..n * self.keep]
+            .par_chunks(2 * self.keep)
+            .enumerate()
+            .map_init(
+                move || self.lease(),
+                move |work, (i, pair)| {
+                    let y = 2 * i;
+                    if let Some(rows) = needed
+                        && !rows[y..(y + 2).min(n)].contains(&true)
+                    {
+                        return None;
+                    }
+                    Some(read(y, self.inverse_pair(pair, work)))
+                },
+            )
+            .filter_map(std::convert::identity)
+    }
+
     /// Hand each inverse pair directly to its output band, in row order.
     /// An even band height keeps the same FFT pairs as `rows_to_image`.
     pub(super) fn apply_bands<B: Send>(

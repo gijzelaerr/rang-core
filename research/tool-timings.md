@@ -3741,3 +3741,26 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-23 | #632 retry, glacier shared 4 slots | pytest and gain gate with local pytest temp | 403 s | – | stopped stalled pytest, archive absent, `outputs/check/20261223T122318Z-quick.log` |
 | 2026-12-23 | #632 GeMClean pytest, glacier shared 4 slots | nine GeMClean test files | 35.48 s | – | 26 passed, `outputs/632/pytest-gemclean.log` |
 | 2026-12-23 | #632 stalled pytest probe, glacier shared 4 slots | flagversions store case | 30 s timeout | – | blocked creating local socket pair, `outputs/632/store-probe.log` |
+| 2026-12-23 | #155 disc635, 4 slots, glacier Windows shared | 2,048², 8 channels, seed 7 | 2.67 s | – | `outputs/fm155/input/disc.ms`, 181,440 rows, including lock and launcher |
+| 2026-12-23 | #155 GeMClean profile, 16 slots, glacier Windows shared | joined disc | 72.39 s | 4.52 GiB | `outputs/fm155/j16/`, 350 searches |
+| 2026-12-23 | #155 GeMClean profile, 1 slot, glacier Windows shared | joined disc | 340.94 s | 4.43 GiB | `outputs/fm155/j1/`, 350 searches |
+| 2026-12-23 | #155 GeMClean within-search probe, 16 slots, glacier Windows shared | joined disc | 75.66 s | 4.52 GiB | `outputs/fm155/pair16/`, 350 searches |
+| 2026-12-23 | #155 GeMClean within-search probe, 1 slot, glacier Windows shared | joined disc | 421.00 s | 4.42 GiB | `outputs/fm155/pair1/`, 350 searches |
+| 2026-12-23 | #155 H4 simulation, 4 slots, glacier Windows shared | 1,024², seeds 20261204 and 20261214 | 12.31 s | – | `outputs/fm155/input/H4.ms`, 1,814,400 rows, including lock and launcher |
+| 2026-12-23 | #155 GeMClean base, 4 slots, glacier Windows shared | H4 | 27.79 s | 1.37 GiB | `outputs/fm155/H4-j4-base/`, 28.812 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean base, 4 slots, glacier Windows shared | disc | 126.33 s | 4.44 GiB | `outputs/fm155/disc-j4-base/`, 319.203 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean shared grids and fused scans, 4 slots, glacier Windows shared | H4 | 27.03 s | 1.39 GiB | `outputs/fm155/H4-j4-opt/`, 26.109 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean shared grids and fused scans, 4 slots, glacier Windows shared | disc | 120.42 s | 4.19 GiB | `outputs/fm155/disc-j4-opt/`, 299.141 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean base, 16 slots, glacier Windows shared | disc | 71.99 s | 4.51 GiB | `outputs/fm155/disc-j16p1-base/`, 653.609 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean shared grids and fused scans, 16 slots, glacier Windows shared | disc | 71.30 s | 4.26 GiB | `outputs/fm155/disc-j16p1-opt/`, 611.406 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean shared grids and fused scans, 16 slots, glacier Windows shared | disc | 71.60 s | 4.26 GiB | `outputs/fm155/disc-j16p2-opt/`, 614.422 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean base, 16 slots, glacier Windows shared | disc | 75.37 s | 4.51 GiB | `outputs/fm155/disc-j16p2-base/`, 630.234 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean base, 16 slots, glacier Windows shared | disc | 75.04 s | 4.51 GiB | `outputs/fm155/disc-j16p3-base/`, 631.281 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean shared grids and fused scans, 16 slots, glacier Windows shared | disc | 70.18 s | 4.26 GiB | `outputs/fm155/disc-j16p3-opt/`, 622.266 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean base, 1 slot, glacier Windows shared | disc | 288.17 s | 4.43 GiB | `outputs/fm155/disc-j1p1-base/`, 203.141 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean shared grids and fused scans, 1 slot, glacier Windows shared | disc | 279.69 s | 4.17 GiB | `outputs/fm155/disc-j1p1-opt/`, 194.781 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean shared grids and fused scans, 1 slot, glacier Windows shared | disc | 279.71 s | 4.17 GiB | `outputs/fm155/disc-j1p2-opt/`, 195.328 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean base, 1 slot, glacier Windows shared | disc | 291.27 s | 4.42 GiB | `outputs/fm155/disc-j1p2-base/`, 206.391 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean base, 1 slot, glacier Windows shared | disc | 290.29 s | 4.42 GiB | `outputs/fm155/disc-j1p3-base/`, 205.203 deconvolution CPU s |
+| 2026-12-23 | #155 GeMClean shared grids and fused scans, 1 slot, glacier Windows shared | disc | 277.40 s | 4.18 GiB | `outputs/fm155/disc-j1p3-opt/`, 192.906 deconvolution CPU s |
+| 2026-12-23 | #155 scoped quick check, 4 slots, glacier Windows shared | Windows Rust, GeMClean pytest and output hashes | 514.00 s | – | PASS, `outputs/check/20261223T170139Z-quick.log` |

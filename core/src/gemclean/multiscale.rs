@@ -593,8 +593,9 @@ pub fn lane_bytes(n: usize) -> usize {
 /// the caches: per channel the model, the model at the major cycle, the
 /// residual, the dirty image, the map and one more (the convolved maps in the
 /// minor loop, the next residual in the major cycle); once, the integrated
-/// images, the convolved map of `find_maxima` and the masks (seven in all,
-/// research/gemclean-memlimit.md, section 8).
+/// images and the masks. Keep the original seven-image allowance including
+/// the former peak map so #155 does not change lane or cache decisions
+/// (research/gemclean-memlimit.md, section 8).
 pub fn loop_bytes(n: usize, kc: usize) -> usize {
     (6 * kc + 7) * 8 * n * n
 }
@@ -665,7 +666,7 @@ pub fn channels_at_once(budget: Option<usize>, n: usize, kc: usize, hold: usize)
 
 /// How many shaped scales `find_maxima` convolves at once under a budget:
 /// what it leaves beside the caches and the channels' `width` lanes, each
-/// scale's work space counted as a lane, at least one. Their maps are dropped
+/// scale's FFT work space counted as a lane, at least one. These are dropped
 /// after each call. None without a budget: the convolver cache's capacity.
 pub fn maxima_at_once(budget: Option<usize>, n: usize, hold: usize, width: usize) -> Option<usize> {
     budget.map(|b| (b.saturating_sub(hold + width * lane_bytes(n)) / lane_bytes(n)).max(1))
@@ -794,7 +795,8 @@ pub struct ScaleReport {
 /// wall seconds that add up over the scales to the same parts of [`Split`],
 /// but for `maxima_seconds`: the scales of a group run at once
 /// (research/find-maxima-parallel.md), so theirs overlap and add up to more
-/// than [`Split::find_maxima`].
+/// than [`Split::find_maxima`]. Scales on one grid include the common
+/// transform through the column inverses in each wall time.
 #[derive(Clone, Debug, Default)]
 pub struct ScaleWork {
     /// Sub-minor loops that selected the scale.
@@ -1219,7 +1221,7 @@ struct Run<'a> {
     lanes: Vec<Lane>,
     /// One per scale of a group convolved at once in [`Run::find_maxima`]
     /// (research/find-maxima-parallel.md).
-    maxima_lanes: Vec<MaximaLane>,
+    maxima_lanes: Vec<ConvolverBuffers>,
     /// Per scale: the rows its masked peak scan reads ([`searched_rows`]),
     /// with the [`MaskKey`] of the mask they were found from (issue #412).
     mask_rows: Vec<Option<(MaskKey, Vec<bool>)>>,
@@ -1227,7 +1229,7 @@ struct Run<'a> {
     masks_generation: u64,
     /// The most scales of a group at once, from the budget
     /// ([`maxima_at_once`]); None: as many as the convolver cache holds, and
-    /// the maps are kept for the run.
+    /// the FFT buffers are kept for the run.
     maxima_width: Option<usize>,
 }
 
@@ -1243,13 +1245,165 @@ thread_local! {
     static SKIPPED_SCALES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-/// A scale's work space in [`Run::find_maxima`]: the FFT rows and its
-/// convolved map, which every use overwrites where the scan reads it (in
-/// full without a mask; made on first use).
-#[derive(Default)]
-struct MaximaLane {
-    work: ConvolverBuffers,
-    map: Vec<f64>,
+/// A signed map value and its raster index. Compare by magnitude only
+/// when negative components are allowed, keeping the original sign.
+type Peak = Option<(f64, usize)>;
+
+struct SearchWindow<'a> {
+    n: usize,
+    border: usize,
+    negative: bool,
+    mask: Option<&'a [bool]>,
+    rows: Option<&'a [bool]>,
+}
+
+impl SearchWindow<'_> {
+    #[inline]
+    fn score(&self, v: f64) -> f64 {
+        if self.negative { v.abs() } else { v }
+    }
+
+    fn better(&self, a: Peak, b: Peak) -> Peak {
+        match (a, b) {
+            (None, _) => b,
+            (_, None) => a,
+            (Some((v, i)), Some((w, j))) => {
+                let (x, y) = (self.score(v), self.score(w));
+                if y > x || (y == x && j < i) { b } else { a }
+            }
+        }
+    }
+
+    /// Read one real row, either directly or from an inverse pair.
+    /// Only the winning block needs a second look for the first index.
+    #[inline(always)]
+    fn row(&self, y: usize, at: impl Fn(usize) -> f64) -> Peak {
+        let mut i = self.border;
+        let hi = self.n.saturating_sub(i);
+        if !(i..hi).contains(&y) || self.rows.is_some_and(|rows| !rows[y]) {
+            return None;
+        }
+        let base = y * self.n;
+        let mut best = f64::NEG_INFINITY;
+        let mut p = usize::MAX;
+        if let Some(mask) = self.mask {
+            // Sparse masks: skip empty runs without loading the image.
+            let line = &mask[base..base + self.n];
+            while i + 32 <= hi {
+                if line[i..i + 32] != [false; 32] {
+                    for (j, &on) in line[i..i + 32].iter().enumerate() {
+                        if on {
+                            let v = self.score(at(i + j));
+                            if v > best {
+                                best = v;
+                                p = i + j;
+                            }
+                        }
+                    }
+                }
+                i += 32;
+            }
+        } else {
+            // Independent maxima let the compiler vectorize the comparisons.
+            // Strict comparisons ignore NaNs just like peak_row_body.
+            const BLOCK: usize = 128;
+            while i + BLOCK <= hi {
+                let mut lanes = [f64::NEG_INFINITY; 8];
+                for j in (i..i + BLOCK).step_by(8) {
+                    for (k, lane) in lanes.iter_mut().enumerate() {
+                        let v = self.score(at(j + k));
+                        if v > *lane {
+                            *lane = v;
+                        }
+                    }
+                }
+                let value = lanes.into_iter().fold(f64::NEG_INFINITY, f64::max);
+                if value > best {
+                    best = value;
+                    p = i;
+                }
+                i += BLOCK;
+            }
+            if p != usize::MAX {
+                p = (p..p + BLOCK)
+                    .find(|&x| self.score(at(x)) == best)
+                    .expect("the maximum came from this block");
+            }
+        }
+        for x in i..hi {
+            if self.mask.is_none_or(|m| m[base + x]) {
+                let v = self.score(at(x));
+                if v > best {
+                    best = v;
+                    p = x;
+                }
+            }
+        }
+        (p != usize::MAX).then(|| (at(p), base + p))
+    }
+}
+
+struct ScaleSearch<'a> {
+    conv: Option<&'a Convolver>,
+    buf: &'a mut ConvolverBuffers,
+    window: SearchWindow<'a>,
+    found: &'a mut (Peak, f64),
+}
+
+/// The scales in a cache group are sorted by size. Adjacent compact
+/// convolvers with equal sides share a forward transform. Keep scale zero
+/// alongside them as a direct scan, with no transform.
+fn search_scales(input: &[f64], jobs: &mut [ScaleSearch<'_>]) {
+    use super::Precise;
+    jobs.par_chunk_by_mut(|a, b| a.conv.map(Convolver::grid) == b.conv.map(Convolver::grid))
+        .for_each(|group| {
+            let start = Instant::now();
+            let Some(first) = group[0].conv else {
+                for job in group {
+                    let w = &job.window;
+                    let peak = input
+                        .par_chunks(w.n)
+                        .enumerate()
+                        .map(|(y, row)| w.row(y, |x| row[x]))
+                        .reduce(|| None, |a, b| w.better(a, b));
+                    *job.found = (peak, start.elapsed().as_secs_f64());
+                }
+                return;
+            };
+            // All scales use the run's precision. Dispatch once per grid
+            // so both the saved columns and inverse pairs stay in that type.
+            macro_rules! search {
+                ($variant:ident,$module:ident,$field:ident) => {{
+                    let (mut passes, outputs): (Vec<_>, Vec<_>) = group
+                        .iter_mut()
+                        .map(|job| {
+                            let Precise::$variant(c) = &job.conv.expect("shaped scale").0 else {
+                                unreachable!("mixed transform precisions");
+                            };
+                            ((c, &mut job.buf.$field), (&job.window, &mut *job.found))
+                        })
+                        .unzip();
+                    super::$module::Convolver::compact_pass(input, &mut passes);
+                    passes
+                        .into_par_iter()
+                        .zip(outputs)
+                        .for_each(|((c, buf), (w, out))| {
+                            let peak = c
+                                .inverse_pairs(buf, w.rows, |y, z| {
+                                    let a = w.row(y, |x| f64::from(z[x].re));
+                                    let b = w.row(y + 1, |x| f64::from(z[x].im));
+                                    w.better(a, b)
+                                })
+                                .reduce(|| None, |a, b| w.better(a, b));
+                            *out = (peak, start.elapsed().as_secs_f64());
+                        });
+                }};
+            }
+            match &first.0 {
+                Precise::Single(_) => search!(Single, conv32, single),
+                Precise::Double(_) => search!(Double, conv64, double),
+            }
+        });
 }
 
 /// Which mask [`Run::mask_of`] gives, and for the automatic masks, which
@@ -1429,8 +1583,7 @@ impl Run<'_> {
 
     /// Scale `s`'s peak of its convolved map `conv`: inside the scale's
     /// border and the mask in force ([`Run::mask_of`]). Every search for a
-    /// scale's peak goes through here; the sub-minor loop's position scan
-    /// applies the same two.
+    /// scale in the trace and serial reference uses this full-map scan.
     fn scale_peak(&self, s: usize, conv: &[f64]) -> Option<(f64, usize)> {
         let border = scale_border(self.scales[s].scale);
         let mask = self.mask_of(s);
@@ -1455,8 +1608,8 @@ impl Run<'_> {
     /// space (research/find-maxima-parallel.md). The cache sees the same
     /// reservations in the same order, and no convolver of a group is evicted
     /// before the group has used it (a reservation evicts the least recently
-    /// used one, and a group fits). Each scale's convolution and scan are the
-    /// serial loop's, so its value and pixel are the same bits.
+    /// used one, and a group fits). Within a group, share equal grids and
+    /// scan the inverse pairs in scratch (issue #155).
     fn find_maxima_inner(&mut self, integrated: &[f64]) -> Result<(), String> {
         #[cfg(test)]
         if SERIAL_MAXIMA.with(|c| c.get()) {
@@ -1491,58 +1644,45 @@ impl Run<'_> {
             }
             // Taken out for the group, so `mask_of` can borrow the run.
             let mut lanes = std::mem::take(&mut self.maxima_lanes);
-            while lanes.len() < members.len() {
-                lanes.push(MaximaLane::default());
+            if lanes.len() < members.len() {
+                lanes.resize_with(members.len(), ConvolverBuffers::default);
             }
-            let this = &*self;
-            let found: Vec<(Option<(f64, usize)>, f64)> = members
-                .par_iter()
-                .zip(lanes.par_iter_mut())
-                .map(|(&s, lane)| {
-                    let t = Instant::now();
-                    let sc = &this.scales[s];
-                    let rows = this.mask_key().and(this.mask_rows[s].as_ref());
-                    // Issue #432: no searched row, so no mask pixel inside
-                    // the border: `scale_peak` finds nothing whatever the map
-                    // holds, and the convolution is not made. The convolver
-                    // was still reserved and the convolution counted above,
-                    // so the cache and the report are those of the full loop.
-                    if sc.scale != 0.0
-                        && let Some((_, r)) = rows
-                        && !r.contains(&true)
-                    {
-                        return (None, t.elapsed().as_secs_f64());
+            let mut found = vec![(None, 0.0); members.len()];
+            let mut jobs: Vec<_> = members
+                .iter()
+                .zip(&mut lanes)
+                .zip(&mut found)
+                .filter_map(|((&s, buf), out)| {
+                    let sc = &self.scales[s];
+                    let rows = self
+                        .mask_key()
+                        .and(self.mask_rows[s].as_ref())
+                        .map(|(_, rows)| rows.as_slice());
+                    // As before, count and reserve even a scale that has no
+                    // eligible pixels. It can be left out of the FFT group.
+                    if sc.scale != 0.0 && rows.is_some_and(|r| !r.contains(&true)) {
+                        return None;
                     }
-                    let conv: &[f64] = if sc.scale == 0.0 {
-                        integrated
-                    } else {
-                        let c = this.convolvers.items[s]
+                    let conv = (sc.scale != 0.0).then(|| {
+                        self.convolvers.items[s]
                             .as_ref()
-                            .expect("made for the group");
-                        if lane.map.len() != n * n {
-                            lane.map = vec![0.0; n * n];
-                        }
-                        // Combine::Set writes every pixel it is asked for, in
-                        // f64 from either precision's transforms: what the map
-                        // held before changes nothing. Under a mask only the
-                        // rows the scan reads are asked for (issue #412):
-                        // `scale_peak` reads a pixel only where the mask is
-                        // set, inside the border, so a row without one is
-                        // never read and its inverse transform is skipped.
-                        match rows {
-                            Some((_, rows)) => c.apply_rows_into_with(
-                                integrated,
-                                &mut lane.map,
-                                &mut lane.work,
-                                rows,
-                            ),
-                            None => c.apply_into_with(integrated, &mut lane.map, &mut lane.work),
-                        }
-                        &lane.map
-                    };
-                    (this.scale_peak(s, conv), t.elapsed().as_secs_f64())
+                            .expect("made for the group")
+                    });
+                    Some(ScaleSearch {
+                        conv,
+                        buf,
+                        window: SearchWindow {
+                            n,
+                            border: scale_border(sc.scale),
+                            negative: sc.negative,
+                            mask: self.mask_of(s),
+                            rows,
+                        },
+                        found: out,
+                    })
                 })
                 .collect();
+            search_scales(integrated, &mut jobs);
             #[cfg(test)]
             for &s in members {
                 if self.scales[s].scale != 0.0
@@ -3172,6 +3312,166 @@ impl Multiscale {
 mod tests {
     use super::*;
     use crate::clean_certified::{Complex, WgridMeasurement};
+
+    /// #155: exercise the group and both row readers, with independent
+    /// references for every convolved pixel and signed peak.
+    #[test]
+    fn shared_grids_and_inverse_peaks_match_full_maps() {
+        fn check_map(job: &ScaleSearch<'_>, x: &[f64]) {
+            use super::super::Precise;
+            let n = job.window.n;
+            let Some(c) = job.conv else { return };
+            // Read every inverse pair, even the ones a
+            // sparse mask didn't need for its peak.
+            macro_rules! check {
+                ($c:expr, $buf:expr) => {
+                    assert_eq!(
+                        $c.inverse_pairs($buf, None, |y, z| {
+                            for (j, v) in z.iter().enumerate() {
+                                assert_eq!(f64::from(v.re).to_bits(), x[y * n + j].to_bits());
+                                if y + 1 < n {
+                                    assert_eq!(
+                                        f64::from(v.im).to_bits(),
+                                        x[(y + 1) * n + j].to_bits()
+                                    );
+                                }
+                            }
+                        })
+                        .count(),
+                        n.div_ceil(2)
+                    )
+                };
+            }
+            match &c.0 {
+                Precise::Single(c) => check!(c, &job.buf.single),
+                Precise::Double(c) => check!(c, &job.buf.double),
+            }
+        }
+        let scales = [0., 4., 6., 8., 10., 12., 14., 16.];
+        let bits = |p: Peak| p.map(|(v, i)| (v.to_bits(), i));
+        let mut state = 155_u64;
+        for n in [33, 64, 135, 256] {
+            let mask: Vec<_> = (0..n * n).map(|p| p % 37 == 3 && p / n % 7 == 2).collect();
+            for single in [false, true] {
+                let convs = scales.map(|s| {
+                    (s != 0.).then(|| {
+                        let (side, k) = shape_function(s, n, Shape::TaperedQuadratic);
+                        Convolver::compact_in(n, side, &k, single).unwrap()
+                    })
+                });
+                assert!(
+                    convs[1..]
+                        .windows(2)
+                        .any(|w| w[0].as_ref().unwrap().grid() == w[1].as_ref().unwrap().grid())
+                );
+                let mut work = scales.map(|_| ConvolverBuffers::default());
+                for weights in [&[1.][..], &[0.25, 0.15, 0.6]] {
+                    let maps: Vec<Vec<_>> = weights
+                        .iter()
+                        .map(|_| {
+                            (0..n * n)
+                                .map(|p| {
+                                    state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+                                    if weights.len() > 1 && (p / n) % 6 < 2 {
+                                        -0.0
+                                    } else {
+                                        (state >> 11) as f64 / (1u64 << 52) as f64 - 1.0
+                                    }
+                                })
+                                .collect()
+                        })
+                        .collect();
+                    let input = integrate(&maps, weights);
+                    let reference: Vec<_> = convs
+                        .iter()
+                        .map(|c| {
+                            c.as_ref()
+                                .map_or_else(|| input.clone(), |c| c.apply(&input))
+                        })
+                        .collect();
+                    for mask in [None, Some(mask.as_slice())] {
+                        let rows = scales.map(|s| {
+                            mask.map(|m| {
+                                let mut rows = Vec::new();
+                                searched_rows(m, n, scale_border(s), &mut rows);
+                                rows
+                            })
+                        });
+                        for negative in [true, false] {
+                            let mut results = scales.map(|_| (None, 0.));
+                            let mut jobs: Vec<_> = work
+                                .iter_mut()
+                                .zip(&mut results)
+                                .enumerate()
+                                .map(|(i, (buf, found))| ScaleSearch {
+                                    conv: convs[i].as_ref(),
+                                    buf,
+                                    found,
+                                    window: SearchWindow {
+                                        n,
+                                        border: scale_border(scales[i]),
+                                        negative,
+                                        mask,
+                                        rows: rows[i].as_deref(),
+                                    },
+                                })
+                                .collect();
+                            search_scales(&input, &mut jobs);
+                            for (i, job) in jobs.iter().enumerate() {
+                                let x = &reference[i];
+                                let border = job.window.border;
+                                let want = match mask {
+                                    None => peak(x, n, border, negative),
+                                    Some(m) => peak_masked(x, n, border, m, negative),
+                                };
+                                assert_eq!(
+                                    bits(job.found.0),
+                                    bits(want),
+                                    "n={n}, scale {i}, single={single}, negative={negative}"
+                                );
+                                check_map(job, x);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn peak_blocks_keep_raster_ties_and_signed_zero() {
+        let n = 389;
+        let mut row = vec![-0.0; n];
+        let mask: Vec<_> = (0..n).map(|i| i % 5 != 0).collect();
+        for (a, b) in [
+            (-0., 0.),
+            (-5., 5.),
+            (5., -5.),
+            (f64::NAN, -1.),
+            (f64::INFINITY, f64::INFINITY),
+        ] {
+            row[127] = a;
+            row[258] = b;
+            row[n - 1] = b;
+            for mask in [None, Some(mask.as_slice())] {
+                for negative in [true, false] {
+                    let w = SearchWindow {
+                        n,
+                        border: 0,
+                        negative,
+                        mask,
+                        rows: None,
+                    };
+                    let (_, i) = match mask {
+                        None => peak_row_scalar(&row, 0, 0, n, negative),
+                        Some(m) => peak_masked_row_scalar(&row, m, 0, 0, n, negative),
+                    };
+                    let (v, p) = w.row(0, |x| row[x]).unwrap();
+                    assert_eq!((v.to_bits(), p), (row[i].to_bits(), i));
+                }
+            }
+        }
+    }
 
     /// research/run-speed.md: the fused subtraction and maximum is bit for
     /// bit the per-channel loop and `sub_max`, serial and in tasks, with ties.
