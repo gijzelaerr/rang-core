@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """cpu-430 sampler (research/cpu-attribution-430.md section 5): measure.py plus threads and logs.
 
-    python3 sampler.py OUTDIR [--follow GLOB]... [--period S] -- COMMAND ARGS...
+    python3 sampler.py OUTDIR [--follow GLOB]... [--period S] [--pin CPU] -- COMMAND ARGS...
 
 Starts COMMAND in its own process group. Every PERIOD seconds (default 0.5) it records,
 for every process of the group, utime and stime of the process and of each of its
@@ -16,8 +16,8 @@ every sample) are stamped with the time they were first seen. Writes
   th: {tid: [pid, ut, st, vcs, nvcs]}} in clock ticks and bytes, t from the start;
 - OUTDIR/lines.jsonl.gz: {t, file, line} for every followed line.
 
-Standard library only; Linux only. Run it outside the measured mask (taskset to a core
-the command does not use); COMMAND carries its own numactl.
+Standard library only; Linux only. --pin moves the sampler, after COMMAND has started,
+onto a core the command does not use; COMMAND carries its own numactl.
 """
 
 import glob
@@ -137,11 +137,14 @@ class Follower:
 
 
 def main(argv):
-    outdir, follow, period = argv[0], [], 0.5
+    outdir, follow, period, pin = argv[0], [], 0.5, None
     i = 1
     while argv[i] != "--":
         if argv[i] == "--follow":
             follow.append(argv[i + 1])
+            i += 2
+        elif argv[i] == "--pin":
+            pin = int(argv[i + 1])
             i += 2
         elif argv[i] == "--period":
             period = float(argv[i + 1])
@@ -156,6 +159,8 @@ def main(argv):
     started = time.strftime("%Y-%m-%dT%H:%M:%S%z")
     proc = subprocess.Popen(cmd, start_new_session=True)
     pgid = proc.pid
+    if pin is not None:  # after the start: COMMAND keeps this process's own affinity
+        os.sched_setaffinity(0, {pin})
     seen, seen_u, seen_s, procs = {}, {}, {}, {}
     peak, others = 0, []
     sfile = gzip.open(os.path.join(outdir, "samples.jsonl.gz"), "wt")  # noqa: SIM115

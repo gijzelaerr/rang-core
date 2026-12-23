@@ -231,7 +231,7 @@ def run(name, src=None):
     args = []
     for f in follow:
         args += ["--follow", f]
-    rc = subprocess.run(["taskset", "-c", "0", "python3", HERE / "sampler.py", d / "sample", *args,
+    rc = subprocess.run(["python3", HERE / "sampler.py", d / "sample", "--pin", "0", *args,
                          "--", *m, *map(str, cmd)], env=dict(os.environ, **env),
                         check=False).returncode  # fmt: skip
     prov.update(numastat_after=out(["numastat"]), rc=rc)
