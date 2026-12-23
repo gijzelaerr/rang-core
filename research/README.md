@@ -11,7 +11,7 @@ Each entry is one report and its verdict, newest first within a section.
 - **Handoff of 2026-12-14:** [handoff-2026-12-14.md](handoff-2026-12-14.md): the day's merges, #131 still running on nash, the next issues in order and the owner decisions open; start the next coordinator session there.
 ## Start here
 
-- [Multiscale CLEAN resyncs](multiscale-resync.md) (proposal, 2026-12-23, unmeasured). Test whether tiling the beam FFT buffer saves at least 5% of deconvolution CPU on eight joined channels with unchanged FITS and mask bytes and images within the WSClean 3.7 bounds.
+- [Multiscale CLEAN resyncs (#635)](multiscale-resync.md) (2026-12-23, engineering, exactness passed). The tiled beam FFT buffer matched the parent and row-major control on all 52 FITS files and both mask JSONs on H4 and the joined disc at four threads. The WSClean bounds and 5% deconvolution CPU test remain open.
 - [Compact Högbom sub-minor loops (#633)](compact-subminor-633.md) (frozen proposal, 2026-12-23, unmeasured). Test whether keeping residuals and model increments on #541's candidates cuts deconvolution CPU time on R0s image 1 while matching WSClean 3.7 within the frozen bounds.
 - [Selfcal prediction replay (#631)](results/predict-cache-631/README.md) (2026-12-23, synthetic cut on glacier). With room for two retained blocks, Sd made four predictions instead of six. Seven output arrays matched the base byte for byte. The report counts replays across archived fixtures.
 - [Joined GeMClean resync (#632)](resync-fuse-632.md) (2026-12-23, engineering). On glacier the fused inverse rows reduced median time per synthetic 2,048² resync by 10.3% at one thread and 16.3% at 16. All 190 FITS files matched on three synthetic joined cases. The #430 host timing remains open.

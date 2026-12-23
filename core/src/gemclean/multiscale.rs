@@ -2137,6 +2137,11 @@ pub fn run_multiscale_masked<M: Measurement>(
         );
     }
     let ms = &ms.with_fourier(fourier);
+    // #635: retain the row-major control for paired measurements only.
+    let row_major = crate::legacy::var("SNEL_MULTISCALE_ROW_MAJOR").as_deref() == Ok("1");
+    #[cfg(test)]
+    let row_major = resync_tests::reference_layout().unwrap_or(row_major);
+    let tiled = fourier && !ms.minor_psf_n && !row_major;
     // Every convolver is counted as the widest; a twice-convolved PSF is
     // n × n per channel.
     let widest = scales.iter().map(|sc| sc.kernel_side).max().unwrap_or(1);
@@ -2588,7 +2593,11 @@ pub fn run_multiscale_masked<M: Measurement>(
                             &lane.buf,
                             spectrum,
                             map,
-                            Combine::Sub,
+                            Combine::Sub {
+                                tiled: tiled
+                                    && beams[k].grid() == 2 * n
+                                    && beams[k].columns().0 == n + 1,
+                            },
                             &mut lane.work,
                         );
                         for &p in positions {
@@ -2664,6 +2673,8 @@ pub fn run_multiscale_masked<M: Measurement>(
                 run.work[sel].resync += seconds;
                 run.activate(sel, gain);
                 run.find_maxima(&work_int)?;
+                #[cfg(test)]
+                resync_tests::record(&run, sel, &maps, &work_int);
                 if let Some(tr) = tracer.as_mut() {
                     tr.sub_minor_loop(
                         &run,
@@ -3167,6 +3178,9 @@ impl Multiscale {
         }
     }
 }
+
+#[cfg(test)]
+mod resync_tests;
 
 #[cfg(test)]
 mod tests {

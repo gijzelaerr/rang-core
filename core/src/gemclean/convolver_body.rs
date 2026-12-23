@@ -59,11 +59,28 @@ pub(crate) struct ConvolverBuffers {
     /// Accumulated forward-row and column seconds for the #632 microbenchmark.
     #[cfg(test)]
     pub(super) spectral_seconds: [f64; 2],
+    /// Number of full-band beam passes that used the tiled layout (#635).
+    #[cfg(test)]
+    pub(super) tiled_passes: usize,
 }
 
 /// Columns of the half spectrum transformed together: a task's work space then
 /// stays in the second-level cache, and its rows are read and written whole.
 const COLUMN_BLOCK: usize = 8;
+
+/// Full-band multiscale beam only. Each band holds successive COLUMN_BLOCK
+/// tiles, row-major inside each tile. Both tails are packed, so a band of
+/// height h still occupies h * keep cells. Never split a real row pair.
+const TILE_ROWS: usize = 16;
+
+/// First cell of row y in the tile starting at column x, of width w.
+/// The preceding x columns in this band occupy height * x cells.
+#[inline]
+fn tile_offset(n: usize, keep: usize, y: usize, x: usize, w: usize) -> usize {
+    let band = y / TILE_ROWS * TILE_ROWS;
+    let height = TILE_ROWS.min(n - band);
+    band * keep + height * x + (y - band) * w
+}
 
 /// Stride of a column in the work space: `m + COLUMN_PAD`, so that with `m` a
 /// power of two the columns do not all fall in the same cache sets.
@@ -208,7 +225,11 @@ impl Convolver {
         let half = (n / 2) as isize;
         // Grid index to offset: 0..m/2 forward, the rest backward.
         let off = move |i: usize| -> Option<isize> {
-            let o = if i < m / 2 { i as isize } else { i as isize - m as isize };
+            let o = if i < m / 2 {
+                i as isize
+            } else {
+                i as isize - m as isize
+            };
             (-half..half).contains(&o).then_some(o)
         };
         let value = move |r: usize, x: usize| -> f64 {
@@ -288,7 +309,7 @@ impl Convolver {
             .filter(|&r| r < m)
             .collect();
         let mut rows = vec![ZERO; held.len() * half];
-        self.forward_rows(
+        self.forward_rows::<false, _>(
             held.len(),
             |y, x| kernel(held[y], x),
             m,
@@ -384,7 +405,7 @@ impl Convolver {
     /// Half spectra of `rows` real rows of width `width` (padded to `m`):
     /// `out[y][kx]`, `kx < keep`. A pair of zero rows leaves `out` as it was and
     /// is marked in `nonzero`.
-    fn forward_rows<F>(
+    fn forward_rows<const TILED: bool, F>(
         &self,
         rows: usize,
         value: F,
@@ -396,39 +417,54 @@ impl Convolver {
     {
         let m = self.m;
         let keep = self.keep;
+        let height = if TILED { TILE_ROWS } else { 2 };
         out[..rows * keep]
-            .par_chunks_mut(2 * keep)
-            .zip(nonzero[..rows].par_chunks_mut(2))
+            .par_chunks_mut(height * keep)
+            .zip(nonzero[..rows].par_chunks_mut(height))
             .enumerate()
             .for_each_init(
                 || self.lease(),
-                |work, (pair, (chunk, marks))| {
+                |work, (band, (chunk, marks))| {
                     let (z, s, _) = &mut **work;
                     let z = &mut z[..m];
-                    let (ya, yb) = (2 * pair, 2 * pair + 1);
-                    let two = chunk.len() == 2 * keep;
-                    let mut any = false;
-                    for (x, cell) in z.iter_mut().enumerate().take(width) {
-                        let a = value(ya, x);
-                        let b = if two { value(yb, x) } else { 0.0 };
-                        any |= a != 0.0 || b != 0.0;
-                        *cell = Complex::new(a as R, b as R);
-                    }
-                    marks.fill(any);
-                    if !any {
-                        return;
-                    }
-                    z[width..].fill(ZERO);
-                    self.forward.process_with_scratch(z, s);
-                    let (first, second) = chunk.split_at_mut(keep);
-                    for k in 0..keep {
-                        let p = z[k];
-                        let q = z[(m - k) % m].conj();
-                        first[k] = (p + q) * 0.5;
-                        if two {
-                            // (p − q) / 2i
-                            let d = (p - q) * 0.5;
-                            second[k] = Complex::new(d.im, -d.re);
+                    let h = marks.len();
+                    for (pair, flags) in marks.chunks_mut(2).enumerate() {
+                        let y = band * height + 2 * pair;
+                        let two = flags.len() == 2;
+                        let mut any = false;
+                        for (x, cell) in z.iter_mut().enumerate().take(width) {
+                            let a = value(y, x);
+                            let b = if two { value(y + 1, x) } else { 0.0 };
+                            any |= a != 0.0 || b != 0.0;
+                            *cell = Complex::new(a as R, b as R);
+                        }
+                        flags.fill(any);
+                        if !any {
+                            continue;
+                        }
+                        z[width..].fill(ZERO);
+                        self.forward.process_with_scratch(z, s);
+                        let store = |k0: usize, w: usize, dst: &mut [C64]| {
+                            let (first, second) = dst.split_at_mut(w);
+                            for i in 0..w {
+                                let k = k0 + i;
+                                let p = z[k];
+                                let q = z[(m - k) % m].conj();
+                                first[i] = (p + q) * 0.5;
+                                if two {
+                                    // (p − q) / 2i
+                                    let d = (p - q) * 0.5;
+                                    second[i] = Complex::new(d.im, -d.re);
+                                }
+                            }
+                        };
+                        if TILED {
+                            for k in (0..keep).step_by(COLUMN_BLOCK) {
+                                let w = COLUMN_BLOCK.min(keep - k);
+                                store(k, w, &mut chunk[k * h + 2 * pair * w..]);
+                            }
+                        } else {
+                            store(0, keep, chunk);
                         }
                     }
                 },
@@ -506,8 +542,13 @@ impl Convolver {
         assert_eq!(input.len(), n * n, "input must be n × n");
         assert_eq!(out.len(), n * n, "output must be n × n");
         assert_eq!(needed.len(), n, "needed must have n rows");
-        self.spectral_pass(input, buffers, None);
-        self.rows_to_image(&buffers.rows[..n * self.keep], out, Combine::Set, Some(needed));
+        self.spectral_pass::<false>(input, buffers, None);
+        self.rows_to_image(
+            &buffers.rows[..n * self.keep],
+            out,
+            Combine::Set,
+            Some(needed),
+        );
     }
 
     /// [`Convolver::apply_into`] with the kernel's spectrum times the real
@@ -590,7 +631,7 @@ impl Convolver {
         let n = self.n;
         assert_eq!(input.len(), n * n, "input must be n × n");
         assert_eq!(out.len(), n * n, "output must be n × n");
-        self.spectral_pass(input, buffers, factor.map(Factor::Double));
+        self.spectral_pass::<false>(input, buffers, factor.map(Factor::Double));
         self.rows_to_image(&buffers.rows[..self.n * self.keep], out, Combine::Set, None);
     }
 
@@ -612,7 +653,12 @@ impl Convolver {
         if let Some(f) = factor {
             assert!(f.len() >= self.keep * self.m, "factor must be keep × m");
         }
-        self.spectral_pass(input, buffers, factor);
+        if matches!(mode, Combine::Sub { tiled: true }) {
+            assert_eq!((self.m, self.keep), (2 * n, n + 1));
+            self.spectral_pass::<true>(input, buffers, factor);
+        } else {
+            self.spectral_pass::<false>(input, buffers, factor);
+        }
         self.rows_to_image(&buffers.rows[..n * self.keep], out, mode, None);
     }
 
@@ -632,13 +678,13 @@ impl Convolver {
         if let Some(f) = factor {
             assert!(f.len() >= self.keep * self.m, "factor must be keep × m");
         }
-        self.spectral_pass(buf, buffers, factor.map(Factor::Double));
+        self.spectral_pass::<false>(buf, buffers, factor.map(Factor::Double));
         self.rows_to_image(&buffers.rows[..self.n * self.keep], buf, Combine::Set, None);
     }
 
     /// The forward row pass and the column pass of a convolution of `input`;
     /// [`Convolver::rows_to_image`] finishes it from `buffers.rows`.
-    fn spectral_pass(
+    fn spectral_pass<const TILED: bool>(
         &self,
         input: &[f64],
         buffers: &mut ConvolverBuffers,
@@ -659,7 +705,7 @@ impl Convolver {
         nonzero.resize(n, false);
         #[cfg(test)]
         let start = std::time::Instant::now();
-        self.forward_rows(n, |y, x| input[y * n + x], n, rows, nonzero);
+        self.forward_rows::<TILED, _>(n, |y, x| input[y * n + x], n, rows, nonzero);
         #[cfg(test)]
         let columns = std::time::Instant::now();
         let (forward, inverse) = (&self.forward, &self.inverse);
@@ -678,7 +724,16 @@ impl Convolver {
                     let (columns, s, kept) = &mut **work;
                     let c0 = block * COLUMN_BLOCK;
                     let h = COLUMN_BLOCK.min(keep - c0);
-                    let at = |r: usize| shared.get().wrapping_add(r * keep + c0);
+                    // In each band, the tile's height * h cells belong
+                    // exclusively to this task, including both tails.
+                    let at = |r: usize| {
+                        let offset = if TILED {
+                            tile_offset(n, keep, r, c0, h)
+                        } else {
+                            r * keep + c0
+                        };
+                        shared.get().wrapping_add(offset)
+                    };
                     for (r, &hit) in nonzero.iter().enumerate() {
                         if !hit {
                             for c in 0..h {
@@ -734,6 +789,7 @@ impl Convolver {
             );
         #[cfg(test)]
         {
+            buffers.tiled_passes += usize::from(TILED);
             buffers.spectral_seconds[0] += (columns - start).as_secs_f64();
             buffers.spectral_seconds[1] += columns.elapsed().as_secs_f64();
         }
@@ -767,6 +823,37 @@ impl Convolver {
         &z[..self.n]
     }
 
+    /// As in inverse_pair, assemble z = p + i q in FFT scratch. A full
+    /// half spectrum lets us put each tile's conjugate partners straight
+    /// into their slots too. DC and Nyquist have no second slot.
+    fn inverse_tiled_pair<'a>(
+        &self,
+        rows: &[C64],
+        y: usize,
+        work: &'a mut ConvolverWork,
+    ) -> &'a [C64] {
+        let (z, s, _) = work;
+        let z = &mut z[..self.m];
+        let two = y + 1 < self.n;
+        for k0 in (0..self.keep).step_by(COLUMN_BLOCK) {
+            let w = COLUMN_BLOCK.min(self.keep - k0);
+            let at = tile_offset(self.n, self.keep, y, k0, w);
+            let (a, b) = rows[at..].split_at(w);
+            for i in 0..w {
+                let k = k0 + i;
+                let p = a[i];
+                let q = if two { b[i] } else { ZERO };
+                z[k] = Complex::new(p.re - q.im, p.im + q.re);
+                if k != 0 && k != self.n {
+                    let (p, q) = (p.conj(), q.conj());
+                    z[self.m - k] = Complex::new(p.re - q.im, p.im + q.re);
+                }
+            }
+        }
+        self.inverse.process_with_scratch(z, s);
+        &z[..self.n]
+    }
+
     /// Hand each inverse pair directly to its output band, in row order.
     /// An even band height keeps the same FFT pairs as `rows_to_image`.
     pub(super) fn apply_bands<B: Send>(
@@ -780,7 +867,7 @@ impl Convolver {
         assert_eq!(input.len(), self.n * self.n);
         assert!(height.is_multiple_of(2));
         assert_eq!(bands.len(), self.n.div_ceil(height));
-        self.spectral_pass(input, buffers, None);
+        self.spectral_pass::<false>(input, buffers, None);
         buffers.rows[..self.n * self.keep]
             .par_chunks(height * self.keep)
             .zip(bands)
@@ -803,48 +890,49 @@ impl Convolver {
     fn rows_to_image(&self, rows: &[C64], out: &mut [f64], mode: Combine, needed: Option<&[bool]>) {
         let n = self.n;
         let keep = self.keep;
-        rows.par_chunks(2 * keep)
-            .zip(out.par_chunks_mut(2 * n))
-            .enumerate()
-            .for_each_init(
-                || self.lease(),
-                |work, (pair, (chunk, o))| {
-                    if let Some(needed) = needed {
-                        let y = 2 * pair;
-                        if !needed[y..(y + 2).min(n)].iter().any(|&v| v) {
-                            return;
+        out.par_chunks_mut(2 * n).enumerate().for_each_init(
+            || self.lease(),
+            |work, (pair, o)| {
+                let y = 2 * pair;
+                if let Some(needed) = needed
+                    && !needed[y..(y + 2).min(n)].iter().any(|&v| v)
+                {
+                    return;
+                }
+                let z = if matches!(mode, Combine::Sub { tiled: true }) {
+                    self.inverse_tiled_pair(rows, y, work)
+                } else {
+                    self.inverse_pair(&rows[y * keep..(y + 2).min(n) * keep], work)
+                };
+                let (first, second) = o.split_at_mut(n);
+                match mode {
+                    Combine::Set => {
+                        for x in 0..n {
+                            first[x] = z[x].re as f64;
+                        }
+                        for (x, v) in second.iter_mut().enumerate() {
+                            *v = z[x].im as f64;
                         }
                     }
-                    let z = self.inverse_pair(chunk, work);
-                    let (first, second) = o.split_at_mut(n);
-                    match mode {
-                        Combine::Set => {
-                            for x in 0..n {
-                                first[x] = z[x].re as f64;
-                            }
-                            for (x, v) in second.iter_mut().enumerate() {
-                                *v = z[x].im as f64;
-                            }
+                    Combine::Add => {
+                        for x in 0..n {
+                            first[x] += z[x].re as f64;
                         }
-                        Combine::Add => {
-                            for x in 0..n {
-                                first[x] += z[x].re as f64;
-                            }
-                            for (x, v) in second.iter_mut().enumerate() {
-                                *v += z[x].im as f64;
-                            }
-                        }
-                        Combine::Sub => {
-                            for x in 0..n {
-                                first[x] -= z[x].re as f64;
-                            }
-                            for (x, v) in second.iter_mut().enumerate() {
-                                *v -= z[x].im as f64;
-                            }
+                        for (x, v) in second.iter_mut().enumerate() {
+                            *v += z[x].im as f64;
                         }
                     }
-                },
-            );
+                    Combine::Sub { .. } => {
+                        for x in 0..n {
+                            first[x] -= z[x].re as f64;
+                        }
+                        for (x, v) in second.iter_mut().enumerate() {
+                            *v -= z[x].im as f64;
+                        }
+                    }
+                }
+            },
+        );
     }
 
     /// The forward half of a convolution: the half spectrum of the `n × n`
@@ -855,7 +943,7 @@ impl Convolver {
         assert_eq!(input.len(), n * n, "input must be n × n");
         let mut rows = vec![ZERO; n * keep];
         let mut nonzero = vec![false; n];
-        self.forward_rows(n, |y, x| input[y * n + x], n, &mut rows, &mut nonzero);
+        self.forward_rows::<false, _>(n, |y, x| input[y * n + x], n, &mut rows, &mut nonzero);
         let mut spec = vec![ZERO; keep * m];
         transpose_into(&rows, keep, n, keep, &mut spec, m);
         drop(rows);

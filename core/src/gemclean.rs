@@ -142,8 +142,8 @@ pub(crate) enum Combine {
     Set,
     /// `out += r`.
     Add,
-    /// `out −= r`.
-    Sub,
+    /// `out −= r`. Only the full-band multiscale beam uses tiled rows.
+    Sub { tiled: bool },
 }
 
 /// The convolver with `f64` transforms: the default, and the values every
@@ -3108,7 +3108,7 @@ mod tests {
             let x: Vec<f64> = (0..n * n).map(|i| ((i * 37) % 11) as f64 - 5.0).collect();
             let base: Vec<f64> = (0..n * n).map(|i| (i % 5) as f64 * 0.3).collect();
             let mut work = ConvolverBuffers::default();
-            for mode in [Combine::Set, Combine::Add, Combine::Sub] {
+            for mode in [Combine::Set, Combine::Add, Combine::Sub { tiled: false }] {
                 let mut want = base.clone();
                 wide.apply_combine_with(
                     &x,
@@ -3168,14 +3168,14 @@ mod tests {
                         .zip(&r)
                         .all(|(a, b)| a.to_bits() == b.to_bits())
                 );
-                for mode in [Combine::Set, Combine::Add, Combine::Sub] {
+                for mode in [Combine::Set, Combine::Add, Combine::Sub { tiled: false }] {
                     let mut out = base.clone();
                     c.apply_combine_with(&x, &mut out, &mut work, f.map(Factor::Double), mode);
                     for i in 0..n * n {
                         let want = match mode {
                             Combine::Set => r[i],
                             Combine::Add => base[i] + r[i],
-                            Combine::Sub => base[i] - r[i],
+                            Combine::Sub { .. } => base[i] - r[i],
                         };
                         assert_eq!(out[i].to_bits(), want.to_bits(), "{mode:?} at {i}");
                     }

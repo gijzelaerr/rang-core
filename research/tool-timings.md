@@ -3741,3 +3741,12 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-23 | #632 retry, glacier shared 4 slots | pytest and gain gate with local pytest temp | 403 s | – | stopped stalled pytest, archive absent, `outputs/check/20261223T122318Z-quick.log` |
 | 2026-12-23 | #632 GeMClean pytest, glacier shared 4 slots | nine GeMClean test files | 35.48 s | – | 26 passed, `outputs/632/pytest-gemclean.log` |
 | 2026-12-23 | #632 stalled pytest probe, glacier shared 4 slots | flagversions store case | 30 s timeout | – | blocked creating local socket pair, `outputs/632/store-probe.log` |
+| 2026-12-23 | #635 simulate H4, glacier Windows shared 4 slots | sky 20261204, noise 20261214, 1,024² | 10.66 s | – | `outputs/635/H4/H4.ms`, 1,814,400 rows |
+| 2026-12-23 | #635 GeMClean P, glacier Windows shared 4 slots | H4, -j 4 | 27.36 s | 1.49 GB | `outputs/635/H4/P`, 601 loops, 39,591 components |
+| 2026-12-23 | #635 GeMClean R, glacier Windows shared 4 slots | H4, -j 4 | 27.23 s | 1.49 GB | `outputs/635/H4/R`, six FITS and mask JSON equal to P |
+| 2026-12-23 | #635 GeMClean B, glacier Windows shared 4 slots | H4, -j 4 | 26.65 s | 1.48 GB | `outputs/635/H4/B`, six FITS and mask JSON equal to P |
+| 2026-12-23 | #635 simulate disc, glacier Windows shared 4 slots | seed 7, 2,048² | 2.28 s | – | `outputs/635/disc/input/disc.ms`, 181,440 rows |
+| 2026-12-23 | #635 GeMClean P, glacier Windows shared 4 slots | disc joined 8, -j 4 | 130.28 s | 4.77 GB | `outputs/635/disc/P`, 337 loops, 100,000 component cap |
+| 2026-12-23 | #635 GeMClean R, glacier Windows shared 4 slots | disc joined 8, -j 4 | 153.09 s | 4.77 GB | `outputs/635/disc/R`, 46 FITS and mask JSON equal to P |
+| 2026-12-23 | #635 GeMClean B, glacier Windows shared 4 slots | disc joined 8, -j 4 | 137.05 s | 4.77 GB | `outputs/635/disc/B`, 46 FITS and mask JSON equal to P |
+| 2026-12-23 | #635 Windows quick check, glacier shared 4 slots | `--quick --linux off`, scoped pytest | 823 s | – | `outputs/check/20261223T152655Z-quick.log`, gain archive absent, 39 pytest passed, output hashes passed in 33.2 s |

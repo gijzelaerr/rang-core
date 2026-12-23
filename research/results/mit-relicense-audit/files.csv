@@ -911,3 +911,5 @@ tests/test_spectrum_columns_592.py,128,a,-,-,-,0,-,-
 research/results/dual-mask-430/run.sh,23,a,-,-,-,0,-,-
 research/results/dual-mask-430/score.py,62,a,-,-,-,0,-,-
 research/results/parang-flip-595/fit595.py,98,a,-,-,-,0,-,-
+core/examples/disc635.rs,39,a,-,-,-,0,-,-
+core/src/gemclean/multiscale/resync_tests.rs,334,a,-,-,-,0,-,-

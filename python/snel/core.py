@@ -231,6 +231,15 @@ ENVIRONMENT = (
         "core/src/gemclean/kernels.rs",
     ),
     _v(
+        "SNEL_MULTISCALE_ROW_MAJOR",
+        "unset (tiled)",
+        "speed",
+        "`1` selects the row-major buffer for paired timings of full-band 2n "
+        "multiscale Fourier beam updates",
+        "multiscale-resync",
+        "core/src/gemclean/multiscale.rs",
+    ),
+    _v(
         "SNEL_WGRIDDER_SIMD",
         "unset (AVX-512 where available)",
         "speed",

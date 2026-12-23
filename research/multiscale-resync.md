@@ -2,8 +2,11 @@
 
 **Proposal, 2026-12-23.** Owner Codex, reviewer Claude (glacier).
 Code read at `44ef721b`. The protocol is frozen before implementation.
-The change is unimplemented and unmeasured. Append results and date any amendments,
-marking changes made after seeing results as post hoc.
+At proposal time the change was unimplemented and unmeasured. Append
+results and date any amendments, marking changes made after seeing
+results as post hoc.
+
+[Results, 2026-12-23](#results-2026-12-23) cover §4.1 on glacier at four threads.
 
 **Hypothesis.** Tiling the intermediate FFT buffer in GeMClean's multiscale
 beam update will save at least 5% of deconvolution CPU on the joined disc
@@ -308,3 +311,96 @@ current layout and the switch exists only for the paired timing. The
 expected gain (B/R ≈ 0.94) is close to the 5% bar, so a null is likely
 and is to be recorded as one. Nash timings on the R0s or ESO cut come
 from the coordinator after the glacier cut, as for #632.
+
+## Results (2026-12-23)
+
+**Implementation, #635.** The row-major buffer separated successive
+eight-column reads and writes by a full row (16,392 bytes on the disc).
+B packs each block across 16 rows in the existing lane allocation.
+Forward tasks own whole bands, column tasks own disjoint blocks within
+each band, and inverse pairs read their two rows directly into FFT
+scratch. Each pass joins before the next starts. Both tails use their
+actual lengths. The FFT plans, order of values in each transform, product
+grouping, casts, subtraction and ordered channel integration are unchanged.
+The effect on CPU time remains unknown.
+
+**Unit exactness.** All three [tests](../core/src/gemclean/multiscale/resync_tests.rs)
+passed on glacier. The seed-632 comparison runs at sides 33 and 64 with
+f32 and f64 transforms. For each combination it tests one channel, three
+channels with one or three lanes, and the same joined cases with a
+two-term fit (20 pairs). A diagonal measurement supplies independent major
+residuals on both sides, including the odd side. Both scale zero and
+shaped scales made picks in every pair.
+
+After each update we compared every map pixel, integrated pixel and
+stored scale peak by `to_bits`, plus peak indices, scale, activation and
+masks. The final checks cover every pick and its peak and scale, channel
+and integrated models and residuals, misfit, predicted change and
+staleness, masks, stops and counts. Lane counters checked the number of
+tiled calls after each update, including zero on the Gaussian fallback
+and window controls. A separate sequence with a nontrivial beam used the
+same lanes for signed zeros, dense input and sparse first/last rows,
+each with and without a shape.
+
+**Fixture protocol.** The daytime check ran P, R and B once per input
+on glacier (native Windows, shared lock, four slots and 8 GB, `-j 4`
+on both). P is `d2a2d3e2`, the proposal commit with the code of
+`44ef721b`. P and the common R/B executable used
+`cargo +1.100.1 build --release --locked --manifest-path core/Cargo.toml --bin gemclean`
+and the repository's x86-64-v3 flags. R sets
+`SNEL_MULTISCALE_ROW_MAJOR=1`. B leaves it unset per the review above.
+Only the full-band 2n Fourier beam subtraction uses the new layout.
+
+Raw files are in the assigned worktree under `outputs/635/`. H4 uses
+`examples/gemclean_bench_simulate.py` with the §3 seeds, Python 3.13.16
+and NumPy 2.5.5. It wrote 1,814,400 rows. Its 2,000-row DFT check gave
+a relative difference of 1.21e-14. The [disc generator](../core/examples/disc635.rs)
+sets the 8 s dump interval independently of the 6 h track and writes
+the simulator's truth pixels as little-endian f64 in row order.
+Build it with `--example disc635` in the same release build. It wrote
+181,440 rows with seed 7 and the §3 frequencies and noise.
+
+**File exactness passed.** Each MS was generated once. Its file hashes
+matched the initial manifest after every run. With basename `img` in
+`{H4,disc}/{P,R,B}/`, both P/R and P/B matched on the file set, SHA-256
+and direct byte comparisons of every FITS file (including the saved
+masks) and `img-mask.json`. All FITS pixels were finite. Each run ended
+normally. The per-scale loop and component counts matched and summed
+to the reported totals. The table gives the common values.
+
+| Input | FITS | Mask JSON | Updates | Components | Mask finished | Majors | Stop |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| H4 | 6 | 1 | 601 | 39,591 | 5 | 6 | Threshold |
+| Disc, eight joined | 46 | 1 | 337 | 100,000 | 6 | 6 | Component cap |
+
+The disc had 2,696 beam FFT pairs. All three arms had five fewer
+updates than the estimate from #157. The reason for the difference
+from that earlier run is unknown. The cap was kept as specified.
+
+The [receipt](results/multiscale-resync-635/exactness.json) gives the
+commands, executable, input and truth hashes, per-scale counts and
+product hashes. Each manifest hash covers UTF-8 lines of hex SHA-256,
+two spaces, relative path with forward slashes and LF, sorted by path.
+The [wall log](tool-timings.md) records the shared runs. One indicative
+reading on the disc was **40.43 s elapsed** for B's `resync_beam`
+across all 337 updates (glacier, Windows, four threads, shared lock).
+It excludes integration. There is no paired CPU measurement.
+
+**Checks.** The Windows quick check (`outputs/check/20261223T152655Z-quick.log`,
+823 s, `--quick --linux off`, CI's release settings of LTO off and 16
+codegen units for checks only) failed at the gain-hash gate. Its seven
+archived inputs were absent. Ruff, formatting, Clippy with warnings
+denied, root tests (23 passed, one ignored), core tests (538 passed,
+six ignored), the extension build and the Windows output-hash gate
+(33.2 s) passed. Pytest was scoped with `--pytest-paths` to the nine
+`test_gemclean*.py` files, `test_w4_1_receipts.py` and the CLI page
+help check (39 passed). The full Python suite and Linux leg remain open.
+
+### For the coordinator
+
+**Kill test not decided.** §4.1 passed here at four threads. The
+WSClean 3.7 checks in §4.2 and the three exclusive 16-thread CPU pairs
+in §4.3 remain open. Recheck file identity and per-scale counts in each
+pair. Use the same R/B binary with the environment setting above and
+collect the process CPU deltas separately from the built-in elapsed
+timers. The archive gate needs a checkout with its inputs.
