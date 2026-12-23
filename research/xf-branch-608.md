@@ -389,6 +389,65 @@ comes first.
   (3C286 high at 578 and 1054 MHz after the reference correction, RFI and
   saturation unchecked) is tracked under #615, not here.
 
+## Amendment 3 (2026-12-23, after test 1, before test 3 and before any arm)
+
+Dated. Test 1 of Amendment 2 is recorded ([xf-step-608](results/xf-step-608/README.md):
+H-step holds on synthetic data). Test 2 could not read H-step on real data:
+none of the ten tables received is from a block with a large reported delay.
+This amendment freezes test 3 and proposes the solve change. No arm runs and
+no solver code is written until the coordinator has read it.
+
+### Test 3: does H-step predict each block's reported delay?
+
+Synthetic, glacier only. Inputs are private (per-block reported delays and
+binned phase curves from the outside party); results stay private and only
+counts and the verdict below enter the repository.
+
+- For every UHF block with a binned phase curve, take the step frequency f_s
+  as the centre of the bin pair where the curve's phase changes by the largest
+  amount. The bins are 32 MHz wide, so scan f_s over ±16 MHz in 4 MHz steps.
+- At each f_s run test 1's simulation (same source, noise, grid, seeds
+  608–610) with a 0.13 ns true delay and a 180° step at f_s, and snelkat's
+  KCROSS solve unchanged. The block's predicted interval is [min, max] of the
+  fitted delays over all f_s and seeds, widened by 0.1 ns on each side.
+- A block **matches** if its reported delay lies in its predicted interval.
+  The sign of the median fit is reported against the reported sign as a
+  secondary reading (test 1 showed noise can flip it).
+- **Large-delay blocks** (|reported| ≥ 0.5 ns) and **controls** (a step in the
+  curve, |reported| < 0.5 ns) are read separately.
+- **Verdict.** H-step **explains the set** if at least 7 of the 8 large-delay
+  blocks match and every control matches. H-step is **incomplete** if any
+  control's predicted interval lies wholly above 0.5 ns in magnitude (a step
+  that should have produced a large delay did not); the missing ingredient
+  (channel flags, weights, step width, the step's real size) is then named as
+  an open question, not fitted. Anything else is **undecided**.
+- A second pass, reported and not part of the verdict, repeats this with each
+  block's own channel flags where its tables are available.
+
+### Proposed solve change (not implemented)
+
+If test 3 does not find H-step incomplete, the change below is written as code
+behind an option, off by default and byte-identical off, with its own frozen
+rule in a further dated amendment before any arm:
+
+1. **Detect a step before KCROSS.** A delay-free cross-hand phase per 32 MHz
+   bin; a step is a bin pair whose phase differs by 180° ± 30° with both sides
+   flat within a frozen tolerance.
+2. **Solve KCROSS on one side.** With a step found, solve the delay on the side
+   with more unflagged bandwidth only; without one, the current whole-band
+   solve unchanged.
+3. **Plausibility hold.** A delay above the Amendment 1 `kcross-suspect`
+   limit, set now to 0.5 ns from the unstepped spread (test 1 controls within
+   0.0003 ns; reported unstepped blocks at most 0.36 ns), is replaced by the
+   median delay of the unstepped blocks of the same band and marked.
+4. **Xf range.** The constant Xf phase of the branch test is taken from the
+   frequency range where the model's feed-frame |U_f| is largest under the
+   Perley et al. angles, not from the band top.
+
+What makes the step stays open and is not tested here. Re-solving KCROSS from
+the visibilities of the four large-delay blocks held on nash goes at the back
+of the nash queue and is read under the same rule as test 3.
+
 ## What is not known
 
 - Equation 9 gives −17.84° at 540 MHz where the prose says near −10°
