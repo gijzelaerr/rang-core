@@ -1,0 +1,2810 @@
+{
+ "P-M": {
+  "arm": "M",
+  "cpu_s": 15764.8,
+  "cpu_sys_s": 923.4,
+  "cpu_user_s": 14841.3,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 46.707908638,
+    "read": 5.221875912,
+    "wall": 331.195531149,
+    "weights": 14.542679157,
+    "write": 14.379431231
+   },
+   "gemclean_threads": 16,
+   "image": 331.55754997814074
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "P-M",
+  "neighbour_mean": 0.3,
+  "neighbour_p95": 0.67,
+  "peak_rss_gb": 27.314,
+  "profile": true,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 55.3161008306779,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 46.867633125,
+     "read": 5.406255301,
+     "wall": 315.519495133,
+     "weights": 14.52822709,
+     "write": 14.450771559
+    },
+    "gemclean_threads": 16,
+    "image": 315.85854343278334,
+    "model": 1.123046614229679,
+    "predict": 89.64995018718764,
+    "solve": 225.6803328911774,
+    "solver_flags": 11.162479867227376
+   },
+   {
+    "apply": 43.78235362097621,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 46.975583287,
+     "read": 5.276469865,
+     "wall": 336.965077919,
+     "weights": 14.583047385,
+     "write": 14.398976892
+    },
+    "gemclean_threads": 16,
+    "image": 337.303132398054,
+    "model": 1.156428372953087,
+    "predict": 89.21159794833511,
+    "solve": 225.23481295676902,
+    "solver_flags": 11.21366602415219
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 26638368,
+   "minflt": 223666104,
+   "nivcsw": 3125606,
+   "nvcsw": 10152168,
+   "sys_s": 924.2,
+   "user_s": 14841.9
+  },
+  "started": "2026-12-23T06:23:36+0200",
+  "steps": {
+   "selfcal": 1567.5
+  },
+  "threads": 16,
+  "valid": true,
+  "wall_s": 1567.76,
+  "attrib_info": {
+   "gemclean round-1": {
+    "calls": 36,
+    "calls_by_kind": {
+     "vis2dirty": 21,
+     "dirty2vis": 15
+    },
+    "gridder_wall_s": 113.2,
+    "parts_wall_s": {
+     "vis2dirty.scan": 0.8,
+     "vis2dirty.layout": 2.66,
+     "vis2dirty.values": 1.75,
+     "vis2dirty.setup": 3.94,
+     "vis2dirty.grid": 34.52,
+     "vis2dirty.screen": 4.66,
+     "vis2dirty.fft": 25.97,
+     "vis2dirty.zero": 1.64,
+     "vis2dirty.corrections": 0.1,
+     "dirty2vis.setup": 8.12,
+     "dirty2vis.screen": 1.57,
+     "dirty2vis.fft": 5.73,
+     "dirty2vis.degrid": 20.31,
+     "dirty2vis.zero": 0.08,
+     "dirty2vis.phases": 1.35
+    },
+    "minor_cycles": 5,
+    "report_seconds": {
+     "read": 5.406255301,
+     "weights": 14.52822709,
+     "psf_and_beams": 46.867633125,
+     "write": 14.450771559,
+     "wall": 315.519495133
+    },
+    "run_seconds": {
+     "initial_dirty": 11.718711127,
+     "minor": 4.282594027000077,
+     "correction": 0.1639596259999998,
+     "resync": 134.49221216599994,
+     "major": 79.871404267,
+     "total": 233.311356007
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "calls": 36,
+    "calls_by_kind": {
+     "vis2dirty": 21,
+     "dirty2vis": 15
+    },
+    "gridder_wall_s": 113.2,
+    "parts_wall_s": {
+     "vis2dirty.scan": 0.77,
+     "vis2dirty.layout": 2.62,
+     "vis2dirty.values": 1.81,
+     "vis2dirty.setup": 3.96,
+     "vis2dirty.grid": 34.44,
+     "vis2dirty.screen": 4.66,
+     "vis2dirty.fft": 26.01,
+     "vis2dirty.zero": 1.64,
+     "vis2dirty.corrections": 0.1,
+     "dirty2vis.setup": 8.12,
+     "dirty2vis.screen": 1.57,
+     "dirty2vis.fft": 5.74,
+     "dirty2vis.degrid": 20.36,
+     "dirty2vis.zero": 0.08,
+     "dirty2vis.phases": 1.35
+    },
+    "minor_cycles": 5,
+    "report_seconds": {
+     "read": 5.276469865,
+     "weights": 14.583047385,
+     "psf_and_beams": 46.975583287,
+     "write": 14.398976892,
+     "wall": 336.965077919
+    },
+    "run_seconds": {
+     "initial_dirty": 11.812200899,
+     "minor": 5.011255478000011,
+     "correction": 0.22738750400000007,
+     "resync": 155.14703839700002,
+     "major": 79.852369009,
+     "total": 254.782021563
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "calls": 36,
+    "calls_by_kind": {
+     "vis2dirty": 21,
+     "dirty2vis": 15
+    },
+    "gridder_wall_s": 113.1,
+    "parts_wall_s": {
+     "vis2dirty.scan": 0.79,
+     "vis2dirty.layout": 2.65,
+     "vis2dirty.values": 1.76,
+     "vis2dirty.setup": 3.96,
+     "vis2dirty.grid": 34.42,
+     "vis2dirty.screen": 4.66,
+     "vis2dirty.fft": 25.85,
+     "vis2dirty.zero": 1.64,
+     "vis2dirty.corrections": 0.1,
+     "dirty2vis.setup": 8.16,
+     "dirty2vis.screen": 1.57,
+     "dirty2vis.fft": 5.75,
+     "dirty2vis.degrid": 20.31,
+     "dirty2vis.zero": 0.08,
+     "dirty2vis.phases": 1.37
+    },
+    "minor_cycles": 5,
+    "report_seconds": {
+     "read": 5.221875912,
+     "weights": 14.542679157,
+     "psf_and_beams": 46.707908638,
+     "write": 14.379431231,
+     "wall": 331.195531149
+    },
+    "run_seconds": {
+     "initial_dirty": 11.824984006,
+     "minor": 4.994287203999958,
+     "correction": 0.22621667500000045,
+     "resync": 149.68823155400005,
+     "major": 79.92662679099999,
+     "total": 249.382646677
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {
+    "calls": 36,
+    "calls_by_kind": {
+     "vis2dirty": 0,
+     "dirty2vis": 36
+    },
+    "gridder_wall_s": 138.8,
+    "parts_wall_s": {
+     "dirty2vis.scan": 1.02,
+     "dirty2vis.layout": 34.15,
+     "dirty2vis.setup": 14.8,
+     "dirty2vis.screen": 3.7,
+     "dirty2vis.fft": 17.87,
+     "dirty2vis.degrid": 63.96,
+     "dirty2vis.zero": 0.0,
+     "dirty2vis.phases": 3.3
+    }
+   }
+  }
+ },
+ "P-Q": {
+  "arm": "Q",
+  "cpu_s": 7854.5,
+  "cpu_sys_s": 682.2,
+  "cpu_user_s": 7172.3,
+  "name": "P-Q",
+  "neighbour_mean": 0.34,
+  "neighbour_p95": 0.8,
+  "peak_rss_gb": 88.037,
+  "profile": true,
+  "rc": 0,
+  "rusage_children": {
+   "majflt": 4193,
+   "maxrss_kb": 86271516,
+   "minflt": 196016747,
+   "nivcsw": 37266,
+   "nvcsw": 256585,
+   "sys_s": 683.9,
+   "user_s": 7185.1
+  },
+  "started": "2026-12-23T06:50:46+0200",
+  "steps": {
+   "image-1": 307.2,
+   "image-2": 308.1,
+   "image-3": 328.8,
+   "solve-1": 364.0,
+   "solve-2": 352.4
+  },
+  "threads": 16,
+  "valid": true,
+  "wall_s": 1661.03,
+  "attrib_info": {}
+ },
+ "P-W": {
+  "arm": "W",
+  "cpu_s": 15530.5,
+  "cpu_sys_s": 754.9,
+  "cpu_user_s": 14775.6,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 44.964799775,
+    "read": 4.881076975,
+    "wall": 319.802173847,
+    "weights": 13.8787512,
+    "write": 13.540173796
+   },
+   "gemclean_threads": 16,
+   "image": 320.1419442240149
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "P-W",
+  "neighbour_mean": 0.29,
+  "neighbour_p95": 0.65,
+  "peak_rss_gb": 28.778,
+  "profile": true,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 51.72961655585095,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 45.103078572,
+     "read": 5.12326593,
+     "wall": 304.35223678,
+     "weights": 13.865931495,
+     "write": 13.494781392
+    },
+    "gemclean_threads": 16,
+    "image": 304.66384859383106,
+    "model": 1.0998350773006678,
+    "predict": 84.80824887473136,
+    "solve": 216.5054363659583,
+    "solver_flags": 12.722015342209488
+   },
+   {
+    "apply": 40.81543288426474,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 44.817839629,
+     "read": 4.907816946,
+     "wall": 324.42628836,
+     "weights": 13.887641884,
+     "write": 13.638063953
+    },
+    "gemclean_threads": 16,
+    "image": 324.74929889291525,
+    "model": 1.0866760439239442,
+    "predict": 84.2908614394255,
+    "solve": 216.08913915837184,
+    "solver_flags": 12.662382652051747
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 28957476,
+   "minflt": 226386747,
+   "nivcsw": 655787,
+   "nvcsw": 5527512,
+   "sys_s": 755.5,
+   "user_s": 14775.8
+  },
+  "started": "2026-12-23T05:57:28+0200",
+  "steps": {
+   "selfcal": 1506.1
+  },
+  "threads": 16,
+  "valid": true,
+  "wall_s": 1506.6,
+  "attrib_info": {
+   "gemclean round-1": {
+    "calls": 36,
+    "calls_by_kind": {
+     "vis2dirty": 21,
+     "dirty2vis": 15
+    },
+    "gridder_wall_s": 111.4,
+    "parts_wall_s": {
+     "vis2dirty.scan": 0.71,
+     "vis2dirty.layout": 2.31,
+     "vis2dirty.values": 1.62,
+     "vis2dirty.setup": 3.82,
+     "vis2dirty.grid": 33.27,
+     "vis2dirty.screen": 4.42,
+     "vis2dirty.fft": 25.85,
+     "vis2dirty.zero": 1.56,
+     "vis2dirty.corrections": 0.1,
+     "dirty2vis.setup": 7.77,
+     "dirty2vis.screen": 1.47,
+     "dirty2vis.fft": 7.16,
+     "dirty2vis.degrid": 19.9,
+     "dirty2vis.zero": 0.08,
+     "dirty2vis.phases": 1.32
+    },
+    "minor_cycles": 5,
+    "report_seconds": {
+     "read": 5.12326593,
+     "weights": 13.865931495,
+     "psf_and_beams": 45.103078572,
+     "write": 13.494781392,
+     "wall": 304.35223678
+    },
+    "run_seconds": {
+     "initial_dirty": 11.071918772,
+     "minor": 4.22277685100005,
+     "correction": 0.16044097500000007,
+     "resync": 129.47552600699996,
+     "major": 78.38184434,
+     "total": 225.88809744899999
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "calls": 36,
+    "calls_by_kind": {
+     "vis2dirty": 21,
+     "dirty2vis": 15
+    },
+    "gridder_wall_s": 111.2,
+    "parts_wall_s": {
+     "vis2dirty.scan": 0.71,
+     "vis2dirty.layout": 2.32,
+     "vis2dirty.values": 1.63,
+     "vis2dirty.setup": 3.83,
+     "vis2dirty.grid": 33.28,
+     "vis2dirty.screen": 4.42,
+     "vis2dirty.fft": 25.63,
+     "vis2dirty.zero": 1.57,
+     "vis2dirty.corrections": 0.1,
+     "dirty2vis.setup": 7.76,
+     "dirty2vis.screen": 1.47,
+     "dirty2vis.fft": 7.21,
+     "dirty2vis.degrid": 19.86,
+     "dirty2vis.zero": 0.08,
+     "dirty2vis.phases": 1.32
+    },
+    "minor_cycles": 5,
+    "report_seconds": {
+     "read": 4.907816946,
+     "weights": 13.887641884,
+     "psf_and_beams": 44.817839629,
+     "write": 13.638063953,
+     "wall": 324.42628836
+    },
+    "run_seconds": {
+     "initial_dirty": 11.180542938,
+     "minor": 5.0070982470000125,
+     "correction": 0.2225305420000003,
+     "resync": 148.77815854199997,
+     "major": 78.52460443300001,
+     "total": 246.254202972
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "calls": 36,
+    "calls_by_kind": {
+     "vis2dirty": 21,
+     "dirty2vis": 15
+    },
+    "gridder_wall_s": 111.1,
+    "parts_wall_s": {
+     "vis2dirty.scan": 0.71,
+     "vis2dirty.layout": 2.34,
+     "vis2dirty.values": 1.64,
+     "vis2dirty.setup": 3.83,
+     "vis2dirty.grid": 33.17,
+     "vis2dirty.screen": 4.43,
+     "vis2dirty.fft": 25.71,
+     "vis2dirty.zero": 1.57,
+     "vis2dirty.corrections": 0.1,
+     "dirty2vis.setup": 7.76,
+     "dirty2vis.screen": 1.47,
+     "dirty2vis.fft": 7.2,
+     "dirty2vis.degrid": 19.82,
+     "dirty2vis.zero": 0.08,
+     "dirty2vis.phases": 1.32
+    },
+    "minor_cycles": 5,
+    "report_seconds": {
+     "read": 4.881076975,
+     "weights": 13.8787512,
+     "psf_and_beams": 44.964799775,
+     "write": 13.540173796,
+     "wall": 319.802173847
+    },
+    "run_seconds": {
+     "initial_dirty": 11.173549951,
+     "minor": 4.760198803000088,
+     "correction": 0.22090161000000003,
+     "resync": 144.4695767519999,
+     "major": 78.4234273,
+     "total": 241.61062041899999
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {
+    "calls": 36,
+    "calls_by_kind": {
+     "vis2dirty": 0,
+     "dirty2vis": 36
+    },
+    "gridder_wall_s": 131.2,
+    "parts_wall_s": {
+     "dirty2vis.scan": 0.66,
+     "dirty2vis.layout": 31.41,
+     "dirty2vis.setup": 13.0,
+     "dirty2vis.screen": 3.38,
+     "dirty2vis.fft": 16.98,
+     "dirty2vis.degrid": 62.56,
+     "dirty2vis.zero": 0.0,
+     "dirty2vis.phases": 3.2
+    }
+   }
+  }
+ },
+ "P1-M": {
+  "arm": "M",
+  "cpu_s": 13221.8,
+  "cpu_sys_s": 550.3,
+  "cpu_user_s": 12671.5,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 451.893843232,
+    "read": 26.721465357,
+    "wall": 3420.396852963,
+    "weights": 39.310059846,
+    "write": 25.815195895
+   },
+   "gemclean_threads": 1,
+   "image": 3420.7150110057555
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "P1-M",
+  "neighbour_mean": 0.25,
+  "neighbour_p95": 0.58,
+  "peak_rss_gb": 26.44,
+  "profile": true,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 78.59489259403199,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 450.882591465,
+     "read": 27.75448303,
+     "wall": 3189.852199776,
+     "weights": 39.299812206,
+     "write": 25.495004463
+    },
+    "gemclean_threads": 1,
+    "image": 3190.163671507966,
+    "model": 1.09798344084993,
+    "predict": 793.4534537843429,
+    "solve": 1518.7269698227756,
+    "solver_flags": 70.60556561080739
+   },
+   {
+    "apply": 63.25127919577062,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 450.820456217,
+     "read": 26.496090581,
+     "wall": 3411.922016247,
+     "weights": 39.281892578,
+     "write": 25.680970655
+    },
+    "gemclean_threads": 1,
+    "image": 3412.2384621901438,
+    "model": 1.0941464290954173,
+    "predict": 793.0306445630267,
+    "solve": 1522.844707787037,
+    "solver_flags": 70.39232693472877
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 25816160,
+   "minflt": 225201196,
+   "nivcsw": 216876,
+   "nvcsw": 87526,
+   "sys_s": 551.2,
+   "user_s": 12672.2
+  },
+  "started": "2026-12-23T17:48:50+0200",
+  "steps": {
+   "selfcal": 13237.4
+  },
+  "threads": 1,
+  "valid": true,
+  "wall_s": 13237.67,
+  "attrib_info": {
+   "gemclean round-1": {
+    "calls": 36,
+    "calls_by_kind": {
+     "vis2dirty": 21,
+     "dirty2vis": 15
+    },
+    "gridder_wall_s": 1343.6,
+    "parts_wall_s": {
+     "vis2dirty.scan": 2.8,
+     "vis2dirty.layout": 19.95,
+     "vis2dirty.values": 15.84,
+     "vis2dirty.setup": 3.82,
+     "vis2dirty.grid": 471.15,
+     "vis2dirty.screen": 58.35,
+     "vis2dirty.fft": 331.48,
+     "vis2dirty.zero": 13.43,
+     "vis2dirty.corrections": 1.17,
+     "dirty2vis.setup": 8.39,
+     "dirty2vis.screen": 15.91,
+     "dirty2vis.fft": 70.63,
+     "dirty2vis.degrid": 309.17,
+     "dirty2vis.zero": 0.7,
+     "dirty2vis.phases": 20.84
+    },
+    "minor_cycles": 5,
+    "report_seconds": {
+     "read": 27.75448303,
+     "weights": 39.299812206,
+     "psf_and_beams": 450.882591465,
+     "write": 25.495004463,
+     "wall": 3189.852199776
+    },
+    "run_seconds": {
+     "initial_dirty": 104.131895059,
+     "minor": 5.350581346999885,
+     "correction": 0.15157754799999948,
+     "resync": 1643.9158723340001,
+     "major": 886.826897601,
+     "total": 2645.107641022
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "calls": 36,
+    "calls_by_kind": {
+     "vis2dirty": 21,
+     "dirty2vis": 15
+    },
+    "gridder_wall_s": 1343.0,
+    "parts_wall_s": {
+     "vis2dirty.scan": 2.8,
+     "vis2dirty.layout": 19.91,
+     "vis2dirty.values": 15.84,
+     "vis2dirty.setup": 3.82,
+     "vis2dirty.grid": 471.09,
+     "vis2dirty.screen": 58.36,
+     "vis2dirty.fft": 331.17,
+     "vis2dirty.zero": 13.43,
+     "vis2dirty.corrections": 1.17,
+     "dirty2vis.setup": 8.37,
+     "dirty2vis.screen": 15.91,
+     "dirty2vis.fft": 70.14,
+     "dirty2vis.degrid": 309.45,
+     "dirty2vis.zero": 0.7,
+     "dirty2vis.phases": 20.87
+    },
+    "minor_cycles": 5,
+    "report_seconds": {
+     "read": 26.496090581,
+     "weights": 39.281892578,
+     "psf_and_beams": 450.820456217,
+     "write": 25.680970655,
+     "wall": 3411.922016247
+    },
+    "run_seconds": {
+     "initial_dirty": 104.031852268,
+     "minor": 6.552439911999523,
+     "correction": 0.21639149199999957,
+     "resync": 1866.3603392000005,
+     "major": 886.468336438,
+     "total": 2868.31694061
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "calls": 36,
+    "calls_by_kind": {
+     "vis2dirty": 21,
+     "dirty2vis": 15
+    },
+    "gridder_wall_s": 1342.5,
+    "parts_wall_s": {
+     "vis2dirty.scan": 2.8,
+     "vis2dirty.layout": 19.97,
+     "vis2dirty.values": 15.84,
+     "vis2dirty.setup": 3.83,
+     "vis2dirty.grid": 471.06,
+     "vis2dirty.screen": 58.35,
+     "vis2dirty.fft": 331.06,
+     "vis2dirty.zero": 13.46,
+     "vis2dirty.corrections": 1.17,
+     "dirty2vis.setup": 8.37,
+     "dirty2vis.screen": 15.91,
+     "dirty2vis.fft": 69.93,
+     "dirty2vis.degrid": 309.14,
+     "dirty2vis.zero": 0.7,
+     "dirty2vis.phases": 20.92
+    },
+    "minor_cycles": 5,
+    "report_seconds": {
+     "read": 26.721465357,
+     "weights": 39.310059846,
+     "psf_and_beams": 451.893843232,
+     "write": 25.815195895,
+     "wall": 3420.396852963
+    },
+    "run_seconds": {
+     "initial_dirty": 104.022446516,
+     "minor": 6.475071739998979,
+     "correction": 0.21025969100000014,
+     "resync": 1874.732102280001,
+     "major": 885.167547409,
+     "total": 2875.323240837
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {
+    "calls": 36,
+    "calls_by_kind": {
+     "vis2dirty": 0,
+     "dirty2vis": 36
+    },
+    "gridder_wall_s": 1545.1,
+    "parts_wall_s": {
+     "dirty2vis.scan": 7.66,
+     "dirty2vis.layout": 214.02,
+     "dirty2vis.setup": 41.29,
+     "dirty2vis.screen": 38.19,
+     "dirty2vis.fft": 226.97,
+     "dirty2vis.degrid": 966.52,
+     "dirty2vis.zero": 0.0,
+     "dirty2vis.phases": 50.47
+    }
+   }
+  }
+ },
+ "P1-Q": {
+  "arm": "Q",
+  "cpu_s": 7674.2,
+  "cpu_sys_s": 610.2,
+  "cpu_user_s": 7064.0,
+  "name": "P1-Q",
+  "neighbour_mean": 0.27,
+  "neighbour_p95": 0.6,
+  "peak_rss_gb": 70.525,
+  "profile": true,
+  "rc": 0,
+  "rusage_children": {
+   "majflt": 4161,
+   "maxrss_kb": 68842904,
+   "minflt": 191443575,
+   "nivcsw": 78588,
+   "nvcsw": 68365,
+   "sys_s": 611.8,
+   "user_s": 7070.6
+  },
+  "started": "2026-12-23T15:38:18+0200",
+  "steps": {
+   "image-1": 1437.2,
+   "image-2": 1445.4,
+   "image-3": 1673.9,
+   "solve-1": 1580.7,
+   "solve-2": 1561.5
+  },
+  "threads": 1,
+  "valid": true,
+  "wall_s": 7698.92,
+  "attrib_info": {}
+ },
+ "S-N12-r1": {
+  "arm": "M",
+  "cpu_s": 14650.1,
+  "cpu_sys_s": 707.6,
+  "cpu_user_s": 13942.5,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 53.097875502,
+    "read": 5.1401131079999995,
+    "wall": 381.753662324,
+    "weights": 14.599770376,
+    "write": 13.63589301
+   },
+   "gemclean_threads": 12,
+   "image": 382.1002925238572
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "S-N12-r1",
+  "neighbour_mean": 0.27,
+  "neighbour_p95": 0.61,
+  "peak_rss_gb": 27.28,
+  "profile": false,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 53.15396491996944,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 53.475648361,
+     "read": 5.337551999,
+     "wall": 363.840189207,
+     "weights": 14.588493803,
+     "write": 13.672398425
+    },
+    "gemclean_threads": 12,
+    "image": 364.17293627699837,
+    "model": 1.126752080861479,
+    "predict": 100.17790628038347,
+    "solve": 248.5395845649764,
+    "solver_flags": 11.985898446291685
+   },
+   {
+    "apply": 42.13042733911425,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 53.179909368,
+     "read": 5.082471713,
+     "wall": 385.580376615,
+     "weights": 14.580561156,
+     "write": 13.720666657
+    },
+    "gemclean_threads": 12,
+    "image": 385.9210023568012,
+    "model": 1.1120349410921335,
+    "predict": 99.8898650961928,
+    "solve": 248.66770464740694,
+    "solver_flags": 11.803405817132443
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 26633996,
+   "minflt": 223445622,
+   "nivcsw": 460133,
+   "nvcsw": 4468520,
+   "sys_s": 707.9,
+   "user_s": 13942.9
+  },
+  "started": "2026-12-23T07:45:49+0200",
+  "steps": {
+   "selfcal": 1755.7
+  },
+  "threads": 12,
+  "valid": true,
+  "wall_s": 1755.87,
+  "attrib_info": {
+   "gemclean round-1": {
+    "report_seconds": {
+     "read": 5.337551999,
+     "weights": 14.588493803,
+     "psf_and_beams": 53.475648361,
+     "write": 13.672398425,
+     "wall": 363.840189207
+    },
+    "run_seconds": {
+     "initial_dirty": 13.104246384,
+     "minor": 3.9127421700000378,
+     "correction": 0.15836678599999987,
+     "resync": 160.95771771499997,
+     "major": 95.05372161099999,
+     "total": 275.845672659
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "report_seconds": {
+     "read": 5.082471713,
+     "weights": 14.580561156,
+     "psf_and_beams": 53.179909368,
+     "write": 13.720666657,
+     "wall": 385.580376615
+    },
+    "run_seconds": {
+     "initial_dirty": 13.208716083,
+     "minor": 4.681781253000066,
+     "correction": 0.22747033000000075,
+     "resync": 182.32501084899994,
+     "major": 95.02055973899999,
+     "total": 298.070886743
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "report_seconds": {
+     "read": 5.1401131079999995,
+     "weights": 14.599770376,
+     "psf_and_beams": 53.097875502,
+     "write": 13.63589301,
+     "wall": 381.753662324
+    },
+    "run_seconds": {
+     "initial_dirty": 13.135329516,
+     "minor": 4.5870973580000785,
+     "correction": 0.21791829700000104,
+     "resync": 178.70919379199992,
+     "major": 95.042951993,
+     "total": 294.334052283
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {}
+  }
+ },
+ "S-N12-r2": {
+  "arm": "M",
+  "cpu_s": 14659.1,
+  "cpu_sys_s": 703.5,
+  "cpu_user_s": 13955.6,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 53.204611421,
+    "read": 5.080655326,
+    "wall": 381.437595879,
+    "weights": 14.571210682,
+    "write": 13.708916891
+   },
+   "gemclean_threads": 12,
+   "image": 381.76515436777845
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "S-N12-r2",
+  "neighbour_mean": 0.28,
+  "neighbour_p95": 0.62,
+  "peak_rss_gb": 27.276,
+  "profile": false,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 53.08989922422916,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 53.053273598,
+     "read": 5.359203036,
+     "wall": 363.19274964,
+     "weights": 14.543297702,
+     "write": 13.712421544
+    },
+    "gemclean_threads": 12,
+    "image": 363.50602437369525,
+    "model": 1.105460552033037,
+    "predict": 100.4042173656635,
+    "solve": 248.56312618916854,
+    "solver_flags": 11.9647447289899
+   },
+   {
+    "apply": 42.17610763385892,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 53.294300683,
+     "read": 5.095881749,
+     "wall": 386.792702931,
+     "weights": 14.570337692,
+     "write": 13.790421387
+    },
+    "gemclean_threads": 12,
+    "image": 387.1182567537762,
+    "model": 1.087700368836522,
+    "predict": 99.8963314620778,
+    "solve": 247.9479769077152,
+    "solver_flags": 11.916857418604195
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 26628788,
+   "minflt": 223397429,
+   "nivcsw": 463849,
+   "nvcsw": 4428502,
+   "sys_s": 704.4,
+   "user_s": 13956.1
+  },
+  "started": "2026-12-23T10:00:49+0200",
+  "steps": {
+   "selfcal": 1755.2
+  },
+  "threads": 12,
+  "valid": true,
+  "wall_s": 1755.65,
+  "attrib_info": {
+   "gemclean round-1": {
+    "report_seconds": {
+     "read": 5.359203036,
+     "weights": 14.543297702,
+     "psf_and_beams": 53.053273598,
+     "write": 13.712421544,
+     "wall": 363.19274964
+    },
+    "run_seconds": {
+     "initial_dirty": 13.080307464,
+     "minor": 3.9019138539999574,
+     "correction": 0.15789203299999988,
+     "resync": 160.85099203400006,
+     "major": 94.96307236199999,
+     "total": 275.599303056
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "report_seconds": {
+     "read": 5.095881749,
+     "weights": 14.570337692,
+     "psf_and_beams": 53.294300683,
+     "write": 13.790421387,
+     "wall": 386.792702931
+    },
+    "run_seconds": {
+     "initial_dirty": 13.210335153,
+     "minor": 4.652129313000062,
+     "correction": 0.22290454900000056,
+     "resync": 183.24052884699992,
+     "major": 95.159944529,
+     "total": 299.099761406
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "report_seconds": {
+     "read": 5.080655326,
+     "weights": 14.571210682,
+     "psf_and_beams": 53.204611421,
+     "write": 13.708916891,
+     "wall": 381.437595879
+    },
+    "run_seconds": {
+     "initial_dirty": 13.107449689,
+     "minor": 4.574366675999992,
+     "correction": 0.2169141599999998,
+     "resync": 178.308931759,
+     "major": 95.11211694800001,
+     "total": 293.92941122
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {}
+  }
+ },
+ "S-N12-r3": {
+  "arm": "M",
+  "cpu_s": 14658.1,
+  "cpu_sys_s": 697.5,
+  "cpu_user_s": 13960.6,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 53.267559234,
+    "read": 5.026569955,
+    "wall": 380.888158342,
+    "weights": 14.503750023,
+    "write": 13.666434778
+   },
+   "gemclean_threads": 12,
+   "image": 381.20825261296704
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "S-N12-r3",
+  "neighbour_mean": 0.28,
+  "neighbour_p95": 0.64,
+  "peak_rss_gb": 27.242,
+  "profile": false,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 53.61121676070616,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 52.825147171,
+     "read": 5.251561814,
+     "wall": 362.584269674,
+     "weights": 14.532157992,
+     "write": 13.629421006
+    },
+    "gemclean_threads": 12,
+    "image": 362.8945742598735,
+    "model": 1.1073187962174416,
+    "predict": 99.74666897254065,
+    "solve": 246.50549093959853,
+    "solver_flags": 11.77292901976034
+   },
+   {
+    "apply": 42.87660800293088,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 53.118347677,
+     "read": 5.018188209,
+     "wall": 386.912010294,
+     "weights": 14.474121999,
+     "write": 13.677440702
+    },
+    "gemclean_threads": 12,
+    "image": 387.2284337109886,
+    "model": 1.0986946555785835,
+    "predict": 99.23425003420562,
+    "solve": 246.48356139985844,
+    "solver_flags": 11.786230498924851
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 26635900,
+   "minflt": 223405447,
+   "nivcsw": 469865,
+   "nvcsw": 4442827,
+   "sys_s": 698.2,
+   "user_s": 13961.3
+  },
+  "started": "2026-12-23T15:01:44+0200",
+  "steps": {
+   "selfcal": 1751.7
+  },
+  "threads": 12,
+  "valid": true,
+  "wall_s": 1751.94,
+  "attrib_info": {
+   "gemclean round-1": {
+    "report_seconds": {
+     "read": 5.251561814,
+     "weights": 14.532157992,
+     "psf_and_beams": 52.825147171,
+     "write": 13.629421006,
+     "wall": 362.584269674
+    },
+    "run_seconds": {
+     "initial_dirty": 13.103734018,
+     "minor": 4.144929958000066,
+     "correction": 0.16060305400000024,
+     "resync": 160.30330165199993,
+     "major": 95.121754502,
+     "total": 275.468128552
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "report_seconds": {
+     "read": 5.018188209,
+     "weights": 14.474121999,
+     "psf_and_beams": 53.118347677,
+     "write": 13.677440702,
+     "wall": 386.912010294
+    },
+    "run_seconds": {
+     "initial_dirty": 13.202825557,
+     "minor": 4.7052991880000254,
+     "correction": 0.2198733249999996,
+     "resync": 184.03364390399997,
+     "major": 94.985436178,
+     "total": 299.73557695
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "report_seconds": {
+     "read": 5.026569955,
+     "weights": 14.503750023,
+     "psf_and_beams": 53.267559234,
+     "write": 13.666434778,
+     "wall": 380.888158342
+    },
+    "run_seconds": {
+     "initial_dirty": 13.124118988,
+     "minor": 4.583177277000001,
+     "correction": 0.21964158599999936,
+     "resync": 177.99801892000002,
+     "major": 94.97630945499999,
+     "total": 293.500917024
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {}
+  }
+ },
+ "S-N16-r1": {
+  "arm": "M",
+  "cpu_s": 15416.4,
+  "cpu_sys_s": 756.8,
+  "cpu_user_s": 14659.6,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 45.408958181,
+    "read": 5.022571357,
+    "wall": 318.910345756,
+    "weights": 13.950367155,
+    "write": 13.486813809
+   },
+   "gemclean_threads": 16,
+   "image": 319.2571422839537
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "S-N16-r1",
+  "neighbour_mean": 0.28,
+  "neighbour_p95": 0.64,
+  "peak_rss_gb": 27.278,
+  "profile": false,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 53.505667303688824,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 45.051702359,
+     "read": 5.211544854,
+     "wall": 303.705129579,
+     "weights": 13.961026719,
+     "write": 13.497137034
+    },
+    "gemclean_threads": 16,
+    "image": 304.03015312273055,
+    "model": 1.0951437749899924,
+    "predict": 85.07206056732684,
+    "solve": 216.14925273600966,
+    "solver_flags": 10.799629978835583
+   },
+   {
+    "apply": 42.79768372094259,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 45.62781712,
+     "read": 4.958874268,
+     "wall": 322.102406018,
+     "weights": 13.942791753,
+     "write": 13.534792355
+    },
+    "gemclean_threads": 16,
+    "image": 322.4310909602791,
+    "model": 1.1065984359011054,
+    "predict": 84.71080805268139,
+    "solve": 215.45866001676768,
+    "solver_flags": 10.696688558906317
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 26632312,
+   "minflt": 223491106,
+   "nivcsw": 649915,
+   "nvcsw": 5383382,
+   "sys_s": 757.4,
+   "user_s": 14660.2
+  },
+  "started": "2026-12-23T07:19:41+0200",
+  "steps": {
+   "selfcal": 1504.6
+  },
+  "threads": 16,
+  "valid": true,
+  "wall_s": 1504.75,
+  "attrib_info": {
+   "gemclean round-1": {
+    "report_seconds": {
+     "read": 5.211544854,
+     "weights": 13.961026719,
+     "psf_and_beams": 45.051702359,
+     "write": 13.497137034,
+     "wall": 303.705129579
+    },
+    "run_seconds": {
+     "initial_dirty": 11.094959594,
+     "minor": 4.0414654249999495,
+     "correction": 0.16080959300000008,
+     "resync": 130.15135809500003,
+     "major": 76.998494982,
+     "total": 225.05411827
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "report_seconds": {
+     "read": 4.958874268,
+     "weights": 13.942791753,
+     "psf_and_beams": 45.62781712,
+     "write": 13.534792355,
+     "wall": 322.102406018
+    },
+    "run_seconds": {
+     "initial_dirty": 11.178960969,
+     "minor": 4.866712539000028,
+     "correction": 0.2226650680000002,
+     "resync": 147.19913082499997,
+     "major": 77.07674709,
+     "total": 243.087444824
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "report_seconds": {
+     "read": 5.022571357,
+     "weights": 13.950367155,
+     "psf_and_beams": 45.408958181,
+     "write": 13.486813809,
+     "wall": 318.910345756
+    },
+    "run_seconds": {
+     "initial_dirty": 11.168013833,
+     "minor": 4.744030945999972,
+     "correction": 0.22540131400000102,
+     "resync": 144.26533668000002,
+     "major": 77.146431321,
+     "total": 240.099528232
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {}
+  }
+ },
+ "S-N16-r2": {
+  "arm": "M",
+  "cpu_s": 15414.1,
+  "cpu_sys_s": 754.2,
+  "cpu_user_s": 14659.9,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 44.861781467,
+    "read": 4.993072306,
+    "wall": 318.428189848,
+    "weights": 14.023794155,
+    "write": 13.444148127
+   },
+   "gemclean_threads": 16,
+   "image": 318.76863612188026
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "S-N16-r2",
+  "neighbour_mean": 0.29,
+  "neighbour_p95": 0.63,
+  "peak_rss_gb": 27.28,
+  "profile": false,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 53.51651861798018,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 45.402147929,
+     "read": 5.252331788,
+     "wall": 303.708871119,
+     "weights": 13.990870907,
+     "write": 13.503620665
+    },
+    "gemclean_threads": 16,
+    "image": 304.04101658659056,
+    "model": 1.0985582619905472,
+    "predict": 85.17016098415479,
+    "solve": 216.14826792106032,
+    "solver_flags": 10.770591372158378
+   },
+   {
+    "apply": 42.461642551235855,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 45.120288615,
+     "read": 4.986263349,
+     "wall": 322.506538285,
+     "weights": 13.954686021,
+     "write": 13.555024635
+    },
+    "gemclean_threads": 16,
+    "image": 322.84040579898283,
+    "model": 1.0848725424148142,
+    "predict": 85.01117391092703,
+    "solve": 215.92300855601206,
+    "solver_flags": 10.678223107010126
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 26633544,
+   "minflt": 223486492,
+   "nivcsw": 651944,
+   "nvcsw": 5373152,
+   "sys_s": 755.0,
+   "user_s": 14660.8
+  },
+  "started": "2026-12-23T12:15:45+0200",
+  "steps": {
+   "selfcal": 1504.6
+  },
+  "threads": 16,
+  "valid": true,
+  "wall_s": 1504.68,
+  "attrib_info": {
+   "gemclean round-1": {
+    "report_seconds": {
+     "read": 5.252331788,
+     "weights": 13.990870907,
+     "psf_and_beams": 45.402147929,
+     "write": 13.503620665,
+     "wall": 303.708871119
+    },
+    "run_seconds": {
+     "initial_dirty": 11.143849018,
+     "minor": 4.035599757000045,
+     "correction": 0.15829244599999956,
+     "resync": 129.67579983799996,
+     "major": 77.018624833,
+     "total": 224.632271569
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "report_seconds": {
+     "read": 4.986263349,
+     "weights": 13.954686021,
+     "psf_and_beams": 45.120288615,
+     "write": 13.555024635,
+     "wall": 322.506538285
+    },
+    "run_seconds": {
+     "initial_dirty": 11.211095256,
+     "minor": 4.860096530999962,
+     "correction": 0.22107317900000006,
+     "resync": 148.07203796800005,
+     "major": 77.024314302,
+     "total": 243.947140718
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "report_seconds": {
+     "read": 4.993072306,
+     "weights": 14.023794155,
+     "psf_and_beams": 44.861781467,
+     "write": 13.444148127,
+     "wall": 318.428189848
+    },
+    "run_seconds": {
+     "initial_dirty": 11.152830794,
+     "minor": 4.7329970770000465,
+     "correction": 0.2243443270000002,
+     "resync": 144.53343372999996,
+     "major": 76.954832318,
+     "total": 240.161892562
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {}
+  }
+ },
+ "S-N16-r3": {
+  "arm": "M",
+  "cpu_s": 15418.1,
+  "cpu_sys_s": 757.5,
+  "cpu_user_s": 14660.6,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 45.209673704,
+    "read": 4.968425606,
+    "wall": 318.530389019,
+    "weights": 14.033869476,
+    "write": 13.539057892
+   },
+   "gemclean_threads": 16,
+   "image": 318.8670011111535
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "S-N16-r3",
+  "neighbour_mean": 0.29,
+  "neighbour_p95": 0.67,
+  "peak_rss_gb": 27.283,
+  "profile": false,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 55.615800119005144,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 45.382320247,
+     "read": 5.246387719,
+     "wall": 303.340147592,
+     "weights": 13.98754354,
+     "write": 13.490942339
+    },
+    "gemclean_threads": 16,
+    "image": 303.6578076328151,
+    "model": 1.1028725309297442,
+    "predict": 85.24443185236305,
+    "solve": 216.27492585685104,
+    "solver_flags": 10.779770614113659
+   },
+   {
+    "apply": 47.428610887844115,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 45.299818963,
+     "read": 4.949556387,
+     "wall": 323.157012444,
+     "weights": 13.94339031,
+     "write": 13.620455754
+    },
+    "gemclean_threads": 16,
+    "image": 323.48678731312975,
+    "model": 1.090907096862793,
+    "predict": 84.70673966873437,
+    "solve": 215.41987647209316,
+    "solver_flags": 10.730334588326514
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 26635072,
+   "minflt": 223386517,
+   "nivcsw": 660895,
+   "nvcsw": 5373864,
+   "sys_s": 758.0,
+   "user_s": 14661.0
+  },
+  "started": "2026-12-23T14:33:39+0200",
+  "steps": {
+   "selfcal": 1511.7
+  },
+  "threads": 16,
+  "valid": true,
+  "wall_s": 1511.95,
+  "attrib_info": {
+   "gemclean round-1": {
+    "report_seconds": {
+     "read": 5.246387719,
+     "weights": 13.98754354,
+     "psf_and_beams": 45.382320247,
+     "write": 13.490942339,
+     "wall": 303.340147592
+    },
+    "run_seconds": {
+     "initial_dirty": 11.156370482,
+     "minor": 4.040716165999984,
+     "correction": 0.15950415300000045,
+     "resync": 129.227771372,
+     "major": 77.112214499,
+     "total": 224.303199776
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "report_seconds": {
+     "read": 4.949556387,
+     "weights": 13.94339031,
+     "psf_and_beams": 45.299818963,
+     "write": 13.620455754,
+     "wall": 323.157012444
+    },
+    "run_seconds": {
+     "initial_dirty": 11.195956404,
+     "minor": 4.864504677000021,
+     "correction": 0.22646889800000047,
+     "resync": 148.53198538099997,
+     "major": 76.997709481,
+     "total": 244.392131066
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "report_seconds": {
+     "read": 4.968425606,
+     "weights": 14.033869476,
+     "psf_and_beams": 45.209673704,
+     "write": 13.539057892,
+     "wall": 318.530389019
+    },
+    "run_seconds": {
+     "initial_dirty": 11.213008784,
+     "minor": 4.746432188000048,
+     "correction": 0.22436802099999975,
+     "resync": 144.11045001899996,
+     "major": 76.966878805,
+     "total": 239.821304761
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {}
+  }
+ },
+ "S-N4-r1": {
+  "arm": "M",
+  "cpu_s": 13768.7,
+  "cpu_sys_s": 607.1,
+  "cpu_user_s": 13161.7,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 127.511246507,
+    "read": 8.076812694,
+    "wall": 942.299005669,
+    "weights": 16.566811614,
+    "write": 15.931305694
+   },
+   "gemclean_threads": 4,
+   "image": 942.6260631969199
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "S-N4-r1",
+  "neighbour_mean": 0.25,
+  "neighbour_p95": 0.58,
+  "peak_rss_gb": 27.257,
+  "profile": false,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 57.23690902302042,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 127.756826099,
+     "read": 8.451767089,
+     "wall": 895.452802085,
+     "weights": 16.536969161000002,
+     "write": 15.801514322
+    },
+    "gemclean_threads": 4,
+    "image": 895.7774740168825,
+    "model": 1.1074093664065003,
+    "predict": 227.05058378353715,
+    "solve": 483.96653532376513,
+    "solver_flags": 21.685489952098578
+   },
+   {
+    "apply": 47.01170705584809,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 127.546117247,
+     "read": 8.078317582,
+     "wall": 952.321500585,
+     "weights": 16.55464688,
+     "write": 16.051944572
+    },
+    "gemclean_threads": 4,
+    "image": 952.6463698558509,
+    "model": 1.0906714480370283,
+    "predict": 227.06699257856235,
+    "solve": 484.43257097899914,
+    "solver_flags": 21.416879419237375
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 26613320,
+   "minflt": 223410352,
+   "nivcsw": 518932,
+   "nvcsw": 1421628,
+   "sys_s": 607.8,
+   "user_s": 13162.4
+  },
+  "started": "2026-12-23T08:54:51+0200",
+  "steps": {
+   "selfcal": 3894.8
+  },
+  "threads": 4,
+  "valid": true,
+  "wall_s": 3894.89,
+  "attrib_info": {
+   "gemclean round-1": {
+    "report_seconds": {
+     "read": 8.451767089,
+     "weights": 16.536969161000002,
+     "psf_and_beams": 127.756826099,
+     "write": 15.801514322,
+     "wall": 895.452802085
+    },
+    "run_seconds": {
+     "initial_dirty": 30.550313601,
+     "minor": 3.7607480170001186,
+     "correction": 0.15731175899999988,
+     "resync": 437.8225460519999,
+     "major": 250.58556355300001,
+     "total": 725.921959247
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "report_seconds": {
+     "read": 8.078317582,
+     "weights": 16.55464688,
+     "psf_and_beams": 127.546117247,
+     "write": 16.051944572,
+     "wall": 952.321500585
+    },
+    "run_seconds": {
+     "initial_dirty": 29.645985944,
+     "minor": 4.5199416099999725,
+     "correction": 0.2216547890000007,
+     "resync": 504.497105119,
+     "major": 241.168006464,
+     "total": 783.085090393
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "report_seconds": {
+     "read": 8.076812694,
+     "weights": 16.566811614,
+     "psf_and_beams": 127.511246507,
+     "write": 15.931305694,
+     "wall": 942.299005669
+    },
+    "run_seconds": {
+     "initial_dirty": 30.519731406,
+     "minor": 4.4178270090000895,
+     "correction": 0.22032194600000038,
+     "resync": 484.3234022199999,
+     "major": 250.73723534100003,
+     "total": 773.205605368
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {}
+  }
+ },
+ "S-N4-r2": {
+  "arm": "M",
+  "cpu_s": 13758.2,
+  "cpu_sys_s": 608.8,
+  "cpu_user_s": 13149.4,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 127.419215765,
+    "read": 8.100660171,
+    "wall": 945.881681139,
+    "weights": 16.530060229,
+    "write": 15.949342158
+   },
+   "gemclean_threads": 4,
+   "image": 946.2324849623255
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "S-N4-r2",
+  "neighbour_mean": 0.26,
+  "neighbour_p95": 0.58,
+  "peak_rss_gb": 27.245,
+  "profile": false,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 58.00830258987844,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 127.598363001,
+     "read": 8.507718213,
+     "wall": 895.112869175,
+     "weights": 16.575333835,
+     "write": 15.909872704
+    },
+    "gemclean_threads": 4,
+    "image": 895.4386369348504,
+    "model": 1.1279109958559275,
+    "predict": 226.7902872855775,
+    "solve": 483.90177268115804,
+    "solver_flags": 21.617907949257642
+   },
+   {
+    "apply": 46.76812983537093,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 127.488150398,
+     "read": 8.097459338,
+     "wall": 944.229567738,
+     "weights": 16.53309813,
+     "write": 15.986099842
+    },
+    "gemclean_threads": 4,
+    "image": 944.5631826012395,
+    "model": 1.1090929778292775,
+    "predict": 226.86932345386595,
+    "solve": 484.39920602878556,
+    "solver_flags": 21.542229714337736
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 26601592,
+   "minflt": 223396480,
+   "nivcsw": 517980,
+   "nvcsw": 1427241,
+   "sys_s": 609.4,
+   "user_s": 13150.1
+  },
+  "started": "2026-12-23T11:09:51+0200",
+  "steps": {
+   "selfcal": 3890.3
+  },
+  "threads": 4,
+  "valid": true,
+  "wall_s": 3890.87,
+  "attrib_info": {
+   "gemclean round-1": {
+    "report_seconds": {
+     "read": 8.507718213,
+     "weights": 16.575333835,
+     "psf_and_beams": 127.598363001,
+     "write": 15.909872704,
+     "wall": 895.112869175
+    },
+    "run_seconds": {
+     "initial_dirty": 30.459421208,
+     "minor": 3.754044316000075,
+     "correction": 0.15593525499999994,
+     "resync": 438.1067475009999,
+     "major": 250.02004609300002,
+     "total": 725.535229381
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "report_seconds": {
+     "read": 8.097459338,
+     "weights": 16.53309813,
+     "psf_and_beams": 127.488150398,
+     "write": 15.986099842,
+     "wall": 944.229567738
+    },
+    "run_seconds": {
+     "initial_dirty": 29.608919379,
+     "minor": 4.524558477999918,
+     "correction": 0.22457338799999996,
+     "resync": 497.2910003300001,
+     "major": 240.464902881,
+     "total": 775.115330969
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "report_seconds": {
+     "read": 8.100660171,
+     "weights": 16.530060229,
+     "psf_and_beams": 127.419215765,
+     "write": 15.949342158,
+     "wall": 945.881681139
+    },
+    "run_seconds": {
+     "initial_dirty": 30.548557624,
+     "minor": 4.4281627949998645,
+     "correction": 0.21913754399999946,
+     "resync": 488.0879442700001,
+     "major": 250.607252861,
+     "total": 776.879673417
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {}
+  }
+ },
+ "S-N4-r3": {
+  "arm": "M",
+  "cpu_s": 13774.2,
+  "cpu_sys_s": 607.8,
+  "cpu_user_s": 13166.4,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 127.932523873,
+    "read": 8.066474021,
+    "wall": 950.039028012,
+    "weights": 16.5588816,
+    "write": 16.009561253
+   },
+   "gemclean_threads": 4,
+   "image": 950.3672383069061
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "S-N4-r3",
+  "neighbour_mean": 0.26,
+  "neighbour_p95": 0.59,
+  "peak_rss_gb": 27.244,
+  "profile": false,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 58.04593141935766,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 127.434673949,
+     "read": 8.498806136,
+     "wall": 895.796135047,
+     "weights": 16.545369626,
+     "write": 15.891357254999999
+    },
+    "gemclean_threads": 4,
+    "image": 896.1188442981802,
+    "model": 1.1123086637817323,
+    "predict": 227.0793118365109,
+    "solve": 483.7902292138897,
+    "solver_flags": 21.627387700602412
+   },
+   {
+    "apply": 46.06512275384739,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 131.490870008,
+     "read": 8.093330168,
+     "wall": 946.901058618,
+     "weights": 16.591392441,
+     "write": 15.990539641
+    },
+    "gemclean_threads": 4,
+    "image": 947.231197420042,
+    "model": 1.1002820902504027,
+    "predict": 226.17022270942107,
+    "solve": 483.85527721606195,
+    "solver_flags": 21.57444514054805
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 26600880,
+   "minflt": 223362450,
+   "nivcsw": 513113,
+   "nvcsw": 1418843,
+   "sys_s": 608.4,
+   "user_s": 13167.0
+  },
+  "started": "2026-12-23T13:20:46+0200",
+  "steps": {
+   "selfcal": 3896.4
+  },
+  "threads": 4,
+  "valid": true,
+  "wall_s": 3896.99,
+  "attrib_info": {
+   "gemclean round-1": {
+    "report_seconds": {
+     "read": 8.498806136,
+     "weights": 16.545369626,
+     "psf_and_beams": 127.434673949,
+     "write": 15.891357254999999,
+     "wall": 895.796135047
+    },
+    "run_seconds": {
+     "initial_dirty": 30.50284703,
+     "minor": 3.774450359000039,
+     "correction": 0.1557812829999999,
+     "resync": 438.55442594299996,
+     "major": 250.43746484599998,
+     "total": 726.447411576
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "report_seconds": {
+     "read": 8.093330168,
+     "weights": 16.591392441,
+     "psf_and_beams": 131.490870008,
+     "write": 15.990539641,
+     "wall": 946.901058618
+    },
+    "run_seconds": {
+     "initial_dirty": 29.60187277,
+     "minor": 4.51894972199992,
+     "correction": 0.2228870449999991,
+     "resync": 495.297447573,
+     "major": 241.100395628,
+     "total": 773.723986422
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "report_seconds": {
+     "read": 8.066474021,
+     "weights": 16.5588816,
+     "psf_and_beams": 127.932523873,
+     "write": 16.009561253,
+     "wall": 950.039028012
+    },
+    "run_seconds": {
+     "initial_dirty": 30.535044127,
+     "minor": 4.4594351089999495,
+     "correction": 0.21781446300000143,
+     "resync": 491.72231122500006,
+     "major": 250.537105262,
+     "total": 780.464668935
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {}
+  }
+ },
+ "S-N8-r1": {
+  "arm": "M",
+  "cpu_s": 14097.3,
+  "cpu_sys_s": 652.0,
+  "cpu_user_s": 13445.3,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 70.697315194,
+    "read": 5.447037505,
+    "wall": 514.97804561,
+    "weights": 14.92153034,
+    "write": 14.233104152
+   },
+   "gemclean_threads": 8,
+   "image": 515.303623647429
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "S-N8-r1",
+  "neighbour_mean": 0.26,
+  "neighbour_p95": 0.59,
+  "peak_rss_gb": 27.251,
+  "profile": false,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 54.69346404913813,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 70.660915641,
+     "read": 5.716500617,
+     "wall": 489.801091702,
+     "weights": 14.796762751,
+     "write": 14.202065955
+    },
+    "gemclean_threads": 8,
+    "image": 490.11965476488695,
+    "model": 1.0992753780446947,
+    "predict": 131.02543369214982,
+    "solve": 303.18387022288516,
+    "solver_flags": 14.270280273165554
+   },
+   {
+    "apply": 43.686336867976934,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 70.317117227,
+     "read": 5.465106512,
+     "wall": 517.969391909,
+     "weights": 14.819191125,
+     "write": 14.273638998
+    },
+    "gemclean_threads": 8,
+    "image": 518.290560674388,
+    "model": 1.1079876609146595,
+    "predict": 130.52828048868105,
+    "solve": 303.06443903781474,
+    "solver_flags": 14.198809979949147
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 26634212,
+   "minflt": 223355748,
+   "nivcsw": 468053,
+   "nvcsw": 2688854,
+   "sys_s": 652.8,
+   "user_s": 13446.0
+  },
+  "started": "2026-12-23T08:16:08+0200",
+  "steps": {
+   "selfcal": 2259.4
+  },
+  "threads": 8,
+  "valid": true,
+  "wall_s": 2259.72,
+  "attrib_info": {
+   "gemclean round-1": {
+    "report_seconds": {
+     "read": 5.716500617,
+     "weights": 14.796762751,
+     "psf_and_beams": 70.660915641,
+     "write": 14.202065955,
+     "wall": 489.801091702
+    },
+    "run_seconds": {
+     "initial_dirty": 17.200760392,
+     "minor": 3.707157460999996,
+     "correction": 0.1574956430000002,
+     "resync": 228.711726502,
+     "major": 130.96957165999999,
+     "total": 383.489410826
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "report_seconds": {
+     "read": 5.465106512,
+     "weights": 14.819191125,
+     "psf_and_beams": 70.317117227,
+     "write": 14.273638998,
+     "wall": 517.969391909
+    },
+    "run_seconds": {
+     "initial_dirty": 17.20225357,
+     "minor": 4.422685212999946,
+     "correction": 0.22404004800000027,
+     "resync": 256.84897273,
+     "major": 130.758758979,
+     "total": 412.150187009
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "report_seconds": {
+     "read": 5.447037505,
+     "weights": 14.92153034,
+     "psf_and_beams": 70.697315194,
+     "write": 14.233104152,
+     "wall": 514.97804561
+    },
+    "run_seconds": {
+     "initial_dirty": 17.179015564,
+     "minor": 4.262581790000003,
+     "correction": 0.22251966300000114,
+     "resync": 253.645585021,
+     "major": 130.726846714,
+     "total": 408.725220529
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {}
+  }
+ },
+ "S-N8-r2": {
+  "arm": "M",
+  "cpu_s": 14115.3,
+  "cpu_sys_s": 651.4,
+  "cpu_user_s": 13464.0,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 70.768855073,
+    "read": 5.393136614,
+    "wall": 515.91296943,
+    "weights": 14.837463853,
+    "write": 14.224749916
+   },
+   "gemclean_threads": 8,
+   "image": 516.2354798000306
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "S-N8-r2",
+  "neighbour_mean": 0.26,
+  "neighbour_p95": 0.59,
+  "peak_rss_gb": 27.278,
+  "profile": false,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 52.95651045907289,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 70.428453919,
+     "read": 5.7228263120000005,
+     "wall": 489.915324221,
+     "weights": 14.965759079,
+     "write": 14.178238019
+    },
+    "gemclean_threads": 8,
+    "image": 490.2399217672646,
+    "model": 1.1121435137465596,
+    "predict": 130.96219857269898,
+    "solve": 303.2905365419574,
+    "solver_flags": 14.35308881662786
+   },
+   {
+    "apply": 42.53167597390711,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 70.566913391,
+     "read": 5.427794447,
+     "wall": 519.054473649,
+     "weights": 14.861444573,
+     "write": 14.280613836
+    },
+    "gemclean_threads": 8,
+    "image": 519.3791298992,
+    "model": 1.0955277001485229,
+    "predict": 130.53946758434176,
+    "solve": 302.7611151430756,
+    "solver_flags": 14.205186993349344
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 26632272,
+   "minflt": 223362163,
+   "nivcsw": 473402,
+   "nvcsw": 2682093,
+   "sys_s": 651.9,
+   "user_s": 13464.6
+  },
+  "started": "2026-12-23T10:31:09+0200",
+  "steps": {
+   "selfcal": 2258.3
+  },
+  "threads": 8,
+  "valid": true,
+  "wall_s": 2258.42,
+  "attrib_info": {
+   "gemclean round-1": {
+    "report_seconds": {
+     "read": 5.7228263120000005,
+     "weights": 14.965759079,
+     "psf_and_beams": 70.428453919,
+     "write": 14.178238019,
+     "wall": 489.915324221
+    },
+    "run_seconds": {
+     "initial_dirty": 17.358496304,
+     "minor": 3.6726290529999783,
+     "correction": 0.15747175899999985,
+     "resync": 226.68979893800002,
+     "major": 133.080966273,
+     "total": 383.692575556
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "report_seconds": {
+     "read": 5.427794447,
+     "weights": 14.861444573,
+     "psf_and_beams": 70.566913391,
+     "write": 14.280613836,
+     "wall": 519.054473649
+    },
+    "run_seconds": {
+     "initial_dirty": 17.172046698,
+     "minor": 4.366638924000039,
+     "correction": 0.2214231370000012,
+     "resync": 257.722814375,
+     "major": 130.778469437,
+     "total": 412.962936484
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "report_seconds": {
+     "read": 5.393136614,
+     "weights": 14.837463853,
+     "psf_and_beams": 70.768855073,
+     "write": 14.224749916,
+     "wall": 515.91296943
+    },
+    "run_seconds": {
+     "initial_dirty": 17.162208257,
+     "minor": 4.27470765300003,
+     "correction": 0.2184602370000004,
+     "resync": 254.48872389499996,
+     "major": 130.91397697899998,
+     "total": 409.743346901
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {}
+  }
+ },
+ "S-N8-r3": {
+  "arm": "M",
+  "cpu_s": 14121.8,
+  "cpu_sys_s": 653.3,
+  "cpu_user_s": 13468.5,
+  "final": {
+   "clean": {
+    "components": 47611,
+    "major_cycles": 5,
+    "stop": "Threshold"
+   },
+   "gemclean_seconds": {
+    "psf_and_beams": 70.556335452,
+    "read": 5.466611317,
+    "wall": 514.700327809,
+    "weights": 14.876971301,
+    "write": 14.245729434
+   },
+   "gemclean_threads": 8,
+   "image": 515.0240162219852
+  },
+  "fits": {
+   "final": false,
+   "round-1": false,
+   "round-2": false
+  },
+  "name": "S-N8-r3",
+  "neighbour_mean": 0.26,
+  "neighbour_p95": 0.6,
+  "peak_rss_gb": 27.278,
+  "profile": false,
+  "rc": 0,
+  "rounds": [
+   {
+    "apply": 56.018810199107975,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 70.610186196,
+     "read": 5.723844314,
+     "wall": 489.860918407,
+     "weights": 14.66941423,
+     "write": 14.241071045
+    },
+    "gemclean_threads": 8,
+    "image": 490.17708656704053,
+    "model": 1.1119776768609881,
+    "predict": 131.15792463487014,
+    "solve": 303.3453450202942,
+    "solver_flags": 14.345646558329463
+   },
+   {
+    "apply": 46.21259611193091,
+    "blocks": 4,
+    "blocks_predicted": 6,
+    "gemclean_seconds": {
+     "psf_and_beams": 70.689269199,
+     "read": 5.41501314,
+     "wall": 521.46355614,
+     "weights": 14.844467845,
+     "write": 14.267490292
+    },
+    "gemclean_threads": 8,
+    "image": 521.7845663870685,
+    "model": 1.0896184290759265,
+    "predict": 130.90928343916312,
+    "solve": 302.92011794494465,
+    "solver_flags": 14.242845151107758
+   }
+  ],
+  "rusage_children": {
+   "majflt": 0,
+   "maxrss_kb": 26632240,
+   "minflt": 223371259,
+   "nivcsw": 466239,
+   "nvcsw": 2681358,
+   "sys_s": 653.6,
+   "user_s": 13468.7
+  },
+  "started": "2026-12-23T12:41:56+0200",
+  "steps": {
+   "selfcal": 2266.5
+  },
+  "threads": 8,
+  "valid": true,
+  "wall_s": 2266.92,
+  "attrib_info": {
+   "gemclean round-1": {
+    "report_seconds": {
+     "read": 5.723844314,
+     "weights": 14.66941423,
+     "psf_and_beams": 70.610186196,
+     "write": 14.241071045,
+     "wall": 489.860918407
+    },
+    "run_seconds": {
+     "initial_dirty": 17.176734184,
+     "minor": 3.6852549999999678,
+     "correction": 0.1601516810000003,
+     "resync": 228.91104378600005,
+     "major": 131.00501049,
+     "total": 383.675278549
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 506,
+     "every": 0,
+     "threshold": 4,
+     "total": 510
+    },
+    "major_cycles": 5
+   },
+   "gemclean round-2": {
+    "report_seconds": {
+     "read": 5.41501314,
+     "weights": 14.844467845,
+     "psf_and_beams": 70.689269199,
+     "write": 14.267490292,
+     "wall": 521.46355614
+    },
+    "run_seconds": {
+     "initial_dirty": 17.214709133,
+     "minor": 4.386393900999973,
+     "correction": 0.22483733300000025,
+     "resync": 260.015748642,
+     "major": 130.76400464,
+     "total": 415.303976868
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 561,
+     "every": 0,
+     "threshold": 3,
+     "total": 564
+    },
+    "major_cycles": 5
+   },
+   "gemclean final": {
+    "report_seconds": {
+     "read": 5.466611317,
+     "weights": 14.876971301,
+     "psf_and_beams": 70.556335452,
+     "write": 14.245729434,
+     "wall": 514.700327809
+    },
+    "run_seconds": {
+     "initial_dirty": 17.169950603,
+     "minor": 4.268730324000042,
+     "correction": 0.22065773999999966,
+     "resync": 253.38003567499993,
+     "major": 130.85215647,
+     "total": 408.590463656
+    },
+    "resyncs": {
+     "drift": 0,
+     "tau": 545,
+     "every": 0,
+     "threshold": 6,
+     "total": 551
+    },
+    "major_cycles": 5
+   },
+   "selfcal parent": {}
+  }
+ }
+}

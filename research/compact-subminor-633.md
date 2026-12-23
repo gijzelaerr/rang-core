@@ -216,6 +216,99 @@ run step 1 as frozen above. Choices the section leaves open, fixed here before t
 - **Plumbing smoke.** One F run at 1024² on cpu-430's smoke cut (#65's 300 s cut), under a
   shared hold, checks the argv, live trace lines and the attribution rows. It reads nothing.
 
+## Step 1 result (measured, nash, 2026-12-23 21:50-22:20 SAST)
+
+**F meets the image bounds.** So does R. This is an indicative timing on a cut, with no change to defaults.
+
+- **Build:** `main` 000d234f; wheel SHA-256 `c11ff7c6f25b…`, `.so` `0ae5309eadd3…`
+  ([BUILD](results/compact-subminor-633/receipts/BUILD)).
+- **Input:** the input check equal on all 63 files
+  ([input-check.json](results/compact-subminor-633/receipts/input-check.json)), 512 held-out channels.
+- **Hold:** one exclusive hold, order R1 F1, F2 R2, R3 F3, then W. All seven runs ended rc 0 with a
+  neighbour load of 0.27 cores.
+- **Run root:** `nash:~/rang-data/outputs/20261223-compact-subminor-633/`.
+- **Receipts:** [receipts/](results/compact-subminor-633/receipts/) (`step1.json`, `attrib-*.json`, `chain.log`).
+- **Before the hold:** a plumbing smoke on the smoke cut (`smoke-F`) passed under a shared hold.
+
+**Image bounds (section 4.2, against W)** are identical in all three rounds of each arm:
+
+| Bound | F | R |
+| --- | --- | --- |
+| Mask-finishing iteration (W: 3) | 3, pass | 3, pass |
+| Major cycles (W: 5) | 5, pass | 5, pass |
+| Total model flux / W (within 1 %) | 1.00028, pass | 1.00138, pass |
+| Restored-difference rms / σ_W (≤ 0.10) | 0.024, pass | 0.055, pass |
+| σ / σ_W (within 1 %) | 0.99978, pass | 0.99903, pass |
+| Restored peak / W (within 1 %) | 0.99996, pass | 0.99954, pass |
+
+**Cost** (16 threads, node 1). F/R is the median of the three pairs, with the range in brackets.
+
+| Measure | R (median) | F (median) | F/R | W (one run) |
+| --- | ---: | ---: | ---: | ---: |
+| Deconvolution CPU-s (minor + resync) | 2,043 | 294 | **0.144** (0.142-0.146) | 105 |
+| Deconvolution CPU-s, inclusive (+ `image (other)`) | 2,132 | 396 | 0.184 (0.182-0.187) | 105 |
+| Whole-image CPU-s | 3,751 | 1,975 | **0.527** (0.5265-0.5271) | 1,445 |
+| Wall s | 304.9 | 190.6 | **0.625** (0.6251-0.6257) | 265.5 |
+| Peak RSS GB | 12.35 | 12.31 | 0.993 (0.991-1.000) | 6.96 |
+| Resyncs (drift / tau / every / threshold) | 0 / 506 / 0 / 4 | 0 / 0 / 18 / 1 | – | – |
+| Full rebuilds (`work.full_scans`) | 520 | 35 | 0.067 | – |
+| Resync wall s / minor wall s | 130.3 / 4.0 | 6.2 / 15.2 | – | WSClean deconvolution 30.8 s |
+| Components | 42,513 | 39,549 | – | 37,535 iterations |
+
+- **F removes the `tau` trigger.** All 506 `tau` resyncs are gone, as section 1 expected. The 18 periodic
+  rebuilds that remain match section 5's estimate of 17.
+- **Against W, on image 1 alone:**
+  - F is faster in wall (0.72× W).
+  - F uses 1.37 times W's CPU.
+  - F's deconvolution uses 2.8 times W's CPU.
+- **What it decides:** nothing about defaults (step 1's rule). These are the F numbers for Gijs's decision on
+  step 2. Arm C would now have to save at least 10 % of F's 294 CPU-s of deconvolution (section 4.4's C/F ≤ 0.90).
+  F already meets section 4.4's C/R ≤ 0.50 on its own (0.144).
+
+### Step 1: where F's whole-image CPU goes (from the step 1 receipts, no new runs; added 2026-12-23 after the result)
+
+- **Sources:** `receipts/attrib-full-*.json`, medians over F1-F3. The three runs agree within 3 %.
+- **Measured:** each component's CPU-s. These come from `sampler.py`'s per-process CPU, split by the trace windows.
+- **Measured in wall only:** the wgridder's parts (`SNEL_WGRIDDER_TIMING`) and the report's read, weights,
+  PSF and write seconds.
+- **Inferred:** where a CPU figure is split into parts, it is shared out in proportion to those walls. The PSF
+  and residual split of gridding is shared out by call count.
+
+| Part | F CPU-s | F wall s | How it is known | W CPU-s | W wall s |
+| --- | ---: | ---: | --- | ---: | ---: |
+| **Gridding (vis2dirty), all 21 calls** | **912** | 73.7 | measured | **563**, WSClean inversion incl. PSF and FFTs | 103 |
+| – grid kernel | 413 | 33.2 | inferred from part walls | – | – |
+| – FFT | 320 | 25.8 | inferred | – | – |
+| – set-up, layout, values, scan | 106 | 8.5 | inferred | – | – |
+| – screen (w-screens), zero, corrections | 76 | 6.1 | inferred | – | – |
+| – of which the PSF (3 of 21 calls) | about 130 | – | inferred by call count; the PSF grid may differ in size | – | – |
+| **Degridding / predict (dirty2vis), 15 calls (5 majors × 3 channels)** | **420** | 35.3 | measured | **748**, WSClean prediction | 103 |
+| – degrid kernel | 240 | 19.9 | inferred | – | – |
+| – set-up | 95 | 7.9 | inferred | – | – |
+| – FFT | 51 | 4.3 | inferred | – | – |
+| – screen, phases, zero | 35 | 2.9 | inferred | – | – |
+| **Deconvolution** (minor + resync) | 294 | 24.6 | measured | 105 | 31.1 |
+| Work between the `minor` mark and the next gridder call (`image (other)`: model updates, spectral fit, diagnostics) | 103 | 14.4 | measured | – | – |
+| PSF fit and beams, excluding the gridder | 109 | 7.0 | measured | in the inversion | – |
+| Read and weights | 100 | 20.3 | measured | 21, reorder (read and reorder) | 21.8 |
+| – read / weights | about 26 / 69 | 5.2 / 14.0 | inferred from the report's walls | – | – |
+| Restore and write | 32 | 14.4 | measured | 7 | 4.8 |
+| **Total** | **1,975** | 190.6 | measured | **1,445** | 265.5 |
+
+- **Outside deconvolution, F uses 1,681 CPU-s and W 1,340.** The gap of 341 is made up of three parts:
+  - gridding at +349;
+  - PSF, beams and the model work between cycles at +212;
+  - read and weights at +79, and restore and write at +25.
+
+  Degridding offsets them at −328.
+- **F's gridding uses 1.6 times W's CPU in 0.72 times its wall.** F keeps 12.4 cores busy against W's 5.5.
+  - Per call, vis2dirty takes 43 CPU-s and dirty2vis 28.
+  - The kernel and the FFT are close in wall (33 s against 26 s). The FFT is the largest single item after
+    the grid kernel.
+- **W's split is less fine.** The log gives inversion, prediction, deconvolution, reorder and restore. Its
+  inversion includes the PSF, weighting and FFTs, so the sub-rows have no W column. W's windows come from its
+  stamped section markers. Its summary line gives inversion 113.7 s, prediction 92.4 s and deconvolution 30.8 s.
+
 ## Review (Claude, glacier, 2026-12-23)
 
 - Timing moved from glacier to nash: speed figures come only from the fast

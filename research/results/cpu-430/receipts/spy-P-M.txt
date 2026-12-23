@@ -1,0 +1,31 @@
+# py-spy, P-M selfcal main thread (20 Hz, --idle); spy.py buckets
+## whole run
+== Process 920463 Thread 920463 "MainThread": 31118 samples (1555.9 s at 20 Hz)
+    bucket gemclean                      62.8 %    977.4 s
+    bucket solve                         28.7 %    447.1 s
+    bucket apply                          5.7 %     88.1 s
+    bucket hash                           1.8 %     27.4 s
+    bucket (rest)                         1.0 %     15.2 s
+    bucket finish                         0.1 %      0.8 s
+## solve
+== Process 920463 Thread 920463 "MainThread": 8941 samples (447.1 s at 20 Hz)
+    bucket predict                       46.0 %    205.7 s
+    bucket kernel                        31.3 %    140.1 s
+    bucket read                          12.5 %     55.8 s
+    bucket solverflags                    5.0 %     22.4 s
+    bucket numpy                          4.5 %     20.3 s
+    bucket wait                           0.3 %      1.6 s
+    bucket (rest)                         0.3 %      1.2 s
+## apply
+== Process 920463 Thread 920463 "MainThread": 1762 samples (88.1 s at 20 Hz)
+    bucket read                          77.1 %     67.9 s
+    bucket numpy                         13.2 %     11.6 s
+    bucket kernel                         9.5 %      8.3 s
+    bucket (rest)                         0.3 %      0.2 s
+## solve kernel, main thread leaf
+  leaf:
+     73.9 %  syscall (libc.so.6:0)
+     16.3 %  _RNvXs_NtNtNtCsiNekjdl96nZ_4core3ops8function5implsRNCNvNtNtCshW7BAuf0A0o_12snelkat_core3cal12delay_offset9intervalss_0INtB6_5FnMutTjEE8call_mutBV_ (_
+      2.9 %  _RINvNvNtNtCsb3KHRgzNa2m_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_9enumerate17EnumerateProducerINtNtB6_3zip11ZipProducerINtNtNtB8_
+      1.1 %  0x78fb5f191a47 (libc.so.6:0)
+  inclusive:
