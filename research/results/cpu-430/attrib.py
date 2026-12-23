@@ -83,50 +83,62 @@ class Windows:
 
 
 TRACE = re.compile(r"gemclean trace ([0-9.]+) s: (.*?) \(")
-TOTAL = re.compile(r"wgridder (vis2dirty|dirty2vis): total ([0-9.]+) s: scan ([0-9.]+)")
+TOTAL = re.compile(r"wgridder (vis2dirty|dirty2vis): total ([0-9.]+) s: ")
 
 
 def trace_windows(lines, default, t_lo, t_hi, label_grid, label_degrid, minor=True):
-    """Gridder and minor windows of one process from its stamped trace lines."""
+    """Gridder, deconvolution and set-up windows of one process from its stamped trace
+    lines. A gridder call starts at its first `wgridder` trace (less the scan and layout
+    parts, which come before it) and lasts its reported total. `cycle k: minor` marks the
+    end of cycle k's minor loop and resyncs (joined.rs), which start at the end of the
+    last gridder call before it."""
     w = Windows(default)
     tr = [(x["t"], x["line"]) for x in lines]
     offs = [t - float(m.group(1)) for t, ln in tr if (m := TRACE.search(ln))]
     if not offs:
         return w, {}
     off = min(offs)  # the line seen soonest after it was written
-    start, calls, parts = None, [], defaultdict(float)
-    marks = []
+    start, calls, parts, marks = None, [], defaultdict(float), []
     for t, ln in tr:
         m = TRACE.search(ln)
         if m:
             s, what = float(m.group(1)) + off, m.group(2)
-            if what.startswith("wgridder layout"):
-                start = s
+            if what.startswith("wgridder") and start is None:
+                start = (s, what.startswith("wgridder layout"))
             marks.append((s, what))
             continue
         m = TOTAL.search(ln)
         if m and start is not None:
-            total, scan = float(m.group(2)), float(m.group(3))
-            a = start - scan
-            calls.append((a, a + total, m.group(1)))
-            for p in ln.split(": ", 2)[2].split(", "):
-                k, v = p.rsplit(" ", 1)
-                parts[f"{m.group(1)}.{k}"] += float(v)
+            kind_, total = m.group(1), float(m.group(2))
+            pr = {
+                q.rsplit(" ", 1)[0]: float(q.rsplit(" ", 1)[1])
+                for q in ln.split(": ", 2)[2].split(", ")
+            }
+            before = pr.get("scan", 0.0) + (0.0 if start[1] else pr.get("layout", 0.0))
+            a = start[0] - before
+            calls.append((a, a + total, kind_))
+            for k, v in pr.items():
+                parts[f"{kind_}.{k}"] += v
             start = None
     for a, b, what in calls:
         w.add(a, b, label_grid if what == "vis2dirty" else label_degrid)
     info = {
         "calls": len(calls),
+        "calls_by_kind": {
+            k: sum(1 for c in calls if c[2] == k) for k in ("vis2dirty", "dirty2vis")
+        },
+        "gridder_wall_s": round(sum(b - a for a, b, _ in calls), 1),
         "parts_wall_s": {k: round(v, 2) for k, v in parts.items()},
     }
     if minor and calls:
         mins = [s for s, what in marks if re.match(r"cycle \d+: minor", what)]
-        for s in mins:
-            nxt = min([a for a, _, _ in calls if a > s] or [t_hi])
-            w.add(s, nxt, "deconvolution")
-        first_minor = min(mins) if mins else calls[-1][1]
+        psf = [s for s, what in marks if what.endswith("psf and beam")]
+        psf_end = max(psf) if psf else calls[0][0]
         w.add(t_lo, calls[0][0], "read+weights")
-        w.add(calls[0][0], first_minor, "psf+beams+dirty (non-gridder)")
+        w.add(calls[0][0], psf_end, "psf+beams (non-gridder)")
+        for s in mins:
+            prev = max([b for _, b, _ in calls if b <= s] or [psf_end])
+            w.add(prev, s, "deconvolution (minor+resync)")
         w.add(calls[-1][1], t_hi, "restore+write")
         info["minor_cycles"] = len(mins)
     return w, info
@@ -215,6 +227,13 @@ def attribute(d):
         else:
             w, inf = Windows("image (unsplit)"), {}
         windows[p] = w
+        rep = Path(f).parent / "image-report.json"
+        if rep.exists():
+            rj = json.loads(rep.read_text())
+            inf["report_seconds"] = rj.get("seconds")
+            inf["run_seconds"] = (rj.get("run") or {}).get("seconds")
+            inf["resyncs"] = (rj.get("run") or {}).get("resyncs")
+            inf["major_cycles"] = (rj.get("run") or {}).get("major_cycles")
         info[f"gemclean {Path(f).parent.name}"] = inf
     # The selfcal parent.
     par = [p for p, k in kinds.items() if k == "selfcal"]
