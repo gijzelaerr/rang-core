@@ -29,6 +29,10 @@ def main():
     ap.add_argument("--rate", type=float, default=20.0)
     ap.add_argument("--window", nargs=2, type=float)
     ap.add_argument("--match")
+    ap.add_argument(
+        "--buckets",
+        help="NAME=TEXT[|TEXT],...: each sample to the first bucket whose TEXT is in a frame",
+    )
     a = ap.parse_args()
     with open(a.file) as f:
         d = json.load(f)
@@ -53,6 +57,19 @@ def main():
                 incl[frames[i]] += 1
         n = len(samples)
         print(f"== {name}: {n} samples ({n / a.rate:.1f} s at {a.rate:g} Hz)")
+        if a.buckets:
+            spec = [b.split("=", 1) for b in a.buckets.split(",")]
+            got = Counter()
+            for smp in samples:
+                names = [frames[i] for i in smp]
+                for b, texts in spec:
+                    if any(t in f for t in texts.split("|") for f in names):
+                        got[b] += 1
+                        break
+                else:
+                    got["(rest)"] += 1
+            for b, c in got.most_common():
+                print(f"    bucket {b:28s} {100 * c / n:5.1f} %  {c / a.rate:7.1f} s")
         print("  leaf:")
         for f, c in leaf.most_common(a.top):
             print(f"    {100 * c / n:5.1f} %  {f[:150]}")
