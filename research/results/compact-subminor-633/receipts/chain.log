@@ -1,0 +1,191 @@
+2026-12-23T15:31:30+02:00 SMOKE-OK
+2026-12-23T15:45:32+02:00 SMOKE-OK
+2026-12-23T21:30:32+02:00 start
+heavy_lock: waiting for shared jobs to fit
+2026-12-23T21:50:43+0200 start R1 /home/gijs/rang-data/outputs/20261223-compact-subminor-633/venv/bin/python -m snel.gemclean -name /home/gijs/rang-data/outputs/20261223-compact-subminor-633/R1/image -size 4096 4096 -scale 2asec -weight briggs 0.0 -niter 1000000 -gain 0.1 -mgain 0.9 -auto-threshold 0.5 -j 16 -wgridder-accuracy 0.0001 -channels-out 3 -join-channels -fit-spectral-pol 2 -auto-mask 10.0 -data-column DATA -field 0 -no-update-model-required -memory-limit 48 -no-mf-weighting -padding 1.3 -major-iteration-mode single -auto-mask-nmiter 2 /home/gijs/rang-data/outputs/20261223-compact-subminor-633/run.ms
+2026-12-23T21:55:49+0200 end {"name": "R1", "arm": "R", "rc": 0, "wall_s": 305.76, "cpu_s": 3757.0, "peak_rss_gb": 12.423, "neighbour_mean": 0.27, "uptime": "21:55:49 up 46 days,  1:51, 10 users,  load average: 11.58, 9.11, 5.13", "valid": true}
+2026-12-23T21:55:49+0200 start F1 /home/gijs/rang-data/outputs/20261223-compact-subminor-633/venv/bin/python -m snel.gemclean -name /home/gijs/rang-data/outputs/20261223-compact-subminor-633/F1/image -size 4096 4096 -scale 2asec -weight briggs 0.0 -niter 1000000 -gain 0.1 -mgain 0.9 -auto-threshold 0.5 -j 16 -wgridder-accuracy 0.0001 -channels-out 3 -join-channels -fit-spectral-pol 2 -auto-mask 10.0 -data-column DATA -field 0 -no-update-model-required -memory-limit 48 -no-mf-weighting -padding 1.3 -major-iteration-mode single -auto-mask-nmiter 2 -fast-subminor /home/gijs/rang-data/outputs/20261223-compact-subminor-633/run.ms
+2026-12-23T21:59:00+0200 end {"name": "F1", "arm": "F", "rc": 0, "wall_s": 191.19, "cpu_s": 1980.2, "peak_rss_gb": 12.309, "neighbour_mean": 0.27, "uptime": "21:59:00 up 46 days,  1:54, 10 users,  load average: 8.87, 9.04, 5.84", "valid": true}
+2026-12-23T21:59:00+0200 start F2 /home/gijs/rang-data/outputs/20261223-compact-subminor-633/venv/bin/python -m snel.gemclean -name /home/gijs/rang-data/outputs/20261223-compact-subminor-633/F2/image -size 4096 4096 -scale 2asec -weight briggs 0.0 -niter 1000000 -gain 0.1 -mgain 0.9 -auto-threshold 0.5 -j 16 -wgridder-accuracy 0.0001 -channels-out 3 -join-channels -fit-spectral-pol 2 -auto-mask 10.0 -data-column DATA -field 0 -no-update-model-required -memory-limit 48 -no-mf-weighting -padding 1.3 -major-iteration-mode single -auto-mask-nmiter 2 -fast-subminor /home/gijs/rang-data/outputs/20261223-compact-subminor-633/run.ms
+2026-12-23T22:02:11+0200 end {"name": "F2", "arm": "F", "rc": 0, "wall_s": 190.61, "cpu_s": 1975.5, "peak_rss_gb": 12.31, "neighbour_mean": 0.27, "uptime": "22:02:11 up 46 days,  1:57, 10 users,  load average: 9.31, 9.73, 6.73", "valid": true}
+2026-12-23T22:02:11+0200 start R2 /home/gijs/rang-data/outputs/20261223-compact-subminor-633/venv/bin/python -m snel.gemclean -name /home/gijs/rang-data/outputs/20261223-compact-subminor-633/R2/image -size 4096 4096 -scale 2asec -weight briggs 0.0 -niter 1000000 -gain 0.1 -mgain 0.9 -auto-threshold 0.5 -j 16 -wgridder-accuracy 0.0001 -channels-out 3 -join-channels -fit-spectral-pol 2 -auto-mask 10.0 -data-column DATA -field 0 -no-update-model-required -memory-limit 48 -no-mf-weighting -padding 1.3 -major-iteration-mode single -auto-mask-nmiter 2 /home/gijs/rang-data/outputs/20261223-compact-subminor-633/run.ms
+2026-12-23T22:07:16+0200 end {"name": "R2", "arm": "R", "rc": 0, "wall_s": 304.94, "cpu_s": 3751.2, "peak_rss_gb": 12.305, "neighbour_mean": 0.27, "uptime": "22:07:16 up 46 days,  2:02, 10 users,  load average: 12.15, 11.88, 8.48", "valid": true}
+2026-12-23T22:07:16+0200 start R3 /home/gijs/rang-data/outputs/20261223-compact-subminor-633/venv/bin/python -m snel.gemclean -name /home/gijs/rang-data/outputs/20261223-compact-subminor-633/R3/image -size 4096 4096 -scale 2asec -weight briggs 0.0 -niter 1000000 -gain 0.1 -mgain 0.9 -auto-threshold 0.5 -j 16 -wgridder-accuracy 0.0001 -channels-out 3 -join-channels -fit-spectral-pol 2 -auto-mask 10.0 -data-column DATA -field 0 -no-update-model-required -memory-limit 48 -no-mf-weighting -padding 1.3 -major-iteration-mode single -auto-mask-nmiter 2 /home/gijs/rang-data/outputs/20261223-compact-subminor-633/run.ms
+2026-12-23T22:12:20+0200 end {"name": "R3", "arm": "R", "rc": 0, "wall_s": 304.02, "cpu_s": 3738.3, "peak_rss_gb": 12.354, "neighbour_mean": 0.27, "uptime": "22:12:20 up 46 days,  2:07, 10 users,  load average: 11.53, 12.74, 9.82", "valid": true}
+2026-12-23T22:12:20+0200 start F3 /home/gijs/rang-data/outputs/20261223-compact-subminor-633/venv/bin/python -m snel.gemclean -name /home/gijs/rang-data/outputs/20261223-compact-subminor-633/F3/image -size 4096 4096 -scale 2asec -weight briggs 0.0 -niter 1000000 -gain 0.1 -mgain 0.9 -auto-threshold 0.5 -j 16 -wgridder-accuracy 0.0001 -channels-out 3 -join-channels -fit-spectral-pol 2 -auto-mask 10.0 -data-column DATA -field 0 -no-update-model-required -memory-limit 48 -no-mf-weighting -padding 1.3 -major-iteration-mode single -auto-mask-nmiter 2 -fast-subminor /home/gijs/rang-data/outputs/20261223-compact-subminor-633/run.ms
+2026-12-23T22:15:30+0200 end {"name": "F3", "arm": "F", "rc": 0, "wall_s": 190.22, "cpu_s": 1968.1, "peak_rss_gb": 12.263, "neighbour_mean": 0.27, "uptime": "22:15:30 up 46 days,  2:10, 10 users,  load average: 9.22, 11.62, 9.95", "valid": true}
+2026-12-23T22:15:30+0200 start W apptainer exec /home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif stdbuf -oL -eL wsclean -name /home/gijs/rang-data/outputs/20261223-compact-subminor-633/W/image -field 0 -data-column DATA -weight briggs 0 -size 4096 4096 -padding 1.3 -scale 2.0asec -niter 1000000 -gain 0.1 -mgain 0.9 -pol I -channels-out 3 -join-channels -auto-threshold 0.5 -auto-mask 10 -fit-spectral-pol 2 -save-source-list -no-mf-weighting -j 16 -abs-mem 100 -parallel-gridding 3 -gridder wgridder -major-iteration-mode single -no-update-model-required -auto-mask-nmiter 2 /home/gijs/rang-data/outputs/20261223-compact-subminor-633/run.ms
+2026-12-23T22:19:56+0200 end {"name": "W", "arm": "W", "rc": 0, "wall_s": 265.54, "cpu_s": 1444.6, "peak_rss_gb": 6.963, "neighbour_mean": 0.32, "uptime": "22:19:56 up 46 days,  2:15, 10 users,  load average: 6.26, 8.44, 8.99", "valid": true}
+2026-12-23T22:19:56+02:00 runs rc=0
+{"a": "/home/gijs/rang-data/outputs/20261223-compact-subminor-633/R1/image", "b": "/home/gijs/rang-data/outputs/20261223-compact-subminor-633/W/image", "radius_deg": 0.95, "resid_rrms_a": 7.315192396890779e-05, "resid_rrms_b": 7.322277046414456e-05, "resid_rrms_ratio": 0.9990324526812125, "diff_rms": 4.012686429851057e-06, "diff_rrms": 2.021636877725541e-06, "diff_max_abs": 0.00035199522972106934, "peak_a": 0.17627635598182678, "peak_b": 0.1763581931591034, "model_sum_a": 4.116058002057798, "model_sum_b": 4.110381341223729, "diff_rms_over_resid_b": 0.05480107355151186, "peak_ratio": 0.9995359604461201, "model_sum_ratio": 1.001381054545265}
+{"a": "/home/gijs/rang-data/outputs/20261223-compact-subminor-633/F1/image", "b": "/home/gijs/rang-data/outputs/20261223-compact-subminor-633/W/image", "radius_deg": 0.95, "resid_rrms_a": 7.32063137107616e-05, "resid_rrms_b": 7.322277046414456e-05, "resid_rrms_ratio": 0.9997752508778532, "diff_rms": 1.7285740143813281e-06, "diff_rrms": 1.090580666277674e-06, "diff_max_abs": 0.00011037453077733517, "peak_a": 0.1763509213924408, "peak_b": 0.1763581931591034, "model_sum_a": 4.111549465949338, "model_sum_b": 4.110381341223729, "diff_rms_over_resid_b": 0.023607055611584233, "peak_ratio": 0.9999587670607624, "model_sum_ratio": 1.0002841888935934}
+{"a": "/home/gijs/rang-data/outputs/20261223-compact-subminor-633/F2/image", "b": "/home/gijs/rang-data/outputs/20261223-compact-subminor-633/W/image", "radius_deg": 0.95, "resid_rrms_a": 7.32063137107616e-05, "resid_rrms_b": 7.322277046414456e-05, "resid_rrms_ratio": 0.9997752508778532, "diff_rms": 1.7285740143813281e-06, "diff_rrms": 1.090580666277674e-06, "diff_max_abs": 0.00011037453077733517, "peak_a": 0.1763509213924408, "peak_b": 0.1763581931591034, "model_sum_a": 4.111549465949338, "model_sum_b": 4.110381341223729, "diff_rms_over_resid_b": 0.023607055611584233, "peak_ratio": 0.9999587670607624, "model_sum_ratio": 1.0002841888935934}
+{"a": "/home/gijs/rang-data/outputs/20261223-compact-subminor-633/R2/image", "b": "/home/gijs/rang-data/outputs/20261223-compact-subminor-633/W/image", "radius_deg": 0.95, "resid_rrms_a": 7.315192396890779e-05, "resid_rrms_b": 7.322277046414456e-05, "resid_rrms_ratio": 0.9990324526812125, "diff_rms": 4.012686429851057e-06, "diff_rrms": 2.021636877725541e-06, "diff_max_abs": 0.00035199522972106934, "peak_a": 0.17627635598182678, "peak_b": 0.1763581931591034, "model_sum_a": 4.116058002057798, "model_sum_b": 4.110381341223729, "diff_rms_over_resid_b": 0.05480107355151186, "peak_ratio": 0.9995359604461201, "model_sum_ratio": 1.001381054545265}
+{"a": "/home/gijs/rang-data/outputs/20261223-compact-subminor-633/R3/image", "b": "/home/gijs/rang-data/outputs/20261223-compact-subminor-633/W/image", "radius_deg": 0.95, "resid_rrms_a": 7.315192396890779e-05, "resid_rrms_b": 7.322277046414456e-05, "resid_rrms_ratio": 0.9990324526812125, "diff_rms": 4.012686429851057e-06, "diff_rrms": 2.021636877725541e-06, "diff_max_abs": 0.00035199522972106934, "peak_a": 0.17627635598182678, "peak_b": 0.1763581931591034, "model_sum_a": 4.116058002057798, "model_sum_b": 4.110381341223729, "diff_rms_over_resid_b": 0.05480107355151186, "peak_ratio": 0.9995359604461201, "model_sum_ratio": 1.001381054545265}
+{"a": "/home/gijs/rang-data/outputs/20261223-compact-subminor-633/F3/image", "b": "/home/gijs/rang-data/outputs/20261223-compact-subminor-633/W/image", "radius_deg": 0.95, "resid_rrms_a": 7.32063137107616e-05, "resid_rrms_b": 7.322277046414456e-05, "resid_rrms_ratio": 0.9997752508778532, "diff_rms": 1.7285740143813281e-06, "diff_rrms": 1.090580666277674e-06, "diff_max_abs": 0.00011037453077733517, "peak_a": 0.1763509213924408, "peak_b": 0.1763581931591034, "model_sum_a": 4.111549465949338, "model_sum_b": 4.110381341223729, "diff_rms_over_resid_b": 0.023607055611584233, "peak_ratio": 0.9999587670607624, "model_sum_ratio": 1.0002841888935934}
+{
+ "verdict_F": "meets the image bounds",
+ "cost": {
+  "deconvolution_cpu_s": {
+   "pairs": [
+    [
+     "F1",
+     "R1"
+    ],
+    [
+     "F2",
+     "R2"
+    ],
+    [
+     "F3",
+     "R3"
+    ]
+   ],
+   "rounds": [
+    0.1457,
+    0.1438,
+    0.1423
+   ],
+   "median": 0.1438
+  },
+  "deconvolution_inclusive_cpu_s": {
+   "pairs": [
+    [
+     "F1",
+     "R1"
+    ],
+    [
+     "F2",
+     "R2"
+    ],
+    [
+     "F3",
+     "R3"
+    ]
+   ],
+   "rounds": [
+    0.1817,
+    0.1837,
+    0.1874
+   ],
+   "median": 0.1837
+  },
+  "cpu_s": {
+   "pairs": [
+    [
+     "F1",
+     "R1"
+    ],
+    [
+     "F2",
+     "R2"
+    ],
+    [
+     "F3",
+     "R3"
+    ]
+   ],
+   "rounds": [
+    0.5271,
+    0.5266,
+    0.5265
+   ],
+   "median": 0.5266
+  },
+  "wall_s": {
+   "pairs": [
+    [
+     "F1",
+     "R1"
+    ],
+    [
+     "F2",
+     "R2"
+    ],
+    [
+     "F3",
+     "R3"
+    ]
+   ],
+   "rounds": [
+    0.6253,
+    0.6251,
+    0.6257
+   ],
+   "median": 0.6253
+  },
+  "peak_rss_gb": {
+   "pairs": [
+    [
+     "F1",
+     "R1"
+    ],
+    [
+     "F2",
+     "R2"
+    ],
+    [
+     "F3",
+     "R3"
+    ]
+   ],
+   "rounds": [
+    0.9908,
+    1.0004,
+    0.9926
+   ],
+   "median": 0.9926
+  }
+ },
+ "bounds": {
+  "R1": {
+   "mask_iteration_matches": true,
+   "major_within_one": true,
+   "model_flux_within_1pc": true,
+   "diff_rms_le_0.10_sigma_w": true,
+   "sigma_within_1pc": true,
+   "peak_within_1pc": true
+  },
+  "F1": {
+   "mask_iteration_matches": true,
+   "major_within_one": true,
+   "model_flux_within_1pc": true,
+   "diff_rms_le_0.10_sigma_w": true,
+   "sigma_within_1pc": true,
+   "peak_within_1pc": true
+  },
+  "F2": {
+   "mask_iteration_matches": true,
+   "major_within_one": true,
+   "model_flux_within_1pc": true,
+   "diff_rms_le_0.10_sigma_w": true,
+   "sigma_within_1pc": true,
+   "peak_within_1pc": true
+  },
+  "R2": {
+   "mask_iteration_matches": true,
+   "major_within_one": true,
+   "model_flux_within_1pc": true,
+   "diff_rms_le_0.10_sigma_w": true,
+   "sigma_within_1pc": true,
+   "peak_within_1pc": true
+  },
+  "R3": {
+   "mask_iteration_matches": true,
+   "major_within_one": true,
+   "model_flux_within_1pc": true,
+   "diff_rms_le_0.10_sigma_w": true,
+   "sigma_within_1pc": true,
+   "peak_within_1pc": true
+  },
+  "F3": {
+   "mask_iteration_matches": true,
+   "major_within_one": true,
+   "model_flux_within_1pc": true,
+   "diff_rms_le_0.10_sigma_w": true,
+   "sigma_within_1pc": true,
+   "peak_within_1pc": true
+  }
+ }
+}
+2026-12-23T22:20:26+02:00 score rc=0 STEP1-DONE

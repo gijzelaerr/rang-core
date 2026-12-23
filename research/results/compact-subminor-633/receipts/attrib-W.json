@@ -1,0 +1,105 @@
+{
+ "rows": [
+  {
+   "busy_hist": {
+    "1": 51,
+    "2": 20,
+    "3": 1,
+    "4": 1,
+    "6": 17,
+    "7": 14,
+    "8": 20,
+    "12": 12,
+    "13": 33,
+    "14": 1,
+    "16": 3,
+    "17": 2,
+    "18": 17
+   },
+   "component": "wsclean: wsclean degrid/predict",
+   "cores": 7.25,
+   "cpu_s": 747.8,
+   "mean_busy_threads": 7.46,
+   "sys_s": 32.9,
+   "wall_s": 103.1
+  },
+  {
+   "busy_hist": {
+    "0": 1,
+    "1": 22,
+    "2": 51,
+    "3": 27,
+    "4": 1,
+    "5": 1,
+    "7": 8,
+    "8": 50,
+    "9": 1,
+    "12": 27,
+    "13": 3
+   },
+   "component": "wsclean: wsclean grid+FFT",
+   "cores": 5.47,
+   "cpu_s": 563.4,
+   "mean_busy_threads": 5.43,
+   "sys_s": 44.5,
+   "wall_s": 103.1
+  },
+  {
+   "busy_hist": {
+    "1": 45,
+    "16": 13
+   },
+   "component": "wsclean: wsclean deconvolution",
+   "cores": 3.38,
+   "cpu_s": 105.2,
+   "mean_busy_threads": 4.36,
+   "sys_s": 25.7,
+   "wall_s": 31.1
+  },
+  {
+   "busy_hist": {
+    "1": 41
+   },
+   "component": "wsclean: wsclean reorder (I/O)",
+   "cores": 0.98,
+   "cpu_s": 21.3,
+   "mean_busy_threads": 1.0,
+   "sys_s": 9.4,
+   "wall_s": 21.8
+  },
+  {
+   "busy_hist": {
+    "1": 9
+   },
+   "component": "wsclean: wsclean restore+write",
+   "cores": 1.36,
+   "cpu_s": 6.5,
+   "mean_busy_threads": 1.0,
+   "sys_s": 3.9,
+   "wall_s": 4.8
+  },
+  {
+   "busy_hist": {
+    "0": 1,
+    "1": 1
+   },
+   "component": "wsclean: wsclean (other)",
+   "cores": 0.37,
+   "cpu_s": 0.4,
+   "mean_busy_threads": 0.5,
+   "sys_s": 0.2,
+   "wall_s": 1.0
+  },
+  {
+   "busy_hist": {
+    "0": 494
+   },
+   "component": "other",
+   "cores": 0.0,
+   "cpu_s": 0.0,
+   "mean_busy_threads": 0.0,
+   "sys_s": 0.0,
+   "wall_s": 265.0
+  }
+ ]
+}
