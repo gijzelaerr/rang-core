@@ -911,3 +911,6 @@ tests/test_spectrum_columns_592.py,128,a,-,-,-,0,-,-
 research/results/dual-mask-430/run.sh,23,a,-,-,-,0,-,-
 research/results/dual-mask-430/score.py,62,a,-,-,-,0,-,-
 research/results/parang-flip-595/fit595.py,98,a,-,-,-,0,-,-
+research/results/xf-step-608/README.md,158,a,-,-,-,0,-,-
+research/results/xf-step-608/simulate.py,156,a,-,-,-,0,-,-
+research/results/xf-step-608/spectra.csv.gz,36866,a,-,-,-,0,-,-
