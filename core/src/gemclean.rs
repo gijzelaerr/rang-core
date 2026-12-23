@@ -333,6 +333,7 @@ impl Convolver {
     /// [`Convolver::apply_into_with`] for the output rows `y` with
     /// `needed[y]` only: a pair of rows neither of which is needed keeps what
     /// `out` held, and every other row has the full convolution's bits.
+    #[cfg(test)]
     pub(crate) fn apply_rows_into_with(
         &self,
         input: &[f64],
