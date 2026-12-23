@@ -221,6 +221,33 @@ impl Image {
         })
     }
 
+    /// A contiguous band of a dense residual. With `-reorder` each worker
+    /// reads only its band, through its own file handle.
+    pub(super) fn band(&self, start: usize, len: usize) -> Result<Values<'_>, String> {
+        let range = start..start + len;
+        Ok(match self {
+            Image::Wide(v) => Values::Wide(Kept::Borrowed(&v[range])),
+            Image::Narrow(v) => Values::Narrow(Kept::Borrowed(&v[range])),
+            Image::Filed {
+                file,
+                offset,
+                single,
+                ..
+            } => {
+                if *single {
+                    let mut v = vec![0.0_f32; len];
+                    file.read_at_into(offset + 4 * start as u64, &mut v)?;
+                    Values::Narrow(Kept::Read(v))
+                } else {
+                    let mut v = vec![0.0_f64; len];
+                    file.read_at_into(offset + 8 * start as u64, &mut v)?;
+                    Values::Wide(Kept::Read(v))
+                }
+            }
+            Image::Sparse { .. } => unreachable!("only models are sparse"),
+        })
+    }
+
     /// The values as `f64`.
     pub(crate) fn to_vec(&self) -> Result<Vec<f64>, String> {
         Ok(match self.values()? {

@@ -1,0 +1,53 @@
+{
+  "joined": {
+    "fits_compared": 20,
+    "differences": [],
+    "sha256": {
+      "hashes.txt": "06ad057989c7611cef8a197809bbb8218713eb3221633136753be9b17cbb0a94",
+      "metrics.json": "c97fe18a5bd179bc311bdc3376547b4098d3b5422d917253556e7ec6e5e1f361",
+      "g-mask.json": "95581d4aa9c9ebef77b5c8df2235381b2acc677837cee076db7d2e174457e79b"
+    },
+    "before": {
+      "minor_heap_peak_bytes": 94455489,
+      "peak_memory_bytes": 112828416
+    },
+    "after": {
+      "minor_heap_peak_bytes": 92358335,
+      "peak_memory_bytes": 103702528
+    }
+  },
+  "resident": {
+    "fits_compared": 85,
+    "differences": [],
+    "sha256": {
+      "hashes.txt": "bee5e946d14290049dacaaca4629abfb20a2bf8cd5bfc5932f0063644b2f4525",
+      "metrics.json": "3a87db99964963685a36bf2455fb12fb5e97873b00b433ec7c58335b56e2cc2f",
+      "g-mask.json": "1845bce63ca844518dc9d0ea36d86a18e2635383ac228129c1385d93e75be435"
+    },
+    "before": {
+      "minor_heap_peak_bytes": 44916931,
+      "peak_memory_bytes": 82972672
+    },
+    "after": {
+      "minor_heap_peak_bytes": 43869871,
+      "peak_memory_bytes": 83038208
+    }
+  },
+  "filed": {
+    "fits_compared": 85,
+    "differences": [],
+    "sha256": {
+      "hashes.txt": "d781ff45a799b9ab054c2ab8b53b0ac0343e52da170c9960cdcd0cbf63f10abb",
+      "metrics.json": "6a586af0d42ef315935d740bbf4bc19b548a9796c5d5d631e7f9670244b33ab1",
+      "g-mask.json": "8274e37e9a052d9841aecbc8e31098213e2abb98f5aa6efddd9d7ffb2c6801c0"
+    },
+    "before": {
+      "minor_heap_peak_bytes": 80513416,
+      "peak_memory_bytes": 90464256
+    },
+    "after": {
+      "minor_heap_peak_bytes": 77099937,
+      "peak_memory_bytes": 87113728
+    }
+  }
+}

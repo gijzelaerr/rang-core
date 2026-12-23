@@ -56,6 +56,9 @@ pub(crate) struct ConvolverBuffers {
     rows: Vec<C64>,
     /// Per row of the input: not all zero. A zero row's spectrum is not stored.
     nonzero: Vec<bool>,
+    /// Accumulated forward-row and column seconds for the #632 microbenchmark.
+    #[cfg(test)]
+    pub(super) spectral_seconds: [f64; 2],
 }
 
 /// Columns of the half spectrum transformed together: a task's work space then
@@ -644,7 +647,7 @@ impl Convolver {
         let n = self.n;
         let m = self.m;
         let keep = self.keep;
-        let ConvolverBuffers { rows, nonzero } = buffers;
+        let ConvolverBuffers { rows, nonzero, .. } = buffers;
         // Grown, never shrunk: a work space shared by convolvers of several
         // grids (a channel's lane, research/conv-channel-parallel.md) is not
         // zero-filled again each time a wider one follows a narrower one.
@@ -654,7 +657,11 @@ impl Convolver {
             rows.resize(n * keep, ZERO);
         }
         nonzero.resize(n, false);
+        #[cfg(test)]
+        let start = std::time::Instant::now();
         self.forward_rows(n, |y, x| input[y * n + x], n, rows, nonzero);
+        #[cfg(test)]
+        let columns = std::time::Instant::now();
         let (forward, inverse) = (&self.forward, &self.inverse);
         let scale = (1.0 / (m * m) as f64) as R;
         let stride = m + COLUMN_PAD;
@@ -725,6 +732,68 @@ impl Convolver {
                     }
                 },
             );
+        #[cfg(test)]
+        {
+            buffers.spectral_seconds[0] += (columns - start).as_secs_f64();
+            buffers.spectral_seconds[1] += columns.elapsed().as_secs_f64();
+        }
+    }
+
+    /// Invert two real rows together, including the final unpaired row.
+    /// The real and imaginary parts stay in the thread's scratch until used.
+    fn inverse_pair<'a>(&self, chunk: &[C64], work: &'a mut ConvolverWork) -> &'a [C64] {
+        let (m, keep) = (self.m, self.keep);
+        let half = m / 2 + 1;
+        let (z, s, _) = work;
+        let z = &mut z[..m];
+        let two = chunk.len() == 2 * keep;
+        let (a, b) = chunk.split_at(keep);
+        for (k, cell) in z.iter_mut().enumerate() {
+            let (ka, conj) = if k < half { (k, false) } else { (m - k, true) };
+            if ka >= keep {
+                *cell = ZERO;
+                continue;
+            }
+            let mut p = a[ka];
+            let mut q = if two { b[ka] } else { ZERO };
+            if conj {
+                p = p.conj();
+                q = q.conj();
+            }
+            // z = p + i q
+            *cell = Complex::new(p.re - q.im, p.im + q.re);
+        }
+        self.inverse.process_with_scratch(z, s);
+        &z[..self.n]
+    }
+
+    /// Hand each inverse pair directly to its output band, in row order.
+    /// An even band height keeps the same FFT pairs as `rows_to_image`.
+    pub(super) fn apply_bands<B: Send>(
+        &self,
+        input: &[f64],
+        buffers: &mut ConvolverBuffers,
+        height: usize,
+        bands: impl IndexedParallelIterator<Item = Result<B, String>>,
+        put: impl Fn(&mut B, usize, &[C64]) + Sync,
+    ) -> Result<(), String> {
+        assert_eq!(input.len(), self.n * self.n);
+        assert!(height.is_multiple_of(2));
+        assert_eq!(bands.len(), self.n.div_ceil(height));
+        self.spectral_pass(input, buffers, None);
+        buffers.rows[..self.n * self.keep]
+            .par_chunks(height * self.keep)
+            .zip(bands)
+            .try_for_each_init(
+                || self.lease(),
+                |work, (rows, band)| {
+                    let mut band = band?;
+                    for (i, pair) in rows.chunks(2 * self.keep).enumerate() {
+                        put(&mut band, 2 * i, self.inverse_pair(pair, work));
+                    }
+                    Ok(())
+                },
+            )
     }
 
     /// The last pass of a convolution: `rows` (`n × keep`, the first `n` rows
@@ -733,10 +802,7 @@ impl Convolver {
     /// left as it was in `out`.
     fn rows_to_image(&self, rows: &[C64], out: &mut [f64], mode: Combine, needed: Option<&[bool]>) {
         let n = self.n;
-        let m = self.m;
-        let half = m / 2 + 1;
         let keep = self.keep;
-        let inverse = &self.inverse;
         rows.par_chunks(2 * keep)
             .zip(out.par_chunks_mut(2 * n))
             .enumerate()
@@ -749,26 +815,7 @@ impl Convolver {
                             return;
                         }
                     }
-                    let (z, s, _) = &mut **work;
-                    let z = &mut z[..m];
-                    let two = chunk.len() == 2 * keep;
-                    let (a, b) = chunk.split_at(keep);
-                    for (k, cell) in z.iter_mut().enumerate() {
-                        let (ka, conj) = if k < half { (k, false) } else { (m - k, true) };
-                        if ka >= keep {
-                            *cell = ZERO;
-                            continue;
-                        }
-                        let mut p = a[ka];
-                        let mut q = if two { b[ka] } else { ZERO };
-                        if conj {
-                            p = p.conj();
-                            q = q.conj();
-                        }
-                        // z = p + i q
-                        *cell = Complex::new(p.re - q.im, p.im + q.re);
-                    }
-                    inverse.process_with_scratch(z, s);
+                    let z = self.inverse_pair(chunk, work);
                     let (first, second) = o.split_at_mut(n);
                     match mode {
                         Combine::Set => {
