@@ -33,7 +33,7 @@ step() {  # NAME HOLD... -- CMD
   log "start $n"; "$@"; local rc=$?; log "end $n rc=$rc"; return $rc
 }
 step prep $lock --slots 4 --mem 8 -- $NI $P prep || { why="STOPPED at prep"; exit 1; }
-step onegc $lock --slots 16 --mem 140 -- $NI $P onegc || { why="STOPPED at onegc"; exit 1; }
+step onegc $lock --slots 16 --mem 140 -- $NI $P onegc || { why="STOPPED at onegc (failed, or the replayed upstream differs from #430 R3: see onegc-differs.json)"; exit 1; }
 exclusive() {  # NAME: up to 3 tries; exit 5 (neighbour load) waits and repeats
   local n=$1
   for try in 1 2 3; do

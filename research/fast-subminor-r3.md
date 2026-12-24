@@ -95,8 +95,25 @@ choices the plan leaves open, labelled as choices.
    once `R/target.ms` exists; then every arm makes its own `run.ms` from `R/target.ms`
    with `prep.py arm`, the command r.sh and q.sh use (held-out channels flagged), so Q
    and R start from the same visibilities. The tree hashes of R's and Q's `run.ms` are
-   recorded. If the replayed flags or caltables differ from #430's, the run goes on
-   (all arms share the replay) and the difference is reported.
+   recorded.
+
+   **3a. Check of the replayed `R/target.ms` before any arm (added 2026-12-24 08:10 SAST
+   at the coordinator's request, before any run; replaces the earlier sentence that a
+   difference would be reported and the run continued).** #430's receipts record no hash
+   of `R/target.ms` and no DATA checksum. What they record: the FLAG cells of
+   `R/target.ms` and their flagged fraction (`R3/run/post/gainflag.json`: 9,289,728,000
+   cells, 0.6268068955302029), the flag stage's `flag_sha256` on the full MS
+   (`R-flag-summary.json`), and, in #430's run root, the caltables that make
+   `CORRECTED_DATA`, from which the split's DATA is taken. `fingerprint.py` reads
+   `R/target.ms`'s FLAG as gainflag.py does (rows, cells, the flagged count exactly);
+   the flag hash and every caltable file hash are compared too. **All must be equal; any
+   difference stops the chain before any arm** (`onegc-differs.json`) and writes DONE
+   with the reason, because the frozen `bounds.json` and #430's archived products would
+   then not be comparable. As a stand-in for the missing DATA checksum the replay's file
+   hashes of `R/target.ms` are recorded for later replays (no reference to compare with).
+   The selfcal receipt's `run.ms` listing (91 files, 112,794,734,681 B) is size and mtime
+   based and was taken after two aborted attempts had opened that MS, so it is reported,
+   not compared.
 4. **Disk.** From #430 R3's quota log, the upstream peaks at about +585 G (working copy
    448 G plus `target.ms` about 137 G), each arm's `run.ms` about 145 G plus 75-100 G of
    columns, each score MS 246 G. With the 9,500 G cap the chain waits up to 2 h after the

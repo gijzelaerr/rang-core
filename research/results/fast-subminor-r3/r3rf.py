@@ -266,8 +266,25 @@ def onegc():
     )[:50]
     dump(T / "ref/calibrate-replay.json", cal)
     rec["target_ms_files"] = len(list(TARGET.rglob("*")))
+    # Item 3a: R/target.ms against #430's receipts; a difference stops the chain here.
+    sh([PY, HERE / "fingerprint.py", TARGET, T / "ref/target-fingerprint.json"])
+    fp = jl(T / "ref/target-fingerprint.json")
+    rec["target_fingerprint"] = fp
+    rec["target_tree_sha256"] = str(T / "ref/target-tree-sha256.json")
+    dump(
+        T / "ref/target-tree-sha256.json", tree_sha(TARGET)
+    )  # for later replays; no reference
+    rec["upstream_equal"] = (
+        fp["equal"] and rec["flag_sha256_equal"] and rec["caltables_equal"]
+    )
     remove(run / "1752217944.ms")
     rec["quota_after"] = used_g()
+    if not rec["upstream_equal"]:
+        dump(T / "onegc-differs.json", rec)
+        log("onegc differs", json.dumps(rec))
+        sys.exit(
+            "STOP: the replayed upstream differs from #430 R3's receipts (amendment 1, 3a)"
+        )
     dump(T / "onegc.json", rec)
     log("onegc", json.dumps(rec))
 
