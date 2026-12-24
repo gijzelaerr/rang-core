@@ -645,7 +645,7 @@ def _file_entry(path, content):
     return stat, f"{stat.st_size}:{stat.st_mtime_ns}"
 
 
-def _path_record(path, content):
+def _path_record(path, content, *, threads=1):
     """A path as a receipt entry: a file by its content SHA256; a directory
     by a SHA256 over the POSIX relative path and either the content SHA256
     (`tree_sha256`, with `content`) or the size and mtime (`listing_sha256`)
@@ -659,18 +659,30 @@ def _path_record(path, content):
         (p for p in path.rglob("*") if p.is_file()),
         key=lambda p: p.relative_to(path).as_posix(),
     )
+
     # Another process may write in the directory while it is walked: the MCP
     # job file lives in `<run>/mcp/jobs/` and its runner replaces it through
     # `<job>.json.tmp` while the run starts (issue 438). A file that vanishes
     # between the listing and its read is left out; each file is statted once.
     # On Windows a file in the middle of a replace refuses to open
     # (PermissionError) for a moment: that read is retried for a short while.
-    digest, files, total = sha256(), 0, 0
-    for p in listed:
+    def read(p):
         try:
-            stat, entry = _retry_while_replaced(lambda p=p: _file_entry(p, content))
+            return _retry_while_replaced(lambda: _file_entry(p, content))
         except FileNotFoundError:
+            return None
+
+    if content and threads != 1:
+        from . import core_tasks
+
+        entries = core_tasks.map_file_hashes(read, listed, threads)
+    else:
+        entries = map(read, listed)
+    digest, files, total = sha256(), 0, 0
+    for p, result in zip(listed, entries, strict=True):
+        if result is None:
             continue
+        stat, entry = result
         digest.update(p.relative_to(path).as_posix().encode())
         digest.update(entry.encode())
         files += 1
@@ -824,6 +836,7 @@ class Receipt:
     def __init__(self, command, stage, verb, paths, pinned):
         self.command, self.stage, self.verb = command, stage, verb
         self.pinned = pinned
+        self.hash_threads = None if stage == "selfcal" else 1
         self.paths = [str(a) for a in paths if a and not str(a).startswith("-")]
         self.before = {
             p: _path_record(p, content=False) for p in self.paths if Path(p).exists()
@@ -842,7 +855,7 @@ class Receipt:
             if not Path(p).exists():
                 continue
             if p not in self.before:
-                outputs.append(_path_record(p, content=True))
+                outputs.append(_path_record(p, content=True, threads=self.hash_threads))
                 continue
             inputs.append(self.before[p])
             if _path_record(p, content=False) != self.before[p]:
@@ -1519,6 +1532,8 @@ def _pipeline(argv, options, pinned):
         if core_pipeline.is_store(ms):  # before the stages' keys are checked
             core_pipeline.refuse_store_stages(ms, stages)
         config = core_config.validate(raw, stages, source=Path(args.config))
+        if name == "selfcal":
+            receipt.hash_threads = core_pipeline.selfcal_hash_threads(config)
         common = {
             "force": [s for s in force if s != "average"],
             "log": log,

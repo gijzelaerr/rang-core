@@ -3806,3 +3806,59 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-23 | overhead-f shifted Gaussian check, 4 slots, glacier Windows shared | S1 control PSFs | 1.01 s | – | `outputs/oh/zero2.log`, including lock, all 67,108,864 samples match by `to_bits` |
 | 2026-12-23 | overhead-f scoped quick check, 4 slots, glacier Windows shared | Rust, GeMClean, licence register and output hashes | 450 s | – | `outputs/check/20261223T205745Z-quick.log`, pytest denied shared temp access, output hashes passed |
 | 2026-12-23 | overhead-f scoped quick check, 4 slots, glacier Windows shared | same selection with worktree pytest temp | 169 s | – | `outputs/check/20261223T210524Z-quick.log`, PASS including eight output-hash stages |
+| 2026-12-24 | #637 maturin release, glacier shared 4 | 71964f06 | 255 s | – | Rust 1.100.1, CPython 3.13.16, `outputs/637/build.log` |
+| 2026-12-24 | #637 C5 setup, glacier shared 4 | first attempt | ~5.5 s | – | log duration, WriteBack rejected DATA, `outputs/637/make.log` |
+| 2026-12-24 | #637 C5 setup, glacier shared 4 | 15,624 × 512 × 4 | 3.453 s | 2261 MiB | injected at creation, `outputs/637/make2.log` |
+| 2026-12-24 | #637 selfcal base8, glacier shared 8 | C5, first baseline | 12.3097 s | 578 MiB | `outputs/637/base8.log`, parent peak |
+| 2026-12-24 | #637 selfcal base1, glacier shared 1 | C5, first baseline | 31.5947 s | 562 MiB | `outputs/637/base1.log`, parent peak |
+| 2026-12-24 | #637 isolated probes, glacier shared 8 | 5 pairs on C5 | ~4.3 s | – | log duration, SHA and solve reads, `outputs/637/probe.log` |
+| 2026-12-24 | #637 selfcal p8_0A, glacier shared 8 | C5, base | 11.1005 s | 577 MiB | `outputs/637/p8_0A.log`, parent peak |
+| 2026-12-24 | #637 selfcal p8_0B, glacier shared 8 | C5, combined pilot | 10.8960 s | 578 MiB | `outputs/637/p8_0B.log`, parent peak |
+| 2026-12-24 | #637 selfcal p8_1B, glacier shared 8 | C5, combined pilot | 10.6100 s | 577 MiB | `outputs/637/p8_1B.log`, parent peak |
+| 2026-12-24 | #637 selfcal p8_1A, glacier shared 8 | C5, base | 10.9663 s | 577 MiB | `outputs/637/p8_1A.log`, parent peak |
+| 2026-12-24 | #637 selfcal p8_2A, glacier shared 8 | C5, base | 11.0285 s | 578 MiB | `outputs/637/p8_2A.log`, parent peak |
+| 2026-12-24 | #637 selfcal p8_2B, glacier shared 8 | C5, combined pilot | 10.5962 s | 577 MiB | `outputs/637/p8_2B.log`, parent peak |
+| 2026-12-24 | #637 selfcal p8_3B, glacier shared 8 | C5, combined pilot | 10.7814 s | 577 MiB | `outputs/637/p8_3B.log`, parent peak |
+| 2026-12-24 | #637 selfcal p8_3A, glacier shared 8 | C5, base | 11.0328 s | 578 MiB | `outputs/637/p8_3A.log`, parent peak |
+| 2026-12-24 | #637 selfcal p8_4A, glacier shared 8 | C5, base | 10.9695 s | 579 MiB | `outputs/637/p8_4A.log`, parent peak |
+| 2026-12-24 | #637 selfcal p8_4B, glacier shared 8 | C5, combined pilot | 10.6082 s | 577 MiB | `outputs/637/p8_4B.log`, parent peak |
+| 2026-12-24 | #637 selfcal p8_5B, glacier shared 8 | C5, combined pilot | 10.5235 s | 577 MiB | `outputs/637/p8_5B.log`, parent peak |
+| 2026-12-24 | #637 selfcal p8_5A, glacier shared 8 | C5, base | 10.9412 s | 578 MiB | `outputs/637/p8_5A.log`, parent peak |
+| 2026-12-24 | #637 selfcal h8_0A, glacier shared 8 | C5, base | 11.0069 s | 577 MiB | `outputs/637/h8_0A.log`, parent peak |
+| 2026-12-24 | #637 selfcal h8_0B, glacier shared 8 | C5, hash pilot | 10.6513 s | 577 MiB | `outputs/637/h8_0B.log`, parent peak |
+| 2026-12-24 | #637 selfcal h8_1B, glacier shared 8 | C5, hash pilot | 10.6480 s | 577 MiB | `outputs/637/h8_1B.log`, parent peak |
+| 2026-12-24 | #637 selfcal h8_1A, glacier shared 8 | C5, base | 10.9630 s | 577 MiB | `outputs/637/h8_1A.log`, parent peak |
+| 2026-12-24 | #637 selfcal h8_2A, glacier shared 8 | C5, base | 10.9887 s | 577 MiB | `outputs/637/h8_2A.log`, parent peak |
+| 2026-12-24 | #637 selfcal h8_2B, glacier shared 8 | C5, hash pilot | 10.5254 s | 577 MiB | `outputs/637/h8_2B.log`, parent peak |
+| 2026-12-24 | #637 selfcal h8_3B, glacier shared 8 | C5, hash pilot | 10.6567 s | 578 MiB | `outputs/637/h8_3B.log`, parent peak |
+| 2026-12-24 | #637 selfcal h8_3A, glacier shared 8 | C5, base | 11.1929 s | 579 MiB | `outputs/637/h8_3A.log`, parent peak |
+| 2026-12-24 | #637 selfcal h8_4A, glacier shared 8 | C5, base | 11.0028 s | 578 MiB | `outputs/637/h8_4A.log`, parent peak |
+| 2026-12-24 | #637 selfcal h8_4B, glacier shared 8 | C5, hash pilot | 10.5852 s | 578 MiB | `outputs/637/h8_4B.log`, parent peak |
+| 2026-12-24 | #637 selfcal h8_5B, glacier shared 8 | C5, hash pilot | 10.5881 s | 578 MiB | `outputs/637/h8_5B.log`, parent peak |
+| 2026-12-24 | #637 selfcal h8_5A, glacier shared 8 | C5, base | 10.9263 s | 577 MiB | `outputs/637/h8_5A.log`, parent peak |
+| 2026-12-24 | #637 selfcal f8_0A, glacier shared 8 | C5, base, post-run checker opened gain directory as file, failed | 11.0620 s | 581 MiB | `outputs/637/f8_0A.log`, parent peak |
+| 2026-12-24 | #637 selfcal r8_0A, glacier shared 8 | C5, base | 10.9825 s | 581 MiB | `outputs/637/r8_0A.log`, parent peak |
+| 2026-12-24 | #637 selfcal r8_0B, glacier shared 8 | C5, branch | 10.6958 s | 581 MiB | `outputs/637/r8_0B.log`, parent peak |
+| 2026-12-24 | #637 selfcal r8_1B, glacier shared 8 | C5, branch | 10.5072 s | 581 MiB | `outputs/637/r8_1B.log`, parent peak |
+| 2026-12-24 | #637 selfcal r8_1A, glacier shared 8 | C5, base | 11.3184 s | 581 MiB | `outputs/637/r8_1A.log`, parent peak |
+| 2026-12-24 | #637 selfcal r8_2A, glacier shared 8 | C5, base | 11.3029 s | 580 MiB | `outputs/637/r8_2A.log`, parent peak |
+| 2026-12-24 | #637 selfcal r8_2B, glacier shared 8 | C5, branch | 10.7627 s | 582 MiB | `outputs/637/r8_2B.log`, parent peak |
+| 2026-12-24 | #637 selfcal r8_3B, glacier shared 8 | C5, branch | 10.6593 s | 580 MiB | `outputs/637/r8_3B.log`, parent peak |
+| 2026-12-24 | #637 selfcal r8_3A, glacier shared 8 | C5, base | 11.1790 s | 581 MiB | `outputs/637/r8_3A.log`, parent peak |
+| 2026-12-24 | #637 selfcal r8_4A, glacier shared 8 | C5, base | 11.2572 s | 581 MiB | `outputs/637/r8_4A.log`, parent peak |
+| 2026-12-24 | #637 selfcal r8_4B, glacier shared 8 | C5, branch | 10.7152 s | 581 MiB | `outputs/637/r8_4B.log`, parent peak |
+| 2026-12-24 | #637 selfcal r8_5B, glacier shared 8 | C5, branch | 10.6734 s | 581 MiB | `outputs/637/r8_5B.log`, parent peak |
+| 2026-12-24 | #637 selfcal r8_5A, glacier shared 8 | C5, base | 11.0451 s | 582 MiB | `outputs/637/r8_5A.log`, parent peak |
+| 2026-12-24 | #637 selfcal r1_0A, glacier shared 1 | C5, base | 30.1376 s | 566 MiB | `outputs/637/r1_0A.log`, parent peak |
+| 2026-12-24 | #637 selfcal r1_0B, glacier shared 1 | C5, branch | 29.8917 s | 565 MiB | `outputs/637/r1_0B.log`, parent peak |
+| 2026-12-24 | #637 selfcal r1_1B, glacier shared 1 | C5, branch | 29.6442 s | 566 MiB | `outputs/637/r1_1B.log`, parent peak |
+| 2026-12-24 | #637 selfcal r1_1A, glacier shared 1 | C5, base | 29.7849 s | 567 MiB | `outputs/637/r1_1A.log`, parent peak |
+| 2026-12-24 | #637 selfcal r1_2A, glacier shared 1 | C5, base | 29.8399 s | 566 MiB | `outputs/637/r1_2A.log`, parent peak |
+| 2026-12-24 | #637 selfcal r1_2B, glacier shared 1 | C5, branch | 38.3697 s | 567 MiB | `outputs/637/r1_2B.log`, parent peak |
+| 2026-12-24 | #637 selfcal r1_3B, glacier shared 1 | C5, branch | 36.6441 s | 566 MiB | `outputs/637/r1_3B.log`, parent peak |
+| 2026-12-24 | #637 selfcal r1_3A, glacier shared 1 | C5, base | 37.0420 s | 566 MiB | `outputs/637/r1_3A.log`, parent peak |
+| 2026-12-24 | #637 scoped quick check, glacier shared 4 | native lint, fmt, Clippy, 13 pytest files, A1 | 117 s | – | `outputs/check/20261224T053045Z-quick.log`, 119 passed, 7 skipped, 335 hashes matched in 38.8 s |
+| 2026-12-24 | #637 hashing tests, glacier shared 4 | C5 and file reading | 2.59 s | – | `outputs/637/direct.log`, 3 passed |
+| 2026-12-24 | #637 review, glacier shared 4 | CLI thread budget regression on 31fef309 | 0.80 / 0.82 s | – | failed as expected, receipt used four workers with limits of two and one |
+| 2026-12-24 | #637 review, glacier shared 4 | `tests/test_selfcal_hashes_637.py` after fix | 2.34 s | – | 4 passed, no pools at one thread, six equal tree digests |
+| 2026-12-24 | #637 review scoped quick check, glacier shared 4 | native lint, fmt, Clippy, 11 pytest files, A1 | 57 s | – | `outputs/check/20261224T060812Z-quick.log`, 110 passed, 7 skipped, 335 hashes matched in 29.3 s |
