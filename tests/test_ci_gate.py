@@ -33,6 +33,12 @@ RED = "31bc42ad" + "0" * 32
 GREEN = "1d7b147a" + "0" * 32
 PENDING = "c500b31d" + "0" * 32
 NORUN = "48c2930a" + "0" * 32
+GREEN_JOBS = [
+    {"name": "lint", "conclusion": "success"},
+    {"name": "rust", "conclusion": "success"},
+    {"name": "pytest ubuntu-24.04", "conclusion": "success"},
+    {"name": "pytest windows-2025", "conclusion": "success"},
+]
 
 
 def _run(
@@ -72,10 +78,12 @@ ANSWERS = {
     "repos/o/r/actions/runs/1/jobs?per_page=100": {
         "jobs": [
             {"name": "lint", "conclusion": "success"},
+            {"name": "rust", "conclusion": "success"},
             {"name": "pytest ubuntu-24.04", "conclusion": "success"},
             {"name": "pytest windows-2025", "conclusion": "failure"},
         ]
     },
+    "repos/o/r/actions/runs/2/jobs?per_page=100": {"jobs": GREEN_JOBS},
     f"repos/o/r/actions/workflows/tests.yml/runs?head_sha={PENDING}&per_page=100": {
         "workflow_runs": [_run(4, PENDING, "in_progress", None)]
     },
@@ -125,25 +133,54 @@ def test_exit_codes(fake_gh, capsys):
     assert "ci_gate: FAIL (1/2 green)" in out
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="workflow success hides a skipped Windows job",
+@pytest.mark.parametrize(
+    "conclusion", ["skipped", "cancelled", "neutral", "failure", None]
 )
-def test_success_requires_windows_job(fake_gh, monkeypatch):
+def test_success_requires_windows_job(fake_gh, monkeypatch, capsys, conclusion):
+    windows = next(j for j in GREEN_JOBS if j["name"] == "pytest windows-2025")
+    monkeypatch.setitem(windows, "conclusion", conclusion)
+    assert ci_gate.main(["--repo", "o/r", "profile-443"]) == 1
+    out = capsys.readouterr().out
+    assert "failed: pytest windows-2025" in out
+    assert "ci_gate: FAIL (0/1 green)" in out
+
+
+@pytest.mark.parametrize("missing", [j["name"] for j in GREEN_JOBS])
+def test_missing_required_job(fake_gh, monkeypatch, missing):
+    jobs = [j for j in GREEN_JOBS if j["name"] != missing]
     monkeypatch.setitem(
-        ANSWERS,
-        "repos/o/r/actions/runs/2/jobs?per_page=100",
-        {
-            "jobs": [
-                {"name": "lint", "conclusion": "success"},
-                {"name": "rust", "conclusion": "success"},
-                {"name": "pytest ubuntu-24.04", "conclusion": "success"},
-                {"name": "pytest windows-2025", "conclusion": "skipped"},
-            ]
-        },
+        ANSWERS, "repos/o/r/actions/runs/2/jobs?per_page=100", {"jobs": jobs}
     )
-    assert ci_gate.main(["--repo", "o/r", "profile-443"]) != 0
+    result = ci_gate.check_head("o/r", "profile-443")
+    assert result["state"] == "red"
+    assert result["failed_jobs"] == [missing]
+
+
+def test_failed_run_with_successful_jobs(fake_gh, monkeypatch):
+    monkeypatch.setitem(
+        ANSWERS, "repos/o/r/actions/runs/1/jobs?per_page=100", {"jobs": GREEN_JOBS}
+    )
+    assert ci_gate.check_head("o/r", "31bc42ad")["state"] == "red"
+
+
+@pytest.mark.parametrize(
+    ("message", "exit_code"),
+    [
+        ("HTTP 404", 1),
+        ("gh: No commit found for SHA: heads/gone (HTTP 422)", 1),
+        ("gh: Validation Failed (HTTP 422)", 2),
+        ("connection failed", 2),
+    ],
+)
+def test_head_lookup_error(monkeypatch, capsys, message, exit_code):
+    def gh_api(path):
+        raise ci_gate.GateError(message)
+
+    monkeypatch.setattr(ci_gate, "gh_api", gh_api)
+    assert ci_gate.main(["--repo", "o/r", "gone"]) == exit_code
+    captured = capsys.readouterr()
+    assert message in captured.err
+    assert ("missing" in captured.out) == (exit_code == 1)
 
 
 def test_latest_attempt_wins():
@@ -171,6 +208,8 @@ def test_wait_for_a_run_to_appear(monkeypatch, capsys):
             return {"sha": sha}
         if "head_sha=" in path:
             return {"workflow_runs": next(runs)}
+        if path == "repos/o/r/actions/runs/6/jobs?per_page=100":
+            return {"jobs": GREEN_JOBS}
         return {"workflow_runs": []}
 
     monkeypatch.setattr(ci_gate, "gh_api", gh_api)
