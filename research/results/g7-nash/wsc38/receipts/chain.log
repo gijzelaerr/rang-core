@@ -1,0 +1,263 @@
+2026-12-23T15:05:25+02:00 chain at 9d5f53ff02158344831e48c02008b14ca08f21b1
+2026-12-23T15:37:27+02:00 3.8 SIF 37924c2608873120824c7a7e74403d76ab5caa7608eaea4b19f045182fee7877
+2026-12-23T15:44:39+02:00 chain.sh 1237325 killed (SIGKILL, no DONE): plan replaced by section 10.1 at 83f2393a
+2026-12-23T15:52:15+02:00 chain at bbd1b5b6f96d5f36d589ee692f7b0debc35f4a4f
+2026-12-23T17:48:17+02:00 3.8 SIF 37924c2608873120824c7a7e74403d76ab5caa7608eaea4b19f045182fee7877
+touch: cannot touch '/home/gijs/rang-data/outputs/20261223-wsc38/ok/smoke': No such file or directory
+2026-12-23T21:50:28+02:00 smoke ok; waiting for cpu-430
+2026-12-23T21:50:28+02:00 cpu-430: CHAIN-DONE; waiting for #633 step 1
+2026-12-23T22:20:28+02:00 #633 step 1 DONE: 2026-12-23T22:20:26+02:00 
+2026-12-23T22:20:28+02:00 quota 8939 G
+2026-12-23T22:20:28+02:00 start s-GD
+2026-12-23T22:20:50+0200 start GD-j16-r1
+2026-12-23T22:25:12+0200 end {"name": "GD-j16-r1", "rc": 0, "wall_s": 261.47, "cpu_s": 3432.6, "peak_rss_gb": 18.376, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T22:25:14+02:00 end s-GD rc=0
+2026-12-23T22:25:14+02:00 start s-GC
+2026-12-23T22:25:36+0200 start GC-j16-r1
+2026-12-23T22:28:32+0200 end {"name": "GC-j16-r1", "rc": 0, "wall_s": 174.84, "cpu_s": 2223.1, "peak_rss_gb": 13.137, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T22:28:34+02:00 end s-GC rc=0
+2026-12-23T22:28:34+02:00 start s-T4-WM
+2026-12-23T22:28:52+0200 start WM-j16-r1
+2026-12-23T22:33:15+02:00 chain.sh 1283025 killed (SIGKILL, no DONE) during the search: RF arm added (coordinator); step tags pre-marked in ok/ so this inner.sh ends after the search; steps rerun under a new hold with ok2/
+2026-12-23T22:33:25+0200 end {"name": "WM-j16-r1", "rc": 0, "wall_s": 271.68, "cpu_s": 1652.0, "peak_rss_gb": 8.017, "neighbour_mean": 0.3, "valid": true}
+2026-12-23T22:33:27+02:00 end s-T4-WM rc=0
+2026-12-23T22:33:27+02:00 start s-T4-WN
+2026-12-23T22:33:45+0200 start WN-j16-r1
+2026-12-23T22:37:51+02:00 chain at b2c24bd49e8282ae361d5ef0e84b8c2d4f04b642
+2026-12-23T22:37:52+02:00 3.8 SIF 37924c2608873120824c7a7e74403d76ab5caa7608eaea4b19f045182fee7877
+2026-12-23T22:37:52+02:00 smoke ok; waiting for cpu-430
+2026-12-23T22:37:52+02:00 cpu-430: CHAIN-DONE; waiting for #633 step 1
+2026-12-23T22:37:52+02:00 #633 step 1 DONE: 2026-12-23T22:20:26+02:00 
+2026-12-23T22:37:52+02:00 quota 8873 G
+2026-12-23T22:40:00+0200 end {"name": "WN-j16-r1", "rc": 0, "wall_s": 373.24, "cpu_s": 3296.2, "peak_rss_gb": 8.682, "neighbour_mean": 0.25, "valid": true}
+2026-12-23T22:40:02+02:00 end s-T4-WN rc=0
+2026-12-23T22:40:02+02:00 start s-IM-WN
+2026-12-23T22:40:21+0200 start WN-j16-r1
+2026-12-23T22:46:35+0200 end {"name": "WN-j16-r1", "rc": 0, "wall_s": 372.41, "cpu_s": 3295.5, "peak_rss_gb": 8.681, "neighbour_mean": 0.24, "valid": true}
+2026-12-23T22:46:37+02:00 end s-IM-WN rc=0
+2026-12-23T22:46:37+02:00 start s-IM-WM
+2026-12-23T22:46:55+0200 start WM-j16-r1
+2026-12-23T22:51:30+0200 end {"name": "WM-j16-r1", "rc": 0, "wall_s": 273.64, "cpu_s": 1653.9, "peak_rss_gb": 8.1, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T22:51:32+02:00 end s-IM-WM rc=0
+2026-12-23T22:51:32+02:00 search: >= 2 % faster: none
+{"WN": {"T4_wall": 373.24, "IM_wall": 372.41, "IM_rc": 0, "ratio": 0.9977762297717286, "faster_by_2pc": false, "image": null, "winner": "T4"}, "WM": {"T4_wall": 271.68, "IM_wall": 273.64, "IM_rc": 0, "ratio": 1.0072143698468785, "faster_by_2pc": false, "image": null, "winner": "T4"}}
+2026-12-23T22:51:33+02:00 3.8 flags: WN @shm, WM @shm
+2026-12-23T22:51:33+02:00 STEP1-END
+2026-12-23T22:51:33+02:00 STEP2-END
+2026-12-23T22:51:33+02:00 STEP3-END
+2026-12-23T22:51:33+02:00 INNER-END
+2026-12-23T22:51:53+02:00 3.8 flags: WN @shm, WM @shm
+2026-12-23T22:51:53+02:00 start GD-16-1
+2026-12-23T22:52:12+0200 start GD-j16-r1
+2026-12-23T22:56:35+0200 end {"name": "GD-j16-r1", "rc": 0, "wall_s": 262.03, "cpu_s": 3424.3, "peak_rss_gb": 18.366, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T22:56:37+02:00 end GD-16-1 rc=0
+2026-12-23T22:56:37+02:00 start WN-38-16-1
+2026-12-23T22:56:56+0200 start WN-j16-r1
+2026-12-23T23:03:10+0200 end {"name": "WN-j16-r1", "rc": 0, "wall_s": 372.55, "cpu_s": 3295.5, "peak_rss_gb": 8.681, "neighbour_mean": 0.24, "valid": true}
+2026-12-23T23:03:12+02:00 end WN-38-16-1 rc=0
+2026-12-23T23:03:12+02:00 start WN-37-16-1
+2026-12-23T23:03:31+0200 start WN-j16-r1
+2026-12-23T23:09:58+0200 end {"name": "WN-j16-r1", "rc": 0, "wall_s": 385.17, "cpu_s": 3455.0, "peak_rss_gb": 8.349, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T23:10:00+02:00 end WN-37-16-1 rc=0
+2026-12-23T23:10:00+02:00 start WN-38-16-2
+2026-12-23T23:10:19+0200 start WN-j16-r2
+2026-12-23T23:16:32+0200 end {"name": "WN-j16-r2", "rc": 0, "wall_s": 372.45, "cpu_s": 3296.9, "peak_rss_gb": 8.682, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T23:16:35+02:00 end WN-38-16-2 rc=0
+2026-12-23T23:16:35+02:00 start WN-37-16-2
+2026-12-23T23:16:54+0200 start WN-j16-r2
+2026-12-23T23:23:18+0200 end {"name": "WN-j16-r2", "rc": 0, "wall_s": 383.09, "cpu_s": 3447.3, "peak_rss_gb": 8.348, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T23:23:20+02:00 end WN-37-16-2 rc=0
+2026-12-23T23:23:20+02:00 start GD-16-2
+2026-12-23T23:23:39+0200 start GD-j16-r2
+2026-12-23T23:28:09+0200 end {"name": "GD-j16-r2", "rc": 0, "wall_s": 269.47, "cpu_s": 3544.6, "peak_rss_gb": 18.369, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T23:28:12+02:00 end GD-16-2 rc=0
+2026-12-23T23:28:12+02:00 start WN-37-16-3
+2026-12-23T23:28:30+0200 start WN-j16-r3
+2026-12-23T23:34:55+0200 end {"name": "WN-j16-r3", "rc": 0, "wall_s": 383.28, "cpu_s": 3425.1, "peak_rss_gb": 8.347, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T23:34:57+02:00 end WN-37-16-3 rc=0
+2026-12-23T23:34:57+02:00 start GD-16-3
+2026-12-23T23:35:16+0200 start GD-j16-r3
+2026-12-23T23:39:38+0200 end {"name": "GD-j16-r3", "rc": 0, "wall_s": 261.28, "cpu_s": 3426.6, "peak_rss_gb": 18.372, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T23:39:40+02:00 end GD-16-3 rc=0
+2026-12-23T23:39:40+02:00 start WN-38-16-3
+2026-12-23T23:40:01+0200 start WN-j16-r3
+2026-12-23T23:46:15+0200 end {"name": "WN-j16-r3", "rc": 0, "wall_s": 372.32, "cpu_s": 3306.1, "peak_rss_gb": 8.681, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T23:46:17+02:00 end WN-38-16-3 rc=0
+2026-12-23T23:46:17+02:00 start GC-16-1
+2026-12-23T23:46:40+0200 start GC-j16-r1
+2026-12-23T23:49:37+0200 end {"name": "GC-j16-r1", "rc": 0, "wall_s": 175.89, "cpu_s": 2227.2, "peak_rss_gb": 13.121, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T23:49:39+02:00 end GC-16-1 rc=0
+2026-12-23T23:49:39+02:00 start WM-38-16-1
+2026-12-23T23:49:59+0200 start WM-j16-r1
+2026-12-23T23:54:33+0200 end {"name": "WM-j16-r1", "rc": 0, "wall_s": 273.49, "cpu_s": 1655.2, "peak_rss_gb": 8.052, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T23:54:36+02:00 end WM-38-16-1 rc=0
+2026-12-23T23:54:36+02:00 start WM-37-16-1
+2026-12-23T23:54:56+0200 start WM-j16-r1
+2026-12-23T23:59:31+0200 end {"name": "WM-j16-r1", "rc": 0, "wall_s": 273.75, "cpu_s": 1618.5, "peak_rss_gb": 7.686, "neighbour_mean": 0.23, "valid": true}
+2026-12-23T23:59:33+02:00 end WM-37-16-1 rc=0
+2026-12-23T23:59:33+02:00 start WM-38-16-2
+2026-12-23T23:59:51+0200 start WM-j16-r2
+2026-12-24T00:04:27+0200 end {"name": "WM-j16-r2", "rc": 0, "wall_s": 274.04, "cpu_s": 1655.3, "peak_rss_gb": 8.075, "neighbour_mean": 0.23, "valid": true}
+2026-12-24T00:04:29+02:00 end WM-38-16-2 rc=0
+2026-12-24T00:04:29+02:00 start WM-37-16-2
+2026-12-24T00:04:48+0200 start WM-j16-r2
+2026-12-24T00:09:24+0200 end {"name": "WM-j16-r2", "rc": 0, "wall_s": 274.54, "cpu_s": 1627.6, "peak_rss_gb": 7.743, "neighbour_mean": 0.23, "valid": true}
+2026-12-24T00:09:26+02:00 end WM-37-16-2 rc=0
+2026-12-24T00:09:26+02:00 start GC-16-2
+2026-12-24T00:09:45+0200 start GC-j16-r2
+2026-12-24T00:12:42+0200 end {"name": "GC-j16-r2", "rc": 0, "wall_s": 174.94, "cpu_s": 2218.7, "peak_rss_gb": 13.126, "neighbour_mean": 0.23, "valid": true}
+2026-12-24T00:12:44+02:00 end GC-16-2 rc=0
+2026-12-24T00:12:44+02:00 start WM-37-16-3
+2026-12-24T00:13:04+0200 start WM-j16-r3
+2026-12-24T00:17:38+0200 end {"name": "WM-j16-r3", "rc": 0, "wall_s": 272.49, "cpu_s": 1616.1, "peak_rss_gb": 7.684, "neighbour_mean": 0.24, "valid": true}
+2026-12-24T00:17:40+02:00 end WM-37-16-3 rc=0
+2026-12-24T00:17:40+02:00 start GC-16-3
+2026-12-24T00:18:01+0200 start GC-j16-r3
+2026-12-24T00:20:57+0200 end {"name": "GC-j16-r3", "rc": 0, "wall_s": 174.98, "cpu_s": 2220.8, "peak_rss_gb": 13.112, "neighbour_mean": 0.23, "valid": true}
+2026-12-24T00:20:59+02:00 end GC-16-3 rc=0
+2026-12-24T00:20:59+02:00 start WM-38-16-3
+2026-12-24T00:21:19+0200 start WM-j16-r3
+2026-12-24T00:25:55+0200 end {"name": "WM-j16-r3", "rc": 0, "wall_s": 274.75, "cpu_s": 1660.4, "peak_rss_gb": 8.018, "neighbour_mean": 0.23, "valid": true}
+2026-12-24T00:25:57+02:00 end WM-38-16-3 rc=0
+2026-12-24T00:25:57+02:00 STEP1-END
+2026-12-24T00:25:57+02:00 start rW-1
+2026-12-24T00:25:57+0200 quota 8866 G, this step up to 45 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-wsc38/q/rW-1/run.ms", "held_out_channels": 512}
+2026-12-24T00:26:59+0200 start rW-1
+2026-12-24T00:52:23+0200 end {"name": "rW-1", "mask": "node1", "env": {}, "wall_s": 1523.49, "cpu_s": 15576.8, "peak_rss_gb": 29.66, "neighbour_mean": 0.24, "neighbour_p95": 0.39000000000000057, "steps": {"selfcal": 1523.3}, "rc": 0, "started": "2026-12-24T00:26:59+0200"}
+2026-12-24T00:52:37+02:00 end rW-1 rc=0
+2026-12-24T00:52:44+02:00 start rF-1
+2026-12-24T00:52:44+0200 quota 8871 G, this step up to 45 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-wsc38/q/rF-1/run.ms", "held_out_channels": 512}
+2026-12-24T00:53:43+0200 start rF-1
+2026-12-24T01:13:20+0200 end {"name": "rF-1", "mask": "node1", "env": {}, "wall_s": 1176.61, "cpu_s": 10021.8, "peak_rss_gb": 28.648, "neighbour_mean": 0.24, "neighbour_p95": 0.40000000000000036, "steps": {"selfcal": 1176.2}, "rc": 0, "started": "2026-12-24T00:53:43+0200"}
+2026-12-24T01:13:34+02:00 end rF-1 rc=0
+2026-12-24T01:13:41+02:00 start q38-1
+2026-12-24T01:13:41+0200 quota 8875 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-wsc38/q/q38-1/run.ms", "held_out_channels": 512}
+2026-12-24T01:14:39+0200 start q38-1
+2026-12-24T01:41:35+0200 end {"name": "q38-1", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash-3.8/rang-wsclean-native-nash_3.8.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8", "AMN": "12"}, "wall_s": 1615.48, "cpu_s": 7858.5, "peak_rss_gb": 88.159, "neighbour_mean": 0.29, "neighbour_p95": 0.59, "steps": {"image-1": 294.5, "solve-1": 367.0, "image-2": 297.2, "solve-2": 353.6, "image-3": 303.0}, "rc": 0, "started": "2026-12-24T01:14:39+0200"}
+2026-12-24T01:41:36+02:00 end q38-1 rc=0
+2026-12-24T01:41:45+02:00 start q37-1
+2026-12-24T01:41:45+0200 quota 8879 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-wsc38/q/q37-1/run.ms", "held_out_channels": 512}
+2026-12-24T01:42:45+0200 start q37-1
+2026-12-24T02:09:55+0200 end {"name": "q37-1", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8", "AMN": "12"}, "wall_s": 1630.72, "cpu_s": 7609.7, "peak_rss_gb": 88.355, "neighbour_mean": 0.29, "neighbour_p95": 0.59, "steps": {"image-1": 313.3, "solve-1": 368.4, "image-2": 309.8, "solve-2": 349.6, "image-3": 288.7}, "rc": 0, "started": "2026-12-24T01:42:45+0200"}
+2026-12-24T02:09:56+02:00 end q37-1 rc=0
+2026-12-24T02:10:06+02:00 start rF-2
+2026-12-24T02:10:06+0200 quota 8882 G, this step up to 45 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-wsc38/q/rF-2/run.ms", "held_out_channels": 512}
+2026-12-24T02:11:06+0200 start rF-2
+2026-12-24T02:30:45+0200 end {"name": "rF-2", "mask": "node1", "env": {}, "wall_s": 1178.64, "cpu_s": 10028.7, "peak_rss_gb": 28.625, "neighbour_mean": 0.24, "neighbour_p95": 0.41000000000000014, "steps": {"selfcal": 1178.1}, "rc": 0, "started": "2026-12-24T02:11:06+0200"}
+2026-12-24T02:30:59+02:00 end rF-2 rc=0
+2026-12-24T02:31:06+02:00 start q38-2
+2026-12-24T02:31:06+0200 quota 8887 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-wsc38/q/q38-2/run.ms", "held_out_channels": 512}
+2026-12-24T02:32:10+0200 start q38-2
+2026-12-24T02:58:32+0200 end {"name": "q38-2", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash-3.8/rang-wsclean-native-nash_3.8.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8", "AMN": "12"}, "wall_s": 1581.87, "cpu_s": 7595.6, "peak_rss_gb": 87.453, "neighbour_mean": 0.29, "neighbour_p95": 0.6199999999999999, "steps": {"image-1": 294.5, "solve-1": 372.8, "image-2": 292.9, "solve-2": 351.5, "image-3": 269.8}, "rc": 0, "started": "2026-12-24T02:32:10+0200"}
+2026-12-24T02:58:33+02:00 end q38-2 rc=0
+2026-12-24T02:58:42+02:00 start q37-2
+2026-12-24T02:58:43+0200 quota 8890 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-wsc38/q/q37-2/run.ms", "held_out_channels": 512}
+2026-12-24T02:59:59+0200 start q37-2
+2026-12-24T03:28:03+0200 end {"name": "q37-2", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8", "AMN": "12"}, "wall_s": 1684.09, "cpu_s": 7881.3, "peak_rss_gb": 94.106, "neighbour_mean": 0.3, "neighbour_p95": 0.6299999999999999, "steps": {"image-1": 314.0, "solve-1": 373.0, "image-2": 310.4, "solve-2": 356.6, "image-3": 329.4}, "rc": 0, "started": "2026-12-24T02:59:59+0200"}
+2026-12-24T03:28:04+02:00 end q37-2 rc=0
+2026-12-24T03:28:14+02:00 start rW-2
+2026-12-24T03:28:14+0200 quota 8894 G, this step up to 45 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-wsc38/q/rW-2/run.ms", "held_out_channels": 512}
+2026-12-24T03:29:42+0200 start rW-2
+2026-12-24T03:55:06+0200 end {"name": "rW-2", "mask": "node1", "env": {}, "wall_s": 1524.18, "cpu_s": 15522.0, "peak_rss_gb": 28.576, "neighbour_mean": 0.24, "neighbour_p95": 0.3800000000000008, "steps": {"selfcal": 1523.7}, "rc": 0, "started": "2026-12-24T03:29:42+0200"}
+2026-12-24T03:55:20+02:00 end rW-2 rc=0
+2026-12-24T03:55:28+02:00 start q38-3
+2026-12-24T03:55:28+0200 quota 8898 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-wsc38/q/q38-3/run.ms", "held_out_channels": 512}
+2026-12-24T03:56:27+0200 start q38-3
+2026-12-24T04:23:18+0200 end {"name": "q38-3", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash-3.8/rang-wsclean-native-nash_3.8.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8", "AMN": "12"}, "wall_s": 1610.59, "cpu_s": 7855.0, "peak_rss_gb": 88.166, "neighbour_mean": 0.31, "neighbour_p95": 0.6500000000000004, "steps": {"image-1": 289.3, "solve-1": 370.9, "image-2": 291.9, "solve-2": 353.5, "image-3": 305.0}, "rc": 0, "started": "2026-12-24T03:56:27+0200"}
+2026-12-24T04:23:18+02:00 end q38-3 rc=0
+2026-12-24T04:23:29+02:00 start q37-3
+2026-12-24T04:23:29+0200 quota 8902 G, this step up to 60 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-wsc38/q/q37-3/run.ms", "held_out_channels": 512}
+2026-12-24T04:24:29+0200 start q37-3
+2026-12-24T04:52:22+0200 end {"name": "q37-3", "mask": "node1", "env": {"SIF": "/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif", "GRIDDER": "wgridder", "PG": "3", "NC": "/home/gijs/rang-data/outputs/20261221-fair-430/numba-cache", "DT": "2", "ST": "8", "AMN": "12"}, "wall_s": 1673.53, "cpu_s": 7843.0, "peak_rss_gb": 88.163, "neighbour_mean": 0.3, "neighbour_p95": 0.63, "steps": {"image-1": 313.1, "solve-1": 369.6, "image-2": 312.0, "solve-2": 350.4, "image-3": 328.0}, "rc": 0, "started": "2026-12-24T04:24:29+0200"}
+2026-12-24T04:52:23+02:00 end q37-3 rc=0
+2026-12-24T04:52:34+02:00 start rW-3
+2026-12-24T04:52:34+0200 quota 8906 G, this step up to 45 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-wsc38/q/rW-3/run.ms", "held_out_channels": 512}
+2026-12-24T04:53:34+0200 start rW-3
+2026-12-24T05:19:00+0200 end {"name": "rW-3", "mask": "node1", "env": {}, "wall_s": 1526.19, "cpu_s": 15515.1, "peak_rss_gb": 28.577, "neighbour_mean": 0.24, "neighbour_p95": 0.39000000000000057, "steps": {"selfcal": 1525.7}, "rc": 0, "started": "2026-12-24T04:53:34+0200"}
+2026-12-24T05:19:14+02:00 end rW-3 rc=0
+2026-12-24T05:19:21+02:00 start rF-3
+2026-12-24T05:19:21+0200 quota 8910 G, this step up to 45 G
+{"ms": "/home/gijs/rang-data/outputs/20261223-wsc38/q/rF-3/run.ms", "held_out_channels": 512}
+2026-12-24T05:20:21+0200 start rF-3
+2026-12-24T05:40:06+0200 end {"name": "rF-3", "mask": "node1", "env": {}, "wall_s": 1185.55, "cpu_s": 10039.9, "peak_rss_gb": 28.364, "neighbour_mean": 0.24, "neighbour_p95": 0.41000000000000014, "steps": {"selfcal": 1185.4}, "rc": 0, "started": "2026-12-24T05:20:21+0200"}
+2026-12-24T05:40:20+02:00 end rF-3 rc=0
+2026-12-24T05:40:28+02:00 STEP2-END
+2026-12-24T05:40:28+02:00 start GC-1-1
+2026-12-24T05:40:50+0200 start GC-j1-r1
+2026-12-24T06:16:31+0200 end {"name": "GC-j1-r1", "rc": 0, "wall_s": 2140.11, "cpu_s": 2071.8, "peak_rss_gb": 12.873, "neighbour_mean": 0.22, "valid": true}
+2026-12-24T06:16:33+02:00 end GC-1-1 rc=0
+2026-12-24T06:16:33+02:00 start WM-38-1-1
+2026-12-24T06:16:54+0200 start WM-j1-r1
+2026-12-24T06:44:42+0200 end {"name": "WM-j1-r1", "rc": 0, "wall_s": 1666.31, "cpu_s": 1611.0, "peak_rss_gb": 8.096, "neighbour_mean": 0.23, "valid": true}
+2026-12-24T06:44:44+02:00 end WM-38-1-1 rc=0
+2026-12-24T06:44:44+02:00 start WM-37-1-1
+2026-12-24T06:44:59+0200 start WM-j1-r1
+2026-12-24T07:12:15+0200 end {"name": "WM-j1-r1", "rc": 0, "wall_s": 1634.79, "cpu_s": 1581.4, "peak_rss_gb": 7.755, "neighbour_mean": 0.24, "valid": true}
+2026-12-24T07:12:17+02:00 end WM-37-1-1 rc=0
+2026-12-24T07:12:17+02:00 start WM-38-1-2
+2026-12-24T07:12:33+0200 start WM-j1-r2
+2026-12-24T07:40:22+0200 end {"name": "WM-j1-r2", "rc": 0, "wall_s": 1668.14, "cpu_s": 1612.4, "peak_rss_gb": 8.095, "neighbour_mean": 0.24, "valid": true}
+2026-12-24T07:40:24+02:00 end WM-38-1-2 rc=0
+2026-12-24T07:40:24+02:00 start WM-37-1-2
+2026-12-24T07:40:40+0200 start WM-j1-r2
+2026-12-24T08:08:07+0200 end {"name": "WM-j1-r2", "rc": 0, "wall_s": 1645.7, "cpu_s": 1589.3, "peak_rss_gb": 7.755, "neighbour_mean": 0.23, "valid": true}
+2026-12-24T08:08:09+02:00 end WM-37-1-2 rc=0
+2026-12-24T08:08:09+02:00 start GC-1-2
+2026-12-24T08:08:25+0200 start GC-j1-r2
+2026-12-24T08:44:07+0200 end {"name": "GC-j1-r2", "rc": 0, "wall_s": 2140.56, "cpu_s": 2072.0, "peak_rss_gb": 12.873, "neighbour_mean": 0.22, "valid": true}
+2026-12-24T08:44:09+02:00 end GC-1-2 rc=0
+2026-12-24T08:44:09+02:00 start WM-37-1-3
+2026-12-24T08:44:25+0200 start WM-j1-r3
+2026-12-24T09:11:45+0200 end {"name": "WM-j1-r3", "rc": 0, "wall_s": 1638.49, "cpu_s": 1584.5, "peak_rss_gb": 7.755, "neighbour_mean": 0.23, "valid": true}
+2026-12-24T09:11:47+02:00 end WM-37-1-3 rc=0
+2026-12-24T09:11:47+02:00 start GC-1-3
+2026-12-24T09:12:02+0200 start GC-j1-r3
+2026-12-24T09:47:45+0200 end {"name": "GC-j1-r3", "rc": 0, "wall_s": 2141.63, "cpu_s": 2074.1, "peak_rss_gb": 12.873, "neighbour_mean": 0.22, "valid": true}
+2026-12-24T09:47:48+02:00 end GC-1-3 rc=0
+2026-12-24T09:47:48+02:00 start WM-38-1-3
+2026-12-24T09:48:04+0200 start WM-j1-r3
+2026-12-24T10:15:53+0200 end {"name": "WM-j1-r3", "rc": 0, "wall_s": 1667.4, "cpu_s": 1612.5, "peak_rss_gb": 8.096, "neighbour_mean": 0.23, "valid": true}
+2026-12-24T10:15:55+02:00 end WM-38-1-3 rc=0
+2026-12-24T10:15:55+02:00 start GD-1-1
+2026-12-24T10:16:14+0200 start GD-j1-r1
+2026-12-24T11:09:55+0200 end {"name": "GD-j1-r1", "rc": 0, "wall_s": 3220.17, "cpu_s": 3118.2, "peak_rss_gb": 18.272, "neighbour_mean": 0.22, "valid": true}
+2026-12-24T11:09:58+02:00 end GD-1-1 rc=0
+2026-12-24T11:09:58+02:00 start WN-38-1-1
+2026-12-24T11:10:16+0200 start WN-j1-r1
+2026-12-24T12:03:53+0200 end {"name": "WN-j1-r1", "rc": 0, "wall_s": 3216.18, "cpu_s": 3107.1, "peak_rss_gb": 8.663, "neighbour_mean": 0.23, "valid": true}
+2026-12-24T12:03:55+02:00 end WN-38-1-1 rc=0
+2026-12-24T12:03:55+02:00 start WN-37-1-1
+2026-12-24T12:04:16+0200 start WN-j1-r1
+2026-12-24T12:58:53+0200 end {"name": "WN-j1-r1", "rc": 0, "wall_s": 3276.49, "cpu_s": 3171.9, "peak_rss_gb": 8.328, "neighbour_mean": 0.22, "valid": true}
+2026-12-24T12:58:55+02:00 end WN-37-1-1 rc=0
+2026-12-24T12:58:55+02:00 STEP3-END
+2026-12-24T12:58:55+02:00 INNER-END
+2026-12-24T12:58:55+02:00 exclusive hold ended rc=0
+2026-12-24T12:58:55+02:00 DONE written (exclusive hold ended rc=0)
+heavy_lock: waiting for head 01798097980115341878-linux-2008468.json, past its 15 min drain limit, which fits
+2026-12-24T13:22:13+02:00 5.2 image check done
+2026-12-24T13:22:13+02:00 post q37-1
+2026-12-24T13:35:23+02:00 post q38-1
+2026-12-24T13:48:35+02:00 post q37-2
+2026-12-24T14:04:02+02:00 post q38-2
+2026-12-24T14:28:08+02:00 post q37-3
+2026-12-24T14:41:24+02:00 post q38-3
+2026-12-24T14:54:49+02:00 post rF-1
+2026-12-24T15:07:39+02:00 post rF-2
+2026-12-24T15:20:37+02:00 post rF-3
+2026-12-24T15:34:17+02:00 check equal
+2026-12-24T16:11:03+02:00 pairs done
+2026-12-24T16:25:09+02:00 SCORE-END rc=0
+2026-12-24T16:25:09+02:00 score rc=0
+2026-12-24T16:25:09+02:00 CHAIN-END rc=0

@@ -88,6 +88,28 @@ def test_pid_alive_on_this_system():
         ctypes.WinDLL("kernel32", use_last_error=True)  # the library loads
 
 
+def test_windows_status_skips_children_of_reused_pids(monkeypatch):
+    # PID: (parent PID, creation time). 30 outlived the previous 10, and
+    # 40 predates its apparent parent 20 even though it is newer than 10.
+    procs = {
+        10: (1, 100),
+        20: (10, 200),
+        21: (20, 200),  # equal creation times are valid
+        30: (10, 90),
+        31: (30, 300),
+        40: (20, 150),
+    }
+    monkeypatch.setattr(hl.sys, "platform", "win32")
+    monkeypatch.setattr(hl, "_win_parents", lambda: {p: v[0] for p, v in procs.items()})
+    monkeypatch.setattr(hl, "_win_times", lambda p: (procs[p][1], 1.0))
+    monkeypatch.setattr(hl, "_win_rss", lambda p: 1000)
+
+    # Both holds are in the same snapshot. 30 still owns its own subtree.
+    for table in (hl.process_table([10, 30]), hl.rss_table([10, 30])):
+        assert hl._tree(table, 10) == {10, 20, 21}
+        assert hl._tree(table, 30) == {30, 31}
+
+
 def _files(d: Path) -> set[str]:
     out = set()
     for sub in (hl.queue_dir(d), hl.slots_dir(d), hl.cpu_dir(d), hl.lend_dir(d)):

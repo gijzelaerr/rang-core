@@ -1,0 +1,20 @@
+{
+ "WN": {
+  "T4_wall": 373.24,
+  "IM_wall": 372.41,
+  "IM_rc": 0,
+  "ratio": 0.9977762297717286,
+  "faster_by_2pc": false,
+  "image": null,
+  "winner": "T4"
+ },
+ "WM": {
+  "T4_wall": 271.68,
+  "IM_wall": 273.64,
+  "IM_rc": 0,
+  "ratio": 1.0072143698468785,
+  "faster_by_2pc": false,
+  "image": null,
+  "winner": "T4"
+ }
+}
