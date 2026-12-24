@@ -3932,6 +3932,69 @@ mod tests {
         assert!((got - want).abs() < 1e-15 * want, "{got} {want}");
     }
 
+    fn check_component_limit(mask: Option<&crate::gemclean::mask::Masking>) {
+        let n = 32;
+        let p = n * (n / 2) + n / 2;
+        let mut sky = vec![0.0; n * n];
+        sky[p] = 1.0;
+        let m = measurement(n, &sky);
+        let psf2n = m.psf_image(2 * n).unwrap();
+        let beam = Beam::from_double(n, &psf2n, 8).unwrap();
+        let psf = m.psf_image(n).unwrap();
+        let settings = Settings {
+            threshold: 0.5,
+            gain: 0.1,
+            max_components: 1,
+            cycle_stop: CycleStop::PeakFraction(0.8),
+            ..Settings::default()
+        };
+        let ms = MultiscaleSettings {
+            scales: vec![0.0],
+            ..MultiscaleSettings::default()
+        };
+        let out = run_multiscale_masked(
+            &[(&m, &beam, &psf)],
+            &[1.0],
+            None,
+            &settings,
+            &ms,
+            1.0,
+            mask,
+        )
+        .unwrap();
+        assert_eq!(out.end, MultiscaleEnd::Normal);
+        let run = out.joined.integrated;
+        assert_eq!(run.steps.len(), 1);
+        let peak = run.residual[p].abs();
+        assert!(peak > settings.threshold);
+        assert_eq!(
+            run.stop,
+            StopReason::Components,
+            "residual at source {peak}"
+        );
+    }
+
+    #[test]
+    #[ignore = "the planned final cycle reports Threshold even at the component cap"]
+    fn silent_failure_multiscale_final_cycle_budget() {
+        check_component_limit(None);
+    }
+
+    #[test]
+    #[ignore = "#642: automatic masking also hides the multiscale component cap"]
+    fn silent_failure_multiscale_auto_budget() {
+        use crate::gemclean::mask::{AutoMask, Masking};
+        check_component_limit(Some(&Masking {
+            auto: Some(AutoMask {
+                sigma: None,
+                absolute: Some(0.6),
+                nmiter: 2,
+                single: false,
+            }),
+            ..Masking::default()
+        }));
+    }
+
     fn measurement(n: usize, model: &[f64]) -> WgridMeasurement {
         let mut state = 11u64;
         let mut next = move || {

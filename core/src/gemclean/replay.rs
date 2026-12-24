@@ -156,6 +156,35 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "a missing middle channel silently truncates the replay"]
+    fn silent_failure_replay_gap() {
+        let dir = std::env::temp_dir().join(format!("snel-replay-gap-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let n = 16;
+        let mut c = Channel {
+            dirty: vec![1.0; n * n],
+            psf2n: vec![0.0; 4 * n * n],
+            weight: 1.0,
+            central: 815e6,
+            patch: 6,
+            columns: n + 1,
+            beam_pixels: 2.5,
+        };
+        c.psf2n[n * 2 * n + n] = 1.0;
+        for k in 0..3 {
+            dump(&dir, k, n, &c).unwrap();
+            c.central += 1e6;
+        }
+        assert_eq!(load(&dir).unwrap().len(), 3);
+        std::fs::remove_file(dirty_path(&dir, 1)).unwrap();
+        let result = load(&dir);
+        std::fs::remove_dir_all(dir).unwrap();
+        if let Ok(channels) = result {
+            panic!("accepted only {} of three channels", channels.len());
+        }
+    }
+
+    #[test]
     fn dump_and_load_round_trip_and_the_residual_is_dirty_minus_beam_model() {
         let n = 16;
         let m = 2 * n;

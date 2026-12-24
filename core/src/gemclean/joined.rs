@@ -1443,6 +1443,55 @@ mod tests {
         }
     }
 
+    #[test]
+    #[ignore = "#642: the single-image automatic mask hides component exhaustion"]
+    fn silent_failure_auto_component_budget() {
+        let n = 32;
+        let p = 10 * n + 12;
+        let m = measurement(5, 1.2e9, n, &[(p, 1.0)]);
+        let beam = Beam::from_double(n, &m.psf_image(2 * n).unwrap(), 8).unwrap();
+        let s = Settings {
+            max_components: 1,
+            ..masked_settings()
+        };
+        let (out, _) =
+            super::super::run_masked(&m, &beam, &s, None, None, Some(&masking(2.0))).unwrap();
+        assert_eq!(out.steps.len(), 1);
+        let peak = out.residual[p].abs();
+        assert!(peak > out.cycles[0].threshold);
+        assert_eq!(
+            out.stop,
+            StopReason::Components,
+            "residual at source {peak}"
+        );
+    }
+
+    #[test]
+    #[ignore = "#642: the automatic mask reports Threshold at the major cycle cap"]
+    fn silent_failure_auto_major_budget() {
+        let n = 32;
+        let p = 10 * n + 12;
+        let m = measurement(5, 1.2e9, n, &[(p, 1.0)]);
+        let beam = Beam::from_double(n, &m.psf_image(2 * n).unwrap(), 8).unwrap();
+        let s = Settings {
+            max_major: 1,
+            threshold: 1e-4,
+            auto_threshold: None,
+            ..masked_settings()
+        };
+        let mk = masking(2.0);
+        let j = run_joined_masked(&[(&m, &beam)], 1, &[1.0], 1.0, None, &s, Some(&mk)).unwrap();
+        let out = j.integrated;
+        assert_eq!(out.cycles.len(), 1);
+        let peak = out.residual[p].abs();
+        assert!(peak > out.cycles[0].threshold);
+        assert_eq!(
+            out.stop,
+            StopReason::MajorCycles,
+            "residual at source {peak}"
+        );
+    }
+
     /// One entry through the masked joined run is [`super::super::run_masked`],
     /// bit for bit (research/e2b-misses.md, arm A5).
     #[test]
