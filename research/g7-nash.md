@@ -861,3 +861,119 @@ the run's own, once a second; I/O is not sampled):
   either way.
 - Decision: nothing is rerun. The search is one run per candidate and not a triple. The runs
   stay in the record as they are.
+
+### 10.6 Result, 2026-12-24 (nash, measured)
+
+Run root `nash:~/rang-data/outputs/20261223-wsc38/`. Compact receipts are in
+[`results/g7-nash/wsc38/receipts/`](results/g7-nash/wsc38/receipts/):
+- `tab.md` and `summary.json`, with every ratio and every triple;
+- `runs.json`, with each run's `measure.json` (samples dropped), `result.json` and `tmpfs.json`;
+- `compare.md`/`.json`, the 5.2 image check;
+- `pairs.json`, the #430 pairs against R0s's bounds;
+- `rfcheck.json`, `search.json`, `help.diff`, `chain.log`, and the 3.8 build files in `build/`.
+
+**How the runs went.**
+- The settings search ran in its own exclusive hold, 22:20-22:51.
+- Hold 2 (`inner2.sh`) held the host exclusively from 22:51:53 to 12:58:55, 14 h 07 min. It ran
+  36 timed runs (step 1 18, step 2 12, step 3 12), all with rc 0 and all valid.
+  - The neighbour load was 0.22-0.31 cores mean in every run.
+  - `failed.txt` is empty.
+- Scoring ran in one shared hold and ended 16:25 (`CHAIN-END rc=0`).
+- No timed run fell in the window of the 22:32 delete (10.5).
+
+**Settings search (10.2).** 3.8 with T4 + `-in-memory` against T4: WN 0.998×, WM 1.007×.
+Neither is ≥ 2 % faster, so 3.8 ran with T4, the same settings as 3.7.
+
+In the tables below, ratios are the median of the per-triple ratios, with their range. "Faster"
+and "level" follow section 6: faster when the ranges of the two versions' times do not overlap.
+
+**5.2, `-j 16`** (snelkat is 0.7.0; three triples each)
+
+| Job | Wall s: snelkat / 3.8 / 3.7 | snelkat/3.8 | snelkat/3.7 | 3.8/3.7 wall | 3.8/3.7 CPU | 3.8/3.7 memory |
+| --- | --- | --- | --- | --- | --- | --- |
+| GD/WN | 262.0 / 372.4 / 383.3 | 0.703 [0.702-0.724] | 0.682 [0.680-0.703] | 0.971 [0.967-0.972], 3.8 faster | 0.956 | 1.020 |
+| GC/WM | 175.0 / 274.0 / 273.8 | 0.638 [0.637-0.643] | 0.642 [0.637-0.643] | 0.999 [0.998-1.008], level | 1.023 | 1.021 |
+
+**5.2, `-j 1`** (section 8's commands)
+
+| Job | Wall s: snelkat / 3.8 / 3.7 | snelkat/3.8 | snelkat/3.7 | 3.8/3.7 wall | 3.8/3.7 memory |
+| --- | --- | --- | --- | --- | --- |
+| GC/WM, 3 triples | 2140.6 / 1667.4 / 1638.5 | 1.284 [1.283-1.284] | 1.307 [1.301-1.309] | 1.018 [1.014-1.019], 3.8 slower | 1.044 |
+| GD/WN, 1 triple | 3220.2 / 3216.2 / 3276.5 | 1.001 | 0.983 | 0.982 | 1.040 |
+
+GD/WN at `-j 1` has one triple, as section 8 had. Its ranges are single points, so section 6
+cannot decide it. `tab38.py`'s "faster" wording on that row is not a section 6 verdict.
+
+**#430 R0s** (three rounds of four arms)
+
+| Arm | Wall s, median [range] | CPU s | Memory GB |
+| --- | --- | --- | --- |
+| R (`4846ab73` CI wheel) | 1524.2 [1523.5-1526.2] | 15522 | 28.6 |
+| RF (R + `-fast-subminor`) | 1178.6 [1176.6-1185.5] | 10029 | 28.6 |
+| Q-conv, 3.8 | 1610.6 [1581.9-1615.5] | 7855 | 88.2 |
+| Q-conv, 3.7 | 1673.5 [1630.7-1684.1] | 7843 | 88.4 |
+
+| Ratio | Wall | CPU | Memory |
+| --- | --- | --- | --- |
+| R/Q3.8 | 0.948 [0.943-0.964] | 1.98 | 0.327 |
+| R/Q3.7 | 0.912 [0.905-0.934] | 1.98 | 0.324 |
+| Q3.8/Q3.7 | 0.962 [0.939-0.991], 3.8 faster | 1.00 | 0.998 |
+| RF/Q3.8 | 0.736 [0.728-0.745] | 1.28 | 0.325 |
+| RF/Q3.7 | 0.708 [0.700-0.722] | 1.28 | 0.322 |
+| RF/R | 0.773 [0.772-0.777] | 0.646 | 0.99 |
+
+**Image checks.**
+- **5.2 (section 7's "the same image", triple 1's `-j 16` models, σ 0.959 mJy): all six pairs
+  pass.**
+
+  | Pair | rms/σ | Largest |
+  | --- | --- | --- |
+  | WN38−WN37 | 0.0135 | 0.34 mJy |
+  | WM38−WM37 | 0.0155 | 0.64 mJy |
+  | WN38−GD, WN37−GD, WM38−GC, WM37−GC | 0.023-0.024 | 2.07-2.45 mJy |
+
+- **#430, R0s's frozen bounds** (q1_f 0.001, q2 0.015, flux_m1 0.002, flux_bdsf 0.002, imgdiff
+  0.1). `scatter.py check` passed. R's FITS are byte-identical to amendment 14's r1-W in all
+  three rounds, so R's scores are amendment 14's. Every Q-conv image 3 ended at its threshold,
+  not at a limit, after 5-6 major iterations.
+  - R against each of the six Q-conv runs: comparable, all five measures within bounds.
+  - R against amendment 16's c1-c3: comparable.
+  - 3.8 against 3.7 within each triple: comparable.
+  - Each version against itself: comparable.
+  - The 3.7 anchor against c1-c3: comparable.
+  - **RF against each Q-conv run (10.4's rule): fail, 18 of 18 pairs.**
+    - flux_m1 is off by 0.40-0.42 %, against a bound of 0.2 %.
+    - The other four measures are within bounds: q1_f ≤ 0.094 %, q2 ≤ 0.16 %, flux_bdsf
+      ≤ 0.041 %, imgdiff 0.030-0.037.
+  - RF against R, reported beside: it misses on q1_f (0.106 %) and flux_m1 (0.47 %).
+  - RF's 60 FITS are byte-identical across its three runs.
+- **10.4 item 4, the build check: pass.** Step 1's F argv gives byte-identical FITS, 20 of 20,
+  with R's build (`4846ab73`) and with main `000d234f`. imgdiff's difference is 0.
+
+**Reading.**
+- **Section 10.1's paper rule.** 3.8 changes snelkat's ratio against WSClean in every
+  comparison:
+  - #430 R/Q goes from 0.912 to 0.948;
+  - 5.2 `-j 16` GD/WN goes from 0.682 to 0.703;
+  - 5.2 `-j 1` GC/WM goes from 1.307 to 1.284;
+  - 5.2 `-j 16` GC/WM barely moves, from 0.642 to 0.638.
+
+  By the rule, the paper's headline WSClean numbers move to 3.8, and both versions' numbers are
+  stated.
+- **3.8 against 3.7.**
+  - 3.8 is faster on 5.2 GD/WN at `-j 16` (−2.9 %) and on #430 Q-conv (−3.8 %).
+  - It is level on GC/WM at `-j 16`.
+  - It is slower on GC/WM at `-j 1` (+1.8 %).
+  - It uses about 2-4 % more memory on 5.2.
+  - Its images are the same as 3.7's.
+- **RF is about 26-29 % faster in wall than Q-conv, and about 23 % faster than R, but it is not
+  comparable by the frozen bounds.** Its flux_m1 misses in every pair, so the arm fails 10.4's
+  rule. Its speed is not a claim.
+  - #633 step 1 met T2 on image 1 alone. The full five-step selfcal chain shifts flux_m1 by
+    about 0.4 %.
+  - Why it does so is not established here. No further run was made.
+- **WSClean 3.8's log format.** 3.8 no longer prints the "Inversion: …, prediction: …" line, so
+  `runs.json` has no inversion, prediction or deconvolution split for 3.8. Only wall, CPU and
+  memory are compared.
+- **What R is.** R and RF run the 0.7.0 code through the `4846ab73` CI wheel, not the PyPI wheel
+  file (10.4).

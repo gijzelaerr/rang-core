@@ -1,0 +1,51 @@
+{
+ "sigma_jy": 0.0009593627479741225,
+ "dirty_check": {
+  "file": "/home/gijs/rang-data/outputs/20261223-wsc38/g7/gem/runs/GD-j16-r1/g-dirty.fits",
+  "linf_over_peak": 6.904045832951531e-08
+ },
+ "pairs": {
+  "WN38-WN37": {
+   "restored_rms_over_sigma": 0.013539180339948149,
+   "restored_largest_jy": 0.0003372469334138456,
+   "dq_over_q": 6.685534532860752e-05,
+   "inner_peak_change_jy": 1.3601859782999808e-05,
+   "same_image": true
+  },
+  "WM38-WM37": {
+   "restored_rms_over_sigma": 0.01545294632233308,
+   "restored_largest_jy": 0.0006380931754207397,
+   "dq_over_q": -2.4492480262004758e-05,
+   "inner_peak_change_jy": -8.837038446056706e-05,
+   "same_image": true
+  },
+  "WN38-GD": {
+   "restored_rms_over_sigma": 0.023696674200755344,
+   "restored_largest_jy": 0.002141842264008126,
+   "dq_over_q": 0.0031252025668635636,
+   "inner_peak_change_jy": 0.00047850954438378307,
+   "same_image": true
+  },
+  "WN37-GD": {
+   "restored_rms_over_sigma": 0.023667519131131135,
+   "restored_largest_jy": 0.0020711924090898726,
+   "dq_over_q": 0.0030581427683441143,
+   "inner_peak_change_jy": 0.00046490768460078326,
+   "same_image": true
+  },
+  "WM38-GC": {
+   "restored_rms_over_sigma": 0.023449951619636332,
+   "restored_largest_jy": 0.002314587552491365,
+   "dq_over_q": 0.003037929259549133,
+   "inner_peak_change_jy": 0.0004429439213412701,
+   "same_image": true
+  },
+  "WM37-GC": {
+   "restored_rms_over_sigma": 0.02376094315906923,
+   "restored_largest_jy": 0.0024503581078152703,
+   "dq_over_q": 0.003062496747952289,
+   "inner_peak_change_jy": 0.0005313143058018372,
+   "same_image": true
+  }
+ }
+}
