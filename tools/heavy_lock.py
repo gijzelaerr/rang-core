@@ -2178,7 +2178,8 @@ def _win_snapshot() -> dict[int, tuple[int, str]]:
     return out
 
 
-def _win_cpu(pid: int) -> float | None:
+def _win_times(pid: int) -> tuple[int, float] | None:
+    """Creation time (raw FILETIME ticks) and CPU seconds from the same handle."""
     import ctypes
     from ctypes import wintypes
 
@@ -2197,7 +2198,13 @@ def _win_cpu(pid: int) -> float | None:
     def sec(t) -> float:
         return ((t.dwHighDateTime << 32) | t.dwLowDateTime) / 1e7
 
-    return sec(times[2]) + sec(times[3])  # kernel + user
+    born = (times[0].dwHighDateTime << 32) | times[0].dwLowDateTime
+    return born, sec(times[2]) + sec(times[3])  # kernel + user
+
+
+def _win_cpu(pid: int) -> float | None:
+    times = _win_times(pid)
+    return times[1] if times is not None else None
 
 
 def process_table(
@@ -2218,10 +2225,14 @@ def process_table(
             keep = set()
             for root in roots:
                 keep |= _tree(shell, root)
-        for pid in keep:
-            cpu = _win_cpu(pid)
-            if cpu is not None:
-                table[pid] = (parents[pid], cpu)
+        times = {pid: t for pid in keep if (t := _win_times(pid)) is not None}
+        for pid, (born, cpu) in times.items():
+            ppid = parents[pid]
+            # Windows retains an exited parent's PID. If it was reused, cut
+            # the stale link but keep the child as a possible hold of its own.
+            if ppid in times and born < times[ppid][0]:
+                ppid = 0
+            table[pid] = (ppid, cpu)
         return table or None
     try:
         import psutil
@@ -2325,15 +2336,11 @@ def rss_table(roots: list[int]) -> dict[int, tuple[int, int]]:
     """{pid: (parent pid, resident bytes)} of the trees of `roots` (this system)."""
     out: dict[int, tuple[int, int]] = {}
     if sys.platform == "win32":
-        parents = _win_parents()
-        shell = {pid: (ppid, 0.0) for pid, ppid in parents.items()}
-        keep: set[int] = set()
-        for root in roots:
-            keep |= _tree(shell, root)
-        for pid in keep:
+        # Use the same creation-time check as the CPU walk.
+        for pid, (ppid, _) in (process_table(roots) or {}).items():
             r = _win_rss(pid)
             if r is not None:
-                out[pid] = (parents[pid], r)
+                out[pid] = (ppid, r)
         return out
     try:
         import psutil
