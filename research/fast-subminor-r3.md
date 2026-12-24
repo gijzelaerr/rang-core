@@ -68,3 +68,77 @@ cause and full rebuilds from the run reports.
 
 After the WSClean 3.8 check and the private test now queued on nash. Results,
 run root, commands and hashes are appended below under a dated heading.
+
+## Amendment 1 (2026-12-24, before any run of this plan): R3's identity, inputs and harness
+
+Written on glacier at about 08:30 SAST, before anything of this plan has run on nash. No
+bound, arm or decision rule above changes. Items 1 and 2 correct references; items 3-5 fix
+choices the plan leaves open, labelled as choices.
+
+1. **Identifier correction.** "Capture block 1743335366, WD40 field, Amendment 4" above is
+   wrong. #430 amendment 5 replaced 1743335366 before any fetch (a month to restage), and
+   R3 as run is **capture block 1752217944** (`1752217944_sdp_l0`, target ACJ0343M3917,
+   J0408-6545 and J0440-4333; #430 amendment 5, 13.5, `rows.json` R3). The plan's
+   `rang-selfcal-r3.yaml` is that block's configuration, so the arms are unchanged.
+2. **R3's frozen `bounds.json`** is `R0s/post/bounds.json` (SHA-256 `d70f8520…7e26`,
+   #430 amendment 9 and 13.3): Q1 F 0.001, Q2 0.015, flux M1 0.002, flux PyBDSF 0.002,
+   image difference 0.10σ. It is copied into the run root and checked by SHA-256.
+3. **R3's selfcal inputs no longer exist** (choice). The #430 R3 run root
+   (`20261219-caracal-compare-R3`, 12 G) keeps no `R/target.ms`, `R/run.ms` or
+   `Q/run.ms`; only the converted MS (`20261214-caracal-compare-R3/ms/1752217944.ms`,
+   195 G) is left. The shared upstream is therefore replayed exactly as #430 made it:
+   `onegc.sh` runs r.sh's R3 steps (stage copy, `rang-core run` with `rang-r3.yaml` and
+   the e2n flag strategy, CASA split, CASA initweights) with #430 R3's build `59f73c17`
+   (a copy of R2's `venv-single`, `BUILD_COMMIT` checked). Checked against #430's
+   receipts: the flag summary's `flag_sha256` (`28acc7c1…644c`) and the caltables' file
+   hashes (read from #430's run root during preparation). The working copy is removed
+   once `R/target.ms` exists; then every arm makes its own `run.ms` from `R/target.ms`
+   with `prep.py arm`, the command r.sh and q.sh use (held-out channels flagged), so Q
+   and R start from the same visibilities. The tree hashes of R's and Q's `run.ms` are
+   recorded. If the replayed flags or caltables differ from #430's, the run goes on
+   (all arms share the replay) and the difference is reported.
+4. **Disk.** From #430 R3's quota log, the upstream peaks at about +585 G (working copy
+   448 G plus `target.ms` about 137 G), each arm's `run.ms` about 145 G plus 75-100 G of
+   columns, each score MS 246 G. With the 9,500 G cap the chain waits up to 2 h after the
+   WSClean 3.8 marker for 600 G of headroom, else it writes DONE and stops with nothing
+   run. Every removal is of this root's own scratch, by exact path, logged in
+   `logs/removed.log`.
+5. **Harness** (`results/fast-subminor-r3/`: `r3rf.py`, `onegc.sh`, `arm-r.sh`, `rfr.sh`,
+   `chain.sh`):
+   - **Builds.** R and RF: snelkat 0.7.0, the public PyPI wheel (SHA-256 `7b007ed7…9bc0`),
+     fresh uv venv with cpu-430's pins, `snel selfcal`; RF's configuration is R's with
+     `"-fast-subminor"` appended to `image.extra_args` (all three images). Q(3.8):
+     caracal-compare-430 `q.sh` unchanged, its WSClean taken from the 3.8 SIF
+     (SHA-256 `37924c26…7877`) by setting `CASA`; QuartiCal from the formats SIF as #430.
+     Scoring: `post.sh` stages `q` (Q(3.8): cat-Q, sources, Q1 with Q's mask) and `rq`
+     (R, RF), with #430's scoring images (WSClean 3.7 in the CASA SIF for the Q1
+     predictions), all copied into the run root.
+   - **Binding.** Node 1's 16 cores, `numactl --membind=1` for R and RF (as #633 step 1);
+     `--preferred=1` for Q, whose #430 peak RSS on R3 (198.6 GB) is close to node 1's
+     252 GB. 16 threads everywhere, as #430 R3. Each run: own `run.ms`, then the MS and
+     the arm's program files read in full (cpu-430), then measured by cpu-430's
+     `sampler.py` on core 0 inside one exclusive hold. R and RF run with
+     `SNEL_GEMCLEAN_TRACE` and `SNEL_WGRIDDER_TIMING` (as #633 step 1).
+   - **Final image** is selfcal's `final` image (R, RF) and Q's image 3.
+   - **The five #430 bounds**: `bounds.py read` on post.sh's files, RF against Q(3.8) and
+     R against Q(3.8); RF against R by post.sh's `pair()` with RF in R's file names and R
+     in Q's, the Q1 F files of the two arms, `bounds.py read` (reported only).
+   - **T2 bounds**: #633 step 1's parse (GeMClean's `auto-mask: threshold reached in major
+     iteration`, the report's `major_cycles`; WSClean's `Auto-masking threshold reached`
+     and `major iterations were performed`) and post.sh's `imgdiff` (0.95°).
+   - **Cost**: deconvolution CPU is attrib.py's `gemclean: deconvolution (minor+resync)`
+     summed over the three images; whole-image CPU all `gemclean:` components of the
+     three images; selfcal-chain CPU the sampler's CPU of the whole run; wall and peak RSS
+     the sampler's. Q's WSClean log is not line-buffered in q.sh, so Q's split by
+     component is approximate; its totals are not. Resyncs by cause and full rebuilds
+     (`work.full_scans`) from each image's report.
+   - **Validity** (cpu-430's rule): a run with mean neighbour load over 4 cores is kept,
+     marked invalid for cost and repeated (at most three tries). A failed run is a result,
+     not repeated.
+   - **Byte identity** (reported, not a bound): R's FITS against #430 R3's R summary. R
+     here is 0.7.0 and #430's was `59f73c17`, so a difference is expected to be possible
+     and is not a fail. The cost runs' FITS against the image runs'.
+   - **Q(3.7)** is not in the chain; it runs only if the WSClean 3.8 check shows that the
+     versions differ, on the coordinator's word.
+   - **Order**: R, RF, Q(3.8) (image runs, which give Q's cost too), the posts, then
+     R RF, RF R, R RF.
