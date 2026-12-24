@@ -9,10 +9,10 @@ For each branch (or commit) it finds the head commit on GitHub and the latest
 run of the `tests` workflow (.github/workflows/tests.yml) on that commit, and
 prints one line per head:
 
-    green    every job passed (lint, rust, pytest and the output-hash gate on
-             ubuntu-24.04 and windows-2025)
-    red      a job failed; the failed jobs are listed, read them with
-             `gh run view <id> --log-failed`
+    green    the workflow and all required jobs passed (lint, rust, pytest
+             and the output-hash gate on ubuntu-24.04 and windows-2025)
+    red      the workflow failed or a required job is missing or did not pass
+             (read failures with `gh run view <id> --log-failed`)
     pending  the run is queued or in progress
     none     no run on that commit (not pushed, or cancelled by a later push)
     missing  no such branch or commit on GitHub
@@ -36,6 +36,9 @@ import sys
 import time
 
 WORKFLOW_PATH = ".github/workflows/tests.yml"
+# Exact job names from tests.yml, including both pytest matrix entries.
+REQUIRED_JOBS = ("lint", "rust", "pytest ubuntu-24.04", "pytest windows-2025")
+NO_RUN_CONCLUSIONS = ("cancelled", "skipped", "stale")
 SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
 
 
@@ -79,10 +82,7 @@ def resolve_head(repo: str, ref: str) -> str:
         path = f"repos/{repo}/commits/{ref}"
     else:
         path = f"repos/{repo}/commits/heads/{ref}"
-    try:
-        return str(gh_api(path)["sha"])  # type: ignore[index]
-    except GateError as exc:
-        raise GateError(f"{ref}: not found on GitHub ({exc})") from exc
+    return str(gh_api(path)["sha"])  # type: ignore[index]
 
 
 def latest_tests_run(runs: list[dict]) -> dict | None:
@@ -116,15 +116,24 @@ def classify(run: dict | None, jobs: list[dict]) -> tuple[str, list[str]]:
     if run.get("status") != "completed":
         return "pending", []
     conclusion = run.get("conclusion")
-    if conclusion == "success":
-        return "green", []
-    if conclusion in ("cancelled", "skipped", "stale"):
+    if conclusion in NO_RUN_CONCLUSIONS:
         return "none", []
-    failed = [
-        j["name"]
-        for j in jobs
-        if j.get("conclusion") not in ("success", "skipped", "neutral", None)
-    ]
+    # A successful workflow can still have skipped or missing jobs.
+    seen = set()
+    failed = []
+    for job in jobs:
+        name = job["name"]
+        seen.add(name)
+        result = job.get("conclusion")
+        if result == "success":
+            continue
+        if name in REQUIRED_JOBS or (
+            conclusion != "success" and result not in ("skipped", "neutral", None)
+        ):
+            failed.append(name)
+    failed.extend(name for name in REQUIRED_JOBS if name not in seen)
+    if conclusion == "success" and not failed:
+        return "green", []
     return "red", failed
 
 
@@ -132,7 +141,13 @@ def check_head(repo: str, ref: str) -> dict:
     try:
         sha = resolve_head(repo, ref)
     except GateError as exc:
-        print(f"ci_gate: {exc}", file=sys.stderr)
+        # The commits endpoint can also return 422 for an unknown ref.
+        message = str(exc)
+        if "HTTP 404" not in message and not (
+            "HTTP 422" in message and "No commit found for SHA" in message
+        ):
+            raise
+        print(f"ci_gate: {ref}: not found on GitHub ({exc})", file=sys.stderr)
         return {
             "ref": ref,
             "sha": "",
@@ -144,12 +159,15 @@ def check_head(repo: str, ref: str) -> dict:
     runs = commit_runs(repo, sha)
     run = latest_tests_run(runs)
     jobs: list[dict] = []
-    state, failed = classify(run, jobs)
-    if state == "red":
+    if (
+        run
+        and run.get("status") == "completed"
+        and run.get("conclusion") not in NO_RUN_CONCLUSIONS
+    ):
         jobs = gh_api(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100")[
             "jobs"
         ]  # type: ignore[index]
-        state, failed = classify(run, jobs)
+    state, failed = classify(run, jobs)
     return {
         "ref": ref,
         "sha": sha,
