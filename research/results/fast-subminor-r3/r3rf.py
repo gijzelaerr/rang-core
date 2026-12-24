@@ -19,6 +19,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import shutil
 import statistics
 import subprocess
@@ -237,6 +238,109 @@ def write_cfg(arm, p):
 
 
 # ---- the upstream (amendment 1) ------------------------------------------------------
+OLD_ROOT = "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs"
+FLAGV = re.compile(r"^rang_calibrate_\d{8}T\d{6}Z$")
+
+
+def summary_diff(a, b, path=""):
+    """Amendment 2: every field of #430's and the replay's calibrate summary.json that
+    differs, each classed as timing, flag_version_name, run_root_path or other."""
+    out_ = []
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in sorted(set(a) | set(b)):
+            if k not in a or k not in b:
+                out_.append(
+                    {
+                        "path": f"{path}/{k}",
+                        "class": "other",
+                        "why": "missing on one side",
+                    }
+                )
+            else:
+                out_ += summary_diff(a[k], b[k], f"{path}/{k}")
+    elif isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            out_.append(
+                {"path": path, "class": "other", "why": f"length {len(a)} vs {len(b)}"}
+            )
+        else:
+            for i, (x, y) in enumerate(zip(a, b)):
+                out_ += summary_diff(x, y, f"{path}[{i}]")
+    elif a != b:
+        last = path.rsplit("/", 1)[-1]
+        if "/seconds/" in path or last in ("seconds", "wall_seconds"):
+            c = "timing"
+        elif (
+            isinstance(a, str)
+            and isinstance(b, str)
+            and FLAGV.match(a)
+            and FLAGV.match(b)
+        ):
+            c = "flag_version_name"
+        elif (
+            isinstance(a, str)
+            and isinstance(b, str)
+            and a.replace(OLD_ROOT, "ROOT") == b.replace(str(T), "ROOT")
+        ):
+            c = "run_root_path"
+        else:
+            c = "other"
+        out_.append({"path": path, "class": c, "430": a, "replay": b})
+    return out_
+
+
+def caltable_check(cal):
+    """Amendment 2: the calibration tables' own files (paths inside a table directory)
+    by SHA-256; the stage's summary.json beside them field by field instead."""
+    cref = jl(T / "ref/calibrate-430.json")
+    tab = lambda d: {k: v for k, v in d.items() if "/" in k}
+    a, b = tab(cal), tab(cref)
+    d = summary_diff(
+        jl(R430 / "R/run/calibrate/summary.json"),
+        jl(T / "R/run/calibrate/summary.json"),
+    )
+    dump(T / "ref/calibrate-summary-diff.json", d)
+    other = [x for x in d if x["class"] == "other"]
+    return {
+        "caltables_equal": a == b and len(a) > 0 and not other,
+        "caltable_files": [len(a), len(b)],
+        "caltables_differ": sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))[
+            :50
+        ],
+        "summary_json_diff_classes": {
+            c: sum(1 for x in d if x["class"] == c)
+            for c in sorted({x["class"] for x in d})
+        },
+        "summary_json_other": other[:20],
+    }
+
+
+def recheck():
+    """Amendment 2: item 3a again on the kept replay, without replaying it."""
+    if (T / "onegc.json").exists():
+        return
+    old = jl(T / "onegc-differs.json")
+    assert TARGET.is_dir() and not (T / "R/1752217944.ms").exists()
+    rec = {"stop_record": "onegc-differs.json", "replay_wall_s": old["wall_s"]}
+    fl_new = jl(T / "R/run/flag/summary.json")
+    fl_ref = jl(H430 / "R3/run/R-flag-summary.json")
+    rec["flag_sha256_equal"] = fl_new["flag_sha256"] == fl_ref["flag_sha256"]
+    rec["flagged_after"] = [fl_new["flagged_after"], fl_ref["flagged_after"]]
+    rec.update(caltable_check(tree_sha(T / "R/run/calibrate")))
+    sh([PY, HERE / "fingerprint.py", TARGET, T / "ref/target-fingerprint-recheck.json"])
+    rec["target_fingerprint"] = jl(T / "ref/target-fingerprint-recheck.json")
+    rec["upstream_equal"] = (
+        rec["target_fingerprint"]["equal"]
+        and rec["flag_sha256_equal"]
+        and rec["caltables_equal"]
+    )
+    if not rec["upstream_equal"]:
+        dump(T / "recheck-differs.json", rec)
+        sys.exit("STOP: the kept upstream differs from #430 R3 under amendment 2")
+    dump(T / "onegc.json", rec)
+    log("recheck", json.dumps(rec))
+
+
 def onegc():
     run = T / "R"
     if (T / "onegc.json").exists():
@@ -259,12 +363,8 @@ def onegc():
     rec["flag_sha256_equal"] = fl_new["flag_sha256"] == fl_ref["flag_sha256"]
     rec["flagged_after"] = [fl_new["flagged_after"], fl_ref["flagged_after"]]
     cal = tree_sha(run / "run/calibrate")
-    cref = jl(T / "ref/calibrate-430.json")
-    rec["caltables_equal"] = cal == cref
-    rec["caltables_differ"] = sorted(
-        k for k in set(cal) | set(cref) if cal.get(k) != cref.get(k)
-    )[:50]
     dump(T / "ref/calibrate-replay.json", cal)
+    rec.update(caltable_check(cal))
     rec["target_ms_files"] = len(list(TARGET.rglob("*")))
     # Item 3a: R/target.ms against #430's receipts; a difference stops the chain here.
     sh([PY, HERE / "fingerprint.py", TARGET, T / "ref/target-fingerprint.json"])
@@ -649,4 +749,4 @@ if __name__ == "__main__":
             sys.exit(0 if done(n) else 1)
         {"run": run, "post": post}[what](n)
     else:
-        {"prep": prep, "onegc": onegc, "score": score}[what]()
+        {"prep": prep, "onegc": onegc, "recheck": recheck, "score": score}[what]()

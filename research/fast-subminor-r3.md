@@ -188,3 +188,31 @@ or Q(3.8) run exists, and no bound or cost is measured.
 - Kept on nash: `R/target.ms` (replayed, checked), `ref/target-tree-sha256.json`,
   `env/`; `R/1752217944.ms.flagversions` (72 G, scratch of the removed working copy) is
   still there. Quota after: 9,045-9,051 G.
+
+## Amendment 2 (2026-12-24, post hoc: after the stop above, before any arm): item 3a on the table files, resume on the kept replay
+
+Post hoc: written after the stop at item 3a was read, on the coordinator's word
+(2026-12-24, after the 14:23 stop). No bound, arm or decision rule changes.
+
+- **Item 3a, changed.** The caltable comparison covers the calibration tables' own files
+  (every file inside the tables `B1 B2 F F.append G1 G2 Gs1 K1 K2 Ks1 Ks2`) by SHA-256.
+  The calibrate stage's `summary.json` beside them is compared field by field instead
+  (`summary_diff` in `r3rf.py`, written to `ref/calibrate-summary-diff.json` and the
+  receipts); each differing field is classed as a timing, a time-stamped flag-version name
+  (`rang_calibrate_YYYYMMDDTHHMMSSZ`), a run-root path (equal once #430's and this root
+  are substituted), or other. **Any "other" field stops the chain** and is reported. The
+  `R/target.ms` fingerprint and the flag hash are compared again as before.
+- **What the stop already showed** (`onegc-differs.json`, kept as the record of the stop):
+  `R/target.ms` rows, FLAG cells and flagged count equal; `flag_sha256` equal; flagged
+  after 0.631497052288923 in both; every caltable file equal; `summary.json` differing
+  only in step timings, flag-version names and paths. The data result is unchanged.
+- **Resume.** `chain2.sh` runs `r3rf.py recheck` (item 3a as changed, on the kept
+  `R/target.ms`; no replay, no wait) and then the arms exactly as `chain.sh`, queued
+  normally under heavy_lock. Q(3.7) is not run (the 3.8 check's own 3.7 arms are read by
+  the coordinator).
+- **Disk.** Peaks before each step: an arm's `run.ms` about 145 G plus columns, under
+  260 G (`need(260)`); a score MS 246 G; from about 9,024 G. Under the 9,500 G cap, so
+  `R/1752217944.ms.flagversions` (72 G, created 2026-12-24 14:00:50 by this run's
+  `rang-core run` on the removed working copy) is not needed for room and is kept. No arm
+  can restore flags from it: every arm's `run.ms` is a `prep.py arm` copy of `R/target.ms`,
+  which does not carry it.
