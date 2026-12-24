@@ -735,6 +735,27 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "pack reports success and writes zeros when a dirty staged file disappears"]
+    fn silent_failure_missing_staged_file() {
+        let dir = std::env::temp_dir().join(format!("snel-pack-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let mut c = Container::create(&dir, 4096).unwrap();
+        let name = "table.f0";
+        let staged = c.staging.join(name);
+        std::fs::write(&staged, b"data").unwrap();
+        c.log.lock().unwrap().push(Event::Write(name.into(), 0, 4));
+        c.pack().unwrap();
+        std::fs::write(&staged, b"edit").unwrap();
+        c.log.lock().unwrap().push(Event::Write(name.into(), 0, 4));
+        std::fs::remove_file(staged).unwrap();
+        let result = c.pack();
+        let reopened = Container::open(&dir).unwrap();
+        let stored = std::fs::read(reopened.staging.join(name)).unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+        assert!(result.is_err(), "pack succeeded, extracted {stored:?}");
+    }
+
+    #[test]
     fn block_lists_pack_and_unpack() {
         let blocks = vec![3, 4, 5, 9, 1, 2];
         let packed = pack_index(&blocks);

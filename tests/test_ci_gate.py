@@ -125,6 +125,27 @@ def test_exit_codes(fake_gh, capsys):
     assert "ci_gate: FAIL (1/2 green)" in out
 
 
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="workflow success hides a skipped Windows job",
+)
+def test_success_requires_windows_job(fake_gh, monkeypatch):
+    monkeypatch.setitem(
+        ANSWERS,
+        "repos/o/r/actions/runs/2/jobs?per_page=100",
+        {
+            "jobs": [
+                {"name": "lint", "conclusion": "success"},
+                {"name": "rust", "conclusion": "success"},
+                {"name": "pytest ubuntu-24.04", "conclusion": "success"},
+                {"name": "pytest windows-2025", "conclusion": "skipped"},
+            ]
+        },
+    )
+    assert ci_gate.main(["--repo", "o/r", "profile-443"]) != 0
+
+
 def test_latest_attempt_wins():
     runs = [
         _run(1, RED, "completed", "failure", created="2026-12-14T14:18:00Z"),

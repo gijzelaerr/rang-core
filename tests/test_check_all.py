@@ -29,6 +29,32 @@ def _load():
 ca = _load()
 
 
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="a successful reader hides a source stream error",
+)
+def test_mirror_input_error_fails_check(tmp_path):
+    import tarfile
+
+    def feed(stream):
+        # A source-side error between complete tar members. The reader can
+        # consume the prefix successfully and has no list of expected files.
+        with tarfile.open(fileobj=stream, mode="w|") as tar:
+            tar.addfile(tarfile.TarInfo("first.py"))
+            raise OSError("second source file unreadable")
+
+    child = [
+        sys.executable,
+        "-c",
+        "import sys, tarfile; print(tarfile.open(fileobj=sys.stdin.buffer, mode='r|').getnames())",
+    ]
+    status, output = ca._tee(
+        child, tmp_path, dict(os.environ), io.StringIO(), feed=feed
+    )
+    assert status != 0, output
+
+
 @pytest.mark.parametrize(
     "probe, reason, run, expected",
     [

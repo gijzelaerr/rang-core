@@ -904,3 +904,67 @@ fn main() {
         std::process::exit(1);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn trace_failure(read_only: bool) -> Result<(), String> {
+        let dir =
+            std::env::temp_dir().join(format!("snel-trace-{}-{read_only}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let trace = dir.join("test.jsonl");
+        let mut args = Args(HashMap::from([
+            ("iters".into(), "1".into()),
+            ("lmax".into(), "1".into()),
+        ]));
+        let jsonl = if read_only {
+            std::fs::write(&trace, []).unwrap();
+            std::fs::File::open(&trace).unwrap()
+        } else {
+            args.0.insert("checkpoints".into(), "1".into());
+            std::fs::create_dir(dir.join("test-x1.f64")).unwrap();
+            std::fs::File::create(&trace).unwrap()
+        };
+        let mut job = Job {
+            out: dir.clone(),
+            name: "test".into(),
+            n: 4,
+            t0: Instant::now(),
+            jsonl,
+            filter: None,
+        };
+        let op = Fixed {
+            g: &[0.0; 16],
+            n: 4,
+        };
+        let result = solve_on(
+            &op,
+            None,
+            &[1.0; 16],
+            16.0,
+            &mut job,
+            &args,
+            "\"test\":true".into(),
+        );
+        drop(job);
+        if result.is_ok() {
+            assert!(dir.join("test.json").is_file());
+            assert_eq!(trace.metadata().unwrap().len() == 0, read_only);
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+        result
+    }
+
+    #[test]
+    #[ignore = "the iteration observer discards a failed trace write"]
+    fn silent_failure_trace_write() {
+        assert!(trace_failure(true).is_err());
+    }
+
+    #[test]
+    #[ignore = "the iteration observer discards a failed requested checkpoint"]
+    fn silent_failure_checkpoint_write() {
+        assert!(trace_failure(false).is_err());
+    }
+}
