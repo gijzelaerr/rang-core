@@ -645,7 +645,7 @@ def _file_entry(path, content):
     return stat, f"{stat.st_size}:{stat.st_mtime_ns}"
 
 
-def _path_record(path, content, *, parallel=False):
+def _path_record(path, content, *, threads=1):
     """A path as a receipt entry: a file by its content SHA256; a directory
     by a SHA256 over the POSIX relative path and either the content SHA256
     (`tree_sha256`, with `content`) or the size and mtime (`listing_sha256`)
@@ -672,10 +672,10 @@ def _path_record(path, content, *, parallel=False):
         except FileNotFoundError:
             return None
 
-    if parallel and content:
+    if content and threads != 1:
         from . import core_tasks
 
-        entries = core_tasks.map_file_hashes(read, listed)
+        entries = core_tasks.map_file_hashes(read, listed, threads)
     else:
         entries = map(read, listed)
     digest, files, total = sha256(), 0, 0
@@ -836,6 +836,7 @@ class Receipt:
     def __init__(self, command, stage, verb, paths, pinned):
         self.command, self.stage, self.verb = command, stage, verb
         self.pinned = pinned
+        self.hash_threads = None if stage == "selfcal" else 1
         self.paths = [str(a) for a in paths if a and not str(a).startswith("-")]
         self.before = {
             p: _path_record(p, content=False) for p in self.paths if Path(p).exists()
@@ -854,9 +855,7 @@ class Receipt:
             if not Path(p).exists():
                 continue
             if p not in self.before:
-                outputs.append(
-                    _path_record(p, content=True, parallel=self.stage == "selfcal")
-                )
+                outputs.append(_path_record(p, content=True, threads=self.hash_threads))
                 continue
             inputs.append(self.before[p])
             if _path_record(p, content=False) != self.before[p]:
@@ -1533,6 +1532,8 @@ def _pipeline(argv, options, pinned):
         if core_pipeline.is_store(ms):  # before the stages' keys are checked
             core_pipeline.refuse_store_stages(ms, stages)
         config = core_config.validate(raw, stages, source=Path(args.config))
+        if name == "selfcal":
+            receipt.hash_threads = core_pipeline.selfcal_hash_threads(config)
         common = {
             "force": [s for s in force if s != "average"],
             "log": log,

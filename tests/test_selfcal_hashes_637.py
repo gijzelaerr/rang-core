@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: MIT
 """Selfcal SHA-256 scheduling, issue #637."""
 
+import json
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -41,6 +44,62 @@ def test_hash_order_and_thread_budget(monkeypatch):
     assert list(core_tasks.map_file_hashes(thread, files)) == [here] * len(files)
 
 
+def test_selfcal_config_limits_image_and_receipt_hashing(tmp_path, monkeypatch):
+    monkeypatch.setenv("RAYON_NUM_THREADS", "16")
+    pools = []
+
+    def pool(max_workers):
+        pools.append(max_workers)
+        return ThreadPoolExecutor(max_workers)
+
+    def image(binary, argv, log):
+        log.write_text("done")
+        for name in ("a", "b", "c"):
+            (log.parent / name).write_bytes(name.encode())
+        return 0.0
+
+    def execute(config, path, ms, stages, *, run_dir, **kwargs):
+        ctx = {"config": config, "ms": ms, "info": {"fields": ["TGT"]}}
+        core_pipeline._selfcal_image(
+            ctx, SimpleNamespace(argv=[]), "DATA", 0, run_dir, 1
+        )
+
+    monkeypatch.setattr("concurrent.futures.ThreadPoolExecutor", pool)
+    monkeypatch.setattr(core_pipeline, "execute", execute)
+    monkeypatch.setattr(core_pipeline, "run_gemclean", image)
+
+    def digest(data, image):
+        config = tmp_path / "config.yaml"
+        config.write_text(
+            f"version: 1\ndata: {{threads: {data}}}\n"
+            f"image: {{size: 32, scale: 2asec, threads: {image}}}\n"
+        )
+        run = tmp_path / f"run-{data}-{image}"
+        receipt = tmp_path / "receipt.json"
+        pools.clear()
+        core_cli.dispatch(
+            [
+                "--receipt",
+                str(receipt),
+                "selfcal",
+                str(config),
+                str(tmp_path / "x.ms"),
+                "--run-dir",
+                str(run),
+            ]
+        )
+        (output,) = json.loads(receipt.read_bytes())["outputs"]
+        return output["tree_sha256"]
+
+    expected = digest("null", "null")
+    assert pools == [3, 4]  # The log is only hashed in the receipt.
+    for limits in (("null", 1), (1, "null"), (1, 4), (4, 1)):
+        assert digest(*limits) == expected
+        assert pools == []
+    assert digest(4, 2) == expected
+    assert pools == [2, 2]
+
+
 def test_disappearing_entry_and_io_failure(tmp_path, monkeypatch):
     monkeypatch.setenv("RAYON_NUM_THREADS", "2")
     for name in ("a", "b", "c"):
@@ -57,14 +116,14 @@ def test_disappearing_entry_and_io_failure(tmp_path, monkeypatch):
     assert expected["files"] == expected["bytes"] == 2
     entries = b"".join(k + sha256(k).hexdigest().encode() for k in (b"a", b"c"))
     assert expected["tree_sha256"] == sha256(entries).hexdigest()
-    assert core_cli._path_record(tmp_path, True, parallel=True) == expected
+    assert core_cli._path_record(tmp_path, True, threads=2) == expected
 
     def fail(path, content):
         raise OSError(f"failed on {path.name}")
 
     monkeypatch.setattr(core_cli, "_file_entry", fail)
     with pytest.raises(OSError, match="failed on a"):
-        core_cli._path_record(tmp_path, True, parallel=True)
+        core_cli._path_record(tmp_path, True, threads=2)
 
 
 @pytest.mark.skipif(

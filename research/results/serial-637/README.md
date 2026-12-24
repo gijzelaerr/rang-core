@@ -8,7 +8,9 @@
 files concurrently saved a median paired **3.51%** of eight-thread command
 wall in the pilot. The implementation saved **4.71%** across six new pairs.
 The two measured sections account for **3.39%**. The rest includes scatter
-in imaging and solving. All timings here are indicative.
+in imaging and solving. All timings here are indicative. The
+[#430 profile](../../cpu-attribution-430.md) puts the expected ceiling
+on nash R0s at **1.8%**.
 
 ## What the main thread waited for at the base
 
@@ -59,6 +61,14 @@ other thread ceilings. Alternate AB then BA. A is the base. The rule is
 median of 100 × (A − B) / A over all pairs at eight threads, at least 3%.
 No warmup pair was dropped.
 
+Every `-j1` timing used `heavy_lock.py run --slots 1 --mem 8`. The lock
+exported `RAYON_NUM_THREADS=1`. The benchmark left both `data.threads`
+and `image.threads` unset and passed no explicit `-j` to GeMClean.
+`outputs/637/base1/receipt.json` records the lock export for the initial
+baseline. For both A and B of each pair `r1_0`, `r1_1`, `r1_2` and `r1_3`,
+`outputs/637/<arm>.json` records `j = 1` read from that environment variable.
+These timings did not exercise a one-thread config under a larger export.
+
 First baseline in seconds, before any prototype (`outputs/637/base{1,8}.log`).
 Read and put span both the solver-flag write and apply. The solve read
 covers the three cell-column loads. The hash columns include the extension
@@ -90,9 +100,9 @@ was 0.28% of command wall. Keep the solve and apply paths unchanged.
 ## Implemented and measured
 
 `core_tasks.map_file_hashes` runs at most eight workers within the process
-thread budget and honours a lower image thread limit for image hashes.
-One thread stays inline. Submit up to 128 paths at a time. Only the file
-reads and per-file hashes run concurrently. Consume the results in input
+thread budget. At one thread it reads files inline. It submits up to 128
+paths at a time. Only file reads and per-file hashes run concurrently.
+The caller consumes the results in input
 order, including failures. The CLI retains its retry on Windows replacement
 and skips vanished entries. The sorted tree digest still receives each
 relative POSIX path then its hex digest. Only new output directories of
@@ -139,6 +149,23 @@ At one thread the median paired change was +0.64% saved but the arm
 medians went the other way. Another four-slot job was active during
 r1_2B. Both imaging and solving slowed. The precise cause is unknown.
 Keep the outlier and make no one-thread speed claim.
+
+## Review follow-up (2026-12-24)
+
+The CLI creates the receipt before validating the config. At `31fef309`,
+the version timed above, it passed only a parallel flag to the output
+tree walk. Image hashing checked only `image.threads`. With
+[`RAYON_NUM_THREADS=16` as in #430](../caracal-compare-430/common.sh)
+and `image.threads: 1`, the regression test observed four receipt workers
+for four files. The CLI now passes the validated limit to the receipt.
+Both hash passes respect the lower of the specified `data.threads` and
+`image.threads` limits within the process budget. With neither set they
+follow `RAYON_NUM_THREADS`, then the CPU count.
+
+The CLI test uses a stand-in imager and the real hash and receipt code.
+With the export still at 16, setting either limit to one created no thread
+pool, even with the other set to four. Limits of four and two gave two
+workers for each pass. All six configurations gave the same tree SHA-256.
 
 ## Byte checks
 
@@ -214,8 +241,18 @@ The full suite, archive gain gate, WSL and CI were outside this run.
 GitHub issue access was blocked, so the owner brief and the local #430
 report supplied the task and threshold.
 
+After the review fix, all four hashing tests passed in 2.34 s. The
+scoped native quick check passed in 57 s under the four-slot lock
+(`outputs/check/20261224T060812Z-quick.log`). Ruff, formatting, diff
+checks, cargo fmt and Clippy with warnings denied passed. Eleven focused
+test files gave 110 passed and 7 skipped. All 335 synthetic A1 hashes
+matched. The timing pairs were not rerun.
+
 ## For the coordinator
 
-Claude reviews the branch. Check the full suite and archive gates, then
-time R0s on nash. The field, storage, CPU and ratio of output bytes to
-imaging work differ. This result does not establish a 3% gain on R0s.
+Sections 9.2–9.3 of the [#430 R0s profile](../../cpu-attribution-430.md)
+on nash put hashing at 27 s of a 1,505 s selfcal at 16 threads. Even
+eliminating that cost would save only **1.8%** of command wall, below
+the 3% kill threshold. Apply, the solve read and the solver-flag pass
+are unchanged. This is the expected ceiling on R0s. The coordinator
+still needs to measure it on nash and run the full suite and archive gates.

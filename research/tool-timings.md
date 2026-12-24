@@ -3859,3 +3859,6 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-24 | #637 selfcal r1_3A, glacier shared 1 | C5, base | 37.0420 s | 566 MiB | `outputs/637/r1_3A.log`, parent peak |
 | 2026-12-24 | #637 scoped quick check, glacier shared 4 | native lint, fmt, Clippy, 13 pytest files, A1 | 117 s | – | `outputs/check/20261224T053045Z-quick.log`, 119 passed, 7 skipped, 335 hashes matched in 38.8 s |
 | 2026-12-24 | #637 hashing tests, glacier shared 4 | C5 and file reading | 2.59 s | – | `outputs/637/direct.log`, 3 passed |
+| 2026-12-24 | #637 review, glacier shared 4 | CLI thread budget regression on 31fef309 | 0.80 / 0.82 s | – | failed as expected, receipt used four workers with limits of two and one |
+| 2026-12-24 | #637 review, glacier shared 4 | `tests/test_selfcal_hashes_637.py` after fix | 2.34 s | – | 4 passed, no pools at one thread, six equal tree digests |
+| 2026-12-24 | #637 review scoped quick check, glacier shared 4 | native lint, fmt, Clippy, 11 pytest files, A1 | 57 s | – | `outputs/check/20261224T060812Z-quick.log`, 110 passed, 7 skipped, 335 hashes matched in 29.3 s |
