@@ -1,0 +1,63 @@
+2c2
+< WSClean version 3.7 (2026-02-16)
+---
+> WSClean version 3.8 (2026-11-10)
+48a49,54
+> -in-memory
+>    Read entire data into memory at the start of the run.
+> -sort-ms
+>    Sort the measurement set in time before processing. Most observatories make sure data is ordered in
+>    time, but some observatories order by e.g. subband. For timestep selection, time ordering is required.
+>    This option allows doing so (at a small cost).
+50a57,60
+> -node-local-temp-dir <directory>
+>    Set the directory for temporary files that are only read by the node that writes them, e.g. on a fast
+>    local disk. With wsclean-mp, the directory does not need to be shared between nodes. Default: in the same
+>    directory as the other temporary images.
+179c189
+<    Set gridder type: direct-ft, idg, wgridder, tuned-wgridder, or wstacking. Default: wgridder.
+---
+>    Set gridder type: direct-ft, idg, wgridder, or wstacking. Default: wgridder.
+186a197,199
+> -select-facets <facet-list>
+>    When doing a facet-based predict, this allows prediction of one or a few facets from the region
+>    file instead of all. Facets are specified by name in a comma-separated list. Default: predict all facets.
+253,254c266,269
+< -compound-tasks
+<    Schedule compound gridding tasks which contain all facets for a single image.
+---
+> -direct-ft-precision <float / double / ldouble>
+>    Set numerical precision of the direct Fourier transforming gridder: 32, 64 or 80-128 bit, respectively.
+> -compound-jobs
+>    Schedule compound gridding jobs which contain all facets for a single image.
+256c271
+<    When parallel gridding with multiple facets read data only once per compound gridding task into a shared data buffer and share this buffer for the gridders of all facets within the task. Implicitly sets -compound-tasks.
+---
+>    When parallel gridding with multiple facets read data only once per compound gridding job into a shared data buffer and share this buffer for the gridders of all facets within the job. Implicitly sets -compound-jobs.
+258c273
+<    When parallel gridding with multiple facets, sum all predicted data from all facets in a compound gridding task in a single shared memory data buffer and then write this buffer once. This can be more efficient than having each facet write independently. Implicitly sets -compound-tasks.
+---
+>    When parallel gridding with multiple facets, sum all predicted data from all facets in a compound gridding job in a single shared memory data buffer and then write this buffer once. This can be more efficient than having each facet write independently. Implicitly sets -compound-jobs.
+330c345
+<    "default", "stokes-i" and "sisco".
+---
+>    "default", "stokes-i", "sisco", "sisco-stokes-i" and "sisco-diagonal".
+403c418
+<    Do not use the subminor loop optimization during (non-multiscale) cleaning. Default: use the optimization.
+---
+>    Do not use the subminor loop optimization during cleaning. Default: use the optimization.
+424a440,441
+> -rm-deconvolution
+>    Uses the RM deconvolution algorithm that performs peak finding in RM space.
+427,429d443
+< -no-multiscale-fast-subminor
+<    Disable the 'fast subminor loop' optimization, that will only search a part of the
+<    image during the multi-scale subminor loop. The optimization is on by default.
+453a468,470
+> -multiscale-fits-mask <scalemask>
+>    Use the specified fits-file as per-scale mask during multi-scale cleaning. The n'th bit of a pixel
+>    value allows the n'th scale at that pixel. Uses about one byte of memory per pixel per scale in use.
+474c491
+<    Uses the fits file to force spectral indices (or other/more terms)   during the deconvolution.
+---
+>    Uses the FITS file to force spectral indices (or other/more terms) during the deconvolution.

@@ -589,3 +589,391 @@ section 6's rule, using these side-by-side runs only:
 - Receipts: [`receipts/wsc-tune/pair/`](results/g7-nash/receipts/wsc-tune/pair/), `tab2.txt` and
   `setup2.log`. Deleted on nash: the rebuilt `cal.ms`, the input links and gains, the venv, the
   wheel and the 20 FITS files. The run root is 2.1 MB, and the quota was 8,831 G at the end.
+
+## 10. Amendment 2, 2026-12-23: WSClean 3.8 against 3.7 (plan and rule, written before any 3.8 run)
+
+**Why.** There was no particular reason for the paper to use 3.7 rather than 3.8 (owner,
+2026-12-23). [#47](https://github.com/gijzelaerr/snelkat/issues/47) found 3.8 level with 3.7 at
+16 threads and 6–23 % slower at one thread with minres, on glacier (WSL). This amendment is a
+check, not a redo. Its purpose is to decide which version the paper's WSClean tables use.
+
+**Build.** WSClean 3.8 (tag `v3.8`, commit recorded), built exactly as the 3.7 SIF of section 3:
+the same definition file with only the WSClean revision changed, `-O3 -march=native`, the same
+compiler, base image, EveryBeam, IDG and library versions. Record the SIF SHA-256. A library that
+3.8 forces to change is recorded by name and version, and the build is still used.
+
+**Runs.** Section 5's protocol (exclusive hold, node 1, copied input, sync, pre-read,
+`measure.py`), on section 9.5's rebuilt input, checked against section 8's SHA-256 list:
+1. `-j 16`, tuned (T4, `-temp-dir` on /dev/shm): WN+T4 on 3.7 and on 3.8 alternating, three
+   pairs, then WM+T4 the same way.
+2. `-j 1`, WM (the default settings, without T4): one run of each version, if the host is still
+   free after step 3. Otherwise it is left out and reported as not run.
+3. #430 R0s, arm Q-conv with the settings of
+   [caracal-compare-430 amendment 16](caracal-compare-430.md): three 3.8 rounds alternating with
+   at least one 3.7 round as the anchor (3.7, 3.8, 3.8, 3.8 if only one fits; 3.7 and 3.8
+   alternating if two fit), on amendment 16's inputs and checks.
+
+The order is 1, 3, 2. The whole check is expected to take about 3–3.5 h, plus about 1.5 h for
+step 2. It runs on nash after the cpu-430 chain and before #633 step 1.
+
+**Reading, frozen here.**
+- For each pair (step 1) and each round against the anchor (step 3), report the 3.8/3.7 ratio of
+  wall, CPU (user + system) and peak memory. Memory uses section 9.5's pairing (RSS plus peak
+  tmpfs).
+- Image agreement, 3.8 against 3.7, by section 7's "the same image" (restored-difference rms
+  ≤ 0.1 σ and largest ≤ 3 mJy, inner field) for step 1. For step 3, use amendment 16's own image
+  checks. A miss is reported as is, and is not rerun.
+- **Rule.** If 3.8 is within 5 % of 3.7 in wall on every step 1 pair and every step 3 round, the
+  paper keeps its 3.7 tables and says that 3.8 was checked and how it differed. Otherwise the
+  paper's WSClean numbers move to 3.8, with GeMClean rounds run alongside under a later dated
+  amendment.
+- 3.8 is run with 3.7's tuned settings. 3.8's own threading options were not searched, so the
+  result is stated for those settings only. It is not claimed that 3.7's tuning winner is also
+  3.8's.
+- A failed run counts as a failure and is not dropped.
+
+### 10.1 Post hoc, 2026-12-23 (written before any 3.8 run; nothing above is changed)
+
+Choices the plan left open, fixed here before the first timed run. Scripts:
+[`results/g7-nash/wsc38/`](results/g7-nash/wsc38/), run root
+`nash:~/rang-data/outputs/20261223-wsc38/`.
+
+- **Build.** `wsc38/build38.sh` is the 3.7 recipe (`native-oracles/build_wsclean.sh`) with
+  `--build-arg WSCLEAN_TAG=v3.8`, in its own directory
+  (`~/rang-data/oracles/wsclean-native-nash-3.8/`), so nothing next to the 3.7 SIF is
+  overwritten. The definition file is the same one (SHA-256 checked against 3.7's
+  `cefa2ae2…`), but for v3.8 it takes its own `else` branch: the full build with
+  `cmake --install`, which fetches radler, schaapcommon and aocommon through CMake's
+  FetchContent and links them as shared libraries. That is more than "only the WSClean revision
+  changed". Their commits are kept as `wsclean-deps.txt`. The podman layer cache is kept, so the
+  base and apt layers are 3.7's if they are still cached; the installed packages of the two SIFs
+  are listed and compared (`pkgs.diff`).
+- **Smoke.** Before the hold, 3.8 runs each timed flag set on a 512-pixel cut of cal.ms
+  (`smoke38.sh`, shared hold, untimed, not read).
+- **One GD run** (`ref`), the first in the hold, is untimed for the rule. Step 1's image check needs
+  GD's beam, σ and dirty image (compare.py's measure), and no GD products are left on nash. Its
+  model is checked against section 8's SHA-256.
+- **Step 1's image check** uses pair 1's models, which are kept by g7_nash.py's rule (round 1 keeps
+  its FITS), as 9.3 did. It uses G7's scorer unchanged and compare.py's measure for WN38−WN37 and
+  WM38−WM37 (`compare38.py`), with each against GD beside.
+- **Step 3: one anchor.** The plan's 3-3.5 h estimate counts one anchor, so the order is 3.7, 3.8,
+  3.8, 3.8 (`q37-1`, `q38-1`, `q38-2`, `q38-3`), all Q-conv. Each 3.8 round is divided by `q37-1`.
+- **Step 3's image checks**, amendment 16's measures and R0s's frozen bounds:
+  - R against every round;
+  - each 3.8 round against the anchor, and the 3.8 rounds against each other;
+  - the anchor against amendment 16's c1-c3 (also 3.7), beside;
+  - for every image 3, whether it ended at its threshold or at a limit.
+
+  `scatter.py check`, amendment 14's R-Q reading to 1e-9, runs before any pair is read.
+- **Step 2's "host still free":** after step 3, no other job waits in heavy_lock's queue, and the
+  hold has lasted at most 4.5 h.
+- **One exclusive hold** for ref, step 1, step 3 and step 2 (`inner.sh`, with no nested lock).
+  `DONE` is written when it ends. All scoring then runs in one shared hold (`score.sh`), so no
+  scoring falls between timed runs.
+- **A failed run** is logged in `failed.txt` and counted, and the chain goes on to the next run.
+- **Inputs are this run root's own.** cal.ms is rebuilt and checked against section 8's list.
+  Amendment 14's R0s input is a real copy, checked file by file against `input-check.json`. The
+  quota cap is 9,500 G (fair.py's own is 9,800 G).
+
+### 10.1 Change to amendment 2, 2026-12-23, before any 3.8 timing run (owner: "keep it fair and complete")
+
+The 5 % rule was too loose: snelkat's wall lead on #430 is only about 7 %, so a 4 % change in
+WSClean would matter. Section 10 changes as follows, and this replaces its rule and step list.
+
+- **Reported whatever it shows.** The paper reports 3.8 for both comparisons (5.2 and #430), in
+  wall, CPU and memory. No threshold decides whether it is mentioned.
+- **Settings search first.** Compare `wsclean --help` of 3.7 and 3.8, and the 3.8 changelog, for
+  new or changed options that affect speed (threading, gridding, reordering, temp files). If
+  there are any, 3.8 gets a short search on the 5.2 job at `-j 16`, like section 9.2 (one run per
+  candidate, and a candidate is kept only if it is ≥ 2 % faster with the same image). The winner
+  is used in the timed rounds. If there are none, 3.7's tuned settings (T4) are used, and the
+  note says so.
+- **Timed rounds, in one exclusive session, each a triple of snelkat, 3.8 and 3.7, in rotating
+  order:**
+  1. 5.2, `-j 16`: GD/WN and GC/WM, three triples each.
+  2. #430 R0s: R (snelkat) and Q-conv (amendment 16 settings) on 3.8 and 3.7, three triples.
+  3. 5.2, `-j 1`, required: GC/WM three triples and GD/WN one triple, matching section 8's counts.
+- **Reading.**
+  - Per triple: snelkat/3.8, snelkat/3.7 and 3.8/3.7 ratios of wall, CPU (user + system) and
+    peak memory, with section 9.5's memory pairing.
+  - Per comparison: the median ratio and range, and "faster" by section 6 when the ranges do not
+    overlap.
+  - Image bounds as before, reported pass or fail. A failed run counts and is not rerun.
+- **Paper.** The paper states, for both comparisons, both versions' numbers and which version
+  its headline uses. If 3.8 changes snelkat's ratio against WSClean, by any amount, the headline
+  moves to 3.8.
+- **Estimate.** About 13–15 h of exclusive time: ~1.75 h for step 1, ~4 h for step 2, ~7 h for
+  step 3, and up to ~1.5 h for the search. It still runs after the cpu-430 chain and before
+  #633 step 1.
+
+### 10.2 How the changed plan is run, 2026-12-23 (written before any 3.8 timing run)
+
+The first "10.1" above (the post hoc choices) stays in force where the change does not replace it.
+Its one-anchor order, its step 2 test, its single-GD reference run and the 5 % rule are gone.
+The chain of the first plan was stopped before it took the exclusive lock: SIGKILL, so that no
+`DONE` was written, and nothing was timed. The 3.8 SIF and the inputs were already made then
+(10.3 gives their provenance). The scripts were reworked as follows (`wsc38/`).
+
+- **Settings search.** The `--help` diff of 3.7 and 3.8 (`search/help.diff` in the receipts) and
+  the 3.8 changelog list two new options that touch I/O on this job:
+  - `-in-memory` ("Read entire data into memory at the start of the run");
+  - `-node-local-temp-dir`. Its default is the `-temp-dir`, which T4 already puts on /dev/shm, so
+    it cannot do better than T4 here and is not run.
+
+  Excluded, as in 9.2:
+  - options that change the method or the data: `-sort-ms`, sisco compression, `-rm-deconvolution`
+    and `-multiscale-fits-mask`;
+  - facet, BDA and multiscale items, which this job does not use;
+  - `-compound-jobs`, which is a rename;
+  - `tuned-wgridder`, which is removed in 3.8.
+
+  The changelog's gridder changes ("wgridder recentering", the updated ducc0 wgridder, vectorised
+  image-weight gridding) have no option; they are in 3.8 itself. The search runs GD and GC once,
+  then 3.8 with T4 and with T4 + `-in-memory` on WM and WN (`-j 16`, one run each). A candidate is
+  scored (G7's scorer, compare.py's measure against its GeMClean pair) only if it is at least 2 %
+  faster than T4. `select38.py` keeps it only if it is ≥ 2 % faster and the same image. Otherwise
+  3.8 uses T4.
+- **Triples**, rotating snelkat, 3.8, 3.7 / 3.8, 3.7, snelkat / 3.7, snelkat, 3.8:
+  - 5.2 at `-j 16`: GD/WN, then GC/WM. snelkat is 0.7.0 as in section 3. 3.7 uses T4; 3.8 uses
+    the search's winner.
+  - #430 R0s: R is amendment 14's arm R as it ran there (the CI wheel, `venv-W`, `r-fair.sh`; the
+    arm amendment 16's Q-conv ratio is quoted against). Q-conv is amendment 16's on 3.8 and on
+    3.7. R's FITS are compared with amendment 14's r1-W by SHA-256. R's quality pairs use
+    amendment 14's R scores, which is valid only if its images are byte-identical, and this is
+    reported. Each Q-conv run is scored as in amendment 16. Pairs:
+    - R against every run;
+    - 3.8 against 3.7 within each triple, and each version against itself;
+    - 3.7 against amendment 16's c1-c3.
+  - 5.2 at `-j 1`: GC/WM three triples, then GD/WN one triple, with section 8's commands
+    (`-parallel-reordering 1`, no T4, as section 8 compared them).
+- **Image checks for 5.2:** triple 1's `-j 16` models (rep 1 keeps its FITS). The pairs are
+  WN38−WN37 and WM38−WM37, and each WSClean model against its GeMClean pair. Results are reported
+  pass or fail.
+- **Order.** The coordinator moved #633 step 1 ahead of this check, so the exclusive hold now waits
+  for the cpu-430 `CHAIN-DONE` and then for `~/rang-data/outputs/20261223-633s1/DONE`. There is
+  still one hold for the search and steps 1-3, and `DONE` is written when it ends. Scoring follows
+  in one shared hold. `tab38.py` writes `summary.json`, with every ratio of 10.1 and no rule.
+
+### 10.3 Build provenance (2026-12-23, nash)
+
+- The SIF was built in 5 min 49 s, in a shared hold of 8 slots and 16 GB (`build38.sh`).
+- WSClean 3.8 is `386ba535d72fca77b141ecac95c06462f7a8da9d` (tag `v3.8`, "WSClean version 3.8
+  (2026-11-10)"). The SIF's SHA-256 is
+  `37924c2608873120824c7a7e74403d76ab5caa7608eaea4b19f045182fee7877`.
+- The fetched dependencies are aocommon `dbee2ed9`, radler `703c1bd7`, schaapcommon `35f91f80`,
+  xtensor `f115228a` and xtl `c52350e2`. `libschaapthreading.so` is the one shared library outside
+  the system's.
+- The definition file's SHA-256 equals 3.7's. Podman reused 3.7's base and apt layers from its
+  cache (`b1b5a127`, `4f322aa2`). Both SIFs have the same package list, gcc 13.3.0
+  (`pkgs.diff` empty), and `PORTABLE=OFF`.
+- A first launch ran an empty copy of the script, because the ssh pipe did not carry it. It did
+  nothing and exited 0, and is kept as `build38-empty-script.log`. The build was then run from the
+  checkout.
+
+### 10.4 Amendment, 2026-12-23 22:50 SAST: an RF arm (`-fast-subminor`), post hoc
+
+**This arm was added after the coordinator saw #633 step 1's result** (compact-subminor-633.md,
+"Step 1 result"). There, F (R plus `-fast-subminor`) met every T2 bound against WSClean 3.7. It
+used 0.144× R's deconvolution CPU and 0.527× its whole-image CPU, on image 1 alone, built from
+main `000d234f`. The arm is post hoc. It is written and pushed before any timed round that
+includes it. At the time of writing, only the settings search had run (GD, GC, then 3.8 T4 WM;
+the rest of the search was running). No triple had started. Nothing else in the protocol
+changes.
+
+1. **#430 R0s: arm RF.** RF is R's build, amendment 14's arm R as it ran there (`venv-W`), plus
+   `-fast-subminor` appended to `image.extra_args` of R0s's selfcal config
+   (`q/rang-selfcal-r0s-rf.yaml`, made by `q38.py`).
+   - **A correction to the brief:** R is not the released 0.7.0 wheel. It is amendment 14's CI
+     wheel of `4846ab73` (2026-12-21 09:23). That commit is an ancestor of `v0.7.0` (`3e354051`),
+     and no commit between them touches `core/src`. So R and RF run the 0.7.0 code, but not the
+     0.7.0 PyPI wheel file.
+   - **Four arms in three rounds**, rotating R, RF, Q(3.8), Q(3.7) / RF, Q(3.8), Q(3.7), R /
+     Q(3.8), Q(3.7), R, RF.
+   - **Scoring.** Each RF run gets post.sh's R scores (PyBDSF catalogue, gains, Q1 with
+     amendment 14's K and r1-Q cell mask; `post-rf.sh`).
+   - **Image bounds.** All five of R0s's frozen bounds apply to RF against each Q-conv run. RF
+     against R is reported beside them.
+   - **R stays** and is still reported.
+2. **5.2 jobs: no RF arm.** The 5.2 job is Högbom, but GD and GC run with GeMClean's own
+   major-cycle rule (no `-mgain`, section 3). `cli.rs` at v0.7.0 refuses `-fast-subminor` without
+   `-mgain` or `-minor-to-threshold` ("radler's candidate set is defined on the peak fraction").
+   An RF arm there would need a second flag that changes the arm's major-cycle rule, so RF is left
+   out of 5.2, at `-j 16` and at `-j 1`. GD+`-mgain 0.8`+`-fast-subminor` would be a new arm and
+   would need its own amendment.
+3. **Post hoc:** RF is post hoc, as stated above.
+4. **Build check.** After the timed hold, in the shared scoring hold (`rfcheck.py`), step 1's F
+   argv is run once with R's build (`4846ab73`) and once with a fresh release wheel of main
+   `000d234f` (step 1's venv was deleted from nash), on one staged copy of the input, untimed.
+   - The FITS are compared byte for byte. If they are not identical, `imgdiff.py` gives the
+     difference against the T2 bounds.
+   - `git log v0.7.0..000d234f -- core/src` lists 6 commits. Those that touch `core/src/gemclean`
+     are `0f3894ab` (`-minor-psf n`, the multiscale resync's PSF window) and `21fdee9f`
+     (multiscale shape spectra in f32). Both are multiscale only and do not touch the Högbom loop.
+     If the images differ anyway, the cause will be named.
+5. **How WSClean runs its minor and sub-minor loops here** (from the command lines, `--help` and
+   the logs only):
+   - **5.2 (WN, WM), 3.7 and 3.8 alike.** The loop is Högbom (no `-multiscale`), with
+     `-gain 0.1`, `-mgain 0.8`, `-nmiter 1000` and `-abs-threshold 0.003`. There is no mask and no
+     `-parallel-deconvolution`.
+     - The sub-minor optimisation is WSClean's default. `-no-fast-subminor` is not given; its help
+       reads "Do not use the subminor loop optimization during cleaning. Default: use the
+       optimization." 3.7's help adds "(non-multiscale)".
+     - The logs of both versions say "… in this major iteration with sub-minor optimization".
+       There were 5 major iterations in the 3.8 T4 search runs and in 9.5's 3.7 runs.
+   - **#430 Q-conv, 3.7 and 3.8 alike.** The loop is Högbom, with `-gain 0.1`, `-mgain 0.9`,
+     `-auto-threshold 0.5`, `-auto-mask 10`/`6`, `-channels-out 3 -join-channels
+     -fit-spectral-pol 2` and `-major-iteration-mode single`. `-auto-mask-nmiter 12` applies to
+     image 3 only. There is no `-parallel-deconvolution`.
+     - The sub-minor optimisation is the default. Amendment 16's c1 image-3 log says "6081 in
+       this major iteration with sub-minor optimization".
+
+     No WSClean, radler or ducc0 source was read.
+   - GeMClean's own help describes `-fast-subminor` as radler's candidate set: "WSClean's default
+     Högbom".
+6. **Hours.** RF adds three R0s runs, about 25 min each with staging, and three scoring passes
+   of about 12 min each. The build check adds about 30-40 min. So the exclusive time grows by
+   about 1.3 h, to about 14.5-16.5 h, and the scoring by about 1.2 h.
+   - The settings search ran in its own exclusive hold (`inner.sh`, from 22:20). Its step
+     markers were set beforehand so that it ends after the search.
+   - The steps then run in one further exclusive hold (`inner2.sh`), which `chain.sh` takes as
+     soon as the first one ends. `DONE` is written when it ends.
+
+### 10.5 Note, 2026-12-23 23:05 SAST: a neighbour's delete inside the search hold
+
+At about 22:32 SAST another agent on nash deleted about 70 GB without `ionice`. That was inside
+the search hold (`inner.sh`, exclusive from 22:20). Hold 2 (the timed triples) started at
+22:51:53, after the delete, so no timed triple was in that window.
+
+The search runs in the window, from their `measure.json` (neighbour cores = host cores minus
+the run's own, once a second; I/O is not sampled):
+
+| Run | Start | Wall (s) | Neighbour mean | Neighbour max (at) |
+| --- | --- | --- | --- | --- |
+| s-T4-WM (3.8) | 22:28:52 | 271.68 | 0.30 | 1.45 (t = 228 s, 22:32:40) |
+| s-T4-WN (3.8) | 22:33:45 | 373.24 | 0.25 | 1.33 (t = 247 s) |
+| s-IM-WM (3.8), for comparison | 22:46:56 | 273.64 | 0.23 | 1.12 (t = 1 s) |
+
+- s-T4-WM has the only rise that fits the delete: about 1.3-1.45 cores for about 12 s
+  (t = 218-230 s). That is far below the validity limit of 4 cores. Its wall is 0.5 % above 9.5's
+  3.7 T4 figure (270.4 s), which is within run-to-run spread.
+- The search decision does not depend on it. A disturbance can only have slowed s-T4-WM, and
+  `-in-memory` was already 0.7 % slower than it (the rule asks for ≥2 % faster). So 3.8 uses T4
+  either way.
+- Decision: nothing is rerun. The search is one run per candidate and not a triple. The runs
+  stay in the record as they are.
+
+### 10.6 Result, 2026-12-24 (nash, measured)
+
+Run root `nash:~/rang-data/outputs/20261223-wsc38/`. Compact receipts are in
+[`results/g7-nash/wsc38/receipts/`](results/g7-nash/wsc38/receipts/):
+- `tab.md` and `summary.json`, with every ratio and every triple;
+- `runs.json`, with each run's `measure.json` (samples dropped), `result.json` and `tmpfs.json`;
+- `compare.md`/`.json`, the 5.2 image check;
+- `pairs.json`, the #430 pairs against R0s's bounds;
+- `rfcheck.json`, `search.json`, `help.diff`, `chain.log`, and the 3.8 build files in `build/`.
+
+**How the runs went.**
+- The settings search ran in its own exclusive hold, 22:20-22:51.
+- Hold 2 (`inner2.sh`) held the host exclusively from 22:51:53 to 12:58:55, 14 h 07 min. It ran
+  36 timed runs (step 1 18, step 2 12, step 3 12), all with rc 0 and all valid.
+  - The neighbour load was 0.22-0.31 cores mean in every run.
+  - `failed.txt` is empty.
+- Scoring ran in one shared hold and ended 16:25 (`CHAIN-END rc=0`).
+- No timed run fell in the window of the 22:32 delete (10.5).
+
+**Settings search (10.2).** 3.8 with T4 + `-in-memory` against T4: WN 0.998×, WM 1.007×.
+Neither is ≥ 2 % faster, so 3.8 ran with T4, the same settings as 3.7.
+
+In the tables below, ratios are the median of the per-triple ratios, with their range. "Faster"
+and "level" follow section 6: faster when the ranges of the two versions' times do not overlap.
+
+**5.2, `-j 16`** (snelkat is 0.7.0; three triples each)
+
+| Job | Wall s: snelkat / 3.8 / 3.7 | snelkat/3.8 | snelkat/3.7 | 3.8/3.7 wall | 3.8/3.7 CPU | 3.8/3.7 memory |
+| --- | --- | --- | --- | --- | --- | --- |
+| GD/WN | 262.0 / 372.4 / 383.3 | 0.703 [0.702-0.724] | 0.682 [0.680-0.703] | 0.971 [0.967-0.972], 3.8 faster | 0.956 | 1.020 |
+| GC/WM | 175.0 / 274.0 / 273.8 | 0.638 [0.637-0.643] | 0.642 [0.637-0.643] | 0.999 [0.998-1.008], level | 1.023 | 1.021 |
+
+**5.2, `-j 1`** (section 8's commands)
+
+| Job | Wall s: snelkat / 3.8 / 3.7 | snelkat/3.8 | snelkat/3.7 | 3.8/3.7 wall | 3.8/3.7 memory |
+| --- | --- | --- | --- | --- | --- |
+| GC/WM, 3 triples | 2140.6 / 1667.4 / 1638.5 | 1.284 [1.283-1.284] | 1.307 [1.301-1.309] | 1.018 [1.014-1.019], 3.8 slower | 1.044 |
+| GD/WN, 1 triple | 3220.2 / 3216.2 / 3276.5 | 1.001 | 0.983 | 0.982 | 1.040 |
+
+GD/WN at `-j 1` has one triple, as section 8 had. Its ranges are single points, so section 6
+cannot decide it. `tab38.py`'s "faster" wording on that row is not a section 6 verdict.
+
+**#430 R0s** (three rounds of four arms)
+
+| Arm | Wall s, median [range] | CPU s | Memory GB |
+| --- | --- | --- | --- |
+| R (`4846ab73` CI wheel) | 1524.2 [1523.5-1526.2] | 15522 | 28.6 |
+| RF (R + `-fast-subminor`) | 1178.6 [1176.6-1185.5] | 10029 | 28.6 |
+| Q-conv, 3.8 | 1610.6 [1581.9-1615.5] | 7855 | 88.2 |
+| Q-conv, 3.7 | 1673.5 [1630.7-1684.1] | 7843 | 88.4 |
+
+| Ratio | Wall | CPU | Memory |
+| --- | --- | --- | --- |
+| R/Q3.8 | 0.948 [0.943-0.964] | 1.98 | 0.327 |
+| R/Q3.7 | 0.912 [0.905-0.934] | 1.98 | 0.324 |
+| Q3.8/Q3.7 | 0.962 [0.939-0.991], 3.8 faster | 1.00 | 0.998 |
+| RF/Q3.8 | 0.736 [0.728-0.745] | 1.28 | 0.325 |
+| RF/Q3.7 | 0.708 [0.700-0.722] | 1.28 | 0.322 |
+| RF/R | 0.773 [0.772-0.777] | 0.646 | 0.99 |
+
+**Image checks.**
+- **5.2 (section 7's "the same image", triple 1's `-j 16` models, σ 0.959 mJy): all six pairs
+  pass.**
+
+  | Pair | rms/σ | Largest |
+  | --- | --- | --- |
+  | WN38−WN37 | 0.0135 | 0.34 mJy |
+  | WM38−WM37 | 0.0155 | 0.64 mJy |
+  | WN38−GD, WN37−GD, WM38−GC, WM37−GC | 0.023-0.024 | 2.07-2.45 mJy |
+
+- **#430, R0s's frozen bounds** (q1_f 0.001, q2 0.015, flux_m1 0.002, flux_bdsf 0.002, imgdiff
+  0.1). `scatter.py check` passed. R's FITS are byte-identical to amendment 14's r1-W in all
+  three rounds, so R's scores are amendment 14's. Every Q-conv image 3 ended at its threshold,
+  not at a limit, after 5-6 major iterations.
+  - R against each of the six Q-conv runs: comparable, all five measures within bounds.
+  - R against amendment 16's c1-c3: comparable.
+  - 3.8 against 3.7 within each triple: comparable.
+  - Each version against itself: comparable.
+  - The 3.7 anchor against c1-c3: comparable.
+  - **RF against each Q-conv run (10.4's rule): fail, 18 of 18 pairs.**
+    - flux_m1 is off by 0.40-0.42 %, against a bound of 0.2 %.
+    - The other four measures are within bounds: q1_f ≤ 0.094 %, q2 ≤ 0.16 %, flux_bdsf
+      ≤ 0.041 %, imgdiff 0.030-0.037.
+  - RF against R, reported beside: it misses on q1_f (0.106 %) and flux_m1 (0.47 %).
+  - RF's 60 FITS are byte-identical across its three runs.
+- **10.4 item 4, the build check: pass.** Step 1's F argv gives byte-identical FITS, 20 of 20,
+  with R's build (`4846ab73`) and with main `000d234f`. imgdiff's difference is 0.
+
+**Reading.**
+- **Section 10.1's paper rule.** 3.8 changes snelkat's ratio against WSClean in every
+  comparison:
+  - #430 R/Q goes from 0.912 to 0.948;
+  - 5.2 `-j 16` GD/WN goes from 0.682 to 0.703;
+  - 5.2 `-j 1` GC/WM goes from 1.307 to 1.284;
+  - 5.2 `-j 16` GC/WM barely moves, from 0.642 to 0.638.
+
+  By the rule, the paper's headline WSClean numbers move to 3.8, and both versions' numbers are
+  stated.
+- **3.8 against 3.7.**
+  - 3.8 is faster on 5.2 GD/WN at `-j 16` (−2.9 %) and on #430 Q-conv (−3.8 %).
+  - It is level on GC/WM at `-j 16`.
+  - It is slower on GC/WM at `-j 1` (+1.8 %).
+  - It uses about 2-4 % more memory on 5.2.
+  - Its images are the same as 3.7's.
+- **RF is about 26-29 % faster in wall than Q-conv, and about 23 % faster than R, but it is not
+  comparable by the frozen bounds.** Its flux_m1 misses in every pair, so the arm fails 10.4's
+  rule. Its speed is not a claim.
+  - #633 step 1 met T2 on image 1 alone. The full five-step selfcal chain shifts flux_m1 by
+    about 0.4 %.
+  - Why it does so is not established here. No further run was made.
+- **WSClean 3.8's log format.** 3.8 no longer prints the "Inversion: …, prediction: …" line, so
+  `runs.json` has no inversion, prediction or deconvolution split for 3.8. Only wall, CPU and
+  memory are compared.
+- **What R is.** R and RF run the 0.7.0 code through the `4846ab73` CI wheel, not the PyPI wheel
+  file (10.4).
