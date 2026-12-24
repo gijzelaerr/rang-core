@@ -1,0 +1,14 @@
+2026-12-24T07:25:26+02:00 harness d0ad70b27847fc2e1100bedaac10b3b6467f022c
+2026-12-24T08:05:07+02:00 harness 8e33081c424160056d8ecec6973f255cb63abefd
+2026-12-24T13:00:08+02:00 wsc38 DONE seen
+2026-12-24T13:00:08+02:00 start prep
+2026-12-24T13:00:08+0200 quota 8823 G, this step up to 5 G
+2026-12-24T13:00:36+0200 prep {"venv-59f BUILD_COMMIT": "59f73c17451b00c8659f8e1f8c31ea1346ff8d57", "sif casa": {"source": "/home/gijs/rang-data/oracle-images/rang-o-casa_6.7.6.14.sif", "sha256": "6cd2314c92dbfdbc7956ee363f77d6a17bc0220ba05a8850168d4d5b991c2a79", "source_sha256": "6cd2314c92dbfdbc7956ee363f77d6a17bc0220ba05a8850168d4d5b991c2a79"}, "sif fmt": {"source": "/home/gijs/rang-data/oracle-images/rang-formats-oracle_20261030.sif", "sha256": "b8850ceb6082407d9ca0da0ae9b40625d191db2445c4a60fe89e4f66247a4db7", "source_sha256": "b8850ceb6082407d9ca0da0ae9b40625d191db2445c4a60fe89e4f66247a4db7"}, "sif wsc38": {"source": "/home/gijs/rang-data/oracles/wsclean-native-nash-3.8/rang-wsclean-native-nash_3.8.sif", "sha256": "37924c2608873120824c7a7e74403d76ab5caa7608eaea4b19f045182fee7877", "source_sha256": "37924c2608873120824c7a7e74403d76ab5caa7608eaea4b19f045182fee7877"}, "wheel_sha256": "7b007ed75ff296a9bac9068a238e542e9dcc0454eacdc2006ddfc09817f19bc0", "config check R": "/home/gijs/rang-data/outputs/20261224-r3rf/selfcal-R.yaml: valid for selfcal", "config check RF": "/home/gijs/rang-data/outputs/20261224-r3rf/selfcal-RF.yaml: valid for selfcal", "config check 59f r3": "/home/gijs/Worktrees/rang/r3rf/research/results/caracal-compare-430/rang-r3.yaml: valid for flag, calibrate, apply", "bounds_sha256": "d70f8520710cf473464188afe67ffd652a68f5cc331a77da39dd48adb8987e26", "harness": "8e33081c424160056d8ecec6973f255cb63abefd"}
+2026-12-24T13:00:36+02:00 end prep rc=0
+2026-12-24T13:00:36+02:00 start onegc
+2026-12-24T13:00:36+0200 quota 8825 G, this step up to 600 G
+{"rows": 2268000, "cells": 9289728000, "flagged": 5822865568, "flagged_fraction": 0.6268068955302029, "ref_cells": 9289728000, "ref_flagged": 5822865568, "ref_flagged_fraction": 0.6268068955302029, "equal": true}
+2026-12-24T14:23:08+0200 onegc differs {"rc": 0, "wall_s": 4652.5, "flag_sha256_equal": true, "flagged_after": [0.631497052288923, 0.631497052288923], "caltables_equal": false, "caltables_differ": ["summary.json"], "target_ms_files": 104, "target_fingerprint": {"rows": 2268000, "cells": 9289728000, "flagged": 5822865568, "flagged_fraction": 0.6268068955302029, "ref_cells": 9289728000, "ref_flagged": 5822865568, "ref_flagged_fraction": 0.6268068955302029, "equal": true}, "target_tree_sha256": "/home/gijs/rang-data/outputs/20261224-r3rf/ref/target-tree-sha256.json", "upstream_equal": false, "quota_after": 9045}
+STOP: the replayed upstream differs from #430 R3's receipts (amendment 1, 3a)
+2026-12-24T14:23:08+02:00 end onegc rc=1
+2026-12-24T14:23:08+02:00 STOPPED at onegc (failed, or the replayed upstream differs from #430 R3: see onegc-differs.json)

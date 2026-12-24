@@ -159,3 +159,32 @@ choices the plan leaves open, labelled as choices.
      versions differ, on the coordinator's word.
    - **Order**: R, RF, Q(3.8) (image runs, which give Q's cost too), the posts, then
      R RF, RF R, R RF.
+
+## Run of 2026-12-24 (nash): stopped at the upstream check, nothing of the arms run
+
+**Not decided.** The chain stopped at amendment 1's item 3a before any arm ran. No R, RF
+or Q(3.8) run exists, and no bound or cost is measured.
+
+- The WSClean 3.8 check's DONE was seen at 13:00:08 SAST. Preparation passed (receipt
+  `results/fast-subminor-r3/receipts/prep.json`): build `59f73c17` copied; CASA, formats and
+  3.8 SIFs SHA-256-checked (3.8 `37924c26…7877`); 0.7.0 wheel `7b007ed7…9bc0`; both
+  0.7.0 configurations valid; `bounds.json` `d70f8520…7e26`.
+- Upstream replay 13:00:36-14:23:08 (4,652 s; stage 514 s, `rang-core run` 3,396 s,
+  split 659 s, initweights 83 s; peak RSS 101.8 GiB; shared 16-slot hold). Quota peaked at
+  9,483 G (the working copy's `.flagversions`, 72 G, was not in amendment 1's ledger).
+- **Checks against #430 R3:** `R/target.ms` 2,268,000 rows, 9,289,728,000 FLAG cells,
+  5,822,865,568 flagged (0.6268068955302029): **equal**. Flag stage `flag_sha256`:
+  **equal** (flagged after 0.631497052288923 in both). Caltables: every CASA table file
+  **equal**; the one differing file is the calibrate stage's `summary.json`, whose
+  differences are only step timings, the time-stamped flag-version names
+  (`rang_calibrate_20261219T115254Z` against `…20261224T112755Z`) and run-root paths.
+- **Why it stopped (harness fault, post hoc diagnosis):** `onegc()` hashed the whole
+  `run/calibrate` directory, so the stage's own `summary.json` (timings, timestamps,
+  paths) was compared as if it were a caltable. By the rule as written the chain stopped,
+  wrote `nash:~/rang-data/outputs/20261224-r3rf/DONE` ("STOPPED at onegc") and ran
+  nothing further. Per the coordinator, the mismatch is reported before anything else is
+  tried; resuming (comparing caltable files only, and starting from the kept
+  `R/target.ms`) needs a dated amendment and the coordinator's word.
+- Kept on nash: `R/target.ms` (replayed, checked), `ref/target-tree-sha256.json`,
+  `env/`; `R/1752217944.ms.flagversions` (72 G, scratch of the removed working copy) is
+  still there. Quota after: 9,045-9,051 G.

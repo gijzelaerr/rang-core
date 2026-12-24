@@ -1,0 +1,27 @@
+{
+ "caltables_differ": [
+  "summary.json"
+ ],
+ "caltables_equal": false,
+ "flag_sha256_equal": true,
+ "flagged_after": [
+  0.631497052288923,
+  0.631497052288923
+ ],
+ "quota_after": 9045,
+ "rc": 0,
+ "target_fingerprint": {
+  "cells": 9289728000,
+  "equal": true,
+  "flagged": 5822865568,
+  "flagged_fraction": 0.6268068955302029,
+  "ref_cells": 9289728000,
+  "ref_flagged": 5822865568,
+  "ref_flagged_fraction": 0.6268068955302029,
+  "rows": 2268000
+ },
+ "target_ms_files": 104,
+ "target_tree_sha256": "/home/gijs/rang-data/outputs/20261224-r3rf/ref/target-tree-sha256.json",
+ "upstream_equal": false,
+ "wall_s": 4652.5
+}
