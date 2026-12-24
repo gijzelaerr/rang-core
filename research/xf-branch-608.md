@@ -527,6 +527,42 @@ the receipt. No solver code changes: the arrays are read from the returned
 `KcrossSolution` and the inputs the solve already holds. If saving would need a
 change inside the solver, the run waits and the change is proposed first.
 
+## Amendment 6 (2026-12-24, before the nash re-solve runs)
+
+Dated, after two independent table-only analyses (private), both pointing to
+the same reading: the calibrator's feed-frame U changes sign inside the band,
+because its angle turns with frequency (source and ionosphere), while the model
+keeps the angle fixed. The model-weighted cross-hand spectrum then has two
+opposed parts, and the lag peak moves to one of two displaced maxima. This
+amendment freezes what Amendment 5's saved spectra must show. Arms (a) and (b)
+and Amendment 4's rule are unchanged and are read as before.
+
+Definitions, per scan s, on the saved normalised spectrum S_s(ν) with summed
+weights w_s(ν) and flags, arm (a):
+
+- Sign-blind delay τ_sb(s): the lag peak of S_s(ν)² (8× zero padding, the same
+  parabola as the solver), halved. Ordinary delay τ(s): the solver's own peak on
+  S_s(ν).
+- Sign change in scan s: after removing τ_sb(s), the weighted circular means of
+  the phase on two contiguous sides of some split differ by 180° ± 30°, and each
+  side holds at least 20 % of the scan's summed weight.
+
+Per block:
+
+- **Confirmed:** at least one scan shows a sign change, and |τ_sb(s)| ≤ 0.35 ns
+  in every scan with a sign change.
+- **Refuted:** any scan without a sign change has |τ(s)| ≥ 0.5 ns; or any scan
+  with a sign change has |τ_sb(s)| > 0.6 ns.
+- Otherwise not decided.
+
+Overall: **confirmed** if at least 3 of 4 blocks are confirmed and none refuted;
+**refuted** if any block is refuted; otherwise not decided. Reported but not
+deciding: the split frequency per scan against the Xf turn (expected within
+40 MHz); for 1700804152, whether its two scans split at different frequencies
+(expected ≥ 20 MHz apart); and `combine: scan` against per-scan results. The
+ionosphere values that motivate this reading come from fits to data calibrated
+with the same tables; this test uses none of them.
+
 ## What is not known
 
 - Equation 9 gives −17.84° at 540 MHz where the prose says near −10°
