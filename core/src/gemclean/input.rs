@@ -2510,6 +2510,32 @@ mod tests {
         nrow
     }
 
+    #[test]
+    #[ignore = "a failed WEIGHT_SPECTRUM probe silently switches imaging to WEIGHT"]
+    fn silent_failure_truncated_weight_spectrum() {
+        let dir = std::env::temp_dir().join(format!("snel-wspec-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let path = dir.join("tiny.ms");
+        write_chunk_case(&path);
+        let sel = Selection::default();
+        let good = read_ms(&path, &sel).unwrap();
+        assert!(good.weight_spectrum);
+        let t = Table::open(&path).unwrap();
+        let seq = t.columns[t.column("WEIGHT_SPECTRUM").unwrap()].manager_seq;
+        drop(t);
+        let tile = path.join(format!("table.f{seq}_TSM1"));
+        assert!(tile.metadata().unwrap().len() > 0);
+        std::fs::write(tile, []).unwrap();
+        let result = read_ms(&path, &sel);
+        std::fs::remove_dir_all(dir).unwrap();
+        if let Ok(read) = result {
+            panic!(
+                "read succeeded, spectrum={}, first weight {} -> {}",
+                read.weight_spectrum, good.weight[0], read.weight[0]
+            );
+        }
+    }
+
     /// Every bit of a read's rows: uvw, row flags, visibilities, weights.
     #[allow(clippy::type_complexity)]
     fn bits(d: &StokesI) -> (Vec<u64>, Vec<bool>, Vec<(u32, u32)>, Vec<u32>) {
