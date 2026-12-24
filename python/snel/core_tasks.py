@@ -775,6 +775,25 @@ def total_threads(threads=None):
     return os.cpu_count() or 1
 
 
+def map_file_hashes(read, paths, threads=None):
+    """Read independent files concurrently, yielding results in path order.
+
+    A worker streams one file at a time. Bound both the number of open
+    files and the queued futures (a run can contain many small gain files).
+    """
+    workers = min(len(paths), 8, total_threads())
+    if threads:
+        workers = min(workers, threads)
+    if workers <= 1:
+        yield from map(read, paths)
+        return
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(workers) as pool:
+        for start in range(0, len(paths), 128):
+            yield from pool.map(read, paths[start : start + 128])
+
+
 def _init_worker(threads):
     # Before any kernel runs: the core's rayon pool is built at first use.
     os.environ["RAYON_NUM_THREADS"] = str(int(threads))
@@ -1081,6 +1100,7 @@ __all__ = [
     "Executor",
     "ExecutorError",
     "executor",
+    "map_file_hashes",
     "plan_apply",
     "plan_flag",
     "problems",

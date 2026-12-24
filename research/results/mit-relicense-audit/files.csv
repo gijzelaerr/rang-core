@@ -914,3 +914,6 @@ research/results/parang-flip-595/fit595.py,98,a,-,-,-,0,-,-
 research/results/xf-step-608/README.md,158,a,-,-,-,0,-,-
 research/results/xf-step-608/simulate.py,156,a,-,-,-,0,-,-
 research/results/xf-step-608/spectra.csv.gz,36866,a,-,-,-,0,-,-
+tests/test_selfcal_hashes_637.py,119,a,-,-,-,0,-,-
+research/results/serial-637/bench.py,237,a,-,-,-,0,-,-
+research/results/serial-637/README.md,221,a,-,-,-,0,-,-

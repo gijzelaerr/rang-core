@@ -4904,6 +4904,17 @@ def _selfcal_breizorro(config, k, previous, where):
     return Path(record["mask"]), record
 
 
+def selfcal_hash_threads(config):
+    """Respect both selfcal thread limits, or leave hashing to the process budget."""
+    limits = config["data"]["threads"], config["image"]["threads"]
+    return min((n for n in limits if n is not None), default=None)
+
+
+def _selfcal_hashes(files, threads):
+    hashes = core_tasks.map_file_hashes(_sha256_file, files, threads)
+    return {p.name: digest for p, digest in zip(files, hashes, strict=True)}
+
+
 def _selfcal_image(
     ctx, binary, column, field, where, k, same_column=None, gains=None, previous=None
 ):
@@ -4919,6 +4930,7 @@ def _selfcal_image(
     `previous`: the prefix of the image before, for a breizorro mask."""
     config, ms = ctx["config"], ctx["ms"]
     img = core_config.selfcal_image_settings(config, k, ctx["info"]["fields"][field])
+    hash_threads = selfcal_hash_threads(config)
     img = _with_mask(img, ctx.get("config_path"), ctx.get("log"))
     scans = config["data"]["scans"] or ()
     unit = config["data"]["weights"] == "uniform"
@@ -4964,7 +4976,7 @@ def _selfcal_image(
             "wall_seconds": time.perf_counter() - started,
             "reused_from": str(source),
             "reused_column": imaged,
-            "files": {p.name: _sha256_file(p) for p in files},
+            "files": _selfcal_hashes(files, hash_threads),
         }
     try:
         seconds = run_gemclean(binary, argv, log)
@@ -4984,7 +4996,7 @@ def _selfcal_image(
         "fits_mask": img["fits_mask"],
         "clean": gemclean_stop(log),
         "wall_seconds": seconds,
-        "files": {p.name: _sha256_file(p) for p in files},
+        "files": _selfcal_hashes(files, hash_threads),
     }
 
 
