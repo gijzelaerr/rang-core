@@ -499,6 +499,24 @@ fn read(table: &Table, name: &str, start: u64, count: u64) -> Result<ColumnData,
         .map_err(|e| format!("{}: {e}", table.path.display()))
 }
 
+fn first_cell(table: &Table, name: &str) -> Result<Option<ColumnData>, String> {
+    match table.read_column(name, 0, 1) {
+        // W4's legacy unwritten spectrum had one value without the array
+        // axes. A real (1, 1) cell has both axes and must match the data.
+        Ok(d)
+            if name == "WEIGHT_SPECTRUM"
+                && d.shape.len() < 2
+                && d.dtype == Some(DataType::Float)
+                && d.bytes.len() == 4 =>
+        {
+            Ok(None)
+        }
+        Ok(data) => Ok(Some(data)),
+        Err(e) if e.is_undefined() => Ok(None),
+        Err(e) => err(format!("{}: {e}", table.path.display())),
+    }
+}
+
 /// `CHAN_FREQ`, `CHAN_WIDTH` and `CORR_TYPE` of a source's data description.
 pub type SourceBand = (Vec<f64>, Vec<f64>, Vec<i32>);
 
@@ -518,6 +536,10 @@ pub trait RowSource: Send + Sync {
     /// Rows `start..start + count` of column `name`, cells in row order as
     /// [`Table::read_column`] returns them.
     fn read(&self, name: &str, start: u64, count: u64) -> Result<ColumnData, String>;
+    /// Row zero of a declared column. Only an undefined cell gives None.
+    fn first_cell(&self, name: &str) -> Result<Option<ColumnData>, String> {
+        self.read(name, 0, 1).map(Some)
+    }
     /// `CHAN_FREQ`, `CHAN_WIDTH` and `CORR_TYPE` of data description `ddid`.
     fn band(&self, ddid: i32) -> Result<SourceBand, String>;
     /// Rows of the FIELD table.
@@ -614,6 +636,13 @@ impl RowSource for ConcatSource {
 
     fn has_column(&self, name: &str) -> bool {
         self.tables.iter().all(|t| t.column(name).is_ok())
+    }
+
+    fn first_cell(&self, name: &str) -> Result<Option<ColumnData>, String> {
+        match self.tables.iter().find(|t| t.nrows > 0) {
+            Some(t) => first_cell(t, name),
+            None => Ok(None),
+        }
     }
 
     fn read(&self, name: &str, start: u64, count: u64) -> Result<ColumnData, String> {
@@ -1157,7 +1186,7 @@ fn read_in_memory(
     let (_, a, b, direct) = pol_form(sel.polarization, &correlations)?;
     let nchan = freq.len();
     let ncorr = correlations.len();
-    let weight_spectrum = weight_spectrum_of(&main, nrows, nchan, ncorr);
+    let weight_spectrum = weight_spectrum_of(path, &main, nchan, ncorr)?;
     let mut out = StokesI {
         uvw: Vec::new(),
         freq,
@@ -1357,12 +1386,39 @@ fn pol_form(pol: Pol, correlations: &[i32]) -> Result<PolForm, String> {
 /// WSClean's rule (`OpenWeightSpectrumColumn`: `isDefined(0)`): the
 /// column is used when row 0 holds a cell of the data's shape; a declared
 /// column whose cells were never written falls back to WEIGHT (task W6).
-fn weight_spectrum_of(main: &Main, nrows: u64, nchan: usize, ncorr: usize) -> bool {
-    main.has("WEIGHT_SPECTRUM")
-        && nrows > 0
-        && main
-            .read("WEIGHT_SPECTRUM", 0, 1)
-            .is_ok_and(|d| d.dtype == Some(DataType::Float) && d.bytes.len() == nchan * ncorr * 4)
+fn weight_spectrum_of(
+    path: &Path,
+    main: &Main,
+    nchan: usize,
+    ncorr: usize,
+) -> Result<bool, String> {
+    const NAME: &str = "WEIGHT_SPECTRUM";
+    if main.nrows() == 0 || !main.has(NAME) {
+        return Ok(false);
+    }
+    let cell = match main {
+        Main::Table(t) => first_cell(t, NAME)?,
+        Main::Source(s, _) => s
+            .first_cell(NAME)
+            .map_err(|e| format!("{}: {NAME}: {e}", path.display()))?,
+    };
+    let Some(data) = cell else {
+        return Ok(false);
+    };
+    // External row sources supply bytes without cell axes.
+    if data.dtype != Some(DataType::Float)
+        || data.bytes.len() != nchan * ncorr * 4
+        || (!data.shape.is_empty() && data.shape != [ncorr as i64, nchan as i64])
+    {
+        return err(format!(
+            "{}: {NAME} row 0: expected {ncorr} correlations × {nchan} channels of float32, found {:?} {:?} ({} bytes)",
+            path.display(),
+            data.dtype,
+            data.shape,
+            data.bytes.len()
+        ));
+    }
+    Ok(true)
 }
 
 /// The rows of a chunk: at most `chunk_rows`, and at most about 256 MB of
@@ -1398,7 +1454,7 @@ fn read_pols_sink(
     let npol = forms.len();
     let nchan = freq.len();
     let ncorr = correlations.len();
-    let weight_spectrum = weight_spectrum_of(&main, nrows, nchan, ncorr);
+    let weight_spectrum = weight_spectrum_of(path, &main, nchan, ncorr)?;
     let mut head = StokesI {
         uvw: Vec::new(),
         freq,
@@ -2511,7 +2567,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "a failed WEIGHT_SPECTRUM probe silently switches imaging to WEIGHT"]
     fn silent_failure_truncated_weight_spectrum() {
         let dir = std::env::temp_dir().join(format!("snel-wspec-{}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
@@ -2525,14 +2580,15 @@ mod tests {
         drop(t);
         let tile = path.join(format!("table.f{seq}_TSM1"));
         assert!(tile.metadata().unwrap().len() > 0);
-        std::fs::write(tile, []).unwrap();
-        let result = read_ms(&path, &sel);
+        std::fs::write(&tile, []).unwrap();
+        let memory = read_ms(&path, &sel).unwrap_err();
+        let reordered =
+            read_ms_chunks(&path, &sel, &mut |_| panic!("unexpected chunk")).unwrap_err();
         std::fs::remove_dir_all(dir).unwrap();
-        if let Ok(read) = result {
-            panic!(
-                "read succeeded, spectrum={}, first weight {} -> {}",
-                read.weight_spectrum, good.weight[0], read.weight[0]
-            );
+        for error in [memory, reordered] {
+            assert!(error.contains("WEIGHT_SPECTRUM"), "{error}");
+            assert!(error.contains(&tile.display().to_string()), "{error}");
+            assert!(error.contains("read of"), "{error}");
         }
     }
 

@@ -113,18 +113,16 @@ def _spectrum_populated(ms, read_fn, name, nrow):
     from .. import core_writeback
 
     try:
-        cell = tuple(np.asarray(read_fn("DATA", 0, 1)).shape[1:])
-    except (KeyError, OSError, ValueError):
+        cell = core_ms.read_array(ms, read_fn, "DATA", 0, 1).shape[1:]
+    except KeyError:
+        # A weight-only callback need not provide DATA.
         rows = core_writeback._spectrum_sample_rows(nrow)
         shapes = {}
         for r in rows:
-            try:
-                v = np.asarray(read_fn(name, int(r), 1))
-                shapes[int(r)] = (
-                    None if v.size <= 1 and v.ndim < 3 else tuple(v.shape[1:])
-                )
-            except (OSError, ValueError):
-                shapes[int(r)] = None
+            v = core_ms.read_array(ms, read_fn, name, r, 1, allow_undefined=True)
+            shapes[int(r)] = (
+                None if v is None or (v.size <= 1 and v.ndim < 3) else v.shape[1:]
+            )
         defined = {s for s in shapes.values() if s is not None}
         if not defined:
             return False
@@ -155,7 +153,7 @@ def save(ms, name, read, names, nrow, chunk_rows=1024):
     ]
     if not names:
         raise ValueError(f"{ms} has no populated weight columns among {COLUMNS}")
-    first = {c: np.asarray(read(c, 0, 1)) for c in names}
+    first = {c: core_ms.read_array(ms, read, c, 0, 1) for c in names}
     # The MS's own value type (float32 as written by CASA and katdal; a
     # float64 column is kept as float64), so a restore gives back its bytes.
     cells = {
@@ -175,7 +173,7 @@ def save(ms, name, read, names, nrow, chunk_rows=1024):
     try:
         for start, n in flagversions.spans(nrow, chunk_rows):
             for c in names:
-                values = np.asarray(read(c, start, n))
+                values = core_ms.read_array(ms, read, c, start, n)
                 shape, dtype = cells[c]
                 if values.shape[1:] != shape:
                     raise ValueError(
@@ -186,7 +184,7 @@ def save(ms, name, read, names, nrow, chunk_rows=1024):
                 values = values.astype(dtype, copy=False)
                 t.putcol(c, values, start)
                 t.flush()
-                back = t.getcol(c, start, n)
+                back = core_ms.read_array(partial, t.getcol, c, start, n)
                 if not np.array_equal(back, values, equal_nan=True):
                     raise RuntimeError(
                         f"weight version {name!r}: {c} rows {start}-{start + n - 1} "

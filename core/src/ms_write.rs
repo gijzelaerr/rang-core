@@ -5698,7 +5698,10 @@ impl TableWriter {
                     count
                 };
                 let dtype = DataType::from_code(self.dat.columns[self.dat.column(name)?].dtype)?;
-                let cells = read_cells(&self.dir, name, start, count, Some(self.nrows))?;
+                // A failed retry must not hide the column and physical file
+                // identified by the direct reader.
+                let cells = read_cells(&self.dir, name, start, count, Some(self.nrows))
+                    .map_err(|retry| MsError(format!("{e} (cell read: {retry})")))?;
                 let packed = pack_cells(dtype, count, cells).ok_or(e)?;
                 match slice {
                     Some(s) if packed.nrows > 0 => crate::ms::cut_cells(packed, s),

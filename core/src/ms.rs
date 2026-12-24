@@ -49,8 +49,31 @@ fn tile_cache_capacity(band_tiles: usize, bucket_size: usize) -> usize {
     TILE_CACHE.max((2 * band_tiles).min(by_bytes))
 }
 
+/// Keep the existing MsError(message) constructor and public message while
+/// distinguishing an undefined array from a failure to read a defined one.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MsError(pub String);
+pub struct TableError(pub String, bool);
+
+pub type MsError = TableError;
+
+#[allow(non_snake_case)]
+pub fn MsError(message: String) -> MsError {
+    TableError(message, false)
+}
+
+impl TableError {
+    fn undefined(message: String) -> Self {
+        Self(message, true)
+    }
+
+    pub fn is_undefined(&self) -> bool {
+        self.1
+    }
+
+    fn context(self, label: impl fmt::Display) -> Self {
+        Self(format!("{label}: {self}"), self.1)
+    }
+}
 
 impl fmt::Display for MsError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -750,6 +773,7 @@ impl Ssm {
             self.bucket_size,
             buf,
         )
+        .map_err(|e| e.context(self.data_file.display()))
     }
 
     /// The raw per-row slots of column `col` for each `(start, count)` run in
@@ -784,7 +808,7 @@ impl Ssm {
                 let bytes = cache.get(&bno).unwrap();
                 let in_bucket = (row - first) as usize;
                 f(bytes, offset, in_bucket, (last - row + 1) as usize, row)
-                    .map_err(|e| MsError(format!("{e} (bits per row {bits}, bucket {bno})")))?;
+                    .map_err(|e| e.context(format_args!("bits per row {bits}, bucket {bno}")))?;
                 row = last + 1;
             }
         }
@@ -796,7 +820,7 @@ impl Ssm {
     }
 
     fn read_runs(&self, desc: &ColumnDesc, col: usize, runs: &[(u64, u64)]) -> Result<ColumnData> {
-        let mut file = open_data(&self.data_file)?;
+        let mut file = open_path(&self.data_file)?;
         let mut cache = std::collections::HashMap::new();
         let column = &self.columns[col];
         let big = self.big;
@@ -953,7 +977,9 @@ impl Ssm {
                                     (shape, handler.int()? != 0)
                                 }
                                 (None, false) => {
-                                    return err(format!("row {row} of {name} has no array"));
+                                    return Err(MsError::undefined(format!(
+                                        "row {row} of {name} has no array"
+                                    )));
                                 }
                             };
                             let nelem = product(&shape);
@@ -1007,9 +1033,14 @@ impl Ssm {
                 let mut have_shape = false;
                 for &(row, offset) in &offsets {
                     if offset == 0 {
-                        return err(format!("row {row} of {} has no array", desc.name));
+                        return Err(MsError::undefined(format!(
+                            "row {row} of {} has no array",
+                            desc.name
+                        )));
                     }
-                    let shape = ind.shape(offset)?;
+                    let shape = ind
+                        .shape(offset)
+                        .map_err(|e| e.context(ind.path.display()))?;
                     if !have_shape {
                         data.shape = shape.clone();
                         have_shape = true;
@@ -1019,7 +1050,8 @@ impl Ssm {
                             desc.name
                         ));
                     }
-                    ind.values(column.dtype, &shape, &mut data)?;
+                    ind.values(column.dtype, &shape, &mut data)
+                        .map_err(|e| e.context(ind.path.display()))?;
                 }
             }
         }
@@ -1151,6 +1183,7 @@ impl<'a> StringBuckets<'a> {
 /// The `table.fNi` file of indirect arrays (StManArrayFile).
 struct IndirectFile {
     file: File,
+    path: PathBuf,
     big: bool,
     version: u32,
     /// Byte offset of the values of the last `shape` call.
@@ -1161,11 +1194,14 @@ impl IndirectFile {
     fn open(data_file: &Path, big: bool) -> Result<Self> {
         let mut name = data_file.as_os_str().to_owned();
         name.push("i");
-        let mut file = File::open(PathBuf::from(name))?;
-        let head = read_at(&mut file, 0, 4)?;
+        let path = PathBuf::from(name);
+        let mut file =
+            File::open(&path).map_err(|e| MsError(format!("{}: {e}", path.display())))?;
+        let head = read_at(&mut file, 0, 4).map_err(|e| e.context(path.display()))?;
         let version = read_u32(&head, 0, big)?;
         Ok(IndirectFile {
             file,
+            path,
             big,
             version,
             data_at: 0,
@@ -1347,7 +1383,7 @@ impl Ism {
         if let IsmValue::Unsupported(reason) = form {
             return err(reason.clone());
         }
-        let mut file = open_data(&self.data_file)?;
+        let mut file = open_path(&self.data_file)?;
         let total: u64 = runs.iter().map(|&(_, c)| c).sum();
         let mut data = ColumnData {
             dtype: Some(desc.dtype),
@@ -1385,7 +1421,8 @@ impl Ism {
                         BUCKET_START + u64::from(self.buckets[i]) * self.bucket_size as u64,
                         self.bucket_size,
                         &mut bytes,
-                    )?;
+                    )
+                    .map_err(|e| e.context(self.data_file.display()))?;
                     let intervals = self.intervals(&bytes, col)?;
                     cache.insert(i, (bytes, intervals));
                 }
@@ -1433,13 +1470,18 @@ impl Ism {
                         IsmValue::Indirect(dt) => {
                             let at = read_u64(bytes, value_at, self.big)?;
                             if at == 0 {
-                                return err(format!("row {row} of {} has no array", desc.name));
+                                return Err(MsError::undefined(format!(
+                                    "row {row} of {} has no array",
+                                    desc.name
+                                )));
                             }
                             if ind.is_none() {
                                 ind = Some(IndirectFile::open(&self.data_file, self.big)?);
                             }
                             let array = ind.as_mut().unwrap();
-                            let shape = array.shape(at)?;
+                            let shape = array
+                                .shape(at)
+                                .map_err(|e| e.context(array.path.display()))?;
                             if !have_shape {
                                 data.shape = shape.clone();
                                 have_shape = true;
@@ -1450,7 +1492,9 @@ impl Ism {
                                 ));
                             }
                             let mut one = ColumnData::default();
-                            array.values(*dt, &shape, &mut one)?;
+                            array
+                                .values(*dt, &shape, &mut one)
+                                .map_err(|e| e.context(array.path.display()))?;
                             for _ in 0..n {
                                 data.bytes.extend_from_slice(&one.bytes);
                                 data.strings.extend(one.strings.iter().cloned());
@@ -1727,19 +1771,19 @@ impl Tsm {
             // A row whose cell was never given a shape has an empty cube.
             return match self.cubes.get(row as usize) {
                 Some(cube) if !cube.shape.is_empty() => Ok((row as usize, 0)),
-                _ => err(format!("row {row} has no tiled array")),
+                _ => Err(MsError::undefined(format!("row {row} has no tiled array"))),
             };
         }
         if !self.by_row {
             return Ok((0, row as i64));
         }
         if self.row_map.is_empty() || row > u64::from(*self.row_map.last().unwrap()) {
-            return err(format!("row {row} has no tiled array"));
+            return Err(MsError::undefined(format!("row {row} has no tiled array")));
         }
         let i = self.row_map.partition_point(|&r| u64::from(r) < row);
         let cube = self.cube_map[i] as usize;
         if cube == 0 {
-            return err(format!("row {row} has no tiled array"));
+            return Err(MsError::undefined(format!("row {row} has no tiled array")));
         }
         Ok((
             cube,
@@ -1865,7 +1909,7 @@ impl Tsm {
                     ))
                 })?;
             if let std::collections::hash_map::Entry::Vacant(slot) = handles.entry(file_index) {
-                slot.insert(open_data(path)?);
+                slot.insert(open_path(path)?);
             }
             let file = handles.get_mut(&file_index).unwrap();
             if geometry_of != Some(cube_index) {
@@ -1928,7 +1972,8 @@ impl Tsm {
                     }
                     let at = cube.file_offset + tile_nr as u64 * cube.bucket_size as u64;
                     let mut tile = spare.pop().unwrap_or_default();
-                    read_at_into(file, at, cube.bucket_size, &mut tile)?;
+                    read_at_into(file, at, cube.bucket_size, &mut tile)
+                        .map_err(|e| e.context(path.display()))?;
                     TILE_READS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     cache.insert(key, tile);
                 }
@@ -2115,7 +2160,7 @@ impl Tsm {
                     ))
                 })?;
             if let std::collections::hash_map::Entry::Vacant(slot) = handles.entry(file_index) {
-                slot.insert(open_data(path)?);
+                slot.insert(open_path(path)?);
             }
             let file = handles.get_mut(&file_index).unwrap();
             if geometry_of != Some(cube_index) {
@@ -2210,10 +2255,11 @@ impl Tsm {
                 let at =
                     cube.file_offset + tile_nr as u64 * cube.bucket_size as u64 + column_at as u64;
                 if bits {
-                    unpack_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)?;
+                    unpack_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)
                 } else {
-                    read_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)?;
+                    read_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)
                 }
+                .map_err(|e| e.context(path.display()))?;
                 let mut i = 0;
                 while i < last {
                     tpos[i] += 1;
@@ -2899,7 +2945,14 @@ impl Table {
                     Err(e) => Manager::Unsupported(e.0),
                 },
                 "TiledShapeStMan" | "TiledColumnStMan" | "TiledCellStMan" => {
-                    Manager::Tsm(Tsm::open(&files, seq, &kind, &descs)?)
+                    Manager::Tsm(Tsm::open(&files, seq, &kind, &descs).map_err(|e| {
+                        let names = descs.iter().map(|d| d.name.as_str()).collect::<Vec<_>>();
+                        e.context(format_args!(
+                            "{} ({})",
+                            names.join(", "),
+                            files.file(seq, "").display()
+                        ))
+                    })?)
                 }
                 other => Manager::Unsupported(format!("storage manager {other} is not supported")),
             };
@@ -2965,7 +3018,7 @@ impl Table {
             Manager::Tsm(tsm) => tsm.read(desc, col, start..start + count, count, slice),
             Manager::Unsupported(reason) => err(reason.clone()),
         }
-        .map_err(|e| MsError(format!("{}: {e}", desc.name)))?;
+        .map_err(|e| e.context(&desc.name))?;
         if count == 0 {
             data.shape = match slice {
                 Some(s) if !desc.shape.is_empty() && s.len() <= desc.shape.len() => {
@@ -3010,7 +3063,7 @@ impl Table {
         if let Manager::Tsm(tsm) = &self.managers[slot].manager {
             return tsm
                 .read(desc, col, rows.iter().copied(), rows.len() as u64, slice)
-                .map_err(|e| MsError(format!("{}: {e}", desc.name)));
+                .map_err(|e| e.context(&desc.name));
         }
         let mut runs = Vec::new();
         let mut at = 0;
@@ -3032,7 +3085,7 @@ impl Table {
             Manager::Unsupported(reason) => err(reason.clone()),
             Manager::Tsm(_) => unreachable!("handled above"),
         }
-        .map_err(|e| MsError(format!("{}: {e}", desc.name)))
+        .map_err(|e| e.context(&desc.name))
     }
 
     /// JSON description of the table for the Python layer.

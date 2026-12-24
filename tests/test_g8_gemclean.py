@@ -130,6 +130,31 @@ def test_a_small_imaging_run(tmp_path):
     assert 0.9 < model.sum() < 1.1, model.sum()
 
 
+def test_absent_weight_spectrum_images_with_row_weights(tmp_path):
+    """#645: compare WEIGHT with the same values explicitly broadcast."""
+    from snel import core_writeback
+
+    ms = tiny_ms(tmp_path / "x.ms")
+    with core_ms_write.open_table(ms) as t:
+        assert "WEIGHT_SPECTRUM" not in t.colnames()
+    row = _core.gemclean_inputs(str(ms), "DATA", 0)
+    assert not row["weight_spectrum"]
+
+    def images(directory):
+        directory.mkdir()
+        out = run([script(), "-name", "g", *SMALL, "-j", "2", ms], cwd=directory)
+        assert out.returncode == 0, out.stderr
+        return [(directory / f"g-{kind}.fits").read_bytes() for kind in FILES]
+
+    expected = images(tmp_path / "absent")
+    with core_writeback.WriteBack(ms) as w:
+        w.ensure_column("WEIGHT_SPECTRUM", init="weight")
+    spectrum = _core.gemclean_inputs(str(ms), "DATA", 0)
+    assert spectrum["weight_spectrum"]
+    assert row["weight"] == spectrum["weight"]
+    assert images(tmp_path / "explicit") == expected
+
+
 def _report_threads(prefix):
     report = json.loads(Path(f"{prefix}-report.json").read_text(encoding="utf-8"))
     return int(report["threads"])

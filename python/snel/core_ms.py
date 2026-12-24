@@ -42,6 +42,22 @@ def has_reader():
     return hasattr(core.extension(), "MsTable")
 
 
+def read_array(ms, read, name, start, count, *, allow_undefined=False):
+    """Read through a table or write-back callback, retaining the MS and row
+    in failures. A single-cell probe can distinguish an unassigned array
+    from e.g. a short read of the file containing a defined array (#645)."""
+    try:
+        return np.asarray(read(name, int(start), int(count)))
+    except (OSError, ValueError) as exc:
+        if (
+            allow_undefined
+            and count == 1
+            and isinstance(exc, core.extension().UndefinedCellError)
+        ):
+            return None
+        raise OSError(f"{ms}: {name} at row {start}: {exc}") from exc
+
+
 def _decode(raw, nrows, cell, dtype, nstrings):
     """A column's packed bytes (a uint8 array that owns its memory) as
     python-casacore's `getcol` returns them, without a copy."""
