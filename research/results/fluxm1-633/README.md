@@ -230,3 +230,16 @@ plus staging) and the extra image. Read M1 first from the new model at
 the archived positions. Budget another 13 min for RF postprocessing if
 rescoring Q1, plus pairing time ([chain.log](../g7-nash/wsc38/receipts/chain.log)
 lines 129–134, 256–260). These are estimates from the old receipts.
+
+## Confirmation replay: frozen reading (2026-12-24, before the run)
+
+Proposed, not yet run. Queued on nash after R3 and the #608 re-solve.
+
+- **Data.** RF's calibrated data and flags, held fixed: rF-1, restaged with the #430 build. Replay RF's final image with exactly the same command, changing only `-auto-mask-nmiter 12` (it was implicitly 2). If it fits the same slot, also replay R's final image (rW-1) with the same single change, so both arms are compared at one setting.
+- **Validity.** The replayed RF image must end on a genuine `Threshold` minor stop. If it does not, the run is void and decides nothing.
+- **Reading.** Rescore M1 against the same six Q comparators and apertures, with the unchanged 0.2% bound.
+  - If M1 passes in every pair: the early cycle-budget stop is confirmed as the cause of the flux miss.
+  - If it reaches Threshold and still misses any pair: the early stop is not the whole cause.
+- **Not a speed result.** RF's 26–29% was measured with the early stop. Any later speed claim needs new full-pipeline timings at the corrected depth.
+- **Still open.** Why RF's masked peak is higher stays open: the fixed candidate list, the PSF window and the mask are not separated.
+- **Related.** The misleading `Threshold` label is issue #642.
