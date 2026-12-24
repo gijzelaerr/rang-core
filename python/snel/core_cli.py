@@ -645,7 +645,7 @@ def _file_entry(path, content):
     return stat, f"{stat.st_size}:{stat.st_mtime_ns}"
 
 
-def _path_record(path, content):
+def _path_record(path, content, *, parallel=False):
     """A path as a receipt entry: a file by its content SHA256; a directory
     by a SHA256 over the POSIX relative path and either the content SHA256
     (`tree_sha256`, with `content`) or the size and mtime (`listing_sha256`)
@@ -659,18 +659,30 @@ def _path_record(path, content):
         (p for p in path.rglob("*") if p.is_file()),
         key=lambda p: p.relative_to(path).as_posix(),
     )
+
     # Another process may write in the directory while it is walked: the MCP
     # job file lives in `<run>/mcp/jobs/` and its runner replaces it through
     # `<job>.json.tmp` while the run starts (issue 438). A file that vanishes
     # between the listing and its read is left out; each file is statted once.
     # On Windows a file in the middle of a replace refuses to open
     # (PermissionError) for a moment: that read is retried for a short while.
-    digest, files, total = sha256(), 0, 0
-    for p in listed:
+    def read(p):
         try:
-            stat, entry = _retry_while_replaced(lambda p=p: _file_entry(p, content))
+            return _retry_while_replaced(lambda: _file_entry(p, content))
         except FileNotFoundError:
+            return None
+
+    if parallel and content:
+        from . import core_tasks
+
+        entries = core_tasks.map_file_hashes(read, listed)
+    else:
+        entries = map(read, listed)
+    digest, files, total = sha256(), 0, 0
+    for p, result in zip(listed, entries, strict=True):
+        if result is None:
             continue
+        stat, entry = result
         digest.update(p.relative_to(path).as_posix().encode())
         digest.update(entry.encode())
         files += 1
@@ -842,7 +854,9 @@ class Receipt:
             if not Path(p).exists():
                 continue
             if p not in self.before:
-                outputs.append(_path_record(p, content=True))
+                outputs.append(
+                    _path_record(p, content=True, parallel=self.stage == "selfcal")
+                )
                 continue
             inputs.append(self.before[p])
             if _path_record(p, content=False) != self.before[p]:

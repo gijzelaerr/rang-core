@@ -1,0 +1,119 @@
+# SPDX-License-Identifier: MIT
+"""Selfcal SHA-256 scheduling, issue #637."""
+
+import threading
+from hashlib import sha256
+
+import numpy as np
+import pytest
+from snel import (
+    cal_selfcal,
+    core_cli,
+    core_pipeline,
+    core_tasks,
+    core_writeback,
+    rusage,
+)
+from test_p9_selfcal_model import c5, sky
+
+
+def test_hash_order_and_thread_budget(monkeypatch):
+    # The first file finishes second. Exercise the queue boundary too.
+    monkeypatch.setenv("RAYON_NUM_THREADS", "2")
+    second = threading.Event()
+
+    def read(i):
+        if i == 0:
+            assert second.wait(10)
+        if i == 1:
+            second.set()
+        return i
+
+    files = list(range(257))
+    assert list(core_tasks.map_file_hashes(read, files)) == files
+
+    def thread(_):
+        return threading.current_thread()
+
+    here = threading.current_thread()
+    assert list(core_tasks.map_file_hashes(thread, files, 1)) == [here] * len(files)
+    monkeypatch.setenv("RAYON_NUM_THREADS", "1")
+    assert list(core_tasks.map_file_hashes(thread, files)) == [here] * len(files)
+
+
+def test_disappearing_entry_and_io_failure(tmp_path, monkeypatch):
+    monkeypatch.setenv("RAYON_NUM_THREADS", "2")
+    for name in ("a", "b", "c"):
+        (tmp_path / name).write_bytes(name.encode())
+    original = core_cli._file_entry
+
+    def read(path, content):
+        if path.name == "b":
+            raise FileNotFoundError(path)
+        return original(path, content)
+
+    monkeypatch.setattr(core_cli, "_file_entry", read)
+    expected = core_cli._path_record(tmp_path, True)
+    assert expected["files"] == expected["bytes"] == 2
+    entries = b"".join(k + sha256(k).hexdigest().encode() for k in (b"a", b"c"))
+    assert expected["tree_sha256"] == sha256(entries).hexdigest()
+    assert core_cli._path_record(tmp_path, True, parallel=True) == expected
+
+    def fail(path, content):
+        raise OSError(f"failed on {path.name}")
+
+    monkeypatch.setattr(core_cli, "_file_entry", fail)
+    with pytest.raises(OSError, match="failed on a"):
+        core_cli._path_record(tmp_path, True, parallel=True)
+
+
+@pytest.mark.skipif(
+    not c5.core_ms_write.has_creator(),
+    reason="extension built without the table writer",
+)
+def test_selfcal_files_and_receipt_bytes(tmp_path, monkeypatch):
+    ms, _, bins = c5.make_ms(tmp_path / "x.ms", "delay", noise=0.05)
+    run = tmp_path / "run"
+    receipt = core_cli.Receipt(["snel", "selfcal"], "selfcal", None, [ms, run], [])
+    run.mkdir()
+    sky(run / "image", c5.CENTRE, channels=3)
+    files = sorted(run.glob("*.fits"))
+    sol = cal_selfcal.solve(
+        ms,
+        {"name": "S", "type": "Sd", "solint": 3},
+        rows=np.arange(len(bins)),
+        field_id=0,
+        input_column="DATA",
+        model_column="MODEL_TRUE",
+        weight_column="WEIGHT",
+    )
+    cal_selfcal.to_store(sol, run / "gains.qc", [f"m{a:03d}" for a in range(c5.NANT)])
+    with core_writeback.WriteBack(ms, stage="test") as w:
+        cal_selfcal.apply(w, sol, input_column="DATA", output_column="CORRECTED_DATA")
+
+    def snapshot():
+        return {
+            p.relative_to(tmp_path): p.read_bytes()
+            for p in tmp_path.rglob("*")
+            if p.is_file()
+        }
+
+    # Compare the two schedules on the same files and the same clock and
+    # resource readings. The receipt includes their values and the MS mtimes.
+    monkeypatch.setattr(core_cli.time, "perf_counter", lambda: receipt.clock + 2)
+    monkeypatch.setattr(rusage, "cpu_seconds", lambda: 3.0)
+    monkeypatch.setattr(rusage, "peak_rss_mb", lambda: 10.0)
+    original = snapshot()
+    expected = {p.name: sha256(p.read_bytes()).hexdigest() for p in files}
+
+    def write(workers):
+        monkeypatch.setattr(core_tasks, "total_threads", lambda: workers)
+        digests = core_pipeline._selfcal_hashes(files, None)
+        assert list(digests.items()) == list(expected.items())
+        core_pipeline._write_json(run / "summary.json", {"files": digests})
+        receipt.write(tmp_path / "receipt.json", 0)
+        return snapshot()
+
+    serial = write(1)
+    assert all(serial[k] == v for k, v in original.items())
+    assert write(4) == serial

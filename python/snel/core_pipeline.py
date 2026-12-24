@@ -4904,6 +4904,11 @@ def _selfcal_breizorro(config, k, previous, where):
     return Path(record["mask"]), record
 
 
+def _selfcal_hashes(files, threads):
+    hashes = core_tasks.map_file_hashes(_sha256_file, files, threads)
+    return {p.name: digest for p, digest in zip(files, hashes, strict=True)}
+
+
 def _selfcal_image(
     ctx, binary, column, field, where, k, same_column=None, gains=None, previous=None
 ):
@@ -4964,7 +4969,7 @@ def _selfcal_image(
             "wall_seconds": time.perf_counter() - started,
             "reused_from": str(source),
             "reused_column": imaged,
-            "files": {p.name: _sha256_file(p) for p in files},
+            "files": _selfcal_hashes(files, img["threads"]),
         }
     try:
         seconds = run_gemclean(binary, argv, log)
@@ -4984,7 +4989,7 @@ def _selfcal_image(
         "fits_mask": img["fits_mask"],
         "clean": gemclean_stop(log),
         "wall_seconds": seconds,
-        "files": {p.name: _sha256_file(p) for p in files},
+        "files": _selfcal_hashes(files, img["threads"]),
     }
 
 
