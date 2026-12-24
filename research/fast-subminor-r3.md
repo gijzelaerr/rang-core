@@ -71,7 +71,7 @@ run root, commands and hashes are appended below under a dated heading.
 
 ## Amendment 1 (2026-12-24, before any run of this plan): R3's identity, inputs and harness
 
-Written on glacier at about 08:30 SAST, before anything of this plan has run on nash. No
+Written on glacier at about 07:25 SAST, before anything of this plan has run on nash. No
 bound, arm or decision rule above changes. Items 1 and 2 correct references; items 3-5 fix
 choices the plan leaves open, labelled as choices.
 
