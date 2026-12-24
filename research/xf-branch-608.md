@@ -511,6 +511,22 @@ run root. Run snelkat's current KCROSS solve on each:
   blocks are supported and none contradicted.
 - Per-scan cross-hand phase is saved for the model-or-instrument reading above.
 
+## Amendment 5 (2026-12-24, before the nash re-solve runs)
+
+Extra output only; the solve, its inputs, arms (a) and (b), the decision rule
+and its queue position are unchanged. For each of the four blocks (1674958555,
+1697172839, 1698562253, 1700804152) and each arm, save before the delay fit,
+both per scan and for `combine: scan`:
+
+- the solver's normalised cross-hand spectrum (`KcrossSolution.spectrum`,
+  complex, time by channel) with its frequency grid;
+- the summed weights and the flags per channel that went into it.
+
+Saved as `.npz` next to each solve's receipt in the run's own root, hashed in
+the receipt. No solver code changes: the arrays are read from the returned
+`KcrossSolution` and the inputs the solve already holds. If saving would need a
+change inside the solver, the run waits and the change is proposed first.
+
 ## What is not known
 
 - Equation 9 gives −17.84° at 540 MHz where the prose says near −10°
