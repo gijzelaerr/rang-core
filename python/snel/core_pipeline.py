@@ -5709,11 +5709,8 @@ def execute(
                 "unrecorded": True,
             }
             if made_by != code:
-                # Issue #272: always say so; rerun only where a release in
-                # core_config.BEHAVIOUR_CHANGES changed the stage's outputs.
-                changed = core_config.behaviour_changes(
-                    made_by.get("snelkat"), code["snelkat"], stage
-                )
+                # Issue #272: always say so; rerun only where a release
+                # changed the stage's outputs (below).
                 made_text = (
                     f"rang-core {core_config.UNRECORDED_VERSION} or earlier (no "
                     "recorded code)"
@@ -5724,9 +5721,6 @@ def execute(
                     f"snel: warning: {stage} was made by {made_text}; "
                     f"this is {_code_text(code)}"
                 )
-                if changed and not keep_stale_code:
-                    _mark_stale(entry, stage, changed, log)
-                    continue
             how = (
                 f"run it again with `snel {stage} ... --force` or `snel "
                 f"run ... --force {stage}`"
@@ -5736,7 +5730,9 @@ def execute(
                     else ""
                 )
             )
-            if entry.get("config_sha256") != core_config.stage_hash(config, stage):
+            if not core_config.stage_hash_matches(
+                config, stage, entry.get("config_sha256"), made_by.get("snelkat")
+            ):
                 conflicts.append(
                     f"{stage} finished with a different configuration "
                     f"({STAGE_SECTIONS_TEXT[stage]}); {how}"
@@ -5750,9 +5746,9 @@ def execute(
                 )
             if not edited and not keep_stale_code:
                 # The configuration is the one that made the stage.
-                changed = core_config.behaviour_changes_if(
-                    made_by.get("snelkat"), code["snelkat"], stage, config
-                )
+                versions = made_by.get("snelkat"), code["snelkat"]
+                changed = core_config.behaviour_changes(*versions, stage)
+                changed += core_config.behaviour_changes_if(*versions, stage, config)
                 if changed:
                     _mark_stale(entry, stage, changed, log)
         if not store and any(

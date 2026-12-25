@@ -21,8 +21,10 @@ the release notes are the section of this file for that version.
   of the data. `nrao` now refuses channels outside the paper's range (3C 286 0.05-50 GHz, 3C 138 0.2-50 GHz). From the
   0.8.0 release on, a calibrate stage finished by an earlier version is stale and runs again on resume, with the stages after it.
 - An apply stage with a `gainfield` of `nearest` (#671) and a line stage with `line.imcontsub` (#646), finished by an earlier
-  version, are stale too from 0.8.0 on; see Fixed below. If their configuration or input files changed as well, they are
-  refused until `--force`, as before.
+  version, are stale too from 0.8.0 on; see Fixed below.
+- A stage that an upgrade makes stale is first checked for edits, like any other: with a changed configuration or changed
+  input files it is refused until `--force`. Until now calibrate, apply, image and selfcal stages from before 0.7.0 ran again
+  with the edits. A default that a release changed does not count as an edit.
 
 ### Fixed
 
@@ -56,7 +58,7 @@ the release notes are the section of this file for that version.
   - `snel applycal` with `gainfield` `nearest` took the solutions of the table's first field for every field when one FIELD
     `PHASE_DIR` was unwritten or could not be read. An unreadable one is now an error. An unwritten one affects only its own
     field, for which `nearest` is refused when that field is to be corrected and has rows. The same field no longer stops
-    `parang` on the others.
+    `parang` on the others, and an apply that cannot get its angles stops before it adds or writes a column.
   - `snel listobs` stops at a cell it cannot read; it used to call it undefined or leave it out.
   - `snel report` lists the stage summaries and receipts it cannot read, in the report and on stderr. They used to be left out
     without a word.

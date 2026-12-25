@@ -39,9 +39,10 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import cal_apply, core_ms, core_tasks, core_writeback
-from .formats import caltable, quartical_store
+from .formats import caltable, flagversions, quartical_store
 
 MODES = ("calflag", "calflagstrict")
+FIELD_ROWS = 1 << 22  # rows of FIELD_ID and SCAN_NUMBER read at a time
 WEIGHT_KINDS = ("G", "T", "B")  # diagonal and scalar Jones (`updateWt2`)
 LINEAR = (9, 10, 11, 12)
 
@@ -502,13 +503,25 @@ def _field_angles(w, chunk_rows, fields, frame, receptor_angle):
     }
 
 
-def _fields_with_rows(ms, scans):
-    """The FIELD_IDs of `ms`'s rows, of the scans `scans` when given."""
-    with core_ms.open_table(ms) as t:
-        ids = np.asarray(t.getcol("FIELD_ID"))
+def _fields_with_rows(ms, scans, session, chunk_rows):
+    """The FIELD_IDs of `ms`'s rows, of the scans `scans` when given, read
+    through the write session when there is one (another reader in this
+    process would drop its lock)."""
+    if session is None or session.table is None:
+        with core_ms.open_table(ms) as t:
+            spans = flagversions.spans(t.nrows, chunk_rows or FIELD_ROWS)
+            return _fields_in(t.getcol, spans, scans)
+    return _fields_in(session.read, session.chunks(chunk_rows), scans)
+
+
+def _fields_in(read, spans, scans):
+    out = set()
+    for s, n in spans:
+        ids = np.asarray(read("FIELD_ID", s, n))
         if scans is not None:
-            ids = ids[np.isin(t.getcol("SCAN_NUMBER"), scans)]
-    return {int(f) for f in np.unique(ids)}
+            ids = ids[np.isin(read("SCAN_NUMBER", s, n), scans)]
+        out.update(int(f) for f in np.unique(ids))
+    return out
 
 
 def _load(t):
@@ -1174,6 +1187,7 @@ def applycal_groups(
             raise ApplyError(str(exc)) from exc
     scans = None if scan is None else [int(s) for s in np.atleast_1d(scan)]
     prepared, seen = [], set()
+    with_rows = None  # looked up when a field has no phase centre
     for g, tables, interp, gainfield, calwt in loaded:
         gaintable = g["gaintable"]
         fields = _field_ids(g.get("field"), info)
@@ -1187,7 +1201,9 @@ def applycal_groups(
         near = fields
         if np.isnan(info["phase_dir"][fields]).any():
             # Only the fields with rows need a phase centre (#671).
-            near = sorted(set(fields) & _fields_with_rows(ms, scans))
+            if with_rows is None:
+                with_rows = _fields_with_rows(ms, scans, session, chunk_rows)
+            near = sorted(with_rows.intersection(fields))
         maps = [field_map(t, gf, info, near) for t, gf in zip(tables, gainfield)]
         weighted = [c and t.kind in WEIGHT_KINDS for t, c in zip(tables, calwt)]
         summary = {
@@ -1232,6 +1248,17 @@ def applycal_groups(
         w.begin()
     summaries = [p[-1] for p in prepared]
     try:
+        # Before the first write: these reads can fail (a FEED, a phase centre).
+        angle_tables = {}
+        if parang:
+            rotated = seen if with_rows is None else seen & with_rows
+            angle_tables = _field_angles(
+                w, chunk_rows, sorted(rotated), frame, receptor_angle
+            )
+            for summary in summaries:
+                summary["frame"] = frame
+                if receptor_angle is not None:
+                    summary["receptor_angle"] = float(receptor_angle)
         # Issue #85: a new output column is not first filled with DATA and
         # then overwritten; each chunk writes DATA's values where it does
         # not correct (`ApplyContext.fresh`), the bytes the copy gave.
@@ -1240,15 +1267,6 @@ def applycal_groups(
         for i, summary in enumerate(summaries):
             # as one call per group: the first adds the column
             summary["column_added"] = bool(added) and i == 0
-        angle_tables = {}
-        if parang:
-            angle_tables = _field_angles(
-                w, chunk_rows, sorted(seen), frame, receptor_angle
-            )
-            for summary in summaries:
-                summary["frame"] = frame
-                if receptor_angle is not None:
-                    summary["receptor_angle"] = float(receptor_angle)
         ctxs = [
             ApplyContext(
                 tables=tables,

@@ -28,6 +28,7 @@ of the whole C1 chain parses today and states what is missing.
 
 import copy
 import hashlib
+import itertools
 import json
 import math
 import re
@@ -3477,7 +3478,8 @@ HASH_DEFAULTS = {
 # Stages whose outputs a release changed for configurations that did not
 # change (its CHANGELOG "Behaviour changes"), by release (issue #272). A
 # finished stage made by a version before one of these releases is marked
-# stale, so it runs again, when a later version resumes the run (unless
+# stale, so it runs again, when a later version resumes the run with the same
+# configuration and input files (an edited stage needs `--force`; unless
 # `--keep-stale-code`). Add a row in every release that changes outputs.
 BEHAVIOUR_CHANGES = {
     # Component-list model visibilities at rounding level, Df gauge under
@@ -3509,8 +3511,7 @@ def _subtracts_continuum(config):
 
 
 # The same for a stage whose outputs changed only with some configurations:
-# {release: {stage: test of the resolved configuration}}. Such a stage is
-# marked stale only when its configuration and input files are unchanged.
+# {release: {stage: test of the resolved configuration}}.
 BEHAVIOUR_CHANGES_IF = {
     "0.8.0": {
         # `nearest` with an unwritten PHASE_DIR (#671).
@@ -3566,6 +3567,73 @@ def stage_hash(config, stage):
     """SHA-256 of the sections `stage` depends on (STAGE_SECTIONS), without
     the RESOURCE_KEYS, and without the HASH_DEFAULTS keys (and
     calibrate.model.extrapolate) at their default."""
+    return _digest(_hashed_part(config, stage))
+
+
+# Keys that a release before 0.7.0 added, with a default that stayed in the
+# hash: {(section, key): default}. A stage made before them has none.
+_KEYS_ADDED = {
+    ("image", "average_channels_max_loss"): None,  # 0.5.0
+    ("image", "multiscale_fourier_resync"): None,  # 0.6.0
+    ("selfcal", "cleanmask_boxsize"): 50,  # 0.6.0
+    ("selfcal", "cleanmask_dilate"): 0,  # 0.6.0
+    ("selfcal", "cleanmask_fill_holes"): False,  # 0.6.0
+}
+
+
+def stage_hash_matches(config, stage, digest, made_by):
+    """Whether `digest` is the hash of the resolved `config` as the release
+    `made_by`, which finished the stage, wrote it. A default that a release
+    changed is not an edit: for a stage from before 0.7.0 the hashes with the
+    old defaults count as well, each over the whole configuration, so that any
+    other difference still shows."""
+    part = _hashed_part(config, stage)
+    if _digest(part) == digest:
+        return True
+    version = _version_tuple(made_by)
+    if version is None or version >= (0, 7, 0):
+        return False
+    # Each entry: the keys to change together, {(section, key): value or
+    # _ABSENT}.
+    old = [
+        {k: _ABSENT}
+        for k, default in _KEYS_ADDED.items()
+        if k[0] in part and part[k[0]].get(k[1], _ABSENT) == default
+    ]
+    if "calibrate" in part:
+        # #458: xf_calwt was off, and left the hash when off; now when on.
+        on = config["calibrate"]["xf_calwt"]
+        old.append({("calibrate", "xf_calwt"): True if on else _ABSENT})
+    if "selfcal" in part and config["selfcal"]["solver_flags"] == {
+        **HASH_DEFAULTS["selfcal"]["solver_flags"],
+        "mode": "auto",
+    }:
+        # #436: no flag pass before 0.7.0, whose `auto` runs one after Sd.
+        old.append({("selfcal", "solver_flags"): _ABSENT})
+    for used in itertools.product((False, True), repeat=len(old)):
+        trial = {name: dict(section) for name, section in part.items()}
+        for (section, key), value in itertools.chain.from_iterable(
+            change.items() for change, use in zip(old, used) if use
+        ):
+            if value is _ABSENT:
+                trial[section].pop(key, None)
+            else:
+                trial[section][key] = value
+        if _digest(trial) == digest:
+            return True
+    return False
+
+
+_ABSENT = object()
+
+
+def _digest(part):
+    text = json.dumps(part, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _hashed_part(config, stage):
+    """The part of `config` that `stage_hash` hashes."""
     part = {}
     for name in STAGE_SECTIONS[stage]:
         section = config[name]
@@ -3615,8 +3683,7 @@ def stage_hash(config, stage):
     residual = (config.get("flag") or {}).get("residual") or {}
     if stage == "calibrate" and residual.get("mode", "off") != "off":
         part["flag.residual"] = residual
-    text = json.dumps(part, sort_keys=True, separators=(",", ":"), default=str)
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return part
 
 
 # -- the defaults, written down ----------------------------------------------------
@@ -3702,6 +3769,7 @@ __all__ = [
     "refusals",
     "resolve",
     "stage_hash",
+    "stage_hash_matches",
     "validate",
     "validate_file",
 ]

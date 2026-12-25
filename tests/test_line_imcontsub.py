@@ -279,6 +279,48 @@ def test_few_channels_make_no_line():
     assert np.abs(got[0, 56::57] - 1).max() <= 1e-12
 
 
+@pytest.mark.parametrize(
+    "order, used",
+    [
+        (5, [9, 63, 158, 202, 268, 303, 308, 319, 325, 342, 347, 372]),
+        (3, [40, 41, 119, 129, 134, 153, 179, 231, 286, 369]),
+    ],
+)
+def test_as_many_channels_as_functions_leave_no_line(order, used):
+    """The fit goes through every point; the matrix has a condition number of
+    3.6e14 for order 5, and rounding left microjansky lines."""
+    y = np.full((1, NCHAN), np.nan)
+    y[0, used] = 1 + 1e-3 * np.random.default_rng(646).normal(size=len(used))
+    got = line_imcontsub.fit_spectra(
+        freqs(), y, np.isfinite(y), order, segments_kms=300.0, jitter=False
+    )
+    assert np.abs(got[0, used] - y[0, used]).max() <= 1e-13
+
+
+def test_dense_knots_share_one_decomposition(monkeypatch):
+    """Knots at every channel need a projection for every pixel: one per
+    mask, whatever the pixels and blocks."""
+    made = []
+    projection = line_imcontsub._Projection
+
+    def count(*args):
+        made.append(1)
+        return projection(*args)
+
+    monkeypatch.setattr(line_imcontsub, "_Projection", count)
+    y = np.random.default_rng(1).standard_normal((40, NCHAN))
+    w = np.ones(y.shape)
+    w[1::2, 100:110] = 0
+    got = line_imcontsub.fit_spectra(freqs(), y, w, segments_kms=6.0)
+    assert len(made) == 2
+    monkeypatch.setattr(line_imcontsub, "MAX_SHARED", 1)
+    for i in (0, 1, 39):
+        alone = line_imcontsub.fit_spectra(
+            freqs(), y[i : i + 1], w[i : i + 1], segments_kms=6.0
+        )
+        assert np.array_equal(got[i : i + 1], alone, equal_nan=True)
+
+
 def test_polynomials_are_continuum_under_any_mask():
     """A polynomial up to the order is a spline on any knots: whatever the
     channels left, it is fitted exactly there, and elsewhere to the rounding

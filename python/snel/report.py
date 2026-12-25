@@ -76,24 +76,32 @@ def resolve_run(path):
 
 
 # What the report reads of each file: a dict lists the keys it needs ("*": every
-# key), a one-item list the items, a type the value (null: not measured).
+# key), a one-item list the items, a type the value (null: not measured), and
+# `(None, shape)` a part that can be null (a round without a solve).
 _GROUP = {"flagged_before": float, "flagged_after": float}
 _FLAG_SUMMARY = {**_GROUP, "groups": [_GROUP]}
 _SELFCAL_SUMMARY = {
     **_FLAG_SUMMARY,
-    "fields": [{"rounds": [{"term": {}, "solve": {}}]}],
+    "fields": [{"rounds": [{"term": {}, "solve": (None, {})}]}],
 }
 _INDEX = {"stages": {"*": {"receipt": str}}}
-_RECEIPT = {"timings": {}}
-_STATE = {"ms": str, "stages": {"*": {"summary": _FLAG_SUMMARY}}}
+_RECEIPT = {"timings": {"wall_seconds": float, "peak_rss_mb": float}}
+_STAGE = {"status": str, "attempts": float, "seconds": float}
+_STAGE.update(started=str, finished=str, summary=_FLAG_SUMMARY)
+_STATE = {"ms": str, "stages": {"*": _STAGE}}
 
 
 def _checked(value, shape, name, problems):
     """`value` as `shape` describes it: a part of another type is replaced by
     an empty one and named in `problems`."""
+    if isinstance(shape, tuple):
+        if value is None:
+            return None
+        shape = shape[1]
     if isinstance(shape, type):
         kinds = (int, float) if shape is float else shape
-        if value is None or isinstance(value, kinds):
+        if value is None or (isinstance(value, kinds) and value is not True
+                             and value is not False):  # fmt: skip
             return value
         problems.append(f"{name} is not a {'string' if shape is str else 'number'}")
         return None

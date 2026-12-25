@@ -323,13 +323,46 @@ def test_a_stage_without_a_recorded_version_is_0_6_0_or_older(harness):
 
 
 RUN_060 = ROOT / "tests" / "data" / "run-060"
+OLD_HASHES = [
+    (
+        "0.5.0",
+        "image",
+        "empty",
+        "b3bc65e71d8beedc1e987f9329e6f4736a632b3f3591def5ddd6caea07f96b0f",
+    ),
+    (
+        "0.5.0",
+        "selfcal",
+        "empty",
+        "1dbf989074530090239c03792eff6ca40dcea60a590c8bb745b3e2d15166c3f9",
+    ),
+    (
+        "0.6.0",
+        "calibrate",
+        "on",
+        "e06e08c5c173f9b238ad9792c37eefbe26d34dbef575ab99b79954f56a448b94",
+    ),
+    (
+        "0.6.0",
+        "calibrate",
+        "off",
+        "47d3294e299e9ae81aba006478755f4379143e0a70bf40a6bacde2a2de7b4874",
+    ),
+    (
+        "0.6.0",
+        "apply",
+        "on",
+        "757624ae8c08ef7b2455a5b627a7c91ea267c81ebb9ab041193c6a3ea62ea3c0",
+    ),
+]
 CHANGED_070 = ["calibrate", "apply", "image", "selfcal"]
 
 
-def _resume_060(tmp_path, monkeypatch, made_by=None, running="0.7.0"):
+def _resume_060(tmp_path, monkeypatch, made_by=None, running="0.7.0", edit=None):
     """`run` in `running` on the state of a run that rang-core 0.6.0 finished
     (written by the PyPI wheel), the stages' work replaced; `made_by` records
-    another version as the one that made its stages."""
+    another version as the one that made its stages; `edit` changes the text of
+    the configuration it resumes with."""
     ms = tmp_path / "x.ms"
     ms.mkdir()
     run = tmp_path / "x.ms.rang-run"
@@ -346,7 +379,8 @@ def _resume_060(tmp_path, monkeypatch, made_by=None, running="0.7.0"):
             entry["config_sha256"] = core_config.stage_hash(config, stage)
     (run / "state.json").write_text(json.dumps(state), encoding="utf-8")
     path = tmp_path / "config.yaml"
-    path.write_bytes((RUN_060 / "config.yaml").read_bytes())
+    text = (RUN_060 / "config.yaml").read_text(encoding="utf-8")
+    path.write_text(edit(text) if edit else text, encoding="utf-8")
     (tmp_path / "strategy.yaml").write_text(GOOD, encoding="utf-8")
     stages = list(state["stages"])
     config = core_config.validate(core_config.load(path), stages)
@@ -386,6 +420,60 @@ def test_a_finished_0_7_0_calibrate_reruns_in_0_8_0(tmp_path, monkeypatch):
     assert stale == ["calibrate", "apply"]
     assert ran == ["calibrate", "apply", "image", "selfcal"]
     assert any("flag: done" in t and "skipped" in t for t in lines)
+
+
+@pytest.mark.parametrize("made_by", [None, "0.7.0"])
+@pytest.mark.parametrize(
+    "stage, old, new",
+    [
+        ("apply", "calwt: false", "calwt: true"),
+        ("calibrate", "refant: ", "refant: m001 # "),
+        ("image", "auto_threshold: ", "auto_threshold: 9 # "),
+        ("selfcal", "rounds: 2", "rounds: 3"),
+    ],
+)
+def test_an_edited_run_is_refused_also_where_a_release_changed_it(
+    tmp_path, monkeypatch, made_by, stage, old, new
+):
+    """Every kind of stale mark comes after the check for edits."""
+
+    def edit(text):
+        head, mark, tail = text.partition(f"\n{stage}:\n")
+        assert mark and old in tail, (stage, old)
+        return head + mark + tail.replace(old, new, 1)
+
+    with pytest.raises(pipe.Refused, match=f"{stage} finished with a different conf"):
+        _resume_060(tmp_path, monkeypatch, made_by, "0.8.0", edit)
+
+
+def test_a_default_that_a_release_changed_is_no_edit():
+    """The hashes that 0.6.0 and 0.5.0 wrote for a configuration still match
+    it, but no other one's do."""
+    state = json.loads((RUN_060 / "state.json").read_text(encoding="utf-8"))
+    raw = core_config.load(RUN_060 / "config.yaml")
+    config = core_config.validate(raw, list(state["stages"]))
+    matches = core_config.stage_hash_matches
+    for stage, entry in state["stages"].items():
+        assert matches(config, stage, entry["config_sha256"], "0.6.0"), stage
+    old = state["stages"]["selfcal"]["config_sha256"]
+    assert not matches(config, "selfcal", old, "0.7.0")  # there `auto` existed
+    for section, change in (
+        ("selfcal", {"cleanmask_dilate": 3}),
+        ("selfcal", {"solver_flags": {**config["selfcal"]["solver_flags"], "sigma": 7}}),
+        ("image", {"niter": 7}),
+    ):  # fmt: skip
+        edited = {**config, section: {**config[section], **change}}
+        assert not matches(edited, "selfcal", old, "0.6.0"), change
+    # An empty configuration's hashes, written by the 0.5.0 and 0.6.0 code;
+    # `on` with calibrate.xf_calwt: true, off by default then.
+    empty, errors = core_config.resolve({"version": 1})
+    assert not errors
+    on = core_config.resolve({"version": 1, "calibrate": {"xf_calwt": True}})[0]
+    off = core_config.resolve({"version": 1, "calibrate": {"xf_calwt": False}})[0]
+    for release, stage, configuration, digest in OLD_HASHES:
+        given = {"empty": empty, "on": on, "off": off}[configuration]
+        assert matches(given, stage, digest, release), (release, stage, configuration)
+        assert not matches(given, stage, digest, "0.7.0")
 
 
 def test_0_6_0_stage_hashes_hold_except_for_changed_defaults():

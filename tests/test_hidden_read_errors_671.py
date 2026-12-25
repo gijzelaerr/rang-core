@@ -8,7 +8,14 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from snel import applycal, core_ms, core_ms_write, listobs, report
+from snel import (
+    applycal,
+    core_ms,
+    core_ms_write,
+    core_writeback,
+    listobs,
+    report,
+)
 
 _spec = importlib.util.spec_from_file_location(
     "c4b_applycal", Path(__file__).with_name("test_c4b_applycal.py")
@@ -84,21 +91,74 @@ def test_a_field_without_rows_needs_no_phase_centre(tmp_path):
             maps(**selection)
 
 
-def test_parallactic_angles_need_their_own_field_only(tmp_path):
-    from snel import cal_pol
-
+def _with_feed(ms):
     spec = importlib.util.spec_from_file_location(
         "c6w", Path(__file__).with_name("test_c6w_polwire.py")
     )
     c6w = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(c6w)
-    ms = c4b.make_ms(tmp_path / "x.ms")
-    c6w._with_feed(ms)
-    with core_ms.open_table(ms) as t:
-        times = np.unique(t.getcol("TIME"))
-    want = cal_pol.angle_table_at(ms, times, [0, 1], 1)[1]
-    _add_field(ms)
-    assert np.array_equal(cal_pol.angle_table_at(ms, times, [0, 1], 1)[1], want)
+    return c6w._with_feed(ms)
+
+
+@pytest.mark.parametrize("held", [False, True])  # in a caller's write session
+def test_parang_reads_the_corrected_fields_only(tmp_path, held):
+    """Whole applies with an extra field without a phase centre: what is
+    corrected equals an apply on an MS without that field's fault, and one
+    that cannot run has written nothing."""
+
+    def make(name, phase):
+        ms = _with_feed(c4b.make_ms(tmp_path / name))
+        table = c4b.two_field(ms)
+        _add_field(ms)
+        if phase:
+            with core_ms_write.open_table(ms / "FIELD", readonly=False) as t:
+                t.putcell("PHASE_DIR", 2, np.array([[0.3, -0.5]]))
+        with core_ms_write.open_table(ms, readonly=False) as t:
+            scan, field = (np.array(t.getcol(c)) for c in ("SCAN_NUMBER", "FIELD_ID"))
+            scan[:6], scan[6:], field[:6] = 2, 1, 2
+            t.putcol("SCAN_NUMBER", scan)
+            t.putcol("FIELD_ID", field)
+        return ms, table
+
+    def apply(ms, table, **kwargs):
+        kwargs = {"gainfield": ["nearest"], "calwt": True, "parang": True, **kwargs}
+        if not held:
+            return applycal.applycal(ms, [table], chunk_rows=13, **kwargs)
+        with core_writeback.WriteBack(ms, chunk_rows=13) as session:
+            out = applycal.applycal(
+                ms, [table], chunk_rows=13, session=session, **kwargs
+            )
+            # The session still holds the lock that a second reader drops.
+            session.write("FLAG_ROW", 0, session.read("FLAG_ROW", 0, 1))
+            return out
+
+    def columns(ms):
+        names = ("FLAG", "FLAG_ROW", "WEIGHT", "CORRECTED_DATA")
+        with core_ms.open_table(ms) as t:
+            return {c: t.getcol(c) for c in names if c in t.colnames()}
+
+    ms, table = make("bad.ms", False)
+    whole, same = make("whole.ms", True)
+    before = columns(ms)
+    for selection in ({}, {"scan": [2]}):
+        for gainfield in ("nearest", ""):
+            with pytest.raises(
+                (applycal.ApplyError, OSError), match="NOWHERE|PHASE_DIR"
+            ):
+                apply(ms, table, gainfield=[gainfield], **selection)
+            now = columns(ms)
+            assert now.keys() == before.keys()
+            assert all(np.array_equal(now[c], before[c]) for c in before)
+    for selection in (
+        {"scan": [1]},
+        {"field": "TGT"},
+        {"scan": [1], "gainfield": [""]},
+    ):
+        got = apply(ms, table, **selection)
+        assert got["rows"] == apply(whole, same, **selection)["rows"] > 0
+        got, want = columns(ms), columns(whole)
+        assert "CORRECTED_DATA" in got
+        assert all(np.array_equal(got[c], want[c]) for c in want)
 
 
 def test_listobs_stops_at_a_cell_it_cannot_read(tmp_path, monkeypatch):
@@ -177,6 +237,8 @@ def test_report_names_what_it_cannot_read(tmp_path, capsys, name, damage):
         ("selfcal/summary.json", {"fields": [None]}, "fields[0] is not"),
         ("selfcal/summary.json", {"fields": [{"rounds": [1]}]}, "rounds[0] is not"),
         ("receipts/flag.json", {"timings": []}, "timings is not"),
+        ("receipts/flag.json", {"timings": {"wall_seconds": [1]}}, "wall_seconds is"),
+        ("flag/summary.json", {"flagged_after": True}, "flagged_after is not a number"),
         ("receipts/index.json", {"stages": {"flag": {}}}, "names no receipt"),
         ("receipts/index.json", {"stages": {"flag": None}}, "names no receipt"),
         ("receipts/index.json", {"stages": []}, "stages is not"),
