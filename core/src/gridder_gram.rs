@@ -263,6 +263,11 @@ impl<T: Real + Send + Sync> GramOperator<T> {
             wmin = wmin.min(w * fmin);
             wmax = wmax.max(w * fmax);
         }
+        // With no rows the minimum is still infinite, and so would be the
+        // first node and every screen's angle: a NaN operator, not zero (#662).
+        if nrow == 0 {
+            wmin = 0.0;
+        }
         // Pixels and the range of x.
         let half = (n / 2) as f64;
         let mut x = vec![0.0; n * n];
@@ -860,6 +865,34 @@ mod tests {
             let empty = GramOperator::<f64>::new(&opts, &[], &c.freq, &[], &ex, 1e-4);
             assert_eq!(empty.is_ok(), fits, "{nu} x {nv}, no rows");
         }
+    }
+
+    /// Issue #662: no data give the zero operator, as the gridder gives a zero
+    /// image, whether there are no rows or none with weight.
+    fn no_data_give_the_zero_operator_in<T: Real + Send + Sync>() {
+        let n = 32;
+        let c = case(n, 20, 400.0, false);
+        let ex = WExpansion::new(6, 1.2, 1e-13).unwrap();
+        let zeros = vec![0.0; c.wgt.len()];
+        let model = test_model(n);
+        for (uvw, wgt) in [(&[][..], &[][..]), (&c.uvw[..], &zeros[..])] {
+            let ops = [
+                GramOperator::<T>::new(&c.opts, uvw, &c.freq, wgt, &ex, 1e-4).unwrap(),
+                GramOperator::<T>::no_w(&c.opts, uvw, &c.freq, wgt, 1e-4).unwrap(),
+            ];
+            for op in &ops {
+                assert!(op.stats.wmin.is_finite() && op.stats.wmax.is_finite());
+                assert!(op.psf_no_w.iter().all(|&v| v == 0.0));
+                let out = op.apply(&model).unwrap();
+                assert!(out.iter().all(|&v| v == 0.0), "{} rows", uvw.len() / 3);
+            }
+        }
+    }
+
+    #[test]
+    fn no_data_give_the_zero_operator() {
+        no_data_give_the_zero_operator_in::<f32>();
+        no_data_give_the_zero_operator_in::<f64>();
     }
 
     #[test]
