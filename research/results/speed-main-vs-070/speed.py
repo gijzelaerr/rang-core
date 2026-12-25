@@ -216,6 +216,16 @@ def run(name):
          "neighbour_mean": ms_["neighbour_cores_mean"], "neighbour_p95": ms_["neighbour_cores_p95"],
          "started": ms_["started"]}  # fmt: skip
     r["hashes"] = hashes(d)
+    r["rusage_children"] = ms_.get("rusage_children")
+    try:  # per-stage CPU from the sampler's per-process samples and log stamps (cpu-430's attrib.py)
+        sys.path.insert(0, str(CPU))
+        import attrib
+
+        r["stage_cpu_s"] = {
+            x["component"]: x["cpu_s"] for x in attrib.attribute(d)["rows"]
+        }
+    except Exception as e:  # noqa: BLE001  recorded; the run's own measures stand
+        r["stage_cpu_error"] = repr(e)
     r["hang"] = (d / "hang.txt").exists()
     r["valid"] = rc == 0 and ms_["neighbour_cores_mean"] <= MAX_NEIGHBOUR
     dump(d / "result.json", r)
@@ -282,6 +292,18 @@ def compare(smoke=False):
         table[key] = {"V": a, "M": b, "V_median": st.median(a), "M_median": st.median(b),
                       "M_over_V_of_medians": st.median(b) / st.median(a),
                       "M_over_V_per_round": [y / x for x, y in zip(a, b)]}  # fmt: skip
+    stages = {}
+    for k in sorted({c for x in v + m for c in x.get("stage_cpu_s", {})}):
+        a, b = (
+            [x.get("stage_cpu_s", {}).get(k) for x in v],
+            [x.get("stage_cpu_s", {}).get(k) for x in m],
+        )
+        if None not in a + b and st.median(a):
+            stages[k] = {
+                "V_median": st.median(a),
+                "M_median": st.median(b),
+                "M_over_V": st.median(b) / st.median(a),
+            }
     hv, hm = v[0]["hashes"], m[0]["hashes"]
     same_v = all(x["hashes"] == hv for x in v)
     same_m = all(x["hashes"] == hm for x in m)
@@ -302,7 +324,7 @@ def compare(smoke=False):
         sh([fair.PY, RES / "cubical-oracle/imgdiff.py", pb / final, pa / final, o])
         img = json.loads(o.read_text())
     r = {"runs": names, "valid": {n: res[n]["valid"] for n in res}, "commits": {"V": v[0]["commit"], "M": m[0]["commit"]},
-         "table": table, "byte_identical_between_arms": not differ, "within_arm_identical": {"V": same_v, "M": same_m},
+         "table": table, "stage_cpu": stages, "byte_identical_between_arms": not differ, "within_arm_identical": {"V": same_v, "M": same_m},
          "files": len(hv), "files_differ": differ, "differences": sizes, "imgdiff_final_M_minus_V": img}  # fmt: skip
     dump(T / ("compare-smoke.json" if smoke else "compare.json"), r)
     log(

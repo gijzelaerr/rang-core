@@ -41,6 +41,10 @@ The method is amendment 14's fair cost rerun, as cpu-430 ran it.
 - **Measurement.** cpu-430's `sampler.py`, pinned to core 0, gives wall, CPU (user + sys) and peak RSS.
 - **Validity.** The mean neighbour load must be at most 4 cores. An invalid run is kept and repeated, at
   most three tries.
+- **CPU (added 2026-12-25 before any timed run, at the coordinator's request).** The sampler's `cpu_s`
+  is the process tree's user + sys, children included. It is quoted with wall and peak RSS. Per-stage
+  CPU comes from cpu-430's `attrib.py` on the same samples (`stage_cpu_s`), with medians and M/V in
+  `compare.json`. No trace variables are set, so attrib's split is the one available without them.
 - **Rounds.** Three pairs, interleaved: V M / M V / V M (`V-r1 M-r1 M-r2 V-r2 V-r3 M-r3`).
 - **Quoted figures.** Each arm's median and range of wall, CPU and peak RSS, and M/V of the medians and
   per round.
