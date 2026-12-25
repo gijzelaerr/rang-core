@@ -20,6 +20,8 @@ use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
+use rayon::prelude::*;
+
 use crate::aipsio::{KeywordValue, Writer, read_int_map};
 use crate::ms::{BUCKET_START, ColumnData, Cursor, DataType, MsError, Result};
 use crate::ms_desc::{ColBinding, ColDesc, TableDat};
@@ -32,6 +34,9 @@ pub(crate) use crate::ms::read_at;
 
 /// Written tiles' buffers a tiled manager keeps for its next tile reads.
 const SPARE_TILES: usize = 64;
+
+/// The smallest put `TsmW::put_tiles` takes (#637), in native bytes.
+const PUT_TILES_BYTES: usize = 1 << 20;
 
 /// Whether this CPU supports AVX2 runtime dispatch (issue #552; integer/byte kernels).
 fn has_avx2() -> bool {
@@ -61,6 +66,67 @@ pub(crate) fn write_at(file: &mut File, offset: u64, bytes: &[u8]) -> Result<()>
             bytes.len()
         ))
     })?;
+    Ok(())
+}
+
+/// One positional write (`pwrite`) or read (`pread`), possibly short: the
+/// bytes moved.
+#[cfg(unix)]
+fn pwrite(file: &File, offset: u64, bytes: &[u8]) -> std::io::Result<usize> {
+    std::os::unix::fs::FileExt::write_at(file, bytes, offset)
+}
+#[cfg(unix)]
+fn pread(file: &File, offset: u64, bytes: &mut [u8]) -> std::io::Result<usize> {
+    std::os::unix::fs::FileExt::read_at(file, bytes, offset)
+}
+#[cfg(windows)]
+fn pwrite(file: &File, offset: u64, bytes: &[u8]) -> std::io::Result<usize> {
+    std::os::windows::fs::FileExt::seek_write(file, bytes, offset)
+}
+#[cfg(windows)]
+fn pread(file: &File, offset: u64, bytes: &mut [u8]) -> std::io::Result<usize> {
+    std::os::windows::fs::FileExt::seek_read(file, bytes, offset)
+}
+
+/// Write `bytes` at `offset` of a file other threads write elsewhere: no
+/// shared file position is used (#637). Errors as `write_at`'s.
+fn write_all_at(file: &File, offset: u64, bytes: &[u8]) -> Result<()> {
+    let mut done = 0;
+    while done < bytes.len() {
+        let why = match pwrite(file, offset + done as u64, &bytes[done..]) {
+            Ok(0) => "failed to write whole buffer".to_string(),
+            Ok(n) => {
+                done += n;
+                continue;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => e.to_string(),
+        };
+        return err(format!(
+            "write of {} bytes at {offset} failed: {why}",
+            bytes.len()
+        ));
+    }
+    Ok(())
+}
+
+/// Fill `bytes` from `offset` of a file other threads read and write
+/// elsewhere (#637). Errors as `read_at`'s.
+fn read_exact_at(file: &File, offset: u64, bytes: &mut [u8]) -> Result<()> {
+    let n = bytes.len();
+    let mut done = 0;
+    while done < n {
+        let why = match pread(file, offset + done as u64, &mut bytes[done..]) {
+            Ok(0) => "failed to fill whole buffer".to_string(),
+            Ok(k) => {
+                done += k;
+                continue;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => e.to_string(),
+        };
+        return err(format!("read of {n} bytes at {offset} failed: {why}"));
+    }
     Ok(())
 }
 
@@ -3459,6 +3525,26 @@ struct CubeAt {
     pstride: Vec<i64>,
 }
 
+/// Rows of a put that are consecutive in a tile (`TsmW::put_tiles`): the
+/// first one's place in the put and in the tile, and how many.
+struct RowRun {
+    from: usize,
+    at: usize,
+    rows: usize,
+}
+
+/// One tile of a `TsmW::put_tiles`: where it is in its file, whether the
+/// put gives every byte of it, and its rows and cell spans.
+struct TileJob<'a> {
+    file: usize,
+    at: u64,
+    bucket: usize,
+    column_at: usize,
+    full: bool,
+    runs: &'a [RowRun],
+    spans: &'a [Span],
+}
+
 impl TsmW {
     fn open(dir: &Path, seq: u32) -> Result<Self> {
         let bytes = std::fs::read(dir.join(format!("table.f{seq}")))?;
@@ -4458,7 +4544,10 @@ impl TsmW {
         let column = start == 0 && count == self.h.nrows && count > 1 && self.h.cubes.len() == 1;
         let range = count > 1 && !(start == 0 && count == self.h.nrows);
         let mut spans = std::mem::take(&mut self.spans);
-        let result = self.put_cells(col, start, count, shape, data, column, range, &mut spans);
+        let result = match self.put_tiles(col, start, count, shape, data, &mut spans) {
+            Ok(false) => self.put_cells(col, start, count, shape, data, column, range, &mut spans),
+            done => done.map(|_| ()),
+        };
         self.spans = spans;
         result
     }
@@ -4558,6 +4647,166 @@ impl TsmW {
             self.changed = true;
         }
         Ok(())
+    }
+
+    /// `put_cells` for a large put into an ordinary table (#637): each tile's
+    /// bytes go to the file once, without the tile being read first where the
+    /// put gives all of them. Returns false, with nothing written, for every
+    /// case it does not cover; `put_cells` then runs, and words any error.
+    ///
+    /// The tile cache's bookkeeping (`TileCache`) is skipped: it decides the
+    /// order of a MultiFile's log only, and MultiFile tables are not covered.
+    /// The bytes on disk after the flush are those of `put_cells`.
+    fn put_tiles(
+        &mut self,
+        col: usize,
+        start: u64,
+        count: u64,
+        shape: &[i64],
+        data: &[u8],
+        spans: &mut CellSpans,
+    ) -> Result<bool> {
+        let dtype = self.dtype(col);
+        let native = dtype.native_size();
+        let cell_pixels = product(shape);
+        let cell_bytes = cell_pixels * native;
+        let n = count as usize;
+        if self.mf.is_some()
+            || cell_bytes == 0
+            || n.saturating_mul(cell_bytes) < PUT_TILES_BYTES
+            || data.len() < n * cell_bytes
+        {
+            return Ok(false);
+        }
+        // The rows of each tile along the row axis, by (cube, tile).
+        let mut bands: BTreeMap<(usize, i64), Vec<RowRun>> = BTreeMap::new();
+        for i in 0..n {
+            let Ok(Some((ci, pos))) = self.place(start + i as u64) else {
+                return Ok(false);
+            };
+            let cube = &self.h.cubes[ci];
+            let &[pos] = &pos[..] else {
+                return Ok(false);
+            };
+            if cube.shape[..self.ncell] != *shape || cube.file_seq < 0 {
+                return Ok(false);
+            }
+            let rows = cube.tile[self.ncell];
+            let (band, at) = (pos / rows, (pos % rows) as usize);
+            let runs = bands.entry((ci, band)).or_default();
+            match runs.last_mut() {
+                Some(r) if r.from + r.rows == i && r.at + r.rows == at => r.rows += 1,
+                _ => runs.push(RowRun {
+                    from: i,
+                    at,
+                    rows: 1,
+                }),
+            }
+        }
+        // One hypercube tiling per put, as every MS column has.
+        let first = bands.keys().next().map_or(0, |k| k.0);
+        let tile = self.h.cubes[first].tile.clone();
+        if bands.keys().any(|k| self.h.cubes[k.0].tile != tile) {
+            return Ok(false);
+        }
+        if spans.cell != shape || spans.tile != tile {
+            *spans = self.cell_spans(&self.h.cubes[first]);
+        }
+        let row_pixels = product(&tile[..self.ncell]);
+        let tile_pixels = product(&tile);
+        // Whole cells in one tile, contiguous there: a run of rows is one
+        // run of bytes (of bits for booleans).
+        let whole = row_pixels == cell_pixels
+            && spans.tiles.len() == 1
+            && spans.spans
+                == [Span {
+                    pixel: 0,
+                    element: 0,
+                    count: cell_pixels,
+                }];
+        let mut jobs: Vec<TileJob<'_>> = Vec::with_capacity(bands.len() * spans.tiles.len());
+        let mut ends: BTreeMap<usize, u64> = BTreeMap::new();
+        for (&(ci, band), runs) in &bands {
+            let cube = &self.h.cubes[ci];
+            let (_, grid, _) = Self::grid(cube);
+            let file = self.cube_file(ci);
+            let bucket = self.bucket_size(cube);
+            let rows: usize = runs.iter().map(|r| r.rows).sum();
+            for (tile_nr, range) in &spans.tiles {
+                let spans = &spans.spans[range.clone()];
+                let given = rows * spans.iter().map(|s| s.count).sum::<usize>();
+                let nr = (band * grid[self.ncell]) as usize + tile_nr;
+                let at = cube.offset + (nr * bucket) as u64;
+                let end = ends.entry(file).or_insert(0);
+                *end = (*end).max(at + bucket as u64);
+                jobs.push(TileJob {
+                    file,
+                    at,
+                    bucket,
+                    column_at: self.offset_in_tile(col, cube),
+                    // Every byte of the tile given: nothing to keep.
+                    full: given == tile_pixels
+                        && bucket == self.tile_bytes(col, tile_pixels)
+                        && (dtype != DataType::Bool || tile_pixels.is_multiple_of(8)),
+                    runs,
+                    spans,
+                });
+            }
+        }
+        for (&file, &end) in &ends {
+            // A short file is `put_cells`'s error to give.
+            match self.file(file).map(|f| f.metadata()) {
+                Ok(Ok(m)) if m.len() >= end => {}
+                _ => return Ok(false),
+            }
+        }
+        // What earlier puts left for the flush comes first.
+        for ((file, at), bytes) in std::mem::take(&mut self.pending) {
+            write_at(self.file(file)?, at, &bytes)?;
+            self.recycle(bytes);
+        }
+        self.changed = true;
+        let files = &self.files;
+        if whole && dtype != DataType::Bool {
+            // Straight from the caller's array; one file takes one write at
+            // a time (the inode's lock), so threads would only wait.
+            for job in &jobs {
+                for &RowRun { from: i, at, rows } in job.runs {
+                    let to = job.at + (job.column_at + at * cell_bytes) as u64;
+                    let bytes = &data[i * cell_bytes..(i + rows) * cell_bytes];
+                    write_all_at(&files[&job.file], to, bytes)?;
+                }
+            }
+            return Ok(true);
+        }
+        let done: Vec<Result<()>> = jobs
+            .par_iter()
+            .map_init(Vec::new, |buffer: &mut Vec<u8>, job| {
+                let file = &files[&job.file];
+                buffer.resize(job.bucket, 0);
+                if !job.full {
+                    read_exact_at(file, job.at, buffer)?;
+                }
+                let tile = &mut buffer[job.column_at..];
+                for &RowRun { from: i, at, rows } in job.runs {
+                    if whole {
+                        let src = &data[i * cell_bytes..(i + rows) * cell_bytes];
+                        put_pixels(tile, at * row_pixels, src, 0, rows * cell_pixels, dtype);
+                        continue;
+                    }
+                    for r in 0..rows {
+                        let src = &data[(i + r) * cell_bytes..][..cell_bytes];
+                        let base = (at + r) * row_pixels;
+                        for s in job.spans {
+                            put_pixels(tile, base + s.pixel, src, s.element, s.count, dtype);
+                        }
+                    }
+                }
+                write_all_at(file, job.at, buffer)
+            })
+            .collect();
+        done.into_iter().collect::<Result<()>>()?;
+        Ok(true)
     }
 
     /// Coordinate and id column puts: the cube's values record

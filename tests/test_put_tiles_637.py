@@ -1,0 +1,173 @@
+# SPDX-License-Identifier: MIT
+"""Issue #637: a put of 1 MiB or more into a tiled column writes each tile
+once, without reading the tiles it fills (`TsmW::put_tiles`). Smaller puts
+keep the cached path (`TsmW::put_cells`), so the same values written in one
+put and in many small ones must give the same bytes in every data file."""
+
+import shutil
+from pathlib import Path
+
+import numpy as np
+import pytest
+from snel import core_ms, core_ms_write
+
+pytestmark = pytest.mark.skipif(
+    not core_ms_write.has_creator(), reason="extension built without the table writer"
+)
+LARGE = 1 << 20  # ms_write.rs PUT_TILES_BYTES
+NCHAN, NCORR = 60, 4
+VALUES = {"DATA": 0j, "FLAG": False, "WEIGHT_SPECTRUM": 0.0}
+TYPES = {"DATA": "complex", "FLAG": "boolean", "WEIGHT_SPECTRUM": "float"}
+
+
+def values(name, shape, seed):
+    rng = np.random.default_rng(seed)
+    if name == "FLAG":
+        return rng.random(shape) < 0.4
+    v = rng.standard_normal(shape, np.float32)
+    return v if name == "WEIGHT_SPECTRUM" else (v + 1j * v[::-1]).astype(np.complex64)
+
+
+def make(path, names, tile, nrow, *, kind="TiledColumnStMan", endian="little"):
+    """A table of tiled columns `names`, all in one manager, filled by small puts."""
+    fixed = {"shape": [NCHAN, NCORR]} if kind == "TiledColumnStMan" else {"ndim": 2}
+    desc = core_ms_write.maketabdesc(
+        [
+            core_ms_write.makearrcoldesc(n, VALUES[n], valuetype=TYPES[n], **fixed)
+            for n in names
+        ]
+    )
+    info = {
+        "*1": {
+            "TYPE": kind,
+            "NAME": "Tiled",
+            "COLUMNS": list(names),
+            "SPEC": {"DEFAULTTILESHAPE": list(tile)},
+        }
+    }
+    core_ms_write.create_table(path, desc, nrow, info, endian=endian).close()
+    return path
+
+
+def small_puts(t, name, value, start):
+    step = max(1, (LARGE - 1) // value[0].nbytes)
+    for i in range(0, len(value), step):
+        t.putcol(name, value[i : i + step], start + i)
+
+
+def files(path):
+    return {p.name: p.read_bytes() for p in sorted(path.glob("table.f*"))}
+
+
+def compare(tmp_path, table, puts):
+    """`puts` [(column, values, start)] in one put each and in small ones."""
+    other = tmp_path / "small.tab"
+    shutil.copytree(table, other)
+    with core_ms_write.open_table(table, readonly=False) as t:
+        for name, value, start in puts:
+            assert value.nbytes >= LARGE
+            t.putcol(name, value, start)
+    with core_ms_write.open_table(other, readonly=False) as t:
+        for name, value, start in puts:
+            small_puts(t, name, value, start)
+    got, want = files(table), files(other)
+    assert got.keys() == want.keys()
+    assert [n for n in got if got[n] != want[n]] == []
+    with core_ms.open_table(table) as t:
+        for name, value, start in puts:
+            np.testing.assert_array_equal(t.getcol(name, start, len(value)), value)
+
+
+@pytest.mark.parametrize("endian", ["little", "big"])
+@pytest.mark.parametrize("name", sorted(VALUES))
+@pytest.mark.parametrize(
+    "tile",
+    [
+        (NCORR, NCHAN, 64),  # whole cells
+        (NCORR, 16, 37),  # channels cut; the last tile of a cell is not full
+        (3, 7, 5),  # nothing divides
+    ],
+)
+def test_one_put_writes_the_bytes_of_many(tmp_path, tile, name, endian):
+    nrow = 6000
+    table = make(tmp_path / "x.tab", [name], tile, nrow, endian=endian)
+    shape = (nrow, NCHAN, NCORR)
+    with core_ms_write.open_table(table, readonly=False) as t:
+        small_puts(t, name, values(name, shape, 1), 0)
+    inner = values(name, (nrow - 154, NCHAN, NCORR), 2)
+    whole = values(name, shape, 3)
+    # From inside a tile to inside another, over what is there; then all rows.
+    compare(tmp_path, table, [(name, inner, 101)])
+    shutil.rmtree(tmp_path / "small.tab")
+    compare(tmp_path, table, [(name, whole, 0)])
+
+
+def test_columns_that_share_tiles_keep_each_other(tmp_path):
+    names, nrow = ["DATA", "WEIGHT_SPECTRUM"], 3000
+    table = make(tmp_path / "x.tab", names, (NCORR, NCHAN, 50), nrow)
+    shape = (nrow, NCHAN, NCORR)
+    puts = [(n, values(n, shape, i), 0) for i, n in enumerate(names)]
+    compare(tmp_path, table, puts)
+
+
+def test_rows_of_two_shapes_interleaved(tmp_path):
+    """TiledShapeStMan: blocks of rows of one hypercube between blocks of
+    another, so that a hypercube's tile holds rows far apart in the table."""
+    nrow = 2400
+    table = make(
+        tmp_path / "x.tab", ["DATA"], (NCORR, 16, 9), nrow, kind="TiledShapeStMan"
+    )
+    block = 600
+    with core_ms_write.open_table(table, readonly=False) as t:
+        for b in range(4):
+            nchan = NCHAN if b % 2 == 0 else NCHAN // 2
+            v = values("DATA", (block, nchan, NCORR), b)
+            small_puts(t, "DATA", v, b * block)
+    v = values("DATA", (block, NCHAN, NCORR), 9)
+    compare(tmp_path, table, [("DATA", v, 0), ("DATA", v[::-1].copy(), 2 * block)])
+
+
+def test_small_puts_left_for_the_flush_come_first(tmp_path):
+    nrow = 4000
+    table = make(tmp_path / "x.tab", ["DATA"], (NCORR, 16, 64), nrow)
+    shape = (nrow, NCHAN, NCORR)
+    first, large, after = (values("DATA", shape, i) for i in range(3))
+    with core_ms_write.open_table(table, readonly=False) as t:
+        t.putcol("DATA", first[:90], 0)  # no flush in between
+        t.putcol("DATA", large[50:], 50)
+        t.putcol("DATA", after[60:70], 60)
+    want = np.concatenate([first[:50], large[50:60], after[60:70], large[70:]])
+    with core_ms.open_table(table) as t:
+        np.testing.assert_array_equal(t.getcol("DATA"), want)
+
+
+@pytest.mark.skipif(not Path("/proc/self/io").exists(), reason="needs /proc")
+@pytest.mark.parametrize("tile", [(NCORR, NCHAN, 64), (NCORR, 20, 64)])
+def test_full_tiles_are_not_read_first(tmp_path, tile):
+    def read_so_far():
+        lines = Path("/proc/self/io").read_text().splitlines()
+        return int(dict(x.split(": ") for x in lines)["rchar"])
+
+    nrow = 64 * 50
+    table = make(tmp_path / "x.tab", ["DATA"], tile, nrow)
+    v = values("DATA", (nrow, NCHAN, NCORR), 0)
+    with core_ms_write.open_table(table, readonly=False) as t:
+        before = read_so_far()
+        t.putcol("DATA", v)
+        t.flush()
+        assert read_so_far() - before < v.nbytes // 20
+
+
+def test_a_truncated_tile_file_is_still_an_error(tmp_path):
+    nrow = 4000
+    table = make(tmp_path / "x.tab", ["DATA"], (NCORR, NCHAN, 64), nrow)
+    (tiles,) = table.glob("table.f*_TSM*")
+    size = tiles.stat().st_size
+    with tiles.open("r+b") as f:
+        f.truncate(size // 2)
+    v = values("DATA", (nrow, NCHAN, NCORR), 0)
+    with (
+        pytest.raises(OSError, match="failed to fill whole buffer"),
+        core_ms_write.open_table(table, readonly=False) as t,
+    ):
+        t.putcol("DATA", v)
