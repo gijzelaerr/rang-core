@@ -21,8 +21,6 @@ Update this block when a merge changes it. The log below is the record.
 
 ## Log (newest first)
 
-2026-12-25 [Tiled column reads on several threads, #637](results/reader-637/README.md) (implemented, tested; timed on a small synthetic cut in a cloud container only). Reads of 8 MiB or more: 2.6x faster on 4 threads for 630 MiB from the page cache, about 35 % more CPU, the same arrays and peak memory. Also keeps table I/O on one thread in a forked child, where the threaded write of PR 650 hung. Expected on R0s: about 3 % of the selfcal wall (estimate; nash still to time). Other kernels hang in forked children too, also in 0.7.0: #660.
-
 2026-12-25 [Tiled column writes, #637](results/writer-637/README.md) (implemented, tested; timed on a small synthetic cut in a cloud container only). A put of 1 MiB or more no longer reads the tiles it overwrites: about a third of the time, byte-identical files, all output hashes kept. Expected on R0s: about 2 % of the selfcal wall (estimate; nash still to time). A prototype that reads tiled columns on several threads was 3 to 3.5 times faster on 4 threads with the same arrays; it waits for #645, which changes the same file. #637 stays open.
 
 2026-12-23 [Selfcal prediction replay, #631](results/predict-cache-631/README.md) (branch `codex/631-predict-cache`, implemented, tested on a synthetic cut). Sd reuses predictions for the chunks it finishes from saved states. On glacier, four blocks took six predictions on `000d234f` and four with the cache. Model rows, gains and applied outputs matched byte for byte. The coordinator's #430 timing remains open.

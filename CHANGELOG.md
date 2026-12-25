@@ -39,9 +39,7 @@ the release notes are the section of this file for that version.
 - Writing a tiled column (MODEL_DATA, CORRECTED_DATA, FLAG) no longer reads each tile before overwriting it: a put of 1 MiB
   or more takes about a third of the time, the files byte-identical (issue #637). The selfcal apply took 0.56 s instead of
   0.69 s on a small synthetic cut with 4 threads; not measured at full size (`research/results/writer-637/README.md`).
-- Reads of 8 MiB or more of a tiled column use several threads, with the same values (issue #637): 0.075 s instead of
-  0.19 s for 630 MiB with 4 threads and the file in the page cache; not measured at full size
-  (`research/results/reader-637/README.md`). In a process made with `fork`, table reads and writes stay on one thread.
+  In a process made with `fork` after snelkat was imported, table writes stay on one thread; they would never return there.
 - Predicting a model with few nonzero pixels (at most 1 in 64) works from a list of those pixels instead of the dense image
   and w-screen, in CLEAN's major cycles and in the self-calibration solve (issue #620). Every visibility is bit-identical.
   About 30 % less time per prediction on a small cut at 4096² in a 4-core container; a full prediction gains less, since its
