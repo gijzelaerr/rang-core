@@ -1163,6 +1163,8 @@ mod tests {
         let cell = sized_predictor(32).opts.pixsize_x;
         let mut short = sized_predictor(32);
         short.models[0].pixels.pop();
+        let mut no_ratio = sized_predictor(32);
+        no_ratio.opts.sigma_max = 1.0;
         let mut other_shape = shape(30, 32);
         other_shape.opts.kernel = on(32, 0, 30, 48).opts.kernel;
         let small = "smaller than the 32 x 32 image";
@@ -1205,7 +1207,14 @@ mod tests {
             ("negative pixel", pixel(cell, -cell), "pixel sizes"),
             ("undefined pixel", pixel(f64::NAN, cell), "pixel sizes"),
             ("infinite pixel", pixel(cell, f64::INFINITY), "not finite"),
+            ("no image in u", shape(0, 32), "predicted as 0 x 32"),
+            ("odd shape in v", shape(32, 33), "predicted as 32 x 33"),
+            ("undefined pixel in v", pixel(cell, f64::NAN), "pixel sizes"),
+            ("no such oversampling", no_ratio, "no appropriate"),
         ];
+        // Support 9, which only f64 takes.
+        let f64_only = on(32, 264, 48, 48);
+        assert_eq!(kernel_row(264).unwrap().w, 9);
         // The same settings within the limits are written.
         let legal = [sized_predictor(32), on(32, 0, 48, 48), on(4, wide, 8, 8)];
         let dir = fresh_dir("gemclean-refusals-655");
@@ -1244,16 +1253,23 @@ mod tests {
                     .is_empty()
             );
             let before = files(&at);
+            let mut calls = Vec::new();
             for (name, pred, want) in &refusals {
-                for (p, arm) in arms(pred) {
-                    for (s, sel) in selections.iter().enumerate() {
-                        let what = format!("{name}: {arm}, selection {s}, column {column}");
-                        let error =
-                            write_model_column(&ms, sel, "MODEL_DATA", &p).expect_err(&what);
-                        assert!(error.contains(want), "{what}: {error}");
-                        assert!(files(&at) == before, "{what}");
-                        count += 1;
-                    }
+                calls.extend(
+                    arms(pred)
+                        .into_iter()
+                        .map(|(p, arm)| (*name, p, arm, *want)),
+                );
+            }
+            let wide_f32 = arms(&f64_only).into_iter().filter(|(p, _)| p.single);
+            calls.extend(wide_f32.map(|(p, arm)| ("wide kernel", p, arm, "support too large")));
+            for (name, p, arm, want) in calls {
+                for (s, sel) in selections.iter().enumerate() {
+                    let what = format!("{name}: {arm}, selection {s}, column {column}");
+                    let error = write_model_column(&ms, sel, "MODEL_DATA", &p).expect_err(&what);
+                    assert!(error.contains(want), "{what}: {error}");
+                    assert!(files(&at) == before, "{what}");
+                    count += 1;
                 }
             }
             for (k, pred) in legal.iter().enumerate() {
@@ -1266,7 +1282,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(count, 22 * 32);
+        assert_eq!(count, 26 * 32 + 16);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
