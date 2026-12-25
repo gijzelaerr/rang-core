@@ -423,7 +423,7 @@ pub struct KernelChoice {
 }
 
 /// The arguments of ducc0's `vis2dirty`/`dirty2vis` besides the arrays.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Options {
     pub nx: usize,
     pub ny: usize,
