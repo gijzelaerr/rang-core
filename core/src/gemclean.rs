@@ -1405,10 +1405,11 @@ pub(crate) fn subminor_set(r: &[f64], base: Option<&[bool]>, level: f64) -> Vec<
 
 /// radler's sub-minor loop (`SubMinorLoop::Run`, `-fast-subminor`, issue
 /// #541): the residual of every map on the candidate set S, updated after
-/// each component with the beam inside radler's PSF window (the image's
-/// size, centred), so that every pick is the argmax of the (weighted)
-/// residual over S, as radler's is. The lazy working map is kept beside it,
-/// exact, for the resyncs and the end of the cycle.
+/// each component, so that every pick is the argmax of the (weighted)
+/// residual over S. radler leaves out the offsets beyond its image-sized PSF;
+/// here all are subtracted, because the PSF cut there is not positive
+/// semidefinite and a deep loop on it diverges (issue #674). The lazy working
+/// map is kept beside it, exact, for the resyncs and the end of the cycle.
 pub(crate) struct SubMinor {
     n: usize,
     px: Vec<usize>,
@@ -1456,18 +1457,11 @@ impl SubMinor {
             if c == 0.0 {
                 continue;
             }
-            // radler's PSF is the image's size, centred at n/2: offsets in
-            // [-n/2, n - n/2) only (the major cycle corrects the rest).
-            let (lo, hi) = (-((n / 2) as isize), (n - n / 2) as isize);
             rk.par_iter_mut()
                 .zip(pixels.par_iter())
                 .for_each(|(v, &j)| {
                     let (jx, jy) = ((j % n) as isize, (j / n) as isize);
-                    let (dx, dy) = (jx - px_, jy - py_);
-                    if dx < lo || dx >= hi || dy < lo || dy >= hi {
-                        return;
-                    }
-                    *v -= c * beam.at(dx, dy);
+                    *v -= c * beam.at(jx - px_, jy - py_);
                 });
         }
     }
@@ -3636,9 +3630,9 @@ mod tests {
     /// default run after the first major cycle whose exact peak is below
     /// `(1 + ε) T`: the cycles before it, and the model, are the default's.
     #[test]
-    fn subminor_set_level_and_window() {
+    fn subminor_set_level_and_update() {
         // radler's findPeakPositions (>= the level, inside the mask),
-        // firstThreshold, first-max picks and the image-sized PSF window.
+        // firstThreshold and first-max picks; every offset is subtracted.
         let r = [0.5, -2.0, 1.0, 2.0];
         assert_eq!(subminor_set(&r, None, 1.0), vec![false, true, true, true]);
         let m = [true, true, false, true];
@@ -3671,14 +3665,11 @@ mod tests {
         // equal |values|: the first in row-major order, with its sign
         let (p, v, _) = t.argmax(&[1.0]);
         assert_eq!((p, v), (3, -2.0));
-        // every offset inside [-n/2, n/2) is subtracted,
-        // the others are left for the major cycle
+        // also the offsets beyond n/2, which radler leaves out (#674)
         t.subtract(0, &[&beam], &[1.0]);
         for (slot, &j) in t.px.iter().enumerate() {
             let (dx, dy) = ((j % n) as isize, (j / n) as isize);
-            let inside = dx < (n / 2) as isize && dy < (n / 2) as isize;
-            let expect = img[j] - if inside { beam.at(dx, dy) } else { 0.0 };
-            assert_eq!(t.value(0, slot), expect, "{dx} {dy}");
+            assert_eq!(t.value(0, slot), img[j] - beam.at(dx, dy), "{dx} {dy}");
         }
     }
 

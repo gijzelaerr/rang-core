@@ -2099,8 +2099,9 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             minor loop picks only among the pixels at or above its first
                             threshold, max(threshold, (1 - mgain) peak), at the loop's start.
                             Off (-no-fast-subminor, the default): any pixel, WSClean's
-                            -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold
-                            (research/major-single-541.md, section 6)
+                            -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold.
+                            The whole PSF is subtracted, not only WSClean's image-sized part
+                            (research/major-single-541.md, sections 6 and 10)
   -radler-residual          in dual mode, start the continued loop inside the automatic mask
                             from WSClean 3.7's approximate residual (the minor loop's model
                             convolved with the image-sized PSF, circularly on a 1.1x grid)

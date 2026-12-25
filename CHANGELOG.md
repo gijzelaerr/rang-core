@@ -23,6 +23,10 @@ the release notes are the section of this file for that version.
 
 ### Fixed
 
+- `gemclean -fast-subminor` (off by default) could diverge in a deep clean without a mask, and end with a wrong or negative
+  model flux (#674, also in 0.7.0). Its picks read a residual from which only the image-sized part of the PSF had been
+  subtracted, as in WSClean. It now subtracts the whole PSF. Results with the option change wherever two candidate pixels
+  are more than half the image apart (`research/major-single-541.md`, section 10).
 - The table writer now refuses a damaged tiled header with a duplicate file sequence number. A partial write to one
   hypercube could silently undo writes to another (#653).
 
