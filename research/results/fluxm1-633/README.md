@@ -243,3 +243,59 @@ Proposed, not yet run. Queued on nash after R3 and the #608 re-solve.
 - **Not a speed result.** RF's 26–29% was measured with the early stop. Any later speed claim needs new full-pipeline timings at the corrected depth.
 - **Still open.** Why RF's masked peak is higher stays open: the fixed candidate list, the PSF window and the mask are not separated.
 - **Related.** The misleading `Threshold` label is issue #642.
+
+## Confirmation replay: result (2026-12-25, nash, measured)
+
+Run under the frozen reading above, which is unchanged. Run root
+`nash:/home/gijs/rang-data/outputs/20261225-chain/fluxm1/` (31 GB; the staged MSs were deleted after
+use). Code: [replay/replay.py](replay/replay.py) and [replay/extra.py](replay/extra.py). Receipts:
+[replay/receipts/](replay/receipts/).
+
+**Reading: M1 passes in all six Q pairs. The early cycle-budget stop is confirmed as the cause of RF's
+flux miss.**
+
+**How it ran.**
+- **Input.** wsc38's `K/target-flagged.ms` was copied into the run root. Its tree SHA-256 equals
+  amendment 14's `input-check.json` (63 files).
+- **Restage.** Each arm's selfcal was re-run with `venv-W`, its archived `selfcal.yaml`, amendment 14's
+  staging and `r-fair.sh`, shared slots and no core binding. Both reproduced their archived FITS byte
+  for byte: RF 60/60 against `rF-1/result.json`, in 1,406 s; R 60/60 against `rW-1`, in 1,657 s. So the
+  replays see the arms' own calibrated data and flags.
+- **Replay.** Each arm's archived final `gemclean.log` line 1 was run again. Three things differ: the
+  `-name` prefix (`<arm>/replay/image`), the MS path (the restaged copy), and `-auto-mask-nmiter 12`
+  added before the MS. Nothing else changed.
+- **Scoring.** The rows of `q/pairs/flux-{rF-1,R}-q3{8,7}-{1,2,3}.json` were rescored. M1 is
+  `flux-gap-65/flux.py`'s `terms` at the same 339–340 positions, against the same Q-conv M1 values. Its
+  median ratio is read against the unchanged 0.2 % bound.
+  - Before the run, `selftest` reproduced all 12 archived ratios (six RF, six R) and every row's M1
+    exactly (`selftest.json`).
+  - A trial of the whole chain on a 512² cut ran first (`trial-rF/`).
+
+**RF replay** (`rF/replay/image-report.json`; levels in µJy).
+- **Cycles 1–5** equal rF-1's exactly in start peak, target, components and stop.
+- **Cycle 6** starts at 155.49 against a 33.83 target and takes 5,642 components. It stops on its own
+  `Threshold`, so the stop is genuine and the run is valid.
+- **Totals:** 46,783 components, model 4.352996 Jy (rF-1: 4.344292 Jy), 5,534 model pixels, 254 s.
+
+| Q comparator | M1 replay | M1 rF-1 (archived) | Within 0.2 % |
+| --- | ---: | ---: | --- |
+| q38-1 | 0.999937 | 0.995799 | yes |
+| q38-2 | 0.999995 | 0.995887 | yes |
+| q38-3 | 0.999925 | 0.995872 | yes |
+| q37-1 | 0.999972 | 0.995971 | yes |
+| q37-2 | 0.999929 | 0.995838 | yes |
+| q37-3 | 0.999939 | 0.995768 | yes |
+
+**R replay.** R's final image already ended on a genuine `Threshold` in cycle 5, so 12 masked cycles
+change nothing. All 20 final FITS are byte-identical to rW-1's. R's M1 is unchanged, 1.000285–1.000583.
+
+**Beside the reading** (not gated, `extra.json`):
+- RF replay against R gives M1 0.999575, against 0.995311 for rF-1 against R.
+- RF replay against R replay gives the same 0.999575, since R's replay is R.
+
+**Not measured here.**
+- The other four R0s measures (q1_f, q2, flux_bdsf, imgdiff) were not rescored. The reading is M1 only.
+- RF's held-out q1_f miss against R (0.106 %) is open.
+- As the frozen reading says, this is not a speed result. RF's replayed final image took 254 s
+  against 205 s, and a full RF chain at this depth has not been timed.
+- Why RF's masked peak is higher stays open.

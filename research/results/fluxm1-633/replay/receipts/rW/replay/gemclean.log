@@ -1,0 +1,17 @@
+/home/gijs/rang-data/outputs/20261221-fair-430/venv-W/bin/python -m snel.gemclean -name /home/gijs/rang-data/outputs/20261225-chain/fluxm1/rW/replay/image -size 4096 4096 -scale 2asec -weight briggs 0.0 -niter 1000000 -gain 0.1 -mgain 0.9 -auto-threshold 0.5 -j 16 -wgridder-accuracy 0.0001 -channels-out 3 -join-channels -fit-spectral-pol 2 -auto-mask 6.0 -data-column CORRECTED_DATA -field 0 -no-update-model-required -memory-limit 48 -no-mf-weighting -padding 1.3 -major-iteration-mode single -auto-mask-nmiter 12 /home/gijs/rang-data/outputs/20261225-chain/fluxm1/rW/run.ms
+<frozen runpy>:112: FutureWarning: RANG_ARCHIVE_OUTPUTS, RANG_FIXTURE: rang is now snelkat; set SNEL_* instead of RANG_* (the old names stop working after 0.7.0)
+memory limit: no estimate for this path (-channels-out above 1); -memory-limit 48 GiB not checked
+/home/gijs/rang-data/outputs/20261225-chain/fluxm1/rW/run.ms: 439425 rows (CORRECTED_DATA, field 0), 1024 channels into 3 output channels, per-channel weighting, joined, 5.32 s read, 15.60 s weights
+gemclean cycle 1: peak 1.8593e-1, threshold 1.2504e-3, 320 components so far, 30.4 s
+gemclean cycle 2: peak 1.8622e-2, threshold 8.0990e-4, 4138 components so far, 55.7 s
+gemclean cycle 3: peak 2.2999e-3, threshold 4.7329e-4, 14482 components so far, 94.8 s
+gemclean cycle 4: peak 5.2711e-4, threshold 3.5161e-5, 36368 components so far, 203.8 s
+gemclean cycle 5: peak 1.3555e-4, threshold 3.3874e-5, 47611 components so far, 269.0 s
+auto-mask: major iteration 1, sigma 2.084036e-4 Jy, threshold 1.250422e-3 Jy
+auto-mask: major iteration 2, sigma 1.349829e-4 Jy, threshold 8.098971e-4 Jy
+auto-mask: major iteration 3, sigma 7.888087e-5 Jy, threshold 4.732852e-4 Jy
+auto-mask: major iteration 4, sigma 7.032261e-5 Jy, threshold 3.516131e-5 Jy, in the mask
+auto-mask: major iteration 5, sigma 6.774733e-5 Jy, threshold 3.387366e-5 Jy, in the mask
+auto-mask: threshold reached in major iteration 3
+joined: 47611 components, 5 major cycles, 551 resyncs, stop Threshold; Q/Q0 2.5114e-1
+wall 350.99 s

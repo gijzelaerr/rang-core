@@ -1,0 +1,63 @@
+{
+ "arm": "rF",
+ "trial": false,
+ "bound": 0.002,
+ "prefix": "/home/gijs/rang-data/outputs/20261225-chain/fluxm1/rF/replay/image",
+ "pairs": {
+  "q38-1": {
+   "n": 339,
+   "flux_m1": 0.9999369026813829,
+   "deviation": 6.309731861708912e-05,
+   "within": true,
+   "archived_flux_m1": 0.9957988367715208,
+   "median_new_over_archived": 1.003924241150739,
+   "lower_than_Q": 200
+  },
+  "q38-2": {
+   "n": 340,
+   "flux_m1": 0.9999949421111107,
+   "deviation": 5.057888889270501e-06,
+   "within": true,
+   "archived_flux_m1": 0.9958870005091618,
+   "median_new_over_archived": 1.003924241150739,
+   "lower_than_Q": 173
+  },
+  "q38-3": {
+   "n": 339,
+   "flux_m1": 0.9999253887707057,
+   "deviation": 7.461122929430797e-05,
+   "within": true,
+   "archived_flux_m1": 0.9958721315861355,
+   "median_new_over_archived": 1.003924241150739,
+   "lower_than_Q": 194
+  },
+  "q37-1": {
+   "n": 339,
+   "flux_m1": 0.9999718438765658,
+   "deviation": 2.8156123434208702e-05,
+   "within": true,
+   "archived_flux_m1": 0.9959706134662937,
+   "median_new_over_archived": 1.003924241150739,
+   "lower_than_Q": 176
+  },
+  "q37-2": {
+   "n": 339,
+   "flux_m1": 0.9999293192185716,
+   "deviation": 7.06807814283561e-05,
+   "within": true,
+   "archived_flux_m1": 0.9958381332622491,
+   "median_new_over_archived": 1.003924241150739,
+   "lower_than_Q": 189
+  },
+  "q37-3": {
+   "n": 340,
+   "flux_m1": 0.999939138652207,
+   "deviation": 6.0861347793039755e-05,
+   "within": true,
+   "archived_flux_m1": 0.9957684675676075,
+   "median_new_over_archived": 1.003924241150739,
+   "lower_than_Q": 189
+  }
+ },
+ "pass_all": true
+}
