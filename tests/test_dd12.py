@@ -43,3 +43,19 @@ def test_multiscale_image_recovers_extended_flux():
     # the extended source is taken mostly at the non-zero scales
     big = sum(s[6] for s in rec["scales"] if s[0] > 0)
     assert big > 0.5
+
+
+def test_multiscale_image_reports_budget_peak_and_target():
+    n = 32
+    psf = np.zeros((2 * n, 2 * n))
+    psf[n, n] = 1
+    dirty = np.zeros((n, n))
+    dirty[n // 2, n // 2] = -1
+    model, residual = np.zeros_like(dirty), np.zeros_like(dirty)
+    rec = _core.multiscale_image(
+        n, dirty, psf, np.ones_like(dirty, dtype=np.uint8), 0.5,
+        0.1, 1, 50, [0.0], 0, 0.6, 0.2, 1.0, 8, model, residual,
+    )  # fmt: skip
+    assert rec["stop"] == "components"
+    assert rec["residual_peak_abs"] == np.abs(residual).max()
+    assert rec["residual_peak_abs"] > rec["target_threshold"] == 0.5

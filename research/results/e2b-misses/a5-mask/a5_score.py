@@ -39,7 +39,10 @@ def sigmas_rang(path):
         float(x)
         for x in re.findall(r"auto-mask: major iteration \d+, sigma (\S+) Jy", t)
     ]
-    fin = re.findall(r"auto-mask: threshold reached in major iteration (\d+)", t)
+    fin = re.findall(
+        r"auto-mask: (?:threshold reached|mask construction ended) in major iteration (\d+)",
+        t,
+    )
     return {"sigma": sig, "finishing": int(fin[0]) if fin else None}
 
 

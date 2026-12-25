@@ -330,12 +330,13 @@ def _stop(path_out, wsclean):
         rec["cap_bound"] = bool(why) and "maximum number of iterations" in why[-1]
     else:
         joined = re.findall(
-            r"^joined: (\d+) components, (\d+) major cycles.*stop (\w+); Q/Q0 (\S+)",
+            r"^joined: (\d+) components, (\d+) major cycles.*stop (\w+); Q/Q0 ([^;\s]+)"
+            r"(?:; residual_peak_abs (\S+) Jy, target_threshold (\S+) Jy)?",
             text,
             re.MULTILINE,
         )
         if joined:
-            c, m, stop, q = joined[-1]
+            c, m, stop, q, peak, target = joined[-1]
             rec.update(
                 {
                     "components": int(c),
@@ -344,7 +345,13 @@ def _stop(path_out, wsclean):
                     "q_over_q0": float(q),
                 }
             )
-        rec["cap_bound"] = bool(joined) and joined[-1][2] == "Components"
+            if peak:
+                rec.update(
+                    residual_peak_abs=float(peak), target_threshold=float(target)
+                )
+        # V2 tests only the component cap. A cycle limit affects V3 (depth).
+        rec["cap_bound"] = rec.get("stop") == "Components"
+        rec["depth_confound"] = rec.get("stop") in ("MajorCycles", "CycleBudget")
     return rec
 
 
@@ -456,6 +463,8 @@ def read(r, ms, out):
     rec["validity"] = {"V2_cap_unbound": unbound}
     if not unbound:
         rec["outcome"] = "cap bound at 1e7 (V2): H-cap not tested; " + rec["outcome"]
+    if rec["stops"]["G"]["depth_confound"]:
+        rec["outcome"] = "depth confound (V3): " + rec["outcome"]
     write(out, rec)
     print(
         json.dumps(

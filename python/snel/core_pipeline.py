@@ -4594,6 +4594,7 @@ def stage_image(ctx):
             "field": name,
             "argv": argv,
             "wall_seconds": seconds,
+            "clean": gemclean_stop(log),
             "files": {p.name: _sha256_file(p) for p in files},
             "model": model,
         }
@@ -4758,11 +4759,14 @@ def selfcal_round_term(config, k):
 _GEMCLEAN_STOP = re.compile(
     r"(\d+) components, (\d+) major cycles,(?: \d+ resyncs,)? stop (\w+)"
 )
+_GEMCLEAN_BUDGET = re.compile(
+    r"; residual_peak_abs ([\d.eE+-]+) Jy, target_threshold ([\d.eE+-]+) Jy"
+)
 
 
 def gemclean_stop(log):
-    """The components, major cycles and stop reason of gemclean's last
-    summary line in `log` (task C5b; reported, not acted on), or None."""
+    """Read the last GeMClean summary, including the peak and target in Jy
+    for budget stops when present. Older logs omit both measurements."""
     found = None
     for line in Path(log).read_text(encoding="utf-8", errors="replace").splitlines():
         m = _GEMCLEAN_STOP.search(line)
@@ -4772,6 +4776,9 @@ def gemclean_stop(log):
                 "major_cycles": int(m.group(2)),
                 "stop": m.group(3),
             }
+            if budget := _GEMCLEAN_BUDGET.search(line, m.end()):
+                found["residual_peak_abs"] = float(budget[1])
+                found["target_threshold"] = float(budget[2])
     return found
 
 

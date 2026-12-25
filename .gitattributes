@@ -11,6 +11,8 @@
 # research/results/p11-extract/closure.py keeps its CRLF.
 research/results/** -text
 history/** -text
+# The #633 log reader is archived with CRLF. Check whitespace before the CR.
+research/results/compact-subminor-633/step1.py whitespace=cr-at-eol
 # CARACal's strategy file, byte for byte (SHA-256 in research/e2-acceptance.md 6.3):
 research/results/e2-acceptance-scripts/mk_rfi_flagging_calibrator_fields_firstpass.yaml -whitespace
 research/results/e2a-3b-diag/pinned/mk_rfi_flagging_calibrator_fields_firstpass.yaml -whitespace

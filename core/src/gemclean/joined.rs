@@ -852,16 +852,14 @@ fn joined<M: Measurement>(
         _ => None,
     };
     let mut auto_pixels: Option<Vec<bool>> = None;
-    let mut another_prev = true;
+    let mut target_threshold;
     let stop = loop {
+        let mut auto_stop = None;
         let index = cycles.len() + 1;
         let mut gain = s.gain;
         let (mut threshold, stage_mask) = match auto.as_mut() {
             None => (effective_threshold(&residual_int, s), fits_mask.clone()),
             Some(am) => {
-                if !another_prev {
-                    break StopReason::Threshold;
-                }
                 let c = am.begin(index, &residual_int);
                 if c.gain_doubled {
                     gain = (2.0 * s.gain).min(1.0);
@@ -882,6 +880,7 @@ fn joined<M: Measurement>(
                 }
             }
         };
+        target_threshold = auto.as_ref().map_or(threshold, |a| a.final_threshold);
         let peak = match &stage_mask {
             None => argmax_abs(&residual_int).1,
             Some(m) => mask::masked_peak(&residual_int, Some(m)).map_or(0.0, |p| p.1),
@@ -1088,18 +1087,14 @@ fn joined<M: Measurement>(
             if let Some(am) = auto.as_mut().filter(|_| stage == 0) {
                 stage = 1;
                 let did_work = steps.len() > taken_before;
-                let end = mask::StageEnd {
-                    another: stage_stop == MinorStop::PeakRule && did_work,
-                    start_peak: first_peak,
-                    end_peak: last_r.abs(),
-                };
-                let (another, cont) = am.end_stage(
+                let end = mask::StageEnd::hogbom(stage_stop, did_work, first_peak, last_r);
+                let (reason, cont) = am.end_stage(
                     index,
                     end,
                     index < s.max_major,
                     steps.len() < s.max_components,
                 );
-                another_prev = another;
+                auto_stop = reason;
                 if let Some(k) = cont {
                     if since[0].steps > 0 {
                         resync!();
@@ -1209,6 +1204,9 @@ fn joined<M: Measurement>(
         }
         residual_int = next_int;
         q = q_next;
+        if let Some(reason) = auto_stop {
+            break reason;
+        }
     };
     timings.total = start.elapsed().as_secs_f64();
     let dirty = match spill {
@@ -1230,6 +1228,7 @@ fn joined<M: Measurement>(
             taus,
             cycles,
             stop,
+            target_threshold,
             f,
             patch: channels[0].1.patch,
             resyncs: resyncs_all,
@@ -1444,8 +1443,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "#642: the single-image automatic mask hides component exhaustion"]
-    fn silent_failure_auto_component_budget() {
+    fn auto_component_budget() {
         let n = 32;
         let p = 10 * n + 12;
         let m = measurement(5, 1.2e9, n, &[(p, 1.0)]);
@@ -1454,8 +1452,9 @@ mod tests {
             max_components: 1,
             ..masked_settings()
         };
-        let (out, _) =
+        let (out, state) =
             super::super::run_masked(&m, &beam, &s, None, None, Some(&masking(2.0))).unwrap();
+        assert_eq!(out.target_threshold, state.unwrap().cycles[0].sigma);
         assert_eq!(out.steps.len(), 1);
         let peak = out.residual[p].abs();
         assert!(peak > out.cycles[0].threshold);
@@ -1467,8 +1466,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "#642: the automatic mask reports Threshold at the major cycle cap"]
-    fn silent_failure_auto_major_budget() {
+    fn auto_major_budget() {
         let n = 32;
         let p = 10 * n + 12;
         let m = measurement(5, 1.2e9, n, &[(p, 1.0)]);
@@ -1483,6 +1481,7 @@ mod tests {
         let j = run_joined_masked(&[(&m, &beam)], 1, &[1.0], 1.0, None, &s, Some(&mk)).unwrap();
         let out = j.integrated;
         assert_eq!(out.cycles.len(), 1);
+        assert_eq!(out.target_threshold, s.threshold);
         let peak = out.residual[p].abs();
         assert!(peak > out.cycles[0].threshold);
         assert_eq!(
@@ -1490,6 +1489,33 @@ mod tests {
             StopReason::MajorCycles,
             "residual at source {peak}"
         );
+    }
+
+    #[test]
+    fn auto_mask_cycle_budget_single_and_joined() {
+        let n = 32;
+        let p = 10 * n + 12;
+        let m = measurement(5, 1.2e9, n, &[(p, 1.0)]);
+        let beam = Beam::from_double(n, &m.psf_image(2 * n).unwrap(), 8).unwrap();
+        let s = Settings {
+            threshold: 1e-4,
+            auto_threshold: None,
+            ..masked_settings()
+        };
+        let mut mk = masking(0.0);
+        let am = mk.auto.as_mut().unwrap();
+        am.absolute = Some(0.6);
+        am.nmiter = 1;
+        let (single, _) = super::super::run_masked(&m, &beam, &s, None, None, Some(&mk)).unwrap();
+        let joined =
+            run_joined_masked(&[(&m, &beam)], 1, &[1.0], 1.0, None, &s, Some(&mk)).unwrap();
+        for out in [single, joined.integrated] {
+            assert_eq!(out.cycles.len(), 2);
+            assert_eq!(out.stop, StopReason::CycleBudget);
+            assert_eq!(out.target_threshold, s.threshold);
+            assert!(out.residual[p].abs() > out.target_threshold);
+            assert!(out.to_json(None).contains("\"target_threshold\": 1e-4"));
+        }
     }
 
     /// One entry through the masked joined run is [`super::super::run_masked`],

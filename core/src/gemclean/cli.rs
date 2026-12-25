@@ -42,7 +42,7 @@ use crate::gemclean::scratch::{self, TempFile};
 use crate::gemclean::spectral::{self, PolynomialFit};
 use crate::gemclean::stale_bound::{BoundKind, StaleBound, StopBound};
 use crate::gemclean::stokes::{self, Pol};
-use crate::gemclean::{self, Beam, CycleStop, Settings};
+use crate::gemclean::{self, Beam, CycleStop, Settings, StopReason};
 use crate::gridder_gram::{GramMeasurement, GramOperator, WExpansion};
 use crate::weights::{GridOptions, UvTapers, WeightClass};
 use crate::wgridder::{Options, Real};
@@ -1714,6 +1714,19 @@ fn deconvolve<T: Real + Send + Sync>(
     })
 }
 
+/// Append to the existing summary so readers of the stop and Q/Q0 still
+/// recognise it. Keep full precision for selfcal's summary.json.
+fn budget_log(o: &gemclean::Outcome) -> String {
+    if o.stop == StopReason::Threshold {
+        return String::new();
+    }
+    format!(
+        "; residual_peak_abs {:e} Jy, target_threshold {:e} Jy",
+        o.residual_peak_abs(),
+        o.target_threshold
+    )
+}
+
 /// The masks of a run (task G4): one log line per auto-masked major cycle
 /// and `<name>-mask.json` (nothing without a mask).
 fn report_masking(
@@ -1742,7 +1755,8 @@ fn report_masking(
         println!("fits mask: {p} pixels");
     }
     let mut runs = Vec::new();
-    for a in autos.iter().flatten() {
+    for (a, o) in autos.iter().zip(outcomes) {
+        let Some(a) = a else { continue };
         for c in &a.cycles {
             println!(
                 "auto-mask: major iteration {}, sigma {:.6e} Jy, threshold {:.6e} Jy{}{}",
@@ -1760,7 +1774,11 @@ fn report_masking(
             );
         }
         if let Some(i) = a.finishing {
-            println!("auto-mask: threshold reached in major iteration {i}");
+            if i == o.cycles.len() && o.stop != StopReason::Threshold {
+                println!("auto-mask: mask construction ended in major iteration {i}");
+            } else {
+                println!("auto-mask: threshold reached in major iteration {i}");
+            }
         }
         runs.push(a.to_json());
     }
@@ -2238,7 +2256,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     let scale_deg = args.scale.to_degrees();
     let tq = outcome.tau_quantiles();
     println!(
-        "{} components, {} major cycles, {} resyncs, stop {:?}; Q/Q0 {:.4e}; tau min {:.3} median {:.3}; minor {:.2} s (corrections {:.3} s), resync {:.2} s, major {:.2} s",
+        "{} components, {} major cycles, {} resyncs, stop {:?}; Q/Q0 {:.4e}; tau min {:.3} median {:.3}; minor {:.2} s (corrections {:.3} s), resync {:.2} s, major {:.2} s{}",
         outcome.steps.len(),
         outcome.cycles.len(),
         outcome.resyncs.total(),
@@ -2249,7 +2267,8 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         outcome.timings.minor,
         outcome.timings.correction,
         outcome.timings.resync,
-        outcome.timings.major
+        outcome.timings.major,
+        budget_log(&outcome)
     );
 
     let t = Instant::now();
@@ -3711,13 +3730,14 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
     let o = &joined.integrated;
     println!(
         "gemclean replay: {} channels of {n}^2, {} components, {} cycles, stop {:?}, \
-         load {t_load:.1} s, clean {t_clean:.1} s",
+         load {t_load:.1} s, clean {t_clean:.1} s{}",
         weights.len(),
         o.steps.len(),
         o.cycles.len(),
-        o.stop
+        o.stop,
+        budget_log(o)
     );
-    let json = obj(&[
+    let mut fields = vec![
         ("dump", text(&args.ms.display().to_string())),
         ("channels", weights.len().to_string()),
         ("size", n.to_string()),
@@ -3740,7 +3760,12 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
         ),
         ("wall_seconds", num(wall.elapsed().as_secs_f64())),
         ("multiscale", ms_json),
-    ]);
+    ];
+    if o.stop != StopReason::Threshold {
+        fields.push(("residual_peak_abs", num(o.residual_peak_abs())));
+        fields.push(("target_threshold", num(o.target_threshold)));
+    }
+    let json = obj(&fields);
     let path = format!("{}-replay.json", args.name);
     std::fs::write(&path, json + "\n").map_err(|e| format!("{path}: {e}"))
 }
@@ -4060,21 +4085,23 @@ fn run_channels(
         .collect();
     if let Some(j) = &out.joined {
         println!(
-            "joined: {} components, {} major cycles, {} resyncs, stop {:?}; Q/Q0 {:.4e}",
+            "joined: {} components, {} major cycles, {} resyncs, stop {:?}; Q/Q0 {:.4e}{}",
             j.steps.len(),
             j.cycles.len(),
             j.resyncs.total(),
             j.stop,
-            j.q_final / j.q0
+            j.q_final / j.q0,
+            budget_log(j)
         );
     } else {
         for (k, o) in out.separate.iter().enumerate() {
             println!(
-                "channel {k}: {} components, {} major cycles, stop {:?}; Q/Q0 {:.4e}",
+                "channel {k}: {} components, {} major cycles, stop {:?}; Q/Q0 {:.4e}{}",
                 o.steps.len(),
                 o.cycles.len(),
                 o.stop,
-                o.q_final / o.q0
+                o.q_final / o.q0,
+                budget_log(o)
             );
         }
     }
@@ -4589,10 +4616,22 @@ fn deconvolve_pols<T: Real + Send + Sync>(
     // measurements and beams are dropped (research/gemclean-memory2.md).
     let mut kept_dirty: Vec<(RemoveOnDrop, Vec<usize>)> = Vec::new();
     for (members, gpol) in groups {
+        let log_group = |o: &gemclean::Outcome| {
+            if o.stop != StopReason::Threshold {
+                println!(
+                    "polarization group {members:?}: {} components, {} major cycles, stop {:?}{}",
+                    o.steps.len(),
+                    o.cycles.len(),
+                    o.stop,
+                    budget_log(o)
+                );
+            }
+        };
         if members.len() == 1 {
             let e = members[0];
             let (m, b) = pair(e);
             let o = gemclean::run(m, b, &settings, None)?;
+            log_group(&o);
             components[e] = o.steps.len();
             majors[e] = o.cycles.len();
             runs_json.push(o.to_json(None));
@@ -4664,6 +4703,7 @@ fn deconvolve_pols<T: Real + Send + Sync>(
             if let Some(f) = &fit {
                 reference_frequency = Some(f.reference);
             }
+            log_group(&integrated);
             runs_json.push(integrated.to_json(None));
             autos.extend(auto);
             let mut dirty_of = images.0.into_iter();

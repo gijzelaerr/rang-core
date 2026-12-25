@@ -143,7 +143,8 @@ def fake_gemclean(tmp_path):
         "name = a[a.index('-name') + 1]\n"
         f"shutil.copy({str(template)!r}, name + '-model.fits')\n"
         "open(name + '-image.fits', 'w').write('fake\\n')\n"
-        "print('12 components, 3 major cycles, 0 resyncs, stop Threshold; Q/Q0 1e-3')\n",
+        "print('12 components, 3 major cycles, 0 resyncs, stop CycleBudget; Q/Q0 1e-3"
+        "; residual_peak_abs 5e-2 Jy, target_threshold 1e-3 Jy')\n",
         encoding="utf-8",
     )
     if os.name == "nt":
@@ -178,8 +179,17 @@ def test_the_stage_passes_each_images_settings(tmp_path):
     )
     config = tmp_path / "config.yaml"
     config.write_text(text, encoding="utf-8")
+    core_cli.dispatch(["image", str(config), str(ms)])
     core_cli.dispatch(["selfcal", str(config), str(ms)])
     run = Path(str(ms) + ".snel-run")
+    (initial,) = json.loads((run / "image" / "summary.json").read_text())["images"]
+    assert initial["clean"] == {
+        "components": 12,
+        "major_cycles": 3,
+        "stop": "CycleBudget",
+        "residual_peak_abs": 0.05,
+        "target_threshold": 0.001,
+    }
     summary = json.loads((run / "selfcal" / "summary.json").read_text())
     (field,) = summary["fields"]
     images = [r["image"] for r in field["rounds"]] + [field["final_image"]]
@@ -189,7 +199,7 @@ def test_the_stage_passes_each_images_settings(tmp_path):
     for i in images:
         argv = i["argv"]
         assert argv[argv.index("-auto-mask") + 1] == repr(i["auto_mask"])
-        assert i["clean"] == {"components": 12, "major_cycles": 3, "stop": "Threshold"}
+        assert i["clean"] == initial["clean"]
 
 
 @pytest.mark.parametrize(
@@ -202,6 +212,27 @@ def test_the_stage_passes_each_images_settings(tmp_path):
         (
             "joined: 5 components, 2 major cycles, 1 resyncs, stop Threshold; Q/Q0 1",
             {"components": 5, "major_cycles": 2, "stop": "Threshold"},
+        ),
+        (
+            (
+                "joined: 5 components, 2 major cycles, 1 resyncs, stop CycleBudget; Q/Q0 1"
+                "; residual_peak_abs 1.25e-2 Jy, target_threshold 3e-4 Jy"
+            ),
+            {
+                "components": 5,
+                "major_cycles": 2,
+                "stop": "CycleBudget",
+                "residual_peak_abs": 0.0125,
+                "target_threshold": 0.0003,
+            },
+        ),
+        (
+            (
+                "channel 0: 1 components, 1 major cycles, stop MajorCycles; Q/Q0 1"
+                "; residual_peak_abs 9e-1 Jy, target_threshold 0e0 Jy\n"
+                "channel 1: 2 components, 1 major cycles, stop Threshold; Q/Q0 1"
+            ),
+            {"components": 2, "major_cycles": 1, "stop": "Threshold"},
         ),
         ("no summary here", None),
     ],
