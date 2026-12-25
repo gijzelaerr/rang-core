@@ -5730,20 +5730,25 @@ fn start_json(args: &Args, prefix: &str, weights: Option<&[f64]>) -> String {
 /// Predict `-name`'s model images into the model column (research/g6-predict.md).
 fn write_model(args: &Args) -> Result<String, String> {
     if args.ms_list.len() <= 1 {
-        let (w, seconds) = write_model_to(args, &args.ms)?;
+        let (w, seconds) = write_model_to(args, &args.ms, &mut None, None)?;
         return Ok(written_json(&w, seconds));
     }
     // Issue #135: the model column of each MS, from the same model images.
-    // All are checked before the first is written (issue #669); a check holds
-    // one MS's predictor at a time.
+    // All are checked before the first is written (issue #669). The images
+    // are read once, and each write takes the rows its check found.
+    let mut models = None;
+    let mut checked = Vec::new();
     for ms in &args.ms_list {
-        let (sel, pred) = model_predictor(args, ms)?;
-        predict::check_model_column(ms, &sel, &args.model_column, &pred)
-            .map_err(|e| format!("{}: {e}", ms.display()))?;
+        let (sel, pred) = model_predictor(args, ms, &mut models)?;
+        checked.push(
+            predict::check_model_column(ms, &sel, &args.model_column, &pred)
+                .map_err(|e| format!("{}: {e}", ms.display()))?,
+        );
+        models = Some(pred.models);
     }
     let mut out = Vec::new();
-    for ms in &args.ms_list {
-        let (w, seconds) = write_model_to(args, ms)?;
+    for (ms, checked) in args.ms_list.iter().zip(checked) {
+        let (w, seconds) = write_model_to(args, ms, &mut models, Some(checked))?;
         let one = written_json(&w, seconds);
         out.push(format!(
             "{{\"ms\": {}, {}",
@@ -5754,8 +5759,13 @@ fn write_model(args: &Args) -> Result<String, String> {
     Ok(arr(&out))
 }
 
-/// The rows of `ms` the model is predicted for, and its predictor.
-fn model_predictor(args: &Args, ms: &Path) -> Result<(Selection, predict::Predictor), String> {
+/// The selection of the rows of `ms` the model is predicted for, and its
+/// predictor, with the model images taken from `models` or read.
+fn model_predictor(
+    args: &Args,
+    ms: &Path,
+    models: &mut Option<Vec<predict::ModelImage>>,
+) -> Result<(Selection, predict::Predictor), String> {
     let sel = Selection {
         field: args.field,
         scans: args.scans.clone(),
@@ -5764,8 +5774,12 @@ fn model_predictor(args: &Args, ms: &Path) -> Result<(Selection, predict::Predic
         ..Selection::default()
     };
     let band = input::band(ms, &sel)?;
-    let pred = predict::Predictor::from_files(
-        &args.name,
+    let models = match models.take() {
+        Some(models) => models,
+        None => predict::read_models(&args.name, args.channels_out)?,
+    };
+    let pred = predict::Predictor::for_channels(
+        models,
         &band.freq,
         args.channels_out,
         args.channel_range,
@@ -5794,10 +5808,19 @@ fn model_predictor(args: &Args, ms: &Path) -> Result<(Selection, predict::Predic
     Ok((sel, pred))
 }
 
-fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), String> {
+fn write_model_to(
+    args: &Args,
+    ms: &Path,
+    models: &mut Option<Vec<predict::ModelImage>>,
+    checked: Option<predict::Checked>,
+) -> Result<(predict::Written, f64), String> {
     let t = Instant::now();
-    let (sel, pred) = model_predictor(args, ms)?;
-    let w = predict::write_model_column(ms, &sel, &args.model_column, &pred)?;
+    let (sel, pred) = model_predictor(args, ms, models)?;
+    let column = &args.model_column;
+    let w = match checked {
+        Some(checked) => predict::write_checked_column(ms, column, &pred, checked)?,
+        None => predict::write_model_column(ms, &sel, column, &pred)?,
+    };
     let seconds = t.elapsed().as_secs_f64();
     println!(
         "{}: {} of {} rows predicted into {} ({}{} channels from {} model image(s), {} blocks, {:.2} s)",
@@ -5811,6 +5834,7 @@ fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), Str
         w.blocks,
         seconds
     );
+    *models = Some(pred.models);
     Ok((w, seconds))
 }
 

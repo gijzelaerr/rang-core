@@ -444,6 +444,45 @@ impl SyncRecord {
     }
 }
 
+/// Refuse a file that cannot be opened for writing, changing nothing.
+fn check_writable(path: &Path) -> Result<()> {
+    OpenOptions::new()
+        .write(true)
+        .open(path)
+        .map(|_| ())
+        .map_err(|e| MsError(format!("{}: {e}", path.display())))
+}
+
+/// Refuse a directory in which `name` cannot be replaced by a new file
+/// (as each flush replaces `table.dat` and the tiled headers).
+#[cfg(unix)]
+fn check_replaceable(dir: &Path, _name: &str) -> Result<()> {
+    use std::os::unix::ffi::OsStrExt;
+    unsafe extern "C" {
+        fn access(path: *const std::ffi::c_char, mode: i32) -> i32;
+    }
+    const W_OK: i32 = 2;
+    const X_OK: i32 = 1;
+    let path = std::ffi::CString::new(dir.as_os_str().as_bytes())
+        .map_err(|e| MsError(format!("{}: {e}", dir.display())))?;
+    // SAFETY: a NUL-terminated path that lives through the call.
+    if unsafe { access(path.as_ptr(), W_OK | X_OK) } != 0 {
+        let e = std::io::Error::last_os_error();
+        return err(format!("{}: {e}", dir.display()));
+    }
+    Ok(())
+}
+
+/// Windows does not replace a read-only file.
+#[cfg(not(unix))]
+fn check_replaceable(dir: &Path, name: &str) -> Result<()> {
+    let path = dir.join(name);
+    if std::fs::metadata(&path).is_ok_and(|m| m.permissions().readonly()) {
+        return err(format!("{}: the file is read-only", path.display()));
+    }
+    Ok(())
+}
+
 /// An open `table.lock` holding casacore's write lock (lock number 0:
 /// byte 0, length 1) and the "in use" read lock (byte 1).
 pub struct LockFile {
@@ -3988,15 +4027,15 @@ impl TsmW {
     /// one cannot change shape (as in casacore). A TiledCellStMan row gets a
     /// cube of the new shape whenever its shape changes (`canChangeShape`).
     /// With `defined`, every row must hold a cell of `shape` already.
-    /// Returns the hypercubes of the rows that do.
+    /// Returns the tile files the put writes, of those there are.
     fn check_cells(
         &self,
         start: u64,
         count: u64,
         shape: &[i64],
         defined: bool,
-    ) -> Result<BTreeSet<usize>> {
-        let mut good = BTreeSet::new();
+    ) -> Result<BTreeSet<i32>> {
+        let mut files = BTreeSet::new();
         let mut last = None;
         let variable = self.fixed_cell.is_none() && !defined;
         let one_cube = self.h.is_column() && count > 0 && start + count <= self.h.nrows;
@@ -4014,10 +4053,11 @@ impl TsmW {
                 Some(cube) => {
                     let cell = &self.h.cubes[cube].shape[..self.ncell];
                     if cell == shape {
-                        good.insert(cube);
+                        files.insert(self.h.cubes[cube].file_seq);
                         last = Some(cube);
                     } else if variable && self.h.is_cell() {
                         self.fits_hypercolumn(shape)?;
+                        files.insert(0); // `set_cell_shape`
                     } else if variable && self.h.is_shape() {
                         return err(format!(
                             "row {row} has the shape {cell:?}; a TiledShapeStMan cell cannot \
@@ -4029,13 +4069,22 @@ impl TsmW {
                         ));
                     }
                 }
-                None if variable && (self.h.is_shape() || self.h.is_cell()) => {
+                None if variable && self.h.is_cell() => {
                     self.fits_hypercolumn(shape)?;
+                    files.insert(0);
+                }
+                None if variable && self.h.is_shape() => {
+                    self.fits_hypercolumn(shape)?;
+                    // `set_shape` extends the hypercube of this cell shape.
+                    let cube = self.h.cubes.iter().skip(1).find(|c| {
+                        c.shape.len() == shape.len() + 1 && c.shape[..shape.len()] == *shape
+                    });
+                    files.extend(cube.map(|c| c.file_seq));
                 }
                 None => return err(format!("row {row} has no array (no hypercube)")),
             }
         }
-        Ok(good)
+        Ok(files)
     }
 
     /// `TiledShapeStMan::setShape` of a row without a hypercube: extend the
@@ -4501,21 +4550,20 @@ impl TsmW {
         Ok(self.files.get_mut(&index).unwrap())
     }
 
-    /// Refuse hypercubes whose tile file cannot be opened for writing.
-    fn check_files(&self, cubes: &BTreeSet<usize>) -> Result<()> {
-        let files: BTreeSet<i32> = cubes.iter().map(|&c| self.h.cubes[c].file_seq).collect();
-        for index in files {
+    /// Refuse tile files that cannot be opened for writing, and a header
+    /// that cannot be replaced.
+    fn check_files(&self, files: &BTreeSet<i32>) -> Result<()> {
+        check_replaceable(&self.dir, &format!("table.f{}", self.h.seq))?;
+        for &index in files {
             let entry = usize::try_from(index)
                 .ok()
                 .and_then(|i| self.h.files.get(i)?.as_ref())
                 .ok_or_else(|| MsError(format!("tile file {index} is missing")))?;
-            let path = self
-                .dir
-                .join(format!("table.f{}_TSM{}", self.h.seq, entry.seq));
-            OpenOptions::new()
-                .write(true)
-                .open(&path)
-                .map_err(|e| MsError(format!("{}: {e}", path.display())))?;
+            check_writable(
+                &self
+                    .dir
+                    .join(format!("table.f{}_TSM{}", self.h.seq, entry.seq)),
+            )?;
         }
         Ok(())
     }
@@ -6280,7 +6328,7 @@ impl TableWriter {
         shape: &[i64],
         dtype: DataType,
         defined: bool,
-    ) -> Result<BTreeSet<usize>> {
+    ) -> Result<BTreeSet<i32>> {
         match &self.mgrs[slot] {
             Mgr::Ssm(s) => s.check_shape(k, shape).map(|()| BTreeSet::new()),
             Mgr::Ism(s) => s.check_shape(k, shape).map(|()| BTreeSet::new()),
@@ -6313,8 +6361,16 @@ impl TableWriter {
     ) -> Result<()> {
         let (count, slot, k, dtype) = self.put_target(name, start, count, shape)?;
         let rows = (start, count);
-        let cubes = self.check_manager(name, slot, k, rows, shape, dtype, read)?;
+        let files = self.check_manager(name, slot, k, rows, shape, dtype, read)?;
+        check_replaceable(&self.dir, "table.dat")?;
         let named = |e: MsError| MsError(format!("{name}: {e}"));
+        // `open_to_check` may have opened an IncrementalStMan for reading.
+        let file = self
+            .files
+            .join(format!("table.f{}", self.dat.managers[slot].1));
+        if matches!(self.mgrs[slot], Mgr::Ism(_)) {
+            check_writable(&file).map_err(named)?;
+        }
         // A put finds these out row by row, from the array file. Only a
         // fixed-shape StandardStMan row cannot be given an array of `shape`.
         let fixed = match &self.mgrs[slot] {
@@ -6326,13 +6382,53 @@ impl TableWriter {
                         "{name}: a coordinate or id of its tiled manager, not a data column"
                     ));
                 }
-                return t.check_files(&cubes).map_err(named);
+                return t.check_files(&files).map_err(named);
             }
             _ => return Ok(()),
         };
+        let mut arrays = file.into_os_string();
+        arrays.push("i");
+        let arrays = PathBuf::from(arrays);
+        if arrays.exists() {
+            check_writable(&arrays).map_err(named)?;
+        }
         let expected = (fixed || read).then_some(shape);
         self.read_direct(|t| t.check_arrays(name, start, count, expected))
             .map_err(named)
+    }
+
+    /// Refuse, changing nothing, new values in `rows` (ascending) of a
+    /// column of values in an IncrementalStMan that would find no room in
+    /// its buckets. The puts are tried on a copy in memory, with values that
+    /// equal none there; the table must have no unflushed changes.
+    pub fn check_room(&self, name: &str, rows: &[u64]) -> Result<()> {
+        let (index, slot, k) = self.binding(name)?;
+        let Mgr::Ism(s) = &self.mgrs[slot] else {
+            return Ok(());
+        };
+        if !matches!(s.cols[k].kind, crate::ism::IsmKind::Values(_)) {
+            return Ok(());
+        }
+        let seq = self.dat.bindings[index].seq;
+        let cols = self
+            .dat
+            .columns
+            .iter()
+            .zip(&self.dat.bindings)
+            .filter(|(_, b)| b.seq == seq)
+            .map(|(c, b)| crate::ism::ism_col(c, b))
+            .collect::<Result<_>>()?;
+        crate::ism::IsmW::open(
+            &self.files,
+            seq,
+            &self.dat.blobs[slot],
+            cols,
+            self.nrows,
+            !self.dat.little_endian,
+            false,
+        )?
+        .rehearse(k, rows)
+        .map_err(|e| MsError(format!("{name}: {e}")))
     }
 
     /// `put_column`, or with `cell` one cell as `ArrayColumn::put` writes
@@ -6459,6 +6555,7 @@ impl TableWriter {
         if self.dat.column(&spec.name).is_ok() {
             return err(format!("column {} already exists", spec.name));
         }
+        check_replaceable(&self.dir, "table.dat")?;
         match &spec.manager {
             NewManager::Default => {}
             NewManager::Standard { name, .. } => {

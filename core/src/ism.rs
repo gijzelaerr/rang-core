@@ -1718,6 +1718,35 @@ impl IsmW {
         Ok(())
     }
 
+    /// Try puts of a new value in each of `rows` (ascending) of a column of
+    /// values, on this manager's buckets in memory: whether they all find
+    /// room. The manager must be a copy opened only for this.
+    pub(crate) fn rehearse(&mut self, c: usize, rows: &[u64]) -> Result<()> {
+        // No bucket is ever written to make place for another.
+        self.cache.size = usize::MAX;
+        // Not a number: equal to no value, itself included.
+        let value = vec![0xff; self.fixed[c] as usize];
+        for &row in rows {
+            self.put_value(c, row, &value)
+                .map_err(|e| MsError(format!("row {row}: {e}")))?;
+            if self.cache.slot_of.len() > 32 {
+                // Let go of the buckets before the next row.
+                let i = self.index.index((row + 1).min(self.nrow - 1));
+                let keep = &self.index.bucket[i..(i + 8).min(self.index.nused())];
+                let slots = &mut self.cache.slots;
+                self.cache.slot_of.retain(|n, &mut slot| {
+                    let kept = keep.contains(n);
+                    if !kept {
+                        slots[slot].data = None;
+                        slots[slot].dirty = false;
+                    }
+                    kept
+                });
+            }
+        }
+        Ok(())
+    }
+
     /// `ISMColumn::putFromRow`: the value starts every later bucket.
     fn put_from_row(&mut self, c: usize, row: u64, data: &[u8]) -> Result<()> {
         let mut cursor = 0;

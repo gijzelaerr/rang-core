@@ -207,16 +207,20 @@ def _refused(work, argv, sets, want, capfd):
         assert _files(work) == before
 
 
-def _rebuild(ms, manager=None, cells=None, rows=None):
-    """`ms` with its main table made anew: its first `rows` rows, and a
+def _rebuild(ms, manager=None, cells=None, rows=None, no_uvw=None):
+    """`ms` with its main table made anew: its first `rows` rows, a
     MODEL_DATA of variable shape in `manager` holding `cells` (None: a row
-    without an array)."""
+    without an array), and no UVW in row `no_uvw`. The manager "Direct" is an
+    IncrementalStMan with cells of fixed shape in its buckets, of which one
+    has no room for two."""
     cols = _cols(ms)
     if rows is not None:
         cols = {n: v[:rows] for n, v in cols.items()}
     descs = [
         core_ms_write.makescacoldesc(n, v.dtype.type(0).item())
         if v.ndim == 1
+        else core_ms_write.makearrcoldesc("UVW", 0.0, ndim=1, valuetype="double")
+        if n == "UVW" and no_uvw is not None
         else core_ms_write.makearrcoldesc(
             n, v.dtype.type(0).item(), shape=v.shape[1:], valuetype=TYPES[v.dtype.name]
         )
@@ -224,11 +228,14 @@ def _rebuild(ms, manager=None, cells=None, rows=None):
     ]
     dminfo = None
     if manager:
+        shape = {"shape": SHAPE, "options": 5} if manager == "Direct" else {"ndim": 2}
         descs.append(
-            core_ms_write.makearrcoldesc("MODEL_DATA", 0j, ndim=2, valuetype="complex")
+            core_ms_write.makearrcoldesc("MODEL_DATA", 0j, valuetype="complex", **shape)
         )
         tile = [4, 8, 64] if manager == "TiledShapeStMan" else [4, 8]
         spec = {"DEFAULTTILESHAPE": tile} if manager.startswith("Tiled") else {}
+        if manager == "Direct":
+            manager, spec = "IncrementalStMan", {"BUCKETSIZE": 16 * int(np.prod(SHAPE))}
         dminfo = {
             "*1": {
                 "TYPE": manager,
@@ -241,7 +248,10 @@ def _rebuild(ms, manager=None, cells=None, rows=None):
     nrow = len(cols["TIME"])
     with core_ms_write.create_table(new, descs, nrow=nrow, dminfo=dminfo) as t:
         for n, v in cols.items():
-            if nrow:
+            if n == "UVW" and no_uvw is not None:
+                for row in set(range(nrow)) - {no_uvw}:
+                    t.putcell(n, row, v[row])
+            elif nrow:
                 t.putcol(n, v)
         for row, cell in enumerate(cells or ()):
             if cell is not None:
@@ -356,3 +366,97 @@ def test_an_impossible_scale_is_refused(three, tmp_path, capfd):
     assert _core.gemclean_main(predict) == 2
     assert "-size must be an even number" in capfd.readouterr().err
     assert _files(tmp_path / "ms") == before
+
+
+@pytest.mark.parametrize("selected", [False, True])
+def test_only_the_uvw_of_selected_rows_is_read(modelled, tmp_path, capfd, selected):
+    """Issue #669: the check and the write read the same rows, so a row of
+    another field without a UVW stops neither."""
+    _, _, name, want = modelled
+    work, a, b = _copies(modelled, tmp_path)
+    row = g8.NROW - 2
+    with core_ms_write.open_table(b, readonly=False) as t:
+        field = t.getcol("FIELD_ID")
+        field[row - 1 : row + 1] = 0 if selected else 1
+        t.putcol("FIELD_ID", field)
+    _rebuild(b, no_uvw=row)
+    argv = [*PREDICT, "-name", name]
+    if selected:
+        _refused(work, argv, [a, b], "UVW", capfd)
+        return
+    assert _core.gemclean_main([*argv, str(a), str(b)]) == 0
+    assert np.array_equal(_cols(a)["MODEL_DATA"], want[0])
+    with core_ms_write.open_table(b) as t:
+        got = t.getcol("MODEL_DATA")
+    kept = np.r_[: row - 1, row + 1]
+    assert np.array_equal(got[kept], want[1][kept])
+    assert not got[row - 1 : row + 1].any()
+
+
+@pytest.mark.parametrize("part", [[], ["-channel-range", "2", "5"]])
+def test_a_model_without_room_in_its_buckets_is_refused(
+    modelled, tmp_path, capfd, part
+):
+    """Issues #669 and #676: the check tries the puts in memory first."""
+    work, a, b = _copies(modelled, tmp_path)
+    _rebuild(b, "Direct", [np.zeros(SHAPE, np.complex64)] * g8.NROW)
+    argv = [*PREDICT, *part, "-name", modelled[2]]
+    _refused(work, argv, [a, b], "does not fit its bucket", capfd)
+
+
+def _enforced(tmp_path):
+    """Whether a read-only file refuses this user (not root)."""
+    probe = tmp_path / "probe"
+    probe.touch()
+    probe.chmod(0o444)
+    try:
+        probe.open("r+b").close()
+    except PermissionError:
+        return True
+    finally:
+        probe.chmod(0o644)
+        probe.unlink()
+    return False
+
+
+@pytest.mark.parametrize(
+    "manager",
+    [
+        "", "StandardStMan", "IncrementalStMan", "Direct", "TiledShapeStMan",
+        "TiledCellStMan", "resized",
+    ],
+)  # fmt: skip
+def test_a_read_only_file_stops_every_ms_or_none(modelled, tmp_path, capfd, manager):
+    """Issue #669: with a main table's directory or any one of its files
+    read-only, a prediction writes every MS or changes none."""
+    if not _enforced(tmp_path):
+        pytest.skip("read-only files can be written by this user")
+    work, a, b = _copies(modelled, tmp_path)
+    if manager == "resized":
+        _rebuild(b, "TiledCellStMan", [np.zeros(SHAPE[::-1], np.complex64)] * g8.NROW)
+    elif manager == "Direct":
+        _rebuild(b, manager, list(modelled[3][1]))
+    elif manager:
+        _rebuild(b, manager, [np.zeros(SHAPE, np.complex64)] * g8.NROW)
+    argv = [*PREDICT, "-name", modelled[2]]
+    before = _files(work)
+    stopped = 0
+    for path in [b, *sorted(b.glob("table.*"))]:
+        mode = 0o555 if path == b else 0o444
+        for order in ([a, b], [b, a]):
+            path.chmod(mode)
+            code = _core.gemclean_main([*argv, *map(str, order)])
+            path.chmod(mode | 0o200)
+            capfd.readouterr()
+            if code == 2:
+                stopped += 1
+                assert _files(work) == before, path.name
+                continue
+            assert code == 0, path.name
+            for ms, model in zip((a, b), modelled[3], strict=True):
+                assert np.array_equal(_cols(ms)["MODEL_DATA"], model), path.name
+            for file, data in before.items():
+                (work / file).write_bytes(data)
+            for file in _files(work).keys() - before.keys():
+                (work / file).unlink()
+    assert stopped

@@ -45,11 +45,13 @@ the release notes are the section of this file for that version.
 - A model prediction the gridder refuses (accuracy, channel order, too many w-planes) no longer leaves a new, zero MODEL_DATA
   column or half a prediction in that MS: gemclean, `snel image` and the line transfer plan all its blocks before they write
   to it (issue #655). With several MSs, `gemclean` checks them all before it writes to the first, down
-  to the shape of every model cell and whether the column can be added (issue #669).
+  to the shape of every model cell, room for the model and read-only files (issue #669).
 - **A failed write could make a column unreadable, also in 0.7.0** (issue #676): when a new value found no room in a bucket
   of an IncrementalStMan, the bucket was left empty in the table. A MODEL_DATA of 512 channels and 4 correlations kept in
   the default 32,768-byte buckets is large enough. A value without room is now refused before anything changes. An
   IncrementalStMan whose bucket cannot hold one row is refused at creation; it panicked.
+- **`gemclean -predict -channel-range` could write the model to the wrong channels, in 0.7.0**: in a variable-shape model
+  column whose cells have channels and correlations swapped. Such a column is refused (issue #669).
 - `gemclean -predict` refuses `-scale inf`, `-scale 0` and `-size 0 0`; it took them for any model image (issue #669).
 
 ### Speed

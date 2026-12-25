@@ -235,6 +235,14 @@ pub fn channel_map(
     Ok(out)
 }
 
+/// Read `name`'s model images, in output-channel order.
+pub fn read_models(name: &str, channels_out: usize) -> Result<Vec<ModelImage>, String> {
+    model_paths(name, channels_out)
+        .iter()
+        .map(|p| read_model(p))
+        .collect()
+}
+
 /// Model images and how the channels of the MS map onto them.
 #[derive(Clone, Debug)]
 pub struct Predictor {
@@ -321,10 +329,31 @@ impl Predictor {
         wgridding: bool,
         single: bool,
     ) -> Result<Predictor, String> {
-        let models = model_paths(name, channels_out)
-            .iter()
-            .map(|p| read_model(p))
-            .collect::<Result<Vec<_>, _>>()?;
+        let models = read_models(name, channels_out)?;
+        Predictor::for_channels(
+            models,
+            freq,
+            channels_out,
+            range,
+            average,
+            epsilon,
+            wgridding,
+            single,
+        )
+    }
+
+    /// Map the channels `freq` onto the model images `models`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn for_channels(
+        models: Vec<ModelImage>,
+        freq: &[f64],
+        channels_out: usize,
+        range: Option<(usize, usize)>,
+        average: usize,
+        epsilon: f64,
+        wgridding: bool,
+        single: bool,
+    ) -> Result<Predictor, String> {
         let map = channel_map(freq, range, average, channels_out)?;
         Predictor::new(models, map, epsilon, wgridding, single)
     }
@@ -577,6 +606,7 @@ fn check_column(
                     })?;
             }
         }
+        w.check_room(name, &target.rows).map_err(ms_err)?;
         return Ok(None);
     }
     let data = w.dat.column("DATA").map_err(ms_err)?;
@@ -719,6 +749,13 @@ fn open_for(
     open(ms, 10, std::time::Duration::from_secs(1)).map_err(ms_err)
 }
 
+/// What [`check_model_column`] found, for [`write_checked_column`]: the rows
+/// as runs `(first, count)`, few next to the rows.
+pub struct Checked {
+    target: Target,
+    runs: Vec<(u64, u64)>,
+}
+
 /// Refuse, changing nothing, what [`write_model_column`] with the same
 /// arguments would refuse, by the same checks. With several tables, check them all before writing the
 /// first (issue #669).
@@ -727,12 +764,34 @@ pub fn check_model_column(
     sel: &Selection,
     column: &str,
     pred: &Predictor,
-) -> Result<(), String> {
-    let target = target(ms, sel, pred, &Layout::default())?;
+) -> Result<Checked, String> {
+    let mut target = target(ms, sel, pred, &Layout::default())?;
     let mut w = open_for(ms, |p, n, wait| TableWriter::open_to_check(p, n, wait))?;
     let checked = check_column(&mut w, column, &target);
     let closed = w.discard().map_err(ms_err);
-    checked.and(closed)
+    checked.and(closed)?;
+    let mut runs: Vec<(u64, u64)> = Vec::new();
+    for r in std::mem::take(&mut target.rows) {
+        match runs.last_mut() {
+            Some((first, n)) if *first + *n == r => *n += 1,
+            _ => runs.push((r, 1)),
+        }
+    }
+    Ok(Checked { target, runs })
+}
+
+/// [`write_model_column`] with the arguments [`check_model_column`] was
+/// given: the selected rows are not looked for again, nor their UVW tried
+/// before the first write (each prediction still refuses its own).
+pub fn write_checked_column(
+    ms: &Path,
+    column: &str,
+    pred: &Predictor,
+    checked: Checked,
+) -> Result<Written, String> {
+    let Checked { mut target, runs } = checked;
+    target.rows = runs.iter().flat_map(|&(r, n)| r..r + n).collect();
+    write_target(ms, column, pred, &target).map(|(w, _)| w)
 }
 
 fn target(ms: &Path, sel: &Selection, pred: &Predictor, layout: &Layout) -> Result<Target, String> {
@@ -785,9 +844,21 @@ fn write_model_column_with(
     pred: &Predictor,
     layout: &Layout,
 ) -> Result<(Written, Vec<u64>), String> {
-    let target = target(ms, sel, pred, layout)?;
+    write_target(ms, column, pred, &target(ms, sel, pred, layout)?)
+}
+
+fn write_target(
+    ms: &Path,
+    column: &str,
+    pred: &Predictor,
+    target: &Target,
+) -> Result<(Written, Vec<u64>), String> {
     let mut w = open_for(ms, |p, n, wait| TableWriter::open(p, n, wait))?;
-    let added = match check_column(&mut w, column, &target) {
+    if w.nrows != target.band.rows_total {
+        w.discard().map_err(ms_err)?;
+        return Err("the number of rows changed since they were checked".into());
+    }
+    let added = match check_column(&mut w, column, target) {
         Ok(None) => false,
         Ok(Some(new)) => {
             w.add_column(&new).map_err(ms_err)?;
@@ -806,7 +877,7 @@ fn write_model_column_with(
         per_chunk,
         per_block,
         ..
-    } = &target;
+    } = target;
     let (a, b, per_chunk, per_block) = (*a, *b, *per_chunk, *per_block);
     let nchan = band.freq.len();
     let ncorr = band.correlations.len();
@@ -873,27 +944,9 @@ fn write_model_column_with(
         if added && cursor < lo {
             write_span(&mut w, cursor, lo, &[], &[])?;
         }
-        let mut uvw = Vec::with_capacity(block.len() * 3);
-        let mut s = lo;
-        let mut next = 0;
-        while s < hi {
-            let n = per_chunk.min(hi - s);
-            let data = w.read_column("UVW", s, n).map_err(ms_err)?;
-            if data.dtype != Some(DataType::Double) || data.bytes.len() != n as usize * 24 {
-                return Err("UVW is not three doubles per row".into());
-            }
-            while next < block.len() && block[next] < s + n {
-                let r = (block[next] - s) as usize;
-                for j in 0..3 {
-                    let at = (3 * r + j) * 8;
-                    uvw.push(f64::from_ne_bytes(
-                        data.bytes[at..at + 8].try_into().unwrap(),
-                    ));
-                }
-                next += 1;
-            }
-            s += n;
-        }
+        let uvw = input::uvw_of(block, per_chunk, |rows| {
+            w.read_rows("UVW", rows, None).map_err(ms_err)
+        })?;
         let vis = pred.predict(&uvw, &band.freq)?;
         drop(uvw);
         write_span(&mut w, lo, hi, block, &vis)?;
