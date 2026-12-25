@@ -268,6 +268,51 @@ def test_a_poorly_held_spectrum_keeps_its_good_channels(order, segments, used):
     assert np.abs(got[1, used] - want).max() <= 1e-7
 
 
+def test_few_channels_make_no_line():
+    """Seven channels, one per knot interval: which basis functions were left
+    out made the matrix singular, and 1 Jy of continuum became a line."""
+    y = np.full((1, NCHAN), np.nan)
+    y[:, 56::57] = 1
+    got = line_imcontsub.fit_spectra(
+        freqs(), y, np.isfinite(y), segments_kms=300.0, jitter=False
+    )
+    assert np.abs(got[0, 56::57] - 1).max() <= 1e-12
+
+
+def test_polynomials_are_continuum_under_any_mask():
+    """A polynomial up to the order is a spline on any knots: whatever the
+    channels left, it is fitted exactly there, and elsewhere to the rounding
+    that the predicted noise allows, or it is NaN."""
+    rng = np.random.default_rng(661)
+    undetermined = 0
+    for trial in range(400):
+        nchan = int(rng.choice([40, 100, 400]))
+        order = int(rng.integers(1, 6))
+        segments = float(rng.choice([6, 12, 30, 100, 300, 1000, 3000]))
+        w = np.zeros((4, nchan))
+        lo, hi = np.sort(rng.integers(0, nchan + 1, 2))
+        w[0] = rng.random(nchan) < rng.uniform(0.01, 1)
+        w[1, lo:hi] = 1  # one block
+        w[2, rng.integers(nchan) :: rng.integers(2, 60)] = 1  # a comb
+        w[3] = 1  # every channel, or all but one block
+        w[3, lo : hi if trial % 2 else lo] = 0
+        u = np.linspace(-1, 1, nchan)
+        c = rng.uniform(-1, 1, (4, order + 1))
+        if trial % 4 == 0:
+            c[:, 1:] = 0  # a constant
+        y = np.polynomial.polynomial.polyval(u, c.T)
+        ((_, fit, noise),) = line_imcontsub._fit_blocks(
+            F0 + DF * np.arange(nchan), 4, lambda sl: (y[sl], w[sl]),  # noqa: B023
+            order, segments, trial, bool(trial % 3),
+        )  # fmt: skip
+        error = np.abs(fit - y)
+        assert (error[w > 0] <= 1e-7).all(), (trial, order, segments)
+        error = np.nan_to_num(np.where(w > 0, 0, error)).max(axis=1)
+        assert (error <= 1e-7 * np.maximum(noise, 1)).all(), (trial, order, segments)
+        undetermined += int(np.isnan(fit).any(axis=1).sum())
+    assert 0 < undetermined < 1600
+
+
 @pytest.mark.parametrize("blank", [None, -1])  # astropy reads floats with BLANK
 def test_an_integer_cube_gets_floating_point_products(tmp_path, blank):
     """An integer cannot hold the NaN of an undetermined channel."""

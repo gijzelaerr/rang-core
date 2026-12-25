@@ -502,6 +502,15 @@ def _field_angles(w, chunk_rows, fields, frame, receptor_angle):
     }
 
 
+def _fields_with_rows(ms, scans):
+    """The FIELD_IDs of `ms`'s rows, of the scans `scans` when given."""
+    with core_ms.open_table(ms) as t:
+        ids = np.asarray(t.getcol("FIELD_ID"))
+        if scans is not None:
+            ids = ids[np.isin(t.getcol("SCAN_NUMBER"), scans)]
+    return {int(f) for f in np.unique(ids)}
+
+
 def _load(t):
     return t if isinstance(t, caltable.CalTable) else caltable.read(t)
 
@@ -1175,7 +1184,11 @@ def applycal_groups(
                 "apply them one by one"
             )
         seen |= set(fields)
-        maps = [field_map(t, gf, info, fields) for t, gf in zip(tables, gainfield)]
+        near = fields
+        if np.isnan(info["phase_dir"][fields]).any():
+            # Only the fields with rows need a phase centre (#671).
+            near = sorted(set(fields) & _fields_with_rows(ms, scans))
+        maps = [field_map(t, gf, info, near) for t, gf in zip(tables, gainfield)]
         weighted = [c and t.kind in WEIGHT_KINDS for t, c in zip(tables, calwt)]
         summary = {
             "ms": str(ms),

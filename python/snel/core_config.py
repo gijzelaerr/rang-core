@@ -3493,10 +3493,31 @@ BEHAVIOUR_CHANGES = {
     # model (#502), small weights (#427), averaging (#468), image's changes.
     "0.7.0": ("calibrate", "apply", "image", "selfcal"),
     # calibrate: Stokes I of the nrao and pb2013 polarisation models (#615).
-    # The stages after it go stale when it has run again. calibrate and apply:
-    # `nearest` with an unwritten PHASE_DIR (#671). line: imcontsub's
-    # continuum where the unmasked channels do not determine it (#646).
-    "0.8.0": ("calibrate", "apply", "line"),
+    # The stages after it go stale when it has run again.
+    "0.8.0": ("calibrate",),
+}
+
+
+def _applies_nearest(config):
+    targets = config["apply"]["targets"]
+    return any(str(g).strip() == "nearest" for t in targets for g in t["gainfield"])
+
+
+def _subtracts_continuum(config):
+    line = config["line"]
+    return line["cube"]["enable"] and line["imcontsub"]["enable"]
+
+
+# The same for a stage whose outputs changed only with some configurations:
+# {release: {stage: test of the resolved configuration}}. Such a stage is
+# marked stale only when its configuration and input files are unchanged.
+BEHAVIOUR_CHANGES_IF = {
+    "0.8.0": {
+        # `nearest` with an unwritten PHASE_DIR (#671).
+        "apply": _applies_nearest,
+        # The continuum that the channels left do not determine (#646).
+        "line": _subtracts_continuum,
+    },
 }
 
 # Stages record the version that made them since 0.7.0 (issue #272). One
@@ -3510,21 +3531,35 @@ def _version_tuple(text):
     return tuple(int(g) for g in match.groups()) if match else None
 
 
-def behaviour_changes(made_by, running, stage):
-    """The releases in BEHAVIOUR_CHANGES that changed `stage` between the
-    version that made it (`made_by`) and the one `running` now, in either
-    direction; [] when either version is unknown."""
+def _releases_between(made_by, running, table):
+    """The releases of `table` after the older and up to the newer of two
+    versions, in order; [] when either version is unknown."""
     a, b = _version_tuple(made_by), _version_tuple(running)
     if a is None or b is None or a == b:
         return []
     low, high = min(a, b), max(a, b)
     return [
         version
-        for version, stages in sorted(
-            BEHAVIOUR_CHANGES.items(), key=lambda kv: _version_tuple(kv[0])
-        )
-        if stage in stages and low < _version_tuple(version) <= high
+        for version in sorted(table, key=_version_tuple)
+        if low < _version_tuple(version) <= high
     ]
+
+
+def behaviour_changes(made_by, running, stage):
+    """The releases in BEHAVIOUR_CHANGES that changed `stage` between the
+    version that made it (`made_by`) and the one `running` now, in either
+    direction; [] when either version is unknown."""
+    table = BEHAVIOUR_CHANGES
+    found = _releases_between(made_by, running, table)
+    return [version for version in found if stage in table[version]]
+
+
+def behaviour_changes_if(made_by, running, stage, config):
+    """As `behaviour_changes`, for BEHAVIOUR_CHANGES_IF with the resolved
+    `config` that made the stage."""
+    table = BEHAVIOUR_CHANGES_IF
+    found = _releases_between(made_by, running, table)
+    return [v for v in found if stage in table[v] and table[v][stage](config)]
 
 
 def stage_hash(config, stage):
@@ -3647,6 +3682,7 @@ def defaults_yaml():
 
 __all__ = [
     "BEHAVIOUR_CHANGES",
+    "BEHAVIOUR_CHANGES_IF",
     "CASA_TERMS",
     "CHAIN_STAGES",
     "CHAIN_TERMS",

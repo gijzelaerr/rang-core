@@ -378,8 +378,9 @@ def test_a_finished_0_6_0_run_reruns_the_stages_0_7_0_changed(tmp_path, monkeypa
 
 
 def test_a_finished_0_7_0_calibrate_reruns_in_0_8_0(tmp_path, monkeypatch):
-    """Issue #615: the polarisation models' Stokes I changed, and #671: apply
-    with `nearest`; the stages after them follow, and flag is kept."""
+    """Issue #615: the polarisation models' Stokes I changed, so calibrate is
+    stale and the stages after it follow; flag is kept. This run's apply
+    has a `nearest` gainfield (#671)."""
     ran, lines = _resume_060(tmp_path, monkeypatch, "0.7.0", "0.8.0")
     stale = [t.split(": ")[1] for t in lines if ": stale: snelkat 0.8.0 " in t]
     assert stale == ["calibrate", "apply"]
@@ -412,10 +413,60 @@ def test_behaviour_changes_table():
         changed = core_config.behaviour_changes("0.6.0", "0.7.0", stage)
         assert changed == (["0.7.0"] if stage in CHANGED_070 else [])
         changed = core_config.behaviour_changes("0.7.0", "0.8.0", stage)
-        stale = stage in ("calibrate", "apply", "line")  # #615, #671, #646
-        assert changed == (["0.8.0"] if stale else [])
+        assert changed == (["0.8.0"] if stage == "calibrate" else [])  # #615
     assert core_config.behaviour_changes(None, "0.6.0", "image") == []
     assert core_config.behaviour_changes("0.6.0", "0.6.0", "image") == []
+
+
+@pytest.mark.parametrize(
+    "stage, on",
+    [
+        ("apply", {"targets": [{"gainfield": ["", " nearest "]}]}),
+        ("line", {"cube": {"enable": True}, "imcontsub": {"enable": True}}),
+    ],
+)
+def test_behaviour_changes_of_some_configurations(stage, on):
+    """#671 and #646 changed apply only with a `nearest` gainfield and line
+    only with imcontsub on a cube."""
+
+    def changed(section, made_by="0.7.0"):
+        return core_config.behaviour_changes_if(
+            made_by, "0.8.0", stage, {stage: section}
+        )
+
+    assert changed(on) == ["0.8.0"] and changed(on, "0.8.0") == []
+    if stage == "apply":
+        assert changed({"targets": [{"gainfield": ["0"]}]}) == []
+    for part in on if stage == "line" else ():
+        assert changed({**on, part: {"enable": False}}) == []
+
+
+@pytest.mark.parametrize("edit", [None, "configuration", "input"])
+def test_a_changed_stage_is_refused_before_a_release_makes_it_stale(
+    harness, monkeypatch, edit
+):
+    """An upgrade must not rerun a stage whose settings or files changed too:
+    that takes --force, as without the upgrade."""
+    monkeypatch.setitem(
+        core_config.BEHAVIOUR_CHANGES_IF, "0.8.0", {"flag": lambda config: True}
+    )
+    harness.code = dict(CODE, snelkat="0.7.0")
+    harness()
+    harness.code = dict(CODE, snelkat="0.8.0")
+    if edit == "input":
+        (harness.tmp / "s.yaml").write_text(GOOD + "\n# edited\n", encoding="utf-8")
+    elif edit == "configuration":
+        state = json.loads(harness.state.read_text(encoding="utf-8"))
+        state["stages"]["flag"]["config_sha256"] = "0" * 64
+        harness.state.write_text(json.dumps(state), encoding="utf-8")
+    if edit:
+        with pytest.raises(pipe.Refused, match="flag finished with (a diff|other)"):
+            harness()
+        return
+    assert harness(keep_stale_code=True)[0] == []
+    ran, lines = harness()
+    assert ran == ["flag", "image"]
+    assert any("flag: stale: snelkat 0.8.0 changed its outputs" in t for t in lines)
 
 
 def test_the_stage_hash_does_not_include_file_contents(harness):

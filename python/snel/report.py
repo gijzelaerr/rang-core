@@ -75,22 +75,70 @@ def resolve_run(path):
     raise FileNotFoundError(f"{path}: no state.json here or in {beside}")
 
 
-def _read_json(path, unreadable, optional=True):
-    """The object in `path`, {} when there is no such file. One that is there
-    and cannot be read, or is missing and not `optional`, is {} too and goes
-    on the list `unreadable` (#671)."""
-    path = Path(path)
-    try:
-        record = legacy.modern(json.loads(path.read_text(encoding="utf-8")))
-        if not isinstance(record, dict):
-            raise TypeError("not a JSON object")
-    except (OSError, ValueError, TypeError) as exc:
-        if optional and isinstance(exc, FileNotFoundError):
-            return {}
-        entry = {"path": str(path), "error": str(exc)}
+# What the report reads of each file: a dict lists the keys it needs ("*": every
+# key), a one-item list the items, a type the value (null: not measured).
+_GROUP = {"flagged_before": float, "flagged_after": float}
+_FLAG_SUMMARY = {**_GROUP, "groups": [_GROUP]}
+_SELFCAL_SUMMARY = {
+    **_FLAG_SUMMARY,
+    "fields": [{"rounds": [{"term": {}, "solve": {}}]}],
+}
+_INDEX = {"stages": {"*": {"receipt": str}}}
+_RECEIPT = {"timings": {}}
+_STATE = {"ms": str, "stages": {"*": {"summary": _FLAG_SUMMARY}}}
+
+
+def _checked(value, shape, name, problems):
+    """`value` as `shape` describes it: a part of another type is replaced by
+    an empty one and named in `problems`."""
+    if isinstance(shape, type):
+        kinds = (int, float) if shape is float else shape
+        if value is None or isinstance(value, kinds):
+            return value
+        problems.append(f"{name} is not a {'string' if shape is str else 'number'}")
+        return None
+    if not isinstance(value, type(shape)):
+        kind = "object" if isinstance(shape, dict) else "array"
+        problems.append(f"{name or 'the file'} is not a JSON {kind}")
+        return type(shape)()
+    if isinstance(shape, list):
+        return [
+            _checked(item, shape[0], f"{name}[{i}]", problems)
+            for i, item in enumerate(value)
+        ]
+    out = dict(value)
+    for key in value if "*" in shape else shape.keys() & value.keys():
+        part = shape.get(key, shape.get("*"))
+        out[key] = _checked(
+            value[key], part, f"{name}.{key}" if name else key, problems
+        )
+    return out
+
+
+def _note(unreadable, path, problems):
+    """Add what is wrong with the file `path` to the list `unreadable`."""
+    for text in problems:
+        entry = {"path": str(path), "error": text}
         if entry not in unreadable:
             unreadable.append(entry)
-        return {}
+
+
+def _read_json(path, unreadable, shape, optional=True):
+    """The object in `path`, of the `shape` that the report needs (`_checked`);
+    {} when there is no such file. One that is there and cannot be read, or
+    is missing and not `optional`, is {} too. What is wrong goes on the list
+    `unreadable` (#671)."""
+    path = Path(path)
+    problems = []
+    try:
+        record = legacy.modern(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError) as exc:
+        if not (optional and isinstance(exc, FileNotFoundError)):
+            problems.append(str(exc))
+        record = {}
+    else:
+        record = _checked(record, shape, "", problems)
+    _note(unreadable, path, problems)
     return record
 
 
@@ -98,9 +146,9 @@ class StateError(ValueError):
     """The run's state.json cannot be read, so there is no run to report."""
 
 
-def read_state(run):
+def read_state(run, unreadable):
     """`run`'s state.json as a dict (#647: a damaged one is an error, not a
-    run without stages)."""
+    run without stages; a damaged stage goes on the list `unreadable`)."""
     path = run / "state.json"
     try:
         state = legacy.modern(json.loads(path.read_text(encoding="utf-8")))
@@ -108,29 +156,20 @@ def read_state(run):
         raise StateError(f"{path} cannot be read: {exc}") from exc
     if not isinstance(state, dict) or not isinstance(state.get("stages", {}), dict):
         raise StateError(f"{path} is not a run's state")
+    problems = []
+    state = _checked(state, _STATE, "", problems)
+    _note(unreadable, path, problems)
     return state
 
 
 # -- stages and receipts -------------------------------------------------------
 
 
-def _note(unreadable, path, exc):
-    """List `path`, whose content is not what a report needs."""
-    unreadable.append({"path": str(path), "error": f"{type(exc).__name__}: {exc}"})
-
-
 def stages(run, state, unreadable):
     path = run / "receipts" / "index.json"
-    index = _read_json(path, unreadable).get("stages", {})
-    if not isinstance(index, dict):
-        _note(unreadable, path, TypeError("stages is not a JSON object"))
-        index = {}
+    index = _read_json(path, unreadable, _INDEX).get("stages", {})
     out = []
     for name, entry in state.get("stages", {}).items():
-        if not isinstance(entry, dict):
-            exc = TypeError(f"stage {name} is not a JSON object")
-            _note(unreadable, run / "state.json", exc)
-            entry = {}
         row = {
             "stage": name,
             "status": entry.get("status"),
@@ -139,24 +178,17 @@ def stages(run, state, unreadable):
             "started": entry.get("started"),
             "finished": entry.get("finished"),
         }
-        if name in index:
-            try:
-                file = run / "receipts" / index[name]["receipt"]
-            except (KeyError, TypeError):
-                exc = ValueError(f"stage {name} names no receipt")
-                _note(unreadable, path, exc)
-                out.append(row)
-                continue
-            receipt = _read_json(file, unreadable, optional=False)
-            timings = receipt.get("timings") or {}
-            if not isinstance(timings, dict):
-                _note(unreadable, file, TypeError("timings is not a JSON object"))
-                timings = {}
+        file = index.get(name, {}).get("receipt")
+        if file:
+            receipt = _read_json(path.parent / file, unreadable, _RECEIPT, False)
+            timings = receipt.get("timings", {})
             row.update(
-                receipt=index[name]["receipt"],
+                receipt=file,
                 command_wall_seconds=timings.get("wall_seconds"),
                 command_peak_rss_mb=timings.get("peak_rss_mb"),
             )
+        elif name in index:
+            _note(unreadable, path, [f"stages.{name} names no receipt"])
         out.append(row)
     return out
 
@@ -168,9 +200,9 @@ def flag_summaries(run, state, unreadable):
     """Per flag-writing stage: before and after fractions and its groups."""
     out = []
     for name, entry in state.get("stages", {}).items():
-        summary = _read_json(run / name / "summary.json", unreadable)
-        if not summary and isinstance(entry, dict):
-            summary = entry.get("summary") or {}
+        shape = _FLAG_SUMMARY if name != "selfcal" else _SELFCAL_SUMMARY
+        summary = _read_json(run / name / "summary.json", unreadable, shape)
+        summary = summary or entry.get("summary", {})
         if "flagged_after" not in summary and "flagged_before" not in summary:
             continue
         row = {
@@ -599,13 +631,13 @@ def _scalars(record):
 
 
 def selfcal(run, unreadable):
-    summary = _read_json(run / "selfcal" / "summary.json", unreadable)
+    summary = _read_json(run / "selfcal" / "summary.json", unreadable, _SELFCAL_SUMMARY)
     if not summary:
         return []
     out = []
     for fld in summary.get("fields", []):
         for rnd in fld.get("rounds", []):
-            term = rnd.get("term") or {}
+            term = rnd.get("term", {})
             out.append(
                 {
                     "field": fld.get("field"),
@@ -624,8 +656,8 @@ def selfcal(run, unreadable):
 def build(path, read_ms=True, chunk_rows=CHUNK_ROWS):
     """The report of the run at `path` (a run directory or its MS) as a dict."""
     run = resolve_run(path)
-    state = read_state(run)
     unreadable = []
+    state = read_state(run, unreadable)
     report = {
         "schema": SCHEMA,
         "version": VERSION,

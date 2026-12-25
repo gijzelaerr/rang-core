@@ -305,9 +305,8 @@ def angle_table_at(ms, times, used, field_id, frame="casa", receptor_angle=None)
     with core_ms.open_table(ms / "ANTENNA") as t:
         xyz = np.asarray(t.getcol("POSITION"), float)
     with core_ms.open_table(ms / "FIELD") as t:
-        ra, dec = np.asarray(t.getcol("PHASE_DIR"), float)[int(field_id)].reshape(-1)[
-            :2
-        ]
+        # This field's cell only: another's may be unwritten (#671).
+        ra, dec = np.reshape(t.getcol("PHASE_DIR", int(field_id), 1), -1)[:2]
     recept = receptor_angles(ms)
     if receptor_angle is not None:
         recept = np.full(len(recept), float(receptor_angle))

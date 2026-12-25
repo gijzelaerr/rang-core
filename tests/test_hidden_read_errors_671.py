@@ -51,7 +51,7 @@ def test_nearest_needs_the_phase_centres(tmp_path, monkeypatch):
     with pytest.raises(applycal.ApplyError, match="no phase centre.*'NOWHERE'"):
         applycal.field_map(table, "nearest", info)
     assert applycal.field_map(table, "TGT", info) == {0: 1, 1: 1, 2: 1}
-    # Only the fields that are corrected need one.
+    # Only the fields that are corrected and have rows need one.
     assert applycal.field_map(table, "nearest", info, [1]) == {1: 1}
     (group,) = applycal.applycal(ms, [table], gainfield=["nearest"], field="TGT")[
         "tables"
@@ -60,6 +60,45 @@ def test_nearest_needs_the_phase_centres(tmp_path, monkeypatch):
     _damage(monkeypatch, "PHASE_DIR", 1)
     with pytest.raises(OSError, match="PHASE_DIR at row 1: short read"):
         applycal.ms_info(ms)
+
+
+def test_a_field_without_rows_needs_no_phase_centre(tmp_path):
+    ms = c4b.make_ms(tmp_path / "x.ms")
+    table = c4b.two_field(ms)
+    _add_field(ms)
+
+    def maps(**kwargs):
+        out = applycal.applycal(ms, [table], gainfield=["nearest"], **kwargs)
+        return out["tables"][0]["field_map"]
+
+    assert maps() == {"CAL": 0, "TGT": 1}
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        scan = np.asarray(t.getcol("SCAN_NUMBER"))
+        field = np.asarray(t.getcol("FIELD_ID"))
+        scan[:6], scan[6:], field[:6] = 2, 1, 2
+        t.putcol("SCAN_NUMBER", scan)
+        t.putcol("FIELD_ID", field)
+    assert maps(scan=[1]) == {"CAL": 0, "TGT": 1}
+    for selection in ({}, {"scan": [2]}, {"field": "NOWHERE"}):
+        with pytest.raises(applycal.ApplyError, match="no phase centre.*'NOWHERE'"):
+            maps(**selection)
+
+
+def test_parallactic_angles_need_their_own_field_only(tmp_path):
+    from snel import cal_pol
+
+    spec = importlib.util.spec_from_file_location(
+        "c6w", Path(__file__).with_name("test_c6w_polwire.py")
+    )
+    c6w = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(c6w)
+    ms = c4b.make_ms(tmp_path / "x.ms")
+    c6w._with_feed(ms)
+    with core_ms.open_table(ms) as t:
+        times = np.unique(t.getcol("TIME"))
+    want = cal_pol.angle_table_at(ms, times, [0, 1], 1)[1]
+    _add_field(ms)
+    assert np.array_equal(cal_pol.angle_table_at(ms, times, [0, 1], 1)[1], want)
 
 
 def test_listobs_stops_at_a_cell_it_cannot_read(tmp_path, monkeypatch):
@@ -125,7 +164,19 @@ def test_report_names_what_it_cannot_read(tmp_path, capsys, name, damage):
 @pytest.mark.parametrize(
     "name, record, text",
     [
-        ("state.json", {"stages": {"flag": None, "selfcal": {}}}, "stage flag"),
+        ("state.json", {"stages": {"flag": None, "selfcal": {}}}, "stages.flag is"),
+        (
+            "state.json",
+            {"stages": {"flag": {"summary": 42}, "selfcal": {}}},
+            "flag.summary is",
+        ),
+        ("state.json", {"ms": 1, "stages": {"flag": {}, "selfcal": {}}}, "ms is not"),
+        ("flag/summary.json", {"flagged_after": 0.2, "groups": [None]}, "groups[0] is"),
+        ("flag/summary.json", {"flagged_after": 0.2, "groups": None}, "groups is not"),
+        ("flag/summary.json", {"flagged_after": "x"}, "flagged_after is not a number"),
+        ("selfcal/summary.json", {"fields": [None]}, "fields[0] is not"),
+        ("selfcal/summary.json", {"fields": [{"rounds": [1]}]}, "rounds[0] is not"),
+        ("receipts/flag.json", {"timings": []}, "timings is not"),
         ("receipts/index.json", {"stages": {"flag": {}}}, "names no receipt"),
         ("receipts/index.json", {"stages": {"flag": None}}, "names no receipt"),
         ("receipts/index.json", {"stages": []}, "stages is not"),
@@ -137,6 +188,6 @@ def test_report_survives_records_of_another_shape(tmp_path, name, record, text):
     (run / name).write_text(json.dumps(record), encoding="utf-8")
     assert report.main([str(run), "--no-ms"]) == 0
     got = json.loads((run / "report" / "report.json").read_text(encoding="utf-8"))
-    (entry,) = got["unreadable"]
-    assert entry["path"] == str(run / name) and text in entry["error"]
+    assert {e["path"] for e in got["unreadable"]} == {str(run / name)}
+    assert any(text in e["error"] for e in got["unreadable"]), got["unreadable"]
     assert [s["stage"] for s in got["stages"]] == ["flag", "selfcal"]

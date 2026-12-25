@@ -204,24 +204,29 @@ def _inverses(a):
         return out
 
 
-def _fit_one(b, y, w, spare):
+def _fit_one(b, y, w):
     """The weighted least-squares fit of one spectrum from the design matrix
     itself: the normal equations square its condition number, and lose the
     fit where only a few channels at the edge of a function's support hold
-    it. Returns the fit (C,), its noise per channel for data with unit noise,
-    and the channels that the data do not fix in double precision."""
+    it. Every function stays in: which ones to leave out (`_support`'s
+    `spare`) matters to nothing the data fix, but the wrong choice can leave
+    a singular matrix. Returns the fit (C,), its noise per channel for data
+    with unit noise, and the channels that the data do not fix in double
+    precision."""
     used = w > 0
     root = np.sqrt(w[used])
     d = root[:, None] * b[used]
     scale = np.sqrt((d**2).sum(axis=0))
-    scale[spare] = np.inf  # these coefficients are 0
+    scale[scale == 0] = 1
     u, s, vt = np.linalg.svd(d / scale, full_matrices=False)
     kept = s > s[0] * max(d.shape) * np.finfo(float).eps
-    rows = b / scale @ vt.T
-    fit = rows[:, kept] @ (u.T[kept] @ (root * y[used]) / s[kept])
-    noise = np.sqrt(((rows[:, kept] / s[kept]) ** 2).sum(axis=1))
-    # Singular vectors of the spare functions are 0 here.
-    free = (np.abs(rows[:, ~kept]) > 1e-9).any(axis=1) & ~used
+    rows, v = b / scale, vt[kept].T
+    part = rows @ v
+    fit = part @ (u.T[kept] @ (root * y[used]) / s[kept])
+    noise = np.sqrt(((part / s[kept]) ** 2).sum(axis=1))
+    # What is left of a channel's row outside the directions the data fix.
+    left = np.linalg.norm(rows - part @ v.T, axis=1)
+    free = (left > 1e-9 * np.linalg.norm(rows, axis=1)) & ~used
     return fit, noise, free
 
 
@@ -283,23 +288,22 @@ def _fit_blocks(freq_hz, p, block, order, segments_kms, seed, jitter):
         pixel, k = np.nonzero(spare)
         a[pixel, k, :] = a[pixel, :, k] = r[pixel, k] = 0
         a[pixel, k, k] = 1
-        # Every channel used holds the fit well; the others are checked.
-        rows = np.flatnonzero(~used.all(axis=1))
-        inverse = _inverses(a[rows])
+        inverse = _inverses(a)
         diagonal = np.einsum("pkk->pk", inverse)
-        inflation = np.einsum("pkk->pk", a[rows]) * diagonal
+        inflation = np.einsum("pkk->pk", a) * diagonal
         good = ((diagonal > 0) & (inflation < MAX_INFLATION)).all(axis=1)
-        poor = rows[~good]
+        poor = np.flatnonzero(~good)
         a[poor], r[poor] = np.eye(a.shape[1]), 0
         coef = np.linalg.solve(a, r[..., None])[..., 0]
         fit = np.einsum("pck,pk->pc", b, coef, optimize=True)
         # The standard deviation of the fit per channel, for data with unit
         # noise: sqrt(b' A^-1 b). It depends on the knots and the mask alone.
         sigma = np.zeros(fit.shape)
-        var = np.einsum("pcl,pcl->pc", b[rows] @ inverse, b[rows])
+        rows = np.flatnonzero((np.isfinite(spectra) & ~used).any(axis=1))
+        var = np.einsum("pcl,pcl->pc", b[rows] @ inverse[rows], b[rows])
         sigma[rows] = np.sqrt(np.where(var > 0, var, 0))
         for i in poor:
-            fit[i], sigma[i], free = _fit_one(b[i], y[i], w[i], spare[i])
+            fit[i], sigma[i], free = _fit_one(b[i], y[i], w[i])
             lost[i] |= free
         fit[lost] = np.nan
         masked = np.isfinite(spectra) & ~used & ~lost

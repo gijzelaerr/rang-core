@@ -5459,6 +5459,17 @@ def _alive(entry):
     return True
 
 
+def _mark_stale(entry, stage, releases, log):
+    """Mark a finished stage stale: `releases` changed its outputs."""
+    text = ", ".join(releases)
+    entry["status"] = "stale"
+    entry["stale_since"] = f"snelkat {text}"
+    log(
+        f"snel: {stage}: stale: snelkat {text} changed its outputs (CHANGELOG, "
+        "Behaviour changes); it runs again (--keep-stale-code keeps it)"
+    )
+
+
 def _malloc_limit(config, info):
     """The bytes `core_malloc.stage` keeps the process tree under (issue
     #523): `data.memory_limit_gb` as `core_chunks.budget` reads it (`auto`
@@ -5714,13 +5725,7 @@ def execute(
                     f"this is {_code_text(code)}"
                 )
                 if changed and not keep_stale_code:
-                    entry["status"] = "stale"
-                    entry["stale_since"] = f"snelkat {', '.join(changed)}"
-                    log(
-                        f"snel: {stage}: stale: snelkat {', '.join(changed)} "
-                        f"changed its outputs (CHANGELOG, Behaviour changes); it runs "
-                        "again (--keep-stale-code keeps it)"
-                    )
+                    _mark_stale(entry, stage, changed, log)
                     continue
             how = (
                 f"run it again with `snel {stage} ... --force` or `snel "
@@ -5737,11 +5742,19 @@ def execute(
                     f"({STAGE_SECTIONS_TEXT[stage]}); {how}"
                 )
                 continue
-            for key in _inputs_changed(entry, inputs[stage], config_path):
+            edited = list(_inputs_changed(entry, inputs[stage], config_path))
+            for key in edited:
                 conflicts.append(
                     f"{stage} finished with other contents of {key} "
                     f"({inputs[stage][key]['path']}); {how}"
                 )
+            if not edited and not keep_stale_code:
+                # The configuration is the one that made the stage.
+                changed = core_config.behaviour_changes_if(
+                    made_by.get("snelkat"), code["snelkat"], stage, config
+                )
+                if changed:
+                    _mark_stale(entry, stage, changed, log)
         if not store and any(
             state["stages"].get(s, {}).get("status") != "done" or s in force
             for s in stages

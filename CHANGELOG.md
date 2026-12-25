@@ -20,6 +20,9 @@ the release notes are the section of this file for that version.
   measured on real data. 3C 138 varies, by up to a third between epochs: the model is one epoch (2017.0), whatever the date
   of the data. `nrao` now refuses channels outside the paper's range (3C 286 0.05-50 GHz, 3C 138 0.2-50 GHz). From the
   0.8.0 release on, a calibrate stage finished by an earlier version is stale and runs again on resume, with the stages after it.
+- An apply stage with a `gainfield` of `nearest` (#671) and a line stage with `line.imcontsub` (#646), finished by an earlier
+  version, are stale too from 0.8.0 on; see Fixed below. If their configuration or input files changed as well, they are
+  refused until `--force`, as before.
 
 ### Fixed
 
@@ -32,8 +35,12 @@ the release notes are the section of this file for that version.
     it used. The configured factor used to be taken instead.
   - `snel line imcontsub` leaves NaN the channels where a spectrum's unmasked channels do not determine the continuum
     spline, for example under a wide mask, counts such spectra (`underdetermined`) and warns. **This changes results:** those
-    channels used to get an arbitrary continuum. The spectrum's other channels keep their continuum, now also where only
-    a few channels are left and the solve lost precision. The products of an integer cube are floating point.
+    channels used to get an arbitrary continuum. The spectrum's other channels keep their continuum. Spectra with
+    such channels, for example with blank band edges, differ from 0.7.0 in the last digits elsewhere too (5e-14 of a 1 Jy
+    continuum in a test). Where few channels are left, or the knots are about as dense as the channels, the solve could also
+    lose the continuum in the good channels and put up to all of it into the line cube; it no longer does.
+  - The products of `snel line imcontsub` on an integer cube are floating point: float32, or float64 from 32 bits on, which
+    does not hold every 64-bit integer.
   - `gemclean -replay` refuses a dump with a channel missing, or with a dirty image or PSF of another dump or channel; it
     used to load the first channels only.
 - Skipped work and unreadable run state no longer end with exit code 0 (#647):
@@ -41,13 +48,15 @@ the release notes are the section of this file for that version.
     would be averaged. Each used to be dropped without a word.
   - `snel flagversions` (save, restore) and `snel weightversions restore` hold the run directory's lock while they work, and
     refuse when another snelkat command holds it or when the run's `state.json` cannot be read, since a stage may then be
-    running on the Measurement Set. On Windows a running stage was never seen.
+    running on the Measurement Set. On Windows a running stage was never seen. Two limits remain: without a run directory
+    there is nothing to lock, and a run kept elsewhere with `--run-dir` is not seen.
   - `snel report` refuses a damaged `state.json` instead of writing an empty report, and lists a calibration table that it
     cannot read, with the error.
 - Read errors no longer pass as missing data in three more places (#671):
   - `snel applycal` with `gainfield` `nearest` took the solutions of the table's first field for every field when one FIELD
     `PHASE_DIR` was unwritten or could not be read. An unreadable one is now an error. An unwritten one affects only its own
-    field, for which `nearest` is refused when that field is to be corrected.
+    field, for which `nearest` is refused when that field is to be corrected and has rows. The same field no longer stops
+    `parang` on the others.
   - `snel listobs` stops at a cell it cannot read; it used to call it undefined or leave it out.
   - `snel report` lists the stage summaries and receipts it cannot read, in the report and on stderr. They used to be left out
     without a word.
