@@ -101,13 +101,11 @@ the page cache. Medians of the ten in seconds; all output in
 On one thread nothing changes beyond the scatter.
 
 **Where the CPU time goes** (not acted on). The bytes are copied once, from
-the page cache to the output. About half the cost is the output's fresh memory:
-the kernel zeroes each page at its first use. A stand-in in Python
-(`os.preadv` of 630 MiB in 1 MiB steps into anonymous memory, medians of six,
-same container) took, on one thread, 0.32 s of CPU into fresh memory and 0.15 s
-into memory used before; on four threads 0.60 and 0.22 s. So keeping the output buffer
-from chunk to chunk could save more CPU than the threads cost. It changes who
-owns the arrays that the reads return, so it needs its own proposal.
+the page cache to the output. About a third of the one-thread time is the
+output's fresh memory, which the kernel zeroes at its first use: 0.195 s here,
+against 0.13 s for a stand-in (`os.preadv` in 1 MiB steps) into memory used
+before. Reusing that memory was sized on R0s in #637: at most about 2 % of the
+wall and 0.4 % of the CPU (estimates), so it was not built.
 
 ## Expected on nash
 
