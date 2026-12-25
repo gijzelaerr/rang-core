@@ -295,17 +295,21 @@ degridder's fused steps, where a product can also underflow to -0). A zero's
 sign reaches only other zeros, and each result is added to a visibility that
 starts at +0 and never becomes -0, so no visibility differs.
 
-**Where an empty pixel does count (review of PR 652, 2026-12-25).** Codex found
-two plans on which the first version of this change was not bit-identical. Both
-are now excluded once per plan (`Tables::droppable`) and take the dense path:
+**Where an empty pixel does count (two reviews of PR 652, 2026-12-25).** Codex
+found three kinds of plan on which earlier versions of this change were not
+bit-identical. They are now excluded once per plan (`Tables::droppable`) and
+take the dense path, without the first part's column skip either:
 
-- a correction or phase that is not finite in the gridder's precision: 0 times
+- a correction that is not finite in the gridder's precision: 0 times
   infinity is NaN. A pixel on the horizon with `divide_by_n` does this;
+- a w-screen angle that overflows on some plane, though w and the screen table
+  are finite (`screens_finite`). It takes inputs far outside astronomy, such as
+  w near 1e298. The first part's column skip on main has this fault too;
 - an explicit grid smaller than the image, where several pixels share a grid
   cell and the last one counts, empty or not.
 
-`pixel_list_keeps_exceptional_values` holds both cases, and fails without the
-exclusion. It also covers subnormal, largest, infinite and NaN pixels, and
+`pixel_list_keeps_exceptional_values` holds all three, and fails without the
+exclusions. It also covers subnormal, largest, infinite and NaN pixels, and
 exactly 63 and 64 nonzero pixels where the cutoff is 63.
 `skipping_empty_columns_keeps_visibility_bits` covers both routes: 120
 cases, f32 and f64, no w-gridding, centred and shifted, 0 to 42 columns,

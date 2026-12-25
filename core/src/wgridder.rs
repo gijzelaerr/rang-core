@@ -2343,6 +2343,14 @@ fn screen_par<T: Real>(table: &[f64], w: f64, adjoint: bool, out: &mut Vec<Compl
         });
 }
 
+/// Whether the angles of every plane's w-screen are finite: the product can
+/// overflow where `w` and the table do not.
+fn screens_finite(setup: &Setup, table: &[f64]) -> bool {
+    let last = setup.wmin + setup.nplanes.saturating_sub(1) as f64 * setup.dw;
+    let w = setup.wmin.abs().max(last.abs());
+    table.par_iter().all(|&s| (2.0 * PI * (w * s)).is_finite())
+}
+
 /// `exp(2 pi i phs)` as the w-screens take it.
 #[inline(always)]
 fn screen_phase<T: Real>(phs: f64) -> Complex<T> {
@@ -2570,8 +2578,8 @@ struct Tables<T: Real> {
     inv_rows: Vec<usize>,
     corr: Vec<f64>,
     cfuv: (Vec<f64>, Vec<f64>),
-    /// Whether an empty pixel adds nothing, so that [`SparseImage`] may drop
-    /// it. Not so where its correction or phase is not finite (0 times
+    /// Whether an empty pixel adds nothing, so that [`SparseImage`] and
+    /// [`sparse_columns`] may drop it. Not so where its correction or phase is not finite (0 times
     /// infinity is NaN: a pixel on the horizon divided by n), or where a grid
     /// smaller than the image has several pixels in one cell, the last of
     /// which counts, empty or not.
@@ -2595,7 +2603,7 @@ impl<T: Real> Tables<T> {
         let finite = |x: f64| T::of(x).is_finite();
         let droppable = setup.nu >= setup.nx
             && setup.nv >= setup.ny
-            && table.par_iter().all(|x| x.is_finite())
+            && screens_finite(setup, &table)
             && corr.par_iter().all(|&x| finite(x))
             && cfuv.0.iter().all(|u| cfuv.1.iter().all(|v| finite(u * v)));
         Tables {
@@ -3402,7 +3410,7 @@ fn degrid_images<T: Real, const SKIP_EMPTY: bool>(
                     *d = *d * correction(i, j);
                 }
             });
-        if SKIP_EMPTY {
+        if SKIP_EMPTY && tables.droppable {
             sparse = sparse_columns(&image, cols);
         }
     }
@@ -5782,6 +5790,30 @@ mod tests {
             assert!(dense.iter().all(|&b| f64::from_bits(b) == 0.0));
             assert_eq!(dense, public);
         }
+        // Finite w and screen table, but an infinite angle over 40 pixels from
+        // the centre: only there is an empty pixel NaN, so not in the occupied
+        // columns. One pixel would take the list, two columns the column skip.
+        fn overflow<T: Real>() {
+            let pixel = 2f64.powi(27);
+            let turn = if T::SINGLE { 1.0 } else { 2.0 * PI };
+            let mut c = case(64, 64, 64.0 * pixel, 0.0, 1, 652);
+            c.freq = vec![C_LIGHT];
+            c.uvw = vec![0.0, 0.0, f64::MAX / turn / (40.0 * pixel)];
+            c.vis.truncate(1);
+            c.opts.epsilon = 1e-4;
+            c.opts.divide_by_n = true;
+            c.opts.allow_nshift = false;
+            for columns in [0, 2] {
+                let mut model = vec![T::zero(); 64 * 64];
+                model[32 * 64 + 32] = T::one();
+                for row in model.chunks_mut(64) {
+                    row[32..32 + columns].fill(T::one());
+                }
+                let [dense, public] = both_predictions(&c, &model);
+                assert!(dense.iter().all(|&b| f64::from_bits(b).is_nan()));
+                assert_eq!(dense, public, "{columns} whole columns");
+            }
+        }
         // Subnormal, huge and non-finite pixels, and the last count listed.
         fn values<T: Real>() {
             let (nx, ny) = (96, 42);
@@ -5815,6 +5847,8 @@ mod tests {
                 }
             }
         }
+        overflow::<f32>();
+        overflow::<f64>();
         horizon::<f32>();
         horizon::<f64>();
         undersized::<f32>();
