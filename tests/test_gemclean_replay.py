@@ -88,6 +88,37 @@ def test_dump_then_replay(tmp_path):
     assert "residual_peak_abs" in text and "target_threshold" in text
 
 
+def test_replay_refuses_a_psf_of_another_dump(tmp_path):
+    """Two dumps with the same headers, of u and of -u: with natural weights
+    only the pixels differ (#646)."""
+    fits = pytest.importorskip("astropy.io.fits")
+    from snel import core_ms_write
+
+    ms = rd.make_ms(tmp_path / "sim.ms")
+    psf = "replay-0000-psf2n.fits"
+    for name in ("a", "b"):
+        _gemclean(
+            "-name", str(tmp_path / name), *CLEAN, "-weight", "natural",
+            "-no-update-model-required", "-replay-dump", str(tmp_path / f"d{name}"),
+            str(ms),
+        )  # fmt: skip
+        with core_ms_write.open_table(ms, readonly=False) as t:
+            uvw = np.array(t.getcol("UVW"))
+            uvw[:, 0] *= -1
+            t.putcol("UVW", uvw)
+    ours, theirs = tmp_path / "da" / psf, tmp_path / "db" / psf
+    assert fits.getheader(ours) == fits.getheader(theirs)
+    assert ours.read_bytes() != theirs.read_bytes()
+    ours.write_bytes(theirs.read_bytes())
+    run = subprocess.run(
+        [sys.executable, "-m", "snel.gemclean", "-name", str(tmp_path / "x"), *CLEAN,
+         "-replay", str(tmp_path / "da")],
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    assert run.returncode != 0
+    assert f"{psf} is not the file that this dump wrote" in run.stdout + run.stderr
+
+
 def test_replay_refuses_an_empty_directory(tmp_path):
     rd._gemclean()
     run = subprocess.run(

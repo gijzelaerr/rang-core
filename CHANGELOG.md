@@ -42,7 +42,8 @@ the release notes are the section of this file for that version.
   - The products of `snel line imcontsub` on an integer cube are floating point: float32, or float64 from 32 bits on, which
     does not hold every 64-bit integer.
   - `gemclean -replay` refuses a dump with a channel missing, or with a dirty image or PSF of another dump or channel; it
-    used to load the first channels only.
+    used to load the first channels only. The dump's new `replay-manifest.txt` holds a checksum per file. A dump from before
+    0.8.0 has none: it loads with a warning, and a file of another dump with the same header is not noticed.
 - Skipped work and unreadable run state no longer end with exit code 0 (#647):
   - `snel run` refuses an empty `run.stages`, a `--force` stage when the list is empty, and `--force average` when nothing
     would be averaged. Each used to be dropped without a word.

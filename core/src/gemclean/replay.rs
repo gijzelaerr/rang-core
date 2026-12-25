@@ -74,10 +74,45 @@ fn psf_path(dir: &Path, k: usize) -> PathBuf {
     dir.join(format!("replay-{k:04}-psf2n.fits"))
 }
 
+/// The file that names the pixels of every file of a dump (`write_manifest`).
+const MANIFEST: &str = "replay-manifest.txt";
+
+/// The 64-bit FNV-1a checksum of the pixels' bits: it tells files that were
+/// mixed up apart, and is no protection against intent.
+fn checksum(pixels: &[f64]) -> u64 {
+    pixels.iter().fold(0xcbf2_9ce4_8422_2325, |h, v| {
+        (h ^ v.to_bits()).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
+/// The manifest's lines for channel `k`.
+fn manifest_lines(k: usize, dirty: &[f64], psf2n: &[f64]) -> String {
+    format!(
+        "replay-{k:04}-dirty.fits {:016x}\nreplay-{k:04}-psf2n.fits {:016x}\n",
+        checksum(dirty),
+        checksum(psf2n)
+    )
+}
+
+/// Write the manifest of a dump once all its channels are written: `lines`
+/// are what [`dump`] returned, in channel order. Two dumps can share every
+/// header card, so only this ties a PSF to its dirty image (#646).
+pub fn write_manifest(dir: &Path, lines: &str) -> Result<(), String> {
+    let path = dir.join(MANIFEST);
+    std::fs::write(&path, lines).map_err(|e| format!("{}: {e}", path.display()))
+}
+
 /// Write channel `k` of `channels`: the `n × n` dirty and the `2n × 2n` PSF, f64, in
 /// gridder layout (`[i * side + j]`, not FITS order). The count goes into the
-/// header, so that [`load`] can tell an incomplete dump.
-pub fn dump(dir: &Path, k: usize, channels: usize, n: usize, c: &Channel) -> Result<(), String> {
+/// header, so that [`load`] can tell an incomplete dump. Returns the channel's lines
+/// for [`write_manifest`].
+pub fn dump(
+    dir: &Path,
+    k: usize,
+    channels: usize,
+    n: usize,
+    c: &Channel,
+) -> Result<String, String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let cards: Vec<Card> = vec![
         card(
@@ -113,7 +148,8 @@ pub fn dump(dir: &Path, k: usize, channels: usize, n: usize, c: &Channel) -> Res
         ),
     ];
     fits::write(&dirty_path(dir, k), n, n, &c.dirty, -64, &cards)?;
-    fits::write(&psf_path(dir, k), 2 * n, 2 * n, &c.psf2n, -64, &cards)
+    fits::write(&psf_path(dir, k), 2 * n, 2 * n, &c.psf2n, -64, &cards)?;
+    Ok(manifest_lines(k, &c.dirty, &c.psf2n))
 }
 
 fn value<T: std::str::FromStr>(
@@ -147,7 +183,9 @@ fn indices(dir: &Path, kind: &str) -> Result<Vec<usize>, String> {
 /// Read every dumped channel of `dir` (`replay-0000-*`, `replay-0001-*`, ...).
 /// Refused when a channel's file is missing or left from another dump: a
 /// replay of some of the channels is another deconvolution (#646). A dump
-/// from before `RPCHANS` cannot show that its last channels are missing.
+/// from before `RPCHANS` cannot show that its last channels are missing, and
+/// one without a manifest (before 0.8.0) not that a file with the same header
+/// is another dump's: that is warned about.
 pub fn load(dir: &Path) -> Result<Vec<Channel>, String> {
     let dirty = indices(dir, "-dirty.fits")?;
     let psf = indices(dir, "-psf2n.fits")?;
@@ -172,6 +210,19 @@ pub fn load(dir: &Path) -> Result<Vec<Channel>, String> {
     const SHARED: [&str; 6] = [
         "RPWEIGHT", "RPCENTRL", "RPPATCH", "RPCOLUMN", "RPBEAMPX", "RPCHANS",
     ];
+    let manifest = match std::fs::read_to_string(dir.join(MANIFEST)) {
+        Ok(text) => Some(text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!(
+                "gemclean replay: warning: {} has no {MANIFEST} (a dump from before snelkat \
+                 0.8.0): files of another dump with the same header cannot be told apart",
+                dir.display()
+            );
+            None
+        }
+        Err(e) => return Err(format!("{}: {e}", dir.join(MANIFEST).display())),
+    };
+    let mut lines = String::new();
     let mut out = Vec::with_capacity(count);
     for k in 0..count {
         let (cards, dirty) = fits::read(&dirty_path(dir, k))?;
@@ -207,6 +258,9 @@ pub fn load(dir: &Path) -> Result<Vec<Channel>, String> {
                 ));
             }
         }
+        if manifest.is_some() {
+            lines += &manifest_lines(k, &dirty, &psf2n);
+        }
         out.push(Channel {
             dirty,
             psf2n,
@@ -216,6 +270,17 @@ pub fn load(dir: &Path) -> Result<Vec<Channel>, String> {
             columns: value(&cards, "RPCOLUMN", &d)?,
             beam_pixels: value(&cards, "RPBEAMPX", &d)?,
         });
+    }
+    if let Some(text) = manifest {
+        let (want, got): (Vec<_>, Vec<_>) = (text.lines().collect(), lines.lines().collect());
+        if want != got {
+            let k = (0..got.len()).find(|&k| want.get(k) != Some(&got[k]));
+            let file = k.map_or("the last channel", |k| got[k].split(' ').next().unwrap());
+            return Err(format!(
+                "{}: {file} is not the file that this dump wrote ({MANIFEST})",
+                dir.display()
+            ));
+        }
     }
     Ok(out)
 }
@@ -239,10 +304,12 @@ mod tests {
             beam_pixels: 2.5,
         };
         c.psf2n[n * 2 * n + n] = 1.0;
+        let mut lines = String::new();
         for k in 0..channels {
-            dump(&dir, k, channels, n, &c).unwrap();
+            lines += &dump(&dir, k, channels, n, &c).unwrap();
             c.central += 1e6;
         }
+        write_manifest(&dir, &lines).unwrap();
         assert_eq!(load(&dir).unwrap().len(), channels);
         dir
     }
@@ -299,6 +366,26 @@ mod tests {
         assert_eq!(load(&dir).unwrap().len(), 2);
         std::fs::remove_dir_all(dir).unwrap();
         std::fs::remove_dir_all(other).unwrap();
+    }
+
+    #[test]
+    fn a_file_with_the_same_header_and_other_pixels_is_refused() {
+        let dir = dumped("same-header", 2);
+        let path = psf_path(&dir, 0);
+        let mut bytes = std::fs::read(&path).unwrap();
+        let own = bytes.clone();
+        let last_pixel = 2880 + 8 * 1023; // the header is one block
+        bytes[last_pixel..last_pixel + 8].copy_from_slice(&0.5f64.to_be_bytes());
+        std::fs::write(&path, &bytes).unwrap();
+        refused(&dir, "replay-0000-psf2n.fits is not the file");
+        // Without a manifest, as before 0.8.0, that cannot be seen.
+        let manifest = std::fs::read(dir.join(MANIFEST)).unwrap();
+        std::fs::remove_file(dir.join(MANIFEST)).unwrap();
+        assert_eq!(load(&dir).unwrap()[0].psf2n[1023], 0.5);
+        std::fs::write(&path, own).unwrap();
+        std::fs::write(dir.join(MANIFEST), &manifest[..40]).unwrap(); // cut short
+        refused(&dir, "is not the file");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

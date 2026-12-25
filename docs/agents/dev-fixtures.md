@@ -156,8 +156,10 @@ the dumped PSF, so gridding is out of the loop. It writes
 seconds, the multiscale report). Pass the run's clean options (`-niter`,
 `-mgain`, `-auto-threshold`, `-multiscale ...`, `-fit-spectral-pol`); the
 image size comes from the dump. A dump with a channel missing, or with files
-of an earlier dump beside it, is refused (#646); one made before 0.8.0 holds
-no channel count, so there a missing last channel cannot be seen. A replay's numbers are not those of the
+of an earlier dump beside it, is refused (#646): `replay-manifest.txt` holds
+a checksum of each file's pixels. A dump made before 0.8.0 has no manifest and no
+channel count. It still loads, with a warning, but a missing last channel, or a file of
+another dump with the same header, cannot be seen. A replay's numbers are not those of the
 gridded run, but two replays of one dump are byte-identical, so the models
 of main and a branch compare directly (`cmp` or SHA-256).
 
