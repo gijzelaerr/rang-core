@@ -291,7 +291,8 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             -join-polarizations the noise and the peaks are those of the
                             joined residual and the mask is every polarisation's
   -abs-auto-mask <Jy>       the same with an absolute mask threshold
-  -auto-mask-nmiter <n>     major cycles after the mask is made (default 2)
+  -auto-mask-nmiter <n>     major cycles after the mask is made (default 12 with fast
+                            Högbom sub-minor loops, 2 otherwise)
   -save-masks               with -auto-mask or -abs-auto-mask: write the automatic masks as
                             they stand at the end to <name>-masks.fits (BITPIX 8, one plane
                             per scale with -multiscale, else one plane; what the masked phase
@@ -299,12 +300,12 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             them when <prefix>-masks.fits exists (same grid and scales, else
                             refused): the masked phase cleans inside the earlier masks and
                             what this run adds. One polarisation; channels joined or one
-  -fast-subminor            radler's sub-minor candidate set (WSClean's default Högbom): each
-                            minor loop picks only among the pixels at or above its first
-                            threshold, max(threshold, (1 - mgain) peak), at the loop's start.
-                            Off (-no-fast-subminor, the default): any pixel, WSClean's
-                            -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold
-                            (research/major-single-541.md, section 6)
+  -fast-subminor            default for Högbom with the -mgain or -minor-to-threshold
+                            rule. Each minor loop picks only among pixels that start at
+                            or above max(threshold, (1 - mgain) peak). Explicit use
+                            requires one of these rules and excludes -multiscale
+  -no-fast-subminor         restore the 0.7 Högbom defaults, searching all allowed pixels
+                            and allowing 2 masked cycles unless -auto-mask-nmiter is set
   -radler-residual          in dual mode, start the continued loop inside the automatic mask
                             from WSClean 3.7's approximate residual (the minor loop's model
                             convolved with the image-sized PSF, circularly on a 1.1x grid)
@@ -396,6 +397,15 @@ fn usage() -> String {
         out.push_str(&wrapped(&format!("not implemented{why}"), &" ".repeat(28)));
     }
     out
+}
+
+/// The masked-cycle default depends on whether CLEAN runs, which can
+/// depend on the contents of a FITS mask read after parsing.
+struct AutoMaskArgs {
+    sigma: Option<f64>,
+    absolute: Option<f64>,
+    nmiter: Option<usize>,
+    single: bool,
 }
 
 struct Args {
@@ -500,7 +510,7 @@ struct Args {
     max_uvw_m: f64,
     fits_mask: Option<PathBuf>,
     fits_after_auto: bool,
-    auto_mask: Option<AutoMask>,
+    auto_mask: Option<AutoMaskArgs>,
     masking: Masking,
     /// The header cards from the MS and the command line
     /// ([`observation_cards`]), known once the data column is.
@@ -677,7 +687,8 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         masking: Masking::default(),
         obs_cards: Vec::new(),
     };
-    let (mut am_sigma, mut am_abs, mut am_nmiter) = (None::<f64>, None::<f64>, 2usize);
+    let (mut am_sigma, mut am_abs, mut am_nmiter) = (None::<f64>, None::<f64>, None);
+    let mut fast_subminor = None;
     let mut major_single = false;
     // f32 transforms in the minor loop unless -multiscale-double
     // (research/speed-research-2.md, 4e).
@@ -907,7 +918,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-fits-mask-after-auto" => a.fits_after_auto = true,
             "-auto-mask" => am_sigma = Some(non_negative(flag, value(&mut i)?)?),
             "-abs-auto-mask" => am_abs = Some(non_negative(flag, value(&mut i)?)?),
-            "-auto-mask-nmiter" => am_nmiter = number(flag, value(&mut i)?)?,
+            "-auto-mask-nmiter" => am_nmiter = Some(number(flag, value(&mut i)?)?),
             "-major-iteration-mode" => {
                 major_single = match value(&mut i)?.as_str() {
                     "dual" => false,
@@ -922,8 +933,8 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                 };
             }
             "-multiscale" => ms_on = true,
-            "-fast-subminor" => a.fast_subminor = true,
-            "-no-fast-subminor" => a.fast_subminor = false,
+            "-fast-subminor" => fast_subminor = Some(true),
+            "-no-fast-subminor" => fast_subminor = Some(false),
             "-radler-residual" => a.radler_residual = true,
             "-multiscale-scales" => {
                 let v = value(&mut i)?;
@@ -1158,7 +1169,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                 .into());
         }
         gemclean::auto_mask_mgain(a.cycle_stop)?;
-        a.auto_mask = Some(AutoMask {
+        a.auto_mask = Some(AutoMaskArgs {
             sigma: am_sigma,
             absolute: am_abs,
             nmiter: am_nmiter,
@@ -1234,6 +1245,12 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                 .into(),
         );
     }
+    // Decide from the winning rule: e.g. -stale-rule overrides -mgain.
+    let peak_rule = matches!(
+        a.cycle_stop,
+        CycleStop::PeakFraction(_) | CycleStop::Threshold
+    );
+    a.fast_subminor = fast_subminor.unwrap_or(!ms_on && peak_rule);
     if a.fast_subminor && ms_on {
         return Err(
             "-fast-subminor is for the Högbom loop: -multiscale has its own sub-minor \
@@ -1241,12 +1258,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                 .into(),
         );
     }
-    if a.fast_subminor
-        && !matches!(
-            a.cycle_stop,
-            CycleStop::PeakFraction(_) | CycleStop::Threshold
-        )
-    {
+    if a.fast_subminor && !peak_rule {
         return Err(
             "-fast-subminor needs -mgain or -minor-to-threshold: radler's candidate set \
              is defined on the peak fraction (research/major-single-541.md, section 6)"
@@ -1909,7 +1921,7 @@ fn run(raw: &[String]) -> Result<(), String> {
     if let Some(p) = &args.fits_mask {
         args.masking.fits = Some(mask::read_fits_mask(p, args.size)?);
     }
-    args.masking.auto = args.auto_mask;
+    resolve_clean_defaults(&mut args);
     args.masking.fits_after_auto = args.fits_after_auto;
     // Every run, with or without -j, in a pool of WORKER_STACK stacks (#57).
     if worker_pool(args.threads).build_global().is_err() {
@@ -4255,6 +4267,18 @@ fn effective_niter(args: &Args) -> usize {
     } else {
         args.niter
     }
+}
+
+fn resolve_clean_defaults(args: &mut Args) {
+    if args.predict || args.nmiter == 0 || effective_niter(args) == 0 {
+        args.fast_subminor = false;
+    }
+    args.masking.auto = args.auto_mask.as_ref().map(|m| AutoMask {
+        sigma: m.sigma,
+        absolute: m.absolute,
+        nmiter: m.nmiter.unwrap_or(if args.fast_subminor { 12 } else { 2 }),
+        single: m.single,
+    });
 }
 
 fn clean_settings(args: &Args) -> Settings {
@@ -6660,32 +6684,80 @@ mod tests {
 
     #[test]
     fn fast_subminor_flags() {
-        // research/major-single-541.md sections 6-7: off by default and with
-        // -no-fast-subminor; refused with -multiscale and without a
-        // peak-fraction rule.
-        let parse = |line: &str| {
-            let raw: Vec<String> = line.split(' ').map(String::from).collect();
-            parse_args(&raw)
+        let parse = |flags: &str| {
+            let line = format!("-size 64 64 -scale 2asec -niter 100 {flags} x.ms");
+            let raw: Vec<_> = line.split_whitespace().map(String::from).collect();
+            let mut a = parse_args(&raw)?;
+            resolve_clean_defaults(&mut a);
+            Ok::<_, String>(clean_settings(&a).subminor_set)
         };
-        let base = "-size 64 64 -scale 2asec -no-update-model-required";
-        assert!(!clean_settings(&parse(&format!("{base} -mgain 0.8 x.ms")).unwrap()).subminor_set);
-        let a = parse(&format!("{base} -mgain 0.8 -fast-subminor x.ms")).unwrap();
-        assert!(clean_settings(&a).subminor_set);
-        let a = parse(&format!(
-            "{base} -mgain 0.8 -fast-subminor -no-fast-subminor x.ms"
-        ))
-        .unwrap();
-        assert!(!clean_settings(&a).subminor_set);
-        let a = parse(&format!("{base} -minor-to-threshold -fast-subminor x.ms")).unwrap();
-        assert!(clean_settings(&a).subminor_set);
-        let e = parse(&format!("{base} -fast-subminor x.ms")).err().unwrap();
-        assert!(e.contains("needs -mgain"), "{e}");
-        let e = parse(&format!(
-            "{base} -mgain 0.8 -multiscale -fast-subminor x.ms"
-        ))
-        .err()
-        .unwrap();
-        assert!(e.contains("Högbom"), "{e}");
+        for flags in [
+            "-mgain 0.8",
+            "-minor-to-threshold",
+            "-mgain-misfit 0.5 -minor-to-threshold",
+            "-mgain 0.8 -channels-out 2 -join-channels",
+            "-mgain 0.8 -pol IQUV -join-polarizations -no-update-model-required",
+            "-mgain 0.8 -replay",
+        ] {
+            assert!(parse(flags).unwrap(), "{flags}");
+            assert!(!parse(&format!("{flags} -fast-subminor -no-fast-subminor")).unwrap());
+            assert!(parse(&format!("-no-fast-subminor -fast-subminor {flags}")).unwrap());
+        }
+        for flags in [
+            "",
+            "-stale-rule 2 -mgain 0.8",
+            "-mgain 0.8 -mgain-misfit 0.5",
+            "-stop-rule certified -minor-to-threshold",
+            "-mgain 0.8 -multiscale",
+            "-multiscale -minor-to-threshold",
+        ] {
+            assert!(!parse(flags).unwrap(), "{flags}");
+            assert!(!parse(&format!("-no-fast-subminor {flags}")).unwrap());
+            let e = parse(&format!("-fast-subminor {flags}")).unwrap_err();
+            let why = if flags.contains("-multiscale") {
+                "is for the Högbom loop"
+            } else {
+                "needs -mgain or -minor-to-threshold"
+            };
+            assert!(
+                e.starts_with(&format!("-fast-subminor {why}")),
+                "{flags}: {e}"
+            );
+        }
+    }
+
+    #[test]
+    fn masked_cycles_follow_the_active_loop_unless_explicit() {
+        for (flags, fast) in [
+            ("-mgain 0.8", true),
+            ("-minor-to-threshold -fast-subminor", true),
+            ("-mgain 0.8 -no-fast-subminor", false),
+            ("-mgain 0.8 -multiscale", false),
+            ("-mgain 0.8 -predict", false),
+            ("-mgain 0.8 -niter 0", false),
+            ("-mgain 0.8 -nmiter 0", false),
+            ("-mgain 0.8 -fits-mask empty.fits", false),
+            (
+                "-mgain 0.8 -fits-mask empty.fits -fits-mask-after-auto",
+                true,
+            ),
+        ] {
+            for (mask, n) in [
+                ("-auto-mask 5", if fast { 12 } else { 2 }),
+                ("-abs-auto-mask 0.1 -auto-mask-nmiter 0", 0),
+                ("-auto-mask-nmiter 7 -auto-mask 5", 7),
+            ] {
+                let mut a = args_of(&format!(
+                    "-size 64 64 -scale 2asec -niter 100 {mask} {flags} x.ms"
+                ));
+                if a.fits_mask.is_some() {
+                    a.masking.fits = Some(vec![false; 64 * 64]);
+                }
+                resolve_clean_defaults(&mut a);
+                assert_eq!(clean_settings(&a).subminor_set, fast, "{flags}");
+                assert_eq!(a.masking.auto.unwrap().nmiter, n, "{flags} {mask}");
+            }
+        }
     }
 
     #[test]

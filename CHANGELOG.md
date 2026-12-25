@@ -10,6 +10,20 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+### Changed
+
+- **GeMClean now uses fast Högbom sub-minor loops by default** with the `-mgain` or
+  `-minor-to-threshold` rule (#541). This can change which pixels are cleaned, including
+  in runs without a mask. Auto-masked images can also change because this route now
+  allows 12 major cycles after mask creation. Other routes, including multiscale, keep 2.
+  Use `-no-fast-subminor` alone to restore the 0.7 defaults. For image and selfcal set
+  `image.fast_subminor: false`. For line cubes use `line.cube.extra_args: [-no-fast-subminor]`.
+  An explicit `-auto-mask-nmiter` always wins.
+  With the two-cycle limit the fast loop stopped early and missed the model-flux bound.
+  At 12 cycles it passed all five bounds on one dataset (UHF R0s on nash, #633).
+  A broader assessment awaits the batch run. On resume, 0.8.0 marks image, selfcal and line
+  stages from earlier releases stale.
+
 ### Behaviour changes (changes results)
 
 - **3C 286 and 3C 138 follow the published flux scale** (#615): the `nrao` and `pb2013` polarisation-calibrator models now follow

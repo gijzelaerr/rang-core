@@ -882,8 +882,17 @@ SCHEMA = {
         "abs_auto_mask": _k(
             None, "float?", "the automatic mask at this many Jy (-abs-auto-mask)"
         ),
+        "fast_subminor": _k(
+            None,
+            "bool?",
+            "null enables fast Högbom sub-minor loops with the -mgain or "
+            "-minor-to-threshold rule, true requires them, false restores the 0.7 defaults",
+        ),
         "auto_mask_nmiter": _k(
-            None, "int?", "major cycles after the mask is made (null: WSClean's 2)"
+            None,
+            "int?",
+            "major cycles after the mask is made (null allows 12 with fast "
+            "Högbom sub-minor loops, 2 otherwise)",
         ),
         "fits_mask": _k(
             None,
@@ -1210,7 +1219,11 @@ SCHEMA = {
             ),
             "velocity": _k(False, "bool", "a radio-velocity axis (freq_to_vel)"),
             "drop_stokes": _k(False, "bool", "no Stokes axis (remove_stokes_axis)"),
-            "extra_args": _k([], "strs", "more gemclean options"),
+            "extra_args": _k(
+                [],
+                "strs",
+                "more gemclean options, e.g. [-no-fast-subminor] for the 0.7 Högbom defaults",
+            ),
         },
         "mask": {
             "kernels_xy": _k([0.0, 3.0, 6.0], "floats", "Gaussian FWHM in pixels"),
@@ -3388,6 +3401,7 @@ HASH_DEFAULTS = {
     # (and selfcal's) hash.
     # Issue #167: no spectral-index map at the default, likewise.
     "image": {
+        "fast_subminor": None,
         "primary_beam": "none",
         "primary_beam_limit": 0.005,
         "alpha_pb": False,
@@ -3486,8 +3500,8 @@ BEHAVIOUR_CHANGES = {
     # model (#502), small weights (#427), averaging (#468), image's changes.
     "0.7.0": ("calibrate", "apply", "image", "selfcal"),
     # calibrate: Stokes I of the nrao and pb2013 polarisation models (#615).
-    # The stages after it go stale when it has run again.
-    "0.8.0": ("calibrate",),
+    # image, selfcal and line cubes: fast Högbom sub-minor loops and mask depth (#541).
+    "0.8.0": ("calibrate", "image", "selfcal", "line"),
 }
 
 # Stages record the version that made them since 0.7.0 (issue #272). One

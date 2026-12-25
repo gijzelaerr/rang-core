@@ -4364,6 +4364,9 @@ def gemclean_arguments(
     ):
         if img.get(key) is not None:
             args += [flag, str(img[key])]
+    # Leave the default to gemclean, which sees the final stop rule after extra_args.
+    if img.get("fast_subminor") is not None:
+        args.append("-fast-subminor" if img["fast_subminor"] else "-no-fast-subminor")
     # Issue #551: selfcal.cleanmask_shallow, never set on the image section.
     if img.get("fits_mask_after_auto"):
         args.append("-fits-mask-after-auto")

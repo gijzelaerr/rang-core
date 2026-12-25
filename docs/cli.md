@@ -545,7 +545,8 @@ image:
   average_channels_max_loss: null  # average fewer channels when the predicted peak loss at the image half-width is above this fraction (research/gate3c-averaging.md; null: average_channels as given, with a warning above 1 %)
   auto_mask: null  # radler's automatic mask at this many sigma (WSClean's -auto-mask; needs mgain)
   abs_auto_mask: null  # the automatic mask at this many Jy (-abs-auto-mask)
-  auto_mask_nmiter: null  # major cycles after the mask is made (null: WSClean's 2)
+  fast_subminor: null  # null enables fast Högbom sub-minor loops with the -mgain or -minor-to-threshold rule, true requires them, false restores the 0.7 defaults
+  auto_mask_nmiter: null  # major cycles after the mask is made (null allows 12 with fast Högbom sub-minor loops, 2 otherwise)
   fits_mask: null  # a FITS mask of the image's size, one plane (relative to this file); with multiscale it confines the component centres, not the scale shapes
   taper_gaussian: null  # a Gaussian taper, such as 10asec (a plain number is asec)
   taper_tukey: null  # Tukey transition below maxuv_l, wavelengths
@@ -642,7 +643,7 @@ line:
     mask_converge: 1.1  # stop when the cube's rms fell by this factor or less since the previous run (CARACal wscl_sofia_converge)
     velocity: false  # a radio-velocity axis (freq_to_vel)
     drop_stokes: false  # no Stokes axis (remove_stokes_axis)
-    extra_args: []  # more gemclean options
+    extra_args: []  # more gemclean options, e.g. [-no-fast-subminor] for the 0.7 Högbom defaults
   mask:
     kernels_xy: [0.0, 3.0, 6.0]  # Gaussian FWHM in pixels
     kernels_z: [0, 3, 7, 15]  # boxcar widths in channels
@@ -2087,7 +2088,8 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             -join-polarizations the noise and the peaks are those of the
                             joined residual and the mask is every polarisation's
   -abs-auto-mask <Jy>       the same with an absolute mask threshold
-  -auto-mask-nmiter <n>     major cycles after the mask is made (default 2)
+  -auto-mask-nmiter <n>     major cycles after the mask is made (default 12 with fast
+                            Högbom sub-minor loops, 2 otherwise)
   -save-masks               with -auto-mask or -abs-auto-mask: write the automatic masks as
                             they stand at the end to <name>-masks.fits (BITPIX 8, one plane
                             per scale with -multiscale, else one plane; what the masked phase
@@ -2095,12 +2097,12 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             them when <prefix>-masks.fits exists (same grid and scales, else
                             refused): the masked phase cleans inside the earlier masks and
                             what this run adds. One polarisation; channels joined or one
-  -fast-subminor            radler's sub-minor candidate set (WSClean's default Högbom): each
-                            minor loop picks only among the pixels at or above its first
-                            threshold, max(threshold, (1 - mgain) peak), at the loop's start.
-                            Off (-no-fast-subminor, the default): any pixel, WSClean's
-                            -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold
-                            (research/major-single-541.md, section 6)
+  -fast-subminor            default for Högbom with the -mgain or -minor-to-threshold
+                            rule. Each minor loop picks only among pixels that start at
+                            or above max(threshold, (1 - mgain) peak). Explicit use
+                            requires one of these rules and excludes -multiscale
+  -no-fast-subminor         restore the 0.7 Högbom defaults, searching all allowed pixels
+                            and allowing 2 masked cycles unless -auto-mask-nmiter is set
   -radler-residual          in dual mode, start the continued loop inside the automatic mask
                             from WSClean 3.7's approximate residual (the minor loop's model
                             convolved with the image-sized PSF, circularly on a 1.1x grid)

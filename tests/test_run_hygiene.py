@@ -324,6 +324,7 @@ def test_a_stage_without_a_recorded_version_is_0_6_0_or_older(harness):
 
 RUN_060 = ROOT / "tests" / "data" / "run-060"
 CHANGED_070 = ["calibrate", "apply", "image", "selfcal"]
+CHANGED_080 = ["calibrate", "image", "selfcal", "line"]
 
 
 def _resume_060(tmp_path, monkeypatch, made_by=None, running="0.7.0"):
@@ -377,12 +378,12 @@ def test_a_finished_0_6_0_run_reruns_the_stages_0_7_0_changed(tmp_path, monkeypa
     assert any("flag: done" in t and "skipped" in t for t in lines)
 
 
-def test_a_finished_0_7_0_calibrate_reruns_in_0_8_0(tmp_path, monkeypatch):
-    """Issue #615: the polarisation models' Stokes I changed, so calibrate is
-    stale and the stages after it follow; flag is kept."""
+def test_a_finished_0_7_0_run_reruns_the_stages_0_8_0_changed(tmp_path, monkeypatch):
+    """The polarisation models (#615) and Högbom defaults (#541) changed.
+    Apply follows calibrate and flag is kept."""
     ran, lines = _resume_060(tmp_path, monkeypatch, "0.7.0", "0.8.0")
     stale = [t.split(": ")[1] for t in lines if ": stale: snelkat 0.8.0 " in t]
-    assert stale == ["calibrate"]
+    assert stale == ["calibrate", "image", "selfcal"]  # no line stage in RUN_060
     assert ran == ["calibrate", "apply", "image", "selfcal"]
     assert any("flag: done" in t and "skipped" in t for t in lines)
 
@@ -412,7 +413,7 @@ def test_behaviour_changes_table():
         changed = core_config.behaviour_changes("0.6.0", "0.7.0", stage)
         assert changed == (["0.7.0"] if stage in CHANGED_070 else [])
         changed = core_config.behaviour_changes("0.7.0", "0.8.0", stage)
-        assert changed == (["0.8.0"] if stage == "calibrate" else [])  # #615
+        assert changed == (["0.8.0"] if stage in CHANGED_080 else [])
     assert core_config.behaviour_changes(None, "0.6.0", "image") == []
     assert core_config.behaviour_changes("0.6.0", "0.6.0", "image") == []
 

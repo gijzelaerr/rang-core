@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 import pytest
-from snel import core_ms_write
+from snel import core_cli, core_ms_write
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
@@ -26,9 +26,9 @@ pytestmark = pytest.mark.skipif(
 MASK = ["-auto-mask", "5", "-auto-threshold", "1"]
 
 
-def _cycles(prefix):
+def _mask(prefix):
     text = Path(f"{prefix}-mask.json").read_text(encoding="utf-8")
-    return json.loads(text)["auto"][0]["cycles"]
+    return json.loads(text)["auto"][0]
 
 
 def _hashes(prefix):
@@ -55,8 +55,11 @@ def test_single_never_continues_and_dual_is_the_default(ms, path):
         extra = [] if mode == "none" else ["-major-iteration-mode", mode]
         sm._run(ms, prefix, *path, *MASK, *extra)
         runs[mode] = prefix
-    dual = _cycles(runs["dual"])
-    single = _cycles(runs["single"])
+    dual = _mask(runs["dual"])["cycles"]
+    single = _mask(runs["single"])["cycles"]
+    assert _mask(runs["none"])["auto_mask_nmiter"] == (
+        2 if "-multiscale" in path else 12
+    )
     # dual continues at least once (phase 1 or the finishing iteration)
     assert any(c["continued_gain"] is not None for c in dual)
     assert all(c["continued_gain"] is None for c in single)
@@ -75,33 +78,29 @@ def test_full_is_refused(ms):
 
 
 @pytest.mark.parametrize("path", [[], sm.PATH[1:]])
-def test_fast_subminor_is_opt_in_and_changes_the_picks(ms, path):
-    """`-fast-subminor` (radler's sub-minor loop, research/major-single-541.md
-    sections 6-7): off and `-no-fast-subminor` are the default byte for
-    byte; on, the picks come from the sub-minor set (no lazy corrections are
-    gathered) and every pick lies inside the mask. On this small sky the
-    picks happen to be the same; the cut is the comparison."""
+def test_fast_subminor_default_and_legacy_opt_out(ms, path):
+    """Check the selected loop independently of the depth in the mask report.
+    Only the full pixel search gathers lazy corrections on this sky."""
     tag = "joined" if path else "plain"
     runs = {}
     for name, extra in (
         ("default", []),
         ("no", ["-no-fast-subminor"]),
-        ("fast", ["-fast-subminor"]),
+        ("fast", ["-fast-subminor", "-auto-mask-nmiter", "12"]),
+        ("legacy", ["-no-fast-subminor", "-auto-mask-nmiter", "2"]),
     ):
         prefix = ms.parent / f"fsm-{tag}-{name}" / "img"
         sm._run(ms, prefix, *path, *MASK, "-major-iteration-mode", "single", *extra)
         runs[name] = prefix
-    assert _hashes(runs["default"]) == _hashes(runs["no"])
-
-    def run(name):
-        text = Path(f"{runs[name]}-report.json").read_text(encoding="utf-8")
-        return json.loads(text)["run"]
-
-    if not path:
-        assert run("default")["correction_terms"] > 0
-        assert run("fast")["correction_terms"] == 0
-    record = json.loads(Path(f"{runs['fast']}-mask.json").read_text(encoding="utf-8"))
-    assert record["auto"][0]["outside_picks"] == 0
+    for name, reference, depth in [("default", "fast", 12), ("no", "legacy", 2)]:
+        hashes = _hashes(runs[name])
+        assert "img-image.fits" in hashes or "img-MFS-image.fits" in hashes
+        assert hashes == _hashes(runs[reference])
+        mask = _mask(runs[name])
+        assert mask["auto_mask_nmiter"] == depth
+        assert mask["outside_picks"] == 0
+    assert sm._report(runs["no"])["run"]["correction_terms"] > 0
+    assert sm._report(runs["default"])["run"]["correction_terms"] == 0
 
 
 def test_fast_subminor_refusals(ms):
@@ -109,3 +108,27 @@ def test_fast_subminor_refusals(ms):
         ms, ms.parent / "fsm-ms" / "img", "-multiscale", "-fast-subminor", expect=2
     )
     assert "-fast-subminor is for the Högbom loop" in text
+
+
+@pytest.mark.parametrize(
+    "command, option, depth, fast",
+    [
+        ("run", "", 12, True),
+        ("image", "", 12, True),
+        ("run", "fast_subminor: false", 2, False),
+        ("image", "auto_mask_nmiter: 2", 2, True),
+    ],
+)
+def test_pipeline_hogbom_defaults(tmp_path, command, option, depth, fast):
+    ms = sm.det.make_ms(tmp_path / "x.ms")
+    config = tmp_path / "config.yaml"
+    config.write_text(
+        "version: 1\nfields: {target: [TGT]}\nrun: {stages: [image]}\n"
+        "image:\n  size: 128\n  scale: 30asec\n  threads: 2\n  niter: 20000\n"
+        f"  mgain: 0.8\n  auto_mask: 5\n  auto_threshold: 1\n  {option}\n",
+        encoding="utf-8",
+    )
+    core_cli.dispatch([command, str(config), str(ms)])
+    prefix = tmp_path / "x.ms.snel-run" / "image" / "TGT" / "image"
+    assert _mask(prefix)["auto_mask_nmiter"] == depth
+    assert (sm._report(prefix)["run"]["correction_terms"] == 0) == fast

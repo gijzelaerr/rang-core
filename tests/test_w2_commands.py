@@ -1040,6 +1040,36 @@ def test_the_multiscale_image_options_reach_gemclean():
     assert "G5" not in core_config.TASKS
 
 
+@pytest.mark.parametrize(
+    "fast, expected",
+    [(None, []), (True, ["-fast-subminor"]), (False, ["-no-fast-subminor"])],
+)
+@pytest.mark.parametrize("nmiter", [None, 0, 7])
+def test_hogbom_defaults_and_overrides_reach_image_and_selfcal(fast, expected, nmiter):
+    image = {"size": 64, "scale": "2asec", "mgain": 0.8, "auto_mask": 5}
+    original, _ = core_config.resolve({"version": 1, "image": image})
+    assert original["image"]["fast_subminor"] is None
+    assert original["image"]["auto_mask_nmiter"] is None
+    image.update(fast_subminor=fast, auto_mask_nmiter=nmiter)
+    config, errors = core_config.resolve({"version": 1, "image": image})
+    assert errors == []
+    assert not core_config.refusals(config, ["image", "selfcal"])
+    for stage, img in (
+        ("image", config["image"]),
+        ("selfcal", core_config.selfcal_image_settings(config, 1)),
+    ):
+        argv = pipe.gemclean_arguments(img, "DATA", 0, "out/img", "x.ms")
+        assert [a for a in argv if "fast-subminor" in a] == expected
+        if nmiter is None:
+            assert "-auto-mask-nmiter" not in argv
+        else:
+            assert argv[argv.index("-auto-mask-nmiter") + 1] == str(nmiter)
+        same = core_config.stage_hash(original, stage) == core_config.stage_hash(
+            config, stage
+        )
+        assert same == (fast is None and nmiter is None)
+
+
 def test_the_mask_taper_and_uv_options_reach_gemclean():
     """G4 (research/g4-masks.md): masks, tapers and uv limits are passed to
     gemclean only when set; the automatic mask needs mgain and an

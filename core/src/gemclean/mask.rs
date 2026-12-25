@@ -34,7 +34,8 @@
 //!   `-auto-threshold` only).
 //! - **Phase 2**: the minor-loop gain doubles (`min(1, 2 · gain)`), the
 //!   cleaning stays inside the mask, and at most `auto_mask_nmiter` more
-//!   major iterations follow the one that finished the mask.
+//!   major iterations follow the one that finished the mask. The CLI allows
+//!   12 by default for fast Högbom sub-minor loops and 2 otherwise.
 //! - **The Högbom mask** is the set of nonzero model pixels at the first
 //!   moment the mask is used, and is not updated after that
 //!   (`auto_mask_.empty()` guards its construction). Multiscale keeps one
@@ -50,7 +51,7 @@ pub struct AutoMask {
     pub sigma: Option<f64>,
     /// `-abs-auto-mask <Jy>`.
     pub absolute: Option<f64>,
-    /// `-auto-mask-nmiter` (default 2).
+    /// `-auto-mask-nmiter` after the CLI resolves the sub-minor route.
     pub nmiter: usize,
     /// `-major-iteration-mode single` (radler's `kNormal`): no continued
     /// minor loop inside the mask; `dual` (false) is the default.

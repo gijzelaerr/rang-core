@@ -88,7 +88,6 @@ REFUSED = {
     "-doppler-factors": "a sidecar file, not checked against the roots (#226)",
     "-doppler-grid": "only with -doppler-factors",
     "-doppler-mode": "only with -doppler-factors",
-    "-fast-subminor": "a parity option for oracle runs (#541)",
     "-gram-operator": "prototype",
     "-floor-iterations": "audit",
     "-audit": "audit",
@@ -141,4 +140,10 @@ def test_the_weighting_options_pass():
         "-no-negative",
         "-memory-limit", "40",
     ]  # fmt: skip
+    assert mcp_tools.Tools()._gemclean_options(opts) == opts
+
+
+@pytest.mark.parametrize("flag", ["-fast-subminor", "-no-fast-subminor"])
+def test_hogbom_options_pass(flag):
+    opts = [flag, "-auto-mask-nmiter", "0"]
     assert mcp_tools.Tools()._gemclean_options(opts) == opts
