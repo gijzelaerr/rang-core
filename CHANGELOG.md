@@ -43,6 +43,8 @@ the release notes are the section of this file for that version.
   and w-screen, in CLEAN's major cycles and in the self-calibration solve (issue #620). Every visibility is bit-identical.
   About 30 % less time per prediction on a small cut at 4096² in a 4-core container; a full prediction gains less, since its
   degridding is unchanged. Not yet timed at full size (`research/sparse-predict-620.md`).
+- New gridder work grids are zeroed on all threads instead of one (issue #654): 142 to 51 ms per pass on 4 threads for two
+  6160² grids in a container. Every output is bit-identical and peak memory is unchanged. Not yet timed at full size.
 
 ### Documentation
 
