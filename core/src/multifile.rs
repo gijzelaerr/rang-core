@@ -679,11 +679,22 @@ impl Container {
             .truncate(false)
             .open(&self.path)
             .map_err(|e| MsError(format!("{}: {e}", self.path.display())))?;
-        for name in std::mem::take(&mut self.dirty) {
-            let Some(id) = self.header.id(&name) else {
-                continue;
+        // On error, leave the failed file and all later files dirty for a retry.
+        while let Some(name) = self.dirty.first() {
+            let Some(id) = self.header.id(name) else {
+                return err(format!(
+                    "{}: no header entry for {name}",
+                    self.path.display()
+                ));
             };
-            let content = std::fs::read(self.staging.join(&name)).unwrap_or_default();
+            let staged = self.staging.join(name);
+            let content = std::fs::read(&staged).map_err(|e| {
+                MsError(format!(
+                    "{}: cannot read {}: {e}",
+                    self.path.display(),
+                    staged.display()
+                ))
+            })?;
             // The staged file is what casacore's writes made; should it be
             // longer than they reached, the container keeps all of it.
             let len = content.len() as i64;
@@ -706,6 +717,7 @@ impl Container {
                 write_at(&mut file, (b * bs) as u64, &chunk)?;
                 self.length = self.length.max(((b + 1) * bs) as u64);
             }
+            self.dirty.pop_first();
         }
         if self.changed {
             for (b, bytes) in self.header.write() {
@@ -735,7 +747,6 @@ mod tests {
     use super::*;
 
     #[test]
-    #[ignore = "pack reports success and writes zeros when a dirty staged file disappears"]
     fn silent_failure_missing_staged_file() {
         let dir = std::env::temp_dir().join(format!("snel-pack-{}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
@@ -745,14 +756,54 @@ mod tests {
         std::fs::write(&staged, b"data").unwrap();
         c.log.lock().unwrap().push(Event::Write(name.into(), 0, 4));
         c.pack().unwrap();
+        let before = std::fs::read(&c.path).unwrap();
         std::fs::write(&staged, b"edit").unwrap();
         c.log.lock().unwrap().push(Event::Write(name.into(), 0, 4));
-        std::fs::remove_file(staged).unwrap();
-        let result = c.pack();
+        std::fs::remove_file(&staged).unwrap();
+        let error = c.pack().unwrap_err().to_string();
+        assert!(error.contains(&format!("{}:", c.path.display())), "{error}");
+        assert!(error.contains(&staged.display().to_string()), "{error}");
+        assert_eq!(std::fs::read(&c.path).unwrap(), before);
         let reopened = Container::open(&dir).unwrap();
-        let stored = std::fs::read(reopened.staging.join(name)).unwrap();
+        assert_eq!(std::fs::read(reopened.staging.join(name)).unwrap(), b"data");
         std::fs::remove_dir_all(dir).unwrap();
-        assert!(result.is_err(), "pack succeeded, extracted {stored:?}");
+    }
+
+    #[test]
+    fn pack_retries_the_failed_and_remaining_files() {
+        let dir = std::env::temp_dir().join(format!("snel-pack-retry-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let mut c = Container::create(&dir, 4096).unwrap();
+        c.pack().unwrap();
+        let header = std::fs::read(&c.path).unwrap();
+        let names = ["table.f0", "table.f1", "table.f2"];
+        for name in names {
+            std::fs::write(c.staging.join(name), name).unwrap();
+            c.log
+                .lock()
+                .unwrap()
+                .push(Event::Write(name.into(), 0, name.len() as u64));
+        }
+        let missing = c.staging.join(names[1]);
+        std::fs::remove_file(&missing).unwrap();
+        assert!(c.pack().is_err());
+        assert_eq!(c.dirty, [names[1].into(), names[2].into()].into());
+        let partial = std::fs::read(&c.path).unwrap();
+        assert_eq!(&partial[..header.len()], header);
+
+        // The retry must use the first file's already written blocks.
+        std::fs::remove_file(c.staging.join(names[0])).unwrap();
+        std::fs::write(missing, names[1]).unwrap();
+        c.pack().unwrap();
+        assert!(c.dirty.is_empty());
+        let reopened = Container::open(&dir).unwrap();
+        for name in names {
+            assert_eq!(
+                std::fs::read(reopened.staging.join(name)).unwrap(),
+                name.as_bytes()
+            );
+        }
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
