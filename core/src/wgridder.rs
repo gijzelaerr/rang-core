@@ -6046,22 +6046,25 @@ mod tests {
                         "the {nu} x {nv} grid is smaller than the 32 x 32 image"
                     ))
                 };
-                for (rows, wgt, mask) in [
-                    (10, &one, None),
-                    (10, &zero, None),
-                    (10, &one, Some(&off[..])),
-                    (0, &one, None),
+                // The first arm has nonzero data, model and weights.
+                for (rows, wgt, mask, value) in [
+                    (10, &one, None, 1.0),
+                    (10, &one, None, 0.0),
+                    (10, &zero, None, 1.0),
+                    (10, &one, Some(&off[..]), 1.0),
+                    (0, &one, None, 1.0),
                 ] {
                     let m = rows * c.freq.len();
                     let (uvw, freq, wgt) = (&c.uvw[..3 * rows], &c.freq, &wgt[..m]);
                     let mask = mask.map(|k| &k[..m]);
-                    let mut vis = vec![czero::<T>(); m];
-                    let mut image = vec![T::zero(); 32 * 32];
+                    let mut vis = vec![Complex::new(T::of(value), T::zero()); m];
+                    let mut image = vec![T::of(value); 32 * 32];
                     let wide: Vec<f64> = wgt.iter().map(|w| w.to()).collect();
+                    let (data, model) = (vis.clone(), image.clone());
                     let results = [
-                        vis2dirty(&opts, uvw, freq, &vis, Some(wgt), mask, &mut image).map(|_| ()),
-                        dirty2vis(&opts, uvw, freq, &image, Some(wgt), mask, &mut vis).map(|_| ()),
-                        plan(&opts, uvw, freq, Some(&vis), Some(wgt), mask).map(|_| ()),
+                        vis2dirty(&opts, uvw, freq, &data, Some(wgt), mask, &mut image).map(|_| ()),
+                        dirty2vis(&opts, uvw, freq, &model, Some(wgt), mask, &mut vis).map(|_| ()),
+                        plan(&opts, uvw, freq, Some(&data), Some(wgt), mask).map(|_| ()),
                         Prepared::<T>::new(&opts, uvw, freq, T::weights(wgt)).map(|_| ()),
                         gridding_footprint::<T>(&opts, uvw, freq, &wide, 1).map(|_| ()),
                     ];

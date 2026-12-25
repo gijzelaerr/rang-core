@@ -172,6 +172,8 @@ impl WgridMeasurement {
 
     /// The model visibilities `A m` (no weights).
     pub fn predict(&self, model: &[f64]) -> Result<Vec<Complex<f64>>, String> {
+        // `opts` is public, and an empty model makes no pass that checks it.
+        self.opts.check_grid()?;
         let mut out = vec![Complex::new(0.0, 0.0); self.vis.len()];
         if model.iter().any(|&c| c != 0.0) {
             wgridder::dirty2vis(
@@ -1071,6 +1073,12 @@ mod tests {
         for c in &out.cycles {
             assert!(c.gap.abs() <= 1e-8 * c.q_before);
         }
+        // Options changed later are checked too, also by an empty model.
+        data.opts.kernel = small.kernel;
+        assert!(data.predict(&vec![0.0; n * n]).is_err());
+        assert!(data.residual(&vec![0.0; n * n]).is_err());
+        assert!(data.gram_apply(&vec![0.0; n * n]).is_err());
+        data.opts.kernel = None;
         let small = psf_from_image(n, &data.psf_image(n).unwrap());
         assert!((small.at(0, 0) - b.at(0, 0)).abs() < 1e-10);
         assert_eq!(small.at(n as isize - 1, 0), 0.0);

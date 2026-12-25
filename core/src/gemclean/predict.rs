@@ -346,6 +346,18 @@ impl Predictor {
         Ok(())
     }
 
+    /// Refuse gridder options that a prediction would refuse, by planning one
+    /// row without predicting it: a writer checks before it changes its table.
+    pub fn check_options(&self) -> Result<(), String> {
+        let (uvw, freq) = ([0.0; 3], [1.0e9]);
+        if self.single {
+            wgridder::plan::<f32>(&self.opts, &uvw, &freq, None, None, None)?;
+        } else {
+            wgridder::plan::<f64>(&self.opts, &uvw, &freq, None, None, None)?;
+        }
+        Ok(())
+    }
+
     /// Stokes I model visibilities of the rows `uvw` (metres, 3 per row) at
     /// the MS's channels `freq`: `rows × nchan`, zero in channels without a
     /// model.
@@ -604,6 +616,7 @@ fn write_model_column_with(
             pred.map.len()
         ));
     }
+    pred.check_options()?;
     let rows = input::selected_rows(ms, sel)?;
     let mut w = TableWriter::open(ms, 10, std::time::Duration::from_secs(1)).map_err(ms_err)?;
     let added = ensure_column(&mut w, column, ncorr, nchan)?;
@@ -1028,6 +1041,37 @@ mod tests {
             added.push(files(&fresh));
         }
         assert!(added[0] == added[1]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Options the gridder refuses leave the table as it was, also where no
+    /// row is selected and nothing would be predicted (issue #655).
+    #[test]
+    fn refused_options_leave_the_table_unchanged() {
+        let dir = std::env::temp_dir().join(format!("gemclean-model-655-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let ms = dir.join("x.ms");
+        write_run_case(&ms, false);
+        let before = files(&ms);
+        let grid = |nu, nv| Some(crate::wgridder::KernelChoice { index: 0, nu, nv });
+        let none = Selection {
+            min_uvw_m: 1e9,
+            ..Selection::default()
+        };
+        assert!(input::selected_rows(&ms, &none).unwrap().is_empty());
+        for sel in [Selection::default(), none] {
+            for (kernel, epsilon) in [(grid(30, 48), 1e-4), (grid(48, 30), 1e-4), (None, 1e-30)] {
+                for single in [true, false] {
+                    let mut pred = run_case_predictor(vec![Some(0); 5]);
+                    pred.opts.kernel = kernel;
+                    pred.opts.epsilon = epsilon;
+                    pred.single = single;
+                    assert!(write_model_column(&ms, &sel, "MODEL_DATA", &pred).is_err());
+                    assert!(files(&ms) == before, "{kernel:?}, {epsilon}, {sel:?}");
+                }
+            }
+        }
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
