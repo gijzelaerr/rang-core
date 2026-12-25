@@ -5,6 +5,7 @@ and `-replay` deconvolves that directory with no visibilities. On a small
 simulated MS: the dumped dirty is the run's dirty image, the replay cleans
 the same sources, and two replays are byte-identical."""
 
+import hashlib
 import importlib.util
 import json
 import subprocess
@@ -88,27 +89,32 @@ def test_dump_then_replay(tmp_path):
     assert "residual_peak_abs" in text and "target_threshold" in text
 
 
-def test_replay_refuses_a_psf_of_another_dump(tmp_path):
-    """Two dumps with the same headers, of u and of -u: with natural weights
-    only the pixels differ (#646)."""
+@pytest.mark.parametrize(
+    "column, name", [("UVW", "psf2n"), ("DATA", "dirty")], ids=["psf", "dirty"]
+)
+def test_replay_refuses_a_file_of_another_dump(tmp_path, column, name):
+    """Two dumps with the same headers, the second of -u or of the opposite
+    visibilities: with natural weights only the pixels differ (#646)."""
     fits = pytest.importorskip("astropy.io.fits")
     from snel import core_ms_write
 
     ms = rd.make_ms(tmp_path / "sim.ms")
-    psf = "replay-0000-psf2n.fits"
-    for name in ("a", "b"):
+    file = f"replay-0000-{name}.fits"
+    for run in ("a", "b"):
         _gemclean(
-            "-name", str(tmp_path / name), *CLEAN, "-weight", "natural",
-            "-no-update-model-required", "-replay-dump", str(tmp_path / f"d{name}"),
+            "-name", str(tmp_path / run), *CLEAN, "-weight", "natural",
+            "-no-update-model-required", "-replay-dump", str(tmp_path / f"d{run}"),
             str(ms),
         )  # fmt: skip
         with core_ms_write.open_table(ms, readonly=False) as t:
-            uvw = np.array(t.getcol("UVW"))
-            uvw[:, 0] *= -1
-            t.putcol("UVW", uvw)
-    ours, theirs = tmp_path / "da" / psf, tmp_path / "db" / psf
+            values = np.array(t.getcol(column))
+            values[:, 0 if column == "UVW" else slice(None)] *= -1
+            t.putcol(column, values)
+    ours, theirs = tmp_path / "da" / file, tmp_path / "db" / file
     assert fits.getheader(ours) == fits.getheader(theirs)
     assert ours.read_bytes() != theirs.read_bytes()
+    lines = (tmp_path / "da" / "replay-manifest.txt").read_text().splitlines()
+    assert f"{hashlib.sha256(ours.read_bytes()).hexdigest()}  {file}" in lines
     ours.write_bytes(theirs.read_bytes())
     run = subprocess.run(
         [sys.executable, "-m", "snel.gemclean", "-name", str(tmp_path / "x"), *CLEAN,
@@ -116,7 +122,7 @@ def test_replay_refuses_a_psf_of_another_dump(tmp_path):
         capture_output=True, text=True, check=False,
     )  # fmt: skip
     assert run.returncode != 0
-    assert f"{psf} is not the file that this dump wrote" in run.stdout + run.stderr
+    assert f"{file} is not the file that this dump wrote" in run.stdout + run.stderr
 
 
 def test_replay_refuses_an_empty_directory(tmp_path):

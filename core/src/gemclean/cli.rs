@@ -3331,7 +3331,6 @@ fn deconvolve_channels<T: Real + Send + Sync>(
     let mut beams = Vec::with_capacity(chans.len());
     let mut restoring = Vec::with_capacity(chans.len());
     let mut psfs = Vec::with_capacity(chans.len());
-    let mut manifest = String::new();
     // WSClean's theoretic beam per channel: the start of its restoring-beam
     // fit; the multiscale scales use the smallest (`minTheoreticalBeamSize`).
     let theoretic_raw: Vec<Option<f64>> = chans
@@ -3408,13 +3407,13 @@ fn deconvolve_channels<T: Real + Send + Sync>(
                 columns,
                 beam_pixels: theoretic.map_or(0.0, |b| b / args.scale),
             };
-            manifest += &replay::dump(dir, k, weights.len(), n, &channel)?;
+            replay::dump(dir, k, weights.len(), n, &channel)?;
         }
         measurements.push(m);
         memory::mark(&format!("channel {}: psf and beam", measurements.len() - 1));
     }
     if let Some(dir) = &args.replay_dump {
-        replay::write_manifest(dir, &manifest)?;
+        replay::write_manifest(dir, weights.len())?;
     }
     let t_psf = t.elapsed().as_secs_f64();
     let settings = Settings {

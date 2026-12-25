@@ -15,6 +15,8 @@
 use crate::clean_certified::Measurement;
 use crate::gemclean::Beam;
 use crate::gemclean::fits::{self, Card, Value, card};
+use crate::sha256;
+use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 /// A replay's major cycle: `r = d − B m`, `Q = mᵀ B m − 2 mᵀ d` (the
@@ -74,45 +76,39 @@ fn psf_path(dir: &Path, k: usize) -> PathBuf {
     dir.join(format!("replay-{k:04}-psf2n.fits"))
 }
 
-/// The file that names the pixels of every file of a dump (`write_manifest`).
+/// The SHA-256 of every file of a dump, as `sha256sum` writes and checks them.
 const MANIFEST: &str = "replay-manifest.txt";
 
-/// The 64-bit FNV-1a checksum of the pixels' bits: it tells files that were
-/// mixed up apart, and is no protection against intent.
-fn checksum(pixels: &[f64]) -> u64 {
-    pixels.iter().fold(0xcbf2_9ce4_8422_2325, |h, v| {
-        (h ^ v.to_bits()).wrapping_mul(0x0100_0000_01b3)
-    })
+/// The manifest of the files of `count` channels as they are on disk.
+fn manifest(dir: &Path, count: usize) -> Result<String, String> {
+    let paths: Vec<PathBuf> = (0..count)
+        .flat_map(|k| [dirty_path(dir, k), psf_path(dir, k)])
+        .collect();
+    let lines: Result<Vec<String>, String> = paths
+        .par_iter()
+        .map(|path| {
+            let digest = std::fs::File::open(path)
+                .and_then(sha256::hex)
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            Ok(format!("{digest}  {name}\n"))
+        })
+        .collect();
+    Ok(lines?.concat())
 }
 
-/// The manifest's lines for channel `k`.
-fn manifest_lines(k: usize, dirty: &[f64], psf2n: &[f64]) -> String {
-    format!(
-        "replay-{k:04}-dirty.fits {:016x}\nreplay-{k:04}-psf2n.fits {:016x}\n",
-        checksum(dirty),
-        checksum(psf2n)
-    )
-}
-
-/// Write the manifest of a dump once all its channels are written: `lines`
-/// are what [`dump`] returned, in channel order. Two dumps can share every
-/// header card, so only this ties a PSF to its dirty image (#646).
-pub fn write_manifest(dir: &Path, lines: &str) -> Result<(), String> {
+/// Write the manifest of a dump of `count` channels, once all are written. Two
+/// dumps can share every header card, so only this ties a PSF to its dirty
+/// image (#646).
+pub fn write_manifest(dir: &Path, count: usize) -> Result<(), String> {
     let path = dir.join(MANIFEST);
-    std::fs::write(&path, lines).map_err(|e| format!("{}: {e}", path.display()))
+    std::fs::write(&path, manifest(dir, count)?).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Write channel `k` of `channels`: the `n × n` dirty and the `2n × 2n` PSF, f64, in
 /// gridder layout (`[i * side + j]`, not FITS order). The count goes into the
-/// header, so that [`load`] can tell an incomplete dump. Returns the channel's lines
-/// for [`write_manifest`].
-pub fn dump(
-    dir: &Path,
-    k: usize,
-    channels: usize,
-    n: usize,
-    c: &Channel,
-) -> Result<String, String> {
+/// header, so that [`load`] can tell an incomplete dump.
+pub fn dump(dir: &Path, k: usize, channels: usize, n: usize, c: &Channel) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let cards: Vec<Card> = vec![
         card(
@@ -148,8 +144,7 @@ pub fn dump(
         ),
     ];
     fits::write(&dirty_path(dir, k), n, n, &c.dirty, -64, &cards)?;
-    fits::write(&psf_path(dir, k), 2 * n, 2 * n, &c.psf2n, -64, &cards)?;
-    Ok(manifest_lines(k, &c.dirty, &c.psf2n))
+    fits::write(&psf_path(dir, k), 2 * n, 2 * n, &c.psf2n, -64, &cards)
 }
 
 fn value<T: std::str::FromStr>(
@@ -210,7 +205,7 @@ pub fn load(dir: &Path) -> Result<Vec<Channel>, String> {
     const SHARED: [&str; 6] = [
         "RPWEIGHT", "RPCENTRL", "RPPATCH", "RPCOLUMN", "RPBEAMPX", "RPCHANS",
     ];
-    let manifest = match std::fs::read_to_string(dir.join(MANIFEST)) {
+    let recorded = match std::fs::read_to_string(dir.join(MANIFEST)) {
         Ok(text) => Some(text),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             eprintln!(
@@ -222,7 +217,6 @@ pub fn load(dir: &Path) -> Result<Vec<Channel>, String> {
         }
         Err(e) => return Err(format!("{}: {e}", dir.join(MANIFEST).display())),
     };
-    let mut lines = String::new();
     let mut out = Vec::with_capacity(count);
     for k in 0..count {
         let (cards, dirty) = fits::read(&dirty_path(dir, k))?;
@@ -258,9 +252,6 @@ pub fn load(dir: &Path) -> Result<Vec<Channel>, String> {
                 ));
             }
         }
-        if manifest.is_some() {
-            lines += &manifest_lines(k, &dirty, &psf2n);
-        }
         out.push(Channel {
             dirty,
             psf2n,
@@ -271,15 +262,18 @@ pub fn load(dir: &Path) -> Result<Vec<Channel>, String> {
             beam_pixels: value(&cards, "RPBEAMPX", &d)?,
         });
     }
-    if let Some(text) = manifest {
-        let (want, got): (Vec<_>, Vec<_>) = (text.lines().collect(), lines.lines().collect());
-        if want != got {
-            let k = (0..got.len()).find(|&k| want.get(k) != Some(&got[k]));
-            let file = k.map_or("the last channel", |k| got[k].split(' ').next().unwrap());
+    if let Some(text) = recorded {
+        let found = manifest(dir, count)?;
+        let mut want = text.lines();
+        if let Some(line) = found.lines().find(|&line| want.next() != Some(line)) {
             return Err(format!(
-                "{}: {file} is not the file that this dump wrote ({MANIFEST})",
-                dir.display()
+                "{}: {} is not the file that this dump wrote ({MANIFEST})",
+                dir.display(),
+                line.rsplit(' ').next().unwrap_or_default()
             ));
+        }
+        if want.next().is_some() {
+            return Err(format!("{}: {MANIFEST} names more files", dir.display()));
         }
     }
     Ok(out)
@@ -304,12 +298,11 @@ mod tests {
             beam_pixels: 2.5,
         };
         c.psf2n[n * 2 * n + n] = 1.0;
-        let mut lines = String::new();
         for k in 0..channels {
-            lines += &dump(&dir, k, channels, n, &c).unwrap();
+            dump(&dir, k, channels, n, &c).unwrap();
             c.central += 1e6;
         }
-        write_manifest(&dir, &lines).unwrap();
+        write_manifest(&dir, channels).unwrap();
         assert_eq!(load(&dir).unwrap().len(), channels);
         dir
     }
@@ -378,6 +371,19 @@ mod tests {
         bytes[last_pixel..last_pixel + 8].copy_from_slice(&0.5f64.to_be_bytes());
         std::fs::write(&path, &bytes).unwrap();
         refused(&dir, "replay-0000-psf2n.fits is not the file");
+        // Every sign changed, as for the opposite visibilities.
+        let dirty = dirty_path(&dir, 1);
+        let kept = std::fs::read(&dirty).unwrap();
+        let mut flipped = kept.clone();
+        for pixel in flipped[2880..2880 + 8 * 256].chunks_mut(8) {
+            pixel[0] ^= 0x80;
+        }
+        std::fs::write(&path, &own).unwrap();
+        std::fs::write(&dirty, flipped).unwrap();
+        refused(&dir, "replay-0001-dirty.fits is not the file");
+        std::fs::write(&dirty, kept).unwrap();
+        assert_eq!(load(&dir).unwrap().len(), 2);
+        std::fs::write(&path, &bytes).unwrap();
         // Without a manifest, as before 0.8.0, that cannot be seen.
         let manifest = std::fs::read(dir.join(MANIFEST)).unwrap();
         std::fs::remove_file(dir.join(MANIFEST)).unwrap();
@@ -385,12 +391,16 @@ mod tests {
         std::fs::write(&path, own).unwrap();
         std::fs::write(dir.join(MANIFEST), &manifest[..40]).unwrap(); // cut short
         refused(&dir, "is not the file");
+        let twice = [&manifest[..], &manifest[..]].concat();
+        std::fs::write(dir.join(MANIFEST), twice).unwrap();
+        refused(&dir, "names more files");
         std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
     fn a_dump_without_the_channel_count_still_loads() {
         let dir = dumped("before-646", 2);
+        std::fs::remove_file(dir.join(MANIFEST)).unwrap();
         for k in 0..2 {
             for path in [dirty_path(&dir, k), psf_path(&dir, k)] {
                 let mut bytes = std::fs::read(&path).unwrap();
