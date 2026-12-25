@@ -90,8 +90,9 @@ fn err<T>(message: impl Into<String>) -> Result<T> {
 /// each) and the output they fill.
 type ReadPiece<'a> = (&'a [(usize, i64)], &'a mut [u8]);
 
-/// The least bytes of output one thread reads of a tiled column (#637): a
-/// smaller read stays on the calling thread.
+/// The least bytes of output per thread when a read of a tiled column is
+/// split (#637); the last thread gets what is left, which may be less. A read
+/// of less than twice this stays on the calling thread.
 const READ_PIECE_BYTES: usize = 4 << 20;
 
 /// The most threads one read of a tiled column uses (#637): the copies share
@@ -511,8 +512,10 @@ pub fn read_at(file: &mut File, offset: u64, n: usize) -> Result<Vec<u8>> {
 /// A short read is an error, as in `read_at`; `buf`'s contents are then
 /// unspecified.
 pub fn read_at_into(file: &mut File, offset: u64, n: usize, buf: &mut Vec<u8>) -> Result<()> {
-    // A size from a damaged header is not allocated for a file that ends
-    // before it (#637).
+    // The seek comes first, so that its error does not depend on what `buf`
+    // held. A size from a damaged header is not allocated for a file that
+    // ends before it (#637).
+    file.seek(SeekFrom::Start(offset))?;
     if n > buf.len() && n > READ_GAP_BYTES {
         let length = file.metadata()?.len();
         if offset.checked_add(n as u64).is_none_or(|end| end > length) {
@@ -523,7 +526,6 @@ pub fn read_at_into(file: &mut File, offset: u64, n: usize, buf: &mut Vec<u8>) -
     }
     buf.truncate(n);
     buf.resize(n, 0);
-    file.seek(SeekFrom::Start(offset))?;
     file.read_exact(buf)
         .map_err(|e| MsError(format!("read of {n} bytes at {offset} failed: {e}")))?;
     Ok(())
@@ -2134,7 +2136,8 @@ impl Tsm {
             return Ok(data);
         };
         let last = self.nrdim - 1;
-        let cell = &self.cubes[first].shape[..last];
+        // Before the output is allocated: a damaged hypercube has no size.
+        let cell = &self.tiled_cube(desc, first)?.shape[..last];
         let region: Vec<(i64, i64)> = match slice {
             None => cell.iter().map(|&n| (0, n)).collect(),
             Some(s) => resolve_slice(s, cell)?,
@@ -2179,6 +2182,24 @@ impl Tsm {
             .collect();
         done.into_iter().collect::<Result<()>>()?;
         Ok(data)
+    }
+
+    /// Hypercube `index`, or an error if a damaged header does not have it
+    /// or gives it tiles of no size.
+    fn tiled_cube(&self, desc: &ColumnDesc, index: usize) -> Result<&Cube> {
+        self.cubes
+            .get(index)
+            .filter(|c| {
+                c.shape.len() == self.nrdim
+                    && c.tile.len() == self.nrdim
+                    && c.tile.iter().all(|&n| n > 0)
+            })
+            .ok_or_else(|| {
+                MsError(format!(
+                    "hypercube {index} of {} is missing or has no tiles",
+                    desc.name
+                ))
+            })
     }
 
     /// Whether every row at `located` lies in a hypercube with cells of
@@ -2254,7 +2275,7 @@ impl Tsm {
         let mut g = 0;
         while g < located.len() {
             let (cube_index, pos) = located[g];
-            let cube = &self.cubes[cube_index];
+            let cube = self.tiled_cube(desc, cube_index)?;
             let cell = &cube.shape[..last];
             let tile_last = pos / cube.tile[last];
             // The group: rows of this hypercube in this tile along the last
@@ -3372,6 +3393,25 @@ mod tests {
         out.extend(version.to_be_bytes());
         out.extend(body);
         out
+    }
+
+    /// The error of a read does not depend on the buffer it reuses, which
+    /// on several threads is not the one of a single thread (#637).
+    #[test]
+    fn read_errors_do_not_depend_on_the_buffer() {
+        let path = std::env::temp_dir().join(format!("snel-637-{}", std::process::id()));
+        std::fs::write(&path, [0u8; 100]).unwrap();
+        let mut file = File::open(&path).unwrap();
+        let n = READ_GAP_BYTES + 1;
+        for offset in [0, 50, 1 << 40, 1 << 63, u64::MAX] {
+            let mut empty = Vec::new();
+            let a = read_at_into(&mut file, offset, n, &mut empty).unwrap_err();
+            let b = read_at_into(&mut file, offset, n, &mut vec![0; n]).unwrap_err();
+            assert_eq!(a, b);
+            assert_eq!(empty.capacity(), 0);
+        }
+        drop(file);
+        std::fs::remove_file(&path).unwrap();
     }
 
     #[test]

@@ -17,7 +17,7 @@ that is CPU work: copying, and unpacking booleans from bits.
 
 `Tsm::read_ascending` (`core/src/ms.rs`) splits a read of 8 MiB or more by
 rows. Each piece holds whole tiles along the row axis and at least 4 MiB of
-output; a rayon thread reads it with its own file handle into its own part of
+output, except the last, which takes what is left; a rayon thread reads it with its own file handle into its own part of
 the output (`read_piece`, the old loop). Smaller reads, one thread, rows out
 of order (`read_cached`) and the other storage managers are as before; a small
 read does not start rayon's threads.
@@ -50,6 +50,22 @@ test that tested something else. All were real; the new tests fail on it.
 - A read of one row started rayon's threads.
 - The test of a missing file failed on the cell shape before the file.
 
+The second review (of `8bc3cd13`) found these four fixed and four more:
+
+- The test with a claimed tile of 8 GiB made a file of 3.75 TiB, which is
+  sparse on Linux but not on NTFS, where it took 31 GB before it was stopped.
+  The test now has such a file only where the file system keeps it sparse.
+- The output was allocated before the first hypercube was looked at (562 MiB
+  for a table with tiles of no size). A missing hypercube or one with such
+  tiles is now an error before that.
+- The length check came before the seek only if the buffer had to grow, so the
+  error of an impossible offset depended on the thread. The seek comes first.
+- This note said that every piece has at least 4 MiB; the last can have less.
+
+Codex measured 66 instead of 132 ms on 4 threads, and 242 instead of 137 ms of
+CPU (glacier, Windows, 630 MiB of DATA, warm cache, 14 runs each, indicative):
+more extra CPU than in the container below.
+
 ## Checks
 
 - [`tests/test_read_threads_637.py`](../../../tests/test_read_threads_637.py):
@@ -63,7 +79,7 @@ test that tested something else. All were real; the new tests fail on it.
   `main`'s reader, except that 4 tables that ended the process on `main` now
   raise an error. 9 still end it, as on `main`: the header claims an output too
   large to allocate, or an index out of range.
-- The test files that use the table code: 1,600 passed, 113 skipped, 15
+- The test files that use the table code: 1,603 passed, 113 skipped, 15
   expected failures. `tools/output_hash_gate.py` keeps every hash.
 - Not run here: `core/`'s Rust tests and Windows (CI), the archive gates.
 
@@ -82,9 +98,16 @@ the page cache. Medians of the ten in seconds; all output in
 | FLAG, tile (4, 1024, 256) | 0.022 | 0.019 | 0.021 | 0.009 | 0.021 / 0.029 | 79, 80 / 80 |
 | FLAG, tile (4, 64, 4096) | 0.036 | 0.035 | 0.042 | 0.018 | 0.042 / 0.043 | 79, 80 / 80 |
 
-On one thread nothing changes beyond the scatter. The extra CPU time on four
-threads was not looked into; the likely cause is that the threads share the
-memory bandwidth.
+On one thread nothing changes beyond the scatter.
+
+**Where the CPU time goes** (not acted on). The bytes are copied once, from
+the page cache to the output. About half the cost is the output's fresh memory:
+the kernel zeroes each page at its first use. A stand-in in Python
+(`os.preadv` of 630 MiB in 1 MiB steps into anonymous memory, medians of six,
+same container) took, on one thread, 0.32 s of CPU into fresh memory and 0.15 s
+into memory used before; on four threads 0.60 and 0.22 s. So keeping the output buffer
+from chunk to chunk could save more CPU than the threads cost. It changes who
+owns the arrays that the reads return, so it needs its own proposal.
 
 ## Expected on nash
 

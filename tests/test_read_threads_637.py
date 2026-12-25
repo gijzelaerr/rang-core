@@ -12,6 +12,7 @@ import sys
 import numpy as np
 import pytest
 from snel import core_ms, core_ms_write
+from test_large_tables_270 import sparse  # noqa: F401
 from test_put_tiles_637 import NCHAN, NCORR, TYPES, VALUES, make, small_puts, values
 
 pytestmark = pytest.mark.skipif(
@@ -201,28 +202,52 @@ def test_damaged_tables_give_the_error_of_one_thread(tmp_path):
         assert part in text
 
 
+def claimed_tiles(path, length):
+    """A table whose header claims tiles of 8 GiB, its tile file `length` long."""
+    table = make(path, ["DATA"], TILE, 30000)
+    # The hypercube's tile, and the default one.
+    edit(table, (u4(*TILE), u4(NCORR, 1 << 22, 64)), times=2)
+    (tiles,) = table.glob("table.f*_TSM*")
+    os.truncate(tiles, 0)
+    os.truncate(tiles, length)
+    return table
+
+
+# 9.2 MiB of output; 128 MiB of the claimed tile lie between two rows.
+def most_memory(threads):
+    return 9.2 + 4 * threads + 16
+
+
 @pytest.mark.parametrize("threads", [1, 4])
 def test_a_claimed_tile_size_is_not_allocated(tmp_path, threads):
-    """A header that claims tiles of 8 GiB, on a file that has none of it
-    and on one that does (sparse, so it reads as zeros)."""
-    nrow = 30000
-    paths = []
-    for name, length in (("empty.tab", 0), ("sparse.tab", (8 << 30) * 480)):
-        table = make(tmp_path / name, ["DATA"], TILE, nrow)
-        # The hypercube's tile, and the default one.
-        edit(table, (u4(*TILE), u4(NCORR, 1 << 22, 64)), times=2)
-        (path,) = table.glob("table.f*_TSM*")
-        try:
-            os.truncate(path, 0)
-            os.truncate(path, length)
-        except OSError:  # a file system without files of that size
-            continue
-        paths.append(table)
-    got, rise, _ = read_with(threads, paths, [0, 10])
-    assert "failed to fill whole buffer" in got[0][1]
-    assert got[1:] in ([], [["values", str((nrow, 10, NCORR))]])
-    # 9.2 MiB of output; 128 MiB lie between two rows.
-    assert max(rise) < 9.2 + 4 * threads + 16
+    table = claimed_tiles(tmp_path / "x.tab", 0)
+    ((kind, text),), (rise,), _ = read_with(threads, [table], [0, 10])
+    assert kind == "OSError" and "failed to fill whole buffer" in text
+    assert rise < most_memory(threads)
+
+
+@pytest.mark.parametrize("threads", [1, 4])
+def test_bytes_between_the_rows_are_not_kept(tmp_path, threads, sparse):  # noqa: F811
+    """The same tiles in a file that has them: 3.75 TiB, all of it a hole."""
+    path = tmp_path / "x.tab"
+    try:
+        table = claimed_tiles(path, (8 << 30) * 480)
+    except OSError as e:
+        pytest.skip(f"no file of that size here: {e}")
+    (got,), (rise,), _ = read_with(threads, [table], [0, 10])
+    assert got == ["values", str((30000, 10, NCORR))]
+    assert rise < most_memory(threads)
+
+
+def test_a_damaged_first_hypercube_is_an_error_before_the_output(tmp_path):
+    """Cells of 32 GiB in tiles of no rows: allocating the output, here
+    hundreds of TiB, would end the process."""
+    table = make(tmp_path / "x.tab", ["DATA"], TILE, 9000)
+    edit(table, (u4(*TILE), u4(NCORR, 16, 0)), times=2)
+    edit(table, (u4(NCORR, NCHAN, 9000), u4(NCORR, 1 << 30, 9000)))
+    for threads in (1, 4):
+        ((kind, text),), _, _ = read_with(threads, [table], None)
+        assert kind == "OSError" and "has no tiles" in text
 
 
 @pytest.mark.skipif(not os.path.exists("/proc/self/task"), reason="needs /proc")
