@@ -1,0 +1,115 @@
+{
+ "byte_identical_between_arms": true,
+ "commits": {
+  "M": "fdd42285b142f35c7b5df94eeedc815dbc198b24",
+  "V": "3e354051a0de8286de9978545394c1224ce3bfef"
+ },
+ "differences": {},
+ "files": 144,
+ "files_differ": [],
+ "imgdiff_final_M_minus_V": null,
+ "runs": [
+  "V-r1",
+  "M-r1",
+  "V-r2",
+  "M-r2",
+  "V-r3",
+  "M-r3"
+ ],
+ "stage_cpu": {
+  "gemclean: image (unsplit)": {
+   "M_median": 10801.7,
+   "M_over_V": 0.9105983712970612,
+   "V_median": 11862.2
+  },
+  "selfcal: calibration (other)": {
+   "M_median": 2880.5,
+   "M_over_V": 0.789827255278311,
+   "V_median": 3647.0
+  },
+  "selfcal: finish": {
+   "M_median": 19.0,
+   "M_over_V": 1.021505376344086,
+   "V_median": 18.6
+  },
+  "selfcal: waits for gemclean": {
+   "M_median": 3.6,
+   "M_over_V": 0.9729729729729729,
+   "V_median": 3.7
+  }
+ },
+ "table": {
+  "cpu_s": {
+   "M": [
+    13705.2,
+    13699.9,
+    13759.2
+   ],
+   "M_median": 13705.2,
+   "M_over_V_of_medians": 0.8822825065341385,
+   "M_over_V_per_round": [
+    0.8840524553787404,
+    0.8819129281654147,
+    0.8857587969460146
+   ],
+   "V": [
+    15502.7,
+    15534.3,
+    15533.8
+   ],
+   "V_median": 15533.8
+  },
+  "peak_rss_gb": {
+   "M": [
+    29.171,
+    29.157,
+    29.212
+   ],
+   "M_median": 29.171,
+   "M_over_V_of_medians": 1.0148905820547611,
+   "M_over_V_per_round": [
+    0.9836126378258084,
+    1.0144035069408204,
+    1.0190114068441063
+   ],
+   "V": [
+    29.657,
+    28.743,
+    28.667
+   ],
+   "V_median": 28.743
+  },
+  "wall_s": {
+   "M": [
+    1305.28,
+    1297.62,
+    1303.59
+   ],
+   "M_median": 1303.59,
+   "M_over_V_of_medians": 0.864868271776125,
+   "M_over_V_per_round": [
+    0.8674397740488453,
+    0.8609074684694845,
+    0.863070292172324
+   ],
+   "V": [
+    1504.75,
+    1507.27,
+    1510.41
+   ],
+   "V_median": 1507.27
+  }
+ },
+ "valid": {
+  "M-r1": true,
+  "M-r2": true,
+  "M-r3": true,
+  "V-r1": true,
+  "V-r2": true,
+  "V-r3": true
+ },
+ "within_arm_identical": {
+  "M": true,
+  "V": true
+ }
+}
