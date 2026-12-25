@@ -23,6 +23,11 @@ the release notes are the section of this file for that version.
 
 ### Fixed
 
+- GeMClean now uses the final CLEAN threshold once the automatic mask is complete (#675). With `-auto-mask` or
+  `-abs-auto-mask`, an absolute `-threshold` (alias `-abs-threshold`) and no `-auto-threshold`, CLEAN could report
+  `Threshold` with the final residual peak inside the mask still near the mask level. This affected `single` mode
+  always and `dual` when the loop that finished the mask left no gain for a continuation, on every CLEAN route.
+  The default `image.auto_threshold` of 3 protected `snel image` and `snel run`.
 - The table writer now refuses a damaged tiled header with a duplicate file sequence number. A partial write to one
   hypercube could silently undo writes to another (#653).
 
@@ -426,6 +431,11 @@ multiply.
 
 [docs/limits.md](https://pythonic.nl/snelkat/limits.html) has the full list, with the reports.
 
+- **GeMClean can stop at the mask level (#675).** With `-auto-mask` or `-abs-auto-mask`, a lower absolute
+  `-threshold` and no `-auto-threshold`, CLEAN keeps the mask level in `single` mode and in `dual` when the
+  loop that finishes the mask reaches `-mgain` or otherwise leaves no gain for a continuation. It reports
+  `Threshold` with the residual peak inside the mask still near the mask level. Adding `-auto-threshold 0.01`
+  avoided this in the tested case with `-threshold 0.002`. The fix is for 0.8.0.
 - **CARACal comparison (#430), incomplete.** CARACal 1.2.2 as shipped (K), WSClean 3.7 with QuartiCal 0.2.7 (Q):
   - R0s, UHF selfcal and imaging cut, development row: with `-major-iteration-mode single`, comparable with K and Q within every
     frozen bound (against K: held-out rms 0.9996, residual rms 0.9958, flux 1.0007, image difference 0.083σ). With
