@@ -16,7 +16,7 @@ how large is the difference?
 | Arm | Commit | Build |
 | --- | --- | --- |
 | V | the `v0.7.0` tag, `3e354051` | its own `tools/wheel/build.py` on nash |
-| M | `origin/main` when the job starts, resolved and recorded by `speed.py build-main` (`main-at-start.json`) | its own `tools/wheel/build.py` on nash |
+| M | main `fdd42285` (pinned 2026-12-25 before any timed run, on the coordinator's word, for this job and the -fast-subminor job alike; `main-at-start.json` records it and origin/main at build time) | its own `tools/wheel/build.py` on nash |
 
 - **Same route for both.** Each wheel is built on nash from a detached tree of its commit, with that
   commit's `tools/wheel/build.py`, at the distributable baseline (`target-cpu=x86-64`, run-time

@@ -36,6 +36,7 @@ PRISTINE = T / "K/target-flagged.ms"
 SMOKE = T / "K/smoke.ms"
 GIT = Path("/home/gijs/Github/rang")
 V070 = "3e354051"
+MAIN_PIN = "fdd42285"  # main when this job was set up to start; pinned 2026-12-25
 CFG = RES / "caracal-compare-430/rang-selfcal-r0s.yaml"
 QUOTA = 9500
 MAX_NEIGHBOUR = 4.0
@@ -162,10 +163,15 @@ def build_main():
     head = out(["git", "-C", GIT, "rev-parse", "origin/main"]).strip()
     dump(
         T / "main-at-start.json",
-        {"origin_main": head, "resolved": time.strftime("%Y-%m-%dT%H:%M:%S%z")},
+        {
+            "origin_main": head,
+            "pinned": MAIN_PIN,
+            "resolved": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        },
     )
     log("main at start", head)
-    build("M", head)
+    # 2026-12-25 (coordinator, before any timed run): main pinned at fdd42285 for this job and job 4
+    build("M", MAIN_PIN)
 
 
 # ---- one run -----------------------------------------------------------------------
