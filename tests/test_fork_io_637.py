@@ -4,6 +4,7 @@ to the pool in the child is never done. Table reads and writes in a child
 forked after the pool started must not wait for it."""
 
 import multiprocessing
+import sys
 
 import numpy as np
 import pytest
@@ -16,7 +17,9 @@ pytestmark = [
         reason="extension built without the table writer",
     ),
     pytest.mark.skipif(
-        "fork" not in multiprocessing.get_all_start_methods(), reason="needs fork"
+        sys.platform == "darwin"
+        or "fork" not in multiprocessing.get_all_start_methods(),
+        reason="needs a fork that is safe once threads have started",
     ),
     pytest.mark.filterwarnings("ignore:.*fork.*:DeprecationWarning"),
 ]

@@ -84,15 +84,17 @@ fn err<T>(message: impl Into<String>) -> Result<T> {
     Err(MsError(message.into()))
 }
 
-/// The process this library was loaded in (`note_process`).
+/// The process recorded by `note_process`.
 static LOADED_IN: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
 
-/// Record the process, at load time, for `forked`.
+/// Record the process, for `forked`. The Python extension calls this when it
+/// loads. A Rust program that forks must call it before the fork: a child in
+/// which `forked` is asked first would record itself.
 pub fn note_process() {
     LOADED_IN.get_or_init(std::process::id);
 }
 
-/// Whether this is a child forked after the library was loaded (#637). A
+/// Whether this is a child forked after `note_process` (#637). A
 /// fork copies rayon's pool without its threads, so work given to it there
 /// is never done. Table I/O worked in such children before it used threads;
 /// it stays on the calling thread there.
