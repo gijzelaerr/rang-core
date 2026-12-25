@@ -1,0 +1,27 @@
+{
+ "rF_replay_over_R_flux_m1": 0.9995746270286034,
+ "archived_rF_over_R": 0.9953112089051911,
+ "rF_replay_over_rW_replay": 0.9995746270286034,
+ "rW_replay_fits_equal_archived": {
+  "image-0000-dirty.fits": true,
+  "image-0000-image.fits": true,
+  "image-0000-model.fits": true,
+  "image-0000-psf.fits": true,
+  "image-0000-residual.fits": true,
+  "image-0001-dirty.fits": true,
+  "image-0001-image.fits": true,
+  "image-0001-model.fits": true,
+  "image-0001-psf.fits": true,
+  "image-0001-residual.fits": true,
+  "image-0002-dirty.fits": true,
+  "image-0002-image.fits": true,
+  "image-0002-model.fits": true,
+  "image-0002-psf.fits": true,
+  "image-0002-residual.fits": true,
+  "image-MFS-dirty.fits": true,
+  "image-MFS-image.fits": true,
+  "image-MFS-model.fits": true,
+  "image-MFS-psf.fits": true,
+  "image-MFS-residual.fits": true
+ }
+}
