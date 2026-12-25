@@ -81,6 +81,17 @@ The second review (of `0b6867cb`) found one more. It was real as well.
   `0b6867cb` with four threads, and passes there on one thread and on
   `f3dbbcbe`; with the fix it passed all 5 repeats on four threads.
 
+## Forked processes (found after the merge)
+
+`fork` copies rayon's pool without its threads, so work given to the pool in
+the child is never done and the child waits for ever. After a large put in the
+parent, a large put in a forked child hung on PR 650's code (`42135316`);
+`f3dbbcbe` is fine, and no release has it. `put_tiles` now leaves a put to
+`put_cells` in a process forked after the extension was loaded
+(`ms::forked`). [`tests/test_fork_io_637.py`](../../../tests/test_fork_io_637.py)
+hangs, and fails after a timeout, without that. Other kernels hang the same way,
+also in 0.7.0: #660.
+
 ## Timing
 
 Timed on `bca10f5f`; repeated on the reviewed version below the table.
