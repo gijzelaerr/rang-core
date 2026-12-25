@@ -297,19 +297,21 @@ starts at +0 and never becomes -0, so no visibility differs.
 
 **Where an empty pixel does count (two reviews of PR 652, 2026-12-25).** Codex
 found three kinds of plan on which earlier versions of this change were not
-bit-identical. They are now excluded once per plan (`Tables::droppable`) and
-take the dense path, without the first part's column skip either:
+bit-identical. Two are excluded once per plan (`Tables::droppable`) and take
+the dense path, without the first part's column skip either:
 
 - a correction that is not finite in the gridder's precision: 0 times
   infinity is NaN. A pixel on the horizon with `divide_by_n` does this;
 - a w-screen angle that overflows on some plane, though w and the screen table
   are finite (`screens_finite`). It takes inputs far outside astronomy, such as
-  w near 1e298. The first part's column skip on main has this fault too;
-- an explicit grid smaller than the image, where several pixels share a grid
-  cell and the last one counts, empty or not.
+  w near 1e298. The first part's column skip had this fault too.
 
-`pixel_list_keeps_exceptional_values` holds all three, and fails without the
-exclusions. It also covers subnormal, largest, infinite and NaN pixels, and
+The third, an explicit grid smaller than the image, where several pixels share
+a grid cell and the last one counts, is refused since #655
+(`Options::check_grid`) and no longer needs a path.
+
+`pixel_list_keeps_exceptional_values` holds the first two, and fails without
+their exclusions. It also covers subnormal, largest, infinite and NaN pixels, and
 exactly 63 and 64 nonzero pixels where the cutoff is 63.
 `skipping_empty_columns_keeps_visibility_bits` covers both routes: 120
 cases, f32 and f64, no w-gridding, centred and shifted, 0 to 42 columns,

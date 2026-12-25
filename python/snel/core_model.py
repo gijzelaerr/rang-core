@@ -85,6 +85,26 @@ def _hands(corr):
     raise ValueError(f"no XX/YY, RR/LL or I correlations in {corr}")
 
 
+def _uvw_of(read, block):
+    """UVW of the rows `block` (ascending), through `read(name, start, n)`."""
+    lo, hi = int(block[0]), int(block[-1]) + 1
+    return np.ascontiguousarray(read("UVW", lo, hi - lo)[block - lo], np.float64)
+
+
+def check_blocks(ms, natives, blocks):
+    """Refuse (ValueError) what predicting any of `blocks` (arrays of row
+    numbers, as the caller will predict them) would refuse, for each
+    predictor of `natives`. A writer calls it before it opens its session, so
+    that a refusal leaves the MS as it was (issue #655)."""
+    for native in natives:
+        native.check(np.zeros((0, 3)))
+    with core_ms.open_table(ms) as t:
+        for block in blocks:
+            uvw = _uvw_of(t.getcol, block)
+            for native in natives:
+                native.check(uvw)
+
+
 class _Blocks:
     """Predictions of the selected rows, one block of the binary's size at
     a time, in row order."""
@@ -98,11 +118,7 @@ class _Blocks:
 
     def _load(self, index):
         block = self.rows[index * self.size : (index + 1) * self.size]
-        lo, hi = int(block[0]), int(block[-1]) + 1
-        uvw = np.ascontiguousarray(
-            self.w.read("UVW", lo, hi - lo)[block - lo], np.float64
-        )
-        self.vis = self.predict(uvw)
+        self.vis = self.predict(_uvw_of(self.w.read, block))
         self.block, self.index = block, index
 
     def rows_in(self, start, n):
@@ -244,6 +260,10 @@ def write_model_data(
         values[r[:, None], mapped[None, :], :] = cells
         return values, len(r)
 
+    size = int(_core.gemclean_block_rows(nchan))
+    check_blocks(
+        ms, [p["native"]], (rows[i : i + size] for i in range(0, len(rows), size))
+    )
     written = 0
     with core_writeback.WriteBack(ms, stage=stage, chunk_rows=chunk_rows) as w:
         blocks = _Blocks(w, rows, predict, nchan)

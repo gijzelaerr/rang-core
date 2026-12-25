@@ -180,3 +180,23 @@ def test_autocorrelation_rows_are_zero(tmp_path, spectral_pol):
     other = field != 0
     assert np.all(model[other] == 1)  # the other field keeps its values
     assert np.any(model[(a1 != a2) & (field == 0)])
+
+
+@pytest.mark.parametrize("spectral_pol", [None, 1])
+def test_a_refused_prediction_leaves_the_ms_unchanged(tmp_path, spectral_pol):
+    """Issue #655: nothing is written, no journal or flag backup either."""
+    ms = g6.make_ms(tmp_path / "x.ms")
+    three_images(tmp_path, ms)
+    rows = core_model.selected_rows(ms, 0)
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        far = t.getcol("UVW")
+        far[int(rows[-1]), 2] = 1e14
+        t.putcol("UVW", far)
+    before = g6._files(tmp_path)  # with what lies beside the MS
+    for match, epsilon in (("too many w", 1e-6), ("no appropriate", 1e-30)):
+        with pytest.raises(line_transfer.TransferError, match=match):
+            line_transfer.transfer(
+                ms, tmp_path / "m", 0, channels_out=3, spectral_pol=spectral_pol,
+                epsilon=epsilon,
+            )  # fmt: skip
+        assert g6._files(tmp_path) == before

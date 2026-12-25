@@ -241,12 +241,15 @@ def transfer(
                 p["native"].release_buffers()
             return out.astype(np.complex64)
 
-        def fill(w, values, start, n):
+        def blocks_in(start, n):
             lo = np.searchsorted(rows, start)
             hi = np.searchsorted(rows, start + n)
-            done = 0
             for s0 in range(lo, hi, step):
-                sel = rows[s0 : min(hi, s0 + step)]
+                yield rows[s0 : min(hi, s0 + step)]
+
+        def fill(w, values, start, n):
+            done = 0
+            for sel in blocks_in(start, n):
                 uvw = np.ascontiguousarray(
                     w.read("UVW", int(sel[0]), int(sel[-1] - sel[0] + 1))[sel - sel[0]],
                     np.float64,
@@ -259,8 +262,17 @@ def transfer(
                 done += len(sel)
             return done
 
+        session = core_writeback.WriteBack(ms, stage=stage)
+        try:
+            core_model.check_blocks(
+                ms,
+                [p["native"] for p in predictors],
+                (sel for chunk in session.chunks() for sel in blocks_in(*chunk)),
+            )
+        except ValueError as exc:
+            raise TransferError(str(exc)) from None
         written = 0
-        with core_writeback.WriteBack(ms, stage=stage) as w:
+        with session as w:
             added = column not in w.colnames()
             if added:
 
