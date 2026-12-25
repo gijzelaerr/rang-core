@@ -3505,9 +3505,42 @@ def _applies_nearest(config):
     return any(str(g).strip() == "nearest" for t in targets for g in t["gainfield"])
 
 
-def _subtracts_continuum(config):
+def _absolute_masked_clean(img):
+    """GeMClean could stop at the mask level instead of the final threshold
+    (#675). The image and cube commands also pass extra_args verbatim."""
+    extra = img.get("extra_args", ())
+    if img.get("auto_threshold") is not None or "-auto-threshold" in extra:
+        return False
+    absolute = (
+        img.get("threshold") is not None
+        or "-threshold" in extra
+        or "-abs-threshold" in extra
+    )
+    masked = (
+        img.get("auto_mask") is not None
+        or img.get("abs_auto_mask") is not None
+        or "-auto-mask" in extra
+        or "-abs-auto-mask" in extra
+    )
+    return absolute and masked
+
+
+def _selfcal_masked_clean(config):
+    # Each round has its own mask and cutoff, as does the final image.
+    return any(
+        _absolute_masked_clean(selfcal_image_settings(config, k))
+        for k in range(1, config["selfcal"]["rounds"] + 2)
+    )
+
+
+def _line_changed_080(config):
     line = config["line"]
-    return line["cube"]["enable"] and line["imcontsub"]["enable"]
+    cube = line["cube"]
+    # The first cube has its own auto-mask. The current cube schema always
+    # supplies -auto-threshold, even with -threshold in extra_args.
+    return cube["enable"] and (
+        line["imcontsub"]["enable"] or _absolute_masked_clean(cube)
+    )
 
 
 # The same for a stage whose outputs changed only with some configurations:
@@ -3516,8 +3549,11 @@ BEHAVIOUR_CHANGES_IF = {
     "0.8.0": {
         # `nearest` with an unwritten PHASE_DIR (#671).
         "apply": _applies_nearest,
-        # The continuum that the channels left do not determine (#646).
-        "line": _subtracts_continuum,
+        # Automatic masks with an absolute threshold only (#675).
+        "image": lambda config: _absolute_masked_clean(config["image"]),
+        "selfcal": _selfcal_masked_clean,
+        # imcontsub (#646) or the cube's own CLEAN settings (#675).
+        "line": _line_changed_080,
     },
 }
 

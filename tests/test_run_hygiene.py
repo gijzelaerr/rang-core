@@ -151,8 +151,7 @@ CODE = {"snelkat": "0.6.0", "git": "v0.6.0-1-gabc", "extension_sha256": "e" * 64
 
 @pytest.fixture
 def harness(tmp_path, monkeypatch):
-    """execute with the MS inspection, preflight and stage work replaced:
-    flag and image record that they ran."""
+    """execute with MS inspection, preflight and stage work replaced."""
     ms = tmp_path / "x.ms"
     ms.mkdir()
     ran = []
@@ -168,7 +167,7 @@ def harness(tmp_path, monkeypatch):
         return run
 
     monkeypatch.setattr(
-        pipe, "STAGE_FUNCTIONS", {"flag": stage("flag"), "image": stage("image")}
+        pipe, "STAGE_FUNCTIONS", {s: stage(s) for s in core_config.STAGES}
     )
     (tmp_path / "s.yaml").write_text(GOOD, encoding="utf-8")
     path = _config(
@@ -193,6 +192,7 @@ def harness(tmp_path, monkeypatch):
         return list(ran), lines
 
     go.path, go.tmp, go.state = path, tmp_path, tmp_path / "run" / "state.json"
+    go.config = config
     go.code = dict(CODE)
     monkeypatch.setattr(pipe, "code_identity", lambda: dict(go.code))
     return go
@@ -527,6 +527,117 @@ def test_behaviour_changes_of_some_configurations(stage, on):
         assert changed({"targets": [{"gainfield": ["0"]}]}) == []
     for part in on if stage == "line" else ():
         assert changed({**on, part: {"enable": False}}) == []
+
+
+@pytest.mark.parametrize(
+    "stage, image, selfcal, rerun",
+    [
+        ("image", {"abs_auto_mask": 0.405}, {}, True),
+        ("image", {"auto_mask": 5}, {}, True),
+        ("image", {"auto_mask": 5, "auto_threshold": 3}, {}, False),
+        ("image", {"auto_mask": 5, "threshold": None}, {}, False),
+        ("image", {}, {}, False),
+        ("image", {"extra_args": ["-abs-auto-mask", "0.3"]}, {}, True),
+        (
+            "image",
+            {"extra_args": ["-auto-mask", "5", "-auto-threshold", "0"]},
+            {},
+            False,
+        ),
+        (
+            "image",
+            {
+                "threshold": None,
+                "extra_args": ["-auto-mask", "5", "-abs-threshold", "0.002"],
+            },
+            {},
+            True,
+        ),
+        ("selfcal", {"auto_mask": 5}, {}, True),
+        ("selfcal", {"auto_mask": 5}, {"clean_cutoff": [1]}, False),
+        ("selfcal", {"abs_auto_mask": 0.3}, {"cleanmask_method": ["none"]}, False),
+        (
+            "selfcal",
+            {"threshold": None, "extra_args": ["-threshold", "0.002"]},
+            {"cleanmask_method": ["none", "wsclean", "none"], "cleanmask_thr": [5]},
+            True,
+        ),
+        # Only the final selfcal image uses an automatic mask.
+        (
+            "selfcal",
+            {},
+            {
+                "cleanmask_method": ["none", "none", "breizorro"],
+                "cleanmask_shallow": [5],
+            },
+            True,
+        ),
+        # The cube uses its own mandatory auto_threshold.
+        ("line", {"abs_auto_mask": 0.3}, {}, False),
+    ],
+)
+def test_mask_threshold_resume_uses_each_stages_settings(
+    harness, stage, image, selfcal, rerun
+):
+    raw = core_config.load(harness.path)
+    raw["image"].update(mgain=0.8, threshold=0.002, auto_threshold=None)
+    raw["image"].update(image)
+    raw["selfcal"] = selfcal
+    raw["line"] = {"cube": {"extra_args": ["-threshold", "0.002"]}}
+    harness.config.update(core_config.validate(raw, [stage]))
+    harness.code = dict(CODE, snelkat="0.7.0")
+    assert harness([stage])[0] == [stage]
+    harness.code = dict(CODE, snelkat="0.8.0")
+    assert harness([stage], keep_stale_code=True)[0] == []
+    assert harness([stage])[0] == ([stage] if rerun else [])
+    assert harness([stage])[0] == []
+
+
+def test_line_resume_combines_the_cube_and_imcontsub_rules():
+    config = core_config.validate({"version": 1}, ["line"])
+    line = config["line"]
+
+    def changed():
+        return core_config.behaviour_changes_if("0.7.0", "0.8.0", "line", config)
+
+    cube = line["cube"]
+    cube["extra_args"] = ["-abs-threshold", "0.002"]
+    assert changed() == []
+    # Exercise both predicates if the cube ever allows no auto-threshold.
+    cube["auto_threshold"] = None
+    assert changed() == ["0.8.0"]
+    line["imcontsub"]["enable"] = True
+    assert changed() == ["0.8.0"]
+    cube["enable"] = False
+    assert changed() == []
+
+
+@pytest.mark.parametrize("edit", ["configuration", "input"])
+def test_mask_threshold_upgrade_still_requires_force_for_edits(harness, edit):
+    mask = harness.tmp / "m.fits"
+    mask.write_bytes(b"mask")
+    img = harness.config["image"]
+    img.update(
+        mgain=0.8,
+        threshold=0.002,
+        auto_threshold=None,
+        auto_mask=5,
+        fits_mask=mask.name,
+    )
+    harness.code = dict(CODE, snelkat="0.7.0")
+    harness(["image"])
+    before = harness.state.read_bytes()
+    harness.code = dict(CODE, snelkat="0.8.0")
+    if edit == "configuration":
+        img["threshold"] = 0.001
+        reason = "different configuration"
+    else:
+        mask.write_bytes(b"edited")
+        reason = "other contents of image.fits_mask"
+    with pytest.raises(pipe.Refused, match=reason + ".*--force image"):
+        harness(["image"])
+    assert harness.state.read_bytes() == before
+    assert harness(["image"], force=["image"])[0] == ["image"]
 
 
 @pytest.mark.parametrize("edit", [None, "configuration", "input"])
