@@ -481,9 +481,10 @@ def stage_line(ctx):
                     segments_kms=ic["segments"],
                     fit_tol=ic["fit_tol"],
                     overwrite=True,
+                    blank_noise=ic["blank_noise"],
                 )
                 step("imcontsub", done)
-                if warning := line_imcontsub.underdetermined_warning(done):
+                for warning in line_imcontsub.warnings(done):
                     log(f"snel: {warning}")
             if cfg["qa"]:
                 from . import line_qa

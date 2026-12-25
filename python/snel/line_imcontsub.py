@@ -25,11 +25,17 @@ Not ported: contsub's sigma-clip automask (a 3-D erosion) and its chained
 iterations; `fit_tol` is.
 """
 
+import contextlib
 from pathlib import Path
 
 import numpy as np
 
 KM_S = 3e5  # contsub's speed of light in km/s
+
+# The noise of the fitted continuum in a masked channel, over the noise of one
+# channel, above which `subtract` warns (#670). It is at most 1 in the
+# channels the fit uses.
+NOISE_LIMIT = 1.0
 
 
 class ImContSubError(Exception):
@@ -181,6 +187,30 @@ def _support(b, used):
     return spare, lost
 
 
+def _masked_noise(b, a, masked):
+    """Per pixel, the largest standard deviation of the fit over the
+    channels `masked` (P, C), for data with unit noise: sqrt(b' A^-1 b) with
+    `a` (P, K, K) the normal matrices. It depends on the knots and the mask
+    alone. 0 for a pixel without such channels, inf where `a` is singular in
+    double precision."""
+    out = np.zeros(len(b))
+    rows = np.flatnonzero(masked.any(axis=1))
+    if not rows.size:
+        return out
+    try:
+        inverse = np.linalg.inv(a[rows])
+    except np.linalg.LinAlgError:
+        inverse = np.full(a[rows].shape, np.nan)
+        for i, matrix in enumerate(a[rows]):
+            with contextlib.suppress(np.linalg.LinAlgError):
+                inverse[i] = np.linalg.inv(matrix)
+    var = np.einsum("pcl,pcl->pc", b[rows] @ inverse, b[rows])
+    # Rounding can leave a hopeless variance negative.
+    var = np.where(var >= 0, var, np.inf)
+    out[rows] = np.sqrt(np.where(masked[rows], var, 0).max(axis=1))
+    return out
+
+
 def fit_spectra(freq_hz, spectra, weights, order=3, segments_kms=1000.0,
                 seed=0, jitter=True):  # fmt: skip
     """The continuum of each spectrum: `spectra` and `weights` (P, C) in the
@@ -195,15 +225,17 @@ def fit_spectra(freq_hz, spectra, weights, order=3, segments_kms=1000.0,
         freq_hz, p, lambda sl: (spectra[sl], weights[sl]), order, segments_kms,
         seed, jitter,
     )  # fmt: skip
-    for sl, fit in blocks:
+    for sl, fit, _ in blocks:
         out[sl] = fit
     return out
 
 
 def _fit_blocks(freq_hz, p, block, order, segments_kms, seed, jitter):
-    """`fit_spectra` one block of pixels at a time: yields (slice, fit) for
-    consecutive slices of the P pixels, `block(slice)` giving that block's
-    (spectra, weights) (n, C) in the frequency order of `freq_hz`. The
+    """`fit_spectra` one block of pixels at a time: yields (slice, fit,
+    noise) for consecutive slices of the P pixels, `block(slice)` giving
+    that block's (spectra, weights) (n, C) in the frequency order of
+    `freq_hz`; `noise` is `_masked_noise` over the masked channels that hold
+    data and have a fit. The
     blocks are the ones the solve always used and the jitter of all P
     pixels is drawn first, so the fits are the bytes of one whole-cube
     call (#547)."""
@@ -249,7 +281,8 @@ def _fit_blocks(freq_hz, p, block, order, segments_kms, seed, jitter):
                     lost[i] = True
         fit = np.einsum("pck,pk->pc", b, coef, optimize=True)
         fit[lost] = np.nan
-        yield sl, (fit[:, ::-1] if flip else fit)
+        noise = _masked_noise(b, a, np.isfinite(spectra) & ~used & ~lost)
+        yield sl, (fit[:, ::-1] if flip else fit), noise
 
 
 def _spectral_axis(header):
@@ -272,16 +305,22 @@ def subtract(
     jitter=True,
     fit_tol=0.0,
     overwrite=False,
+    blank_noise=0.0,
 ):
     """Continuum-subtract the FITS `cube` (axes RA, DEC, FREQ[, STOKES 1]):
     writes `<prefix>-cont.fits` and `<prefix>-line.fits` (prefix default
     `<cube without .fits>-contsub`). `mask`: a FITS cube of the same shape,
     non-zero on the line (left out of the fit). `fit_tol` (percent): a
     spectrum with more of its channels masked is not fitted (NaN), as
-    contsub's --cont-fit-tol; 0 fits every spectrum. Returns a summary:
+    contsub's --cont-fit-tol; 0 fits every spectrum. `blank_noise`: a
+    spectrum whose continuum is noisier than this many times the channel
+    noise in a masked channel is NaN; 0 keeps every one (#670). Returns a summary:
     `skipped` spectra by `fit_tol`, `unfitted` ones without a continuum in
     any channel, and `underdetermined` ones with data in channels where the
-    unmasked channels do not determine the continuum: those are NaN."""
+    unmasked channels do not determine the continuum: those are NaN. `noisy`
+    ones have a continuum noisier than `NOISE_LIMIT` in a masked channel,
+    `masked_noise` is the largest such noise and `blanked` the number that
+    `blank_noise` made NaN."""
     from astropy.io import fits
 
     cube = Path(cube)
@@ -338,8 +377,11 @@ def subtract(
         last.update(start=sl.start, spectra=spectra, weights=weights)
         return spectra, weights
 
-    skipped = unfitted = underdetermined = 0
-    for sl, fit in _fit_blocks(freq, nx * ny, block, order, segments_kms, seed, jitter):
+    skipped = unfitted = underdetermined = noisy = blanked = 0
+    worst = 0.0
+    for sl, fit, noise in _fit_blocks(
+        freq, nx * ny, block, order, segments_kms, seed, jitter
+    ):
         spectra, weights = block(sl)
         short = (np.isnan(fit) & np.isfinite(spectra)).any(axis=1)
         if fit_tol > 0:
@@ -348,7 +390,13 @@ def subtract(
             fit[over] = np.nan
             skipped += int(over.sum())
             short &= ~over
+            noise[over] = 0
         underdetermined += int(short.sum())
+        noisy += int((noise > NOISE_LIMIT).sum())
+        worst = max(worst, float(noise.max()))
+        if blank_noise > 0:
+            fit[noise > blank_noise] = np.nan
+            blanked += int((noise > blank_noise).sum())
         unfitted += int(np.isnan(fit).all(axis=1).sum())
         dec, ra = pixels(sl)
         cont_out[:, dec, ra] = fit.astype(dtype).T
@@ -364,7 +412,33 @@ def subtract(
         "skipped": skipped,
         "unfitted": unfitted,
         "underdetermined": underdetermined,
+        "noisy": noisy,
+        "masked_noise": min(worst, np.finfo(float).max),  # JSON has no infinity
+        "blanked": blanked,
     }
+
+
+def warnings(summary):
+    """The warnings for `subtract`'s summary, as a list of lines."""
+    return [
+        text
+        for text in (underdetermined_warning(summary), noise_warning(summary))
+        if text
+    ]
+
+
+def noise_warning(summary):
+    """The warning for `subtract`'s `noisy` spectra, or None (#670)."""
+    count, blanked = summary["noisy"], summary["blanked"]
+    if not count:
+        return None
+    return (
+        f"line imcontsub: warning: in {count} of {summary['pixels']} spectra the "
+        f"continuum under the mask is noisier than a single channel (up to "
+        f"{summary['masked_noise']:.3g} times): the spline extrapolates there, and "
+        f"the line flux can be wrong. {blanked} of them were made NaN "
+        "(blank_noise). Longer segments, a lower order or a smaller mask help"
+    )
 
 
 def underdetermined_warning(summary):

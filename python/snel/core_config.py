@@ -1242,6 +1242,12 @@ SCHEMA = {
             "order": _k(3, "int", "B-spline order"),
             "segments": _k(1000.0, "float", "knot spacing in km/s"),
             "fit_tol": _k(0.0, "float", "per cent of masked channels allowed"),
+            "blank_noise": _k(
+                0.0,
+                "float",
+                "make a spectrum NaN when its continuum under the mask is noisier "
+                "than this many times the channel noise (0: keep all; #670)",
+            ),
         },
         "qa": _k(True, "bool", "per-channel noise and flags as JSON (L13)"),
     },
@@ -3444,8 +3450,9 @@ HASH_DEFAULTS = {
         # (stage_hash resolves `auto`, issue #436).
         "solver_flags": {"mode": "off", "sigma": 10.0, "global_sigma": 10.0},
     },
-    # Nested line keys (`line.doppler.one_pass`, `line.mask.boxcar_f64`) are
-    # stripped in `stage_hash` below (#221, #547, #576).
+    # Nested line keys (`line.doppler.one_pass`, `line.mask.boxcar_f64`,
+    # `line.imcontsub.blank_noise`) are stripped in `stage_hash` below (#221,
+    # #547, #576, #670).
     # Issue #55: the re-weighting stage at its default (off) leaves apply's hash.
     "apply": {
         # Issue #184: no target flag pass leaves apply's hash.
@@ -3559,6 +3566,11 @@ def stage_hash(config, stage):
             # line stage's hash as before the key.
             mask = {k: v for k, v in section["mask"].items() if k != "boxcar_f64"}
             section = {**section, "mask": mask}
+        if name == "line" and section.get("imcontsub", {}).get("blank_noise") == 0:
+            # #670: line.imcontsub.blank_noise at its default (0) leaves the
+            # line stage's hash as before the key.
+            fit = {k: v for k, v in section["imcontsub"].items() if k != "blank_noise"}
+            section = {**section, "imcontsub": fit}
         if name == "flag" and "residual" in section:
             # flag.residual acts inside calibrate (issue #51), not the flag stage.
             section = {k: v for k, v in section.items() if k != "residual"}
