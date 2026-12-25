@@ -1,0 +1,63 @@
+# Current main against v0.7.0 on #430's R0s row (speed-main-vs-070)
+
+Proposed 2026-12-25, before any timed run. **A speed measurement, with no science claim.** Step 2 block,
+first item. Code: [results/speed-main-vs-070/speed.py](results/speed-main-vs-070/speed.py). Run root:
+`nash:~/rang-data/outputs/20261225-chain/speed/`.
+
+## Question
+
+How do current main and the v0.7.0 release compare in wall time, CPU time and peak memory on R0s
+(`snel selfcal`, `rang-selfcal-r0s.yaml`, as in [caracal-compare-430.md](caracal-compare-430.md) and
+[cpu-attribution-430.md](cpu-attribution-430.md))? Are their outputs byte-identical? If they are not,
+how large is the difference?
+
+## Arms
+
+| Arm | Commit | Build |
+| --- | --- | --- |
+| V | the `v0.7.0` tag, `3e354051` | its own `tools/wheel/build.py` on nash |
+| M | `origin/main` when the job starts, resolved and recorded by `speed.py build-main` (`main-at-start.json`) | its own `tools/wheel/build.py` on nash |
+
+- **Same route for both.** Each wheel is built on nash from a detached tree of its commit, with that
+  commit's `tools/wheel/build.py`, at the distributable baseline (`target-cpu=x86-64`, run-time
+  dispatch), as the CI wheels are built. Neither the PyPI wheel nor a CI wheel is used, so that build
+  provenance cannot differ between the arms.
+- **Same Python environment.** Each venv uses uv's Python 3.12 with cpu-430's pins (numpy 2.5.5,
+  astropy 8.0.3, scipy 1.18.1, python-casacore 3.8.1, pyyaml 6.0.5). Each venv's `BUILD` records the
+  wheel and `.so` SHA-256, `simd_dispatch()` and `uv pip freeze`.
+
+## Method
+
+The method is amendment 14's fair cost rerun, as cpu-430 ran it.
+
+- **Input.** `20261221-fair-430/K/target-flagged.ms` is copied with `cp -a` into the run root. Its tree
+  SHA-256 must equal amendment 14's `input-check.json`. If it does not, nothing runs.
+- **Staging, for every run.** Make a real copy, add the held-out flags (`heldout.py`) and `sync`. Read
+  the MS and the arm's venv in full under the run's mask, then start the clock. One run MS exists at a
+  time, and it is deleted after its run.
+- **Cores.** nash, node 1's 16 cores (5, 7, … 35), `numactl --membind=1`, 16 threads (cpu-430's
+  `r-cpu.sh` with N = 16), nice 19, ionice -c3.
+- **Hold.** One exclusive `heavy_lock.py run --` hold per run.
+- **Measurement.** cpu-430's `sampler.py`, pinned to core 0, gives wall, CPU (user + sys) and peak RSS.
+- **Validity.** The mean neighbour load must be at most 4 cores. An invalid run is kept and repeated, at
+  most three tries.
+- **Rounds.** Three pairs, interleaved: V M / M V / V M (`V-r1 M-r1 M-r2 V-r2 V-r3 M-r3`).
+- **Quoted figures.** Each arm's median and range of wall, CPU and peak RSS, and M/V of the medians and
+  per round.
+- **Outputs.** SHA-256 of every product under `selfcal/selfcal` except logs and JSON reports, which
+  carry times and paths: all FITS of the three images and the gain stores.
+  - The two arms are byte-identical if round 1's hash maps are equal. Each arm must also be identical
+    to itself across its three rounds.
+  - If any file differs, `speed.py compare` gives the size of each difference: whether the data
+    differ, or only header keys; the maximum and rms of M − V; the maximum over V's peak; and the
+    number of pixels that differ. For the final image it adds `imgdiff.py`'s restored-difference rms
+    over the residual rms. These figures are reported as they are. No bound applies, and nothing
+    passes or fails on them.
+- **Trial.** Before the timed runs, `smoke-V` and `smoke-M` run through the whole harness on #65's
+  300 s cut (`fair.SMOKE`, copied), including hashing, comparison and the table. Nothing is read from
+  the trial.
+
+## What it decides
+
+Nothing beyond the measurement. It is a timing on a fixed input. Any speed claim that follows names this
+note, the host and the commits.
