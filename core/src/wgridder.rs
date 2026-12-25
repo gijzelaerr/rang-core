@@ -681,10 +681,7 @@ impl Setup {
         let shifting = lmshift || nshift != 0.0;
         let (kidx, nu, nv) = match opts.kernel {
             Some(k) => {
-                let row = kernel_row(k.index).ok_or("kernel index out of range")?;
-                if row.w > T::WMAX {
-                    return Err("kernel support too large for this precision".into());
-                }
+                explicit_kernel::<T>(k)?;
                 (k.index, k.nu, k.nv)
             }
             None => {
@@ -1121,6 +1118,36 @@ fn recentring(opts: &Options) -> (f64, f64) {
         }
     }
     (0.0, 0.0)
+}
+
+/// Refuse options that no data could make acceptable: what every pass checks,
+/// and a kernel for the accuracy and precision. What depends on the data (the
+/// automatic grid, the w-planes, the channel order) only [`plan`] can tell.
+pub fn check_options<T: Real>(opts: &Options) -> Result<(), String> {
+    check_common(opts, 0, 1, &[])?;
+    match opts.kernel {
+        Some(k) => explicit_kernel::<T>(k)?,
+        None => {
+            let ndim = if opts.do_wgridding { 3 } else { 2 };
+            available_kernels(
+                opts.epsilon,
+                ndim,
+                T::SINGLE,
+                opts.sigma_min,
+                opts.sigma_max,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+/// Refuse an explicit kernel row that does not exist or does not fit `T`.
+fn explicit_kernel<T: Real>(k: KernelChoice) -> Result<(), String> {
+    let row = kernel_row(k.index).ok_or("kernel index out of range")?;
+    if row.w > T::WMAX {
+        return Err("kernel support too large for this precision".into());
+    }
+    Ok(())
 }
 
 fn check_common(opts: &Options, nrow: usize, nchan: usize, uvw: &[f64]) -> Result<(), String> {

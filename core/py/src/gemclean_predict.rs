@@ -141,6 +141,13 @@ impl GemcleanPredictor {
         self.buffers = PredictBuffers::default();
     }
 
+    /// Refuse what `predict` of these rows (`rows × 3`, may be none) would
+    /// refuse, without predicting: a writer checks before it changes its MS.
+    fn check(&self, py: Python<'_>, uvw: Ro<'_, f64>) -> PyResult<()> {
+        let uvw = c_slice(&uvw, "uvw")?;
+        detach(py, || self.pred.check(uvw, &self.freq)).map_err(PyValueError::new_err)
+    }
+
     fn predict(
         &mut self,
         py: Python<'_>,

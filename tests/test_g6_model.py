@@ -202,3 +202,40 @@ def test_an_added_column_is_unchanged_by_481(tmp_path):
         assert s["added"]
         files.append(_files(ms))
     assert files[0] == files[1]
+
+
+@pytest.mark.parametrize("model", [False, True])
+def test_a_refused_prediction_leaves_the_ms_unchanged(tmp_path, monkeypatch, model):
+    """Issue #655: for the options, the rows or the channels, before the
+    session opens (no column, journal or flag backup), also with no row."""
+    ms = make_ms(tmp_path / "x.ms")
+    n = 32
+    image = np.zeros((n, n))
+    image[n // 2, n // 2] = 1.0
+    write_fits(tmp_path / "m-model.fits", image, 2.0 / 3600, CENTRE)
+    if model:
+        core_model.write_model_data(ms, tmp_path / "m", 0, stage="test")
+
+    def refused(match, **kw):
+        before = _files(ms)
+        with pytest.raises(ValueError, match=match):
+            core_model.write_model_data(ms, tmp_path / "m", 0, stage="test", **kw)
+        assert _files(ms) == before
+
+    assert not len(core_model.selected_rows(ms, 0, scans=[99]))
+    refused("no appropriate kernel", epsilon=1e-30)
+    refused("no appropriate kernel", epsilon=1e-30, scans=[99])
+    # Too many w-planes, in the last block only.
+    monkeypatch.setattr(core_model._core, "gemclean_block_rows", lambda nchan: 16)
+    last = int(core_model.selected_rows(ms, 0)[-1])
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        uvw = t.getcol("UVW")
+        far = uvw.copy()
+        far[last, 2] = 1e14
+        t.putcol("UVW", far)
+    refused("too many w planes")
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.putcol("UVW", uvw)
+    with core_ms_write.open_table(ms / "SPECTRAL_WINDOW", readonly=False) as t:
+        t.putcol("CHAN_FREQ", t.getcol("CHAN_FREQ")[:, ::-1])
+    refused("ascending order")

@@ -37,6 +37,8 @@ the release notes are the section of this file for that version.
 ### Fixes
 
 - An explicit gridder grid smaller than the image is refused (issue #655): it panicked, or let image rows overwrite each other.
+- A model prediction the gridder refuses (accuracy, channel order, too many w-planes) no longer leaves a new, zero MODEL_DATA
+  column or half a prediction: gemclean, `snel image` and the line transfer plan every block before they write (issue #655).
 
 ### Speed
 
