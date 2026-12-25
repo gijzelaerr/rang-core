@@ -53,6 +53,14 @@ The method is amendment 14's fair cost rerun, as cpu-430 ran it.
     number of pixels that differ. For the final image it adds `imgdiff.py`'s restored-difference rms
     over the residual rms. These figures are reported as they are. No bound applies, and nothing
     passes or fails on them.
+- **Watchdog (added 2026-12-25 before any timed run, after the coordinator's warning about PR 650's
+  table-write hang in processes forked after rayon's pool started).** `watchdog.sh` runs beside every
+  run. After 2,400 s, about 1.5 times R0s's 16-core wall, it checks once a minute. If the run's
+  processes used under 0.1 core over the minute, it writes each thread's state and wait channel to
+  `hang.txt` and stops the run. py-spy cannot attach on nash (`ptrace_scope` 1). A stopped run is
+  reported as the suspected hang and is not repeated. The harness itself does not fork into snelkat:
+  `sampler.py` starts the run with `subprocess.Popen` (fork and exec), and fair.py uses threads only
+  for hashing.
 - **Trial.** Before the timed runs, `smoke-V` and `smoke-M` run through the whole harness on #65's
   300 s cut (`fair.SMOKE`, copied), including hashing, comparison and the table. Nothing is read from
   the trial.

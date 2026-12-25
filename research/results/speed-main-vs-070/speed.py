@@ -53,7 +53,8 @@ PINS = [
     "pyyaml==6.0.5",
 ]
 ENV = dict(os.environ, UV_INDEX_URL="https://pypi.org/simple", CARGO_BUILD_JOBS="16")
-KEEP = ("r1",)  # rounds whose FITS stay until compare has read them
+KEEP = ("r1",)
+WATCH_S = 2400  # about 1.5 x R0s's 16-core wall (1,524 s in g7-nash 10.6)  # rounds whose FITS stay until compare has read them
 
 
 def log(*a):
@@ -194,8 +195,12 @@ def run(name):
     args = []
     for f in follow:
         args += ["--follow", f]
+    # watchdog for the suspected PR 650 hang: after WATCH_S, under 0.1 core for a minute stops the run
+    wd = subprocess.Popen(["bash", str(HERE / "watchdog.sh"), str(d), str(WATCH_S)])
     rc = subprocess.run(["python3", CPU / "sampler.py", d / "sample", "--pin", "0", *args,
                          "--", *m, *map(str, cmd)], check=False).returncode  # fmt: skip
+    wd.terminate()
+    wd.wait()
     prov.update(numastat_after=out(["numastat"]), rc=rc)
     dump(d / "provenance.json", prov)
     ms_ = json.loads((d / "sample/measure.json").read_text())
@@ -205,6 +210,7 @@ def run(name):
          "neighbour_mean": ms_["neighbour_cores_mean"], "neighbour_p95": ms_["neighbour_cores_p95"],
          "started": ms_["started"]}  # fmt: skip
     r["hashes"] = hashes(d)
+    r["hang"] = (d / "hang.txt").exists()
     r["valid"] = rc == 0 and ms_["neighbour_cores_mean"] <= MAX_NEIGHBOUR
     dump(d / "result.json", r)
     log("end", json.dumps({k: x for k, x in r.items() if k != "hashes"}))
