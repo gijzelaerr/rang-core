@@ -1,5 +1,9 @@
 # Empty columns before the prediction FFT (#620)
 
+The first part (2026-12-22) skips empty columns. The second part
+([the pixel list](#the-pixel-list-2026-12-25), 2026-12-25) also skips empty
+pixels, whatever the number of occupied columns.
+
 **The sparsity test survives.** On glacier (Windows, 2026-12-22) the two
 3 mJy Högbom pilot models left 68.1% and 78.0% of their columns empty.
 The deeper 1 mJy model left only 0.46% empty. These are two flag selections
@@ -242,3 +246,124 @@ As a follow-up, accumulate components in their original order by pixel,
 apply the same correction and evaluate the phase screen only where the
 corrected sums survive cancellation. Check that separately against dense
 prediction before considering it for Högbom.
+
+## The pixel list (2026-12-25)
+
+**The second half of the issue holds too.** At R0s's image size the list took
+25-37 % off each prediction of a small visibility cut in a 4-core container,
+with matching visibility bits. **Expected on nash, not measured: about 7 % of
+R0s's prediction time and 1 % of its wall**, because degridding, which this
+does not touch, is most of a full prediction.
+
+### Kill test
+
+A deep Högbom model occupies almost every column and still few pixels: the
+1 mJy pilot above had 4077 of 4096 columns and 2.3 % of the pixels, the 3 mJy
+ones 0.1-0.3 %. R0s's three images hold 47,611 components together
+([cpu-attribution-430.md](cpu-attribution-430.md) 9.1), under 0.1 % of an
+image's pixels each. So the first part gives nothing on them, and the dense
+image copy, correction, w-screen and gather are nearly all spent on zeros.
+
+What there is to gain, from that note's receipts (`attrib-P-M.json`,
+`attrib-P1-M.json`; `dirty2vis` parts, three images plus the solves):
+
+| Threads | Screen | FFT phase, gather included | All of `dirty2vis` | Run |
+| ---: | ---: | ---: | ---: | ---: |
+| 16, wall s | 8.4 | 35.1 | 250 | 1,505 |
+| 1, wall s | 85.9 | 437.7 | 2,822 | 13,238 |
+
+The screen alone is 3.4 % of prediction at 16 threads. The gather's share of
+the FFT phase was unknown, so a prototype timed it. My bar was 5 % of
+prediction (12 s of R0s, just above the rounds' 0.5 % spread). It was chosen
+before the timing but not committed first.
+
+### Change
+
+`SparseImage` lists the nonzero pixels by column, each with its grid row,
+corrected value and screen argument. Each plane evaluates the phase at those
+pixels only, with the same expression (`screen_phase`), in a zeroed column
+buffer. Empty columns skip the u transform at any occupancy. The first part's
+one-third cutoff still decides whether they are also left out of the stores.
+Models with more than one nonzero pixel in 64 keep the previous paths. That
+cutoff is a choice: 1 in 84 still gained as much as sparser models, and
+nothing denser was timed.
+
+**Why the output bits are the same.** Nonzero pixels go through the same
+operations. An empty pixel is +0 in the list, where the dense product can be
+-0. Intermediate zeros can therefore differ in sign (Codex saw it in the
+degridder's fused steps, where a product can also underflow to -0). A zero's
+sign reaches only other zeros, and each result is added to a visibility that
+starts at +0 and never becomes -0, so no visibility differs.
+
+**Where an empty pixel does count (two reviews of PR 652, 2026-12-25).** Codex
+found three kinds of plan on which earlier versions of this change were not
+bit-identical. They are now excluded once per plan (`Tables::droppable`) and
+take the dense path, without the first part's column skip either:
+
+- a correction that is not finite in the gridder's precision: 0 times
+  infinity is NaN. A pixel on the horizon with `divide_by_n` does this;
+- a w-screen angle that overflows on some plane, though w and the screen table
+  are finite (`screens_finite`). It takes inputs far outside astronomy, such as
+  w near 1e298. The first part's column skip on main has this fault too;
+- an explicit grid smaller than the image, where several pixels share a grid
+  cell and the last one counts, empty or not.
+
+`pixel_list_keeps_exceptional_values` holds all three, and fails without the
+exclusions. It also covers subnormal, largest, infinite and NaN pixels, and
+exactly 63 and 64 nonzero pixels where the cutoff is 63.
+`skipping_empty_columns_keeps_visibility_bits` covers both routes: 120
+cases, f32 and f64, no w-gridding, centred and shifted, 0 to 42 columns,
+with few pixels (list) or whole columns (dense image), and one source alone at
+the phase centre. All 17 non-ignored `wgridder` tests pass. Every timed
+prediction below also matched the dense one via `to_bits`.
+
+### Timing, small cut, container
+
+Cloud container, 4 virtual cores (Xeon 2.1 GHz, AVX-512), Rust 1.100.1,
+release `--lib` test binaries of main `f3dbbcbe` and of this change, one after
+the other, nothing else running. Same `sparse_prediction_timing` protocol as above
+(196,608 visibilities, 10 planes, grid 6160²). Models: 4096² at 2 arcsec,
+pixels drawn uniformly without replacement, exponential fluxes less an
+offset (`default_rng(620)`). They are synthetic, not R0s's. Medians of four
+calls of the public predictor, ms:
+
+| Pixels | Columns | Threads | Main | List | Time saved | FFT phase | Screen | Setup |
+| ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
+| 200 | 198 | 4 | 879 | 701 | 20 % | 419 → 350 | 105 → 23 | 40 → 8 |
+| 3,000 | 2133 | 4 | 1411 | 886 | 37 % | 949 → 548 | 105 → 22 | 37 → 9 |
+| 12,000 | 3896 | 4 | 1405 | 1003 | 29 % | 946 → 642 | 107 → 23 | 33 → 10 |
+| 43,000 | 4096 | 4 | 1528 | 992 | 35 % | 1045 → 641 | 116 → 23 | 35 → 14 |
+| 200,000 | 4096 | 4 | 1473 | 1022 | 31 % | 995 → 646 | 112 → 23 | 35 → 32 |
+| 12,000 | 3896 | 1 | 5258 | 3774 | 28 % | 3776 → 2545 | 306 → 25 | 62 → 14 |
+
+The two binaries' dense arms, the same work, differ by up to 6 %, so the
+savings are good to about that. The time left under "screen" is not phases;
+it was not itemised.
+
+**After the review's changes**, the same protocol once more (container slower
+throughout, its dense arms at 1.5-1.6 s). The gain is there, and a model with
+every pixel nonzero, which is turned away after its first 64 rows, shows no
+cost beyond the scatter of the dense arms:
+
+| Pixels | Threads | Main | List | Time saved | Setup |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 12,000 | 4 | 1633 | 1131 | 31 % | 40 → 22 |
+| 200,000 | 4 | 1570 | 1173 | 25 % | 37 → 48 |
+| 16,777,216 (dense path) | 4 | 1487 | 1532 | −3 % (dense arms: −2 %) | 34 → 40 |
+
+### Expected on nash
+
+Applying the 12,000-pixel row's fractions to the table of receipts: 18 s of
+250 s at 16 threads (7 % of prediction, 1.2 % of the run's wall) and about
+220 s of 2,822 s at one thread (8 %, 1.7 %). This assumes that the
+container's fractions carry over, and counts early cycles, where the first
+part already helps, as full. Setup is left out.
+
+### For the coordinator
+
+- Still to do on nash: `sparse_prediction_timing` on an R0s model FITS, and
+  the R0s images' pixels against main's (expected identical).
+- `dirty2vis`'s setup takes 8.1 s per R0s image at 16 threads and 8.4 s at
+  one, and 14.8 s in the solves: serial, about 39 s of the run's wall. That
+  is more than this change saves. The likely cause, not shown, is the serial
+  zeroing of the work grids, which are freed between uses.
