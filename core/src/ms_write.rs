@@ -4765,6 +4765,13 @@ impl TsmW {
                 });
             }
         }
+        // Two entries for one file (a damaged header) would hide an overlap
+        // from the check below, which goes by the entry's index.
+        let mut seqs: Vec<u32> = self.h.files.iter().flatten().map(|f| f.seq).collect();
+        seqs.sort_unstable();
+        if seqs.windows(2).any(|w| w[0] == w[1]) {
+            return Ok(false);
+        }
         // Hypercubes that overlap in the file: tiles on two threads at once.
         let mut places: Vec<(usize, u64, u64)> = jobs
             .iter()

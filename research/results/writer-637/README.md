@@ -71,6 +71,16 @@ test; all three were real. The new tests fail on that version and pass now.
   the file, now go to `put_cells`.
 - **The no-read test allowed 5 %.** It now allows 4 KiB, a tenth of a tile.
 
+The second review (of `0b6867cb`) found one more. It was real as well.
+
+- **Two file entries for one file.** The overlap check goes by the index of a
+  file entry, but the file's name comes from the entry's sequence number. A
+  damaged header with one number in two entries passed the check, and threads
+  wrote both hypercubes' tiles to the same places in any order. A table with
+  such entries now goes to `put_cells`. The new test failed 7 times in 8 on
+  `0b6867cb` with four threads, and passes there on one thread and on
+  `f3dbbcbe`; with the fix it passed all 5 repeats on four threads.
+
 ## Timing
 
 Timed on `bca10f5f`; repeated on the reviewed version below the table.
