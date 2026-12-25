@@ -1785,6 +1785,15 @@ fn czero<T: Real>() -> Complex<T> {
     Complex::new(T::zero(), T::zero())
 }
 
+/// A new work grid, zeroed on all threads: its pages are first touched here,
+/// which one thread takes far longer over (issue #654). Leaving them to the
+/// gridding tasks costs those more than it saves.
+fn zeroed_grid<T: Real>(setup: &Setup) -> Vec<Complex<T>> {
+    rayon::iter::repeat_n(czero(), setup.nu * setup.nv)
+        .with_min_len(1 << 16)
+        .collect()
+}
+
 /// `SNEL_GEMCLEAN_TRACE`: the start of a gridder stage and its plan.
 fn trace_plan(stage: &str, setup: &Setup) {
     if crate::gemclean::memory::tracing() {
@@ -2692,7 +2701,7 @@ fn grid_images_from<T: Real>(
     // the group's tasks, so with the same bits; `vis2dirty_multi_held`).
     let held = if held == 0 { group } else { held.min(group) };
     while grids.len() < held * nout {
-        grids.push(vec![czero::<T>(); setup.nu * setup.nv]);
+        grids.push(zeroed_grid(setup));
     }
     let mut screen = Vec::new();
     let pool = TilePool::<T>::new();
@@ -3424,7 +3433,7 @@ fn degrid_images<T: Real, const SKIP_EMPTY: bool>(
     let group = plane_group::<T>(setup, 1);
     let group = if held == 0 { group } else { held.min(group) };
     while grids.len() < group {
-        grids.push(vec![czero::<T>(); setup.nu * setup.nv]);
+        grids.push(zeroed_grid(setup));
     }
     let mut screen = Vec::new();
     let out = SyncPtr(vis.as_mut_ptr());
