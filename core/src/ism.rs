@@ -132,6 +132,14 @@ pub(crate) fn ism_col(desc: &ColDesc, binding: &ColBinding) -> Result<IsmCol> {
 }
 
 impl IsmCol {
+    /// The stored value a new column starts with.
+    fn undefined(&self, big: bool) -> Vec<u8> {
+        match &self.kind {
+            IsmKind::Strings(n) => encode_strings(&vec![String::new(); *n], big),
+            _ => vec![0; self.fixed_length() as usize],
+        }
+    }
+
     /// `nelements()` as `ISMBase::init` sees it (indirect columns: 1).
     fn nelements(&self) -> u32 {
         match &self.kind {
@@ -328,10 +336,7 @@ impl Bucket {
 
     /// `ISMBucket::write` into the start of `storage` (the rest is kept).
     fn write(&self, storage: &mut [u8], big: bool) {
-        let use32 = self
-            .rows
-            .iter()
-            .all(|r| r.last().is_none_or(|&l| l <= MAXROWNR32));
+        let use32 = self.use32();
         let mut offset = self.data.len() + 4;
         let mut word = offset as u32;
         if !use32 {
@@ -356,6 +361,20 @@ impl Bucket {
                 offset += 4;
             }
         }
+    }
+
+    /// Whether `write` stores the row numbers in 32 bits.
+    fn use32(&self) -> bool {
+        self.rows
+            .iter()
+            .all(|r| r.last().is_none_or(|&l| l <= MAXROWNR32))
+    }
+
+    /// The bytes `write` needs. `index_leng` counts 64-bit row numbers.
+    fn stored(&self) -> usize {
+        let entry = if self.use32() { 8 } else { 12 };
+        let index: usize = self.rows.iter().map(|r| 4 + entry * r.len()).sum();
+        4 + self.data.len() + index
     }
 
     /// The length of the value at `at` of a column of fixed length `fixed`.
@@ -619,6 +638,146 @@ impl Bucket {
     }
 }
 
+/// What a change of a bucket leaves its manager to do, in this order.
+#[derive(Default)]
+struct Change {
+    /// The values (with their columns) a split put in both halves.
+    shared: Vec<(usize, Vec<u8>)>,
+    /// The value that was replaced.
+    replaced: Option<Vec<u8>>,
+    /// The right half of a split and its first row in the table.
+    right: Option<(u64, Bucket)>,
+}
+
+/// The rows a bucket holds, and the rows of its manager.
+#[derive(Clone, Copy)]
+struct Span {
+    start: u64,
+    rows: u64,
+    nrow: u64,
+}
+
+/// The changes that need room. One that fails changes nothing (issue #676):
+/// a split's halves replace the bucket only once the new value is in one.
+impl Bucket {
+    /// Split for a change of `leng` bytes at `row`, make the change in the
+    /// half that has the row, then take the left half.
+    #[allow(clippy::too_many_arguments)]
+    fn split_for(
+        &mut self,
+        at: Span,
+        c: usize,
+        row: u64,
+        leng: u32,
+        p: &Params,
+        change: impl FnOnce(&mut Bucket, Span, u64) -> Result<Change>,
+    ) -> Result<Change> {
+        let (mut left, mut right, dup, split) =
+            self.split(at.start, at.rows, at.nrow, c, row, leng, p)?;
+        if split == 0 || split >= at.rows {
+            // One half would have no rows, so no place in the index.
+            return err(DOES_NOT_FIT);
+        }
+        let shared = (0..dup.len())
+            .filter(|&i| dup[i])
+            .map(|i| (i, right.value(i, right.offset_index(i, 0), p).to_vec()))
+            .collect();
+        let (half, start, rows) = if row >= split {
+            (&mut right, split, at.rows - split)
+        } else {
+            (&mut left, 0, split)
+        };
+        let span = Span {
+            start: at.start + start,
+            rows,
+            ..at
+        };
+        let done = change(half, span, row - start)?;
+        *self = left;
+        Ok(Change {
+            shared,
+            replaced: done.replaced,
+            right: Some((at.start + split, right)),
+        })
+    }
+
+    /// `ISMColumn::replaceData` of the value at index `idx` of column `c`,
+    /// the one of `row`.
+    #[allow(clippy::too_many_arguments)]
+    fn replace_data(
+        &mut self,
+        at: Span,
+        row: u64,
+        c: usize,
+        idx: usize,
+        data: &[u8],
+        can_split: bool,
+        p: &Params,
+    ) -> Result<Change> {
+        let old = self.length(p.fixed[c], self.offs[c][idx], p.big);
+        let new = data.len() as u32;
+        if self.can_replace(new, old, p) {
+            let replaced = Some(self.value(c, idx, p).to_vec());
+            self.replace(c, idx, data, old, p.big);
+            return Ok(Change {
+                replaced,
+                ..Change::default()
+            });
+        }
+        if !can_split {
+            return err(DOES_NOT_FIT);
+        }
+        self.split_for(at, c, row, new.wrapping_sub(old), p, |half, _, row| {
+            // casacore does not ask again whether the value fits, and its
+            // question counts more bytes than are stored: only a bucket that
+            // cannot be stored is refused.
+            let idx = half.offset_index(c, row);
+            let replaced = Some(half.value(c, idx, p).to_vec());
+            half.replace(c, idx, data, old, p.big);
+            if half.stored() > p.size as usize {
+                return err(DOES_NOT_FIT);
+            }
+            Ok(Change {
+                replaced,
+                ..Change::default()
+            })
+        })
+    }
+
+    /// `ISMColumn::addData` at index `inx` of column `c`.
+    #[allow(clippy::too_many_arguments)]
+    fn add_data(
+        &mut self,
+        at: Span,
+        row: u64,
+        inx: usize,
+        c: usize,
+        data: &[u8],
+        after_last: bool,
+        can_split: bool,
+        p: &Params,
+    ) -> Result<Change> {
+        if self.can_add(data.len() as u32, p) {
+            self.add(c, row, inx, data);
+            return Ok(Change::default());
+        }
+        if !can_split {
+            return err(DOES_NOT_FIT);
+        }
+        self.split_for(at, c, row, data.len() as u32, p, |half, span, row| {
+            // `ISMColumn::putData` (never splits).
+            let (inx, start, end, _) = half.interval(c, row, 0);
+            if (after_last && row == 0) || start == end {
+                half.replace_data(span, row, c, inx, data, false, p)
+            } else {
+                half.add_data(span, row, inx, c, data, after_last, false, p)
+            }
+        })
+    }
+}
+
+const DOES_NOT_FIT: &str = "IncrementalStMan value does not fit its bucket";
+
 /// `ISMBucket::getSplit` (unsigned arithmetic, as casacore's).
 fn get_split(tot: u32, row_leng: &[u32], cum: &[u32]) -> usize {
     let nr = row_leng.len();
@@ -776,6 +935,33 @@ struct Slot {
     data: Option<Bucket>,
     dirty: bool,
     lru: u32,
+}
+
+/// How a put changes the bucket of its row.
+#[derive(Clone, Copy)]
+enum PutChange {
+    /// The row's value alone, or the bucket's first, is replaced.
+    Replace,
+    /// The value is added where the interval of the row's value starts or
+    /// ends.
+    Add,
+    /// The row is inside an interval: its value is added again after the
+    /// row, then the new one at the row.
+    Within,
+    /// The row joins a neighbour with an equal value.
+    Shrink,
+}
+
+/// A put found in its bucket.
+struct Put {
+    slot: usize,
+    at: Span,
+    /// The index `Bucket::interval` gives.
+    inx: usize,
+    /// The value the row has.
+    current: Vec<u8>,
+    after_last: bool,
+    change: PutChange,
 }
 
 /// casacore's `BucketCache` for one IncrementalStMan.
@@ -1082,6 +1268,12 @@ impl IsmW {
         if bucket_size >= 1 << 28 {
             return err("IncrementalStMan: bucketSize exceeds 28 bits");
         }
+        let first: usize = cols.iter().map(|c| 12 + c.undefined(big).len()).sum();
+        if 4 + first > bucket_size as usize {
+            return err(format!(
+                "IncrementalStMan {name}: a bucket of {bucket_size} bytes does not hold a row"
+            ));
+        }
         let path = dir.join(format!("table.f{seq}"));
         let fixed = cols.iter().map(IsmCol::fixed_length).collect();
         let uniq = cols
@@ -1152,25 +1344,13 @@ impl IsmW {
         self.cache.cur = 1;
         for c in 0..ncol {
             let slot = self.get_bucket_nr(0)?;
-            let value = match &self.cols[c].kind {
-                IsmKind::Values(n) => {
-                    let n = *n;
-                    match self.cols[c].dtype {
-                        DataType::Bool => vec![0u8; n.div_ceil(8)],
-                        dt => vec![0u8; n * dt.size()],
-                    }
-                }
-                IsmKind::Strings(n) => encode_strings(&vec![String::new(); *n], self.big),
-                IsmKind::Indirect(_) => {
-                    if self.arrays.is_none() {
-                        let (path, big) = (self.array_path.clone(), self.big);
-                        self.arrays = Some(crate::multifile::with_log(self.mf.as_ref(), || {
-                            ArrayFile::open_ext(&path, big, 1, true)
-                        })?);
-                    }
-                    vec![0u8; 8]
-                }
-            };
+            let value = self.cols[c].undefined(self.big);
+            if matches!(self.cols[c].kind, IsmKind::Indirect(_)) && self.arrays.is_none() {
+                let (path, big) = (self.array_path.clone(), self.big);
+                self.arrays = Some(crate::multifile::with_log(self.mf.as_ref(), || {
+                    ArrayFile::open_ext(&path, big, 1, true)
+                })?);
+            }
             let col = &mut self.cols[c];
             // A new manager's columns start at 0 (constructor); at a
             // recreate only `ISMIndColumn::doCreate` resets it.
@@ -1299,7 +1479,11 @@ impl IsmW {
         if n < self.cache.cur {
             self.get_slot(n)?;
             let a = self.cache.actual;
-            self.read_bucket(a)?;
+            if let Err(e) = self.read_bucket(a) {
+                // The slot does not hold the bucket.
+                self.cache.slot_of.remove(&n);
+                return Err(e);
+            }
         } else {
             self.initialize_buckets(n)?;
         }
@@ -1405,155 +1589,131 @@ impl IsmW {
         arrays.put_ref_count(offset, (n as i32 + delta) as u32)
     }
 
-    fn handle_split(&mut self, right: &Bucket, dup: &[bool]) -> Result<()> {
-        for (i, &d) in dup.iter().enumerate() {
-            if d {
-                let v = right
-                    .value(i, right.offset_index(i, 0), &self.params())
-                    .to_vec();
-                self.change_ref(i, &v, 1)?;
-            }
-        }
-        Ok(())
-    }
-
     // -- ISMColumn writes ---------------------------------------------------
 
-    /// `ISMColumn::replaceData` on bucket `b`; a split's right bucket is
-    /// returned with its first row (to be added by the caller).
-    #[allow(clippy::too_many_arguments)]
-    fn replace_data(
-        &mut self,
-        b: &mut Bucket,
-        bstart: u64,
-        bnrrow: u64,
-        brow: u64,
-        c: usize,
-        idx: usize,
-        data: &[u8],
-        can_split: bool,
-    ) -> Result<Option<(u64, Bucket)>> {
-        let big = self.big;
-        let old = b.length(self.fixed[c], b.offs[c][idx], big);
-        if b.can_replace(data.len() as u32, old, &self.params()) {
-            let v = b.value(c, idx, &self.params()).to_vec();
-            self.change_ref(c, &v, -1)?;
-            b.replace(c, idx, data, old, big);
-            return Ok(None);
-        }
-        if !can_split {
-            return err("IncrementalStMan value does not fit its bucket");
-        }
-        let (left, mut right, dup, split) = b.split(
-            bstart,
-            bnrrow,
-            self.nrow,
-            c,
-            brow,
-            (data.len() as u32).wrapping_sub(old),
-            &self.params(),
-        )?;
-        self.handle_split(&right, &dup)?;
-        *b = left;
-        if brow >= split {
-            let row = brow - split;
-            let i = right.offset_index(c, row);
-            let v = right.value(c, i, &self.params()).to_vec();
-            self.change_ref(c, &v, -1)?;
-            right.replace(c, i, data, old, big);
-        } else {
-            let i = b.offset_index(c, brow);
-            let v = b.value(c, i, &self.params()).to_vec();
-            self.change_ref(c, &v, -1)?;
-            b.replace(c, i, data, old, big);
-        }
-        Ok(Some((split + bstart, right)))
-    }
-
-    /// `ISMColumn::addData` on bucket `b`.
-    #[allow(clippy::too_many_arguments)]
-    fn add_data(
-        &mut self,
-        b: &mut Bucket,
-        bstart: u64,
-        bnrrow: u64,
-        brow: u64,
-        inx: usize,
-        c: usize,
-        data: &[u8],
-        after_last: bool,
-        can_split: bool,
-    ) -> Result<Option<(u64, Bucket)>> {
-        if b.can_add(data.len() as u32, &self.params()) {
-            b.add(c, brow, inx, data);
-            return Ok(None);
-        }
-        if !can_split {
-            return err("IncrementalStMan value does not fit its bucket");
-        }
-        let (left, mut right, dup, split) = b.split(
-            bstart,
-            bnrrow,
-            self.nrow,
-            c,
-            brow,
-            data.len() as u32,
-            &self.params(),
-        )?;
-        self.handle_split(&right, &dup)?;
-        *b = left;
-        if brow >= split {
-            self.put_data(
-                &mut right,
-                bstart + split,
-                bnrrow - split,
-                brow - split,
-                c,
-                data,
-                after_last,
-            )?;
-        } else {
-            self.put_data(b, bstart, split, brow, c, data, after_last)?;
-        }
-        Ok(Some((split + bstart, right)))
-    }
-
-    /// `ISMColumn::putData` (never splits).
-    #[allow(clippy::too_many_arguments)]
-    fn put_data(
-        &mut self,
-        b: &mut Bucket,
-        bstart: u64,
-        bnrrow: u64,
-        brow: u64,
-        c: usize,
-        data: &[u8],
-        after_last: bool,
-    ) -> Result<()> {
-        let (inx, start, end, _) = b.interval(c, brow, 0);
-        let r = if (after_last && brow == 0) || start == end {
-            self.replace_data(b, bstart, bnrrow, brow, c, inx, data, false)?
-        } else {
-            self.add_data(b, bstart, bnrrow, brow, inx, c, data, after_last, false)?
-        };
-        debug_assert!(r.is_none());
-        Ok(())
-    }
-
-    /// Run a split-capable operation on the bucket in `slot`, then add the
-    /// split's right bucket, as casacore does at the end of the operation.
-    fn on_slot<F>(&mut self, slot: usize, f: F) -> Result<()>
+    /// Change the bucket in `slot`, then the reference counts of what the
+    /// change shared or replaced, then add a split's right bucket, as
+    /// casacore does at the end of the operation.
+    fn on_slot<F>(&mut self, c: usize, slot: usize, f: F) -> Result<()>
     where
-        F: FnOnce(&mut Self, &mut Bucket) -> Result<Option<(u64, Bucket)>>,
+        F: FnOnce(&mut Bucket, &Params) -> Result<Change>,
     {
         let mut b = self.cache.slots[slot]
             .data
             .take()
             .ok_or_else(|| MsError("IncrementalStMan cache slot is empty".into()))?;
-        let r = f(self, &mut b);
+        let change = f(&mut b, &self.params());
         self.cache.slots[slot].data = Some(b);
-        if let Some((row, right)) = r? {
+        let change = change?;
+        for (i, v) in &change.shared {
+            self.change_ref(*i, v, 1)?;
+        }
+        if let Some(v) = &change.replaced {
+            self.change_ref(c, v, -1)?;
+        }
+        if let Some((row, right)) = change.right {
             self.add_bucket(row, right)?;
+        }
+        Ok(())
+    }
+
+    /// The bucket at position `i` of the index, without the cache's
+    /// bookkeeping.
+    fn peek_bucket(&self, i: usize) -> Result<(Span, Bucket)> {
+        let n = self.index.bucket[i];
+        let span = Span {
+            start: self.index.rows[i],
+            rows: self.index.rows[i + 1] - self.index.rows[i],
+            nrow: self.nrow,
+        };
+        let held = self.cache.slot_of.get(&n);
+        if let Some(b) = held.and_then(|&s| self.cache.slots[s].data.as_ref()) {
+            return Ok((span, b.clone()));
+        }
+        let mut file = self.file.try_clone()?;
+        let bytes = read_at(&mut file, self.bucket_offset(n), self.bucket_size as usize)?;
+        Ok((span, Bucket::read(&bytes, self.cols.len(), self.big)?))
+    }
+
+    /// Refuse a value `put_value` would find no room for, before it changes
+    /// anything: its changes, of which a later one can fail after an earlier
+    /// was made, are tried on copies when the bucket is not roomy enough.
+    fn check_room(&self, c: usize, row: u64, value: &[u8], put: &Put) -> Result<()> {
+        let p = self.params();
+        let b = self.slot_ref(put.slot);
+        let (at, brow, inx) = (put.at, row - put.at.start, put.inx);
+        let new = value.len() as u32;
+        let old = put.current.len() as u32;
+        match put.change {
+            PutChange::Within => {
+                // The old value again after the row, then the new one.
+                if b.can_add(old + new + 12, &p) {
+                    return Ok(());
+                }
+                let mut left = b.clone();
+                let done = left.add_data(at, brow + 1, inx, c, &put.current, false, true, &p)?;
+                let (mut half, mut span) = (left, at);
+                if let Some((start, right)) = done.right {
+                    if row >= start {
+                        half = right;
+                        span.start = start;
+                        span.rows = at.start + at.rows - start;
+                    } else {
+                        span.rows = start - at.start;
+                    }
+                }
+                let brow = row - span.start;
+                let (inx, start, end, _) = half.interval(c, brow, span.rows);
+                if start == end {
+                    half.replace_data(span, brow, c, inx, value, true, &p)?;
+                } else {
+                    half.add_data(span, brow, inx, c, value, false, true, &p)?;
+                }
+            }
+            PutChange::Replace if !put.after_last && b.can_replace(new, old, &p) => {}
+            PutChange::Add if !put.after_last && b.can_add(new, &p) => {}
+            PutChange::Replace | PutChange::Add | PutChange::Shrink => {
+                let next = self.index.index(row) + 1;
+                let fits = match put.change {
+                    PutChange::Replace => b.can_replace(new, old, &p),
+                    PutChange::Add => b.can_add(new, &p),
+                    _ => true,
+                };
+                if fits && (!put.after_last || next == self.index.nused()) {
+                    return Ok(());
+                }
+                let mut left = b.clone();
+                let done = match put.change {
+                    PutChange::Replace => left.replace_data(at, brow, c, inx, value, true, &p)?,
+                    PutChange::Add => {
+                        left.add_data(at, brow, inx, c, value, put.after_last, true, &p)?
+                    }
+                    _ => Change::default(),
+                };
+                if !put.after_last {
+                    return Ok(());
+                }
+                // `put_from_row`: the value starts every later bucket.
+                let first = done.right.filter(|(start, _)| *start > row);
+                let first = first.map(|(start, b)| {
+                    let rows = at.start + at.rows - start;
+                    Ok((Span { start, rows, ..at }, b))
+                });
+                let later = (next..self.index.nused()).map(|i| self.peek_bucket(i));
+                for bucket in first.into_iter().chain(later) {
+                    let (mut span, mut b) = bucket?;
+                    loop {
+                        let idx = b.offset_index(c, 0);
+                        let done = b.replace_data(span, 0, c, idx, value, true, &p)?;
+                        let Some((start, right)) = done.right else {
+                            break;
+                        };
+                        span.rows = span.start + span.rows - start;
+                        span.start = start;
+                        b = right;
+                    }
+                }
+            }
         }
         Ok(())
     }
@@ -1562,30 +1722,28 @@ impl IsmW {
     fn put_from_row(&mut self, c: usize, row: u64, data: &[u8]) -> Result<()> {
         let mut cursor = 0;
         let mut start = row;
-        let mut nrrow = 0;
-        self.next_bucket(&mut cursor, &mut start, &mut nrrow)?;
-        while let Some(slot) = self.next_bucket(&mut cursor, &mut start, &mut nrrow)? {
+        let mut rows = 0;
+        self.next_bucket(&mut cursor, &mut start, &mut rows)?;
+        while let Some(slot) = self.next_bucket(&mut cursor, &mut start, &mut rows)? {
             self.set_bucket_dirty();
-            let (bstart, bn) = (start, nrrow);
-            self.on_slot(slot, |s, b| {
+            let nrow = self.nrow;
+            let at = Span { start, rows, nrow };
+            self.on_slot(c, slot, |b, p| {
                 let idx = b.offset_index(c, 0);
-                s.replace_data(b, bstart, bn, 0, c, idx, data, true)
+                b.replace_data(at, 0, c, idx, data, true, p)
             })?;
             self.change_ref(c, data, 1)?;
         }
         Ok(())
     }
 
-    /// `ISMColumn::putValue` of a stored value at `row`.
+    /// `ISMColumn::putValue` of a stored value at `row`. A value that finds
+    /// no room is refused before anything changes (issue #676).
     pub(crate) fn put_value(&mut self, c: usize, row: u64, value: &[u8]) -> Result<()> {
         let (slot, bstart, bnrrow) = self.get_bucket(row)?;
         let brow = row - bstart;
         let (inx, stint, endint, offset) = self.slot_ref(slot).interval(c, brow, bnrrow);
-        let mut after_last = false;
-        if row >= self.cols[c].last_row_put {
-            after_last = true;
-            self.cols[c].last_row_put = row + 1;
-        }
+        let after_last = row >= self.cols[c].last_row_put;
         self.cols[c].invalidate();
         let big = self.big;
         let current = {
@@ -1594,9 +1752,11 @@ impl IsmW {
             b.data[offset as usize..(offset + n) as usize].to_vec()
         };
         if values_equal(&self.cols[c], value, &current, big) {
+            if after_last {
+                self.cols[c].last_row_put = row + 1;
+            }
             return Ok(());
         }
-        self.set_bucket_dirty();
         let mut equal_prev = false;
         let mut equal_next = false;
         let mut next_inx = inx;
@@ -1617,65 +1777,89 @@ impl IsmW {
                 .to_vec();
             equal_next = values_equal(&self.cols[c], value, &next, big);
         }
+        let single = stint == endint;
+        let change = if after_last {
+            if brow == 0 {
+                PutChange::Replace
+            } else if equal_prev {
+                PutChange::Shrink
+            } else {
+                PutChange::Add
+            }
+        } else if equal_prev || equal_next {
+            PutChange::Shrink
+        } else if single {
+            PutChange::Replace
+        } else if brow > stint && brow < endint {
+            PutChange::Within
+        } else {
+            PutChange::Add
+        };
+        let at = Span {
+            start: bstart,
+            rows: bnrrow,
+            nrow: self.nrow,
+        };
+        let put = Put {
+            slot,
+            at,
+            inx,
+            current,
+            after_last,
+            change,
+        };
+        self.check_room(c, row, value, &put)?;
+        if after_last {
+            self.cols[c].last_row_put = row + 1;
+        }
+        self.set_bucket_dirty();
         let p_fixed = self.fixed.clone();
         let params = |big| Params {
             big,
             size: 0,
             fixed: &p_fixed,
         };
-        if after_last {
-            if brow == 0 {
-                self.on_slot(slot, |s, b| {
-                    s.replace_data(b, bstart, bnrrow, brow, c, inx, value, true)
-                })?;
-            } else if equal_prev {
-                let p = params(big);
-                self.slot_mut(slot).shift_left(c, inx, 1, &p);
-            } else {
-                self.on_slot(slot, |s, b| {
-                    s.add_data(b, bstart, bnrrow, brow, inx, c, value, true, true)
+        match put.change {
+            PutChange::Replace => {
+                self.on_slot(c, slot, |b, p| {
+                    b.replace_data(at, brow, c, inx, value, true, p)
                 })?;
             }
+            PutChange::Add => {
+                self.on_slot(c, slot, |b, p| {
+                    b.add_data(at, brow, inx, c, value, after_last, true, p)
+                })?;
+            }
+            PutChange::Within => {
+                self.on_slot(c, slot, |b, p| {
+                    b.add_data(at, brow + 1, inx, c, &put.current, false, true, p)
+                })?;
+                self.change_ref(c, &put.current, 1)?;
+                return self.put_value(c, row, value);
+            }
+            PutChange::Shrink => {
+                let p = params(big);
+                let b = self.slot_mut(slot);
+                if after_last {
+                    b.shift_left(c, inx, 1, &p);
+                } else if equal_prev && equal_next {
+                    b.shift_left(c, inx, 2, &p);
+                } else if equal_prev && !single {
+                    b.rows[c][inx] += 1;
+                } else {
+                    if single {
+                        b.shift_left(c, inx, 1, &p);
+                    }
+                    if equal_next {
+                        b.rows[c][inx] -= 1;
+                    }
+                }
+            }
+        }
+        if after_last {
             return self.put_from_row(c, row, value);
         }
-        if equal_prev && equal_next {
-            let p = params(big);
-            self.slot_mut(slot).shift_left(c, inx, 2, &p);
-            return Ok(());
-        }
-        let single = stint == endint;
-        if equal_prev {
-            if single {
-                let p = params(big);
-                self.slot_mut(slot).shift_left(c, inx, 1, &p);
-            } else {
-                self.slot_mut(slot).rows[c][inx] += 1;
-            }
-            return Ok(());
-        }
-        if equal_next {
-            if single {
-                let p = params(big);
-                self.slot_mut(slot).shift_left(c, inx, 1, &p);
-            }
-            self.slot_mut(slot).rows[c][inx] -= 1;
-            return Ok(());
-        }
-        if single {
-            return self.on_slot(slot, |s, b| {
-                s.replace_data(b, bstart, bnrrow, brow, c, inx, value, true)
-            });
-        }
-        if brow > stint && brow < endint {
-            self.on_slot(slot, |s, b| {
-                s.add_data(b, bstart, bnrrow, brow + 1, inx, c, &current, false, true)
-            })?;
-            self.change_ref(c, &current, 1)?;
-            return self.put_value(c, row, value);
-        }
-        self.on_slot(slot, |s, b| {
-            s.add_data(b, bstart, bnrrow, brow, inx, c, value, false, true)
-        })
+        Ok(())
     }
 
     /// `ISMColumn::getValue`: the stored value at `row` (sets the rows for

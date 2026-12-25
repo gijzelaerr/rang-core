@@ -4054,11 +4054,11 @@ impl TsmW {
             Some(i) => i,
             None => {
                 let file = self.h.files.len();
+                File::create(self.dir.join(format!("table.f{}_TSM{file}", self.h.seq)))?;
                 self.h.files.push(Some(TsmFileEntry {
                     seq: file as u32,
                     length: 0,
                 }));
-                File::create(self.dir.join(format!("table.f{}_TSM{file}", self.h.seq)))?;
                 self.sized.remove(&file);
                 self.event(crate::multifile::Event::Create(format!(
                     "table.f{}_TSM{file}",
@@ -4262,6 +4262,11 @@ impl TsmW {
             && let Some((_, gshape, graw)) = crate::tiled::array_field(g, name)
         {
             let n = gshape.first().copied().unwrap_or(0);
+            if n > length || graw.len() != n.max(0) as usize * dt.size() {
+                return err(format!(
+                    "{name}: {n} coordinate values do not fit an axis of {length}"
+                ));
+            }
             let start = (length - n) as usize * dt.size();
             let g = to_order(dt, &graw, true);
             native[start..start + g.len()].copy_from_slice(&g);
@@ -4327,6 +4332,17 @@ impl TsmW {
                 self.h.hypercolumn
             ));
         }
+        // What can be refused comes before the first change.
+        let mut rec = values;
+        for (axis, c) in self.coord_columns() {
+            Self::extend_coordinates(
+                &mut rec,
+                &self.names[c],
+                self.h.dtypes[c],
+                shape[axis],
+                None,
+            )?;
+        }
         let file = if shape[nrdim - 1] == 0 {
             self.h.files.push(None);
             self.h.files.len() - 1
@@ -4346,16 +4362,6 @@ impl TsmW {
             )));
         }
         let offset = self.h.files[file].as_ref().unwrap().length;
-        let mut rec = values;
-        for (axis, c) in self.coord_columns() {
-            Self::extend_coordinates(
-                &mut rec,
-                &self.names[c],
-                self.h.dtypes[c],
-                shape[axis],
-                None,
-            )?;
-        }
         let cube = Self::new_cube(
             shape,
             tile,
@@ -4396,9 +4402,10 @@ impl TsmW {
                 self.h.hypercolumn
             ));
         }
-        self.extend_cube(index, incr)?;
+        // What can be refused comes before the first change.
         let nrdim = self.h.nrdim as usize;
-        let length = self.h.cubes[index].shape[nrdim - 1];
+        let length = shape[nrdim - 1] + incr as i64;
+        let mut coordinates = None;
         if let Some(&(_, c)) = self.coord_columns().iter().find(|(a, _)| *a == nrdim - 1) {
             let mut rec = crate::tiled::parse_values(&self.h.cubes[index].values)?;
             Self::extend_coordinates(
@@ -4408,7 +4415,11 @@ impl TsmW {
                 length,
                 Some(&values),
             )?;
-            self.h.cubes[index].values = crate::tiled::values_bytes(&rec);
+            coordinates = Some(crate::tiled::values_bytes(&rec));
+        }
+        self.extend_cube(index, incr)?;
+        if let Some(values) = coordinates {
+            self.h.cubes[index].values = values;
         }
         self.update_data_row_map(index, incr);
         self.write_header = true;
@@ -5925,6 +5936,10 @@ impl TableWriter {
         for m in &self.mgrs {
             if let Mgr::Other(reason) = m {
                 return err(format!("rows cannot be added: {reason}"));
+            }
+            // Before any manager has added them.
+            if matches!(m, Mgr::Tsm(_)) && self.nrows.saturating_add(n) > 0x7fff_ffff {
+                return err("tiled managers of 2^31 rows or more are not supported");
             }
         }
         let old = self.nrows;
