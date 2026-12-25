@@ -217,14 +217,22 @@ def test_a_refused_prediction_leaves_the_ms_unchanged(tmp_path, monkeypatch, mod
         core_model.write_model_data(ms, tmp_path / "m", 0, stage="test")
 
     def refused(match, **kw):
-        before = _files(ms)
+        # The MS and what lies beside it (the flag backup).
+        before = _files(tmp_path)
         with pytest.raises(ValueError, match=match):
             core_model.write_model_data(ms, tmp_path / "m", 0, stage="test", **kw)
-        assert _files(ms) == before
+        assert _files(tmp_path) == before
 
     assert not len(core_model.selected_rows(ms, 0, scans=[99]))
     refused("no appropriate kernel", epsilon=1e-30)
     refused("no appropriate kernel", epsilon=1e-30, scans=[99])
+    # An odd image, for a model and for an empty one.
+    good = (tmp_path / "m-model.fits").read_bytes()
+    for value in (1.0, 0.0):
+        write_fits(tmp_path / "m-model.fits", np.full((33, 33), value), 0.01, CENTRE)
+        refused("must be even")
+        refused("must be even", scans=[99])
+    (tmp_path / "m-model.fits").write_bytes(good)
     # Too many w-planes, in the last block only.
     monkeypatch.setattr(core_model._core, "gemclean_block_rows", lambda nchan: 16)
     last = int(core_model.selected_rows(ms, 0)[-1])

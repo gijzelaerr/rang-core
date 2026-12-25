@@ -192,11 +192,11 @@ def test_a_refused_prediction_leaves_the_ms_unchanged(tmp_path, spectral_pol):
         far = t.getcol("UVW")
         far[int(rows[-1]), 2] = 1e14
         t.putcol("UVW", far)
-    before = g6._files(ms)
+    before = g6._files(tmp_path)  # with what lies beside the MS
     for match, epsilon in (("too many w", 1e-6), ("no appropriate", 1e-30)):
         with pytest.raises(line_transfer.TransferError, match=match):
             line_transfer.transfer(
                 ms, tmp_path / "m", 0, channels_out=3, spectral_pol=spectral_pol,
                 epsilon=epsilon,
             )  # fmt: skip
-        assert g6._files(ms) == before
+        assert g6._files(tmp_path) == before
