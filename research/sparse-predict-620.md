@@ -306,10 +306,12 @@ take the dense path, without the first part's column skip either:
   are finite (`screens_finite`). It takes inputs far outside astronomy, such as
   w near 1e298. The first part's column skip on main has this fault too;
 - an explicit grid smaller than the image, where several pixels share a grid
-  cell and the last one counts, empty or not.
+  cell and the last one counts, empty or not. Such grids are refused since
+  #655, so the exclusion and its test are gone, and `rejects_bad_input` tests
+  the refusal.
 
-`pixel_list_keeps_exceptional_values` holds all three, and fails without the
-exclusions. It also covers subnormal, largest, infinite and NaN pixels, and
+`pixel_list_keeps_exceptional_values` holds the first two, and fails without
+their exclusions. It also covers subnormal, largest, infinite and NaN pixels, and
 exactly 63 and 64 nonzero pixels where the cutoff is 63.
 `skipping_empty_columns_keeps_visibility_bits` covers both routes: 120
 cases, f32 and f64, no w-gridding, centred and shifted, 0 to 42 columns,

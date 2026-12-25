@@ -34,6 +34,10 @@ the release notes are the section of this file for that version.
   precision its products were already rounded to: half the bytes per cached scale, every image byte-identical (issue #157;
   peak heap 5.07 to 4.87 GB on a 2,048² cut with 8 joined channels, `research/imaging-profile-157.md`).
 
+### Fixes
+
+- An explicit gridder grid smaller than the image is refused (issue #655): it panicked, or let image rows overwrite each other.
+
 ### Speed
 
 - Writing a tiled column (MODEL_DATA, CORRECTED_DATA, FLAG) no longer reads each tile before overwriting it: a put of 1 MiB
@@ -44,7 +48,8 @@ the release notes are the section of this file for that version.
   About 30 % less time per prediction on a small cut at 4096² in a 4-core container; a full prediction gains less, since its
   degridding is unchanged. Not yet timed at full size (`research/sparse-predict-620.md`).
 - New gridder work grids are zeroed on all threads instead of one (issue #654): 142 to 51 ms per pass on 4 threads for two
-  6160² grids in a container. Every output is bit-identical and peak memory is unchanged. Not yet timed at full size.
+  6160² grids in a container. Every output is bit-identical. Peak memory was the same in that
+  test, 891 MB. Not yet timed at full size.
 
 ### Documentation
 
