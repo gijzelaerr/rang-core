@@ -116,3 +116,70 @@ def test_refusals(three, tmp_path):
                                 "-no-update-model-required", str(a), str(other)])  # fmt: skip
     assert code == 2
     assert not (tmp_path / "x-image.fits").exists()
+
+
+def _files(root):
+    return {
+        p.relative_to(root).as_posix(): p.read_bytes()
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
+
+
+@pytest.mark.parametrize("column", [False, True])
+@pytest.mark.parametrize("fault", ["w-planes", "type"])
+def test_a_refused_ms_leaves_the_others_unwritten(
+    three, tmp_path, capfd, column, fault
+):
+    """Issue #669: every MS is checked before the first is written, by
+    -predict and after imaging, in either order."""
+    work = tmp_path / "ms"
+    work.mkdir()
+    a, b = [Path(shutil.copytree(p, work / p.name)) for p in three[:2]]
+    name = str(tmp_path / "m")
+    images = ["-name", name, *OPTS, "-no-update-model-required"]
+    assert _core.gemclean_main([*images, str(a), str(b)]) == 0
+    predict = ["-predict", "-name", name, "-field", "0", "-j", "2"]
+    if column:
+        assert _core.gemclean_main([*predict, str(a), str(b)]) == 0
+        assert np.abs(_cols(a)["MODEL_DATA"]).max() > 0
+    if fault == "w-planes":
+        with core_ms_write.open_table(b, readonly=False) as t:
+            uvw = t.getcol("UVW")
+            uvw[-1, 2] = 1e14
+            t.putcol("UVW", uvw)
+        predict += ["-model-column", "MODEL_DATA"]
+        want = "too many w planes"
+    else:
+        # A column of `b` that cannot hold a model; `a` has no such column.
+        with core_ms_write.open_table(b, readonly=False) as t:
+            desc = core_ms_write.makearrcoldesc("OTHER", 0.0, shape=[4], ndim=1)
+            t.addcols(desc)
+        predict += ["-model-column", "OTHER"]
+        want = "not a complex array column"
+    before = _files(work)
+    for order in ([a, b], [b, a]):
+        capfd.readouterr()
+        assert _core.gemclean_main([*predict, *map(str, order)]) == 2
+        error = capfd.readouterr().err
+        assert want in error and "b.ms" in error
+        assert _files(work) == before
+    if fault == "type":
+        imaging = ["-name", name, *OPTS, "-model-column", "OTHER"]
+        assert _core.gemclean_main([*imaging, str(a), str(b)]) == 2
+        assert want in capfd.readouterr().err
+        assert _files(work) == before
+
+
+def test_an_infinite_scale_is_refused(three, tmp_path, capfd):
+    a = Path(shutil.copytree(three[0], tmp_path / "ms" / "a.ms"))
+    name = str(tmp_path / "m")
+    images = ["-name", name, *OPTS, "-no-update-model-required", str(a)]
+    assert _core.gemclean_main(images) == 0
+    before = _files(tmp_path / "ms")
+    for scale in ("inf", "nan", "-1asec"):
+        capfd.readouterr()
+        predict = ["-predict", "-name", name, "-field", "0", "-scale", scale, str(a)]
+        assert _core.gemclean_main(predict) == 2
+        assert "-scale must be positive and finite" in capfd.readouterr().err
+    assert _files(tmp_path / "ms") == before

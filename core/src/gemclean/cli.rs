@@ -1053,10 +1053,8 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     if !(a.predict && a.size == 0) && (a.size < 2 || !a.size.is_multiple_of(2)) {
         return Err("-size must be an even number of pixels".into());
     }
-    if !(a.predict && a.scale == 0.0)
-        && a.scale.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater)
-    {
-        return Err("-scale must be positive".into());
+    if !(a.predict && a.scale == 0.0) && !(a.scale > 0.0 && a.scale.is_finite()) {
+        return Err("-scale must be positive and finite".into());
     }
     doppler_options(&mut a)?;
     if a.channels_out == 0 || a.average_channels == 0 {
@@ -5731,6 +5729,13 @@ fn write_model(args: &Args) -> Result<String, String> {
         return Ok(written_json(&w, seconds));
     }
     // Issue #135: the model column of each MS, from the same model images.
+    // All are checked before the first is written (issue #669); a check holds
+    // one MS's predictor at a time.
+    for ms in &args.ms_list {
+        let (sel, pred) = model_predictor(args, ms)?;
+        predict::check_model_column(ms, &sel, &args.model_column, &pred)
+            .map_err(|e| format!("{}: {e}", ms.display()))?;
+    }
     let mut out = Vec::new();
     for ms in &args.ms_list {
         let (w, seconds) = write_model_to(args, ms)?;
@@ -5744,8 +5749,8 @@ fn write_model(args: &Args) -> Result<String, String> {
     Ok(arr(&out))
 }
 
-fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), String> {
-    let t = Instant::now();
+/// The rows of `ms` the model is predicted for, and its predictor.
+fn model_predictor(args: &Args, ms: &Path) -> Result<(Selection, predict::Predictor), String> {
     let sel = Selection {
         field: args.field,
         scans: args.scans.clone(),
@@ -5781,6 +5786,12 @@ fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), Str
             args.scale.to_degrees() * 3600.0
         ));
     }
+    Ok((sel, pred))
+}
+
+fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), String> {
+    let t = Instant::now();
+    let (sel, pred) = model_predictor(args, ms)?;
     let w = predict::write_model_column(ms, &sel, &args.model_column, &pred)?;
     let seconds = t.elapsed().as_secs_f64();
     println!(

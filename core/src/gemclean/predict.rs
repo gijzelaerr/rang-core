@@ -23,7 +23,7 @@
 use super::fits;
 use super::input::{self, Selection};
 use super::spectral;
-use crate::ms::DataType;
+use crate::ms::{ColumnData, DataType, Table};
 use crate::ms_write::{NewColumn, NewManager, TableWriter};
 use crate::wgridder::{self, Options, Real};
 use rayon::prelude::*;
@@ -543,6 +543,30 @@ fn ms_err(e: crate::ms::MsError) -> String {
     e.to_string()
 }
 
+/// Refuse an existing column `name` that cannot take the model: `complex`
+/// says whether it is a complex array column, `row0` reads its first cell.
+fn check_cell(
+    name: &str,
+    complex: bool,
+    ncorr: usize,
+    nchan: usize,
+    row0: impl FnOnce() -> crate::ms::Result<ColumnData>,
+) -> Result<(), String> {
+    if !complex {
+        return Err(format!("{name} exists but is not a complex array column"));
+    }
+    let first = row0().map_err(|e| {
+        format!("{name}: row 0 cannot be read ({e}); remove the column or write it first")
+    })?;
+    if first.bytes.len() != ncorr * nchan * 8 {
+        return Err(format!(
+            "{name}: row 0 is not a cell of {ncorr} correlations × {nchan} channels; \
+             WSClean would reset it, gemclean refuses (research/g6-predict.md)"
+        ));
+    }
+    Ok(())
+}
+
 /// Make sure the model column exists with DATA's cell shape; returns true
 /// when it was added (then every row is to be written, zero outside the
 /// selection).
@@ -555,18 +579,8 @@ fn ensure_column(
     let cell = ncorr * nchan;
     if let Ok(index) = w.dat.column(name) {
         let desc = &w.dat.columns[index];
-        if desc.dtype != DataType::Complex.code() || !desc.is_array() {
-            return Err(format!("{name} exists but is not a complex array column"));
-        }
-        let first = w.read_column(name, 0, 1).map_err(|e| {
-            format!("{name}: row 0 cannot be read ({e}); remove the column or write it first")
-        })?;
-        if first.bytes.len() != cell * 8 {
-            return Err(format!(
-                "{name}: row 0 is not a cell of {ncorr} correlations × {nchan} channels; \
-                 WSClean would reset it, gemclean refuses (research/g6-predict.md)"
-            ));
-        }
+        let complex = desc.dtype == DataType::Complex.code() && desc.is_array();
+        check_cell(name, complex, ncorr, nchan, || w.read_column(name, 0, 1))?;
         return Ok(false);
     }
     let data = w.dat.column("DATA").map_err(ms_err)?;
@@ -639,15 +653,35 @@ struct Layout {
     read_first: bool,
 }
 
-/// [`write_model_column`] with its layout given; also returns the first row
-/// of every chunk of the model column that was read.
-fn write_model_column_with(
+/// What a checked prediction writes, and where.
+struct Target {
+    band: input::Band,
+    /// The parallel hands.
+    hands: (usize, usize),
+    rows: Vec<u64>,
+    per_chunk: u64,
+    per_block: usize,
+}
+
+/// Refuse, reading only, what [`write_model_column`] with the same arguments
+/// would refuse. With several tables, check them all before writing the
+/// first (issue #669).
+pub fn check_model_column(
+    ms: &Path,
+    sel: &Selection,
+    column: &str,
+    pred: &Predictor,
+) -> Result<(), String> {
+    target(ms, sel, column, pred, &Layout::default()).map(|_| ())
+}
+
+fn target(
     ms: &Path,
     sel: &Selection,
     column: &str,
     pred: &Predictor,
     layout: &Layout,
-) -> Result<(Written, Vec<u64>), String> {
+) -> Result<Target, String> {
     if input::is_source(ms) {
         return Err(format!(
             "{}: the model column is written into an MS only; a store is read, \
@@ -657,7 +691,7 @@ fn write_model_column_with(
     }
     let band = input::band(ms, sel)?;
     pred.check_centre(band.phase_dir)?;
-    let (a, b) = input::parallel_hand_indices(&band.correlations)?;
+    let hands = input::parallel_hand_indices(&band.correlations)?;
     let nchan = band.freq.len();
     let ncorr = band.correlations.len();
     if pred.map.len() != nchan {
@@ -666,6 +700,18 @@ fn write_model_column_with(
             pred.map.len()
         ));
     }
+    let table = Table::open(ms).map_err(ms_err)?;
+    if let Ok(index) = table.column(column) {
+        let desc = &table.columns[index];
+        let complex = desc.dtype == DataType::Complex && desc.is_array;
+        check_cell(column, complex, ncorr, nchan, || {
+            table.read_column(column, 0, 1)
+        })?;
+    } else {
+        // An added column takes DATA's description.
+        table.column("DATA").map_err(ms_err)?;
+    }
+    drop(table);
     let rows = input::selected_rows(ms, sel)?;
     let per_chunk = layout
         .chunk_rows
@@ -678,6 +724,33 @@ fn write_model_column_with(
     input::selected_uvw(ms, &rows, per_block, per_chunk, |uvw| {
         pred.check(uvw, &band.freq)
     })?;
+    Ok(Target {
+        band,
+        hands,
+        rows,
+        per_chunk,
+        per_block,
+    })
+}
+
+/// [`write_model_column`] with its layout given; also returns the first row
+/// of every chunk of the model column that was read.
+fn write_model_column_with(
+    ms: &Path,
+    sel: &Selection,
+    column: &str,
+    pred: &Predictor,
+    layout: &Layout,
+) -> Result<(Written, Vec<u64>), String> {
+    let Target {
+        band,
+        hands: (a, b),
+        rows,
+        per_chunk,
+        per_block,
+    } = target(ms, sel, column, pred, layout)?;
+    let nchan = band.freq.len();
+    let ncorr = band.correlations.len();
     let mut w = TableWriter::open(ms, 10, std::time::Duration::from_secs(1)).map_err(ms_err)?;
     let added = ensure_column(&mut w, column, ncorr, nchan)?;
     let nrows = w.nrows;
