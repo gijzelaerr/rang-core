@@ -75,11 +75,23 @@ def resolve_run(path):
     raise FileNotFoundError(f"{path}: no state.json here or in {beside}")
 
 
-def _read_json(path):
+def _read_json(path, unreadable, optional=True):
+    """The object in `path`, {} when there is no such file. One that is there
+    and cannot be read, or is missing and not `optional`, is {} too and goes
+    on the list `unreadable` (#671)."""
+    path = Path(path)
     try:
-        return legacy.modern(json.loads(Path(path).read_text(encoding="utf-8")))
-    except (OSError, ValueError):
-        return None
+        record = legacy.modern(json.loads(path.read_text(encoding="utf-8")))
+        if not isinstance(record, dict):
+            raise TypeError("not a JSON object")
+    except (OSError, ValueError, TypeError) as exc:
+        if optional and isinstance(exc, FileNotFoundError):
+            return {}
+        entry = {"path": str(path), "error": str(exc)}
+        if entry not in unreadable:
+            unreadable.append(entry)
+        return {}
+    return record
 
 
 class StateError(ValueError):
@@ -102,8 +114,8 @@ def read_state(run):
 # -- stages and receipts -------------------------------------------------------
 
 
-def stages(run, state):
-    index = _read_json(run / "receipts" / "index.json") or {}
+def stages(run, state, unreadable):
+    index = _read_json(run / "receipts" / "index.json", unreadable)
     out = []
     for name, entry in state.get("stages", {}).items():
         row = {
@@ -116,7 +128,9 @@ def stages(run, state):
         }
         current = index.get("stages", {}).get(name)
         if current:
-            receipt = _read_json(run / "receipts" / current["receipt"]) or {}
+            receipt = _read_json(
+                run / "receipts" / current["receipt"], unreadable, optional=False
+            )
             timings = receipt.get("timings") or {}
             row.update(
                 receipt=current["receipt"],
@@ -130,11 +144,12 @@ def stages(run, state):
 # -- flags ---------------------------------------------------------------------
 
 
-def flag_summaries(run, state):
+def flag_summaries(run, state, unreadable):
     """Per flag-writing stage: before and after fractions and its groups."""
     out = []
     for name, entry in state.get("stages", {}).items():
-        summary = _read_json(run / name / "summary.json") or entry.get("summary") or {}
+        summary = _read_json(run / name / "summary.json", unreadable)
+        summary = summary or entry.get("summary") or {}
         if "flagged_after" not in summary and "flagged_before" not in summary:
             continue
         row = {
@@ -562,8 +577,8 @@ def _scalars(record):
     }
 
 
-def selfcal(run):
-    summary = _read_json(run / "selfcal" / "summary.json")
+def selfcal(run, unreadable):
+    summary = _read_json(run / "selfcal" / "summary.json", unreadable)
     if not summary:
         return []
     out = []
@@ -589,6 +604,7 @@ def build(path, read_ms=True, chunk_rows=CHUNK_ROWS):
     """The report of the run at `path` (a run directory or its MS) as a dict."""
     run = resolve_run(path)
     state = read_state(run)
+    unreadable = []
     report = {
         "schema": SCHEMA,
         "version": VERSION,
@@ -597,11 +613,12 @@ def build(path, read_ms=True, chunk_rows=CHUNK_ROWS):
         "config": state.get("config_path"),
         "telescope": state.get("telescope"),
         "updated": state.get("updated"),
-        "stages": stages(run, state),
-        "flags": {"stages": flag_summaries(run, state), "ms": None},
+        "stages": stages(run, state, unreadable),
+        "flags": {"stages": flag_summaries(run, state, unreadable), "ms": None},
         "calibration": calibration(run),
         "images": images(run),
-        "selfcal": selfcal(run),
+        "selfcal": selfcal(run, unreadable),
+        "unreadable": unreadable,
     }
     ms = state.get("ms")
     if read_ms and ms and (Path(ms) / "table.dat").is_file():
@@ -782,6 +799,20 @@ def render_html(report):
             f"{html.escape(str(report.get('telescope')))}, updated "
             f"{html.escape(str(report.get('updated')))}.</p>"
         ),
+    ]
+    if report["unreadable"]:
+        out.append("<h2>Files that cannot be read</h2>")
+        out.append("<p>What they hold is missing below.</p>")
+        out.append(
+            _table(
+                ["file", "error"],
+                [
+                    [html.escape(e["path"]), html.escape(e["error"])]
+                    for e in report["unreadable"]
+                ],
+            )
+        )
+    out += [
         "<h2>Stages</h2>",
         _table(
             [
@@ -1058,6 +1089,12 @@ def main(argv=None):
         return 2
     out = Path(args.out) if args.out else Path(report["run"]) / "report"
     js, page = write(report, out)
+    for entry in report["unreadable"]:
+        print(
+            f"snel report: warning: {entry['path']} cannot be read and is left out: "
+            f"{entry['error']}",
+            file=sys.stderr,
+        )
     print(f"wrote {js}")
     print(f"wrote {page}")
     return 0
