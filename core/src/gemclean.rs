@@ -1499,10 +1499,14 @@ pub enum MinorStop {
 /// Why the run ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StopReason {
-    /// The exact (measurement) residual peak is below the threshold.
+    /// The loop's threshold rule ended the run (see also multiscale's end).
     Threshold,
+    /// The component limit (`-niter`).
     Components,
+    /// The major iteration limit (`-nmiter`).
     MajorCycles,
+    /// The post-mask major cycles or final multiscale sub-minor loops ran out.
+    CycleBudget,
 }
 
 /// Resyncs by cause.
@@ -1591,6 +1595,8 @@ pub struct Outcome {
     pub taus: Vec<f64>,
     pub cycles: Vec<Cycle>,
     pub stop: StopReason,
+    /// The CLEAN target at the stop, distinct from the mask-building level.
+    pub target_threshold: f64,
     pub f: f64,
     pub patch: usize,
     pub resyncs: Resyncs,
@@ -1604,6 +1610,12 @@ pub struct Outcome {
 }
 
 impl Outcome {
+    /// Whole-image absolute peak of the final measurement residual (integrated
+    /// for joined runs). This can differ from the masked or scale-biased peak.
+    pub fn residual_peak_abs(&self) -> f64 {
+        self.residual.iter().fold(0.0_f64, |a, r| a.max(r.abs()))
+    }
+
     /// `(min, 1 %, 10 %, median)` of the `τ_k`.
     pub fn tau_quantiles(&self) -> Option<(f64, f64, f64, f64)> {
         if self.taus.is_empty() {
@@ -1727,7 +1739,7 @@ impl Outcome {
         } else {
             Some(self.timings.correction / self.steps.len() as f64)
         };
-        obj(&[
+        let mut fields = vec![
             ("components", self.steps.len().to_string()),
             (
                 "model_pixels",
@@ -1743,10 +1755,7 @@ impl Outcome {
             ("q_final_over_q0", num(self.q_final / self.q0)),
             ("q_floor", opt(q_floor)),
             ("reducible_final", opt(reducible(self.q_final))),
-            (
-                "residual_peak_abs",
-                num(self.residual.iter().fold(0.0_f64, |a, r| a.max(r.abs()))),
-            ),
+            ("residual_peak_abs", num(self.residual_peak_abs())),
             ("residual_mad_sigma", num(mad_sigma(&self.residual))),
             (
                 "ascending_major_cycles",
@@ -1789,7 +1798,11 @@ impl Outcome {
             ("simd", text(self.level.name())),
             ("seconds", timings_json(&self.timings)),
             ("cycles", arr(&cycles)),
-        ])
+        ];
+        if self.stop != StopReason::Threshold {
+            fields.push(("target_threshold", num(self.target_threshold)));
+        }
+        obj(&fields)
     }
 }
 
@@ -2023,16 +2036,14 @@ pub fn run_masked<M: Measurement>(
         _ => None,
     };
     let mut auto_pixels: Option<Vec<bool>> = None;
-    let mut another_prev = true;
+    let mut target_threshold;
     let stop = loop {
+        let mut auto_stop = None;
         let index = cycles.len() + 1;
         let mut gain = s.gain;
         let (mut threshold, stage_mask) = match auto.as_mut() {
             None => (effective_threshold(&residual, s), fits_mask.clone()),
             Some(a) => {
-                if !another_prev {
-                    break StopReason::Threshold;
-                }
                 let c = a.begin(index, &residual);
                 if c.gain_doubled {
                     gain = (2.0 * s.gain).min(1.0);
@@ -2054,6 +2065,7 @@ pub fn run_masked<M: Measurement>(
             }
         };
         let decrease = gain * (2.0 - gain) / 2.0;
+        target_threshold = auto.as_ref().map_or(threshold, |a| a.final_threshold);
         let peak = match &stage_mask {
             None => argmax_abs(&residual).1,
             Some(m) => mask::masked_peak(&residual, Some(m)).map_or(0.0, |p| p.1),
@@ -2263,18 +2275,14 @@ pub fn run_masked<M: Measurement>(
             if let Some(a) = auto.as_mut().filter(|_| stage == 0) {
                 stage = 1;
                 let did_work = steps.len() > taken_before;
-                let end = mask::StageEnd {
-                    another: stage_stop == MinorStop::PeakRule && did_work,
-                    start_peak: first_peak,
-                    end_peak: last_r.abs(),
-                };
-                let (another, cont) = a.end_stage(
+                let end = mask::StageEnd::hogbom(stage_stop, did_work, first_peak, last_r);
+                let (reason, cont) = a.end_stage(
                     index,
                     end,
                     index < s.max_major,
                     steps.len() < s.max_components,
                 );
-                another_prev = another;
+                auto_stop = reason;
                 if let Some(k) = cont {
                     if since.steps > 0 {
                         let tr = Instant::now();
@@ -2411,6 +2419,9 @@ pub fn run_masked<M: Measurement>(
         }
         residual = next;
         q = q_next;
+        if let Some(reason) = auto_stop {
+            break reason;
+        }
     };
     timings.total = start.elapsed().as_secs_f64();
     let outcome = Outcome {
@@ -2423,6 +2434,7 @@ pub fn run_masked<M: Measurement>(
         taus,
         cycles,
         stop,
+        target_threshold,
         f: beam.f,
         patch: beam.patch,
         resyncs: resyncs_all,

@@ -78,6 +78,15 @@ def test_dump_then_replay(tmp_path):
         )
     assert outs[0] == outs[1]
 
+    limited = CLEAN.copy()
+    limited[limited.index("-niter") + 1] = "1"
+    name = tmp_path / "limited"
+    text = _gemclean("-name", str(name), *limited, "-replay", str(dump))
+    report = json.loads(Path(f"{name}-replay.json").read_text())
+    assert report["stop"] == "Components"
+    assert report["residual_peak_abs"] > report["target_threshold"] > 0
+    assert "residual_peak_abs" in text and "target_threshold" in text
+
 
 def test_replay_refuses_an_empty_directory(tmp_path):
     rd._gemclean()

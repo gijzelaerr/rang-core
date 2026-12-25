@@ -31,6 +31,25 @@ already trust.
 Keep the configuration, `state.json` and the receipts with the images; they
 are what makes the run reproducible.
 
+## Why CLEAN stopped
+
+Read `stop` in the GeMClean report's `run` record. For separate channels,
+check each channel's run. The image and selfcal summaries keep the last
+GeMClean summary line for each image in `clean`.
+
+| Stop | What ended the run |
+| --- | --- |
+| `Threshold` | The loop's threshold rule. For multiscale also check `end` for a stall or divergence. |
+| `Components` | The component limit (`-niter`). |
+| `MajorCycles` | The major iteration limit (`-nmiter`). |
+| `CycleBudget` | The limit after mask construction (`-auto-mask-nmiter`) or the multiscale sub-minor loop countdown in the final cycle. |
+
+For budget stops, compare `residual_peak_abs` with `target_threshold` in Jy.
+The peak is the largest absolute value in the final residual image, integrated
+for joined runs. It can lie outside the mask. The target is the CLEAN threshold
+for that iteration, which can be lower than the mask-building threshold.
+Multiscale selects components using scale-dependent peaks and biases.
+
 ## Replay a run from its receipt
 
 ```sh

@@ -407,6 +407,14 @@ def _children_cpu():
     return r.ru_utime + r.ru_stime
 
 
+def host_load():
+    """One-, five- and fifteen-minute load averages just before the first stage."""
+    try:
+        return os.getloadavg()
+    except (AttributeError, OSError):
+        return None
+
+
 def _descendants(pid):
     """`pid` and its descendants (Linux `children` files)."""
     pids, todo = [], [pid]
@@ -678,11 +686,14 @@ def main(argv=None):
         "fixture_manifest": str(fdir / "manifest.json"),
         "fixture_column_sha256": manifest.get("column_sha256"),
         "host": platform.node(),
+        "host_load": host_load(),
         "threads": a.threads,
         "snel_cli": a.snel_cli,
         "snel_version": version or None,
         "snel_commit": _commit(a.snel_cli),
-        "env": {k: v for k, v in sorted(env.items()) if k.startswith(("SNEL_", "RANG_"))},
+        "env": {
+            k: v for k, v in sorted(env.items()) if k.startswith(("SNEL_", "RANG_"))
+        },
         "config": str(config),
         "set": extra,
         "copy_seconds": round(copy_s, 1),
