@@ -2336,6 +2336,17 @@ def refusals(config, stages):
             )
         )
     img = config["image"]
+    for path, args, used in (
+        ("image.extra_args", img["extra_args"], {"image", "selfcal"}),
+        ("line.cube.extra_args", config["line"]["cube"]["extra_args"], {"line"}),
+    ):
+        if used & stages and "-minor-psf" in args:
+            no(
+                path,
+                "",
+                "gemclean's -minor-psf was removed (research/minor-psf-158.md); "
+                "leave it and its value out",
+            )
     if "image" in stages and img["primary_beam"] != "none":  # issue #166
         if str(img["pol"]).upper() != "I":
             no("image.primary_beam", "", "Stokes I only (image.pol: I)")

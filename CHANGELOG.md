@@ -30,13 +30,6 @@ the release notes are the section of this file for that version.
 - The table writer now refuses a damaged tiled header with a duplicate file sequence number. A partial write to one
   hypercube could silently undo writes to another (#653).
 
-### Options (unmeasured at full size)
-
-- `gemclean -minor-psf n` (with `-multiscale`, issue #158): the resync after each sub-minor loop subtracts the components
-  with the image-sized PSF window, circularly on a 1.1x grid, as WSClean/radler do, instead of the exact `2n` PSF. Off by
-  default; the major cycles stay exact. On a 2,048² simulated cut: 0.79x the run's CPU time, the same residual, truth
-  error and flux (`research/minor-psf-158.md`); waits for the batch run.
-
 ### Memory
 
 - Multiscale with the Fourier resync and f32 transforms (the default) keeps each scale's `2n` shape spectrum in f32, the

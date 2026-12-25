@@ -2023,11 +2023,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-max-scales <n> at most n automatic scales (default 0: all that fit)
   -multiscale-scale-bias <b> bias towards larger scales, lower is stronger (default 0.6)
   -multiscale-shape <shape> tapered-quadratic (default) or gaussian
-  -minor-psf <n|2n>         the multiscale resync after each sub-minor loop: 2n (default)
-                            makes each map exact with the 2n PSF; n subtracts the
-                            components with the image-sized PSF window, circularly on a
-                            1.1x grid, as WSClean/radler do: faster, not exact between
-                            major cycles. Needs the Fourier resync (research/minor-psf-158.md)
   -multiscale-gain <g>      a sub-minor loop takes its scale's peak down by g (default 0.2)
   -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
                             (default: the memory left under -memory-limit, else half
