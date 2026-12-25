@@ -2570,6 +2570,12 @@ struct Tables<T: Real> {
     inv_rows: Vec<usize>,
     corr: Vec<f64>,
     cfuv: (Vec<f64>, Vec<f64>),
+    /// Whether an empty pixel adds nothing, so that [`SparseImage`] may drop
+    /// it. Not so where its correction or phase is not finite (0 times
+    /// infinity is NaN: a pixel on the horizon divided by n), or where a grid
+    /// smaller than the image has several pixels in one cell, the last of
+    /// which counts, empty or not.
+    droppable: bool,
 }
 
 impl<T: Real> Tables<T> {
@@ -2579,27 +2585,29 @@ impl<T: Real> Tables<T> {
         for (i, &ix) in rows.iter().enumerate() {
             inv_rows[ix] = i;
         }
+        let (table, corr, cfuv) = if setup.do_wgridding {
+            let none = (Vec::new(), Vec::new());
+            (setup.screen_table(), setup.global_corrections(), none)
+        } else {
+            (Vec::new(), Vec::new(), setup.uv_corrections())
+        };
+        // In this precision, as the correction is applied.
+        let finite = |x: f64| T::of(x).is_finite();
+        let droppable = setup.nu >= setup.nx
+            && setup.nv >= setup.ny
+            && table.par_iter().all(|x| x.is_finite())
+            && corr.par_iter().all(|&x| finite(x))
+            && cfuv.0.iter().all(|u| cfuv.1.iter().all(|v| finite(u * v)));
         Tables {
             ffts: Ffts::<T>::new(setup.nu, setup.nv),
             coeff: coeff_even_odd::<T>(&setup.kernel),
-            table: if setup.do_wgridding {
-                setup.screen_table()
-            } else {
-                Vec::new()
-            },
+            table,
             rows,
             cols: image_cols(setup),
             inv_rows,
-            corr: if setup.do_wgridding {
-                setup.global_corrections()
-            } else {
-                Vec::new()
-            },
-            cfuv: if setup.do_wgridding {
-                (Vec::new(), Vec::new())
-            } else {
-                setup.uv_corrections()
-            },
+            corr,
+            cfuv,
+            droppable,
         }
     }
 }
@@ -3023,7 +3031,7 @@ const SPARSE_PIXELS: usize = 64;
 
 impl<T: Real> SparseImage<T> {
     /// The nonzero pixels of `dirty`, each times `correction(i, j)`; none if
-    /// there are too many. Every column is kept above one-third occupancy,
+    /// there are too many or the plan needs the empty ones too. Every column is kept above one-third occupancy,
     /// as in [`sparse_columns`].
     fn new(
         setup: &Setup,
@@ -3031,11 +3039,27 @@ impl<T: Real> SparseImage<T> {
         dirty: &[T],
         correction: impl Fn(usize, usize) -> T,
     ) -> Option<SparseImage<T>> {
+        if !tables.droppable {
+            return None;
+        }
         let ny = setup.ny;
         let limit = dirty.len() / SPARSE_PIXELS;
         let mut found: Vec<(usize, usize)> = Vec::new();
-        // The count is checked between strips, to stop early on a dense model.
         for (s, strip) in dirty.chunks(64 * ny).enumerate() {
+            // Counted before it is listed: a dense model stops here, with no
+            // more than `limit` pixels listed.
+            let nonzero: usize = strip
+                .par_chunks_exact(ny)
+                .with_min_len(8)
+                .map(|row| {
+                    row.iter()
+                        .map(|&d| usize::from(d != T::zero()))
+                        .sum::<usize>()
+                })
+                .sum();
+            if found.len() + nonzero > limit {
+                return None;
+            }
             let hits: Vec<Vec<(usize, usize)>> = strip
                 .par_chunks_exact(ny)
                 .with_min_len(8)
@@ -3056,9 +3080,6 @@ impl<T: Real> SparseImage<T> {
                 })
                 .collect();
             found.extend(hits.into_iter().flatten());
-            if found.len() > limit {
-                return None;
-            }
         }
         // By column, and by row within one.
         found.sort_unstable_by_key(|&(i, j)| (j, i));
@@ -3100,7 +3121,8 @@ impl<T: Real> SparseImage<T> {
 
     /// The `n` columns from the `first`-th on, on the plane at `w`, into the
     /// zeroed `colbuf`. An empty pixel is +0 here and may be -0 in the dense
-    /// image; no nonzero sum sees that, and the degridder's sums start at +0.
+    /// image, so zeros on the way to a visibility can differ in sign. Nothing
+    /// else can, and each is added to a visibility that is never -0.
     fn fill(&self, setup: &Setup, w: f64, first: usize, n: usize, colbuf: &mut [Complex<T>]) {
         for c in 0..n {
             let col = &mut colbuf[c * setup.nu..(c + 1) * setup.nu];
@@ -5703,6 +5725,102 @@ mod tests {
         }
         check::<f32>(|v| u64::from(v.to_bits()));
         check::<f64>(f64::to_bits);
+    }
+
+    /// Dense and public predictions of `model`, as bits. Any two NaNs are
+    /// equal: Rust does not specify a NaN's sign and payload.
+    fn both_predictions<T: Real>(c: &Case, model: &[T]) -> [Vec<u64>; 2] {
+        let plan = Prepared::<T>::new(&c.opts, &c.uvw, &c.freq, Weights::None).unwrap();
+        let run = |dense: bool| {
+            let mut v = vec![czero::<T>(); c.vis.len()];
+            if dense {
+                plan.predict::<false>(model, Weights::None, &mut v).unwrap();
+            } else {
+                plan.dirty2vis(model, Weights::None, &mut v).unwrap();
+            }
+            v.iter()
+                .flat_map(|a| [a.re.to(), a.im.to()])
+                .map(|x| if x.is_nan() { f64::NAN } else { x }.to_bits())
+                .collect()
+        };
+        [run(true), run(false)]
+    }
+
+    #[test]
+    fn pixel_list_keeps_exceptional_values() {
+        // Review of PR 652: an empty pixel on the horizon divided by n is
+        // 0 times infinity, and poisons the visibilities (as in ducc0).
+        fn horizon<T: Real>() {
+            let mut c = case(64, 64, 2.0, 50.0, 40, 652);
+            c.opts.epsilon = 1e-4;
+            c.opts.divide_by_n = true;
+            let mut model = vec![T::zero(); 64 * 64];
+            for k in 0..8 {
+                model[(28 + k) * 64 + 30] = T::one();
+            }
+            let [dense, public] = both_predictions(&c, &model);
+            assert!(dense.iter().all(|&b| f64::from_bits(b).is_nan()));
+            assert_eq!(dense, public);
+        }
+        // A grid smaller than the image: rows share a grid row, and the last
+        // counts, empty or not.
+        fn undersized<T: Real>() {
+            let mut c = case(64, 64, 0.02, 0.0, 40, 652);
+            c.opts.epsilon = 1e-4;
+            c.opts.do_wgridding = false;
+            let index = plan::<T>(&c.opts, &c.uvw, &c.freq, None, None, None)
+                .unwrap()
+                .kernel_index;
+            c.opts.kernel = Some(KernelChoice {
+                index,
+                nu: 48,
+                nv: 96,
+            });
+            let mut model = vec![T::zero(); 64 * 64];
+            model[32] = T::one();
+            let [dense, public] = both_predictions(&c, &model);
+            assert!(dense.iter().all(|&b| f64::from_bits(b) == 0.0));
+            assert_eq!(dense, public);
+        }
+        // Subnormal, huge and non-finite pixels, and the last count listed.
+        fn values<T: Real>() {
+            let (nx, ny) = (96, 42);
+            let mut c = case(nx, ny, 0.18, 700.0, 120, 652);
+            c.opts.epsilon = 1e-4;
+            let limit = nx * ny / SPARSE_PIXELS;
+            let tiny = T::min_positive_value() / T::of(64.0);
+            for x in [
+                T::one(),
+                tiny,
+                T::max_value(),
+                T::infinity(),
+                T::neg_infinity(),
+                T::nan(),
+            ] {
+                for count in [1, limit, limit + 1] {
+                    let mut model = vec![T::zero(); nx * ny];
+                    for k in 0..count {
+                        model[(k * 61) % (nx * ny)] = if k % 2 == 0 { x } else { tiny };
+                    }
+                    let plan = Prepared::<T>::new(&c.opts, &c.uvw, &c.freq, Weights::None).unwrap();
+                    let state = plan.state();
+                    let (setup, _, tables) = state.prepared.as_ref().unwrap();
+                    let list = SparseImage::new(setup, tables, &model, |_, _| T::one());
+                    assert_eq!(
+                        list.map(|l| l.pixels.len()),
+                        (count <= limit).then_some(count)
+                    );
+                    let [dense, public] = both_predictions(&c, &model);
+                    assert_eq!(dense, public, "{x:?}, {count} pixels");
+                }
+            }
+        }
+        horizon::<f32>();
+        horizon::<f64>();
+        undersized::<f32>();
+        undersized::<f64>();
+        values::<f32>();
+        values::<f64>();
     }
 
     /// A saved square CLEAN model on a fixed visibility cut (#620). Time

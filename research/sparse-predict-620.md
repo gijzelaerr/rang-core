@@ -250,7 +250,7 @@ prediction before considering it for Högbom.
 ## The pixel list (2026-12-25)
 
 **The second half of the issue holds too.** At R0s's image size the list took
-28-37 % off each prediction of a small visibility cut in a 4-core container,
+25-37 % off each prediction of a small visibility cut in a 4-core container,
 with matching visibility bits. **Expected on nash, not measured: about 7 % of
 R0s's prediction time and 1 % of its wall**, because degridding, which this
 does not touch, is most of a full prediction.
@@ -288,15 +288,29 @@ Models with more than one nonzero pixel in 64 keep the previous paths. That
 cutoff is a choice: 1 in 84 still gained as much as sparser models, and
 nothing denser was timed.
 
-**Why the bits are the same.** Nonzero pixels go through the same operations.
-An empty pixel is +0 in the list, where the dense product can be -0. Through
-additions, subtractions and products the sign of a zero reaches only other
-zeros, and the degridder's sums start at +0, which absorbs either sign.
+**Why the output bits are the same.** Nonzero pixels go through the same
+operations. An empty pixel is +0 in the list, where the dense product can be
+-0. Intermediate zeros can therefore differ in sign (Codex saw it in the
+degridder's fused steps, where a product can also underflow to -0). A zero's
+sign reaches only other zeros, and each result is added to a visibility that
+starts at +0 and never becomes -0, so no visibility differs.
 
-`skipping_empty_columns_keeps_visibility_bits` now covers both routes: 120
+**Where an empty pixel does count (review of PR 652, 2026-12-25).** Codex found
+two plans on which the first version of this change was not bit-identical. Both
+are now excluded once per plan (`Tables::droppable`) and take the dense path:
+
+- a correction or phase that is not finite in the gridder's precision: 0 times
+  infinity is NaN. A pixel on the horizon with `divide_by_n` does this;
+- an explicit grid smaller than the image, where several pixels share a grid
+  cell and the last one counts, empty or not.
+
+`pixel_list_keeps_exceptional_values` holds both cases, and fails without the
+exclusion. It also covers subnormal, largest, infinite and NaN pixels, and
+exactly 63 and 64 nonzero pixels where the cutoff is 63.
+`skipping_empty_columns_keeps_visibility_bits` covers both routes: 120
 cases, f32 and f64, no w-gridding, centred and shifted, 0 to 42 columns,
 with few pixels (list) or whole columns (dense image), and one source alone at
-the phase centre. All 16 non-ignored `wgridder` tests pass. Every timed
+the phase centre. All 17 non-ignored `wgridder` tests pass. Every timed
 prediction below also matched the dense one via `to_bits`.
 
 ### Timing, small cut, container
@@ -321,6 +335,17 @@ calls of the public predictor, ms:
 The two binaries' dense arms, the same work, differ by up to 6 %, so the
 savings are good to about that. The time left under "screen" is not phases;
 it was not itemised.
+
+**After the review's changes**, the same protocol once more (container slower
+throughout, its dense arms at 1.5-1.6 s). The gain is there, and a model with
+every pixel nonzero, which is turned away after its first 64 rows, shows no
+cost beyond the scatter of the dense arms:
+
+| Pixels | Threads | Main | List | Time saved | Setup |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 12,000 | 4 | 1633 | 1131 | 31 % | 40 → 22 |
+| 200,000 | 4 | 1570 | 1173 | 25 % | 37 → 48 |
+| 16,777,216 (dense path) | 4 | 1487 | 1532 | −3 % (dense arms: −2 %) | 34 → 40 |
 
 ### Expected on nash
 
