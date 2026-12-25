@@ -216,3 +216,65 @@ Post hoc: written after the stop at item 3a was read, on the coordinator's word
   `rang-core run` on the removed working copy) is not needed for room and is kept. No arm
   can restore flags from it: every arm's `run.ms` is a `prep.py arm` copy of `R/target.ms`,
   which does not carry it.
+
+## Run of 2026-12-24/25 (nash): resumed under amendment 2. **Pass**
+
+**Pass** under the frozen rule. RF meets all five #430 bounds and all six T2 bounds
+against Q(3.8) on R3's final image. R meets them too. This is the second dataset for
+`-fast-subminor`; the default question goes to Gijs with both datasets.
+
+- **Run root** `nash:~/rang-data/outputs/20261224-r3rf/`, harness `9c43d539`, chain
+  `chain2.sh`. Recheck passed at 17:06 SAST. Every run rc 0, each on its first try. Mean
+  neighbour load 0.28-0.36 cores, p95 at most 0.89, so every run is valid for cost.
+  `DONE` ends with `CHAIN-DONE` (08:28:55 on 2026-12-25). Receipts are in
+  [receipts/](results/fast-subminor-r3/receipts/): `score.json`, `score.out`,
+  `score-image.out`, `chain.log`, `DONE`, `onegc.json`, `calibrate-summary-diff.json`,
+  the selfcal configs, and `run-20261224-receipts.tar.gz` (every arm's
+  result/provenance/attrib and the posts' JSON).
+- **Upstream replay (1GC), separate from the arms.** 4,652 s on 2026-12-24 13:00-14:23
+  (stage 514, run 3,396, split 659, weights 83), peak 101.8 GiB. The 2026-12-24
+  section above gives the details.
+
+### Bounds against Q(3.8) (final image)
+
+| | q1_f (±0.001) | q2 (±0.015) | flux_m1 (±0.002) | flux_bdsf (±0.002) | imgdiff (≤0.10) |
+| --- | --- | --- | --- | --- | --- |
+| RF | 0.999764 | 0.999840 | 1.000002 | 0.999996 | 0.0340 |
+| R | 0.999563 | 0.999658 | 1.000155 | 1.000103 | 0.0418 |
+| RF vs R (reported) | 1.000201 | 1.000182 | 0.999851 | 0.999927 | 0.0320 |
+
+| T2 | mask iter. | majors | model flux ratio | diff rms / σ_W (0.95°) | σ ratio | peak ratio |
+| --- | --- | --- | --- | --- | --- | --- |
+| RF | 3 = 3 | 5 = 5 | 1.00062 | 0.0340 | 0.99984 | 0.99995 |
+| R | 3 = 3 | 5 = 5 | 1.00050 | 0.0418 | 0.99967 | 0.99990 |
+| RF vs R (reported) | 3 = 3 | 5 = 5 | 1.00012 | 0.0320 | 1.00018 | 1.00005 |
+
+### Cost (reported, not gated)
+
+Three pairs, run in the order R-c1, RF-c1, RF-c2, R-c2, R-c3, RF-c3. Each ran exclusive
+on nash node1 (16 cores).
+
+| | RF/R median | RF/R range | R median (s, GB) | RF median (s, GB) | RF/Q(3.8) | R/Q(3.8) |
+| --- | --- | --- | --- | --- | --- | --- |
+| deconvolution CPU | 0.470 | 0.468-0.474 | 2,433.9 | 1,146.9 | 4.33* | 9.20* |
+| whole-image CPU | 0.908 | 0.902-0.909 | 14,043.4 | 12,754.8 | 0.667 | 0.734 |
+| selfcal-chain CPU | 0.960 | 0.958-0.960 | 32,560.4 | 31,261.0 | 0.812 | 0.846 |
+| wall | 0.980 | 0.980-0.981 | 4,167.3 | 4,085.7 | 0.517 | 0.527 |
+| peak RSS | 0.994 | 0.992-1.008 | 66.85 | 66.36 | 0.334 | 0.337 |
+
+Q(3.8) is one run (the image run): CPU 38,489.8 s, image CPU 19,133 s, deconvolution
+264.6 s (*approximate: its log is not line-buffered), wall 7,903 s, peak 198.5 GB.
+
+- **Resyncs by cause and full rebuilds** (`work.full_scans`, final image; the same in
+  every run of an arm):
+  - R: 187 resyncs (tau 183, threshold 4), 197 rebuilds.
+  - RF: 28 resyncs (every 26, threshold 2), 43 rebuilds.
+  - Rounds 1 and 2: R 171/181 and 185/195; RF 23/38 and 27/42.
+- **Byte identity** (reported, not a bound): no FITS is byte-identical across runs.
+  - R's FITS differ from #430 R3's (0.7.0 against `59f73c17`).
+  - Repeated runs of the same arm differ in SHA-256 too: R-c1 against R-c2, even the
+    dirty image, and each cost run against its image run.
+  - The cost runs' FITS were not kept, so the cause (header stamps or pixel values) was
+    not found. Not investigated further, so it is not a claim either way.
+- **Disk.** Quota at most 9,226 G during the arms. `R/1752217944.ms.flagversions`
+  (72 G) was not needed and is kept.
