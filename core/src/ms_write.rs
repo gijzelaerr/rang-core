@@ -4690,6 +4690,7 @@ impl TsmW {
         let cell_bytes = cell_pixels * native;
         let n = count as usize;
         if self.mf.is_some()
+            || crate::ms::forked()
             || cell_bytes == 0
             || n.saturating_mul(cell_bytes) < PUT_TILES_BYTES
             || data.len() < n * cell_bytes
