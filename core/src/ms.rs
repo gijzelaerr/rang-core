@@ -512,11 +512,11 @@ pub fn read_at(file: &mut File, offset: u64, n: usize) -> Result<Vec<u8>> {
 /// A short read is an error, as in `read_at`; `buf`'s contents are then
 /// unspecified.
 pub fn read_at_into(file: &mut File, offset: u64, n: usize, buf: &mut Vec<u8>) -> Result<()> {
-    // The seek comes first, so that its error does not depend on what `buf`
-    // held. A size from a damaged header is not allocated for a file that
-    // ends before it (#637).
+    // A size from a damaged header is not allocated for a file that ends
+    // before it (#637). The seek comes first and the check does not look at
+    // `buf`, so that the error does not depend on what `buf` held.
     file.seek(SeekFrom::Start(offset))?;
-    if n > buf.len() && n > READ_GAP_BYTES {
+    if n > READ_GAP_BYTES {
         let length = file.metadata()?.len();
         if offset.checked_add(n as u64).is_none_or(|end| end > length) {
             return err(format!(
@@ -3403,7 +3403,17 @@ mod tests {
         std::fs::write(&path, [0u8; 100]).unwrap();
         let mut file = File::open(&path).unwrap();
         let n = READ_GAP_BYTES + 1;
-        for offset in [0, 50, 1 << 40, 1 << 63, u64::MAX] {
+        let end = i64::MAX as u64;
+        for offset in [
+            0,
+            50,
+            1 << 40,
+            end - n as u64,
+            end - 9,
+            end,
+            end + 1,
+            u64::MAX,
+        ] {
             let mut empty = Vec::new();
             let a = read_at_into(&mut file, offset, n, &mut empty).unwrap_err();
             let b = read_at_into(&mut file, offset, n, &mut vec![0; n]).unwrap_err();

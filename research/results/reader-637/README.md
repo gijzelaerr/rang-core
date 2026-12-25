@@ -59,7 +59,8 @@ The second review (of `8bc3cd13`) found these four fixed and four more:
   for a table with tiles of no size). A missing hypercube or one with such
   tiles is now an error before that.
 - The length check came before the seek only if the buffer had to grow, so the
-  error of an impossible offset depended on the thread. The seek comes first.
+  error of an impossible offset depended on the thread. The seek now comes
+  first, and (after a third look) the check no longer depends on the buffer.
 - This note said that every piece has at least 4 MiB; the last can have less.
 
 Codex measured 66 instead of 132 ms on 4 threads, and 242 instead of 137 ms of
