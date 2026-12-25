@@ -52,6 +52,9 @@ the release notes are the section of this file for that version.
 
 ### Options (unmeasured at full size)
 
+- `snel line imcontsub` warns when the continuum fitted under a mask is noisier than a single channel (issue #670). There the
+  spline extrapolates, and the line flux can be far off. No pixel changes. `--blank-noise N` (`line.imcontsub.blank_noise`),
+  off by default, makes such spectra NaN above `N` times the channel noise. Tested on synthetic spectra only.
 - `gemclean -minor-psf n` (with `-multiscale`, issue #158): the resync after each sub-minor loop subtracts the components
   with the image-sized PSF window, circularly on a 1.1x grid, as WSClean/radler do, instead of the exact `2n` PSF. Off by
   default; the major cycles stay exact. On a 2,048² simulated cut: 0.79x the run's CPU time, the same residual, truth

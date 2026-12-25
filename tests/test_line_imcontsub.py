@@ -176,6 +176,103 @@ def test_a_mask_that_leaves_the_spline_undetermined_is_reported(tmp_path, capsys
     assert "warning: in 2 of 12 spectra" in streams.out + streams.err
 
 
+def test_an_extrapolated_continuum_is_warned_about(tmp_path, capsys):
+    """#670: quiet without a mask, for a line mask narrower than the knot
+    spacing (57 channels) and for flagged band edges; a warning for a mask of
+    240 channels, whose continuum is 127 Jy off for a source of 1 Jy. The
+    pixels change only with `blank_noise`."""
+    x = freqs()
+    truth = 1 + (x - F0) / 1e8
+    cube = truth[:, None, None] * np.ones((1, NY, NX))
+    cube += 1e-3 * np.random.default_rng(1).standard_normal(cube.shape)
+    # The noise of the example on the issue: how far off depends on it.
+    cube[:, 2, 1] = (
+        truth + 1e-3 * np.random.default_rng(1).standard_normal((5, NCHAN))[4]
+    )
+    cube[:80, 0, 3] = np.nan
+    write_cube(tmp_path / "c.fits", cube)
+    mask = np.zeros_like(cube)
+    mask[170:220] = 1
+    mask[:, 1] = 0
+    mask[:4, 2, 0] = mask[-4:, 2, 0] = 1
+    write_cube(tmp_path / "narrow.fits", mask)
+    mask[60:300, 2, 1] = 1
+    write_cube(tmp_path / "wide.fits", mask)
+
+    def run(name, **kwargs):
+        out = line_imcontsub.subtract(
+            tmp_path / "c.fits", prefix=tmp_path / "o", segments_kms=300.0,
+            jitter=False, overwrite=True, **kwargs,
+            mask=name and tmp_path / f"{name}.fits",
+        )  # fmt: skip
+        return out, fits.getdata(out["cont"], memmap=False)[0]
+
+    for name in (None, "narrow"):
+        out, narrow = run(name)
+        assert out["noisy"] == out["blanked"] == 0 and out["masked_noise"] < 1
+        assert line_imcontsub.warnings(out) == []
+    out, wide = run("wide")
+    assert (out["noisy"], out["blanked"], out["unfitted"]) == (1, 0, 0)
+    assert out["masked_noise"] > 1e4
+    (text,) = line_imcontsub.warnings(out)
+    assert "in 1 of 12 spectra" in text and "noisier than a single channel" in text
+    assert np.abs(wide[:, 2, 1] - truth).max() == pytest.approx(127, abs=1)
+    others = np.ones((NY, NX), bool)
+    others[2, 1] = False
+    assert np.array_equal(narrow[:, others], wide[:, others], equal_nan=True)
+    # Off by default, and above the limit given only.
+    out, kept = run("wide", blank_noise=1e9)
+    assert out["blanked"] == 0 and np.array_equal(kept, wide, equal_nan=True)
+    out, blank = run("wide", blank_noise=1.0)
+    assert out["blanked"] == out["unfitted"] == 1
+    assert np.isnan(blank[:, 2, 1]).all()
+    assert np.array_equal(blank[:, others], wide[:, others], equal_nan=True)
+    argv = ["line", "imcontsub", str(tmp_path / "c.fits"), "--segments", "300"]
+    argv += ["--no-jitter", "--overwrite", "--mask"]
+    for name, warned in (("narrow", False), ("wide", True)):
+        core_cli.dispatch([*argv, str(tmp_path / f"{name}.fits")])
+        streams = capsys.readouterr()
+        assert ("warning" in streams.out + streams.err) is warned
+
+
+def test_masked_noise_is_the_scatter_of_the_fit():
+    """The predicted noise against the scatter of 4,000 fits to pure noise."""
+    x = freqs()
+    n = 4000
+    y = np.random.default_rng(8).standard_normal((n, NCHAN))
+    w = np.ones((n, NCHAN))
+    w[:, 120:275] = 0
+    blocks = list(
+        line_imcontsub._fit_blocks(
+            x, n, lambda sl: (y[sl], w[sl]), 3, 300.0, 0, jitter=False
+        )
+    )
+    got = np.concatenate([fit for _, fit, _ in blocks])[:, 120:275].std(axis=0).max()
+    noise = np.concatenate([v for _, _, v in blocks])
+    assert np.ptp(noise) <= 1e-9 * noise[0]
+    assert got == pytest.approx(noise[0], rel=0.05) and noise[0] > 1
+
+
+def test_blank_noise_off_leaves_the_line_stage_hash():
+    from snel import core_config
+
+    config, errors = core_config.resolve({"version": 1})
+    assert not errors and config["line"]["imcontsub"]["blank_noise"] == 0
+    before = core_config.stage_hash(config, "line")
+
+    def hashed(change):
+        fit = change(dict(config["line"]["imcontsub"]))
+        line = {**config["line"], "imcontsub": fit}
+        return core_config.stage_hash({**config, "line": line}, "line")
+
+    def without(fit):
+        del fit["blank_noise"]
+        return fit
+
+    assert hashed(without) == before
+    assert hashed(lambda fit: {**fit, "blank_noise": 3.0}) != before
+
+
 def test_support_is_the_rank_of_the_basis():
     """`_support` against the rank of the used rows, for random masks: the
     number of spare functions is the rank deficiency, and a channel is lost

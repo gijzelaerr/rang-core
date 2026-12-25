@@ -660,6 +660,7 @@ line:
     order: 3  # B-spline order
     segments: 1000.0  # knot spacing in km/s
     fit_tol: 0.0  # per cent of masked channels allowed
+    blank_noise: 0.0  # make a spectrum NaN when its continuum under the mask is noisier than this many times the channel noise (0: keep all; #670)
   qa: true  # per-channel noise and flags as JSON (L13)
 average:
   chanbin: 1  # channels averaged after flag (1: no averaging)
@@ -1076,26 +1077,31 @@ options:
 $ snel line imcontsub -h
 usage: snel line imcontsub [-h] [--prefix PREFIX] [--mask MASK]
                            [--order ORDER] [--segments SEGMENTS] [--seed SEED]
-                           [--no-jitter] [--fit-tol FIT_TOL] [--overwrite]
+                           [--no-jitter] [--fit-tol FIT_TOL]
+                           [--blank-noise BLANK_NOISE] [--overwrite]
                            cube
 
 image-plane continuum subtraction, contsub's per-pixel B-spline (L12, CARACal
 imcontsub)
 
 positional arguments:
-  cube                 the line cube (FITS, FREQ axis)
+  cube                  the line cube (FITS, FREQ axis)
 
 options:
-  -h, --help           show this help message and exit
-  --prefix PREFIX      writes PREFIX-cont.fits and PREFIX-line.fits (default
-                       <cube>-contsub)
-  --mask MASK          mask cube, non-zero on the line (e.g. SoFiA-2's)
-  --order ORDER        spline order (3)
-  --segments SEGMENTS  knot spacing in km/s (1000)
-  --seed SEED          knot jitter seed (0)
-  --no-jitter          knots on the grid
-  --fit-tol FIT_TOL    percent masked above which a spectrum is not fitted (0:
-                       fit all)
+  -h, --help            show this help message and exit
+  --prefix PREFIX       writes PREFIX-cont.fits and PREFIX-line.fits (default
+                        <cube>-contsub)
+  --mask MASK           mask cube, non-zero on the line (e.g. SoFiA-2's)
+  --order ORDER         spline order (3)
+  --segments SEGMENTS   knot spacing in km/s (1000)
+  --seed SEED           knot jitter seed (0)
+  --no-jitter           knots on the grid
+  --fit-tol FIT_TOL     percent masked above which a spectrum is not fitted
+                        (0: fit all)
+  --blank-noise BLANK_NOISE
+                        make a spectrum NaN when its continuum under the mask
+                        is noisier than this many times the channel noise (0:
+                        keep all; above 1 warns)
   --overwrite
 ```
 
