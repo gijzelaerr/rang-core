@@ -155,7 +155,76 @@ def test_full_tiles_are_not_read_first(tmp_path, tile):
         before = read_so_far()
         t.putcol("DATA", v)
         t.flush()
-        assert read_so_far() - before < v.nbytes // 20
+        # Reading /proc/self/io counts too; one tile is 40,960 bytes or more.
+        assert read_so_far() - before < 4096
+
+
+def two_shapes(path, block, tile):
+    """Blocks of `block` rows with NCHAN, NCHAN // 2 and NCHAN channels."""
+    table = make(path, ["DATA"], tile, 3 * block, kind="TiledShapeStMan")
+    with core_ms_write.open_table(table, readonly=False) as t:
+        for b, nchan in enumerate((NCHAN, NCHAN // 2, NCHAN)):
+            small_puts(t, "DATA", values("DATA", (block, nchan, NCORR), b), b * block)
+    return table
+
+
+@pytest.mark.parametrize("retry", [False, True])
+@pytest.mark.parametrize("large", [False, True])
+def test_a_failed_write_keeps_the_values_put_before_it(tmp_path, large, retry):
+    """A write that fails (here on the process's file size limit) leaves the
+    tiles of earlier puts pending: the next flush or the close writes them."""
+    resource = pytest.importorskip("resource")
+    block = 1200
+    table = two_shapes(tmp_path / "x.tab", block, (NCORR, 16, 64))
+    small = values("DATA", (5, NCHAN // 2, NCORR), 7)
+    v = values("DATA", (block, NCHAN, NCORR), 8)
+    limits = resource.getrlimit(resource.RLIMIT_FSIZE)
+    with core_ms_write.open_table(table, readonly=False) as t:
+        t.putcol("DATA", small, block + 3)
+        try:
+            resource.setrlimit(resource.RLIMIT_FSIZE, (0, limits[1]))
+            with pytest.raises(OSError, match="write of"):
+                if large:
+                    t.putcol("DATA", v, 0)
+                else:
+                    t.flush()
+        finally:
+            resource.setrlimit(resource.RLIMIT_FSIZE, limits)
+        if retry:
+            t.putcol("DATA", v, 0)
+            t.flush()
+    with core_ms.open_table(table) as t:
+        np.testing.assert_array_equal(t.getcol("DATA", block + 3, 5), small)
+        if retry:
+            np.testing.assert_array_equal(t.getcol("DATA", 0, block), v)
+
+
+def test_rows_mapped_to_one_place_keep_their_neighbours(tmp_path):
+    """A damaged row map: the second block of rows is given the first one's
+    hypercube and places. A put over both gives half of the last tile twice,
+    which is not the whole tile: the third block's rows there stay."""
+    block = 608  # 9.5 tiles of 64 rows
+    table = two_shapes(tmp_path / "x.tab", block, (NCORR, 16, 64))
+    (header,) = (
+        p for p in table.glob("table.f?") if (table / f"{p.name}_TSM1").exists()
+    )
+    raw = header.read_bytes()
+    cubes, damaged = (np.array(c, ">u4").tobytes() for c in ([1, 2, 1], [1, 1, 1]))
+    assert raw.count(cubes) == 1  # the row map's hypercubes, big-endian always
+    header.write_bytes(raw.replace(cubes, damaged))
+    with core_ms.open_table(table) as t:
+        third = t.getcol("DATA", 2 * block, block)
+    v = values("DATA", (2 * block, NCHAN, NCORR), 9)
+    other = tmp_path / "small.tab"
+    shutil.copytree(table, other)
+    with core_ms_write.open_table(table, readonly=False) as t:
+        t.putcol("DATA", v, 0)
+    with core_ms_write.open_table(other, readonly=False) as t:
+        small_puts(t, "DATA", v, 0)
+    got, want = files(table), files(other)
+    assert [n for n in want if got[n] != want[n]] == []
+    with core_ms.open_table(table) as t:
+        np.testing.assert_array_equal(t.getcol("DATA", 2 * block, block), third)
 
 
 def test_a_truncated_tile_file_is_still_an_error(tmp_path):

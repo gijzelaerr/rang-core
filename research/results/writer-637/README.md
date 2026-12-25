@@ -51,11 +51,30 @@ tile cache's bookkeeping, which decides only the order of a MultiFile's log.
   case, at one and at four threads.
 
 - `tools/output_hash_gate.py` keeps every hash of its cases, and the test files
-  that touch an MS pass (1,665 passed, 142 skipped, 17 expected failures).
+  that touch an MS pass (1,670 passed, 142 skipped, 17 expected failures).
   `core/`'s Rust tests, Windows and the archive gates were not run here: CI
   runs the first two, the merge check the last.
 
+## Review (Codex, 2026-12-25)
+
+Codex's review of the first version (`bca10f5f`) found two defects and a loose
+test; all three were real. The new tests fail on that version and pass now.
+
+- **A failed write lost earlier values.** The pending tiles of earlier puts were
+  taken out of the map before they were written, so one failed write dropped
+  them all and a later flush succeeded without them. A tile now stays pending
+  until its write succeeds. `main`'s flush and tile cache had the same defect
+  (the flush case of the test fails on `f3dbbcbe` too) and use the same fix.
+- **A damaged row map lost values.** With two rows of a put mapped to one place,
+  the count of values given could reach a whole tile that was only partly
+  covered, and the rest was zeroed. Such a put, and hypercubes that overlap in
+  the file, now go to `put_cells`.
+- **The no-read test allowed 5 %.** It now allows 4 KiB, a tenth of a tile.
+
 ## Timing
+
+Timed on `bca10f5f`; repeated on the reviewed version below the table.
+
 
 [bench.py](bench.py), extension of `f3dbbcbe` against this branch's, two
 alternating rounds of three repeats, 20,160 rows × 1,024 channels × 4
@@ -70,6 +89,10 @@ correlations (DATA 661 MB). Medians of the six in seconds; all output in
 | put FLAG, tile (4, 1024, 256) | 0.011 | 0.008 | 0.010 | 0.004 | 0.010 / 0.011 |
 | put FLAG, tile (4, 64, 4096) | 0.020 | 0.025 | 0.021 | 0.009 | 0.020 / 0.033 |
 | selfcal apply | 0.927 | 0.799 | 0.690 | 0.560 | 1.068 / 0.932 |
+
+The reviewed version, one round at four threads
+([bench-reviewed.log](bench-reviewed.log)): the same times within the scatter
+(apply 0.577 s, puts of DATA 0.10-0.12 s) and the same hashes.
 
 The first put of each run goes into a new, empty file and is slower in both.
 One thread on FLAG with channels cut into tiles is a few milliseconds slower;

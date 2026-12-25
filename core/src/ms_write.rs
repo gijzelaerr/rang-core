@@ -4688,7 +4688,10 @@ impl TsmW {
             let &[pos] = &pos[..] else {
                 return Ok(false);
             };
-            if cube.shape[..self.ncell] != *shape || cube.file_seq < 0 {
+            if cube.shape[..self.ncell] != *shape
+                || cube.file_seq < 0
+                || !(0..cube.shape[self.ncell]).contains(&pos)
+            {
                 return Ok(false);
             }
             let rows = cube.tile[self.ncell];
@@ -4701,6 +4704,15 @@ impl TsmW {
                     at,
                     rows: 1,
                 }),
+            }
+        }
+        // Two rows of the put in one place (a damaged row map): `full` below
+        // would count both, and the last of them must win.
+        for runs in bands.values() {
+            let mut taken: Vec<(usize, usize)> = runs.iter().map(|r| (r.at, r.rows)).collect();
+            taken.sort_unstable();
+            if taken.windows(2).any(|w| w[0].0 + w[0].1 > w[1].0) {
+                return Ok(false);
             }
         }
         // One hypercube tiling per put, as every MS column has.
@@ -4753,6 +4765,18 @@ impl TsmW {
                 });
             }
         }
+        // Hypercubes that overlap in the file: tiles on two threads at once.
+        let mut places: Vec<(usize, u64, u64)> = jobs
+            .iter()
+            .map(|j| (j.file, j.at, j.at + j.bucket as u64))
+            .collect();
+        places.sort_unstable();
+        if places
+            .windows(2)
+            .any(|w| w[0].0 == w[1].0 && w[0].2 > w[1].1)
+        {
+            return Ok(false);
+        }
         for (&file, &end) in &ends {
             // A short file is `put_cells`'s error to give.
             match self.file(file).map(|f| f.metadata()) {
@@ -4761,9 +4785,8 @@ impl TsmW {
             }
         }
         // What earlier puts left for the flush comes first.
-        for ((file, at), bytes) in std::mem::take(&mut self.pending) {
-            write_at(self.file(file)?, at, &bytes)?;
-            self.recycle(bytes);
+        while let Some(&(file, at)) = self.pending.keys().next() {
+            self.write_pending(file, at)?;
         }
         self.changed = true;
         let files = &self.files;
@@ -4957,9 +4980,8 @@ impl TsmW {
         for c in 0..self.h.cubes.len() {
             self.flush_cache(c)?;
         }
-        for ((file, at), bytes) in std::mem::take(&mut self.pending) {
-            write_at(self.file(file)?, at, &bytes)?;
-            self.recycle(bytes);
+        while let Some(&(file, at)) = self.pending.keys().next() {
+            self.write_pending(file, at)?;
         }
         let changed = self.changed || self.write_header;
         self.header_written = false;
@@ -5065,6 +5087,22 @@ impl TsmW {
         }
     }
 
+    /// Write the pending tile at `at` of tile file `file`, if there is one.
+    /// It stays pending when the write fails, for a later flush to try again
+    /// (#637: it was dropped, so that flush succeeded without it).
+    fn write_pending(&mut self, file: usize, at: u64) -> Result<()> {
+        let Some(bytes) = self.pending.remove(&(file, at)) else {
+            return Ok(());
+        };
+        let done = self.file(file).and_then(|f| write_at(f, at, &bytes));
+        if done.is_ok() {
+            self.recycle(bytes);
+        } else {
+            self.pending.insert((file, at), bytes);
+        }
+        done
+    }
+
     /// `BucketCache::writeBucket` of slot `i`: the tile written (and its
     /// MultiFile event).
     fn write_slot(&mut self, c: usize, i: usize) -> Result<()> {
@@ -5072,10 +5110,7 @@ impl TsmW {
         let file = self.cube_file(c);
         let at = self.tile_at(c, tile);
         let bucket = self.bucket_size(&self.h.cubes[c]) as u64;
-        if let Some(bytes) = self.pending.remove(&(file, at)) {
-            write_at(self.file(file)?, at, &bytes)?;
-            self.recycle(bytes);
-        }
+        self.write_pending(file, at)?;
         let name = self.tile_name(file);
         self.event(crate::multifile::Event::Write(name, at, bucket));
         let p = self.phys.entry(file).or_insert(0);
