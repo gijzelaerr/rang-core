@@ -1521,12 +1521,25 @@ def _pipeline(argv, options, pinned):
             outside = [
                 s for s in force if s not in ("all", "average") and s not in stages
             ]
-            if stages and outside:
+            if not errors and outside:
                 raise core_pipeline.Refused(
                     f"--force {', '.join(outside)}: not in run.stages "
-                    f"({', '.join(stages)}); add it there, or run "
+                    f"({', '.join(stages) or 'empty'}); add it there, or run "
                     f"snel {outside[0]} CONFIG MS --force"
                 )
+            if not errors and not stages:
+                raise core_pipeline.Refused("run.stages is empty: nothing to run")
+            if not errors and "average" in force:
+                if not core_pipeline.average_on(config):
+                    raise core_pipeline.Refused(
+                        "--force average: averaging is off (average.chanbin and "
+                        "average.timebin)"
+                    )
+                if set(stages) == {"flag"}:
+                    raise core_pipeline.Refused(
+                        "--force average: run.stages has no stage after flag, so "
+                        "nothing is averaged"
+                    )
         else:
             stages, force = [name], ([name] if args.force else [])
         if core_pipeline.is_store(ms):  # before the stages' keys are checked
@@ -1863,6 +1876,28 @@ def _flagdata_command(argv):
     return record
 
 
+def _refuse_while_running(ms, path, refuse):
+    """Refuse when a stage of the run recorded in the state file `path` is
+    running on `ms`, or when the file cannot say so (#647)."""
+    from . import core_pipeline
+
+    try:
+        entries = json.loads(path.read_text(encoding="utf-8"))["stages"]
+        running = [
+            (stage, entry["pid"])
+            for stage, entry in entries.items()
+            if entry.get("status") == "running" and core_pipeline._alive(entry)
+        ]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        refuse(
+            f"cannot tell whether a stage is running on {ms}: {path} cannot be read "
+            f"({type(exc).__name__}: {exc}). If none is, move the file aside and try "
+            "again; a later snel run then starts from the first stage"
+        )
+    for stage, pid in running:
+        refuse(f"{stage} is running on {ms} in process {pid}")
+
+
 def _flagversions_command(argv):
     """`snel flagversions MS|STORE list | save NAME | restore NAME |
     delete NAME` (issue #205): CASA's flagmanager on an MS's
@@ -1919,13 +1954,7 @@ def _flagversions_command(argv):
         return rows
     state = core_pipeline.default_run_dir(ms) / "state.json"
     if state.exists() and args.mode in ("save", "restore"):
-        try:
-            entries = json.loads(state.read_text(encoding="utf-8"))["stages"]
-        except (OSError, ValueError, KeyError):
-            entries = {}
-        for stage, entry in entries.items():
-            if entry.get("status") == "running" and core_pipeline._alive(entry):
-                refuse(f"{stage} is running on {ms} in process {entry['pid']}")
+        _refuse_while_running(ms, state, refuse)
     try:
         if args.mode == "save":
             tool.save(ms, args.name, comment=args.comment)
@@ -2022,13 +2051,7 @@ def _weightversions_command(argv):
         return rows
     state = core_pipeline.default_run_dir(ms) / "state.json"
     if state.exists():
-        try:
-            entries = json.loads(state.read_text(encoding="utf-8"))["stages"]
-        except (OSError, ValueError, KeyError):
-            entries = {}
-        for stage, entry in entries.items():
-            if entry.get("status") == "running" and core_pipeline._alive(entry):
-                refuse(f"{stage} is running on {ms} in process {entry['pid']}")
+        _refuse_while_running(ms, state, refuse)
     try:
         if not weightversions.exists(ms, args.name):
             refuse(f"weight version {args.name!r} of {ms} does not exist")

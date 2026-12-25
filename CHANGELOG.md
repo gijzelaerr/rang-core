@@ -35,6 +35,13 @@ the release notes are the section of this file for that version.
     channels used to get an arbitrary continuum. The spectrum's other channels keep their continuum.
   - `gemclean -replay` refuses a dump with a channel missing or with files of another dump; it used to load the first
     channels only.
+- Skipped work and unreadable run state no longer end with exit code 0 (#647):
+  - `snel run` refuses an empty `run.stages`, a `--force` stage when the list is empty, and `--force average` when nothing
+    would be averaged. Each used to be dropped without a word.
+  - `snel flagversions` (save, restore) and `snel weightversions restore` refuse when the run's `state.json` cannot be read,
+    since a stage may then be running on the Measurement Set.
+  - `snel report` refuses a damaged `state.json` instead of writing an empty report, and lists a calibration table that it
+    cannot read, with the error.
 
 ### Options (unmeasured at full size)
 

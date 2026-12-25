@@ -179,12 +179,50 @@ fn write_fits(path: &Path, n: usize, grid: &[f64], cards: &[Card]) -> Result<(),
     fits::write(path, n, n, &fits::gridder_to_fits(n, grid), -64, cards)
 }
 
+/// The run's `NAME.jsonl` and checkpoints. The solvers' observers return
+/// nothing, so the first failed write is kept here and `check` returns it.
+struct Trace {
+    path: PathBuf,
+    file: std::fs::File,
+    failed: Option<String>,
+}
+
+impl Trace {
+    fn create(path: PathBuf) -> Result<Self, String> {
+        let file = std::fs::File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok(Self {
+            path,
+            file,
+            failed: None,
+        })
+    }
+
+    fn line(&mut self, line: &str) {
+        if let Err(e) = writeln!(self.file, "{line}") {
+            self.failed
+                .get_or_insert(format!("{}: {e}", self.path.display()));
+        }
+    }
+
+    fn checkpoint(&mut self, path: &Path, x: &[f64]) {
+        if let Err(e) = write_f64(path, x) {
+            self.failed
+                .get_or_insert(format!("{}: {e}", path.display()));
+        }
+    }
+
+    /// The first write that failed, if any.
+    fn check(&self) -> Result<(), String> {
+        self.failed.clone().map_or(Ok(()), Err)
+    }
+}
+
 struct Job {
     out: PathBuf,
     name: String,
     n: usize,
     t0: Instant,
-    jsonl: std::fs::File,
+    jsonl: Trace,
     filter: Option<GramMeasurement<f64>>,
 }
 
@@ -298,7 +336,7 @@ fn solve_on<M: Measurement + ?Sized>(
             if r.iteration.is_multiple_of(verbose) {
                 println!("{line}");
             }
-            let _ = writeln!(jsonl, "{line}");
+            jsonl.line(&line);
         };
         let plan = Admm {
             rho: args.f("admm", 1.0),
@@ -354,7 +392,7 @@ fn solve_on<M: Measurement + ?Sized>(
                 t0.elapsed().as_secs_f64()
             );
             println!("{line}");
-            let _ = writeln!(jsonl, "{line}");
+            jsonl.line(&line);
         };
         let out = prox_solver::defect_correction(
             &exact_counted,
@@ -374,8 +412,7 @@ fn solve_on<M: Measurement + ?Sized>(
         let exact_applies = exact_counted.count();
         eprintln!("exact applies {exact_applies}");
         job.jsonl
-            .write_all(format!("{{\"exact_applies\":{exact_applies}}}\n").as_bytes())
-            .map_err(|e| e.to_string())?;
+            .line(&format!("{{\"exact_applies\":{exact_applies}}}"));
         (out, vec![])
     } else {
         let mut x = x0;
@@ -418,7 +455,7 @@ fn solve_on<M: Measurement + ?Sized>(
             let counted_ref = &counted;
             let mut observer = |r: &Record, _: &[f64]| {
                 let line = record_line(r, 0, t0.elapsed().as_secs_f64(), counted_ref.count());
-                let _ = writeln!(jsonl, "{{\"stage\":{level:.6e},{}", &line[1..]);
+                jsonl.line(&format!("{{\"stage\":{level:.6e},{}", &line[1..]));
             };
             let (next, last, iterations) = if let Some(plan) = active {
                 let plan = ActiveSet {
@@ -474,10 +511,10 @@ fn solve_on<M: Measurement + ?Sized>(
                 if r.iteration.is_multiple_of(verbose) {
                     println!("{line}");
                 }
-                let _ = writeln!(jsonl, "{line}");
+                jsonl.line(&line);
                 let k = base + r.iteration;
                 if wants_ref.contains(&k) {
-                    let _ = write_f64(&job_out.join(format!("{name}-x{k}.f64")), x);
+                    jsonl.checkpoint(&job_out.join(format!("{name}-x{k}.f64")), x);
                 }
             };
             let this = if let Some(plan) = active {
@@ -535,6 +572,9 @@ fn solve_on<M: Measurement + ?Sized>(
     let residual: Vec<f64> = dirty.iter().zip(&out.gx).map(|(d, g)| d - g).collect();
     write_fits(&path("model.fits"), n, &out.x, &[])?;
     write_fits(&path("residual.fits"), n, &residual, &[])?;
+    // The solution above is kept; a lost trace or checkpoint leaves no summary,
+    // which would read as a complete run (#647).
+    job.jsonl.check()?;
     let (lo, hi) = spectrum.unwrap_or((f64::NAN, f64::NAN));
     let summary = format!(
         "{{{header},\"lmax\":{lmax:.10e},\"power_applies\":{power_applies},\"power_seconds\":{power_seconds:.2},\"ritz_min\":{lo:.6e},\"ritz_max\":{hi:.6e},\"setup_applies\":{setup_applies},\"solver_applies\":{},\"rounds\":{rounds_iters:?},\"iterations\":{},\"stop\":\"{}\",\"objective\":{:.15e},\"misfit\":{:.15e},\"gap\":{:.6e},\"kkt\":{:.6e},\"nonzero\":{},\"flux\":{:.10},\"restarts\":{},\"objective_rises\":{},\"largest_rise\":{:.6e},\"negative_curvatures\":{},\"min_curvature\":{:.6e},\"max_curvature\":{:.6e},\"loop_wall\":{loop_wall:.2},\"loop_cpu\":{loop_cpu:.2},\"rss_loop_gb\":{rss_loop:.3},\"peak_gb\":{:.3},\"load_end\":{},\"wall\":{:.2},\"cpu\":{:.2}}}",
@@ -842,8 +882,7 @@ fn run() -> Result<(), String> {
     if mode == "eval" {
         return evaluate(&exact, &args, n);
     }
-    let jsonl =
-        std::fs::File::create(out.join(format!("{name}.jsonl"))).map_err(|e| e.to_string())?;
+    let jsonl = Trace::create(out.join(format!("{name}.jsonl")))?;
     // The preconditioner of ADMM: one no-w gridding pass, whatever the backend.
     let filter = match args.opt("admm") {
         Some(rho) => {
@@ -920,11 +959,15 @@ mod tests {
         ]));
         let jsonl = if read_only {
             std::fs::write(&trace, []).unwrap();
-            std::fs::File::open(&trace).unwrap()
+            Trace {
+                file: std::fs::File::open(&trace).unwrap(),
+                path: trace,
+                failed: None,
+            }
         } else {
             args.0.insert("checkpoints".into(), "1".into());
             std::fs::create_dir(dir.join("test-x1.f64")).unwrap();
-            std::fs::File::create(&trace).unwrap()
+            Trace::create(trace).unwrap()
         };
         let mut job = Job {
             out: dir.clone(),
@@ -948,23 +991,21 @@ mod tests {
             "\"test\":true".into(),
         );
         drop(job);
-        if result.is_ok() {
-            assert!(dir.join("test.json").is_file());
-            assert_eq!(trace.metadata().unwrap().len() == 0, read_only);
-        }
+        assert!(dir.join("test-x.f64").is_file());
+        assert_eq!(dir.join("test.json").is_file(), result.is_ok());
         std::fs::remove_dir_all(dir).unwrap();
         result
     }
 
     #[test]
-    #[ignore = "the iteration observer discards a failed trace write"]
-    fn silent_failure_trace_write() {
-        assert!(trace_failure(true).is_err());
+    fn a_failed_trace_write_fails_the_run() {
+        let error = trace_failure(true).unwrap_err();
+        assert!(error.contains("test.jsonl: "), "{error}");
     }
 
     #[test]
-    #[ignore = "the iteration observer discards a failed requested checkpoint"]
-    fn silent_failure_checkpoint_write() {
-        assert!(trace_failure(false).is_err());
+    fn a_failed_checkpoint_fails_the_run() {
+        let error = trace_failure(false).unwrap_err();
+        assert!(error.contains("test-x1.f64: "), "{error}");
     }
 }
