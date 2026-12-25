@@ -1,0 +1,32 @@
+{
+ "caltable_files": [
+  231,
+  231
+ ],
+ "caltables_differ": [],
+ "caltables_equal": true,
+ "flag_sha256_equal": true,
+ "flagged_after": [
+  0.631497052288923,
+  0.631497052288923
+ ],
+ "replay_wall_s": 4652.5,
+ "stop_record": "onegc-differs.json",
+ "summary_json_diff_classes": {
+  "flag_version_name": 2,
+  "run_root_path": 22,
+  "timing": 49
+ },
+ "summary_json_other": [],
+ "target_fingerprint": {
+  "cells": 9289728000,
+  "equal": true,
+  "flagged": 5822865568,
+  "flagged_fraction": 0.6268068955302029,
+  "ref_cells": 9289728000,
+  "ref_flagged": 5822865568,
+  "ref_flagged_fraction": 0.6268068955302029,
+  "rows": 2268000
+ },
+ "upstream_equal": true
+}

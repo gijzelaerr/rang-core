@@ -1,0 +1,41 @@
+{
+ "bounds_sha256": "d70f8520710cf473464188afe67ffd652a68f5cc331a77da39dd48adb8987e26",
+ "config check 59f r3": "/home/gijs/Worktrees/rang/r3rf/research/results/caracal-compare-430/rang-r3.yaml: valid for flag, calibrate, apply",
+ "config check R": "/home/gijs/rang-data/outputs/20261224-r3rf/selfcal-R.yaml: valid for selfcal",
+ "config check RF": "/home/gijs/rang-data/outputs/20261224-r3rf/selfcal-RF.yaml: valid for selfcal",
+ "harness": "8e33081c424160056d8ecec6973f255cb63abefd",
+ "sif casa": {
+  "sha256": "6cd2314c92dbfdbc7956ee363f77d6a17bc0220ba05a8850168d4d5b991c2a79",
+  "source": "/home/gijs/rang-data/oracle-images/rang-o-casa_6.7.6.14.sif",
+  "source_sha256": "6cd2314c92dbfdbc7956ee363f77d6a17bc0220ba05a8850168d4d5b991c2a79"
+ },
+ "sif fmt": {
+  "sha256": "b8850ceb6082407d9ca0da0ae9b40625d191db2445c4a60fe89e4f66247a4db7",
+  "source": "/home/gijs/rang-data/oracle-images/rang-formats-oracle_20261030.sif",
+  "source_sha256": "b8850ceb6082407d9ca0da0ae9b40625d191db2445c4a60fe89e4f66247a4db7"
+ },
+ "sif wsc38": {
+  "sha256": "37924c2608873120824c7a7e74403d76ab5caa7608eaea4b19f045182fee7877",
+  "source": "/home/gijs/rang-data/oracles/wsclean-native-nash-3.8/rang-wsclean-native-nash_3.8.sif",
+  "source_sha256": "37924c2608873120824c7a7e74403d76ab5caa7608eaea4b19f045182fee7877"
+ },
+ "venv-070": {
+  "freeze": [
+   "astropy==8.0.3",
+   "astropy-iers-data==0.2026.12.21.0.35.56",
+   "numpy==2.5.5",
+   "packaging==26.4",
+   "pyerfa==2.0.1.5",
+   "python-casacore==3.8.1",
+   "pyyaml==6.0.5",
+   "scipy==1.18.1",
+   "snelkat @ file:///home/gijs/rang-data/outputs/20261224-r3rf/env/wheel/snelkat-0.7.0-cp310-abi3-manylinux_2_28_x86_64.whl"
+  ],
+  "simd_dispatch": "{\"levels\": {\"wgridder\": \"avx2\", \"gemclean\": \"avx2\", \"leakage\": \"avx2\", \"cal_apply\": \"avx2\", \"cal_diag\": \"avx2\", \"cal_delay_offset\": \"avx2\", \"cal_crosshand\": \"avx2\", \"multiscale\": \"avx2\", \"ms_write\": \"avx2\"}, \"features\": [\"sse4.2\", \"avx\", \"avx2\", \"fma\"]}",
+  "so_sha256": "9b99f1a9a7559302e98575b2bebb65880ca5ec83cf2b48512a64d70eb2daee36",
+  "wheel": "/home/gijs/rang-data/outputs/20261224-r3rf/env/wheel/snelkat-0.7.0-cp310-abi3-manylinux_2_28_x86_64.whl",
+  "wheel_sha256": "7b007ed75ff296a9bac9068a238e542e9dcc0454eacdc2006ddfc09817f19bc0"
+ },
+ "venv-59f BUILD_COMMIT": "59f73c17451b00c8659f8e1f8c31ea1346ff8d57",
+ "wheel_sha256": "7b007ed75ff296a9bac9068a238e542e9dcc0454eacdc2006ddfc09817f19bc0"
+}

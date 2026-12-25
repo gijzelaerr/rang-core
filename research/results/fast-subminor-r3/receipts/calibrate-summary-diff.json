@@ -1,0 +1,440 @@
+[
+ {
+  "430": "rang_calibrate_20261219T115254Z",
+  "class": "flag_version_name",
+  "path": "/flag_version",
+  "replay": "rang_calibrate_20261224T112755Z"
+ },
+ {
+  "430": "rang_calibrate_20261219T115254Z",
+  "class": "flag_version_name",
+  "path": "/models_written/flag_version",
+  "replay": "rang_calibrate_20261224T112755Z"
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/1752217944.ms",
+  "class": "run_root_path",
+  "path": "/models_written/receipt/ms",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/1752217944.ms"
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/K1",
+  "class": "run_root_path",
+  "path": "/steps[0]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/K1"
+ },
+ {
+  "430": 10.073,
+  "class": "timing",
+  "path": "/steps[0]/seconds/prepare",
+  "replay": 10.735
+ },
+ {
+  "430": 125.806,
+  "class": "timing",
+  "path": "/steps[0]/seconds/read",
+  "replay": 165.911
+ },
+ {
+  "430": 1.678,
+  "class": "timing",
+  "path": "/steps[0]/seconds/solve",
+  "replay": 1.686
+ },
+ {
+  "430": 137.597,
+  "class": "timing",
+  "path": "/steps[0]/seconds/total",
+  "replay": 178.37
+ },
+ {
+  "430": 0.04,
+  "class": "timing",
+  "path": "/steps[0]/seconds/write",
+  "replay": 0.038
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/G1",
+  "class": "run_root_path",
+  "path": "/steps[1]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/G1"
+ },
+ {
+  "430": 14.566,
+  "class": "timing",
+  "path": "/steps[1]/seconds/prepare",
+  "replay": 14.642
+ },
+ {
+  "430": 5.001,
+  "class": "timing",
+  "path": "/steps[1]/seconds/read",
+  "replay": 5.432
+ },
+ {
+  "430": 19.613,
+  "class": "timing",
+  "path": "/steps[1]/seconds/total",
+  "replay": 20.167
+ },
+ {
+  "430": 0.042,
+  "class": "timing",
+  "path": "/steps[1]/seconds/write",
+  "replay": 0.087
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/B1",
+  "class": "run_root_path",
+  "path": "/steps[2]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/B1"
+ },
+ {
+  "430": 13.477,
+  "class": "timing",
+  "path": "/steps[2]/seconds/prepare",
+  "replay": 12.775
+ },
+ {
+  "430": 4.48,
+  "class": "timing",
+  "path": "/steps[2]/seconds/read",
+  "replay": 4.462
+ },
+ {
+  "430": 1.287,
+  "class": "timing",
+  "path": "/steps[2]/seconds/solve",
+  "replay": 1.242
+ },
+ {
+  "430": 19.305,
+  "class": "timing",
+  "path": "/steps[2]/seconds/total",
+  "replay": 18.532
+ },
+ {
+  "430": 0.061,
+  "class": "timing",
+  "path": "/steps[2]/seconds/write",
+  "replay": 0.053
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/K2",
+  "class": "run_root_path",
+  "path": "/steps[3]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/K2"
+ },
+ {
+  "430": 30.426,
+  "class": "timing",
+  "path": "/steps[3]/seconds/prepare",
+  "replay": 27.317
+ },
+ {
+  "430": 4.118,
+  "class": "timing",
+  "path": "/steps[3]/seconds/read",
+  "replay": 4.404
+ },
+ {
+  "430": 14.299,
+  "class": "timing",
+  "path": "/steps[3]/seconds/solve",
+  "replay": 13.897
+ },
+ {
+  "430": 49.101,
+  "class": "timing",
+  "path": "/steps[3]/seconds/total",
+  "replay": 45.885
+ },
+ {
+  "430": 0.258,
+  "class": "timing",
+  "path": "/steps[3]/seconds/write",
+  "replay": 0.267
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/G2",
+  "class": "run_root_path",
+  "path": "/steps[4]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/G2"
+ },
+ {
+  "430": 40.677,
+  "class": "timing",
+  "path": "/steps[4]/seconds/prepare",
+  "replay": 37.195
+ },
+ {
+  "430": 4.811,
+  "class": "timing",
+  "path": "/steps[4]/seconds/read",
+  "replay": 4.864
+ },
+ {
+  "430": 0.017,
+  "class": "timing",
+  "path": "/steps[4]/seconds/solve",
+  "replay": 0.018
+ },
+ {
+  "430": 45.769,
+  "class": "timing",
+  "path": "/steps[4]/seconds/total",
+  "replay": 42.44
+ },
+ {
+  "430": 0.265,
+  "class": "timing",
+  "path": "/steps[4]/seconds/write",
+  "replay": 0.363
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/B2",
+  "class": "run_root_path",
+  "path": "/steps[5]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/B2"
+ },
+ {
+  "430": 12.123,
+  "class": "timing",
+  "path": "/steps[5]/seconds/prepare",
+  "replay": 12.597
+ },
+ {
+  "430": 4.082,
+  "class": "timing",
+  "path": "/steps[5]/seconds/read",
+  "replay": 4.455
+ },
+ {
+  "430": 0.582,
+  "class": "timing",
+  "path": "/steps[5]/seconds/solve",
+  "replay": 0.51
+ },
+ {
+  "430": 16.814,
+  "class": "timing",
+  "path": "/steps[5]/seconds/total",
+  "replay": 17.594
+ },
+ {
+  "430": 0.028,
+  "class": "timing",
+  "path": "/steps[5]/seconds/write",
+  "replay": 0.031
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/Ks1",
+  "class": "run_root_path",
+  "path": "/steps[6]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/Ks1"
+ },
+ {
+  "430": 26.743,
+  "class": "timing",
+  "path": "/steps[6]/seconds/prepare",
+  "replay": 31.114
+ },
+ {
+  "430": 67.916,
+  "class": "timing",
+  "path": "/steps[6]/seconds/read",
+  "replay": 94.589
+ },
+ {
+  "430": 8.941,
+  "class": "timing",
+  "path": "/steps[6]/seconds/solve",
+  "replay": 9.276
+ },
+ {
+  "430": 103.731,
+  "class": "timing",
+  "path": "/steps[6]/seconds/total",
+  "replay": 135.102
+ },
+ {
+  "430": 0.131,
+  "class": "timing",
+  "path": "/steps[6]/seconds/write",
+  "replay": 0.122
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/Gs1",
+  "class": "run_root_path",
+  "path": "/steps[7]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/Gs1"
+ },
+ {
+  "430": 31.562,
+  "class": "timing",
+  "path": "/steps[7]/seconds/prepare",
+  "replay": 35.006
+ },
+ {
+  "430": 3.194,
+  "class": "timing",
+  "path": "/steps[7]/seconds/read",
+  "replay": 3.102
+ },
+ {
+  "430": 0.009,
+  "class": "timing",
+  "path": "/steps[7]/seconds/solve",
+  "replay": 0.01
+ },
+ {
+  "430": 34.891,
+  "class": "timing",
+  "path": "/steps[7]/seconds/total",
+  "replay": 43.37
+ },
+ {
+  "430": 0.125,
+  "class": "timing",
+  "path": "/steps[7]/seconds/write",
+  "replay": 5.252
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/Ks2",
+  "class": "run_root_path",
+  "path": "/steps[8]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/Ks2"
+ },
+ {
+  "430": 24.548,
+  "class": "timing",
+  "path": "/steps[8]/seconds/prepare",
+  "replay": 27.079
+ },
+ {
+  "430": 2.58,
+  "class": "timing",
+  "path": "/steps[8]/seconds/read",
+  "replay": 2.83
+ },
+ {
+  "430": 8.727,
+  "class": "timing",
+  "path": "/steps[8]/seconds/solve",
+  "replay": 8.87
+ },
+ {
+  "430": 35.981,
+  "class": "timing",
+  "path": "/steps[8]/seconds/total",
+  "replay": 38.886
+ },
+ {
+  "430": 0.126,
+  "class": "timing",
+  "path": "/steps[8]/seconds/write",
+  "replay": 0.107
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/F.append",
+  "class": "run_root_path",
+  "path": "/steps[9]/append_table",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/F.append"
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/F",
+  "class": "run_root_path",
+  "path": "/steps[9]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/F"
+ },
+ {
+  "430": 30.077,
+  "class": "timing",
+  "path": "/steps[9]/seconds/prepare",
+  "replay": 30.677
+ },
+ {
+  "430": 3.087,
+  "class": "timing",
+  "path": "/steps[9]/seconds/read",
+  "replay": 2.898
+ },
+ {
+  "430": 0.009,
+  "class": "timing",
+  "path": "/steps[9]/seconds/solve",
+  "replay": 0.01
+ },
+ {
+  "430": 34.028,
+  "class": "timing",
+  "path": "/steps[9]/seconds/total",
+  "replay": 34.312
+ },
+ {
+  "430": 0.855,
+  "class": "timing",
+  "path": "/steps[9]/seconds/write",
+  "replay": 0.728
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/K1",
+  "class": "run_root_path",
+  "path": "/tables[0]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/K1"
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/G1",
+  "class": "run_root_path",
+  "path": "/tables[1]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/G1"
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/B1",
+  "class": "run_root_path",
+  "path": "/tables[2]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/B1"
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/K2",
+  "class": "run_root_path",
+  "path": "/tables[3]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/K2"
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/G2",
+  "class": "run_root_path",
+  "path": "/tables[4]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/G2"
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/B2",
+  "class": "run_root_path",
+  "path": "/tables[5]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/B2"
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/Ks1",
+  "class": "run_root_path",
+  "path": "/tables[6]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/Ks1"
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/Gs1",
+  "class": "run_root_path",
+  "path": "/tables[7]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/Gs1"
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/Ks2",
+  "class": "run_root_path",
+  "path": "/tables[8]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/Ks2"
+ },
+ {
+  "430": "/home/gijs/rang-data/outputs/20261219-caracal-compare-R3/runs/R/run/calibrate/F",
+  "class": "run_root_path",
+  "path": "/tables[9]/path",
+  "replay": "/home/gijs/rang-data/outputs/20261224-r3rf/R/run/calibrate/F"
+ }
+]
