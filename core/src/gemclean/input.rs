@@ -500,21 +500,13 @@ fn read(table: &Table, name: &str, start: u64, count: u64) -> Result<ColumnData,
 }
 
 fn first_cell(table: &Table, name: &str) -> Result<Option<ColumnData>, String> {
-    match table.read_column(name, 0, 1) {
-        // W4's legacy unwritten spectrum had one value without the array
-        // axes. A real (1, 1) cell has both axes and must match the data.
-        Ok(d)
-            if name == "WEIGHT_SPECTRUM"
-                && d.shape.len() < 2
-                && d.dtype == Some(DataType::Float)
-                && d.bytes.len() == 4 =>
-        {
-            Ok(None)
-        }
-        Ok(data) => Ok(Some(data)),
-        Err(e) if e.is_undefined() => Ok(None),
-        Err(e) => err(format!("{}: {e}", table.path.display())),
+    if !table
+        .cell_defined(name, 0)
+        .map_err(|e| format!("{}: {name}: {e}", table.path.display()))?
+    {
+        return Ok(None);
     }
+    read(table, name, 0, 1).map(Some)
 }
 
 /// `CHAN_FREQ`, `CHAN_WIDTH` and `CORR_TYPE` of a source's data description.
@@ -1386,6 +1378,7 @@ fn pol_form(pol: Pol, correlations: &[i32]) -> Result<PolForm, String> {
 /// WSClean's rule (`OpenWeightSpectrumColumn`: `isDefined(0)`): the
 /// column is used when row 0 holds a cell of the data's shape; a declared
 /// column whose cells were never written falls back to WEIGHT (task W6).
+/// Warn on a readable mismatch and propagate failures to read the cell.
 fn weight_spectrum_of(
     path: &Path,
     main: &Main,
@@ -1410,13 +1403,14 @@ fn weight_spectrum_of(
         || data.bytes.len() != nchan * ncorr * 4
         || (!data.shape.is_empty() && data.shape != [ncorr as i64, nchan as i64])
     {
-        return err(format!(
-            "{}: {NAME} row 0: expected {ncorr} correlations × {nchan} channels of float32, found {:?} {:?} ({} bytes)",
+        eprintln!(
+            "gemclean: warning: {}: {NAME} row 0: expected float32 shape [{ncorr}, {nchan}], found {:?} shape {:?} ({} bytes), using WEIGHT",
             path.display(),
             data.dtype,
             data.shape,
             data.bytes.len()
-        ));
+        );
+        return Ok(false);
     }
     Ok(true)
 }

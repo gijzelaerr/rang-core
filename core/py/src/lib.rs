@@ -125,7 +125,7 @@ fn detach_io<T, F: FnOnce() -> snelkat_core::ms::Result<T>>(
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(f))
     }) {
         Ok(Ok(value)) => Ok(value),
-        Ok(Err(e)) => Err(IoFail::Error(e)),
+        Ok(Err(e)) => Err(IoFail::Error(e.0)),
         Err(payload) => Err(IoFail::Panic(panic_text(payload.as_ref()))),
     }
 }
@@ -133,14 +133,14 @@ fn detach_io<T, F: FnOnce() -> snelkat_core::ms::Result<T>>(
 /// Why a table call failed: the reader's or writer's own error, or a panic
 /// (its message).
 enum IoFail {
-    Error(snelkat_core::ms::MsError),
+    Error(String),
     Panic(String),
 }
 
 impl IoFail {
     fn text(&self) -> String {
         match self {
-            IoFail::Error(e) => e.to_string(),
+            IoFail::Error(text) => text.clone(),
             IoFail::Panic(text) => format!(
                 "internal error reading or writing the table (the table may be \
                  damaged or truncated): {text}"
@@ -149,15 +149,8 @@ impl IoFail {
     }
 }
 
-pyo3::create_exception!(_core, UndefinedCellError, PyOSError);
-
 impl From<IoFail> for PyErr {
     fn from(fail: IoFail) -> PyErr {
-        if let IoFail::Error(e) = &fail
-            && e.is_undefined()
-        {
-            return UndefinedCellError::new_err(fail.text());
-        }
         PyOSError::new_err(fail.text())
     }
 }
@@ -1877,6 +1870,10 @@ impl MsTable {
         detach_io(py, || Ok(table.describe_json())).map_err(|f| self.fail(f))
     }
 
+    fn is_defined(&self, py: Python<'_>, name: &str, row: u64) -> PyResult<bool> {
+        detach_io(py, || self.table.cell_defined(name, row)).map_err(|f| self.fail(f))
+    }
+
     /// Read `count` rows (0: to the end) of a column from `start`. Returns
     /// (bytes as a uint8 array, nrows, cell shape, dtype code, nstrings),
     /// with strings packed as the C ABI packs them: a little-endian u32
@@ -3135,10 +3132,6 @@ fn pocketfft_c_run<T: snelkat_core::pocketfft_c::Real + PartialEq>(
 /// The extension module `snel._core`.
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add(
-        "UndefinedCellError",
-        m.py().get_type::<UndefinedCellError>(),
-    )?;
     m.add(
         "__doc__",
         "PyO3 extension over the snelkat core (research/core-j-packaging.md, research/p7-architecture.md)",

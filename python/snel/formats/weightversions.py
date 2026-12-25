@@ -120,9 +120,7 @@ def _spectrum_populated(ms, read_fn, name, nrow):
         shapes = {}
         for r in rows:
             v = core_ms.read_array(ms, read_fn, name, r, 1, allow_undefined=True)
-            shapes[int(r)] = (
-                None if v is None or (v.size <= 1 and v.ndim < 3) else v.shape[1:]
-            )
+            shapes[int(r)] = None if v is None else v.shape[1:]
         defined = {s for s in shapes.values() if s is not None}
         if not defined:
             return False

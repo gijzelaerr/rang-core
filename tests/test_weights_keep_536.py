@@ -115,6 +115,8 @@ def test_truncated_spectrum_blocks_imaging_and_writeback(ms):
     tile = ms / f"table.f{seq}_TSM1"
     assert tile.stat().st_size > 0
     tile.write_bytes(b"")
+    with core_ms.open_table(ms) as t:
+        assert t.iscelldefined("WEIGHT_SPECTRUM", 0)
     with pytest.raises(ValueError) as image:
         core.extension().gemclean_inputs(str(ms), "DATA", 0)
     with pytest.raises(OSError) as inspect:
@@ -166,6 +168,11 @@ def test_undefined_spectrum_is_unwritten(tmp_path, manager):
         assert not t.iscelldefined(name, 0)
         assert not wb.spectrum_populated(ms, t, name, (2, 4))
     with core_ms.open_table(ms) as t:
+        assert not t.iscelldefined(name, 0)
+        with pytest.raises(OSError, match="no .*array"):
+            t.getcol(name, 0, 1)
+        with pytest.raises(OSError, match="row 2"):
+            t.iscelldefined(name, 2)
         assert not core_pipeline._weight_spectrum_state(ms, t, np.array([0, 0]), (2, 4))
         weightversions.save(ms, "before", t.getcol, ["WEIGHT", name], 2)
     assert weightversions.columns(ms, "before") == ["WEIGHT"]
@@ -174,6 +181,7 @@ def test_undefined_spectrum_is_unwritten(tmp_path, manager):
         for row in range(2):
             t.putcell(name, row, np.ones((1, 1), np.float32))
     with core_ms.open_table(ms) as t:
+        assert t.iscelldefined(name, 0)
         with pytest.raises(core_pipeline.Refused, match="WEIGHT_SPECTRUM"):
             core_pipeline._weight_spectrum_state(ms, t, np.array([0, 0]), (2, 4))
         with pytest.raises(wb.UnsupportedLayout, match="WEIGHT_SPECTRUM"):

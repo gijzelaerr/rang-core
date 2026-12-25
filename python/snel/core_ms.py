@@ -43,18 +43,16 @@ def has_reader():
 
 
 def read_array(ms, read, name, start, count, *, allow_undefined=False):
-    """Read through a table or write-back callback, retaining the MS and row
-    in failures. A single-cell probe can distinguish an unassigned array
-    from e.g. a short read of the file containing a defined array (#645)."""
+    """Only a table's assignment metadata can establish that a cell is
+    unwritten. A read callback without that probe must propagate errors."""
     try:
+        if allow_undefined and count == 1:
+            table = getattr(read, "__self__", None)
+            defined = getattr(table, "iscelldefined", None)
+            if defined is not None and not defined(name, int(start)):
+                return None
         return np.asarray(read(name, int(start), int(count)))
     except (OSError, ValueError) as exc:
-        if (
-            allow_undefined
-            and count == 1
-            and isinstance(exc, core.extension().UndefinedCellError)
-        ):
-            return None
         raise OSError(f"{ms}: {name} at row {start}: {exc}") from exc
 
 
@@ -105,6 +103,12 @@ class Table:
 
     def subtable(self, name):
         return Table(self.path / name)
+
+    def iscelldefined(self, name, row):
+        """Whether the storage manager has assigned a cell to this row."""
+        if self._table is None:
+            raise ValueError("table is closed")
+        return self._table.is_defined(name, int(row))
 
     @core_profile.timed("read")
     def getcol(self, name, startrow=0, nrow=None, chans=None):

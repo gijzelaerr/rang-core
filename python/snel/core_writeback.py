@@ -116,9 +116,7 @@ def _spectrum_sample_rows(nrows, ddid=None):
 
 def _spectrum_cell_state(ms, read_fn, name, row, cell):
     value = core_ms.read_array(ms, read_fn, name, row, 1, allow_undefined=True)
-    # Older readers also returned a single value without the two cell
-    # axes for an unwritten array (W4). An explicit (1, 1) is a shape.
-    if value is None or (value.size <= 1 and value.ndim < 3):
+    if value is None:
         return "absent"
     return "defined" if value.shape[1:] == tuple(cell) else "shape"
 

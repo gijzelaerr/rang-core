@@ -1471,7 +1471,7 @@ def restore_weights_before(ms, entry, chunk_rows):
         weightversions.save(
             ms,
             saved,
-            lambda c, start, n: t.getcol(c, start, n),
+            t.getcol,
             names,
             t.nrows,
             chunk_rows=chunk_rows,
