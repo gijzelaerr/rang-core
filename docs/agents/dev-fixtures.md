@@ -78,6 +78,44 @@ I/O wait (other jobs' I/O on the shared disk; issue #494,
 rerun it, not as a regression. `--sync` flushes the file system before each
 stage (timed apart); it did not remove those waits, so it is off by default.
 
+### Nightly history on nash (#406)
+
+The coordinator can schedule this line in the nash account's crontab
+(02:00 local time). Cron needs the host's heavy-lock settings, access to
+`origin`, `uv`, Rust 1.100.1, GNU time and the fixtures above.
+
+```text
+0 2 * * * bash "$HOME/Github/rang/tools/bench_nightly.sh"
+```
+
+The script fetches only `main` and builds its release extension in a dedicated
+detached worktree at `~/Build/bench-nightly/main`. It runs `dev-smoke` nightly
+and adds `dev-cal` and `dev-img-3k` on Sundays, at eight threads. A nonblocking
+`flock` prevents overlap. The shared build and exclusive timings run at nice 19
+and idle I/O priority, with limits of two and four hours including queue waits.
+Each `~/Build/bench-nightly/runs/<id>/` holds `nightly.log`, `report.md` and
+each fixture's `bench.json` and logs. The script sends failures and flagged
+reports to stderr for cron. It never commits or pushes.
+
+History lives in `research/results/dev-fixtures/history.jsonl` in that worktree.
+These commands import a completed receipt and show the last six runs per
+fixture and host from that worktree.
+
+```sh
+.venv/bin/python tools/bench_history.py record /path/to/bench.json --host nash
+.venv/bin/python tools/bench_history.py report --last 6
+```
+
+`--host` overrides the recorded hostname. A repeat of the same commit, fixture,
+host and UTC start is skipped. Load averages (1, 5 and 15 minutes) are sampled
+before the first stage and are null when unavailable. The report defaults to
+six runs, ordered by start time. It exits 1 for any output, MS or flag-version
+hash change in that window, a failed latest stage, or a stage wall median
+that moved **more than 15%** in either direction between the previous three
+runs and the latest three. Each stage needs six successful timings for that
+comparison. Check I/O notes in the receipt before
+interpreting a timing flag.
+
 ## 2. What counts
 
 - **A pure speed-up** (AGENTS.md, Claims) must leave every hash unchanged

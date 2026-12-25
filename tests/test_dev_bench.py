@@ -270,6 +270,14 @@ def test_flag_versions_are_hashed_without_the_save_time(tmp_path):
     assert dev_bench.flagversion_hashes(tmp_path / "none.ms") == {}
 
 
+def test_host_load(monkeypatch):
+    load = (0.8, 1.0, 1.2)
+    monkeypatch.setattr(dev_bench.os, "getloadavg", lambda: load, raising=False)
+    assert dev_bench.host_load() == load
+    monkeypatch.delattr(dev_bench.os, "getloadavg")
+    assert dev_bench.host_load() is None
+
+
 def test_pressure_totals_and_io_note(tmp_path):
     """Issue #494: a PSI file's totals in seconds; a stage whose I/O wait
     passes 2 s and 10 % of its wall gets a note, and compare_times shows

@@ -919,3 +919,6 @@ research/results/serial-637/bench.py,237,a,-,-,-,0,-,-
 research/results/serial-637/README.md,221,a,-,-,-,0,-,-
 tests/test_silent_failures.py,289,a,-,-,-,0,-,-
 research/results/silent-failures/README.md,156,a,-,-,-,0,-,-
+tools/bench_history.py,217,a,-,-,-,0,-,-
+tools/bench_nightly.sh,109,a,-,-,-,0,-,-
+tests/test_bench_history.py,191,a,-,-,-,0,-,-
