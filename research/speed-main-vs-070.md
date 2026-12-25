@@ -73,3 +73,39 @@ The method is amendment 14's fair cost rerun, as cpu-430 ran it.
 
 Nothing beyond the measurement. It is a timing on a fixed input. Any speed claim that follows names this
 note, the host and the commits.
+
+## Result (2026-12-25, nash, measured)
+
+The runs went in order V-r1, M-r1, M-r2, V-r2, V-r3, M-r3, all exclusive and all valid. Neighbour load averaged
+0.28-0.29 cores (p95 0.64-0.66).
+
+- V: v0.7.0, `3e354051`
+- M: main, `fdd42285`
+
+Each run is UHF R0s at N=16 on node 1 (cores 5-35, membind 1).
+
+| Measure | V (r1, r2, r3) | M (r1, r2, r3) | M/V of medians | M/V per round |
+| --- | --- | --- | ---: | --- |
+| Wall (s) | 1,504.8, 1,507.3, 1,510.4 | 1,305.3, 1,297.6, 1,303.6 | **0.865** | 0.867, 0.861, 0.863 |
+| Process-tree CPU (s, user+sys, children) | 15,502.7, 15,534.3, 15,533.8 | 13,705.2, 13,699.9, 13,759.2 | **0.882** | 0.884, 0.882, 0.886 |
+| Peak RSS (GB) | 29.66, 28.74, 28.67 | 29.17, 29.16, 29.21 | 1.015 | 0.984, 1.014, 1.019 |
+
+CPU by stage (medians) comes from `attrib.py`. It is the stage split only: these runs had no trace
+variables, so GeMClean's image is unsplit.
+
+| Stage | V | M | M/V |
+| --- | ---: | ---: | ---: |
+| gemclean: image (unsplit) | 11,862.2 | 10,801.7 | 0.911 |
+| selfcal: calibration (other) | 3,647.0 | 2,880.5 | 0.790 |
+| selfcal: finish | 18.6 | 19.0 | 1.02 |
+| selfcal: waits for gemclean | 3.7 | 3.6 | 0.97 |
+
+- **Byte-identity:** all 144 hashed products (every non-log, non-JSON file under `selfcal/selfcal`) are
+  byte-identical between the arms, and within each arm across its three rounds. There is no difference to size.
+- **System CPU:** user CPU went from about 14,770 s to 13,155 s, and system CPU from about 758 s to 566 s.
+- **Shared jobs in the gaps:** some shared jobs ran between timed runs, never during one, because heavy_lock
+  drains shared holds before it grants the exclusive lock. They are listed with their times in
+  `receipts/gap-jobs.txt`.
+- **Run root:** `nash:~/rang-data/outputs/20261225-chain/speed` (40 G).
+- **Receipts:** `results/speed-main-vs-070/receipts/` holds the six result.json files, compare.json and the input
+  check.
