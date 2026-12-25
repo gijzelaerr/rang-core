@@ -227,11 +227,11 @@ def test_rows_mapped_to_one_place_keep_their_neighbours(tmp_path):
         np.testing.assert_array_equal(t.getcol("DATA", 2 * block, block), third)
 
 
-def test_hypercubes_given_one_file_are_written_in_row_order(tmp_path):
-    """A damaged header: the file entries of two hypercubes name one file, so
-    their tiles are in one place. The later rows win there, as in small puts;
-    on several threads either could."""
-    block, table = 1280, tmp_path / "x.tab"
+@pytest.mark.parametrize("block, width", [(4, NCHAN), (320, 20)])
+def test_duplicate_tile_file_sequence_refuses_writes(tmp_path, block, width):
+    """#653: a partial put into the second cube used to flush stale bytes
+    over the first cube's last tile, even on the cached path."""
+    table = tmp_path / "x.tab"
     w = core_ms_write
     desc = w.maketabdesc(
         [
@@ -251,9 +251,10 @@ def test_hypercubes_given_one_file_are_written_in_row_order(tmp_path):
     with w.create_table(table, desc, nrow=2 * block, dminfo=info) as t:
         for i in (1, 2):
             t.addhypercube(
-                "TDS", [NCORR, NCHAN, 0], [NCORR, 15, 16], {"ID": np.int32(i)}
+                "TDS", [NCORR, NCHAN, 0], [NCORR, width, 64], {"ID": np.int32(i)}
             )
             t.extendhypercube("TDS", block, {"ID": np.int32(i)})
+        t.putcell("DATA", 0, np.ones((NCHAN, NCORR), np.complex64))
     length = (table / "table.f0_TSM1").stat().st_size
     header = table / "table.f0"
     raw = header.read_bytes()
@@ -261,12 +262,16 @@ def test_hypercubes_given_one_file_are_written_in_row_order(tmp_path):
     entry, damaged = (np.array([1, i, length], ">u4").tobytes() for i in (2, 1))
     assert raw.count(entry) == 1 and raw.count(damaged) == 1
     header.write_bytes(raw.replace(entry, damaged))
-    v = values("DATA", (2 * block, NCHAN, NCORR), 9)
-    with w.open_table(table, readonly=False) as t:
-        t.putcol("DATA", v, 0)
-    for start in (0, block):
-        got = np.stack(w.read_cells(table, "DATA", start, block))
-        np.testing.assert_array_equal(got, v[block:])
+    # Read-only inspection still works and confirms the second cube aliases the first.
+    assert np.all(w.read_cells(table, "DATA", block, 1)[0] == 1)
+    before = files(table)
+    v = values("DATA", (2 * block - 1, NCHAN, NCORR), 9)
+    with (
+        pytest.raises(OSError, match="DATA.*duplicate tile file sequence 1"),
+        w.open_table(table, readonly=False) as t,
+    ):
+        t.putcol("DATA", v)
+    assert files(table) == before
 
 
 def test_a_truncated_tile_file_is_still_an_error(tmp_path):

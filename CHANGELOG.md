@@ -21,6 +21,11 @@ the release notes are the section of this file for that version.
   of the data. `nrao` now refuses channels outside the paper's range (3C 286 0.05-50 GHz, 3C 138 0.2-50 GHz). From the
   0.8.0 release on, a calibrate stage finished by an earlier version is stale and runs again on resume, with the stages after it.
 
+### Fixed
+
+- The table writer now refuses a damaged tiled header with a duplicate file sequence number. A partial write to one
+  hypercube could silently undo writes to another (#653).
+
 ### Options (unmeasured at full size)
 
 - `gemclean -minor-psf n` (with `-multiscale`, issue #158): the resync after each sub-minor loop subtracts the components
@@ -45,6 +50,8 @@ the release notes are the section of this file for that version.
 - Writing a tiled column (MODEL_DATA, CORRECTED_DATA, FLAG) no longer reads each tile before overwriting it: a put of 1 MiB
   or more takes about a third of the time, the files byte-identical (issue #637). The selfcal apply took 0.56 s instead of
   0.69 s on a small synthetic cut with 4 threads; not measured at full size (`research/results/writer-637/README.md`).
+  Such writes could hang in a child process forked after rayon's threads had started; children forked after `snel._core` is
+  loaded now write on one thread.
 - Predicting a model with few nonzero pixels (at most 1 in 64) works from a list of those pixels instead of the dense image
   and w-screen, in CLEAN's major cycles and in the self-calibration solve (issue #620). Every visibility is bit-identical.
   About 30 % less time per prediction on a small cut at 4096² in a 4-core container; a full prediction gains less, since its
