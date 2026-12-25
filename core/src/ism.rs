@@ -1797,6 +1797,27 @@ impl IsmW {
 
     // -- the column operations of the writer --------------------------------
 
+    /// Refuse a put of numeric cells of `shape` the column cannot hold.
+    pub(crate) fn check_shape(&self, c: usize, shape: &[i64]) -> Result<()> {
+        let col = &self.cols[c];
+        match &col.kind {
+            IsmKind::Values(n)
+                if product(shape).max(1) != *n
+                    || col
+                        .cell
+                        .as_deref()
+                        .is_some_and(|cell| !cell.is_empty() && cell != shape) =>
+            {
+                err(format!("cell shape {shape:?} does not fit the column"))
+            }
+            IsmKind::Strings(_) => err("use put_strings for string columns"),
+            IsmKind::Indirect(Some(fixed)) if fixed != shape => err(format!(
+                "the column has the fixed shape {fixed:?}, not {shape:?}"
+            )),
+            _ => Ok(()),
+        }
+    }
+
     /// Write `count` rows of a numeric or Bool column from native bytes
     /// (cells of `shape`), as `putColumn`/`put` do: values row by row; an
     /// indirect variable-shape column first sets every row's shape.
@@ -1813,12 +1834,6 @@ impl IsmW {
         let row_bytes = product(shape) * col.dtype.native_size();
         match &col.kind {
             IsmKind::Values(n) => {
-                if product(shape).max(1) != *n {
-                    return err(format!(
-                        "{}: cell shape {shape:?} does not fit the column",
-                        col.name
-                    ));
-                }
                 let rb = n * col.dtype.native_size();
                 for i in 0..count {
                     let src = &data[i as usize * rb..(i as usize + 1) * rb];
@@ -1830,14 +1845,6 @@ impl IsmW {
                 return err(format!("{}: use put_strings for string columns", col.name));
             }
             IsmKind::Indirect(fixed) => {
-                if let Some(f) = fixed
-                    && f.as_slice() != shape
-                {
-                    return err(format!(
-                        "{}: the column has the fixed shape {f:?}, not {shape:?}",
-                        col.name
-                    ));
-                }
                 if cell && count == 1 {
                     // `ArrayColumn::put` (acbPut).
                     let row = start;

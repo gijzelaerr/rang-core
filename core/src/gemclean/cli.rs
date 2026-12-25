@@ -686,6 +686,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         ..MultiscaleSettings::default()
     };
     let (mut ms_on, mut ms_option) = (false, None::<&str>);
+    let (mut size_given, mut scale_given) = (false, false);
     let mut i = 0;
     let mut positional = Vec::new();
     let (mut mgain_given, mut misfit_given, mut to_threshold) = (false, false, false);
@@ -724,8 +725,12 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                     return Err("gemclean images square fields: -size W H needs W = H".into());
                 }
                 a.size = w;
+                size_given = true;
             }
-            "-scale" => a.scale = parse_angle(&value(&mut i)?)?,
+            "-scale" => {
+                a.scale = parse_angle(&value(&mut i)?)?;
+                scale_given = true;
+            }
             "-weight" => {
                 a.weight = match value(&mut i)?.as_str() {
                     "natural" => WeightClass::Natural,
@@ -1050,10 +1055,10 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     a.ms_list = positional.iter().map(PathBuf::from).collect();
     // -predict takes the size and scale from the model images (and checks
     // them against -size and -scale when given).
-    if !(a.predict && a.size == 0) && (a.size < 2 || !a.size.is_multiple_of(2)) {
+    if (size_given || !a.predict) && (a.size < 2 || !a.size.is_multiple_of(2)) {
         return Err("-size must be an even number of pixels".into());
     }
-    if !(a.predict && a.scale == 0.0) && !(a.scale > 0.0 && a.scale.is_finite()) {
+    if (scale_given || !a.predict) && !(a.scale > 0.0 && a.scale.is_finite()) {
         return Err("-scale must be positive and finite".into());
     }
     doppler_options(&mut a)?;

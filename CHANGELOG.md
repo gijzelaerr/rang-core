@@ -44,8 +44,9 @@ the release notes are the section of this file for that version.
 - An explicit gridder grid smaller than the image is refused (issue #655): it panicked, or let image rows overwrite each other.
 - A model prediction the gridder refuses (accuracy, channel order, too many w-planes) no longer leaves a new, zero MODEL_DATA
   column or half a prediction in that MS: gemclean, `snel image` and the line transfer plan all its blocks before they write
-  to it (issue #655). With several MSs, `gemclean` checks them all before it writes to the first (issue #669).
-- `gemclean -scale inf` is refused; `-predict` accepted it for any model image (issue #669).
+  to it (issue #655). With several MSs, `gemclean` checks them all before it writes to the first, down
+  to the shape of every model cell and whether the column can be added (issue #669).
+- `gemclean -predict` refuses `-scale inf`, `-scale 0` and `-size 0 0`; it took them for any model image (issue #669).
 
 ### Speed
 
