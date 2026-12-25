@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from snel import core_ms
+from snel import cal_pol, core_ms
 
 DATA = Path(__file__).resolve().parent / "data" / "strarray"
 ORACLE = json.loads((DATA / "oracle.json").read_text(encoding="utf-8"))
@@ -104,3 +104,27 @@ def test_undefined_cells_row_by_row(table):
     ]
     assert want[0] is None and want[1] == ("u1",)
     assert cal_pol._cells(table, "UNSET_VAR") == want
+
+
+def test_an_unreadable_feed_type_is_an_error_and_an_unwritten_one_is_not(tmp_path):
+    """#646: `cal_pol._cells`, which reads FEED's POLARIZATION_TYPE for the
+    linear-feed check, took a failed read as an unwritten cell."""
+    if not core_ms.has_reader():
+        pytest.skip("core library built without the Measurement Set reader")
+    path = tmp_path / "table"
+    shutil.copytree(DATA / "table", path)
+
+    def cells(name):
+        with core_ms.open_table(path) as t:
+            return cal_pol._cells(t, name)
+
+    want = [e and tuple(e["values"]) for e in ORACLE["columns"]["UNSET_VAR"]]
+    assert None in want and any(want)
+    assert cells("UNSET_VAR") == want
+    data = (path / "table.f0").read_bytes()
+    # The dimension count of the first `X, Y` cell, made impossible.
+    cell = b"".join(n.to_bytes(4, "big") for n in (1, 2, 1, 1)) + b"X"
+    at = data.index(cell)
+    (path / "table.f0").write_bytes(data[:at] + b"\x7f" + data[at + 1 :])
+    with pytest.raises(OSError, match=r"POLARIZATION_TYPE at row \d+"):
+        cells("POLARIZATION_TYPE")

@@ -146,13 +146,48 @@ def _full_knots(x, interior, order):
     return np.concatenate([lo, interior, hi], axis=1)
 
 
+def _support(b, used):
+    """What the channels `used` (P, C) fix of the splines with basis `b`
+    (P, C, K): `(spare, lost)`. `spare` (P, K) marks functions without a
+    channel of their own: setting their coefficients to 0 leaves the rest
+    determined, by the Schoenberg-Whitney condition (as many channels as
+    functions, in ascending order, one in each support). `lost` (P, C)
+    marks the channels where the spline's value then depends on that choice.
+
+    Counting channels is not enough: a mask can leave a function with none,
+    or two functions with one between them. No tolerance is involved (#646)."""
+    p, c, n = b.shape
+    rows, channel = np.arange(p), np.arange(c)
+    inside = b > 0
+    spare = np.zeros((p, n), bool)
+    first = np.zeros(p, np.int64)
+    own = np.zeros((p, n), np.int64)
+    for k in range(n):
+        hit = used & inside[:, :, k] & (channel >= first[:, None])
+        found, own[:, k] = hit.any(axis=1), hit.argmax(axis=1)
+        spare[:, k] = ~found
+        first = np.where(found, own[:, k] + 1, first)
+    # A function whose own channel also lies in the support of a loose one
+    # could give that channel up, so it is loose as well.
+    loose = spare.copy()
+    if loose.any():
+        for _ in range(n):
+            touched = (inside[rows[:, None], own] & loose[:, None, :]).any(axis=2)
+            grown = loose | touched
+            if np.array_equal(grown, loose):
+                break
+            loose = grown
+    lost = (inside & loose[:, None, :]).any(axis=2) & ~used
+    return spare, lost
+
+
 def fit_spectra(freq_hz, spectra, weights, order=3, segments_kms=1000.0,
                 seed=0, jitter=True):  # fmt: skip
     """The continuum of each spectrum: `spectra` and `weights` (P, C) in the
     pixel order contsub loops in; weight 0 leaves a channel out. Each pixel
     draws its own knot jitter from one generator seeded by `seed`, in
-    order. Returns (P, C) float64; NaN for a pixel with no usable channel
-    or too few for its spline."""
+    order. Returns (P, C) float64; NaN where the usable channels do not
+    determine the spline, which is everywhere for a pixel without any."""
     spectra, weights = np.asarray(spectra), np.asarray(weights)
     p, c = spectra.shape
     out = np.full((p, c), np.nan)
@@ -197,16 +232,23 @@ def _fit_blocks(freq_hz, p, block, order, segments_kms, seed, jitter):
         b = bspline_basis(x, _full_knots(x, knots[sl], order), order)
         a = np.einsum("pck,pc,pcl->pkl", b, w, b, optimize=True)
         r = np.einsum("pck,pc->pk", b, w * y, optimize=True)
-        ok = (w > 0).sum(axis=1) >= b.shape[2]
-        coef = np.zeros(r.shape)
-        if ok.any():
-            try:
-                coef[ok] = np.linalg.solve(a[ok], r[ok][..., None])[..., 0]
-            except np.linalg.LinAlgError:
-                for i in np.flatnonzero(ok):
-                    coef[i] = np.linalg.lstsq(a[i], r[i], rcond=None)[0]
+        used = w > 0
+        spare, lost = _support(b, used)
+        pixel, k = np.nonzero(spare)
+        a[pixel, k, :] = a[pixel, :, k] = r[pixel, k] = 0
+        a[pixel, k, k] = 1
+        try:
+            coef = np.linalg.solve(a, r[..., None])[..., 0]
+        except np.linalg.LinAlgError:
+            # Singular in double precision: only that pixel is affected.
+            coef = np.zeros(r.shape)
+            for i in range(len(a)):
+                try:
+                    coef[i] = np.linalg.solve(a[i], r[i])
+                except np.linalg.LinAlgError:
+                    lost[i] = True
         fit = np.einsum("pck,pk->pc", b, coef, optimize=True)
-        fit[~ok] = np.nan
+        fit[lost] = np.nan
         yield sl, (fit[:, ::-1] if flip else fit)
 
 
@@ -236,7 +278,10 @@ def subtract(
     `<cube without .fits>-contsub`). `mask`: a FITS cube of the same shape,
     non-zero on the line (left out of the fit). `fit_tol` (percent): a
     spectrum with more of its channels masked is not fitted (NaN), as
-    contsub's --cont-fit-tol; 0 fits every spectrum. Returns a summary."""
+    contsub's --cont-fit-tol; 0 fits every spectrum. Returns a summary:
+    `skipped` spectra by `fit_tol`, `unfitted` ones without a continuum in
+    any channel, and `underdetermined` ones with data in channels where the
+    unmasked channels do not determine the continuum: those are NaN."""
     from astropy.io import fits
 
     cube = Path(cube)
@@ -293,14 +338,17 @@ def subtract(
         last.update(start=sl.start, spectra=spectra, weights=weights)
         return spectra, weights
 
-    skipped = unfitted = 0
+    skipped = unfitted = underdetermined = 0
     for sl, fit in _fit_blocks(freq, nx * ny, block, order, segments_kms, seed, jitter):
         spectra, weights = block(sl)
+        short = (np.isnan(fit) & np.isfinite(spectra)).any(axis=1)
         if fit_tol > 0:
             masked = 1 - weights.mean(axis=1)
             over = masked > fit_tol / 100
             fit[over] = np.nan
             skipped += int(over.sum())
+            short &= ~over
+        underdetermined += int(short.sum())
         unfitted += int(np.isnan(fit).all(axis=1).sum())
         dec, ra = pixels(sl)
         cont_out[:, dec, ra] = fit.astype(dtype).T
@@ -315,4 +363,18 @@ def subtract(
         "pixels": nx * ny,
         "skipped": skipped,
         "unfitted": unfitted,
+        "underdetermined": underdetermined,
     }
+
+
+def underdetermined_warning(summary):
+    """The warning for `subtract`'s `underdetermined` pixels, or None."""
+    count = summary["underdetermined"]
+    if not count:
+        return None
+    return (
+        f"line imcontsub: warning: in {count} of {summary['pixels']} spectra the "
+        "unmasked channels do not determine the continuum spline everywhere, for "
+        "example under a wide mask; those channels are NaN in both cubes. Longer "
+        "segments, a lower order or a smaller mask would fit them"
+    )

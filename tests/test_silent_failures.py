@@ -149,9 +149,6 @@ def test_flags_requires_matching_shapes_and_stages(tmp_path, fault):
     assert not result["pass"], result["criteria"]
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="singular spline counted as fitted"
-)
 def test_continuum_reports_underdetermined_pixel(tmp_path):
     # Six samples for four coefficients, but no support for the last basis function.
     cube, mask = tmp_path / "flat.fits", tmp_path / "mask.fits"
@@ -164,7 +161,8 @@ def test_continuum_reports_underdetermined_pixel(tmp_path):
         cube, mask=mask, order=1, segments_kms=1200, jitter=False
     )
     line = fits.getdata(result["line"]).ravel()
-    assert result["unfitted"] == 1, (result, line)
+    assert result["underdetermined"] == 1, (result, line)
+    assert np.isnan(line[-1]) and np.allclose(line[:6], 0, atol=1e-9)
 
 
 @pytest.mark.parametrize("error", [OSError, ValueError])
@@ -194,9 +192,6 @@ def test_weight_backup_rejects_weight_io_error(tmp_path, with_data):
     assert not weightversions.exists(ms, "before")
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="FEED read error skips basis check"
-)
 def test_receptor_angles_require_readable_feed_types(tmp_path, monkeypatch):
     def read(name, *rows):
         if name == "POLARIZATION_TYPE":
@@ -214,9 +209,6 @@ def test_receptor_angles_require_readable_feed_types(tmp_path, monkeypatch):
     assert not angles.size, f"accepted angles {angles} without verifying linear feeds"
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="prediction guesses averaging factor"
-)
 def test_model_write_requires_actual_average(tmp_path, monkeypatch):
     prefix = tmp_path / "image"
     img = {

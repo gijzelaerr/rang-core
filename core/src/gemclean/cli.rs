@@ -3407,7 +3407,7 @@ fn deconvolve_channels<T: Real + Send + Sync>(
                 columns,
                 beam_pixels: theoretic.map_or(0.0, |b| b / args.scale),
             };
-            replay::dump(dir, k, n, &channel)?;
+            replay::dump(dir, k, weights.len(), n, &channel)?;
         }
         measurements.push(m);
         memory::mark(&format!("channel {}: psf and beam", measurements.len() - 1));

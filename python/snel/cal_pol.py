@@ -232,16 +232,17 @@ def feed_types(ms):
 def _cells(table, name):
     """Each row of a 1-D string-array column as a tuple, None for an
     undefined cell: one read, or row by row when cells are undefined or
-    differ in shape."""
+    differ in shape. A defined cell that cannot be read is an error that
+    names its row (#646)."""
     try:
         return [tuple(r) for r in table.getcol(name).tolist()]
     except OSError:
         out = []
         for row in range(table.nrows):
-            try:
-                out.append(tuple(table.getcol(name, row, 1)[0].tolist()))
-            except OSError:
-                out.append(None)
+            cell = core_ms.read_array(
+                table.path, table.getcol, name, row, 1, allow_undefined=True
+            )
+            out.append(None if cell is None else tuple(cell[0].tolist()))
         return out
 
 

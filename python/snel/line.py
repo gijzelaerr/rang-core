@@ -1107,6 +1107,8 @@ def main(argv):
             except line_imcontsub.ImContSubError as exc:
                 raise LineError(str(exc)) from None
             log(f"line imcontsub: {out['line']}")
+            if warning := line_imcontsub.underdetermined_warning(out):
+                log(warning)
             return out
     except LineError as exc:
         print(f"snel line {verb}: refused\n{exc}", file=sys.stderr)

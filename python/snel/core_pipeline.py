@@ -4433,14 +4433,25 @@ def _gridder_single(img, extra):
 def _average_channels_used(img, prefix):
     """The averaging factor gemclean used for `prefix`: its report's
     `averaging.used` when `average_channels_max_loss` may have lowered it
-    (research/gate3c-averaging.md), else `image.average_channels`."""
-    if img["average_channels"] > 1 and img.get("average_channels_max_loss") is not None:
-        try:
-            rep = json.loads(Path(f"{prefix}-report.json").read_text(encoding="utf-8"))
-            return int(rep["averaging"]["used"])
-        except (OSError, ValueError, KeyError, TypeError):
-            pass
-    return img["average_channels"]
+    (research/gate3c-averaging.md), else `image.average_channels`. Refused
+    when the report does not give it: a model predicted with another factor
+    is not the one that was imaged (#646)."""
+    most = img["average_channels"]
+    if most <= 1 or img.get("average_channels_max_loss") is None:
+        return most
+    path = Path(f"{prefix}-report.json")
+    try:
+        used = json.loads(path.read_text(encoding="utf-8"))["averaging"]["used"]
+        if type(used) is not int or not 1 <= used <= most:
+            raise ValueError(f"averaging.used is {used!r}, not 1 to {most}")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise Refused(
+            f"{path}: cannot read the number of channels gemclean averaged "
+            f"({type(exc).__name__}: {exc}). With image.average_channels_max_loss "
+            "it may be below image.average_channels, and the model must be "
+            "predicted with the same number; make the images again"
+        ) from exc
+    return used
 
 
 def write_model(img, ms, field_id, prefix, scans=()):
