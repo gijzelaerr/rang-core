@@ -272,9 +272,13 @@ Q(3.8) is one run (the image run): CPU 38,489.8 s, image CPU 19,133 s, deconvolu
   - Rounds 1 and 2: R 171/181 and 185/195; RF 23/38 and 27/42.
 - **Byte identity** (reported, not a bound): no FITS is byte-identical across runs.
   - R's FITS differ from #430 R3's (0.7.0 against `59f73c17`).
-  - Repeated runs of the same arm differ in SHA-256 too: R-c1 against R-c2, even the
-    dirty image, and each cost run against its image run.
-  - The cost runs' FITS were not kept, so the cause (header stamps or pixel values) was
-    not found. Not investigated further, so it is not a claim either way.
+  - Repeated runs of the same arm are byte-identical (corrected 2026-12-25, post hoc,
+    from the receipts in `chain.log` and `sha256sum` on nash). R-img and R-c1..c3 have
+    the same FITS: final image-MFS-image `bae9b7e80d32...`, final dirty `beac73f5e508...`,
+    round-1 dirty `be9d5b4c69b2...`. RF-img and RF-c1..c3 likewise: `29dba18b557f...`,
+    `4898fd25adc4...`, `acc2e6bf4a3e...`. An earlier version of this note said that
+    repeated runs differ. That came from the harness's `fits_equal` flag, which compared
+    the whole output set, including the timing-bearing `image-report.json`, and not
+    from a pixel or header difference.
 - **Disk.** Quota at most 9,226 G during the arms. `R/1752217944.ms.flagversions`
   (72 G) was not needed and is kept.
