@@ -309,16 +309,17 @@ def test_without_the_flags_nothing_is_added(ms, deep, masked):
         assert a == Path(f"{saved}-{kind}.fits").read_bytes(), kind
 
 
-def test_a_plain_run_carries_its_mask(ms):
+@pytest.mark.parametrize("route", ["-no-fast-subminor", "-fast-subminor"])
+def test_a_plain_run_carries_its_mask(ms, route):
     # Högbom, joined channels: one plane, the model's nonzero pixels.
-    options = ["-channels-out", "2", "-join-channels"]
-    first = ms.parent / "plain-first" / "img"
+    options = ["-channels-out", "2", "-join-channels", route]
+    first = ms.parent / f"plain-first{route}" / "img"
     _run(ms, first, *options, *FIRST, "-save-masks")
     planes, header = _masks(first)
     assert planes.shape == (1, 128, 128) and header["SCALE000"] == 0.0
     union = (_fits(first, "0000-model") != 0) | (_fits(first, "0001-model") != 0)
     assert (planes[0] == union).all()
-    second = ms.parent / "plain-second" / "img"
+    second = ms.parent / f"plain-second{route}" / "img"
     log = _run(ms, second, *options, *SECOND, "-start-model", str(first), "-save-masks")
     assert "start masks: 1 plane(s)" in log
     grown, _ = _masks(second)

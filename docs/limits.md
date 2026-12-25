@@ -20,6 +20,23 @@ same data) has measured E2-B (CARACal 6,926 s against snelkat 6,195 s; branch
 limit, not solved (below).
 ```
 
+## Known problems in 0.7.0
+
+**GeMClean can report `Threshold` at the mask level (issue #675).** This
+affects CLEAN with `-auto-mask` or `-abs-auto-mask`, a lower absolute
+`-threshold` (also called `-abs-threshold`) and no `-auto-threshold`.
+In `-major-iteration-mode single`, CLEAN always keeps the mask threshold.
+In the default `dual` mode it keeps it when the loop that finishes the mask
+reaches `-mgain` or otherwise leaves no gain for a continuation. Check the
+final residual peak **inside the mask**. It can still be near the mask
+threshold even though the stop reason is `Threshold`.
+
+In a test with `-abs-auto-mask 0.405 -threshold 0.002` in dual mode, the
+peak was 0.398 Jy. Adding `-auto-threshold 0.01` brought it below 0.002 Jy.
+When both thresholds are set, the higher of the absolute and noise-based
+values governs. The default `image.auto_threshold` of 3 protects `snel image`
+and `snel run`. The fix is for 0.8.0.
+
 ## Scope
 
 - **Not a validated replacement for CARACal (issue #430,
