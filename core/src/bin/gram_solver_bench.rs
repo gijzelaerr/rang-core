@@ -188,16 +188,7 @@ struct Trace {
 }
 
 impl Trace {
-    /// Starts the trace `NAME.jsonl` and removes the summary `NAME.json` of an
-    /// earlier run, which would otherwise pass for this one's if it fails.
     fn create(path: PathBuf) -> Result<Self, String> {
-        let summary = path.with_extension("json");
-        match std::fs::remove_file(&summary) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                return Err(format!("{}: {e}", summary.display()));
-            }
-            _ => {}
-        }
         let file = std::fs::File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(Self {
             path,
@@ -302,6 +293,14 @@ fn solve_on<M: Measurement + ?Sized>(
     args: &Args,
     header: String,
 ) -> Result<(), String> {
+    // An earlier solve's summary would pass for this one's if this one fails.
+    let summary_path = job.out.join(format!("{}.json", job.name));
+    match std::fs::remove_file(&summary_path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            return Err(format!("{}: {e}", summary_path.display()));
+        }
+        _ => {}
+    }
     let counted = Counted::new(op);
     let (lmax, power_applies, power_seconds) = largest_eigenvalue(&counted, args)?;
     let step = args.f("step_factor", 1.0) / (args.f("lmax_margin", 1.01) * lmax);
@@ -609,7 +608,7 @@ fn solve_on<M: Measurement + ?Sized>(
     );
     let summary = summary.replace("NaN", "null").replace("inf", "null");
     println!("{summary}");
-    std::fs::write(job.out.join(format!("{}.json", job.name)), summary).map_err(|e| e.to_string())
+    std::fs::write(summary_path, summary).map_err(|e| e.to_string())
 }
 
 fn expansion(args: &Args, eps: f64) -> Result<WExpansion, String> {
@@ -977,7 +976,10 @@ mod tests {
             args.0.insert("checkpoints".into(), "1".into());
             std::fs::create_dir(dir.join("test-x1.f64")).unwrap();
             std::fs::write(dir.join("test.json"), "{}").unwrap(); // an earlier run's
-            Trace::create(trace).unwrap()
+            let trace = Trace::create(trace).unwrap();
+            // Modes other than `solve` keep it.
+            assert!(dir.join("test.json").is_file());
+            trace
         };
         let mut job = Job {
             out: dir.clone(),
