@@ -21,6 +21,11 @@ the release notes are the section of this file for that version.
   of the data. `nrao` now refuses channels outside the paper's range (3C 286 0.05-50 GHz, 3C 138 0.2-50 GHz). From the
   0.8.0 release on, a calibrate stage finished by an earlier version is stale and runs again on resume, with the stages after it.
 
+### Fixed
+
+- The table writer now refuses a damaged tiled header with a duplicate file sequence number. A partial write to one
+  hypercube could silently undo writes to another (#653).
+
 ### Options (unmeasured at full size)
 
 - `gemclean -minor-psf n` (with `-multiscale`, issue #158): the resync after each sub-minor loop subtracts the components

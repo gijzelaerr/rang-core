@@ -15,7 +15,7 @@
 //! `BucketCache.cc`, `TSMCube.cc`), Copyright (C) Associated Universities,
 //! Inc., GNU Library General Public License version 2 or later: notices in THIRD-PARTY-NOTICES.txt.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -3581,6 +3581,24 @@ impl TsmW {
         Ok(t)
     }
 
+    /// Both pending tiles and the parallel overlap check use file indices.
+    /// Two entries with the same sequence would give one physical tile two
+    /// buffers, so even a serial flush can overwrite a partial update (#653).
+    fn check_file_sequences(&self) -> Result<()> {
+        let mut seen = BTreeSet::new();
+        for file in self.h.files.iter().flatten() {
+            if !seen.insert(file.seq) {
+                return err(format!(
+                    "{}: duplicate tile file sequence {} in table.f{}",
+                    self.names.join(", "),
+                    file.seq,
+                    self.h.seq
+                ));
+            }
+        }
+        Ok(())
+    }
+
     /// A MultiFile event of this manager's file `name`.
     fn event(&self, e: crate::multifile::Event) {
         crate::multifile::emit(&self.mf, e);
@@ -4784,13 +4802,6 @@ impl TsmW {
                 });
             }
         }
-        // Two entries for one file (a damaged header) would hide an overlap
-        // from the check below, which goes by the entry's index.
-        let mut seqs: Vec<u32> = self.h.files.iter().flatten().map(|f| f.seq).collect();
-        seqs.sort_unstable();
-        if seqs.windows(2).any(|w| w[0] == w[1]) {
-            return Ok(false);
-        }
         // Hypercubes that overlap in the file: tiles on two threads at once.
         let mut places: Vec<(usize, u64, u64)> = jobs
             .iter()
@@ -5663,7 +5674,10 @@ impl TableWriter {
                 }
                 "TiledColumnStMan" | "TiledShapeStMan" | "TiledCellStMan" | "TiledDataStMan" => {
                     match open_tiled(&dir, dat, *seq) {
-                        Ok(t) => Mgr::Tsm(Box::new(t)),
+                        Ok(t) => {
+                            t.check_file_sequences()?;
+                            Mgr::Tsm(Box::new(t))
+                        }
                         Err(e) => Mgr::Other(e.0),
                     }
                 }
