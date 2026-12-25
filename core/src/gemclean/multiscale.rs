@@ -2377,7 +2377,6 @@ pub fn run_multiscale_masked<M: Measurement>(
         };
         run.masks_generation += 1;
     }
-    let mut another_prev = true;
     for sc in run.scales.iter_mut() {
         sc.gain = s.gain / sc.psf_peak;
     }
@@ -2417,15 +2416,14 @@ pub fn run_multiscale_masked<M: Measurement>(
     // Per scale the cycle's components (pixels, then per pixel one value per
     // channel) for the Fourier resync's model at the cycle's end.
     let mut pending: Vec<(Vec<usize>, Vec<f64>)> = vec![(Vec::new(), Vec::new()); count];
+    let mut target_threshold;
     let stop = loop {
+        let mut auto_stop = None;
         let index = cycles.len() + 1;
         let mut gain = s.gain;
         let mut threshold = match auto.as_mut() {
             None => effective_threshold(&residual_int, s),
             Some(am) => {
-                if !another_prev {
-                    break StopReason::Threshold;
-                }
                 let c = am.begin(index, &residual_int);
                 if c.gain_doubled {
                     gain = (2.0 * s.gain).min(1.0);
@@ -2442,6 +2440,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                 c.threshold
             }
         };
+        target_threshold = auto.as_ref().map_or(threshold, |a| a.final_threshold);
         for sc in &mut run.scales {
             sc.active = true;
         }
@@ -2496,6 +2495,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         let mut countdown = 8usize.max(run.scales.len() * 3 / 2);
         let mut diverging = false;
         let mut minor_stop = MinorStop::PeakRule;
+        let mut budget_stop = None;
         let minor_start = Instant::now();
         let mut stage = 0;
         'stages: loop {
@@ -2504,10 +2504,17 @@ pub fn run_multiscale_masked<M: Measurement>(
                 let sc_peak = (run.scales[sel].value * run.scales[sel].bias).abs();
                 if steps.len() >= s.max_components {
                     minor_stop = MinorStop::Budget;
+                    // The last pick may itself have reached the threshold.
+                    if sc_peak > threshold {
+                        budget_stop = Some(StopReason::Components);
+                    }
                     break;
                 }
                 let below = sc_peak <= level_now;
                 if below || countdown == 0 || diverging {
+                    if !below && countdown == 0 && !diverging {
+                        budget_stop = Some(StopReason::CycleBudget);
+                    }
                     minor_stop = if below && level_now <= threshold {
                         MinorStop::Threshold
                     } else {
@@ -2839,21 +2846,22 @@ pub fn run_multiscale_masked<M: Measurement>(
                 stage = 1;
                 let radler_final = threshold > (1.0 - auto_mgain) * first_peak;
                 let end_peak = (run.scales[sel].value * run.scales[sel].bias).abs();
+                let hand_back = !radler_final
+                    && !diverging
+                    && end != MultiscaleEnd::Stalled
+                    && steps.len() < s.max_components;
                 let stage_end = mask::StageEnd {
-                    another: !radler_final
-                        && !diverging
-                        && end != MultiscaleEnd::Stalled
-                        && steps.len() < s.max_components,
+                    stop: (!hand_back).then_some(budget_stop.unwrap_or(StopReason::Threshold)),
                     start_peak: first_peak,
                     end_peak,
                 };
-                let (another, cont) = am.end_stage(
+                let (reason, cont) = am.end_stage(
                     index,
                     stage_end,
                     index < s.max_major,
                     steps.len() < s.max_components,
                 );
-                another_prev = another;
+                auto_stop = reason;
                 if let Some(k) = cont {
                     run.use_masks = true;
                     run.track = false;
@@ -2996,6 +3004,9 @@ pub fn run_multiscale_masked<M: Measurement>(
             if end == MultiscaleEnd::Diverged {
                 break StopReason::Threshold;
             }
+            if let Some(reason) = auto_stop {
+                break reason;
+            }
             continue;
         }
         if components == 0 {
@@ -3003,7 +3014,8 @@ pub fn run_multiscale_masked<M: Measurement>(
             break StopReason::Threshold;
         }
         if is_final {
-            break StopReason::Threshold;
+            // Planning a final cycle does not mean its minor loop got there.
+            break budget_stop.unwrap_or(StopReason::Threshold);
         }
         if end == MultiscaleEnd::Diverged {
             break StopReason::Threshold;
@@ -3040,6 +3052,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                 taus: Vec::new(),
                 cycles,
                 stop,
+                target_threshold,
                 f,
                 patch: channels[0].1.patch,
                 resyncs: Resyncs::default(),
@@ -3932,19 +3945,17 @@ mod tests {
         assert!((got - want).abs() < 1e-15 * want, "{got} {want}");
     }
 
-    fn check_component_limit(mask: Option<&crate::gemclean::mask::Masking>) {
+    fn point_run(threshold: f64, limit: usize, mask_cycles: Option<usize>) -> Outcome {
+        use crate::gemclean::mask::{AutoMask, Masking};
         let n = 32;
-        let p = n * (n / 2) + n / 2;
         let mut sky = vec![0.0; n * n];
-        sky[p] = 1.0;
+        sky[n * (n / 2) + n / 2] = 1.0;
         let m = measurement(n, &sky);
-        let psf2n = m.psf_image(2 * n).unwrap();
-        let beam = Beam::from_double(n, &psf2n, 8).unwrap();
+        let beam = Beam::from_double(n, &m.psf_image(2 * n).unwrap(), 8).unwrap();
         let psf = m.psf_image(n).unwrap();
         let settings = Settings {
-            threshold: 0.5,
-            gain: 0.1,
-            max_components: 1,
+            threshold,
+            max_components: limit,
             cycle_stop: CycleStop::PeakFraction(0.8),
             ..Settings::default()
         };
@@ -3952,6 +3963,15 @@ mod tests {
             scales: vec![0.0],
             ..MultiscaleSettings::default()
         };
+        let mask = mask_cycles.map(|nmiter| Masking {
+            auto: Some(AutoMask {
+                sigma: None,
+                absolute: Some(0.6),
+                nmiter,
+                single: false,
+            }),
+            ..Masking::default()
+        });
         let out = run_multiscale_masked(
             &[(&m, &beam, &psf)],
             &[1.0],
@@ -3959,40 +3979,80 @@ mod tests {
             &settings,
             &ms,
             1.0,
-            mask,
+            mask.as_ref(),
         )
         .unwrap();
         assert_eq!(out.end, MultiscaleEnd::Normal);
-        let run = out.joined.integrated;
+        assert_eq!(out.joined.integrated.target_threshold, threshold);
+        out.joined.integrated
+    }
+
+    #[test]
+    fn multiscale_final_cycle_budget() {
+        let run = point_run(0.5, 1, None);
         assert_eq!(run.steps.len(), 1);
-        let peak = run.residual[p].abs();
-        assert!(peak > settings.threshold);
-        assert_eq!(
-            run.stop,
-            StopReason::Components,
-            "residual at source {peak}"
-        );
+        assert!(run.residual_peak_abs() > run.target_threshold);
+        assert_eq!(run.stop, StopReason::Components);
     }
 
     #[test]
-    #[ignore = "the planned final cycle reports Threshold even at the component cap"]
-    fn silent_failure_multiscale_final_cycle_budget() {
-        check_component_limit(None);
+    fn multiscale_threshold_on_last_component() {
+        let run = point_run(0.95, 1, None);
+        assert_eq!(run.steps.len(), 1);
+        assert!(run.residual_peak_abs() < run.target_threshold);
+        assert_eq!(run.stop, StopReason::Threshold);
     }
 
     #[test]
-    #[ignore = "#642: automatic masking also hides the multiscale component cap"]
-    fn silent_failure_multiscale_auto_budget() {
-        use crate::gemclean::mask::{AutoMask, Masking};
-        check_component_limit(Some(&Masking {
-            auto: Some(AutoMask {
-                sigma: None,
-                absolute: Some(0.6),
-                nmiter: 2,
-                single: false,
-            }),
-            ..Masking::default()
-        }));
+    fn multiscale_auto_component_budget() {
+        let run = point_run(0.5, 1, Some(2));
+        assert_eq!(run.steps.len(), 1);
+        assert!(run.residual_peak_abs() > run.cycles[0].threshold);
+        assert_eq!(run.stop, StopReason::Components);
+        // The same cap in phase two, when the mask is already finished.
+        let deep = point_run(1e-4, 20, Some(2));
+        assert_eq!(deep.steps.len(), 20);
+        assert_eq!(deep.cycles.len(), 2);
+        assert!(deep.residual_peak_abs() > deep.target_threshold);
+        assert_eq!(deep.stop, StopReason::Components);
+    }
+
+    #[test]
+    fn multiscale_auto_mask_cycle_budget() {
+        for nmiter in [0, 1] {
+            let run = point_run(1e-4, 1000, Some(nmiter));
+            assert_eq!(run.cycles.len(), 1 + nmiter);
+            assert!(run.residual_peak_abs() > run.target_threshold);
+            assert_eq!(run.stop, StopReason::CycleBudget);
+        }
+    }
+
+    #[test]
+    fn multiscale_final_countdown_budget() {
+        let n = 32;
+        let sky: Vec<f64> = (0..n * n)
+            .map(|p| ((p * 73 % 127) as f64 - 63.0) / 64.0)
+            .collect();
+        let m = measurement(n, &sky);
+        let beam = Beam::from_double(n, &m.psf_image(2 * n).unwrap(), 8).unwrap();
+        let psf = m.psf_image(n).unwrap();
+        let settings = Settings {
+            threshold: 0.05,
+            cycle_stop: CycleStop::PeakFraction(1.0),
+            ..Settings::default()
+        };
+        // Every sub-minor loop targets the final level and spends one tick.
+        let ms = MultiscaleSettings {
+            scales: vec![0.0, 4.0, 8.0],
+            sub_minor_gain: 1.0,
+            ..MultiscaleSettings::default()
+        };
+        let out = run_multiscale(&[(&m, &beam, &psf)], &[1.0], None, &settings, &ms, 1.0).unwrap();
+        let run = out.joined.integrated;
+        assert_eq!(out.end, MultiscaleEnd::Normal);
+        assert_eq!(out.sub_minor_loops, 8);
+        assert!(run.residual_peak_abs() > run.target_threshold);
+        assert_eq!(run.stop, StopReason::CycleBudget);
     }
 
     fn measurement(n: usize, model: &[f64]) -> WgridMeasurement {

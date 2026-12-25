@@ -62,6 +62,7 @@ fn stop_name(stop: StopReason) -> &'static str {
         StopReason::Threshold => "threshold",
         StopReason::Components => "components",
         StopReason::MajorCycles => "major cycles",
+        StopReason::CycleBudget => "cycle budget",
     }
 }
 
@@ -197,6 +198,10 @@ pub fn multiscale_image<'py>(
     d.set_item("components", o.steps.len())?;
     d.set_item("major_cycles", o.cycles.len())?;
     d.set_item("stop", stop_name(o.stop))?;
+    if o.stop != StopReason::Threshold {
+        d.set_item("residual_peak_abs", o.residual_peak_abs())?;
+        d.set_item("target_threshold", o.target_threshold)?;
+    }
     d.set_item("end", end_name(out.end))?;
     d.set_item("sub_minor_loops", out.sub_minor_loops)?;
     d.set_item("convolutions", out.convolutions)?;

@@ -224,7 +224,12 @@ def gem(name):
     log_ = (T / name / "gemclean.log").read_text()
     mask_it = None
     for ln in log_.splitlines():
-        if ln.startswith("auto-mask: threshold reached in major iteration"):
+        if ln.startswith(
+            (
+                "auto-mask: threshold reached in major iteration",
+                "auto-mask: mask construction ended in major iteration",
+            )
+        ):
             mask_it = int(ln.split()[-1])
     return {
         "major_cycles": run["major_cycles"], "components": run["components"],

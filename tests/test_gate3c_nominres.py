@@ -55,6 +55,37 @@ def summary(r, arm, gem):
     (d / "summary.json").write_text(json.dumps({"images": [entry]}))
 
 
+@pytest.mark.parametrize(
+    "reason, cap, depth",
+    [
+        ("Components", True, False),
+        ("MajorCycles", False, True),
+        ("CycleBudget", False, True),
+        ("Threshold", False, False),
+    ],
+)
+def test_gate3c_component_cap_and_depth_are_distinct(
+    scripts, tmp_path, reason, cap, depth
+):
+    spec = importlib.util.spec_from_file_location(
+        "e3c", RES / "gate3c-e2n/scripts/e3c.py"
+    )
+    gate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+    log = tmp_path / "gemclean.log"
+    line = f"joined: 12 components, 3 major cycles, 0 resyncs, stop {reason}; Q/Q0 1e-3"
+    if cap or depth:
+        line += "; residual_peak_abs 5e-2 Jy, target_threshold 1e-3 Jy"
+    log.write_text(line + "\n", encoding="utf-8")
+    rec = gate._stop(log, False)
+    assert rec["cap_bound"] is cap
+    assert rec["depth_confound"] is depth
+    assert rec["q_over_q0"] == 0.001
+    if cap or depth:
+        assert rec["residual_peak_abs"] == 0.05
+        assert rec["target_threshold"] == 0.001
+
+
 def test_ug_dirty_call_has_no_min_grid_resolution(scripts, tmp_path, monkeypatch):
     import sg
 

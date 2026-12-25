@@ -40,6 +40,7 @@
 //!   (`auto_mask_.empty()` guards its construction). Multiscale keeps one
 //!   mask per scale instead, the component centres it cleaned while tracking.
 
+use super::{MinorStop, StopReason};
 use std::path::Path;
 
 /// `-auto-mask`, `-abs-auto-mask` and `-auto-mask-nmiter`.
@@ -391,11 +392,25 @@ pub fn continued_gain(base: f64, start: f64, end: f64, finishing: bool) -> (f64,
 /// How a major iteration's first minor loop ended, as radler sees it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct StageEnd {
-    /// The loop handed back at the major-cycle level (`mgainReached`) after
-    /// cleaning something, and not at the threshold.
-    pub another: bool,
+    /// None for a hand-back at the major-cycle level. A stop in phase
+    /// one finishes the mask and can still be followed by phase two.
+    pub stop: Option<StopReason>,
     pub start_peak: f64,
     pub end_peak: f64,
+}
+
+impl StageEnd {
+    pub(super) fn hogbom(stop: MinorStop, did_work: bool, start_peak: f64, end_peak: f64) -> Self {
+        Self {
+            stop: match stop {
+                MinorStop::PeakRule if did_work => None,
+                MinorStop::Budget => Some(StopReason::Components),
+                _ => Some(StopReason::Threshold),
+            },
+            start_peak,
+            end_peak: end_peak.abs(),
+        }
+    }
 }
 
 /// The continued minor loop of a major iteration.
@@ -430,7 +445,7 @@ pub struct AutoState {
     pub finishing: Option<usize>,
     /// The threshold radler's algorithm holds (`SetThreshold` persists).
     pub threshold: f64,
-    final_threshold: f64,
+    pub(super) final_threshold: f64,
     sigma: f64,
     pub cycles: Vec<AutoCycle>,
     /// Picks made while a mask was in force, and those outside it (a check
@@ -498,8 +513,8 @@ impl AutoState {
         }
     }
 
-    /// After the first minor loop of iteration `index`: whether another major
-    /// iteration follows (`another`), and the continued minor loop if any.
+    /// After the first minor loop of iteration `index`: the run's stop reason
+    /// (None for another major iteration), and the continued minor loop if any.
     /// `more_majors` and `more_components` are the `-nmiter` and `-niter`
     /// budgets left after this iteration.
     pub fn end_stage(
@@ -508,30 +523,28 @@ impl AutoState {
         end: StageEnd,
         more_majors: bool,
         more_components: bool,
-    ) -> (bool, Option<Continuation>) {
-        let mut another = end.another;
-        let mut finished_now = false;
-        if !another && !self.finished {
+    ) -> (Option<StopReason>, Option<Continuation>) {
+        let finished_now = end.stop.is_some() && !self.finished;
+        if finished_now {
             self.finished = true;
-            another = true;
             self.finishing = Some(index);
-            finished_now = true;
         }
-        if another && !more_majors {
-            another = false;
-        }
-        if another
-            && self.finished
-            && index - self.finishing.expect("set when finished") >= self.cfg.nmiter
-        {
-            another = false;
-        }
-        if another && !more_components {
-            another = false;
-        }
+        // A completed deep loop needs no further iteration. Otherwise a
+        // budget can veto the hand-back, including at the phase switch.
+        let stop = if !finished_now && end.stop.is_some() {
+            end.stop
+        } else if !more_components {
+            Some(StopReason::Components)
+        } else if !more_majors {
+            Some(StopReason::MajorCycles)
+        } else if self.finishing.is_some_and(|i| index - i >= self.cfg.nmiter) {
+            Some(StopReason::CycleBudget)
+        } else {
+            None
+        };
         let mut cont = None;
         // radler skips the continued loop in `kNormal` (`single`).
-        if !self.cfg.single && another && (!self.finished || finished_now) {
+        if !self.cfg.single && stop.is_none() && (!self.finished || finished_now) {
             let (achieved, gain) =
                 continued_gain(self.mgain, end.start_peak, end.end_peak, finished_now);
             if let Some(c) = self.cycles.last_mut() {
@@ -550,7 +563,7 @@ impl AutoState {
         if let Some(c) = self.cycles.last_mut() {
             c.continued = cont;
         }
-        (another, cont)
+        (stop, cont)
     }
 
     /// Count one pick at `pixel` against the mask in force.
@@ -830,27 +843,30 @@ mod tests {
         let c = st.begin(1, &noise);
         assert!(!c.use_auto && c.threshold > 0.0);
         let hand_back = StageEnd {
-            another: true,
+            stop: None,
             start_peak: 1.0,
             end_peak: 0.2,
         };
-        let (more, cont) = st.end_stage(1, hand_back, true, true);
-        assert!(more && cont.is_some_and(|k| k.gain == 0.8));
+        let (stop, cont) = st.end_stage(1, hand_back, true, true);
+        assert!(stop.is_none() && cont.is_some_and(|k| k.gain == 0.8));
         st.begin(2, &noise);
         let reached = StageEnd {
-            another: false,
+            stop: Some(StopReason::Threshold),
             start_peak: 1.0,
             end_peak: 0.5,
         };
-        let (more, cont) = st.end_stage(2, reached, true, true);
-        assert!(more && st.finishing == Some(2));
+        let (stop, cont) = st.end_stage(2, reached, true, true);
+        assert!(stop.is_none() && st.finishing == Some(2));
         assert!(cont.is_some_and(|k| (k.gain - 0.6).abs() < 1e-6));
         let c3 = st.begin(3, &noise);
         assert!(c3.use_auto && c3.threshold < c.threshold);
-        assert!(st.end_stage(3, hand_back, true, true).0);
+        assert!(st.end_stage(3, hand_back, true, true).0.is_none());
         st.begin(4, &noise);
         // Two iterations after the finishing one: the run ends.
-        assert!(!st.end_stage(4, hand_back, true, true).0);
+        assert_eq!(
+            st.end_stage(4, hand_back, true, true).0,
+            Some(StopReason::CycleBudget)
+        );
     }
 
     #[test]
@@ -868,26 +884,29 @@ mod tests {
         let noise: Vec<f64> = (0..101).map(|i| (i as f64 - 50.0) * 1e-3).collect();
         let c = st.begin(1, &noise);
         let hand_back = StageEnd {
-            another: true,
+            stop: None,
             start_peak: 1.0,
             end_peak: 0.2,
         };
-        let (more, cont) = st.end_stage(1, hand_back, true, true);
-        assert!(more && cont.is_none());
+        let (stop, cont) = st.end_stage(1, hand_back, true, true);
+        assert!(stop.is_none() && cont.is_none());
         st.begin(2, &noise);
         let reached = StageEnd {
-            another: false,
+            stop: Some(StopReason::Threshold),
             start_peak: 1.0,
             end_peak: 0.5,
         };
-        let (more, cont) = st.end_stage(2, reached, true, true);
-        assert!(more && cont.is_none() && st.finishing == Some(2));
+        let (stop, cont) = st.end_stage(2, reached, true, true);
+        assert!(stop.is_none() && cont.is_none() && st.finishing == Some(2));
         assert_eq!(st.threshold, c.threshold);
         let c3 = st.begin(3, &noise);
         assert!(c3.use_auto && c3.gain_doubled && c3.threshold < c.threshold);
-        assert!(st.end_stage(3, hand_back, true, true).0);
+        assert!(st.end_stage(3, hand_back, true, true).0.is_none());
         st.begin(4, &noise);
-        assert!(!st.end_stage(4, hand_back, true, true).0);
+        assert_eq!(
+            st.end_stage(4, hand_back, true, true).0,
+            Some(StopReason::CycleBudget)
+        );
     }
 
     #[test]

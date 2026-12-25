@@ -456,6 +456,7 @@ def score(root):
                        | {"e_d": sv.get("e_d"), "perdir_converged": sv.get("perdir_converged"),
                           "global_fraction": sv.get("global_fraction"),
                           "multiscale": {kk: ms.get(kk) for kk in ("components", "major_cycles", "end", "stop",
+                                                                   "residual_peak_abs", "target_threshold",
                                                                    "sub_minor_loops", "scales", "clipped",
                                                                    "stop_level", "model_flux", "increment_flux",
                                                                    "wall")} if ms else None})  # fmt: skip
