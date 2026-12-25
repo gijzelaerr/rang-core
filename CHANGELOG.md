@@ -34,6 +34,12 @@ the release notes are the section of this file for that version.
   precision its products were already rounded to: half the bytes per cached scale, every image byte-identical (issue #157;
   peak heap 5.07 to 4.87 GB on a 2,048² cut with 8 joined channels, `research/imaging-profile-157.md`).
 
+### Speed
+
+- Writing a tiled column (MODEL_DATA, CORRECTED_DATA, FLAG) no longer reads each tile before overwriting it: a put of 1 MiB
+  or more takes about a third of the time, the files byte-identical (issue #637). The selfcal apply took 0.56 s instead of
+  0.69 s on a small synthetic cut with 4 threads; not measured at full size (`research/results/writer-637/README.md`).
+
 ### Documentation
 
 - The documentation, tutorials and API reference moved to https://snelkat.github.io/docs/, beside the project's website
