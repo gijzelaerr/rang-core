@@ -33,9 +33,6 @@ def test_check_must_run_a_step(tmp_path, monkeypatch):
     assert code != 0, log.read_text(encoding="utf-8")
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="forced image step never runs"
-)
 def test_run_cannot_drop_forced_stage(tmp_path):
     config = tmp_path / "config.yaml"
     config.write_text(
@@ -228,17 +225,11 @@ def test_model_write_requires_actual_average(tmp_path, monkeypatch):
     assert not write.called, write.call_args
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="corrupt run state gives empty report"
-)
 def test_report_rejects_truncated_state(tmp_path):
     (tmp_path / "state.json").write_text('{"stages":', encoding="utf-8")
     assert report.main([str(tmp_path), "--no-ms"]) != 0
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="bad table vanishes from report"
-)
 def test_report_identifies_unreadable_calibration_table(tmp_path):
     path = tmp_path / "calibrate" / "gain.G"
     path.mkdir(parents=True)
@@ -248,9 +239,6 @@ def test_report_identifies_unreadable_calibration_table(tmp_path):
 
 
 @pytest.mark.parametrize("kind", ["flag", "weight"])
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="unreadable run state permits restore"
-)
 def test_restore_requires_readable_stage_state(tmp_path, monkeypatch, kind):
     ms = tmp_path / "x.ms"
     ms.mkdir()

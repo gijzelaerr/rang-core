@@ -82,6 +82,23 @@ def _read_json(path):
         return None
 
 
+class StateError(ValueError):
+    """The run's state.json cannot be read, so there is no run to report."""
+
+
+def read_state(run):
+    """`run`'s state.json as a dict (#647: a damaged one is an error, not a
+    run without stages)."""
+    path = run / "state.json"
+    try:
+        state = legacy.modern(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError) as exc:
+        raise StateError(f"{path} cannot be read: {exc}") from exc
+    if not isinstance(state, dict) or not isinstance(state.get("stages", {}), dict):
+        raise StateError(f"{path} is not a run's state")
+    return state
+
+
 # -- stages and receipts -------------------------------------------------------
 
 
@@ -400,7 +417,7 @@ def gain_store_stats(path):
 
 def calibration(run):
     """Every CASA table and gain store under `<run>/calibrate` and
-    `<run>/selfcal`."""
+    `<run>/selfcal`; one that cannot be read has an `error` (#647)."""
     from .formats import caltable
 
     tables, stores = [], []
@@ -416,21 +433,20 @@ def calibration(run):
                     stores.append(gain_store_stats(path))
                 except (OSError, ValueError, KeyError) as exc:
                     stores.append({"path": str(path), "error": str(exc)})
-            elif (path / "table.dat").is_file() and "VisCal" in _keywords(
-                path, caltable
-            ):
+            elif (path / "table.dat").is_file():
+                try:
+                    keywords = caltable.table_keywords(path)
+                except Exception as exc:  # noqa: BLE001 - whatever a damaged table raises
+                    error = f"cannot be read: {type(exc).__name__}: {exc}"
+                    tables.append({"path": str(path), "error": error})
+                    continue
+                if "VisCal" not in keywords:
+                    continue
                 try:
                     tables.append(caltable_stats(path))
                 except (OSError, ValueError, KeyError) as exc:
                     tables.append({"path": str(path), "error": str(exc)})
     return {"tables": tables, "gain_stores": stores}
-
-
-def _keywords(path, caltable):
-    try:
-        return caltable.table_keywords(path)
-    except Exception:  # noqa: BLE001 - not a table we can read: skip it
-        return {}
 
 
 # -- images --------------------------------------------------------------------
@@ -572,7 +588,7 @@ def selfcal(run):
 def build(path, read_ms=True, chunk_rows=CHUNK_ROWS):
     """The report of the run at `path` (a run directory or its MS) as a dict."""
     run = resolve_run(path)
-    state = _read_json(run / "state.json") or {}
+    state = read_state(run)
     report = {
         "schema": SCHEMA,
         "version": VERSION,
@@ -867,7 +883,7 @@ def render_html(report):
         out.append("<h2>Calibration</h2>")
     for t in cal["tables"]:
         out.append(
-            f"<h3>{html.escape(Path(t['path']).name)} ({html.escape(str(t.get('kind')))})</h3>"
+            f"<h3>{html.escape(Path(t['path']).name)} ({html.escape(str(t.get('kind') or 'unreadable'))})</h3>"
         )
         if "error" in t:
             out.append(f"<p class='muted'>{html.escape(t['error'])}</p>")
@@ -1037,7 +1053,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     try:
         report = build(args.run, read_ms=not args.no_ms, chunk_rows=args.chunk_rows)
-    except FileNotFoundError as exc:
+    except (FileNotFoundError, StateError) as exc:
         print(f"snel report: {exc}", file=sys.stderr)
         return 2
     out = Path(args.out) if args.out else Path(report["run"]) / "report"
