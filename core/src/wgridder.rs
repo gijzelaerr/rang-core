@@ -2339,14 +2339,20 @@ fn screen_par<T: Real>(table: &[f64], w: f64, adjoint: bool, out: &mut Vec<Compl
             if adjoint {
                 phs *= -1.0;
             }
-            let ang = if T::SINGLE {
-                T::of(2.0 * PI * (phs - phs.floor()))
-            } else {
-                T::of(2.0 * PI * phs)
-            };
-            let (sn, cs) = Float::sin_cos(ang);
-            *o = Complex::new(cs, sn);
+            *o = screen_phase(phs);
         });
+}
+
+/// `exp(2 pi i phs)` as the w-screens take it.
+#[inline(always)]
+fn screen_phase<T: Real>(phs: f64) -> Complex<T> {
+    let ang = if T::SINGLE {
+        T::of(2.0 * PI * (phs - phs.floor()))
+    } else {
+        T::of(2.0 * PI * phs)
+    };
+    let (sn, cs) = Float::sin_cos(ang);
+    Complex::new(cs, sn)
 }
 
 /// The v transforms of the touched rows, then the u transforms of the
@@ -2991,23 +2997,153 @@ fn sparse_columns<T: Real>(image: &[T], cols: &[usize]) -> Option<(Vec<usize>, V
     )
 }
 
+/// A model of few nonzero pixels, by image column (issue #620): what the
+/// u transforms read, without the dense corrected image and w-screen.
+struct SparseImage<T> {
+    /// Grid columns transformed, in image order.
+    cols: Vec<usize>,
+    /// The pixels of `cols[k]` are `pixels[start[k]..start[k + 1]]`.
+    start: Vec<usize>,
+    pixels: Vec<SparsePixel<T>>,
+}
+
+struct SparsePixel<T> {
+    /// Grid row.
+    row: usize,
+    /// The corrected value.
+    value: T,
+    /// The w-screen's argument over w (`Setup::screen_table`).
+    phase: f64,
+}
+
+/// One pixel in this many may be nonzero in a [`SparseImage`]. The dense
+/// screen computes one phase per four pixels, by symmetry, so the list has
+/// to be well below that to pay (research/sparse-predict-620.md).
+const SPARSE_PIXELS: usize = 64;
+
+impl<T: Real> SparseImage<T> {
+    /// The nonzero pixels of `dirty`, each times `correction(i, j)`; none if
+    /// there are too many. Every column is kept above one-third occupancy,
+    /// as in [`sparse_columns`].
+    fn new(
+        setup: &Setup,
+        tables: &Tables<T>,
+        dirty: &[T],
+        correction: impl Fn(usize, usize) -> T,
+    ) -> Option<SparseImage<T>> {
+        let ny = setup.ny;
+        let limit = dirty.len() / SPARSE_PIXELS;
+        let mut found: Vec<(usize, usize)> = Vec::new();
+        // The count is checked between strips, to stop early on a dense model.
+        for (s, strip) in dirty.chunks(64 * ny).enumerate() {
+            let hits: Vec<Vec<(usize, usize)>> = strip
+                .par_chunks_exact(ny)
+                .with_min_len(8)
+                .enumerate()
+                .map(|(i, row)| {
+                    let mut hits = Vec::new();
+                    for (b, block) in row.chunks(64).enumerate() {
+                        // Most blocks are empty: test them whole.
+                        if block.iter().fold(false, |hit, &d| hit | (d != T::zero())) {
+                            for (j, &d) in block.iter().enumerate() {
+                                if d != T::zero() {
+                                    hits.push((64 * s + i, 64 * b + j));
+                                }
+                            }
+                        }
+                    }
+                    hits
+                })
+                .collect();
+            found.extend(hits.into_iter().flatten());
+            if found.len() > limit {
+                return None;
+            }
+        }
+        // By column, and by row within one.
+        found.sort_unstable_by_key(|&(i, j)| (j, i));
+        let mut start = vec![0; ny + 1];
+        for &(_, j) in &found {
+            start[j + 1] += 1;
+        }
+        let keep_all = start.iter().filter(|&&n| n > 0).count() > ny / 3;
+        for j in 0..ny {
+            start[j + 1] += start[j];
+        }
+        let mut cols = tables.cols.clone();
+        if !keep_all {
+            cols = (0..ny)
+                .filter(|&j| start[j] < start[j + 1])
+                .map(|j| tables.cols[j])
+                .collect();
+            start.dedup();
+        }
+        let (_, tny) = setup.table_dims();
+        let pixels = found
+            .into_iter()
+            .map(|(i, j)| SparsePixel {
+                row: tables.rows[i],
+                value: dirty[i * ny + j] * correction(i, j),
+                phase: if setup.do_wgridding {
+                    tables.table[setup.table_index(i, j, tny)]
+                } else {
+                    0.0
+                },
+            })
+            .collect();
+        Some(SparseImage {
+            cols,
+            start,
+            pixels,
+        })
+    }
+
+    /// The `n` columns from the `first`-th on, on the plane at `w`, into the
+    /// zeroed `colbuf`. An empty pixel is +0 here and may be -0 in the dense
+    /// image; no nonzero sum sees that, and the degridder's sums start at +0.
+    fn fill(&self, setup: &Setup, w: f64, first: usize, n: usize, colbuf: &mut [Complex<T>]) {
+        for c in 0..n {
+            let col = &mut colbuf[c * setup.nu..(c + 1) * setup.nu];
+            for p in &self.pixels[self.start[first + c]..self.start[first + c + 1]] {
+                col[p.row] = if setup.do_wgridding {
+                    let ph = screen_phase::<T>(w * p.phase);
+                    Complex::new(p.value * ph.re, p.value * ph.im)
+                } else {
+                    Complex::new(p.value, T::zero())
+                };
+            }
+        }
+    }
+}
+
+/// Where [`image_to_grid`] takes its columns from.
+enum Columns<'a, T: Real> {
+    /// The corrected image and this plane's w-screen; `source[k]` is the
+    /// image column of the `k`-th, or `k` itself.
+    Dense {
+        image: &'a [T],
+        screen: &'a [Complex<T>],
+        source: Option<&'a [usize]>,
+    },
+    /// The nonzero pixels, on the plane at this w.
+    Sparse(&'a SparseImage<T>, f64),
+}
+
 /// The corrected image placed on the grid with this plane's w-screen,
 /// transformed along u for the selected image columns, then along v for
-/// `needed` rows. Column `source(k)` goes to grid column `cols[k]`.
+/// `needed` rows. The `k`-th of `from`'s columns goes to grid column
+/// `cols[k]`.
 #[allow(clippy::too_many_arguments)]
 fn image_to_grid<T: Real>(
     setup: &Setup,
     tables: &Tables<T>,
-    image: &[T],
-    screen: &[Complex<T>],
+    from: &Columns<T>,
     cols: &[usize],
-    source: impl Fn(usize) -> usize + Sync,
     needed: &[bool],
     grid: &mut [Complex<T>],
 ) {
     let Tables { ffts, inv_rows, .. } = tables;
     let (nu, nv, ny) = (setup.nu, setup.nv, setup.ny);
-    let (_, tny) = setup.table_dims();
     // A reused grid still holds the previous plane's v transforms. Clear
     // padding alone if all image columns will be overwritten, otherwise
     // clear the whole row, including the skipped columns.
@@ -3029,36 +3165,41 @@ fn image_to_grid<T: Real>(
         |work, (block, jblock)| {
             let (colbuf, scratch) = &mut **work;
             let start = block * COL_BLOCK;
-            let j0 = source(start);
-            // The columns of the block are formed, transformed and stored in
-            // the work space, row by row where they meet memory in that order.
-            for (r, &i) in inv_rows.iter().enumerate() {
-                if i == usize::MAX {
-                    for c in 0..jblock.len() {
-                        colbuf[c * nu + r] = czero();
-                    }
-                    continue;
+            match *from {
+                Columns::Sparse(pixels, w) => {
+                    colbuf[..jblock.len() * nu].fill(czero());
+                    pixels.fill(setup, w, start, jblock.len(), colbuf);
                 }
-                if let Some(&ahead) = inv_rows.get(r + PREFETCH_ROWS)
-                    && ahead != usize::MAX
-                {
-                    prefetch(image.as_ptr().wrapping_add(ahead * ny + j0));
-                    if setup.do_wgridding {
-                        prefetch(&screen[setup.table_index(ahead, j0, tny)]);
-                    }
-                }
-                for c in 0..jblock.len() {
-                    let j = source(start + c);
-                    let d = image[i * ny + j];
-                    colbuf[c * nu + r] = if setup.do_wgridding {
-                        let ph = screen[setup.table_index(i, j, tny)];
-                        Complex::new(d * ph.re, d * ph.im)
-                    } else {
-                        Complex::new(d, T::zero())
-                    };
-                }
+                Columns::Dense {
+                    image,
+                    screen,
+                    source: Some(source),
+                } => dense_columns(
+                    setup,
+                    inv_rows,
+                    image,
+                    screen,
+                    |c| source[start + c],
+                    jblock.len(),
+                    colbuf,
+                ),
+                Columns::Dense { image, screen, .. } => dense_columns(
+                    setup,
+                    inv_rows,
+                    image,
+                    screen,
+                    |c| start + c,
+                    jblock.len(),
+                    colbuf,
+                ),
             }
             for c in 0..jblock.len() {
+                // The transform of an empty column is zero.
+                if let Columns::Sparse(pixels, _) = from
+                    && pixels.start[start + c] == pixels.start[start + c + 1]
+                {
+                    continue;
+                }
                 let col = &mut colbuf[c * nu..(c + 1) * nu];
                 ffts.u_fwd.process_with_scratch(col, scratch);
             }
@@ -3086,6 +3227,49 @@ fn image_to_grid<T: Real>(
             }
         },
     );
+}
+
+/// `n` columns of the corrected image times the w-screen in grid rows, row by
+/// row where they meet memory in that order; `source(c)` is the image column.
+#[inline(always)]
+fn dense_columns<T: Real>(
+    setup: &Setup,
+    inv_rows: &[usize],
+    image: &[T],
+    screen: &[Complex<T>],
+    source: impl Fn(usize) -> usize,
+    n: usize,
+    colbuf: &mut [Complex<T>],
+) {
+    let (nu, ny) = (setup.nu, setup.ny);
+    let (_, tny) = setup.table_dims();
+    let j0 = source(0);
+    for (r, &i) in inv_rows.iter().enumerate() {
+        if i == usize::MAX {
+            for c in 0..n {
+                colbuf[c * nu + r] = czero();
+            }
+            continue;
+        }
+        if let Some(&ahead) = inv_rows.get(r + PREFETCH_ROWS)
+            && ahead != usize::MAX
+        {
+            prefetch(image.as_ptr().wrapping_add(ahead * ny + j0));
+            if setup.do_wgridding {
+                prefetch(&screen[setup.table_index(ahead, j0, tny)]);
+            }
+        }
+        for c in 0..n {
+            let j = source(c);
+            let d = image[i * ny + j];
+            colbuf[c * nu + r] = if setup.do_wgridding {
+                let ph = screen[setup.table_index(i, j, tny)];
+                Complex::new(d * ph.re, d * ph.im)
+            } else {
+                Complex::new(d, T::zero())
+            };
+        }
+    }
 }
 
 /// `dirty2vis` with borrowed weights: the image `dirty` (`nx * ny`, first
@@ -3161,8 +3345,6 @@ fn degrid_images<T: Real, const SKIP_EMPTY: bool>(
 ) -> Plan {
     trace_plan("degrid", setup);
     let (nx, ny) = (setup.nx, setup.ny);
-    // The corrected copy of the image (dirty2grid_pre / apply_global_corrections).
-    let mut image: Vec<T> = dirty.to_vec();
     let Tables {
         coeff,
         table,
@@ -3172,28 +3354,36 @@ fn degrid_images<T: Real, const SKIP_EMPTY: bool>(
         ..
     } = tables;
     let (_, tny) = setup.table_dims();
-    image
-        .par_chunks_exact_mut(ny)
-        .enumerate()
-        .for_each(|(i, row)| {
-            if setup.do_wgridding {
-                for (j, d) in row.iter_mut().enumerate() {
-                    *d = *d * T::of(corr[setup.table_index(i, j, tny)]);
-                }
-            } else {
-                let iu = nx / 2 - i.min(nx - i);
-                for (j, d) in row.iter_mut().enumerate() {
-                    let iv = ny / 2 - j.min(ny - j);
-                    *d = *d * T::of(cfuv.0[iu] * cfuv.1[iv]);
-                }
-            }
-        });
+    let correction = |i: usize, j: usize| {
+        T::of(if setup.do_wgridding {
+            corr[setup.table_index(i, j, tny)]
+        } else {
+            cfuv.0[nx / 2 - i.min(nx - i)] * cfuv.1[ny / 2 - j.min(ny - j)]
+        })
+    };
     // Tests also force the original dense transform on the same model.
-    let sparse = if SKIP_EMPTY {
-        sparse_columns(&image, cols)
+    let pixels = if SKIP_EMPTY {
+        SparseImage::new(setup, tables, dirty, correction)
     } else {
         None
     };
+    // The corrected copy of the image (dirty2grid_pre / apply_global_corrections).
+    let mut image: Vec<T> = Vec::new();
+    let mut sparse = None;
+    if pixels.is_none() {
+        image = dirty.to_vec();
+        image
+            .par_chunks_exact_mut(ny)
+            .enumerate()
+            .for_each(|(i, row)| {
+                for (j, d) in row.iter_mut().enumerate() {
+                    *d = *d * correction(i, j);
+                }
+            });
+        if SKIP_EMPTY {
+            sparse = sparse_columns(&image, cols);
+        }
+    }
     let input = DegridIn {
         setup,
         bl,
@@ -3226,24 +3416,30 @@ fn degrid_images<T: Real, const SKIP_EMPTY: bool>(
                 rows.iter_mut().zip(&needed).for_each(|(w, n)| *w |= *n);
             }
             let w0 = setup.wmin + p as f64 * setup.dw;
-            if setup.do_wgridding {
+            if setup.do_wgridding && pixels.is_none() {
                 screen_par(table, w0, false, &mut screen);
             }
             timer.lap("screen");
-            if let Some((src, dst)) = &sparse {
-                image_to_grid(
-                    setup,
-                    tables,
-                    &image,
-                    &screen,
+            let (from, cols) = match (&pixels, &sparse) {
+                (Some(p), _) => (Columns::Sparse(p, w0), &p.cols),
+                (None, Some((src, dst))) => (
+                    Columns::Dense {
+                        image: &image,
+                        screen: &screen,
+                        source: Some(src),
+                    },
                     dst,
-                    |k| src[k],
-                    &needed,
-                    grid,
-                );
-            } else {
-                image_to_grid(setup, tables, &image, &screen, cols, |k| k, &needed, grid);
-            }
+                ),
+                (None, None) => (
+                    Columns::Dense {
+                        image: &image,
+                        screen: &screen,
+                        source: None,
+                    },
+                    cols,
+                ),
+            };
+            image_to_grid(setup, tables, &from, cols, &needed, grid);
             timer.lap("fft");
         }
         with_supp!(setup.supp, degrid_group, input, p0, &grids[..ng], out);
@@ -5422,7 +5618,8 @@ mod tests {
         assert!(dirty(&c, Some(&mask)).iter().any(|v| v.is_nan()));
     }
 
-    /// Compare the public predictor with the dense column FFTs on the
+    /// Compare the public predictor (the pixel list, or the occupied columns
+    /// of a dense image) with the dense image and all its column FFTs on the
     /// same plan. Hold one grid so successive planes have to overwrite it.
     #[test]
     fn skipping_empty_columns_keeps_visibility_bits() {
@@ -5441,7 +5638,15 @@ mod tests {
                     .unwrap()
                     .holding(1);
                 let cols = plan.state().prepared.as_ref().unwrap().2.cols.clone();
-                for count in [ny, 0, 1, 7, 9, ny / 3, ny / 3 + 1, 21, 22, ny - 1] {
+                let listed = |model: &[T]| {
+                    let state = plan.state();
+                    let (setup, _, tables) = state.prepared.as_ref().unwrap();
+                    SparseImage::new(setup, tables, model, |_, _| T::one())
+                        .map(|s| (s.cols.len(), s.pixels.len()))
+                };
+                let counts = [ny, 0, 1, 7, 9, ny / 3, ny / 3 + 1, 21, 22, ny - 1];
+                // Few pixels take the list, whole columns the dense image.
+                for (count, whole) in counts.iter().flat_map(|&n| [(n, false), (n, true)]) {
                     let mut model = vec![T::zero(); nx * ny];
                     for d in model.iter_mut().step_by(3) {
                         *d = T::of(-0.0);
@@ -5454,6 +5659,24 @@ mod tests {
                         if k % 2 == 1 {
                             model[j] = T::of(-0.125);
                         }
+                        if whole {
+                            for i in 0..nx {
+                                model[i * ny + j] = T::of(0.25 + (i * k) as f64);
+                            }
+                        }
+                    }
+                    if count == 1 && !whole {
+                        // Alone at the phase centre, where the phase is that
+                        // of the shift in n only.
+                        model.fill(T::zero());
+                        model[nx / 2 * ny + ny / 2] = T::one();
+                    }
+                    if whole && count > 0 {
+                        assert_eq!(listed(&model), None);
+                    } else {
+                        let nonzero = model.iter().filter(|&&d| d != T::zero()).count();
+                        let kept = if count <= ny / 3 { count } else { ny };
+                        assert_eq!(listed(&model), Some((kept, nonzero)));
                     }
                     let mut actual = vec![czero::<T>(); c.vis.len()];
                     plan.dirty2vis(&model, wgt, &mut actual).unwrap();
@@ -5472,7 +5695,7 @@ mod tests {
                         assert_eq!(
                             (bits(a.re), bits(a.im)),
                             (bits(b.re), bits(b.im)),
-                            "wgrid={wgrid}, shift={shift}, columns={count}, visibility={i}"
+                            "wgrid={wgrid}, shift={shift}, columns={count}, whole={whole}, visibility={i}"
                         );
                     }
                 }
