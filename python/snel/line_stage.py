@@ -474,17 +474,17 @@ def stage_line(ctx):
 
                 ic = cfg["imcontsub"]
                 mask = summary["cube"].get("final_mask")
-                step(
-                    "imcontsub",
-                    line_imcontsub.subtract(
-                        final,
-                        mask=mask,
-                        order=ic["order"],
-                        segments_kms=ic["segments"],
-                        fit_tol=ic["fit_tol"],
-                        overwrite=True,
-                    ),
+                done = line_imcontsub.subtract(
+                    final,
+                    mask=mask,
+                    order=ic["order"],
+                    segments_kms=ic["segments"],
+                    fit_tol=ic["fit_tol"],
+                    overwrite=True,
                 )
+                step("imcontsub", done)
+                if warning := line_imcontsub.underdetermined_warning(done):
+                    log(f"snel: {warning}")
             if cfg["qa"]:
                 from . import line_qa
 

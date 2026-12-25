@@ -25,6 +25,16 @@ the release notes are the section of this file for that version.
 
 - The table writer now refuses a damaged tiled header with a duplicate file sequence number. A partial write to one
   hypercube could silently undo writes to another (#653).
+- Four read errors that became a default without a word are now refused or reported (#646):
+  - A FEED `POLARIZATION_TYPE` that cannot be read stops the polarisation steps. It used to pass as linear feeds. Unwritten
+    cells are still accepted.
+  - With `image.average_channels_max_loss`, writing the model stops when gemclean's report does not give the averaging factor
+    it used. The configured factor used to be taken instead.
+  - `snel line imcontsub` leaves NaN the channels where a spectrum's unmasked channels do not determine the continuum
+    spline, for example under a wide mask, counts such spectra (`underdetermined`) and warns. **This changes results:** those
+    channels used to get an arbitrary continuum. The spectrum's other channels keep their continuum.
+  - `gemclean -replay` refuses a dump with a channel missing or with files of another dump; it used to load the first
+    channels only.
 
 ### Options (unmeasured at full size)
 

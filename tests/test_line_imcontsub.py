@@ -130,6 +130,82 @@ def test_command_line_and_velocity_axis_refused(tmp_path):
         )
 
 
+def test_a_mask_that_leaves_the_spline_undetermined_is_reported(tmp_path, capsys):
+    """#646: enough unmasked channels in number, but not where the spline
+    needs them. The channels it does not fix are NaN, the spectrum is counted,
+    whether or not NumPy finds its matrix singular, and the other pixels do
+    not change."""
+    x = freqs()
+    cube = np.ones((NCHAN, NY, NX)) * (1 + (x - F0) / 1e8)[:, None, None]
+    cube += 1e-3 * np.random.default_rng(3).standard_normal(cube.shape)
+    cube[:80, 2, 3] = np.nan  # blank past the first knot, as for flagged edges
+    write_cube(tmp_path / "c.fits", cube)
+    mask = np.zeros_like(cube)
+    mask[190:210] = 1
+    write_cube(tmp_path / "m0.fits", mask)
+    mask[150:, 0, 0] = 1  # nothing in most of the band
+    mask[101:, 1, 2] = 1  # one channel past the first knot, for several functions
+    write_cube(tmp_path / "m1.fits", mask)
+    outs = [
+        line_imcontsub.subtract(
+            tmp_path / "c.fits",
+            prefix=tmp_path / f"o{k}",
+            mask=tmp_path / f"m{k}.fits",
+            segments_kms=300.0,
+        )
+        for k in range(2)
+    ]
+    counts = [(o["skipped"], o["unfitted"], o["underdetermined"]) for o in outs]
+    # The blank channels have no data to lose, so that spectrum is not counted.
+    assert counts == [(0, 0, 0), (0, 0, 2)]
+    assert line_imcontsub.underdetermined_warning(outs[0]) is None
+    bad = np.zeros((NY, NX), bool)
+    bad[0, 0] = bad[1, 2] = True
+    a, b = (fits.getdata(o["cont"], memmap=False)[0] for o in outs)
+    assert np.array_equal(a[:, ~bad], b[:, ~bad], equal_nan=True)
+    assert np.isnan(b[-1, bad]).all()
+    truth = (1 + (x - F0) / 1e8)[:, None]
+    # Unmasked channels keep a continuum, within the noise of the cube.
+    assert np.abs(b[:101, bad] - truth[:101]).max() < 2e-3
+    assert np.abs(b[80:, 2, 3] - truth[80:, 0]).max() < 2e-3
+    core_cli.dispatch(
+        ["line", "imcontsub", str(tmp_path / "c.fits"), "--segments", "300"]
+        + ["--mask", str(tmp_path / "m1.fits")]
+    )
+    streams = capsys.readouterr()
+    assert "warning: in 2 of 12 spectra" in streams.out + streams.err
+
+
+def test_support_is_the_rank_of_the_basis():
+    """`_support` against the rank of the used rows, for random masks: the
+    number of spare functions is the rank deficiency, and a channel is lost
+    when its row adds to the rank."""
+    x = np.arange(24.0)
+    rng = np.random.default_rng(6)
+    seen = set()
+
+    def rank(m):
+        return np.linalg.matrix_rank(m, tol=1e-9) if len(m) else 0
+
+    for order in (1, 2, 3):
+        knots = np.sort(rng.choice(np.arange(1, 23), (200, 3)), axis=1).astype(float)
+        b = line_imcontsub.bspline_basis(
+            x, line_imcontsub._full_knots(x, knots, order), order
+        )
+        used = rng.random((200, 24)) < rng.uniform(0.1, 0.9, (200, 1))
+        used[::3, : rng.integers(5, 15)] = False
+        spare, lost = line_imcontsub._support(b, used)
+        for m, u, s, gone in zip(b, used, spare, lost):
+            have = rank(m[u])
+            assert s.sum() == b.shape[2] - have
+            kept = m[u][:, ~s]
+            assert rank(kept) == kept.shape[1]
+            want = [rank(np.vstack([m[u], row])) > have for row in m]
+            assert gone.tolist() == want
+            seen.add((bool(s.any()), bool(gone.all())))
+    assert (True, False) in seen and (False, False) in seen
+
+
 @pytest.mark.parametrize("order", [1, 2, 3, 5])
 @pytest.mark.parametrize("nchan,segments", [(64, 1000.0), (512, 1000.0), (700, 300.0)])
 def test_local_basis_is_the_dense_basis_bit_for_bit(order, nchan, segments):
