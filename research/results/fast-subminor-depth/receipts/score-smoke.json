@@ -1,0 +1,132 @@
+{
+ "RF_vs_R": null,
+ "beside_q37": {},
+ "final_stops_genuine": {
+  "smoke-R": true,
+  "smoke-RF": true
+ },
+ "rounds_identical_to_round_1": {
+  "smoke-R": false,
+  "smoke-RF": false
+ },
+ "runs": {
+  "smoke-R": {
+   "arm": "R",
+   "commit": "fdd42285b142f35c7b5df94eeedc815dbc198b24",
+   "cpu_s": 7305.0,
+   "deconvolution_cpu_s": 4237.8,
+   "hang": false,
+   "image_cpu_s": 6778.1,
+   "images": {
+    "final": {
+     "components": 21960,
+     "last_cycle_stop": "Threshold",
+     "major_cycles": 5,
+     "mask_iteration": 3,
+     "mask_line": "threshold reached",
+     "model_flux": 4.114976535633521,
+     "stop": "Threshold"
+    },
+    "round-1": {
+     "components": 16744,
+     "last_cycle_stop": "Threshold",
+     "major_cycles": 4,
+     "mask_iteration": 2,
+     "mask_line": "threshold reached",
+     "model_flux": 3.5283488326780157,
+     "stop": "Threshold"
+    },
+    "round-2": {
+     "components": 21659,
+     "last_cycle_stop": "Threshold",
+     "major_cycles": 5,
+     "mask_iteration": 3,
+     "mask_line": "threshold reached",
+     "model_flux": 4.112407791776491,
+     "stop": "Threshold"
+    }
+   },
+   "name": "smoke-R",
+   "neighbour_mean": 11.94,
+   "neighbour_p95": 16.35,
+   "peak_rss_gb": 9.417,
+   "rc": 0,
+   "stage_s": 9.0,
+   "started": "2026-12-25T11:55:42+0200",
+   "valid": false,
+   "wall_s": 617.26
+  },
+  "smoke-RF": {
+   "arm": "RF",
+   "commit": "fdd42285b142f35c7b5df94eeedc815dbc198b24",
+   "cpu_s": 3466.7,
+   "deconvolution_cpu_s": 436.2,
+   "hang": false,
+   "image_cpu_s": 2945.5,
+   "images": {
+    "final": {
+     "components": 20447,
+     "last_cycle_stop": "Threshold",
+     "major_cycles": 5,
+     "mask_iteration": 3,
+     "mask_line": "threshold reached",
+     "model_flux": 4.11292146614141,
+     "stop": "Threshold"
+    },
+    "round-1": {
+     "components": 15159,
+     "last_cycle_stop": "Threshold",
+     "major_cycles": 4,
+     "mask_iteration": 2,
+     "mask_line": "threshold reached",
+     "model_flux": 3.5300082839302025,
+     "stop": "Threshold"
+    },
+    "round-2": {
+     "components": 20513,
+     "last_cycle_stop": "Threshold",
+     "major_cycles": 5,
+     "mask_iteration": 3,
+     "mask_line": "threshold reached",
+     "model_flux": 4.11076463631029,
+     "stop": "Threshold"
+    }
+   },
+   "name": "smoke-RF",
+   "neighbour_mean": 9.14,
+   "neighbour_p95": 16.14,
+   "peak_rss_gb": 9.344,
+   "rc": 0,
+   "rusage_children": {
+    "majflt": 0,
+    "maxrss_kb": 9174924,
+    "minflt": 53278845,
+    "nivcsw": 1859909,
+    "nvcsw": 2349892,
+    "sys_s": 225.4,
+    "user_s": 3243.3
+   },
+   "stage_s": 10.4,
+   "started": "2026-12-25T12:06:36+0200",
+   "valid": false,
+   "wall_s": 372.24
+  }
+ },
+ "speed_result_counts": false,
+ "stage_cpu": {},
+ "table": {},
+ "verdict_against_q38": {
+  "smoke-R": {
+   "all_pass": false,
+   "pairs": {
+    "q38-1": "absent"
+   }
+  },
+  "smoke-RF": {
+   "all_pass": false,
+   "pairs": {
+    "q38-1": "absent"
+   }
+  }
+ }
+}
