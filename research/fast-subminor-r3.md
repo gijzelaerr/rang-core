@@ -4,6 +4,14 @@
 (glacier); reviewer Codex. This is a second dataset for a possible change of
 default; it decides no default. The default, and #633 arm C, are Gijs's.
 
+> **Provisional (added 2026-12-25, after the result).** #674: with `-fast-subminor` a fresh, deep, unmasked image on the gemclean
+> fixtures diverged to −7.41 Jy of model flux (3.44 Jy without the option), and the residual audit disagreed with the fast picks
+> by up to 0.85 Jy. Until that cause is known, the `-fast-subminor` speed figures (0.980 on R3 here, RF/R wall 0.792 on R0s in
+> [fast-subminor-depth.md](fast-subminor-depth.md)) are provisional. The nash records show no start model, no FITS mask and no
+> zero continued gain (#675) in any RF image of R3's RF arms, of the R0s depth run or of the 3.8 check's rF runs, and total model flux
+> (flux_m1, flux_bdsf) was within its bounds here; an audit disagreement inside a run whose bounds passed cannot be ruled out
+> from these records.
+
 ## Why
 
 [#633 step 1](compact-subminor-633.md) on R0s image 1 (nash, main `000d234f`):

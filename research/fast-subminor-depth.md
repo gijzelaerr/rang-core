@@ -97,6 +97,15 @@ pairs. This note measures RF's speed at that depth, over the whole pipeline.
 
 ## Result (2026-12-25, nash, measured)
 
+> **Provisional (added 2026-12-25, after the result).** #674: with `-fast-subminor` a fresh, deep, unmasked image on the gemclean
+> fixtures diverged to −7.41 Jy of model flux (3.44 Jy without the option), and the residual audit disagreed with the fast picks
+> by up to 0.85 Jy. Until that cause is known, the `-fast-subminor` speed figures (RF/R wall 0.792 here, 0.980 on R3 in
+> [fast-subminor-r3.md](fast-subminor-r3.md)) are provisional. The nash records show no start model, no FITS mask and no
+> zero continued gain (#675) in any RF image of this run, of R3's RF arms or of the 3.8 check's rF runs, and total model flux
+> (flux_m1, flux_bdsf) was within its bounds here; an audit disagreement inside a run whose bounds passed cannot be ruled out
+> from these records.
+
+
 **The speed result counts.** Every run, R and RF, was valid, exclusive and at main `fdd42285`.
 
 - **Bounds.** RF-1 passes all five bounds in all three q38 pairs, and R-1 does too. The three q37 pairs are
