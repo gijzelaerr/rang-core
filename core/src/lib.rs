@@ -45,6 +45,7 @@ pub mod ffi_ms;
 pub mod ffi_ms_write;
 pub mod ffi_weights;
 pub mod ffi_wgridder;
+pub(crate) mod fft_tile;
 pub mod filterbank;
 pub mod flag_extend;
 pub mod flag_model;

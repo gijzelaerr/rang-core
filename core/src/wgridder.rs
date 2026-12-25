@@ -47,6 +47,7 @@
 //! so the result does not depend on the thread count. No BDA, no facets, no
 //! tiling or locking.
 
+use crate::fft_tile::{self, COLS as COL_BLOCK};
 use crate::gemclean::scratch::{Home, Plain, TempFile};
 use rayon::prelude::*;
 use rustfft::num_complex::Complex;
@@ -1779,8 +1780,6 @@ fn image_rows(setup: &Setup) -> Vec<usize> {
         .collect()
 }
 
-const COL_BLOCK: usize = 8;
-
 fn czero<T: Real>() -> Complex<T> {
     Complex::new(T::zero(), T::zero())
 }
@@ -2402,56 +2401,63 @@ fn grid_to_image<T: Real>(
         || ffts.lease(),
         |work, (block, jblock)| {
             let (colbuf, scratch) = &mut **work;
-            // Row by row: the block's cells of one row share cache lines, and
-            // a row that was never touched is zero and need not be read.
-            for (r, &hit) in touched.iter().enumerate() {
-                if hit {
-                    if let Some(ahead) =
-                        grid.get((r + PREFETCH_ROWS) * nv..(r + PREFETCH_ROWS + 1) * nv)
-                    {
-                        prefetch(&ahead[jblock[0]]);
-                        prefetch(&ahead[jblock[jblock.len() / 2]]);
-                        prefetch(&ahead[jblock[jblock.len() - 1]]);
-                    }
-                    let line = &grid[r * nv..(r + 1) * nv];
-                    for (c, &jx) in jblock.iter().enumerate() {
-                        colbuf[c * nu + r] = line[jx];
-                    }
+            let width = jblock.len();
+            let first = jblock[0];
+            let contiguous = jblock.windows(2).all(|w| w[1] == w[0] + 1);
+            fft_tile::gather(colbuf, nu, width, nu, |r, row| {
+                if !touched[r] {
+                    row.fill(czero());
+                    return;
+                }
+                if let Some(ahead) =
+                    grid.get((r + PREFETCH_ROWS) * nv..(r + PREFETCH_ROWS + 1) * nv)
+                {
+                    prefetch(&ahead[first]);
+                    prefetch(&ahead[jblock[width / 2]]);
+                    prefetch(&ahead[jblock[width - 1]]);
+                }
+                let line = &grid[r * nv..(r + 1) * nv];
+                if contiguous {
+                    row.copy_from_slice(&line[first..first + width]);
                 } else {
-                    for c in 0..jblock.len() {
-                        colbuf[c * nu + r] = czero();
+                    // The image centre can wrap inside this block.
+                    for (v, &jx) in row.iter_mut().zip(jblock) {
+                        *v = line[jx];
                     }
                 }
-            }
-            for c in 0..jblock.len() {
+            });
+            for c in 0..width {
                 let col = &mut colbuf[c * nu..(c + 1) * nu];
                 ffts.u_inv.process_with_scratch(col, scratch);
             }
-            // Row by row again: the block's pixels of one image row are adjacent.
-            for (i, &ix) in rows.iter().enumerate() {
-                let j0 = block * COL_BLOCK;
-                if i + PREFETCH_ROWS < rows.len() {
-                    let ahead = i + PREFETCH_ROWS;
-                    prefetch(out.get().wrapping_add(ahead * ny + j0));
-                    if setup.do_wgridding {
-                        prefetch(&screen[setup.table_index(ahead, j0, tny)]);
+            // Split at the FFT origin so each column read is contiguous,
+            // keeping the projection in image order.
+            let j0 = block * COL_BLOCK;
+            let mut i0 = 0;
+            for run in rows.chunk_by(|&a, &b| b == a + 1) {
+                fft_tile::scatter(&colbuf[run[0]..], nu, width, run.len(), |r, row| {
+                    let i = i0 + r;
+                    if i + PREFETCH_ROWS < rows.len() {
+                        let ahead = i + PREFETCH_ROWS;
+                        prefetch(out.get().wrapping_add(ahead * ny + j0));
+                        if setup.do_wgridding {
+                            prefetch(&screen[setup.table_index(ahead, j0, tny)]);
+                        }
                     }
-                }
-                for c in 0..jblock.len() {
-                    let j = block * COL_BLOCK + c;
-                    let g = colbuf[c * nu + ix];
-                    let term = if setup.do_wgridding {
-                        let ph = screen[setup.table_index(i, j, tny)];
-                        g.re * ph.re - g.im * ph.im
-                    } else {
-                        g.re
-                    };
-                    // SAFETY: each task writes its own columns `j`.
-                    unsafe {
-                        let d = out.get().add(i * ny + j);
+                    for (c, g) in row.iter().enumerate() {
+                        let j = j0 + c;
+                        let term = if setup.do_wgridding {
+                            let ph = screen[setup.table_index(i, j, tny)];
+                            g.re * ph.re - g.im * ph.im
+                        } else {
+                            g.re
+                        };
+                        // SAFETY: each task writes its own columns `j`.
+                        let d = unsafe { &mut *out.get().add(i * ny + j) };
                         *d = *d + term;
                     }
-                }
+                });
+                i0 += run.len();
             }
         },
     );
@@ -3242,20 +3248,33 @@ fn image_to_grid<T: Real>(
                 let col = &mut colbuf[c * nu..(c + 1) * nu];
                 ffts.u_fwd.process_with_scratch(col, scratch);
             }
-            for (r, &hit) in needed.iter().enumerate() {
-                if hit {
-                    if r + PREFETCH_ROWS < nu {
-                        let ahead = (r + PREFETCH_ROWS) * nv;
-                        prefetch(g.get().wrapping_add(ahead + jblock[0]));
-                        prefetch(g.get().wrapping_add(ahead + jblock[jblock.len() / 2]));
-                        prefetch(g.get().wrapping_add(ahead + jblock[jblock.len() - 1]));
-                    }
-                    for (c, &jx) in jblock.iter().enumerate() {
+            let width = jblock.len();
+            let first = jblock[0];
+            let contiguous = jblock.windows(2).all(|w| w[1] == w[0] + 1);
+            fft_tile::scatter(colbuf, nu, width, nu, |r, row| {
+                if !needed[r] {
+                    return;
+                }
+                if r + PREFETCH_ROWS < nu {
+                    let ahead = (r + PREFETCH_ROWS) * nv;
+                    prefetch(g.get().wrapping_add(ahead + first));
+                    prefetch(g.get().wrapping_add(ahead + jblock[width / 2]));
+                    prefetch(g.get().wrapping_add(ahead + jblock[width - 1]));
+                }
+                if contiguous {
+                    // SAFETY: this task owns these adjacent grid columns.
+                    let dst = unsafe {
+                        std::slice::from_raw_parts_mut(g.get().add(r * nv + first), width)
+                    };
+                    dst.copy_from_slice(row);
+                } else {
+                    // Wrap at the FFT origin or skipped image columns.
+                    for (&v, &jx) in row.iter().zip(jblock) {
                         // SAFETY: each task writes its own columns `jx`.
-                        unsafe { *g.get().add(r * nv + jx) = colbuf[c * nu + r] };
+                        unsafe { *g.get().add(r * nv + jx) = v };
                     }
                 }
-            }
+            });
         },
     );
     grid.par_chunks_exact_mut(nv).enumerate().for_each_init(
@@ -3283,12 +3302,11 @@ fn dense_columns<T: Real>(
     let (nu, ny) = (setup.nu, setup.ny);
     let (_, tny) = setup.table_dims();
     let j0 = source(0);
-    for (r, &i) in inv_rows.iter().enumerate() {
+    fft_tile::gather(colbuf, nu, n, nu, |r, row| {
+        let i = inv_rows[r];
         if i == usize::MAX {
-            for c in 0..n {
-                colbuf[c * nu + r] = czero();
-            }
-            continue;
+            row.fill(czero());
+            return;
         }
         if let Some(&ahead) = inv_rows.get(r + PREFETCH_ROWS)
             && ahead != usize::MAX
@@ -3298,17 +3316,17 @@ fn dense_columns<T: Real>(
                 prefetch(&screen[setup.table_index(ahead, j0, tny)]);
             }
         }
-        for c in 0..n {
+        for (c, v) in row.iter_mut().enumerate() {
             let j = source(c);
             let d = image[i * ny + j];
-            colbuf[c * nu + r] = if setup.do_wgridding {
+            *v = if setup.do_wgridding {
                 let ph = screen[setup.table_index(i, j, tny)];
                 Complex::new(d * ph.re, d * ph.im)
             } else {
                 Complex::new(d, T::zero())
             };
         }
-    }
+    });
 }
 
 /// `dirty2vis` with borrowed weights: the image `dirty` (`nx * ny`, first

@@ -8,6 +8,8 @@
 // Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 // see `LICENSES/MIT.txt`.
 
+use crate::fft_tile::{self, COLS as COLUMN_BLOCK};
+
 type C64 = Complex<R>;
 
 const ZERO: C64 = Complex { re: 0.0, im: 0.0 };
@@ -60,10 +62,6 @@ pub(crate) struct ConvolverBuffers {
     #[cfg(test)]
     pub(super) spectral_seconds: [f64; 2],
 }
-
-/// Columns of the half spectrum transformed together: a task's work space then
-/// stays in the second-level cache, and its rows are read and written whole.
-const COLUMN_BLOCK: usize = 8;
 
 /// Stride of a column in the work space: `m + COLUMN_PAD`, so that with `m` a
 /// power of two the columns do not all fall in the same cache sets.
@@ -679,20 +677,15 @@ impl Convolver {
                     let c0 = block * COLUMN_BLOCK;
                     let h = COLUMN_BLOCK.min(keep - c0);
                     let at = |r: usize| shared.get().wrapping_add(r * keep + c0);
-                    for (r, &hit) in nonzero.iter().enumerate() {
-                        if !hit {
-                            for c in 0..h {
-                                columns[c * stride + r] = ZERO;
-                            }
-                            continue;
+                    fft_tile::gather(columns, stride, h, n, |r, row| {
+                        if nonzero[r] {
+                            // SAFETY: inside `rows`; this task alone touches
+                            // these columns. Empty rows have no stored data.
+                            row.copy_from_slice(unsafe { std::slice::from_raw_parts(at(r), h) });
+                        } else {
+                            row.fill(ZERO);
                         }
-                        // SAFETY: inside `rows`; this task alone touches these
-                        // columns.
-                        let line = unsafe { std::slice::from_raw_parts(at(r), h) };
-                        for (c, v) in line.iter().enumerate() {
-                            columns[c * stride + r] = *v;
-                        }
-                    }
+                    });
                     for c in 0..h {
                         let col = &mut columns[c * stride..c * stride + m];
                         col[n..].fill(ZERO);
@@ -723,13 +716,11 @@ impl Convolver {
                         }
                         inverse.process_with_scratch(col, s);
                     }
-                    for r in 0..n {
+                    fft_tile::scatter(columns, stride, h, n, |r, row| {
                         // SAFETY: as above.
                         let line = unsafe { std::slice::from_raw_parts_mut(at(r), h) };
-                        for (c, v) in line.iter_mut().enumerate() {
-                            *v = columns[c * stride + r];
-                        }
-                    }
+                        line.copy_from_slice(row);
+                    });
                 },
             );
         #[cfg(test)]
