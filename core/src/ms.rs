@@ -1010,6 +1010,9 @@ impl Ssm {
                         return err(format!("row {row} of {} has no array", desc.name));
                     }
                     let shape = ind.shape(offset)?;
+                    if !desc.fixed_shape && desc.ndim > 0 && ind.version == 0 && shape.is_empty() {
+                        return err(format!("row {row} of {} has no array", desc.name));
+                    }
                     if !have_shape {
                         data.shape = shape.clone();
                         have_shape = true;
@@ -1151,6 +1154,7 @@ impl<'a> StringBuckets<'a> {
 /// The `table.fNi` file of indirect arrays (StManArrayFile).
 struct IndirectFile {
     file: File,
+    path: PathBuf,
     big: bool,
     version: u32,
     /// Byte offset of the values of the last `shape` call.
@@ -1161,30 +1165,41 @@ impl IndirectFile {
     fn open(data_file: &Path, big: bool) -> Result<Self> {
         let mut name = data_file.as_os_str().to_owned();
         name.push("i");
-        let mut file = File::open(PathBuf::from(name))?;
-        let head = read_at(&mut file, 0, 4)?;
+        let path = PathBuf::from(name);
+        let mut file =
+            File::open(&path).map_err(|e| MsError(format!("{}: {e}", path.display())))?;
+        let head =
+            read_at(&mut file, 0, 4).map_err(|e| MsError(format!("{}: {e}", path.display())))?;
         let version = read_u32(&head, 0, big)?;
         Ok(IndirectFile {
             file,
+            path,
             big,
             version,
             data_at: 0,
         })
     }
 
+    /// Rank and the start of the dimensions. Only version 1 has a
+    /// reference count before the rank. A v0 record can be just four bytes.
+    fn rank(&mut self, offset: u64) -> Result<(usize, u64)> {
+        let size = if self.version == 0 { 4 } else { 8 };
+        let head = read_at(&mut self.file, offset, size)
+            .map_err(|e| MsError(format!("{}: {e}", self.path.display())))?;
+        Ok((
+            read_u32(&head, size - 4, self.big)? as usize,
+            offset + size as u64,
+        ))
+    }
+
     fn shape(&mut self, offset: u64) -> Result<Vec<i64>> {
-        let head = read_at(&mut self.file, offset, 8)?;
-        let mut at = 0;
-        if self.version > 0 {
-            at += 4; // reference count
-        }
-        let ndim = read_u32(&head, at, self.big)? as usize;
-        at += 4;
-        let dims = read_at(&mut self.file, offset + at as u64, 4 * ndim)?;
+        let (ndim, at) = self.rank(offset)?;
+        let dims = read_at(&mut self.file, at, 4 * ndim)
+            .map_err(|e| MsError(format!("{}: {e}", self.path.display())))?;
         let shape = (0..ndim)
             .map(|i| read_i32(&dims, 4 * i, self.big).map(i64::from))
             .collect::<Result<Vec<_>>>()?;
-        self.data_at = offset + (at + 4 * ndim) as u64;
+        self.data_at = at + (4 * ndim) as u64;
         Ok(shape)
     }
 
@@ -1217,7 +1232,8 @@ impl IndirectFile {
                 self.file.seek(SeekFrom::Start(self.data_at))?;
                 self.file.read_exact(&mut data.bytes[at..]).map_err(|e| {
                     MsError(format!(
-                        "indirect array read at {} failed: {e}",
+                        "{}: indirect array read at {} failed: {e}",
+                        self.path.display(),
                         self.data_at
                     ))
                 })?;
@@ -1230,6 +1246,19 @@ impl IndirectFile {
             }
         }
     }
+}
+
+/// For a variable-shape StandardStMan array with a declared positive rank.
+/// Native unwritten slots have offset zero. casacure 3.8.35 addcols instead
+/// writes a v0 record with ndim=0 and no dimensions or payload (#645, W4).
+/// Treat that complete record as unshaped. A short rank is an I/O error,
+/// and even a zero-length axis or a singleton has a positive rank.
+pub(crate) fn ssm_has_shape(data_file: &Path, big: bool, offset: u64) -> Result<bool> {
+    if offset == 0 {
+        return Ok(false);
+    }
+    let mut ind = IndirectFile::open(data_file, big)?;
+    Ok(ind.version != 0 || ind.rank(offset)?.0 != 0)
 }
 
 // ---------------------------------------------------------------------------
@@ -1721,30 +1750,35 @@ impl Tsm {
         sizes.iter().take(rank).map(|&(_, bytes)| bytes).sum()
     }
 
-    /// Hypercube index and position along the last axis of `row`.
-    fn locate(&self, row: u64) -> Result<(usize, i64)> {
+    /// Hypercube index and position along the last axis, if assigned.
+    fn cell_location(&self, row: u64) -> Option<(usize, i64)> {
         if self.cube_per_row {
             // A row whose cell was never given a shape has an empty cube.
             return match self.cubes.get(row as usize) {
-                Some(cube) if !cube.shape.is_empty() => Ok((row as usize, 0)),
-                _ => err(format!("row {row} has no tiled array")),
+                Some(cube) if !cube.shape.is_empty() => Some((row as usize, 0)),
+                _ => None,
             };
         }
         if !self.by_row {
-            return Ok((0, row as i64));
+            return Some((0, row as i64));
         }
         if self.row_map.is_empty() || row > u64::from(*self.row_map.last().unwrap()) {
-            return err(format!("row {row} has no tiled array"));
+            return None;
         }
         let i = self.row_map.partition_point(|&r| u64::from(r) < row);
         let cube = self.cube_map[i] as usize;
         if cube == 0 {
-            return err(format!("row {row} has no tiled array"));
+            return None;
         }
-        Ok((
+        Some((
             cube,
             i64::from(self.pos_map[i]) - (i64::from(self.row_map[i]) - row as i64),
         ))
+    }
+
+    fn locate(&self, row: u64) -> Result<(usize, i64)> {
+        self.cell_location(row)
+            .ok_or_else(|| MsError(format!("row {row} has no tiled array")))
     }
 
     /// Rows `rows` (`count` of them, in any order) of a column, each cell
@@ -2115,7 +2149,7 @@ impl Tsm {
                     ))
                 })?;
             if let std::collections::hash_map::Entry::Vacant(slot) = handles.entry(file_index) {
-                slot.insert(open_data(path)?);
+                slot.insert(open_path(path)?);
             }
             let file = handles.get_mut(&file_index).unwrap();
             if geometry_of != Some(cube_index) {
@@ -2210,10 +2244,11 @@ impl Tsm {
                 let at =
                     cube.file_offset + tile_nr as u64 * cube.bucket_size as u64 + column_at as u64;
                 if bits {
-                    unpack_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)?;
+                    unpack_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)
                 } else {
-                    read_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)?;
+                    read_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)
                 }
+                .map_err(|e| MsError(format!("{}: {e}", path.display())))?;
                 let mut i = 0;
                 while i < last {
                     tpos[i] += 1;
@@ -2899,7 +2934,11 @@ impl Table {
                     Err(e) => Manager::Unsupported(e.0),
                 },
                 "TiledShapeStMan" | "TiledColumnStMan" | "TiledCellStMan" => {
-                    Manager::Tsm(Tsm::open(&files, seq, &kind, &descs)?)
+                    Manager::Tsm(Tsm::open(&files, seq, &kind, &descs).map_err(|e| {
+                        let names = descs.iter().map(|d| d.name.as_str()).collect::<Vec<_>>();
+                        let path = files.file(seq, "");
+                        MsError(format!("{} ({}): {e}", names.join(", "), path.display()))
+                    })?)
                 }
                 other => Manager::Unsupported(format!("storage manager {other} is not supported")),
             };
@@ -2920,6 +2959,61 @@ impl Table {
             .iter()
             .position(|c| c.name == name)
             .ok_or_else(|| MsError(format!("column {name} does not exist")))
+    }
+
+    /// Check the cell's assignment without reading array values. A defined
+    /// cell can still fail to read, e.g. if its tile is truncated (#645).
+    pub fn cell_defined(&self, name: &str, row: u64) -> Result<bool> {
+        let index = self.column(name)?;
+        if row >= self.nrows {
+            return err(format!("{name}: row {row} outside the table"));
+        }
+        let (slot, col) = self.binding[index];
+        match &self.managers[slot].manager {
+            Manager::Tsm(t) => Ok(t.cell_location(row).is_some()),
+            Manager::Ssm(s) => {
+                let kind = &s.columns[col].kind;
+                if !matches!(kind, SsmKind::Indirect | SsmKind::IndirectStringArray(None)) {
+                    return Ok(true);
+                }
+                let buckets = &s.indices[s.col_index[col] as usize];
+                let (entry, first) = buckets.find(row)?;
+                let mut file = open_path(&s.data_file)?;
+                let mut bytes = Vec::new();
+                s.bucket_into(&mut file, buckets.bucket[entry], &mut bytes)?;
+                let at = s.col_offset[col] as usize;
+                let slot = (row - first) as usize;
+                if matches!(kind, SsmKind::Indirect) {
+                    let offset = read_u64(&bytes, at + 8 * slot, s.big)?;
+                    let desc = &self.columns[index];
+                    if !desc.fixed_shape && desc.ndim > 0 {
+                        return ssm_has_shape(&s.data_file, s.big, offset);
+                    }
+                    Ok(offset != 0)
+                } else {
+                    Ok(read_i32(&bytes, at + 12 * slot + 8, s.big)? > 0)
+                }
+            }
+            Manager::Ism(s) if matches!(s.columns[col], IsmValue::Indirect(_)) => {
+                let i = s.rows.partition_point(|&r| r <= row).saturating_sub(1);
+                if i + 1 >= s.rows.len() || row < s.rows[i] {
+                    return err(format!("row {row} beyond the IncrementalStMan index"));
+                }
+                let at = BUCKET_START + u64::from(s.buckets[i]) * s.bucket_size as u64;
+                let bytes = read_at(&mut open_path(&s.data_file)?, at, s.bucket_size)?;
+                let intervals = s.intervals(&bytes, col)?;
+                let k = intervals.partition_point(|&(r, _)| r <= row - s.rows[i]);
+                if k == 0 {
+                    return err(format!("no IncrementalStMan interval for row {row}"));
+                }
+                Ok(read_u64(&bytes, 4 + intervals[k - 1].1 as usize, s.big)? != 0)
+            }
+            Manager::Ism(s) => match &s.columns[col] {
+                IsmValue::Unsupported(reason) => err(reason.clone()),
+                _ => Ok(true),
+            },
+            Manager::Unsupported(reason) => err(reason.clone()),
+        }
     }
 
     /// Read rows `start..start+count` of a column; `count` 0 means to the end.

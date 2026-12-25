@@ -1870,6 +1870,10 @@ impl MsTable {
         detach_io(py, || Ok(table.describe_json())).map_err(|f| self.fail(f))
     }
 
+    fn is_defined(&self, py: Python<'_>, name: &str, row: u64) -> PyResult<bool> {
+        detach_io(py, || self.table.cell_defined(name, row)).map_err(|f| self.fail(f))
+    }
+
     /// Read `count` rows (0: to the end) of a column from `start`. Returns
     /// (bytes as a uint8 array, nrows, cell shape, dtype code, nstrings),
     /// with strings packed as the C ABI packs them: a little-endian u32

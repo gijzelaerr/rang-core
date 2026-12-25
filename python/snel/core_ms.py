@@ -42,6 +42,20 @@ def has_reader():
     return hasattr(core.extension(), "MsTable")
 
 
+def read_array(ms, read, name, start, count, *, allow_undefined=False):
+    """Only a table's assignment metadata can establish that a cell is
+    unwritten. A read callback without that probe must propagate errors."""
+    try:
+        if allow_undefined and count == 1:
+            table = getattr(read, "__self__", None)
+            defined = getattr(table, "iscelldefined", None)
+            if defined is not None and not defined(name, int(start)):
+                return None
+        return np.asarray(read(name, int(start), int(count)))
+    except (OSError, ValueError) as exc:
+        raise OSError(f"{ms}: {name} at row {start}: {exc}") from exc
+
+
 def _decode(raw, nrows, cell, dtype, nstrings):
     """A column's packed bytes (a uint8 array that owns its memory) as
     python-casacore's `getcol` returns them, without a copy."""
@@ -89,6 +103,12 @@ class Table:
 
     def subtable(self, name):
         return Table(self.path / name)
+
+    def iscelldefined(self, name, row):
+        """Whether the storage manager has assigned a cell to this row."""
+        if self._table is None:
+            raise ValueError("table is closed")
+        return self._table.is_defined(name, int(row))
 
     @core_profile.timed("read")
     def getcol(self, name, startrow=0, nrow=None, chans=None):

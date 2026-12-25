@@ -1355,23 +1355,24 @@ impl ArrayFile {
         Ok((shape, offset + n))
     }
 
+    /// Read the rank, leaving the buffer positioned at the dimensions.
+    fn rank(&mut self, offset: u64) -> Result<usize> {
+        self.io.seek(offset);
+        if self.version > 0 {
+            self.io.read(4)?;
+        }
+        Ok(read_order_u32(&self.io.read(4)?, self.big) as usize)
+    }
+
     /// `StManArrayFile::getShape` as casacore returns it: the shape and the
     /// length of the header (reference count, ndim, dimensions).
     pub(crate) fn get_shape(&mut self, offset: u64) -> Result<(Vec<i64>, u64)> {
-        let big = self.big;
-        self.io.seek(offset);
-        let mut n = 0;
-        if self.version > 0 {
-            self.io.read(4)?;
-            n += 4;
-        }
-        let ndim = read_order_u32(&self.io.read(4)?, big) as usize;
+        let ndim = self.rank(offset)?;
         let mut shape = Vec::with_capacity(ndim);
         for _ in 0..ndim {
-            shape.push(i64::from(read_order_u32(&self.io.read(4)?, big) as i32));
+            shape.push(i64::from(read_order_u32(&self.io.read(4)?, self.big) as i32));
         }
-        n += 4 + 4 * ndim as u64;
-        Ok((shape, n))
+        Ok((shape, self.io.off - offset))
     }
 
     /// `StManArrayFile::getRefCount` (1 in a version-0 file).
@@ -1654,6 +1655,7 @@ struct SsmCol {
     dtype: DataType,
     kind: SsmKind,
     bits: usize,
+    ndim: i32,
     /// The shape every row has (Direct and FixedShape indirect columns).
     fixed: Option<Vec<i64>>,
 }
@@ -1691,6 +1693,7 @@ fn ssm_col(desc: &ColDesc, binding: &ColBinding) -> Result<SsmCol> {
         dtype,
         kind,
         bits,
+        ndim: desc.ndim,
         fixed,
     })
 }
@@ -3101,7 +3104,19 @@ impl SsmW {
         match c.kind {
             SsmKind::Indirect => {
                 let (b, at) = self.slot(col, row)?;
-                Ok(self.get_u64(b, at)? != 0)
+                let offset = self.get_u64(b, at)?;
+                if offset == 0 || c.fixed.is_some() || c.ndim <= 0 {
+                    return Ok(offset != 0);
+                }
+                // A put may still be buffered. Otherwise probe read-only:
+                // arrays() would create a missing file.
+                if let Some(array) = &mut self.arrays {
+                    return Ok(array.version != 0
+                        || array.rank(offset).map_err(|e| {
+                            MsError(format!("{}: {e}", self.array_path.display()))
+                        })? != 0);
+                }
+                crate::ms::ssm_has_shape(&self.path, self.h.big, offset)
             }
             SsmKind::StrArray if c.fixed.is_none() => Ok(self.str_slot(col, row)?[2] != 0),
             _ => Ok(true),
@@ -3169,6 +3184,9 @@ impl SsmW {
                 let version = read_order_u32(&read_at(&mut file, 0, 4)?, big);
                 let mut at = offset + if version > 0 { 4 } else { 0 };
                 let ndim = read_order_u32(&read_at(&mut file, at, 4)?, big) as usize;
+                if c.fixed.is_none() && c.ndim > 0 && version == 0 && ndim == 0 {
+                    return Ok(Cell::Undefined);
+                }
                 let dims = read_at(&mut file, at + 4, 4 * ndim)?;
                 let shape: Vec<i64> = dims
                     .as_chunks::<4>()
@@ -5698,7 +5716,10 @@ impl TableWriter {
                     count
                 };
                 let dtype = DataType::from_code(self.dat.columns[self.dat.column(name)?].dtype)?;
-                let cells = read_cells(&self.dir, name, start, count, Some(self.nrows))?;
+                // A failed retry must not hide the column and physical file
+                // identified by the direct reader.
+                let cells = read_cells(&self.dir, name, start, count, Some(self.nrows))
+                    .map_err(|retry| MsError(format!("{e} (cell read: {retry})")))?;
                 let packed = pack_cells(dtype, count, cells).ok_or(e)?;
                 match slice {
                     Some(s) if packed.nrows > 0 => crate::ms::cut_cells(packed, s),
@@ -7116,6 +7137,7 @@ mod tests {
             dtype: DataType::Bool,
             kind: SsmKind::Scalar,
             bits: 1,
+            ndim: 0,
             fixed: None,
         };
         let mut s = SsmW::create(&dir, 0, "SSM", vec![col], 10, 0, 1024, 2, false).unwrap();

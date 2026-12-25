@@ -209,17 +209,10 @@ ROW_COLUMNS = (
 WEIGHT_SPECTRUM_SAMPLES = 16
 
 
-def _cell_state(table, name, row, cell):
-    """'defined' when row `row` of column `name` holds a `cell`-shaped
-    array, 'absent' when it holds none (a declared column whose cells were
-    never written reads as no array or a one-element one), else 'shape'."""
-    try:
-        value = np.asarray(table.getcol(name, int(row), 1))
-    except (OSError, ValueError):  # undefined cells
-        return "absent"
-    if tuple(value.shape[1:]) == tuple(cell):
-        return "defined"
-    return "absent" if value.size <= 1 else "shape"
+def _cell_state(table, name, row, cell, *, ms=None):
+    return core_writeback._spectrum_cell_state(
+        table.path if ms is None else ms, table.getcol, name, row, cell
+    )
 
 
 def _weight_spectrum_state(ms, table, ddid, cell):
@@ -234,7 +227,9 @@ def _weight_spectrum_state(ms, table, ddid, cell):
     if len(ddid) == 0:
         return False
     rows = _sample_rows(ddid)
-    states = {int(r): _cell_state(table, "WEIGHT_SPECTRUM", r, cell) for r in rows}
+    states = {
+        int(r): _cell_state(table, "WEIGHT_SPECTRUM", r, cell, ms=ms) for r in rows
+    }
     found = set(states.values())
     if found == {"defined"}:
         return True
@@ -271,10 +266,7 @@ def _negative_weights(table, ddid, weight_spectrum):
     rows = []
     sampled = _sample_rows(ddid)
     for r in sampled:
-        try:
-            value = np.asarray(table.getcol(column, int(r), 1), np.float64)
-        except (OSError, ValueError):
-            continue
+        value = core_ms.read_array(table.path, table.getcol, column, r, 1)
         if (value < 0).any():
             rows.append(int(r))
     return {"column": column, "rows": rows, "sampled": len(sampled)} if rows else None
@@ -1479,7 +1471,7 @@ def restore_weights_before(ms, entry, chunk_rows):
         weightversions.save(
             ms,
             saved,
-            lambda c, start, n: t.getcol(c, start, n),
+            t.getcol,
             names,
             t.nrows,
             chunk_rows=chunk_rows,

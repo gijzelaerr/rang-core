@@ -7,6 +7,7 @@ reason. The run on A1's MS is `examples/check_w4_unsupported.py`."""
 
 import importlib.util
 import shutil
+import struct
 import sys
 from pathlib import Path
 
@@ -303,6 +304,86 @@ def test_missing_weights(tmp_path, capsys):
     works(capsys, "calibrate", uniform, none)
     works(capsys, "apply", uniform, none)
     works(capsys, "image", uniform, none)  # -unit-weights reads no weights (W6)
+
+
+@pytest.fixture
+def empty_spectrum_ms(tmp_path):
+    """Rebuild W4's casacure 3.8.35 addcols array file on Windows too.
+
+    Version 0 has a 16-byte file header, then in this fixture one rank
+    word per FLAG_CATEGORY, the original WEIGHT and SIGMA records, and
+    one rank word per WEIGHT_SPECTRUM. Both unwritten columns have rank
+    zero. Keep the spectrum slots in a separate, single SSM data bucket.
+    """
+    ms = twin(tmp_path, "empty")
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        n = t.nrows()
+        t.addcols(
+            core_ms_write.makearrcoldesc(
+                "WEIGHT_SPECTRUM", 0.0, ndim=2, valuetype="float"
+            ),
+            {"TYPE": "StandardStMan", "NAME": "Spectrum", "SPEC": {"BUCKETROWS": n}},
+        )
+    empty = bytes(4 * n)
+    prefix = empty + (ms / "table.f2i").read_bytes()[16:]
+    start = 16 + len(prefix)
+    header = struct.pack("<IQI", 0, start + len(empty), 0)
+    (ms / "table.f3i").write_bytes(header + prefix + empty)
+    offsets = start + 4 * np.arange(n, dtype="<u8")
+    assert offsets[-1] == 13452  # row 239 in the Linux failure
+    with (ms / "table.f3").open("r+b") as f:
+        f.seek(512)  # StandardStMan bucket 0, only column
+        f.write(offsets.tobytes())
+    return ms
+
+
+def test_empty_spectrum_records_are_unwritten(empty_spectrum_ms, tmp_path):
+    from snel import core
+
+    ms = empty_spectrum_ms
+    name = "WEIGHT_SPECTRUM"
+    assert not pipe.inspect_ms(ms)["weight_spectrum"]
+    with core_ms.open_table(ms) as t:
+        assert all(not t.iscelldefined(name, r) for r in range(t.nrows))
+        for row in (0, 239):
+            with pytest.raises(OSError, match="has no array"):
+                t.getcol(name, row, 1)
+    inputs = core.extension().gemclean_inputs
+    got = inputs(str(ms), "DATA", 0)
+    assert not got["weight_spectrum"]
+    assert got["weight"] == inputs(str(twin(tmp_path, "base")), "DATA", 0)["weight"]
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        assert not t.iscelldefined(name, 239)
+        assert t.getcell(name, 0) is None
+        # A zero-length axis still has a shape. Check before flushing too.
+        t.putcell(name, 239, np.empty((0, 4), np.float32))
+        assert t.iscelldefined(name, 239)
+        assert not t.iscelldefined(name, 0)
+    with core_ms.open_table(ms) as t:
+        assert t.iscelldefined(name, 239)
+        assert t.getcol(name, 239, 1).shape == (1, 0, 4)
+    with pytest.raises(pipe.Refused, match=name):
+        pipe.inspect_ms(ms)
+
+
+@pytest.mark.parametrize("remaining", [0, 3, 4, 11, 12, 267])
+def test_short_indirect_record_is_an_error(empty_spectrum_ms, remaining):
+    """#645: short rank, dimensions or float payload on the last row."""
+    ms = empty_spectrum_ms
+    name = "WEIGHT_SPECTRUM"
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.putcell(name, 239, np.ones((16, 4), np.float32))
+    path = ms / "table.f3i"
+    data = path.read_bytes()
+    # The new record has three u32s (rank, two axes) and 64 floats.
+    start = len(data) - (12 + 64 * 4)
+    assert struct.unpack_from("<3I", data, start) == (2, 4, 16)
+    path.write_bytes(data[: start + remaining])
+    if remaining >= 4:
+        with core_ms.open_table(ms) as t:
+            assert t.iscelldefined(name, 239)
+    with pytest.raises(OSError, match=r"WEIGHT_SPECTRUM at row 239: .*table\.f3i"):
+        pipe.inspect_ms(ms)
 
 
 def _weight_spectrum_rows(ms, rows, shape=None):
