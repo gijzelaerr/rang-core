@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from snel import core_cli, core_ms, core_ms_write, initweights
+from snel import core, core_cli, core_ms, core_ms_write, core_pipeline, initweights
 from snel import core_writeback as wb
 from snel.formats import weightversions
 
@@ -102,6 +102,91 @@ def test_failed_save_writes_no_weight(ms, monkeypatch):
         w.write("WEIGHT", 0, np.zeros((5, 4), np.float32))
     for c, v in _cols(ms).items():
         assert np.array_equal(v, archive[c]), c
+
+
+def test_truncated_spectrum_blocks_imaging_and_writeback(ms):
+    with core_ms_write.open_table(ms / "FIELD", readonly=False) as t:
+        t.addrows(1)
+        t.putcell("PHASE_DIR", 0, np.array([[0.0, -1.0]]))
+    with core_ms.open_table(ms) as t:
+        weight = t.getcol("WEIGHT").tobytes()
+        nrows = t.nrows
+        seq = t.columns["WEIGHT_SPECTRUM"]["manager_seq"]
+    tile = ms / f"table.f{seq}_TSM1"
+    assert tile.stat().st_size > 0
+    tile.write_bytes(b"")
+    with core_ms.open_table(ms) as t:
+        assert t.iscelldefined("WEIGHT_SPECTRUM", 0)
+    with pytest.raises(ValueError) as image:
+        core.extension().gemclean_inputs(str(ms), "DATA", 0)
+    with pytest.raises(OSError) as inspect:
+        core_pipeline.inspect_ms(ms)
+    with pytest.raises(OSError) as save, wb.WriteBack(ms) as w:
+        w.write("WEIGHT", 0, np.zeros((1, 4), np.float32))
+    for failure in (image, inspect, save):
+        assert "WEIGHT_SPECTRUM" in str(failure.value)
+        assert str(tile) in str(failure.value)
+    assert not weightversions.versions(ms)
+    # The spread check when restoring an older version without the
+    # spectrum must also fail before it replaces any current weight.
+    weightversions.save(
+        ms, "row", lambda c, s, n: np.zeros((n, 4), np.float32), ["WEIGHT"], nrows
+    )
+    with pytest.raises(OSError, match="WEIGHT_SPECTRUM"):
+        weightversions.restore(ms, "row")
+    with core_ms.open_table(ms) as t:
+        assert t.getcol("WEIGHT").tobytes() == weight
+
+
+@pytest.mark.parametrize(
+    "manager",
+    ["TiledShapeStMan", "TiledCellStMan", "StandardStMan", "IncrementalStMan"],
+)
+def test_undefined_spectrum_is_unwritten(tmp_path, manager):
+    ms = tmp_path / "undefined.ms"
+    name = "WEIGHT_SPECTRUM"
+    cols = [
+        core_ms_write.makearrcoldesc(name, 0.0, ndim=2, valuetype="float"),
+        core_ms_write.makearrcoldesc("DATA", 0j, shape=[2, 4]),
+        core_ms_write.makearrcoldesc("WEIGHT", 0.0, shape=[4], valuetype="float"),
+        core_ms_write.makescacoldesc("DATA_DESC_ID", 0),
+    ]
+    tile = [4, 2, 2] if manager == "TiledShapeStMan" else [4, 2]
+    dm = {
+        "*1": {
+            "TYPE": manager,
+            "NAME": "Spec",
+            "COLUMNS": [name],
+            "SPEC": {"DEFAULTTILESHAPE": tile} if manager.startswith("Tiled") else {},
+        }
+    }
+    with core_ms_write.create_table(ms, cols, nrow=2, dminfo=dm) as t:
+        t.putcol("DATA", np.ones((2, 2, 4), np.complex64))
+        t.putcol("WEIGHT", np.ones((2, 4), np.float32))
+        t.putcol("DATA_DESC_ID", np.zeros(2, np.int32))
+        t.flush()
+        assert not t.iscelldefined(name, 0)
+        assert not wb.spectrum_populated(ms, t, name, (2, 4))
+    with core_ms.open_table(ms) as t:
+        assert not t.iscelldefined(name, 0)
+        with pytest.raises(OSError, match="no .*array"):
+            t.getcol(name, 0, 1)
+        with pytest.raises(OSError, match="row 2"):
+            t.iscelldefined(name, 2)
+        assert not core_pipeline._weight_spectrum_state(ms, t, np.array([0, 0]), (2, 4))
+        weightversions.save(ms, "before", t.getcol, ["WEIGHT", name], 2)
+    assert weightversions.columns(ms, "before") == ["WEIGHT"]
+
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        for row in range(2):
+            t.putcell(name, row, np.ones((1, 1), np.float32))
+    with core_ms.open_table(ms) as t:
+        assert t.iscelldefined(name, 0)
+        with pytest.raises(core_pipeline.Refused, match="WEIGHT_SPECTRUM"):
+            core_pipeline._weight_spectrum_state(ms, t, np.array([0, 0]), (2, 4))
+        with pytest.raises(wb.UnsupportedLayout, match="WEIGHT_SPECTRUM"):
+            weightversions.save(ms, "wrong", t.getcol, ["WEIGHT", name], 2)
+    assert not weightversions.exists(ms, "wrong")
 
 
 def test_added_spectrum_is_not_saved_and_restore_spreads_weight(tmp_path):

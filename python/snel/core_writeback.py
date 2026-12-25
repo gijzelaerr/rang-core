@@ -114,14 +114,11 @@ def _spectrum_sample_rows(nrows, ddid=None):
     return np.unique(np.concatenate(parts))
 
 
-def _spectrum_cell_state(read_fn, name, row, cell):
-    try:
-        value = np.asarray(read_fn(name, int(row), 1))
-    except (OSError, ValueError):
+def _spectrum_cell_state(ms, read_fn, name, row, cell):
+    value = core_ms.read_array(ms, read_fn, name, row, 1, allow_undefined=True)
+    if value is None:
         return "absent"
-    if tuple(value.shape[1:]) == tuple(cell):
-        return "defined"
-    return "absent" if value.size <= 1 else "shape"
+    return "defined" if value.shape[1:] == tuple(cell) else "shape"
 
 
 def spectrum_populated(ms, table_or_read, name, cell, *, nrows=None):
@@ -146,11 +143,11 @@ def spectrum_populated(ms, table_or_read, name, cell, *, nrows=None):
     ddid = None
     if nrows <= (1 << 20):
         try:
-            ddid = np.asarray(read_fn("DATA_DESC_ID", 0, nrows))
-        except (KeyError, OSError, ValueError):
+            ddid = core_ms.read_array(ms, read_fn, "DATA_DESC_ID", 0, nrows)
+        except KeyError:
             ddid = None
     rows = _spectrum_sample_rows(nrows, ddid)
-    states = {int(r): _spectrum_cell_state(read_fn, name, r, cell) for r in rows}
+    states = {int(r): _spectrum_cell_state(ms, read_fn, name, r, cell) for r in rows}
     found = set(states.values())
     if found == {"defined"}:
         return True
@@ -674,10 +671,12 @@ class WriteBack:
             return None
         if info.get("shape"):
             return tuple(info["shape"])[::-1]
-        try:
-            return tuple(self.table.getcol(name, 0, 1).shape[1:])
-        except (OSError, ValueError):
+        value = core_ms.read_array(
+            self.ms, self.table.getcol, name, 0, 1, allow_undefined=True
+        )
+        if value is None:
             return self.layout["cell"] if name in SPECTRUM_COMMENTS else None
+        return tuple(value.shape[1:])
 
     def ensure_column(self, name, init="default", tile=None):
         """Make sure column `name` exists with one cell per row of DATA's

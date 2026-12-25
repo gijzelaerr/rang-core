@@ -1,0 +1,10 @@
+{
+ "rows": 2268000,
+ "cells": 9289728000,
+ "flagged": 5822865568,
+ "flagged_fraction": 0.6268068955302029,
+ "ref_cells": 9289728000,
+ "ref_flagged": 5822865568,
+ "ref_flagged_fraction": 0.6268068955302029,
+ "equal": true
+}

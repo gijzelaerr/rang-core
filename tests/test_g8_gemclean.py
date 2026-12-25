@@ -130,6 +130,52 @@ def test_a_small_imaging_run(tmp_path):
     assert 0.9 < model.sum() < 1.1, model.sum()
 
 
+def test_absent_weight_spectrum_images_with_row_weights(tmp_path):
+    """#645: compare WEIGHT with the same values explicitly broadcast."""
+    from snel import core_writeback
+
+    ms = tiny_ms(tmp_path / "x.ms")
+    with core_ms_write.open_table(ms) as t:
+        assert "WEIGHT_SPECTRUM" not in t.colnames()
+    row = _core.gemclean_inputs(str(ms), "DATA", 0)
+    assert not row["weight_spectrum"]
+
+    def images(directory):
+        directory.mkdir()
+        out = run([script(), "-name", "g", *SMALL, "-j", "2", ms], cwd=directory)
+        assert out.returncode == 0, out.stderr
+        return [(directory / f"g-{kind}.fits").read_bytes() for kind in FILES]
+
+    expected = images(tmp_path / "absent")
+    with core_writeback.WriteBack(ms) as w:
+        w.ensure_column("WEIGHT_SPECTRUM", init="weight")
+    spectrum = _core.gemclean_inputs(str(ms), "DATA", 0)
+    assert spectrum["weight_spectrum"]
+    assert row["weight"] == spectrum["weight"]
+    assert images(tmp_path / "explicit") == expected
+
+
+def test_wrong_shape_weight_spectrum_warns_and_uses_row_weights(tmp_path):
+    ms = tiny_ms(tmp_path / "shape.ms")
+    expected = _core.gemclean_inputs(str(ms), "DATA", 0)["weight"]
+    name = "WEIGHT_SPECTRUM"
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.addcols(core_ms_write.makearrcoldesc(name, 0.0, ndim=2, valuetype="float"))
+        t.putcell(name, 0, np.ones((2, 3), np.float32))
+    got = _core.gemclean_inputs(str(ms), "DATA", 0)
+    assert not got["weight_spectrum"]
+    assert got["weight"] == expected
+    out = run([script(), "-name", tmp_path / "g", *SMALL, "-j", "2", ms])
+    assert out.returncode == 0, out.stderr
+    assert any(
+        all(
+            word in line
+            for word in ("warning", str(ms), name, "[3, 2]", "using WEIGHT")
+        )
+        for line in out.stderr.splitlines()
+    ), out.stderr
+
+
 def _report_threads(prefix):
     report = json.loads(Path(f"{prefix}-report.json").read_text(encoding="utf-8"))
     return int(report["threads"])

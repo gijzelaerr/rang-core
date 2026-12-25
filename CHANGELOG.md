@@ -34,6 +34,16 @@ the release notes are the section of this file for that version.
   precision its products were already rounded to: half the bytes per cached scale, every image byte-identical (issue #157;
   peak heap 5.07 to 4.87 GB on a 2,048² cut with 8 joined channels, `research/imaging-profile-157.md`).
 
+### Speed
+
+- Writing a tiled column (MODEL_DATA, CORRECTED_DATA, FLAG) no longer reads each tile before overwriting it: a put of 1 MiB
+  or more takes about a third of the time, the files byte-identical (issue #637). The selfcal apply took 0.56 s instead of
+  0.69 s on a small synthetic cut with 4 threads; not measured at full size (`research/results/writer-637/README.md`).
+- Predicting a model with few nonzero pixels (at most 1 in 64) works from a list of those pixels instead of the dense image
+  and w-screen, in CLEAN's major cycles and in the self-calibration solve (issue #620). Every visibility is bit-identical.
+  About 30 % less time per prediction on a small cut at 4096² in a 4-core container; a full prediction gains less, since its
+  degridding is unchanged. Not yet timed at full size (`research/sparse-predict-620.md`).
+
 ### Documentation
 
 - The documentation, tutorials and API reference moved to https://snelkat.github.io/docs/, beside the project's website

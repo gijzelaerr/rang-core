@@ -1,0 +1,40 @@
+{
+ "verdict": "Pass",
+ "bounds": {
+  "R": true,
+  "RF": true,
+  "RF_vs_R": null
+ },
+ "cost": {
+  "deconvolution_cpu_s": {
+   "pairs": [],
+   "rounds": [],
+   "median": null,
+   "range": null
+  },
+  "image_cpu_s": {
+   "pairs": [],
+   "rounds": [],
+   "median": null,
+   "range": null
+  },
+  "cpu_s": {
+   "pairs": [],
+   "rounds": [],
+   "median": null,
+   "range": null
+  },
+  "wall_s": {
+   "pairs": [],
+   "rounds": [],
+   "median": null,
+   "range": null
+  },
+  "peak_rss_gb": {
+   "pairs": [],
+   "rounds": [],
+   "median": null,
+   "range": null
+  }
+ }
+}

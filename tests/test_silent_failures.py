@@ -167,29 +167,21 @@ def test_continuum_reports_underdetermined_pixel(tmp_path):
     assert result["unfitted"] == 1, (result, line)
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="unreadable spectrum becomes WEIGHT"
-)
-def test_pipeline_rejects_weight_io_error():
+@pytest.mark.parametrize("error", [OSError, ValueError])
+def test_pipeline_rejects_weight_io_error(error):
     table = Mock()
-    table.getcol.side_effect = OSError("truncated WEIGHT_SPECTRUM tile")
-    try:
-        used = core_pipeline._weight_spectrum_state(
-            "x.ms", table, np.array([0]), (2, 4)
-        )
-    except (OSError, core_pipeline.Refused):
-        return
-    column = core_pipeline.weight_column({"weight_spectrum": used}, "as_is")
-    assert column != "WEIGHT", column
+    table.getcol.side_effect = error("short read of table.f3_TSM1")
+    with pytest.raises(OSError, match=r"x\.ms: WEIGHT_SPECTRUM.*row 0.*table\.f3_TSM1"):
+        core_pipeline._weight_spectrum_state("x.ms", table, np.array([0]), (2, 4))
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="incomplete weight backup succeeds"
-)
-def test_weight_backup_rejects_weight_io_error(tmp_path):
+@pytest.mark.parametrize("with_data", [True, False])
+def test_weight_backup_rejects_weight_io_error(tmp_path, with_data):
     def read(column, start, count):
+        if column == "DATA" and not with_data:
+            raise KeyError(column)
         if column == "WEIGHT_SPECTRUM":
-            raise OSError("truncated WEIGHT_SPECTRUM tile")
+            raise OSError("truncated table.f3_TSM1")
         return {
             "DATA": np.ones((1, 2, 4), np.complex64),
             "WEIGHT": np.ones((1, 4), np.float32),
@@ -197,12 +189,9 @@ def test_weight_backup_rejects_weight_io_error(tmp_path):
         }[column]
 
     ms = tmp_path / "x.ms"
-    try:
+    with pytest.raises(OSError, match=r"x\.ms: WEIGHT_SPECTRUM.*row 0.*table\.f3_TSM1"):
         weightversions.save(ms, "before", read, ["WEIGHT", "WEIGHT_SPECTRUM"], 1)
-    except (OSError, ValueError):
-        return
-    saved = weightversions.columns(ms, "before")
-    assert "WEIGHT_SPECTRUM" in saved, saved
+    assert not weightversions.exists(ms, "before")
 
 
 @pytest.mark.xfail(
