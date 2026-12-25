@@ -3889,3 +3889,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-24 | fast-subminor-r3 posts (bounds.py q, rq R, rq RF, rfr), shared, nash | final images | 3,478 s + 3,343 s + 3,557 s + 56 s | – | `score-q/`, `score-R-img/`, `score-RF-img/`, `score-rfr/` |
 | 2026-12-25 | fast-subminor-r3 cost runs R-c1/c2/c3, exclusive, node1 16 cores, nash | same | 4,166.4 / 4,167.5 / 4,167.3 s | 66.9 / 66.4 / 66.9 GB | `arms/R-c*/` |
 | 2026-12-25 | fast-subminor-r3 cost runs RF-c1/c2/c3, exclusive, node1 16 cores, nash | same | 4,084.9 / 4,085.7 / 4,088.7 s | 66.4 / 66.0 / 67.4 GB | `arms/RF-c*/` |
+| 2026-12-25 | speed-main-vs-070: UHF R0s selfcal, v0.7.0 `3e354051` against main `fdd42285`, 3 interleaved pairs (**host nash**, exclusive, N=16, node 1, nice 19) | #430 R0s K (copied) | V 1,507 s, M 1,304 s (medians) | V 28.7 GB, M 29.2 GB | M/V wall 0.865, CPU 0.882; 144/144 products byte-identical. [note](speed-main-vs-070.md) |

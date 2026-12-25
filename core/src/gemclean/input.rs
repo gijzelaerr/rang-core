@@ -1108,6 +1108,39 @@ pub fn selected_rows(path: &Path, sel: &Selection) -> Result<Vec<u64>, String> {
     Ok(rows)
 }
 
+/// The UVW of `rows` (ascending), `per_block` rows at a time in their order,
+/// given to `f`; `chunk` table rows are read at once.
+pub fn selected_uvw(
+    path: &Path,
+    rows: &[u64],
+    per_block: usize,
+    chunk: u64,
+    mut f: impl FnMut(&[f64]) -> Result<(), String>,
+) -> Result<(), String> {
+    let opened = Opened::open(path)?;
+    let main = opened.main();
+    for block in rows.chunks(per_block.max(1)) {
+        let mut out = Vec::with_capacity(3 * block.len());
+        let mut next = 0;
+        while next < block.len() {
+            let start = block[next];
+            let end = next + block[next..].partition_point(|&r| r < start + chunk.max(1));
+            let count = block[end - 1] - start + 1;
+            let uvw = doubles(&main.read("UVW", start, count)?, "UVW")?;
+            if uvw.len() as u64 != 3 * count {
+                return Err("UVW is not three doubles per row".into());
+            }
+            for &r in &block[next..end] {
+                let at = 3 * (r - start) as usize;
+                out.extend_from_slice(&uvw[at..at + 3]);
+            }
+            next = end;
+        }
+        f(&out)?;
+    }
+    Ok(())
+}
+
 /// Indices of the two parallel hands (or one Stokes I correlation), public
 /// for the model writer.
 pub fn parallel_hand_indices(corr: &[i32]) -> Result<(usize, usize), String> {
