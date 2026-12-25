@@ -5,6 +5,8 @@ messages and the neighbouring cases."""
 
 import json
 import os
+import subprocess
+import sys
 
 import pytest
 from snel import core_cli, core_pipeline, report
@@ -85,3 +87,67 @@ def test_report_shows_a_table_it_cannot_read(tmp_path):
     assert "cannot be read" in table["error"]
     page = (out / "report.html").read_text(encoding="utf-8")
     assert "gain.G (unreadable)" in page and "cannot be read" in page
+
+
+@pytest.fixture
+def held_run(tmp_path, monkeypatch):
+    """An MS whose run directory another process has locked, with a running
+    stage in its state that `_alive` cannot confirm, as on Windows."""
+    ms = tmp_path / "x.ms"
+    ms.mkdir()
+    run = core_pipeline.default_run_dir(ms)
+    run.mkdir()
+    entry = {"status": "running", "pid": 1, "host": "elsewhere"}
+    (run / "state.json").write_text(json.dumps({"stages": {"flag": entry}}))
+    monkeypatch.setattr(core_pipeline, "_alive", lambda _: False)
+    code = (
+        "import sys; from snel import core_pipeline\n"
+        "with core_pipeline.hold_run_dir(sys.argv[1]):\n"
+        "    print('held', flush=True); sys.stdin.read()"
+    )
+    with subprocess.Popen(
+        [sys.executable, "-c", code, str(run)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    ) as holder:
+        assert holder.stdout.readline().strip() == "held"
+        yield ms
+        holder.stdin.close()
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [("flag", "save"), ("flag", "restore"), ("weight", "restore")],
+)
+def test_versions_are_refused_while_a_process_holds_the_run(held_run, capsys, argv):
+    kind, mode = argv
+    code, err = _exit(capsys, f"{kind}versions", held_run, mode, "original")
+    assert code == 2 and "in use by another snelkat command" in err, err
+
+
+def test_the_run_stays_locked_during_a_save(tmp_path, monkeypatch):
+    from snel.formats import flagversions
+
+    ms = tmp_path / "x.ms"
+    ms.mkdir()
+    run = core_pipeline.default_run_dir(ms)
+    seen = []
+
+    def save(*_, **__):
+        if run.exists():
+            with (
+                pytest.raises(core_pipeline.Refused, match="in use"),
+                core_pipeline.hold_run_dir(run),
+            ):
+                pass
+        seen.append(run.exists())
+
+    monkeypatch.setattr(flagversions, "save", save)
+    core_cli.main(["flagversions", str(ms), "save", "a"])
+    assert not run.exists()  # nothing to lock, and none is made
+    run.mkdir()
+    core_cli.main(["flagversions", str(ms), "save", "a"])
+    assert seen == [False, True]
+    with core_pipeline.hold_run_dir(run):  # released again
+        pass

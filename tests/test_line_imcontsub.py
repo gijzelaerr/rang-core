@@ -227,12 +227,70 @@ def test_an_extrapolated_continuum_is_warned_about(tmp_path, capsys):
     assert out["blanked"] == out["unfitted"] == 1
     assert np.isnan(blank[:, 2, 1]).all()
     assert np.array_equal(blank[:, others], wide[:, others], equal_nan=True)
+    assert "1 of 12 spectra are NaN" in line_imcontsub.warnings(out)[1]
+    # A limit under NOISE_LIMIT blanks more than is noisy, and says so.
+    out, _ = run("narrow", blank_noise=0.1)
+    assert out["noisy"] == 0 < out["blanked"]
+    (text,) = line_imcontsub.warnings(out)
+    assert f"{out['blanked']} of 12 spectra are NaN" in text
     argv = ["line", "imcontsub", str(tmp_path / "c.fits"), "--segments", "300"]
     argv += ["--no-jitter", "--overwrite", "--mask"]
     for name, warned in (("narrow", False), ("wide", True)):
         core_cli.dispatch([*argv, str(tmp_path / f"{name}.fits")])
         streams = capsys.readouterr()
         assert ("warning" in streams.out + streams.err) is warned
+
+
+@pytest.mark.parametrize(
+    "order, segments, used",
+    [
+        (5, 3000.0, slice(41, 47)),  # the normal matrix is singular in float64
+        (5, 3000.0, slice(53, 62)),  # solvable, but was off by six times the noise
+    ],
+)
+def test_a_poorly_held_spectrum_keeps_its_good_channels(order, segments, used):
+    """The channels used get FITPACK's fit, and the pixels that are solved
+    with them their own bytes."""
+    interpolate = pytest.importorskip("scipy.interpolate")
+    x = freqs()
+    y = 1 + 1e-3 * np.random.default_rng(3).standard_normal((3, NCHAN))
+    w = np.zeros((3, NCHAN))
+    w[1, used] = 1
+    w[[0, 2]] = 1
+    got = line_imcontsub.fit_spectra(x, y, w, order, segments, jitter=False)
+    rest = line_imcontsub.fit_spectra(
+        x, y[[0, 2]], w[[0, 2]], order, segments, jitter=False
+    )
+    assert np.array_equal(got[[0, 2]], rest)
+    _, interior, _ = line_imcontsub.knot_layout(x, segments)
+    tck = interpolate.splrep(x, y[1], w=w[1], t=x[interior], k=order, task=-1)
+    want = interpolate.splev(x[used], tck)
+    assert np.abs(got[1, used] - want).max() <= 1e-7
+
+
+@pytest.mark.parametrize("blank", [None, -1])  # astropy reads floats with BLANK
+def test_an_integer_cube_gets_floating_point_products(tmp_path, blank):
+    """An integer cannot hold the NaN of an undetermined channel."""
+    cube = np.full((NCHAN, NY, NX), 100, np.int16)
+    write_cube(tmp_path / "c.fits", cube)
+    with fits.open(tmp_path / "c.fits", mode="update") as f:
+        f[0].data = cube[None]
+        if blank is not None:
+            f[0].header["BLANK"] = blank
+    mask = np.zeros(cube.shape)
+    mask[:200, 2, 1] = 1
+    write_cube(tmp_path / "m.fits", mask)
+    out = line_imcontsub.subtract(
+        tmp_path / "c.fits", mask=tmp_path / "m.fits", segments_kms=300.0, jitter=False
+    )
+    assert out["underdetermined"] == 1
+    for kind, value in (("cont", 100), ("line", 0)):
+        header = fits.getheader(out[kind])
+        data = fits.getdata(out[kind], memmap=False)[0]
+        assert header["BITPIX"] == -32 and "BLANK" not in header
+        assert np.isnan(data[0, 2, 1])
+        good = np.isfinite(data)
+        assert good[:, 0].all() and np.allclose(data[good], value, atol=1e-4)
 
 
 def test_masked_noise_is_the_scatter_of_the_fit():

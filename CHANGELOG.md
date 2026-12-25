@@ -32,20 +32,22 @@ the release notes are the section of this file for that version.
     it used. The configured factor used to be taken instead.
   - `snel line imcontsub` leaves NaN the channels where a spectrum's unmasked channels do not determine the continuum
     spline, for example under a wide mask, counts such spectra (`underdetermined`) and warns. **This changes results:** those
-    channels used to get an arbitrary continuum. The spectrum's other channels keep their continuum.
-  - `gemclean -replay` refuses a dump with a channel missing or with files of another dump; it used to load the first
-    channels only.
+    channels used to get an arbitrary continuum. The spectrum's other channels keep their continuum, now also where only
+    a few channels are left and the solve lost precision. The products of an integer cube are floating point.
+  - `gemclean -replay` refuses a dump with a channel missing, or with a dirty image or PSF of another dump or channel; it
+    used to load the first channels only.
 - Skipped work and unreadable run state no longer end with exit code 0 (#647):
   - `snel run` refuses an empty `run.stages`, a `--force` stage when the list is empty, and `--force average` when nothing
     would be averaged. Each used to be dropped without a word.
-  - `snel flagversions` (save, restore) and `snel weightversions restore` refuse when the run's `state.json` cannot be read,
-    since a stage may then be running on the Measurement Set.
+  - `snel flagversions` (save, restore) and `snel weightversions restore` hold the run directory's lock while they work, and
+    refuse when another snelkat command holds it or when the run's `state.json` cannot be read, since a stage may then be
+    running on the Measurement Set. On Windows a running stage was never seen.
   - `snel report` refuses a damaged `state.json` instead of writing an empty report, and lists a calibration table that it
     cannot read, with the error.
 - Read errors no longer pass as missing data in three more places (#671):
   - `snel applycal` with `gainfield` `nearest` took the solutions of the table's first field for every field when one FIELD
     `PHASE_DIR` was unwritten or could not be read. An unreadable one is now an error. An unwritten one affects only its own
-    field, for which `nearest` is refused.
+    field, for which `nearest` is refused when that field is to be corrected.
   - `snel listobs` stops at a cell it cannot read; it used to call it undefined or leave it out.
   - `snel report` lists the stage summaries and receipts it cannot read, in the report and on stderr. They used to be left out
     without a word.

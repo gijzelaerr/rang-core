@@ -3493,8 +3493,10 @@ BEHAVIOUR_CHANGES = {
     # model (#502), small weights (#427), averaging (#468), image's changes.
     "0.7.0": ("calibrate", "apply", "image", "selfcal"),
     # calibrate: Stokes I of the nrao and pb2013 polarisation models (#615).
-    # The stages after it go stale when it has run again.
-    "0.8.0": ("calibrate",),
+    # The stages after it go stale when it has run again. calibrate and apply:
+    # `nearest` with an unwritten PHASE_DIR (#671). line: imcontsub's
+    # continuum where the unmasked channels do not determine it (#646).
+    "0.8.0": ("calibrate", "apply", "line"),
 }
 
 # Stages record the version that made them since 0.7.0 (issue #272). One

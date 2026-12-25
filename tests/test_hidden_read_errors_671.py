@@ -51,6 +51,12 @@ def test_nearest_needs_the_phase_centres(tmp_path, monkeypatch):
     with pytest.raises(applycal.ApplyError, match="no phase centre.*'NOWHERE'"):
         applycal.field_map(table, "nearest", info)
     assert applycal.field_map(table, "TGT", info) == {0: 1, 1: 1, 2: 1}
+    # Only the fields that are corrected need one.
+    assert applycal.field_map(table, "nearest", info, [1]) == {1: 1}
+    (group,) = applycal.applycal(ms, [table], gainfield=["nearest"], field="TGT")[
+        "tables"
+    ]
+    assert group["field_map"] == {"TGT": 1}
     _damage(monkeypatch, "PHASE_DIR", 1)
     with pytest.raises(OSError, match="PHASE_DIR at row 1: short read"):
         applycal.ms_info(ms)
@@ -114,3 +120,23 @@ def test_report_names_what_it_cannot_read(tmp_path, capsys, name, damage):
     page = (run / "report" / "report.html").read_text(encoding="utf-8")
     for path in want:
         assert path in err and "Files that cannot be read" in page
+
+
+@pytest.mark.parametrize(
+    "name, record, text",
+    [
+        ("state.json", {"stages": {"flag": None, "selfcal": {}}}, "stage flag"),
+        ("receipts/index.json", {"stages": {"flag": {}}}, "names no receipt"),
+        ("receipts/index.json", {"stages": {"flag": None}}, "names no receipt"),
+        ("receipts/index.json", {"stages": []}, "stages is not"),
+        ("receipts/flag.json", {"timings": [1]}, "timings is not"),
+    ],
+)
+def test_report_survives_records_of_another_shape(tmp_path, name, record, text):
+    run = _run(tmp_path)
+    (run / name).write_text(json.dumps(record), encoding="utf-8")
+    assert report.main([str(run), "--no-ms"]) == 0
+    got = json.loads((run / "report" / "report.json").read_text(encoding="utf-8"))
+    (entry,) = got["unreadable"]
+    assert entry["path"] == str(run / name) and text in entry["error"]
+    assert [s["stage"] for s in got["stages"]] == ["flag", "selfcal"]

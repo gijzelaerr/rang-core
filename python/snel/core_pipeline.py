@@ -1282,6 +1282,21 @@ def _lock_file(handle):
     return lambda: fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
+@contextmanager
+def hold_run_dir(path):
+    """Hold the lock of the run directory `path`, which exists. Refused while
+    another snelkat command holds it."""
+    with open(Path(path) / "lock", "a+", encoding="utf-8", newline="\n") as handle:
+        try:
+            unlock = _lock_file(handle)
+        except OSError as exc:
+            raise Refused(f"{path} is in use by another snelkat command") from exc
+        try:
+            yield
+        finally:
+            unlock()
+
+
 class RunDir:
     """The run directory of one MS: `state.json`, a lock, stage outputs."""
 
@@ -1295,18 +1310,9 @@ class RunDir:
     @contextmanager
     def locked(self):
         self.path.mkdir(parents=True, exist_ok=True)
-        with open(self.path / "lock", "a+", encoding="utf-8", newline="\n") as handle:
-            try:
-                unlock = _lock_file(handle)
-            except OSError as exc:
-                raise Refused(
-                    f"{self.path} is in use by another snelkat command"
-                ) from exc
-            try:
-                self.state = self.load()
-                yield self
-            finally:
-                unlock()
+        with hold_run_dir(self.path):
+            self.state = self.load()
+            yield self
 
     def load(self):
         if not self.state_path.is_file():

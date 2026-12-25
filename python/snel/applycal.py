@@ -100,9 +100,11 @@ def separation(a, b):
     return np.arctan2(cross, np.sum(ua * ub, axis=-1))
 
 
-def field_map(table, gainfield, info):
+def field_map(table, gainfield, info, fields=None):
     """{MS field id: table FIELD_ID or `cal_apply.POOLED`} for one table and
-    its `gainfield`, as CASA's `CTPatchedInterp` (module docstring)."""
+    its `gainfield`, as CASA's `CTPatchedInterp` (module docstring). With
+    `fields` (MS field ids), `nearest` maps only those: another field's
+    missing phase centre does not matter."""
     present = sorted({int(f) for f in table.column("FIELD_ID")})
     nfield = len(info["fields"])
     text = "" if gainfield is None else str(gainfield).strip()
@@ -120,7 +122,7 @@ def field_map(table, gainfield, info):
             ]
         )
         out = {}
-        for f in range(nfield):
+        for f in range(nfield) if fields is None else fields:
             sep = separation(dirs, info["phase_dir"][f])
             if np.isnan(sep).any():  # sorted, it would pick the first field (#671)
                 raise ApplyError(
@@ -1173,7 +1175,7 @@ def applycal_groups(
                 "apply them one by one"
             )
         seen |= set(fields)
-        maps = [field_map(t, gf, info) for t, gf in zip(tables, gainfield)]
+        maps = [field_map(t, gf, info, fields) for t, gf in zip(tables, gainfield)]
         weighted = [c and t.kind in WEIGHT_KINDS for t, c in zip(tables, calwt)]
         summary = {
             "ms": str(ms),

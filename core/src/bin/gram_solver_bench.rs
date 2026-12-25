@@ -188,7 +188,16 @@ struct Trace {
 }
 
 impl Trace {
+    /// Starts the trace `NAME.jsonl` and removes the summary `NAME.json` of an
+    /// earlier run, which would otherwise pass for this one's if it fails.
     fn create(path: PathBuf) -> Result<Self, String> {
+        let summary = path.with_extension("json");
+        match std::fs::remove_file(&summary) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                return Err(format!("{}: {e}", summary.display()));
+            }
+            _ => {}
+        }
         let file = std::fs::File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(Self {
             path,
@@ -967,6 +976,7 @@ mod tests {
         } else {
             args.0.insert("checkpoints".into(), "1".into());
             std::fs::create_dir(dir.join("test-x1.f64")).unwrap();
+            std::fs::write(dir.join("test.json"), "{}").unwrap(); // an earlier run's
             Trace::create(trace).unwrap()
         };
         let mut job = Job {

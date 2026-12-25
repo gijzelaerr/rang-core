@@ -57,6 +57,7 @@ the frozen solver package is present in any form.
 """
 
 import argparse
+import contextlib
 import importlib.metadata
 import importlib.util
 import json
@@ -1876,6 +1877,30 @@ def _flagdata_command(argv):
     return record
 
 
+@contextlib.contextmanager
+def _no_stage_running(ms, state, refuse):
+    """Keep the run directory of `ms` locked, so that no stage starts while
+    the flags or weights are saved or restored. Refused when a stage is
+    running, or when the state file `state` cannot say so (#647). Without a
+    run directory there is nothing to lock."""
+    from . import core_pipeline
+
+    run = state.parent
+    if not run.is_dir():
+        yield
+        return
+    with contextlib.ExitStack() as held:
+        try:
+            held.enter_context(core_pipeline.hold_run_dir(run))
+        except core_pipeline.Refused as exc:
+            refuse(f"{exc}: a stage may be running on {ms}")
+        except OSError as exc:
+            refuse(f"cannot lock {run}, so a stage may start on {ms}: {exc}")
+        if state.exists():
+            _refuse_while_running(ms, state, refuse)
+        yield
+
+
 def _refuse_while_running(ms, path, refuse):
     """Refuse when a stage of the run recorded in the state file `path` is
     running on `ms`, or when the file cannot say so (#647)."""
@@ -1953,35 +1978,39 @@ def _flagversions_command(argv):
                 print(f"{r['name']:{width}s}  {r['comment']}".rstrip())
         return rows
     state = core_pipeline.default_run_dir(ms) / "state.json"
-    if state.exists() and args.mode in ("save", "restore"):
-        _refuse_while_running(ms, state, refuse)
+    guard = (
+        contextlib.nullcontext()
+        if args.mode == "delete"
+        else _no_stage_running(ms, state, refuse)
+    )
     try:
-        if args.mode == "save":
-            tool.save(ms, args.name, comment=args.comment)
-            print(f"saved {args.name}")
-        elif args.mode == "delete":
-            tool.delete(ms, args.name)
-            print(f"deleted {args.name}")
-        else:
-            if not tool.exists(ms, args.name):
-                refuse(f"flag version {args.name!r} of {ms} does not exist")
-            if not args.no_backup:
-                when = datetime.datetime.now(datetime.timezone.utc)
-                backup = f"snel_restore_{when:%Y%m%dT%H%M%SZ}"
-                tool.save(ms, backup, comment=f"before restoring {args.name}")
-                print(f"saved the current flags as {backup}")
-            if store:
-                msv4_flags.restore_flags(ms, args.name)
+        with guard:
+            if args.mode == "save":
+                tool.save(ms, args.name, comment=args.comment)
+                print(f"saved {args.name}")
+            elif args.mode == "delete":
+                tool.delete(ms, args.name)
+                print(f"deleted {args.name}")
             else:
-                core_writeback.restore_flags(ms, args.name)
-            print(f"restored {args.name}")
-            if state.exists():
-                print(
-                    "snel flagversions: note: the run directory "
-                    f"{state.parent} still records its stages as they were; "
-                    "rerun a stage with --force to redo it from these flags",
-                    file=sys.stderr,
-                )
+                if not tool.exists(ms, args.name):
+                    refuse(f"flag version {args.name!r} of {ms} does not exist")
+                if not args.no_backup:
+                    when = datetime.datetime.now(datetime.timezone.utc)
+                    backup = f"snel_restore_{when:%Y%m%dT%H%M%SZ}"
+                    tool.save(ms, backup, comment=f"before restoring {args.name}")
+                    print(f"saved the current flags as {backup}")
+                if store:
+                    msv4_flags.restore_flags(ms, args.name)
+                else:
+                    core_writeback.restore_flags(ms, args.name)
+                print(f"restored {args.name}")
+                if state.exists():
+                    print(
+                        "snel flagversions: note: the run directory "
+                        f"{state.parent} still records its stages as they were; "
+                        "rerun a stage with --force to redo it from these flags",
+                        file=sys.stderr,
+                    )
     except ValueError as exc:
         refuse(str(exc))
     except OSError as exc:
@@ -2050,34 +2079,33 @@ def _weightversions_command(argv):
                 print(f"{r['name']:{width}s}  {' '.join(r['columns'])}")
         return rows
     state = core_pipeline.default_run_dir(ms) / "state.json"
-    if state.exists():
-        _refuse_while_running(ms, state, refuse)
     try:
-        if not weightversions.exists(ms, args.name):
-            refuse(f"weight version {args.name!r} of {ms} does not exist")
-        if not args.no_backup:
-            when = datetime.datetime.now(datetime.timezone.utc)
-            backup = f"snel_restore_{when:%Y%m%dT%H%M%SZ}"
-            with core_ms.open_table(ms) as t:
-                names = [c for c in weightversions.COLUMNS if c in dict(t.columns)]
-                weightversions.save(ms, backup, t.getcol, names, t.nrows)
-            print(f"saved the current weights as {backup}")
-        done = core_writeback.restore_weights(ms, args.name)
-        print(f"restored {args.name} ({', '.join(done['columns'])})")
-        if done["spread"]:
-            print(
-                f"snel weightversions: note: {', '.join(done['spread'])} "
-                "was added by snelkat after the save; it now holds the restored row "
-                "weights repeated over channels",
-                file=sys.stderr,
-            )
-        if state.exists():
-            print(
-                "snel weightversions: note: the run directory "
-                f"{state.parent} still records its stages as they were; rerun a "
-                "stage with --force to redo it from these weights",
-                file=sys.stderr,
-            )
+        with _no_stage_running(ms, state, refuse):
+            if not weightversions.exists(ms, args.name):
+                refuse(f"weight version {args.name!r} of {ms} does not exist")
+            if not args.no_backup:
+                when = datetime.datetime.now(datetime.timezone.utc)
+                backup = f"snel_restore_{when:%Y%m%dT%H%M%SZ}"
+                with core_ms.open_table(ms) as t:
+                    names = [c for c in weightversions.COLUMNS if c in dict(t.columns)]
+                    weightversions.save(ms, backup, t.getcol, names, t.nrows)
+                print(f"saved the current weights as {backup}")
+            done = core_writeback.restore_weights(ms, args.name)
+            print(f"restored {args.name} ({', '.join(done['columns'])})")
+            if done["spread"]:
+                print(
+                    f"snel weightversions: note: {', '.join(done['spread'])} "
+                    "was added by snelkat after the save; it now holds the restored row "
+                    "weights repeated over channels",
+                    file=sys.stderr,
+                )
+            if state.exists():
+                print(
+                    "snel weightversions: note: the run directory "
+                    f"{state.parent} still records its stages as they were; rerun a "
+                    "stage with --force to redo it from these weights",
+                    file=sys.stderr,
+                )
     except ValueError as exc:
         refuse(str(exc))
     except OSError as exc:

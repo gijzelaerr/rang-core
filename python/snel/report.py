@@ -114,10 +114,23 @@ def read_state(run):
 # -- stages and receipts -------------------------------------------------------
 
 
+def _note(unreadable, path, exc):
+    """List `path`, whose content is not what a report needs."""
+    unreadable.append({"path": str(path), "error": f"{type(exc).__name__}: {exc}"})
+
+
 def stages(run, state, unreadable):
-    index = _read_json(run / "receipts" / "index.json", unreadable)
+    path = run / "receipts" / "index.json"
+    index = _read_json(path, unreadable).get("stages", {})
+    if not isinstance(index, dict):
+        _note(unreadable, path, TypeError("stages is not a JSON object"))
+        index = {}
     out = []
     for name, entry in state.get("stages", {}).items():
+        if not isinstance(entry, dict):
+            exc = TypeError(f"stage {name} is not a JSON object")
+            _note(unreadable, run / "state.json", exc)
+            entry = {}
         row = {
             "stage": name,
             "status": entry.get("status"),
@@ -126,14 +139,21 @@ def stages(run, state, unreadable):
             "started": entry.get("started"),
             "finished": entry.get("finished"),
         }
-        current = index.get("stages", {}).get(name)
-        if current:
-            receipt = _read_json(
-                run / "receipts" / current["receipt"], unreadable, optional=False
-            )
+        if name in index:
+            try:
+                file = run / "receipts" / index[name]["receipt"]
+            except (KeyError, TypeError):
+                exc = ValueError(f"stage {name} names no receipt")
+                _note(unreadable, path, exc)
+                out.append(row)
+                continue
+            receipt = _read_json(file, unreadable, optional=False)
             timings = receipt.get("timings") or {}
+            if not isinstance(timings, dict):
+                _note(unreadable, file, TypeError("timings is not a JSON object"))
+                timings = {}
             row.update(
-                receipt=current["receipt"],
+                receipt=index[name]["receipt"],
                 command_wall_seconds=timings.get("wall_seconds"),
                 command_peak_rss_mb=timings.get("peak_rss_mb"),
             )
@@ -149,7 +169,8 @@ def flag_summaries(run, state, unreadable):
     out = []
     for name, entry in state.get("stages", {}).items():
         summary = _read_json(run / name / "summary.json", unreadable)
-        summary = summary or entry.get("summary") or {}
+        if not summary and isinstance(entry, dict):
+            summary = entry.get("summary") or {}
         if "flagged_after" not in summary and "flagged_before" not in summary:
             continue
         row = {

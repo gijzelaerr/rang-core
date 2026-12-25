@@ -167,16 +167,37 @@ pub fn load(dir: &Path) -> Result<Vec<Channel>, String> {
             }
         }
     }
+    // The cards that a channel's two files share: with those of another dump or
+    // channel, the PSF is not the dirty image's.
+    const SHARED: [&str; 6] = [
+        "RPWEIGHT", "RPCENTRL", "RPPATCH", "RPCOLUMN", "RPBEAMPX", "RPCHANS",
+    ];
     let mut out = Vec::with_capacity(count);
     for k in 0..count {
         let (cards, dirty) = fits::read(&dirty_path(dir, k))?;
         let p = psf_path(dir, k);
-        let (_, psf2n) = fits::read(&p)?;
+        let (psf_cards, psf2n) = fits::read(&p)?;
         let n = (dirty.len() as f64).sqrt() as usize;
         if n * n != dirty.len() || psf2n.len() != 4 * n * n {
             return Err(format!("{}: not n × n and 2n × 2n", p.display()));
         }
         let d = dirty_path(dir, k);
+        let card = |cards: &[(String, String)], key: &str| {
+            cards
+                .iter()
+                .find(|(k, _)| k == key)
+                .map_or("missing".into(), |(_, v)| v.clone())
+        };
+        for key in SHARED {
+            let (of_dirty, of_psf) = (card(&cards, key), card(&psf_cards, key));
+            if of_dirty != of_psf {
+                return Err(format!(
+                    "{}: not of the dump of {}: {key} is {of_psf} and {of_dirty}",
+                    p.display(),
+                    d.display()
+                ));
+            }
+        }
         if cards.iter().any(|(key, _)| key == "RPCHANS") {
             let channels: usize = value(&cards, "RPCHANS", &d)?;
             if channels != count {
@@ -265,13 +286,31 @@ mod tests {
     }
 
     #[test]
+    fn a_psf_of_another_dump_or_channel_is_refused() {
+        let (dir, other) = (dumped("two", 2), dumped("four", 4));
+        let psf = psf_path(&dir, 1);
+        let own = std::fs::read(&psf).unwrap();
+        std::fs::copy(psf_path(&other, 1), &psf).unwrap();
+        refused(&dir, "replay-0001-psf2n.fits: not of the dump");
+        refused(&dir, "RPCHANS is 4 and 2");
+        std::fs::copy(psf_path(&dir, 0), &psf).unwrap();
+        refused(&dir, "RPCENTRL is");
+        std::fs::write(&psf, own).unwrap();
+        assert_eq!(load(&dir).unwrap().len(), 2);
+        std::fs::remove_dir_all(dir).unwrap();
+        std::fs::remove_dir_all(other).unwrap();
+    }
+
+    #[test]
     fn a_dump_without_the_channel_count_still_loads() {
         let dir = dumped("before-646", 2);
         for k in 0..2 {
-            let mut bytes = std::fs::read(dirty_path(&dir, k)).unwrap();
-            let at = bytes.windows(8).position(|w| w == b"RPCHANS ").unwrap();
-            bytes[at..at + 80].fill(b' ');
-            std::fs::write(dirty_path(&dir, k), bytes).unwrap();
+            for path in [dirty_path(&dir, k), psf_path(&dir, k)] {
+                let mut bytes = std::fs::read(&path).unwrap();
+                let at = bytes.windows(8).position(|w| w == b"RPCHANS ").unwrap();
+                bytes[at..at + 80].fill(b' ');
+                std::fs::write(path, bytes).unwrap();
+            }
         }
         assert_eq!(load(&dir).unwrap().len(), 2);
         std::fs::remove_dir_all(dir).unwrap();
