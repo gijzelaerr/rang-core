@@ -34,6 +34,10 @@ the release notes are the section of this file for that version.
   precision its products were already rounded to: half the bytes per cached scale, every image byte-identical (issue #157;
   peak heap 5.07 to 4.87 GB on a 2,048² cut with 8 joined channels, `research/imaging-profile-157.md`).
 
+### Fixes
+
+- An explicit gridder grid smaller than the image is refused (issue #655): it panicked, or let image rows overwrite each other.
+
 ### Speed
 
 - Writing a tiled column (MODEL_DATA, CORRECTED_DATA, FLAG) no longer reads each tile before overwriting it: a put of 1 MiB

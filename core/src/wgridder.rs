@@ -467,6 +467,21 @@ impl Default for Options {
     }
 }
 
+impl Options {
+    /// Refuse an explicit grid smaller than the image, in which pixels would
+    /// share grid cells (issue #655). Every pass checks it; a caller that can
+    /// return without a pass (no rows, weights or model) checks it first.
+    pub fn check_grid(&self) -> Result<(), String> {
+        match self.kernel {
+            Some(KernelChoice { nu, nv, .. }) if nu < self.nx || nv < self.ny => Err(format!(
+                "the {nu} x {nv} grid is smaller than the {} x {} image",
+                self.nx, self.ny
+            )),
+            _ => Ok(()),
+        }
+    }
+}
+
 /// What the gridder chose and found (ducc0's `verbosity=1` report).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Plan {
@@ -1122,6 +1137,7 @@ fn check_common(opts: &Options, nrow: usize, nchan: usize, uvw: &[f64]) -> Resul
     {
         return Err("pixel sizes must be positive".into());
     }
+    opts.check_grid()?;
     if uvw.len() != nrow * 3 || nchan == 0 {
         return Err("uvw must have three values per row".into());
     }
@@ -2588,10 +2604,9 @@ struct Tables<T: Real> {
     corr: Vec<f64>,
     cfuv: (Vec<f64>, Vec<f64>),
     /// Whether an empty pixel adds nothing, so that [`SparseImage`] and
-    /// [`sparse_columns`] may drop it. Not so where its correction or phase is not finite (0 times
-    /// infinity is NaN: a pixel on the horizon divided by n), or where a grid
-    /// smaller than the image has several pixels in one cell, the last of
-    /// which counts, empty or not.
+    /// [`sparse_columns`] may drop it. Not so where its correction or phase is
+    /// not finite: 0 times infinity is NaN (a pixel on the horizon divided by
+    /// n).
     droppable: bool,
 }
 
@@ -2610,9 +2625,7 @@ impl<T: Real> Tables<T> {
         };
         // In this precision, as the correction is applied.
         let finite = |x: f64| T::of(x).is_finite();
-        let droppable = setup.nu >= setup.nx
-            && setup.nv >= setup.ny
-            && screens_finite(setup, &table)
+        let droppable = screens_finite(setup, &table)
             && corr.par_iter().all(|&x| finite(x))
             && cfuv.0.iter().all(|u| cfuv.1.iter().all(|v| finite(u * v)));
         Tables {
@@ -5779,26 +5792,6 @@ mod tests {
             assert!(dense.iter().all(|&b| f64::from_bits(b).is_nan()));
             assert_eq!(dense, public);
         }
-        // A grid smaller than the image: rows share a grid row, and the last
-        // counts, empty or not.
-        fn undersized<T: Real>() {
-            let mut c = case(64, 64, 0.02, 0.0, 40, 652);
-            c.opts.epsilon = 1e-4;
-            c.opts.do_wgridding = false;
-            let index = plan::<T>(&c.opts, &c.uvw, &c.freq, None, None, None)
-                .unwrap()
-                .kernel_index;
-            c.opts.kernel = Some(KernelChoice {
-                index,
-                nu: 48,
-                nv: 96,
-            });
-            let mut model = vec![T::zero(); 64 * 64];
-            model[32] = T::one();
-            let [dense, public] = both_predictions(&c, &model);
-            assert!(dense.iter().all(|&b| f64::from_bits(b) == 0.0));
-            assert_eq!(dense, public);
-        }
         // Finite w and screen table, but an infinite angle over 40 pixels from
         // the centre: only there is an empty pixel NaN, so not in the occupied
         // columns. One pixel would take the list, two columns the column skip.
@@ -5860,8 +5853,6 @@ mod tests {
         overflow::<f64>();
         horizon::<f32>();
         horizon::<f64>();
-        undersized::<f32>();
-        undersized::<f64>();
         values::<f32>();
         values::<f64>();
     }
@@ -6031,6 +6022,57 @@ mod tests {
         let mut dirty = vec![0.0; 32 * 32];
         let freq = vec![1.4e9, 1.2e9, 1.0e9];
         assert!(vis2dirty(&c.opts, &c.uvw, &freq, &c.vis, None, None, &mut dirty).is_err());
+    }
+
+    /// An explicit grid holds the image on both axes (issue #655), also where
+    /// no visibility is active: by weight, by mask or for want of rows.
+    #[test]
+    fn rejects_grids_smaller_than_the_image() {
+        fn check<T: Real>() {
+            let c = case(32, 32, 0.2, 400.0, 10, 1);
+            let n = c.vis.len();
+            let (one, zero) = (vec![T::one(); n], vec![T::zero(); n]);
+            let off = vec![0_u8; n];
+            for (nu, nv, fits) in [(48, 30, false), (30, 48, false), (48, 48, true)] {
+                let opts = Options {
+                    kernel: Some(KernelChoice { index: 0, nu, nv }),
+                    epsilon: 1e-4,
+                    ..c.opts
+                };
+                let want = if fits {
+                    Ok(())
+                } else {
+                    Err(format!(
+                        "the {nu} x {nv} grid is smaller than the 32 x 32 image"
+                    ))
+                };
+                for (rows, wgt, mask) in [
+                    (10, &one, None),
+                    (10, &zero, None),
+                    (10, &one, Some(&off[..])),
+                    (0, &one, None),
+                ] {
+                    let m = rows * c.freq.len();
+                    let (uvw, freq, wgt) = (&c.uvw[..3 * rows], &c.freq, &wgt[..m]);
+                    let mask = mask.map(|k| &k[..m]);
+                    let mut vis = vec![czero::<T>(); m];
+                    let mut image = vec![T::zero(); 32 * 32];
+                    let wide: Vec<f64> = wgt.iter().map(|w| w.to()).collect();
+                    let results = [
+                        vis2dirty(&opts, uvw, freq, &vis, Some(wgt), mask, &mut image).map(|_| ()),
+                        dirty2vis(&opts, uvw, freq, &image, Some(wgt), mask, &mut vis).map(|_| ()),
+                        plan(&opts, uvw, freq, Some(&vis), Some(wgt), mask).map(|_| ()),
+                        Prepared::<T>::new(&opts, uvw, freq, T::weights(wgt)).map(|_| ()),
+                        gridding_footprint::<T>(&opts, uvw, freq, &wide, 1).map(|_| ()),
+                    ];
+                    for (k, r) in results.into_iter().enumerate() {
+                        assert_eq!(r, want, "call {k}, {rows} rows");
+                    }
+                }
+            }
+        }
+        check::<f32>();
+        check::<f64>();
     }
 
     /// DF2b: two float32 weights multiplied in the core give the same bits

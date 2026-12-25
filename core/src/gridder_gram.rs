@@ -293,6 +293,7 @@ impl<T: Real + Send + Sync> GramOperator<T> {
             epsilon,
             ..*opts
         };
+        gridder.check_grid()?;
         // The constant visibility 1 − i: the real output is then
         // Σ W (cos θ + sin θ), whose even and odd parts are the real and
         // imaginary parts of K.
@@ -838,6 +839,26 @@ mod tests {
                 last = err;
             }
             assert!(last < 1e-5, "last {last}");
+        }
+    }
+
+    #[test]
+    fn refuses_a_grid_smaller_than_its_image() {
+        // Issue #655: the operator's image is 2n on a side, and its passes
+        // are skipped where no weight is active.
+        let c = case(32, 20, 400.0, false);
+        let ex = WExpansion::new(6, 1.2, 1e-13).unwrap();
+        for (nu, nv, fits) in [(96, 48, false), (48, 96, false), (96, 96, true)] {
+            let kernel = Some(crate::wgridder::KernelChoice { index: 0, nu, nv });
+            let opts = Options { kernel, ..c.opts };
+            for wgt in [&c.wgt, &vec![0.0; c.wgt.len()]] {
+                let with_w = GramOperator::<f64>::new(&opts, &c.uvw, &c.freq, wgt, &ex, 1e-4);
+                assert_eq!(with_w.is_ok(), fits, "{nu} x {nv}");
+                let no_w = GramOperator::<f64>::no_w(&opts, &c.uvw, &c.freq, wgt, 1e-4);
+                assert_eq!(no_w.is_ok(), fits, "{nu} x {nv}, no w");
+            }
+            let empty = GramOperator::<f64>::new(&opts, &[], &c.freq, &[], &ex, 1e-4);
+            assert_eq!(empty.is_ok(), fits, "{nu} x {nv}, no rows");
         }
     }
 

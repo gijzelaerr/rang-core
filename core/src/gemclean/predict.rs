@@ -376,6 +376,7 @@ impl Predictor {
         out: &mut [Complex<f32>],
         buffers: &mut PredictBuffers,
     ) -> Result<(), String> {
+        self.opts.check_grid()?;
         if !uvw.len().is_multiple_of(3) || out.len() != uvw.len() / 3 * freq.len() {
             return Err("uvw must be rows × 3 and out rows × nchan".into());
         }
@@ -794,6 +795,16 @@ mod tests {
         }
         assert!(pred.check_centre((std::f64::consts::TAU, -0.5)).is_ok());
         assert!(pred.check_centre((0.0, -0.4)).is_err());
+        // An undersized explicit grid, also with nothing to predict (#655).
+        let mut pred = pred;
+        pred.opts.kernel = Some(crate::wgridder::KernelChoice {
+            index: 0,
+            nu: 96,
+            nv: 48,
+        });
+        assert!(pred.predict(&[], &freq).is_err());
+        pred.models[0].pixels.fill(0.0);
+        assert!(pred.predict(&uvw, &freq).is_err());
     }
 
     /// Every file under `dir`, by its path relative to it.

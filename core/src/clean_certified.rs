@@ -151,6 +151,7 @@ impl WgridMeasurement {
             epsilon,
             ..opts
         };
+        opts.check_grid()?;
         Ok(WgridMeasurement {
             uvw,
             freq,
@@ -1032,6 +1033,17 @@ mod tests {
             do_wgridding: false,
             ..Options::default()
         };
+        // An undersized explicit grid is refused at once (issue #655).
+        let small = Options {
+            kernel: Some(crate::wgridder::KernelChoice {
+                index: 0,
+                nu: 48,
+                nv: 30,
+            }),
+            ..opts
+        };
+        let (u, f, v, w) = (uvw.clone(), freq.clone(), vis.clone(), wgt.clone());
+        assert!(WgridMeasurement::new(u, f, v, w, n, 1.0e-4, 1e-12, small).is_err());
         let m = WgridMeasurement::new(uvw, freq, vis, wgt, n, 1.0e-4, 1e-12, opts).unwrap();
         let b = m.psf().unwrap();
         assert!((b.peak() - 1.0).abs() < 1e-10);
