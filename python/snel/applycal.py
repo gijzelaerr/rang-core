@@ -55,13 +55,20 @@ class ApplyError(ValueError):
 
 def ms_info(ms):
     """FIELD names and phase centres, the window of each data description and
-    its CHAN_FREQ, and the antenna count of `ms`."""
+    its CHAN_FREQ, and the antenna count of `ms`. A field whose PHASE_DIR
+    is unwritten has NaN there; one that cannot be read is an error (#671)."""
     with core_ms.open_table(ms / "FIELD") as t:
         names = [str(n) for n in t.getcol("NAME")]
+        phase = np.full((len(names), 2), np.nan)
         try:
-            phase = np.asarray(t.getcol("PHASE_DIR"), np.float64)
-        except OSError:  # undefined cells; only gainfield 'nearest' needs them
-            phase = np.full((len(names), 1, 2), np.nan)
+            phase[:] = np.reshape(t.getcol("PHASE_DIR"), (len(names), -1, 2))[:, 0]
+        except OSError:  # unwritten cells, or cells of different shapes
+            for f in range(len(names)):
+                cell = core_ms.read_array(
+                    t.path, t.getcol, "PHASE_DIR", f, 1, allow_undefined=True
+                )
+                if cell is not None:
+                    phase[f] = np.reshape(cell, (-1, 2))[0]
     with core_ms.open_table(ms / "DATA_DESCRIPTION") as t:
         spw_of = [int(s) for s in t.getcol("SPECTRAL_WINDOW_ID")]
     with core_ms.open_table(ms / "SPECTRAL_WINDOW") as t:
@@ -72,7 +79,7 @@ def ms_info(ms):
         nant = t.nrows
     return {
         "fields": names,
-        "phase_dir": phase.reshape(len(names), -1, 2)[:, 0, :],
+        "phase_dir": phase,
         "spw_of_ddid": spw_of,
         "chan_freq": freqs,
         "nant": nant,
@@ -115,6 +122,12 @@ def field_map(table, gainfield, info):
         out = {}
         for f in range(nfield):
             sep = separation(dirs, info["phase_dir"][f])
+            if np.isnan(sep).any():  # sorted, it would pick the first field (#671)
+                raise ApplyError(
+                    f"gainfield nearest: no phase centre for MS field "
+                    f"{info['fields'][f]!r} or for a field of the table; name the "
+                    "field to take the solutions from"
+                )
             order = np.argsort(sep, kind="stable")
             if len(order) > 1 and sep[order[1]] == sep[order[0]]:
                 raise ApplyError(

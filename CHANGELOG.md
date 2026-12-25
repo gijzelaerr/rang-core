@@ -42,6 +42,13 @@ the release notes are the section of this file for that version.
     since a stage may then be running on the Measurement Set.
   - `snel report` refuses a damaged `state.json` instead of writing an empty report, and lists a calibration table that it
     cannot read, with the error.
+- Read errors no longer pass as missing data in three more places (#671):
+  - `snel applycal` with `gainfield` `nearest` took the solutions of the table's first field for every field when one FIELD
+    `PHASE_DIR` was unwritten or could not be read. An unreadable one is now an error. An unwritten one affects only its own
+    field, for which `nearest` is refused.
+  - `snel listobs` stops at a cell it cannot read; it used to call it undefined or leave it out.
+  - `snel report` lists the stage summaries and receipts it cannot read, in the report and on stderr. They used to be left out
+    without a word.
 
 ### Options (unmeasured at full size)
 
