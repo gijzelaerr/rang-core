@@ -3132,6 +3132,7 @@ fn pocketfft_c_run<T: snelkat_core::pocketfft_c::Real + PartialEq>(
 /// The extension module `snel._core`.
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    snelkat_core::ms::note_process();
     m.add(
         "__doc__",
         "PyO3 extension over the snelkat core (research/core-j-packaging.md, research/p7-architecture.md)",

@@ -119,8 +119,8 @@ its own; the other parts:
 | Part (R0s, both rounds) | Now | Direction | State |
 | --- | ---: | --- | --- |
 | Apply: writes | about 45 s | this change | here |
-| Apply: reads | about 23 s | read a column's tiles on several threads | prototype, below |
-| Solve: MS read | 56 s | the same | prototype, below |
+| Apply: reads | about 23 s | read a column's tiles on several threads | [reader-637](../reader-637/README.md) |
+| Solve: MS read | 56 s | the same | [reader-637](../reader-637/README.md) |
 | Solver-flag pass | 22 s | not looked at; mostly parallel kernels already (serial-637) | open |
 | Hashing | 27 s | [serial-637](../serial-637/README.md) | merged (PR 641) |
 
