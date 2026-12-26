@@ -1239,13 +1239,26 @@ def test_the_polarisation_options_reach_gemclean():
 def test_the_model_predict_takes_the_averaging_gemclean_used(tmp_path):
     """research/gate3c-averaging.md: with average_channels_max_loss set,
     gemclean may average fewer channels; the model predict reads the factor
-    from its report, and without the option keeps image.average_channels."""
+    from its report, and without the option keeps image.average_channels.
+    A report that does not give the factor is refused (#646)."""
     img = {"average_channels": 4, "average_channels_max_loss": 0.01}
     prefix = tmp_path / "image"
-    assert pipe._average_channels_used(img, str(prefix)) == 4  # no report yet
-    (tmp_path / "image-report.json").write_text(
-        '{"averaging": {"requested": 4, "used": 1}}', encoding="utf-8"
-    )
+    report = tmp_path / "image-report.json"
+    with pytest.raises(pipe.Refused, match=r"image-report\.json: cannot read"):
+        pipe._average_channels_used(img, str(prefix))
+    for text in (
+        '{"averaging":',
+        "{}",
+        '{"averaging": null}',
+        '{"averaging": {"used": null}}',
+        '{"averaging": {"used": 0}}',
+        '{"averaging": {"used": 5}}',
+        '{"averaging": {"used": 1.5}}',
+    ):
+        report.write_text(text, encoding="utf-8")
+        with pytest.raises(pipe.Refused, match=r"image-report\.json: cannot read"):
+            pipe._average_channels_used(img, str(prefix))
+    report.write_text('{"averaging": {"requested": 4, "used": 1}}', encoding="utf-8")
     assert pipe._average_channels_used(img, str(prefix)) == 1
     assert (
         pipe._average_channels_used(

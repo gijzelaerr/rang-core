@@ -1,0 +1,19 @@
+/home/gijs/rang-data/outputs/20261221-fair-430/venv-W/bin/python -m snel.gemclean -name /home/gijs/rang-data/outputs/20261225-chain/fluxm1/rF/replay/image -size 4096 4096 -scale 2asec -weight briggs 0.0 -niter 1000000 -gain 0.1 -mgain 0.9 -auto-threshold 0.5 -j 16 -wgridder-accuracy 0.0001 -channels-out 3 -join-channels -fit-spectral-pol 2 -auto-mask 6.0 -data-column CORRECTED_DATA -field 0 -no-update-model-required -memory-limit 48 -no-mf-weighting -padding 1.3 -major-iteration-mode single -fast-subminor -auto-mask-nmiter 12 /home/gijs/rang-data/outputs/20261225-chain/fluxm1/rF/run.ms
+<frozen runpy>:112: FutureWarning: RANG_ARCHIVE_OUTPUTS, RANG_FIXTURE: rang is now snelkat; set SNEL_* instead of RANG_* (the old names stop working after 0.7.0)
+memory limit: no estimate for this path (-channels-out above 1); -memory-limit 48 GiB not checked
+/home/gijs/rang-data/outputs/20261225-chain/fluxm1/rF/run.ms: 439425 rows (CORRECTED_DATA, field 0), 1024 channels into 3 output channels, per-channel weighting, joined, 5.27 s read, 15.22 s weights
+gemclean cycle 1: peak 1.8592e-1, threshold 1.2504e-3, 318 components so far, 30.5 s
+gemclean cycle 2: peak 1.8697e-2, threshold 8.1117e-4, 4115 components so far, 53.5 s
+gemclean cycle 3: peak 2.3296e-3, threshold 4.7358e-4, 14363 components so far, 97.9 s
+gemclean cycle 4: peak 1.1984e-3, threshold 3.5170e-5, 24358 components so far, 121.6 s
+gemclean cycle 5: peak 4.1336e-4, threshold 3.4168e-5, 41141 components so far, 149.0 s
+gemclean cycle 6: peak 1.5549e-4, threshold 3.3833e-5, 46783 components so far, 169.4 s
+auto-mask: major iteration 1, sigma 2.084030e-4 Jy, threshold 1.250418e-3 Jy
+auto-mask: major iteration 2, sigma 1.351944e-4 Jy, threshold 8.111661e-4 Jy
+auto-mask: major iteration 3, sigma 7.892962e-5 Jy, threshold 4.735777e-4 Jy
+auto-mask: major iteration 4, sigma 7.034006e-5 Jy, threshold 3.517003e-5 Jy, in the mask
+auto-mask: major iteration 5, sigma 6.833595e-5 Jy, threshold 3.416797e-5 Jy, in the mask
+auto-mask: major iteration 6, sigma 6.766655e-5 Jy, threshold 3.383328e-5 Jy, in the mask
+auto-mask: threshold reached in major iteration 3
+joined: 46783 components, 6 major cycles, 22 resyncs, stop Threshold; Q/Q0 2.5120e-1
+wall 253.88 s

@@ -155,7 +155,9 @@ the dumped PSF, so gridding is out of the loop. It writes
 `<name>-replay.json` (components, cycles, stop, model sum, load and clean
 seconds, the multiscale report). Pass the run's clean options (`-niter`,
 `-mgain`, `-auto-threshold`, `-multiscale ...`, `-fit-spectral-pol`); the
-image size comes from the dump. A replay's numbers are not those of the
+image size comes from the dump. A dump with a channel missing, or with files
+of an earlier dump beside it, is refused (#646); one made before 0.8.0 holds
+no channel count, so there a missing last channel cannot be seen. A replay's numbers are not those of the
 gridded run, but two replays of one dump are byte-identical, so the models
 of main and a branch compare directly (`cmp` or SHA-256).
 

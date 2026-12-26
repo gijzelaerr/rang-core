@@ -467,6 +467,21 @@ impl Default for Options {
     }
 }
 
+impl Options {
+    /// Refuse an explicit grid smaller than the image, in which pixels would
+    /// share grid cells (issue #655). Every pass checks it; a caller that can
+    /// return without a pass (no rows, weights or model) checks it first.
+    pub fn check_grid(&self) -> Result<(), String> {
+        match self.kernel {
+            Some(KernelChoice { nu, nv, .. }) if nu < self.nx || nv < self.ny => Err(format!(
+                "the {nu} x {nv} grid is smaller than the {} x {} image",
+                self.nx, self.ny
+            )),
+            _ => Ok(()),
+        }
+    }
+}
+
 /// What the gridder chose and found (ducc0's `verbosity=1` report).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Plan {
@@ -665,29 +680,22 @@ impl Setup {
         };
         let shifting = lmshift || nshift != 0.0;
         let (kidx, nu, nv) = match opts.kernel {
-            Some(k) => {
-                let row = kernel_row(k.index).ok_or("kernel index out of range")?;
-                if row.w > T::WMAX {
-                    return Err("kernel support too large for this precision".into());
-                }
-                (k.index, k.nu, k.nv)
-            }
+            Some(k) => (k.index, k.nu, k.nv),
             None => {
                 choose_kernel::<T>(opts, nvis, wmin_d, wmax_d, nm1min, nm1max, nshift, gridding)?
             }
         };
-        if nu >> 4 >= 1 << 16 || nv >> 4 >= 1 << 16 {
-            return Err("grid too large".into());
-        }
+        check_kernel::<T>(
+            opts,
+            KernelChoice {
+                index: kidx,
+                nu,
+                nv,
+            },
+        )?;
         let kernel = EsKernel::new(kidx)?;
         let supp = kernel.support;
         let nsafe = supp.div_ceil(2);
-        if nu < 2 * nsafe || nv < 2 * nsafe {
-            return Err("grid too small".into());
-        }
-        if nx % 2 != 0 || ny % 2 != 0 || nu % 2 != 0 || nv % 2 != 0 {
-            return Err("image and grid sizes must be even".into());
-        }
         let ofactor = (nu as f64 / nx as f64).min(nv as f64 / ny as f64);
         let ushift = supp as f64 * (-0.5) + 1.0 + nu as f64;
         let vshift = supp as f64 * (-0.5) + 1.0 + nv as f64;
@@ -872,6 +880,31 @@ impl Setup {
     }
 }
 
+/// The kernels `getNuNv` chooses among.
+fn kernels_for<T: Real>(opts: &Options) -> Result<Vec<usize>, String> {
+    let ndim = if opts.do_wgridding { 3 } else { 2 };
+    available_kernels(
+        opts.epsilon,
+        ndim,
+        T::SINGLE,
+        opts.sigma_min,
+        opts.sigma_max,
+    )
+}
+
+/// The grid `getNuNv` gives kernel `index`.
+fn automatic_grid(opts: &Options, index: usize) -> Result<KernelChoice, String> {
+    let ofactor = kernel_row(index)
+        .ok_or("kernel index out of range")?
+        .ofactor;
+    let size = |n: usize| (2 * good_size_complex((n as f64 * ofactor * 0.5) as usize + 1)).max(16);
+    Ok(KernelChoice {
+        index,
+        nu: size(opts.nx),
+        nv: size(opts.ny),
+    })
+}
+
 /// `getNuNv`'s choice with one thread and `COST_VLEN`.
 #[allow(clippy::too_many_arguments)]
 fn choose_kernel<T: Real>(
@@ -885,14 +918,7 @@ fn choose_kernel<T: Real>(
     gridding: bool,
 ) -> Result<(usize, usize, usize), String> {
     let _ = gridding; // Tacc == Tcalc: the gridding cost factor is one.
-    let ndim = if opts.do_wgridding { 3 } else { 2 };
-    let idx = available_kernels(
-        opts.epsilon,
-        ndim,
-        T::SINGLE,
-        opts.sigma_min,
-        opts.sigma_max,
-    )?;
+    let idx = kernels_for::<T>(opts)?;
     const NREF_FFT: f64 = 2048.0;
     const COSTREF_FFT: f64 = 0.0693;
     let vlen = COST_VLEN;
@@ -903,8 +929,7 @@ fn choose_kernel<T: Real>(
         let supp = krn.w;
         let nvec = supp.div_ceil(vlen);
         let ofactor = krn.ofactor;
-        let nu = (2 * good_size_complex((opts.nx as f64 * ofactor * 0.5) as usize + 1)).max(16);
-        let nv = (2 * good_size_complex((opts.ny as f64 * ofactor * 0.5) as usize + 1)).max(16);
+        let KernelChoice { nu, nv, .. } = automatic_grid(opts, i)?;
         let logterm = ((nu * nv) as f64).ln() / (NREF_FFT * NREF_FFT).ln();
         let mut fftcost = nu as f64 / NREF_FFT * nv as f64 / NREF_FFT * logterm * COSTREF_FFT;
         let mut gridcost = 2.2e-10
@@ -1108,6 +1133,51 @@ fn recentring(opts: &Options) -> (f64, f64) {
     (0.0, 0.0)
 }
 
+/// Refuse options that no data could make acceptable, by the same checks a
+/// pass makes. What depends on the data (which kernel the cost model takes,
+/// the w-planes, the channel order) only [`plan`] can tell: an automatic
+/// grid is refused here only when every kernel's grid is.
+pub fn check_options<T: Real>(opts: &Options) -> Result<(), String> {
+    check_common(opts, 0, 1, &[])?;
+    if let Some(k) = opts.kernel {
+        return check_kernel::<T>(opts, k);
+    }
+    let mut last = Ok(());
+    for index in kernels_for::<T>(opts)? {
+        last = check_kernel::<T>(opts, automatic_grid(opts, index)?);
+        if last.is_ok() {
+            break;
+        }
+    }
+    last
+}
+
+/// Every refusal of a kernel row and grid, explicit or automatic, that does
+/// not depend on the data. [`Setup::new`] and [`check_options`] both call it,
+/// so that a check before a write cannot miss what the pass refuses.
+fn check_kernel<T: Real>(opts: &Options, k: KernelChoice) -> Result<(), String> {
+    let row = kernel_row(k.index).ok_or("kernel index out of range")?;
+    if row.w > T::WMAX {
+        return Err("kernel support too large for this precision".into());
+    }
+    if k.nu >> 4 >= 1 << 16 || k.nv >> 4 >= 1 << 16 {
+        return Err("grid too large".into());
+    }
+    let nsafe = row.w.div_ceil(2);
+    if k.nu < 2 * nsafe || k.nv < 2 * nsafe {
+        return Err("grid too small".into());
+    }
+    if [opts.nx, opts.ny, k.nu, k.nv].iter().any(|n| n % 2 != 0) {
+        return Err("image and grid sizes must be even".into());
+    }
+    let x = opts.center_x.abs() + 0.5 * opts.nx as f64 * opts.pixsize_x;
+    let y = opts.center_y.abs() + 0.5 * opts.ny as f64 * opts.pixsize_y;
+    if !(x * x + y * y).is_finite() {
+        return Err("the image extent is not finite".into());
+    }
+    Ok(())
+}
+
 fn check_common(opts: &Options, nrow: usize, nchan: usize, uvw: &[f64]) -> Result<(), String> {
     if opts.nx == 0 || opts.ny == 0 {
         return Err("image dimensions must be positive".into());
@@ -1122,6 +1192,7 @@ fn check_common(opts: &Options, nrow: usize, nchan: usize, uvw: &[f64]) -> Resul
     {
         return Err("pixel sizes must be positive".into());
     }
+    opts.check_grid()?;
     if uvw.len() != nrow * 3 || nchan == 0 {
         return Err("uvw must have three values per row".into());
     }
@@ -1783,6 +1854,15 @@ const COL_BLOCK: usize = 8;
 
 fn czero<T: Real>() -> Complex<T> {
     Complex::new(T::zero(), T::zero())
+}
+
+/// A new work grid, zeroed on all threads: its pages are first touched here,
+/// which one thread takes far longer over (issue #654). Leaving them to the
+/// gridding tasks costs those more than it saves.
+fn zeroed_grid<T: Real>(setup: &Setup) -> Vec<Complex<T>> {
+    rayon::iter::repeat_n(czero(), setup.nu * setup.nv)
+        .with_min_len(1 << 16)
+        .collect()
 }
 
 /// `SNEL_GEMCLEAN_TRACE`: the start of a gridder stage and its plan.
@@ -2579,10 +2659,9 @@ struct Tables<T: Real> {
     corr: Vec<f64>,
     cfuv: (Vec<f64>, Vec<f64>),
     /// Whether an empty pixel adds nothing, so that [`SparseImage`] and
-    /// [`sparse_columns`] may drop it. Not so where its correction or phase is not finite (0 times
-    /// infinity is NaN: a pixel on the horizon divided by n), or where a grid
-    /// smaller than the image has several pixels in one cell, the last of
-    /// which counts, empty or not.
+    /// [`sparse_columns`] may drop it. Not so where its correction or phase is
+    /// not finite: 0 times infinity is NaN (a pixel on the horizon divided by
+    /// n).
     droppable: bool,
 }
 
@@ -2601,9 +2680,7 @@ impl<T: Real> Tables<T> {
         };
         // In this precision, as the correction is applied.
         let finite = |x: f64| T::of(x).is_finite();
-        let droppable = setup.nu >= setup.nx
-            && setup.nv >= setup.ny
-            && screens_finite(setup, &table)
+        let droppable = screens_finite(setup, &table)
             && corr.par_iter().all(|&x| finite(x))
             && cfuv.0.iter().all(|u| cfuv.1.iter().all(|v| finite(u * v)));
         Tables {
@@ -2692,7 +2769,7 @@ fn grid_images_from<T: Real>(
     // the group's tasks, so with the same bits; `vis2dirty_multi_held`).
     let held = if held == 0 { group } else { held.min(group) };
     while grids.len() < held * nout {
-        grids.push(vec![czero::<T>(); setup.nu * setup.nv]);
+        grids.push(zeroed_grid(setup));
     }
     let mut screen = Vec::new();
     let pool = TilePool::<T>::new();
@@ -3424,7 +3501,7 @@ fn degrid_images<T: Real, const SKIP_EMPTY: bool>(
     let group = plane_group::<T>(setup, 1);
     let group = if held == 0 { group } else { held.min(group) };
     while grids.len() < group {
-        grids.push(vec![czero::<T>(); setup.nu * setup.nv]);
+        grids.push(zeroed_grid(setup));
     }
     let mut screen = Vec::new();
     let out = SyncPtr(vis.as_mut_ptr());
@@ -5770,26 +5847,6 @@ mod tests {
             assert!(dense.iter().all(|&b| f64::from_bits(b).is_nan()));
             assert_eq!(dense, public);
         }
-        // A grid smaller than the image: rows share a grid row, and the last
-        // counts, empty or not.
-        fn undersized<T: Real>() {
-            let mut c = case(64, 64, 0.02, 0.0, 40, 652);
-            c.opts.epsilon = 1e-4;
-            c.opts.do_wgridding = false;
-            let index = plan::<T>(&c.opts, &c.uvw, &c.freq, None, None, None)
-                .unwrap()
-                .kernel_index;
-            c.opts.kernel = Some(KernelChoice {
-                index,
-                nu: 48,
-                nv: 96,
-            });
-            let mut model = vec![T::zero(); 64 * 64];
-            model[32] = T::one();
-            let [dense, public] = both_predictions(&c, &model);
-            assert!(dense.iter().all(|&b| f64::from_bits(b) == 0.0));
-            assert_eq!(dense, public);
-        }
         // Finite w and screen table, but an infinite angle over 40 pixels from
         // the centre: only there is an empty pixel NaN, so not in the occupied
         // columns. One pixel would take the list, two columns the column skip.
@@ -5851,8 +5908,6 @@ mod tests {
         overflow::<f64>();
         horizon::<f32>();
         horizon::<f64>();
-        undersized::<f32>();
-        undersized::<f64>();
         values::<f32>();
         values::<f64>();
     }
@@ -6022,6 +6077,138 @@ mod tests {
         let mut dirty = vec![0.0; 32 * 32];
         let freq = vec![1.4e9, 1.2e9, 1.0e9];
         assert!(vis2dirty(&c.opts, &c.uvw, &freq, &c.vis, None, None, &mut dirty).is_err());
+    }
+
+    /// An explicit grid holds the image on both axes (issue #655), also where
+    /// no visibility is active: by weight, by mask or for want of rows.
+    #[test]
+    fn rejects_grids_smaller_than_the_image() {
+        fn check<T: Real>() {
+            let c = case(32, 32, 0.2, 400.0, 10, 1);
+            let n = c.vis.len();
+            let (one, zero) = (vec![T::one(); n], vec![T::zero(); n]);
+            let off = vec![0_u8; n];
+            for (nu, nv, fits) in [(48, 30, false), (30, 48, false), (48, 48, true)] {
+                let opts = Options {
+                    kernel: Some(KernelChoice { index: 0, nu, nv }),
+                    epsilon: 1e-4,
+                    ..c.opts
+                };
+                let want = if fits {
+                    Ok(())
+                } else {
+                    Err(format!(
+                        "the {nu} x {nv} grid is smaller than the 32 x 32 image"
+                    ))
+                };
+                // The first arm has nonzero data, model and weights.
+                for (rows, wgt, mask, value) in [
+                    (10, &one, None, 1.0),
+                    (10, &one, None, 0.0),
+                    (10, &zero, None, 1.0),
+                    (10, &one, Some(&off[..]), 1.0),
+                    (0, &one, None, 1.0),
+                ] {
+                    let m = rows * c.freq.len();
+                    let (uvw, freq, wgt) = (&c.uvw[..3 * rows], &c.freq, &wgt[..m]);
+                    let mask = mask.map(|k| &k[..m]);
+                    let mut vis = vec![Complex::new(T::of(value), T::zero()); m];
+                    let mut image = vec![T::of(value); 32 * 32];
+                    let wide: Vec<f64> = wgt.iter().map(|w| w.to()).collect();
+                    let (data, model) = (vis.clone(), image.clone());
+                    let results = [
+                        vis2dirty(&opts, uvw, freq, &data, Some(wgt), mask, &mut image).map(|_| ()),
+                        dirty2vis(&opts, uvw, freq, &model, Some(wgt), mask, &mut vis).map(|_| ()),
+                        plan(&opts, uvw, freq, Some(&data), Some(wgt), mask).map(|_| ()),
+                        Prepared::<T>::new(&opts, uvw, freq, T::weights(wgt)).map(|_| ()),
+                        gridding_footprint::<T>(&opts, uvw, freq, &wide, 1).map(|_| ()),
+                    ];
+                    for (k, r) in results.into_iter().enumerate() {
+                        assert_eq!(r, want, "call {k}, {rows} rows");
+                    }
+                }
+            }
+        }
+        check::<f32>();
+        check::<f64>();
+    }
+
+    /// [`check_options`] refuses what a plan refuses whatever the data, and
+    /// near the grid's ceiling only where no kernel's grid fits.
+    #[test]
+    fn options_are_checked_as_a_plan_checks_them() {
+        fn check<T: Real>() {
+            let base = Options {
+                nx: 32,
+                ny: 32,
+                pixsize_x: 1e-7,
+                pixsize_y: 1e-7,
+                epsilon: 1e-4,
+                ..Options::default()
+            };
+            let rows = [
+                vec![0.0; 3],
+                (0..300).map(|i| (i as f64).sin() * 1e4).collect(),
+            ];
+            let (mut accepted, mut refused) = (0, 0);
+            let mut compare = |opts: &Options| {
+                let early = check_options::<T>(opts);
+                let plans = rows
+                    .iter()
+                    .map(|uvw| plan::<T>(opts, uvw, &[1.0e9], None, None, None).map(|_| ()));
+                if early.is_err() {
+                    refused += 1;
+                    assert!(plans.into_iter().all(|p| p.is_err()), "{opts:?}");
+                } else {
+                    accepted += 1;
+                    assert!(plans.into_iter().any(|p| p.is_ok()), "{opts:?}");
+                }
+            };
+            for n in [
+                2, 4, 6, 31, 32, 33, 400_000, 500_000, 584_000, 800_000, 950_000, 1_048_574,
+                1_048_576,
+            ] {
+                for epsilon in [1e-2, 1e-4, 1e-5, 1e-12, 1e-30] {
+                    for do_wgridding in [true, false] {
+                        let opts = Options {
+                            epsilon,
+                            do_wgridding,
+                            ..base
+                        };
+                        compare(&Options { nx: n, ..opts });
+                        compare(&Options { ny: n, ..opts });
+                    }
+                }
+            }
+            for index in (0..kernel_count() + 1).step_by(7).chain([kernel_count()]) {
+                for n in [2, 4, 8, 31, 32] {
+                    for nu in [2, 6, 8, 14, 16, 31, 32, 33, 48, 1 << 20] {
+                        for (nu, nv) in [(nu, 48), (48, nu)] {
+                            let kernel = Some(KernelChoice { index, nu, nv });
+                            compare(&Options {
+                                nx: n,
+                                ny: n,
+                                kernel,
+                                ..base
+                            });
+                        }
+                    }
+                }
+            }
+            for pixel in [0.0, -1e-7, f64::NAN, f64::INFINITY, 1e200] {
+                compare(&Options {
+                    pixsize_x: pixel,
+                    ..base
+                });
+                compare(&Options {
+                    pixsize_y: pixel,
+                    ..base
+                });
+            }
+            assert!(accepted > 100 && refused > 100, "{accepted} {refused}");
+        }
+        check::<f32>();
+        check::<f64>();
     }
 
     /// DF2b: two float32 weights multiplied in the core give the same bits

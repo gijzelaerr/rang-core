@@ -146,25 +146,33 @@ def test_a_converged_model_continued_adds_nothing(ms, deep):
     assert np.abs(b - a).max() <= 1e-3 * np.abs(a).max()
 
 
-def test_other_paths_take_a_start_model(ms):
+@pytest.mark.parametrize("picks", ["-no-fast-subminor", "-fast-subminor"])
+def test_other_paths_take_a_start_model(ms, picks):
+    """Unmasked and deep, which is also where `-fast-subminor` diverged (#674)."""
+    out = ms.parent / picks[1:]
+    out.mkdir()
     # One channel, Högbom: <prefix>-model.fits; the continued model is the sum.
-    first = ms.parent / "single-first" / "img"
-    _run(ms, first, *SHALLOW)
-    second = ms.parent / "single-second" / "img"
-    _run(ms, second, *DEEP, "-start-model", str(first))
-    whole = ms.parent / "single-whole" / "img"
-    _run(ms, whole, *DEEP)
+    first = out / "single-first" / "img"
+    _run(ms, first, picks, *SHALLOW)
+    second = out / "single-second" / "img"
+    _run(ms, second, picks, *DEEP, "-start-model", str(first))
+    whole = out / "single-whole" / "img"
+    _run(ms, whole, picks, *DEEP, "-audit")
+    run = _report(whole)["run"]
+    assert run["stop"] == "Threshold" and run["ascending_major_cycles"] == 0, run
+    # Every pick reads the residual of the model so far.
+    assert run["audit_max_error"] < 1e-12
     a, b, c = (_fits(p, "model").sum() for p in (first, second, whole))
     assert 0.5 * c < a < 0.97 * c and abs(b / c - 1) < 0.01, (a, b, c)
     assert _report(second)["start_model"]["channel_flux"] == [pytest.approx(a)]
     assert _report(second)["run"]["model_flux"] == pytest.approx(b, rel=1e-6)
     # Two channels cleaned one by one, the gridder in single precision.
-    apart = ["-channels-out", "2", "-single"]
-    first = ms.parent / "apart-first" / "img"
+    apart = ["-channels-out", "2", "-single", picks]
+    first = out / "apart-first" / "img"
     _run(ms, first, *apart, *SHALLOW)
-    second = ms.parent / "apart-second" / "img"
+    second = out / "apart-second" / "img"
     _run(ms, second, *apart, *DEEP, "-start-model", str(first))
-    whole = ms.parent / "apart-whole" / "img"
+    whole = out / "apart-whole" / "img"
     _run(ms, whole, *apart, *DEEP)
     for k, channel in enumerate(_report(second)["channels"]):
         a, b, c = (_fits(p, f"000{k}-model").sum() for p in (first, second, whole))
@@ -309,16 +317,17 @@ def test_without_the_flags_nothing_is_added(ms, deep, masked):
         assert a == Path(f"{saved}-{kind}.fits").read_bytes(), kind
 
 
-def test_a_plain_run_carries_its_mask(ms):
+@pytest.mark.parametrize("route", ["-no-fast-subminor", "-fast-subminor"])
+def test_a_plain_run_carries_its_mask(ms, route):
     # Högbom, joined channels: one plane, the model's nonzero pixels.
-    options = ["-channels-out", "2", "-join-channels"]
-    first = ms.parent / "plain-first" / "img"
+    options = ["-channels-out", "2", "-join-channels", route]
+    first = ms.parent / f"plain-first{route}" / "img"
     _run(ms, first, *options, *FIRST, "-save-masks")
     planes, header = _masks(first)
     assert planes.shape == (1, 128, 128) and header["SCALE000"] == 0.0
     union = (_fits(first, "0000-model") != 0) | (_fits(first, "0001-model") != 0)
     assert (planes[0] == union).all()
-    second = ms.parent / "plain-second" / "img"
+    second = ms.parent / f"plain-second{route}" / "img"
     log = _run(ms, second, *options, *SECOND, "-start-model", str(first), "-save-masks")
     assert "start masks: 1 plane(s)" in log
     grown, _ = _masks(second)

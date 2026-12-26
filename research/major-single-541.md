@@ -445,3 +445,50 @@ counted twice. The "no dual component" count is WSClean's; GeMClean's arms agree
 - R0's 11 % is the mode. GeMClean `single` (with or without `-fast-subminor`) closes it against K: model
   1.0003-1.0015, median restored source flux 0.999. #430's arm R can follow K with
   `-major-iteration-mode single`. Which mode is truer for faint sources stays #430's plant test.
+
+## 10. The PSF window diverges, and is dropped (2026-12-25, issue #674)
+
+**Cause.** The matrix of the visibility operator is positive semidefinite, so with a gain below 2 each component taken from
+the exact residual lowers the misfit. The minor loop uses the phase-centre PSF, shifted, in its place. The two are the same
+only when the PSF does not change over the field: without w-terms, or where these are small across the image. With
+w-gridding on a wide field they differ, and the shifted PSF is then in general neither symmetric nor positive. On this
+128-pixel fixture the departure is small (smallest eigenvalue below), and dropping the window is enough. On a field 17°
+wide (2,048 pixels of 30″) it is not: both routes diverge with the whole PSF too, and converge without w-gridding (#678,
+found in the review of this change; where it starts is not yet measured). So this section repairs the window's fault; it
+does not show that the loop converges in general. Section 7's window sets every entry beyond half the image to zero, and the matrix that is left has
+negative eigenvalues. On the candidate set S the loop then is a descent on a quadratic form with no minimum: along those
+modes the kept residual grows, the picks follow it, and the exact misfit rises.
+
+Measured on the fixture of `tests/test_gemclean_start_model.py` (128 pixels, no mask, `-threshold 0.002`, `-mgain 0.8`):
+
+| | window | whole PSF | `-no-fast-subminor` |
+| --- | ---: | ---: | ---: |
+| model flux (Jy) | −6.675 | 3.447 | 3.444 |
+| components | 20,000 (the limit) | 2,142 | 2,142 |
+| final misfit | 3.33 | 0.001577 | 0.001577 |
+| largest error of a pick (Jy, `-audit`) | 0.87 | 3e-16 | |
+
+A numpy model of the loop, on the first of two channels of the same data, gives the details:
+
+- Cycle 4 has 7,915 candidates, and 43 % of their pairs are cut. The smallest eigenvalue on S is −3.7 PSF peaks with the
+  window and −0.002 with the whole PSF. The modes below −0.5 (36 found) hold 0.1 % of the residual's power
+  on S at the start and 23 % at the end.
+- The first cut component is not where it fails. In cycle 3 the first component is already cut, the first wrong pick is
+  the 50th, and the cycle still ends. In cycle 4 the first component that raises the misfit is the 611th, and the misfit
+  rises for good after the 1,701st.
+- With candidates only in the central half of the image no pair is cut, and both loops are identical.
+
+**Which runs.** All three must hold: candidates more than half the image apart in x or y; PSF sidelobes there (up to 0.20
+of the peak here); and enough components in one loop to add those up. Deep loops without a mask have all three. On this
+data at 128 to 512 pixels, runs to 2 mJy without a mask all diverged, those to 5 mJy diverged or wasted components, those to
+20 mJy or 3σ did not, and with `-auto-mask 6` the window changed nothing. No depth is safe in general.
+
+**How to read it from a report.** `gap / dq_predicted` of a cycle compares the misfit change with the one the picks
+promised. It is 1.3 or more in size in the diverging cycles, 0.03 in the cycle before, and 0.2 in runs that only waste
+components. In the UHF image of [fluxm1-633](results/fluxm1-633/README.md) (4,096 pixels, `-auto-mask 6`) the largest is
+0.005 with the option and 0.005 without it, and the misfit falls in every cycle: no sign of the fault.
+
+**Change.** `-fast-subminor` subtracts the whole PSF from S. This gives up section 8's agreement with WSClean in the
+model's support to 0-1 pixel; section 7's diagnostic with the whole PSF left the phase 1 masks 20-33 pixels apart. The time per
+component of the loop on S rose by 9 to 25 % (medians of 3, 512 and 2,048 pixels, noisy container).
+Not measured: real data, and nash.

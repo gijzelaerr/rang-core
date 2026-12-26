@@ -158,7 +158,6 @@ pub fn multiscale_image<'py>(
         trace: None,
         single: false,
         mask_bounds_scales: false,
-        minor_psf_n: false,
     };
     let masking = Masking {
         seed: None,

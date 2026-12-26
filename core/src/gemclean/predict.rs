@@ -346,6 +346,79 @@ impl Predictor {
         Ok(())
     }
 
+    /// Refuse options no data could make acceptable, and an image size that
+    /// is not the models' (the fields are public).
+    pub fn check_options(&self) -> Result<(), String> {
+        let (nx, ny) = (self.opts.nx, self.opts.ny);
+        for m in &self.models {
+            if (nx, ny) != (m.n, m.n) || m.pixels.len() != m.n * m.n {
+                return Err(format!(
+                    "{}: {} pixels of a {} x {} model, predicted as {nx} x {ny}",
+                    m.path.display(),
+                    m.pixels.len(),
+                    m.n,
+                    m.n
+                ));
+            }
+        }
+        if self.single {
+            wgridder::check_options::<f32>(&self.opts)
+        } else {
+            wgridder::check_options::<f64>(&self.opts)
+        }
+    }
+
+    /// Refuse what [`Self::predict`] of these rows and channels would refuse,
+    /// without predicting: it makes the same plans. A writer checks every
+    /// block before it changes its table.
+    pub fn check(&self, uvw: &[f64], freq: &[f64]) -> Result<(), String> {
+        self.check_options()?;
+        self.check_channels(freq)?;
+        if !uvw.len().is_multiple_of(3) {
+            return Err("uvw must be rows × 3".into());
+        }
+        if uvw.is_empty() {
+            return Ok(());
+        }
+        for (_, _, f) in self.passes(freq) {
+            if self.single {
+                wgridder::plan::<f32>(&self.opts, uvw, &f, None, None, None)?;
+            } else {
+                wgridder::plan::<f64>(&self.opts, uvw, &f, None, None, None)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn check_channels(&self, freq: &[f64]) -> Result<(), String> {
+        if freq.len() != self.map.len() {
+            return Err(format!(
+                "{} channels given, the channel map has {}",
+                freq.len(),
+                self.map.len()
+            ));
+        }
+        Ok(())
+    }
+
+    /// The gridder passes of a prediction: each model with a nonzero pixel
+    /// and a channel, its channels and their frequencies.
+    fn passes<'a>(
+        &'a self,
+        freq: &'a [f64],
+    ) -> impl Iterator<Item = (&'a ModelImage, Vec<usize>, Vec<f64>)> {
+        self.models.iter().enumerate().filter_map(|(k, model)| {
+            let chans: Vec<usize> = (0..freq.len())
+                .filter(|&c| self.map[c] == Some(k))
+                .collect();
+            if chans.is_empty() || model.pixels.iter().all(|&p| p == 0.0) {
+                return None;
+            }
+            let f = chans.iter().map(|&c| freq[c]).collect();
+            Some((model, chans, f))
+        })
+    }
+
     /// Stokes I model visibilities of the rows `uvw` (metres, 3 per row) at
     /// the MS's channels `freq`: `rows × nchan`, zero in channels without a
     /// model.
@@ -376,6 +449,7 @@ impl Predictor {
         out: &mut [Complex<f32>],
         buffers: &mut PredictBuffers,
     ) -> Result<(), String> {
+        self.check_options()?;
         if !uvw.len().is_multiple_of(3) || out.len() != uvw.len() / 3 * freq.len() {
             return Err("uvw must be rows × 3 and out rows × nchan".into());
         }
@@ -393,13 +467,7 @@ impl Predictor {
         out: &mut [Complex<f32>],
         scratch: &mut Scratch<T>,
     ) -> Result<(), String> {
-        if freq.len() != self.map.len() {
-            return Err(format!(
-                "{} channels given, the channel map has {}",
-                freq.len(),
-                self.map.len()
-            ));
-        }
+        self.check_channels(freq)?;
         let rows = uvw.len() / 3;
         let nchan = freq.len();
         out.fill(Complex::default());
@@ -407,12 +475,7 @@ impl Predictor {
             return Ok(());
         }
         let Scratch { image, vis } = scratch;
-        for (k, model) in self.models.iter().enumerate() {
-            let chans: Vec<usize> = (0..nchan).filter(|&c| self.map[c] == Some(k)).collect();
-            if chans.is_empty() || model.pixels.iter().all(|&p| p == 0.0) {
-                continue;
-            }
-            let f: Vec<f64> = chans.iter().map(|&c| freq[c]).collect();
+        for (model, chans, f) in self.passes(freq) {
             model
                 .pixels
                 .par_iter()
@@ -604,13 +667,20 @@ fn write_model_column_with(
         ));
     }
     let rows = input::selected_rows(ms, sel)?;
-    let mut w = TableWriter::open(ms, 10, std::time::Duration::from_secs(1)).map_err(ms_err)?;
-    let added = ensure_column(&mut w, column, ncorr, nchan)?;
-    let nrows = w.nrows;
     let per_chunk = layout
         .chunk_rows
         .unwrap_or(chunk_rows(nchan * ncorr) as u64)
         .max(1);
+    let per_block = layout.block_rows.unwrap_or(block_rows(nchan)).max(1);
+    // Every refusal comes before the table is opened for writing, so that it
+    // does not leave a column of zeros or half a prediction (issue #655).
+    pred.check(&[], &band.freq)?;
+    input::selected_uvw(ms, &rows, per_block, per_chunk, |uvw| {
+        pred.check(uvw, &band.freq)
+    })?;
+    let mut w = TableWriter::open(ms, 10, std::time::Duration::from_secs(1)).map_err(ms_err)?;
+    let added = ensure_column(&mut w, column, ncorr, nchan)?;
+    let nrows = w.nrows;
     let shape = [ncorr as i64, nchan as i64];
     let mapped: Vec<usize> = (0..nchan).filter(|&c| pred.map[c].is_some()).collect();
     // A run of rows is written unread only when all of each cell is written.
@@ -686,7 +756,6 @@ fn write_model_column_with(
         }
         Ok(())
     };
-    let per_block = layout.block_rows.unwrap_or(block_rows(nchan)).max(1);
     let mut cursor = 0u64;
     let mut blocks = 0;
     for block in rows.chunks(per_block) {
@@ -794,6 +863,16 @@ mod tests {
         }
         assert!(pred.check_centre((std::f64::consts::TAU, -0.5)).is_ok());
         assert!(pred.check_centre((0.0, -0.4)).is_err());
+        // An undersized explicit grid, also with nothing to predict (#655).
+        let mut pred = pred;
+        pred.opts.kernel = Some(crate::wgridder::KernelChoice {
+            index: 0,
+            nu: 96,
+            nv: 48,
+        });
+        assert!(pred.predict(&[], &freq).is_err());
+        pred.models[0].pixels.fill(0.0);
+        assert!(pred.predict(&uvw, &freq).is_err());
     }
 
     /// Every file under `dir`, by its path relative to it.
@@ -1017,6 +1096,236 @@ mod tests {
             added.push(files(&fresh));
         }
         assert!(added[0] == added[1]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Overwrite rows `0..rows` of a double column.
+    fn put(table: &Path, column: &str, rows: u64, shape: &[i64], values: &[f64]) {
+        let bytes: Vec<u8> = values.iter().flat_map(|v| v.to_ne_bytes()).collect();
+        let mut w = TableWriter::open(table, 10, std::time::Duration::from_secs(1)).unwrap();
+        w.put_column(column, 0, rows, shape, &bytes).unwrap();
+        w.flush().unwrap();
+        w.close().unwrap();
+    }
+
+    fn fresh_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// `run_case_predictor` with an `n × n` model.
+    fn sized_predictor(n: usize) -> Predictor {
+        let mut pred = run_case_predictor(vec![Some(0); 5]);
+        pred.models[0].n = n;
+        pred.models[0].pixels = vec![0.0; n * n];
+        pred.models[0].pixels[(n / 2) * n + n / 2] = 1.5;
+        pred.opts = Options {
+            nx: n,
+            ny: n,
+            epsilon: 1e-4,
+            ..pred.opts
+        };
+        pred
+    }
+
+    /// Issue #655: every refusal that does not depend on the data leaves the
+    /// table as it was, for each precision, with and without the w-term, with
+    /// rows and without, for a model and an empty one, and with MODEL_DATA
+    /// missing or holding a nonzero prediction.
+    #[test]
+    fn every_refused_option_leaves_the_table_unchanged() {
+        use crate::wgridder::{KernelChoice, kernel_count, kernel_row};
+        let wide = (0..kernel_count())
+            .find(|&i| kernel_row(i).unwrap().w == 8)
+            .unwrap();
+        let on = |n: usize, index, nu, nv| {
+            let mut p = sized_predictor(n);
+            p.opts.kernel = Some(KernelChoice { index, nu, nv });
+            p
+        };
+        let shape = |nx, ny| {
+            let mut p = sized_predictor(32);
+            (p.opts.nx, p.opts.ny) = (nx, ny);
+            p
+        };
+        let epsilon = |e| {
+            let mut p = sized_predictor(32);
+            p.opts.epsilon = e;
+            p
+        };
+        let pixel = |x, y| {
+            let mut p = sized_predictor(32);
+            (p.opts.pixsize_x, p.opts.pixsize_y) = (x, y);
+            p
+        };
+        let cell = sized_predictor(32).opts.pixsize_x;
+        let mut short = sized_predictor(32);
+        short.models[0].pixels.pop();
+        let mut no_ratio = sized_predictor(32);
+        no_ratio.opts.sigma_max = 1.0;
+        let mut other_shape = shape(30, 32);
+        other_shape.opts.kernel = on(32, 0, 30, 48).opts.kernel;
+        let small = "smaller than the 32 x 32 image";
+        let refusals = [
+            ("grid below the image in u", on(32, 0, 30, 48), small),
+            ("grid below the image in v", on(32, 0, 48, 30), small),
+            ("odd image", sized_predictor(33), "must be even"),
+            ("odd image, given grid", on(33, 0, 48, 48), "must be even"),
+            ("odd grid in u", on(32, 0, 49, 48), "must be even"),
+            ("odd grid in v", on(32, 0, 48, 49), "must be even"),
+            (
+                "grid at the ceiling in u",
+                on(32, 0, 1 << 20, 48),
+                "too large",
+            ),
+            (
+                "grid at the ceiling in v",
+                on(32, 0, 48, 1 << 20),
+                "too large",
+            ),
+            (
+                "grid below the support in u",
+                on(4, wide, 6, 8),
+                "too small",
+            ),
+            (
+                "grid below the support in v",
+                on(4, wide, 8, 6),
+                "too small",
+            ),
+            ("no such kernel", on(32, kernel_count(), 48, 48), "index"),
+            ("another shape", other_shape, "of a 32 x 32 model"),
+            ("another shape, as many pixels", shape(16, 64), "of a 32"),
+            ("pixels missing", short, "1023 pixels"),
+            ("no kernel this accurate", epsilon(1e-30), "no appropriate"),
+            ("zero accuracy", epsilon(0.0), "epsilon"),
+            ("negative accuracy", epsilon(-1e-4), "epsilon"),
+            ("undefined accuracy", epsilon(f64::NAN), "epsilon"),
+            ("zero pixel", pixel(0.0, cell), "pixel sizes"),
+            ("negative pixel", pixel(cell, -cell), "pixel sizes"),
+            ("undefined pixel", pixel(f64::NAN, cell), "pixel sizes"),
+            ("infinite pixel", pixel(cell, f64::INFINITY), "not finite"),
+            ("no image in u", shape(0, 32), "predicted as 0 x 32"),
+            ("odd shape in v", shape(32, 33), "predicted as 32 x 33"),
+            ("undefined pixel in v", pixel(cell, f64::NAN), "pixel sizes"),
+            ("no such oversampling", no_ratio, "no appropriate"),
+        ];
+        // Support 9, which only f64 takes.
+        let f64_only = on(32, 264, 48, 48);
+        assert_eq!(kernel_row(264).unwrap().w, 9);
+        // The same settings within the limits are written.
+        let legal = [sized_predictor(32), on(32, 0, 48, 48), on(4, wide, 8, 8)];
+        let dir = fresh_dir("gemclean-refusals-655");
+        let selections = [
+            Selection::default(),
+            Selection {
+                min_uvw_m: 1e12,
+                ..Selection::default()
+            },
+        ];
+        let arms = |pred: &Predictor| {
+            let mut out = Vec::new();
+            for single in [true, false] {
+                for do_wgridding in [true, false] {
+                    for empty in [false, true] {
+                        let mut p = pred.clone();
+                        (p.single, p.opts.do_wgridding) = (single, do_wgridding);
+                        if empty {
+                            p.models[0].pixels.fill(0.0);
+                        }
+                        out.push((p, format!("f32 {single}, w {do_wgridding}, empty {empty}")));
+                    }
+                }
+            }
+            out
+        };
+        let mut count = 0;
+        for column in [false, true] {
+            // The whole directory: the table and anything beside it.
+            let at = dir.join(format!("column-{column}"));
+            let ms = at.join("x.ms");
+            write_run_case(&ms, column);
+            assert!(
+                input::selected_rows(&ms, &selections[1])
+                    .unwrap()
+                    .is_empty()
+            );
+            let before = files(&at);
+            let mut calls = Vec::new();
+            for (name, pred, want) in &refusals {
+                calls.extend(
+                    arms(pred)
+                        .into_iter()
+                        .map(|(p, arm)| (*name, p, arm, *want)),
+                );
+            }
+            let wide_f32 = arms(&f64_only).into_iter().filter(|(p, _)| p.single);
+            calls.extend(wide_f32.map(|(p, arm)| ("wide kernel", p, arm, "support too large")));
+            for (name, p, arm, want) in calls {
+                for (s, sel) in selections.iter().enumerate() {
+                    let what = format!("{name}: {arm}, selection {s}, column {column}");
+                    let error = write_model_column(&ms, sel, "MODEL_DATA", &p).expect_err(&what);
+                    assert!(error.contains(want), "{what}: {error}");
+                    assert!(files(&at) == before, "{what}");
+                    count += 1;
+                }
+            }
+            for (k, pred) in legal.iter().enumerate() {
+                for (p, arm) in arms(pred) {
+                    let copy = dir.join("legal.ms");
+                    copy_dir(&ms, &copy);
+                    let done = write_model_column(&copy, &selections[0], "MODEL_DATA", &p);
+                    assert_eq!(done.expect("legal").added, !column, "{k}: {arm}");
+                    std::fs::remove_dir_all(&copy).unwrap();
+                }
+            }
+        }
+        assert_eq!(count, 26 * 32 + 16);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Issue #655: so do the refusals that depend on the rows or channels.
+    #[test]
+    fn refused_data_leave_the_table_unchanged() {
+        let dir = fresh_dir("gemclean-data-655");
+        let layout = Layout {
+            chunk_rows: Some(8),
+            block_rows: Some(20),
+            read_first: false,
+        };
+        let sel = Selection::default();
+        for column in [false, true] {
+            let at = dir.join(format!("column-{column}"));
+            // Too many w-planes, in the last block of rows only.
+            let planes = at.join("planes.ms");
+            let selected = write_run_case(&planes, column);
+            let mut far: Vec<f64> = (0..180).map(|i| (i as f64 * 0.37).sin() * 900.0).collect();
+            far[3 * *selected.last().unwrap() as usize + 2] = 1e14;
+            put(&planes, "UVW", 60, &[3], &far);
+            let channels = at.join("channels.ms");
+            write_run_case(&channels, column);
+            let freq = [1.2e9, 1.15e9, 1.1e9, 1.05e9, 1.0e9];
+            put(
+                &channels.join("SPECTRAL_WINDOW"),
+                "CHAN_FREQ",
+                1,
+                &[5],
+                &freq,
+            );
+            let before = files(&at);
+            for (ms, want) in [(&planes, "too many w planes"), (&channels, "ascending")] {
+                for single in [true, false] {
+                    let mut pred = sized_predictor(32);
+                    pred.single = single;
+                    let error = write_model_column_with(ms, &sel, "MODEL_DATA", &pred, &layout)
+                        .unwrap_err();
+                    assert!(error.contains(want), "{error}");
+                    assert!(files(&at) == before, "{want}, f32 {single}");
+                }
+            }
+        }
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
