@@ -3501,6 +3501,30 @@ BEHAVIOUR_CHANGES = {
     "0.8.0": ("calibrate",),
 }
 
+
+def _fast_subminor(img):
+    """Whether gemclean takes its `-fast-subminor` route, which up to 0.7.0
+    could diverge (#674). Only extra_args can ask for it; the last use counts."""
+    flags = ("-fast-subminor", "-no-fast-subminor")
+    given = [a for a in img.get("extra_args", ()) if a in flags]
+    return given[-1:] == ["-fast-subminor"]
+
+
+def _line_changed_080(config):
+    cube = config["line"]["cube"]
+    return cube["enable"] and _fast_subminor(cube)
+
+
+# The same for a stage whose outputs changed only with some configurations:
+# {release: {stage: test of the resolved configuration}}.
+BEHAVIOUR_CHANGES_IF = {
+    "0.8.0": {
+        "image": lambda config: _fast_subminor(config["image"]),
+        "selfcal": lambda config: _fast_subminor(config["image"]),
+        "line": _line_changed_080,
+    },
+}
+
 # Stages record the version that made them since 0.7.0 (issue #272). One
 # without a record was made by this version or an earlier one, so only the
 # rows of later releases certainly apply to it.
@@ -3512,21 +3536,35 @@ def _version_tuple(text):
     return tuple(int(g) for g in match.groups()) if match else None
 
 
-def behaviour_changes(made_by, running, stage):
-    """The releases in BEHAVIOUR_CHANGES that changed `stage` between the
-    version that made it (`made_by`) and the one `running` now, in either
-    direction; [] when either version is unknown."""
+def _releases_between(made_by, running, table):
+    """The releases of `table` after the older and up to the newer of two
+    versions, in order; [] when either version is unknown."""
     a, b = _version_tuple(made_by), _version_tuple(running)
     if a is None or b is None or a == b:
         return []
     low, high = min(a, b), max(a, b)
     return [
         version
-        for version, stages in sorted(
-            BEHAVIOUR_CHANGES.items(), key=lambda kv: _version_tuple(kv[0])
-        )
-        if stage in stages and low < _version_tuple(version) <= high
+        for version in sorted(table, key=_version_tuple)
+        if low < _version_tuple(version) <= high
     ]
+
+
+def behaviour_changes(made_by, running, stage):
+    """The releases in BEHAVIOUR_CHANGES that changed `stage` between the
+    version that made it (`made_by`) and the one `running` now, in either
+    direction; [] when either version is unknown."""
+    table = BEHAVIOUR_CHANGES
+    found = _releases_between(made_by, running, table)
+    return [version for version in found if stage in table[version]]
+
+
+def behaviour_changes_if(made_by, running, stage, config):
+    """As `behaviour_changes`, for BEHAVIOUR_CHANGES_IF with the resolved
+    `config` that made the stage."""
+    table = BEHAVIOUR_CHANGES_IF
+    found = _releases_between(made_by, running, table)
+    return [v for v in found if stage in table[v] and table[v][stage](config)]
 
 
 def stage_hash(config, stage):
@@ -3644,6 +3682,7 @@ def defaults_yaml():
 
 __all__ = [
     "BEHAVIOUR_CHANGES",
+    "BEHAVIOUR_CHANGES_IF",
     "CASA_TERMS",
     "CHAIN_STAGES",
     "CHAIN_TERMS",

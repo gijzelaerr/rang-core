@@ -448,8 +448,14 @@ counted twice. The "no dual component" count is WSClean's; GeMClean's arms agree
 
 ## 10. The PSF window diverges, and is dropped (2026-12-25, issue #674)
 
-**Cause.** The full PSF matrix is positive semidefinite, so with a gain below 2 each component taken from the exact residual
-lowers the misfit. Section 7's window sets every entry beyond half the image to zero, and the matrix that is left has
+**Cause.** The matrix of the visibility operator is positive semidefinite, so with a gain below 2 each component taken from
+the exact residual lowers the misfit. The minor loop uses the phase-centre PSF, shifted, in its place. The two are the same
+only when the PSF does not change over the field: without w-terms, or where these are small across the image. With
+w-gridding on a wide field they differ, and the shifted PSF is then in general neither symmetric nor positive. On this
+128-pixel fixture the departure is small (smallest eigenvalue below), and dropping the window is enough. On a field 17°
+wide (2,048 pixels of 30″) it is not: both routes diverge with the whole PSF too, and converge without w-gridding (#678,
+found in the review of this change; where it starts is not yet measured). So this section repairs the window's fault; it
+does not show that the loop converges in general. Section 7's window sets every entry beyond half the image to zero, and the matrix that is left has
 negative eigenvalues. On the candidate set S the loop then is a descent on a quadratic form with no minimum: along those
 modes the kept residual grows, the picks follow it, and the exact misfit rises.
 

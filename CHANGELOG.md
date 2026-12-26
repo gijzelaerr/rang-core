@@ -26,7 +26,9 @@ the release notes are the section of this file for that version.
 - `gemclean -fast-subminor` (off by default) could diverge in a deep clean without a mask, and end with a wrong or negative
   model flux (#674, also in 0.7.0). Its picks read a residual from which only the image-sized part of the PSF had been
   subtracted, as in WSClean. It now subtracts the whole PSF. Results with the option change wherever two candidate pixels
-  are more than half the image apart (`research/major-single-541.md`, section 10).
+  are more than half the image apart (`research/major-single-541.md`, section 10). From 0.8.0, resume makes image, selfcal
+  and line images of earlier versions again when their `extra_args` have the option. Very wide fields can still diverge,
+  with and without the option (#678).
 - The table writer now refuses a damaged tiled header with a duplicate file sequence number. A partial write to one
   hypercube could silently undo writes to another (#653).
 

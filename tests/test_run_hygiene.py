@@ -151,8 +151,7 @@ CODE = {"snelkat": "0.6.0", "git": "v0.6.0-1-gabc", "extension_sha256": "e" * 64
 
 @pytest.fixture
 def harness(tmp_path, monkeypatch):
-    """execute with the MS inspection, preflight and stage work replaced:
-    flag and image record that they ran."""
+    """execute with MS inspection, preflight and stage work replaced."""
     ms = tmp_path / "x.ms"
     ms.mkdir()
     ran = []
@@ -168,7 +167,7 @@ def harness(tmp_path, monkeypatch):
         return run
 
     monkeypatch.setattr(
-        pipe, "STAGE_FUNCTIONS", {"flag": stage("flag"), "image": stage("image")}
+        pipe, "STAGE_FUNCTIONS", {s: stage(s) for s in core_config.STAGES}
     )
     (tmp_path / "s.yaml").write_text(GOOD, encoding="utf-8")
     path = _config(
@@ -193,6 +192,7 @@ def harness(tmp_path, monkeypatch):
         return list(ran), lines
 
     go.path, go.tmp, go.state = path, tmp_path, tmp_path / "run" / "state.json"
+    go.config = config
     go.code = dict(CODE)
     monkeypatch.setattr(pipe, "code_identity", lambda: dict(go.code))
     return go
@@ -415,6 +415,50 @@ def test_behaviour_changes_table():
         assert changed == (["0.8.0"] if stage == "calibrate" else [])  # #615
     assert core_config.behaviour_changes(None, "0.6.0", "image") == []
     assert core_config.behaviour_changes("0.6.0", "0.6.0", "image") == []
+
+
+FAST = ["-fast-subminor"]
+
+
+@pytest.mark.parametrize(
+    "stage, image, cube, rerun",
+    [
+        ("image", FAST, [], True),
+        ("selfcal", FAST, [], True),
+        ("line", [], FAST, True),
+        ("image", [], FAST, False),
+        ("line", FAST, [], False),
+        ("image", [*FAST, "-no-fast-subminor"], [], False),
+        ("image", ["-no-fast-subminor", *FAST], [], True),
+        ("image", ["-no-multiscale-fast-subminor"], [], False),
+        ("flag", FAST, FAST, False),
+    ],
+)
+def test_fast_subminor_images_of_0_7_0_are_made_again(
+    harness, stage, image, cube, rerun
+):
+    """#674: 0.7.0's images made with the option may have diverged."""
+    raw = core_config.load(harness.path)
+    raw["image"].update(mgain=0.8, extra_args=image)
+    raw["line"] = {"cube": {"extra_args": cube}}
+    harness.config.update(core_config.validate(raw, [stage]))
+    harness.code = dict(CODE, snelkat="0.7.0")
+    assert harness([stage])[0] == [stage]
+    harness.code = dict(CODE, snelkat="0.8.0")
+    assert harness([stage], keep_stale_code=True)[0] == []
+    assert harness([stage])[0] == ([stage] if rerun else [])
+    assert harness([stage])[0] == []
+
+
+def test_an_edited_fast_subminor_stage_still_needs_force(harness):
+    harness.config["image"].update(mgain=0.8, extra_args=FAST)
+    harness.code = dict(CODE, snelkat="0.7.0")
+    harness(["image"])
+    harness.code = dict(CODE, snelkat="0.8.0")
+    harness.config["image"]["mgain"] = 0.7
+    with pytest.raises(pipe.Refused, match="different configuration.*--force image"):
+        harness(["image"])
+    assert harness(["image"], force=["image"])[0] == ["image"]
 
 
 def test_the_stage_hash_does_not_include_file_contents(harness):
