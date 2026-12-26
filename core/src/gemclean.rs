@@ -1438,6 +1438,8 @@ pub enum MinorStop {
     PeakRule,
     /// The component budget is spent.
     Budget,
+    /// The multiscale peak crossed the divergence limit.
+    Diverged,
 }
 
 /// Why the run ended.
@@ -1451,6 +1453,8 @@ pub enum StopReason {
     MajorCycles,
     /// The post-mask major cycles or final multiscale sub-minor loops ran out.
     CycleBudget,
+    /// The multiscale minor loop detected divergence.
+    Diverged,
 }
 
 /// Resyncs by cause.
