@@ -5739,9 +5739,8 @@ fn start_json(args: &Args, prefix: &str, weights: Option<&[f64]>) -> String {
     ])
 }
 
-// With an implicit input, an interrupted write to CORRECTED_DATA could
-// only have imaged DATA. Creating the output changes the default. Keep the
-// original input for this exact command, including between joint clears.
+// Creating CORRECTED_DATA changes the implicit input. Only an init mark
+// for this command tells us it imaged DATA, even between joint clears.
 fn retry_imaged_data(args: &Args, raw: &[String]) -> Result<bool, String> {
     if !args.update_model || args.model_column != "CORRECTED_DATA" {
         return Ok(false);
@@ -5750,6 +5749,7 @@ fn retry_imaged_data(args: &Args, raw: &[String]) -> Result<bool, String> {
     for ms in &args.ms_list {
         let table = crate::ms::Table::open(ms).map_err(|e| e.0)?;
         if let Some(a) = table.pending().and_then(|p| p.attempt(&args.model_column))
+            && a.operation.starts_with("model init ")
             && a.model_command() == Some(command.as_str())
         {
             return Ok(true);

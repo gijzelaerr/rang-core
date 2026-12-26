@@ -831,16 +831,13 @@ impl Main<'_> {
     }
 }
 
-/// Whether the input at `path` has a main-table column `name` (an MS is
-/// opened with [`Table::open`], its error as that gives it).
+/// Whether MAIN has `name`. A pending mark blocks both choosing the column
+/// and falling back when it has not yet been created.
 pub fn has_column(path: &Path, name: &str) -> Result<bool, String> {
     let opened = Opened::open(path)?;
     let main = opened.main();
-    let has = main.has(name);
-    if !has {
-        main.check_fallback(name)?;
-    }
-    Ok(has)
+    main.check_fallback(name)?;
+    Ok(main.has(name))
 }
 
 /// The rows of the input's main table, or None when it cannot be opened.

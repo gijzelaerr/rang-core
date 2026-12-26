@@ -33,6 +33,10 @@ the release notes are the section of this file for that version.
 
 ### Fixed
 
+- GeMClean now marks the model column in MAIN before the first write and clears the mark after the last, both for
+  `-predict` and for the model update after imaging (#682). After an interruption, snelkat refuses to read the marked
+  column until the same command finishes. With the original inputs, the rerun writes a model column byte-identical
+  to that of an uninterrupted run.
 - GeMClean now reports `Diverged` when the multiscale loop detects divergence (#681).
   The log, run and final cycle previously could disagree. A warning gives the cycle, channel
   group and Q before and after the cycle. Exit status, images and models are unchanged.

@@ -1280,14 +1280,19 @@ pub(crate) mod tests {
         }
     }
 
+    fn child_command(args: &[String]) -> Command {
+        let mut cmd = Command::new(std::env::current_exe().unwrap());
+        cmd.args([
+            "--exact",
+            "gemclean::predict::tests::interrupted_child",
+            "--nocapture",
+        ])
+        .env("MODEL_TEST_ARGS", serde_json::to_string(args).unwrap());
+        cmd
+    }
+
     fn paused(args: &[String], at: &str, hit: usize) -> Child {
-        let mut child = Command::new(std::env::current_exe().unwrap())
-            .args([
-                "--exact",
-                "gemclean::predict::tests::interrupted_child",
-                "--nocapture",
-            ])
-            .env("MODEL_TEST_ARGS", serde_json::to_string(args).unwrap())
+        let mut child = child_command(args)
             .env("MODEL_KILL_AT", at)
             .env("MODEL_HIT", hit.to_string())
             .stdin(Stdio::piped())
@@ -1448,6 +1453,13 @@ pub(crate) mod tests {
         }
     }
 
+    fn implicit_corrected_args(root: &Path, joint: bool) -> Vec<String> {
+        let mut cmd = args(root, false, "CORRECTED_DATA", joint);
+        let i = cmd.iter().position(|s| s == "-data-column").unwrap();
+        cmd.drain(i..i + 2);
+        cmd
+    }
+
     #[test]
     fn implicit_data_survives_creation_of_corrected_data() {
         let root = fresh_dir("model-implicit");
@@ -1455,9 +1467,7 @@ pub(crate) mod tests {
         let ms = root.join("a.ms");
         write_run_case(&seed, false);
         let name = "CORRECTED_DATA";
-        let mut cmd = args(&root, false, name, false);
-        let i = cmd.iter().position(|s| s == "-data-column").unwrap();
-        cmd.drain(i..i + 2);
+        let cmd = implicit_corrected_args(&root, false);
         copy_dir(&seed, &ms);
         run(&cmd);
         let want = model(&ms, name);
@@ -1471,6 +1481,64 @@ pub(crate) mod tests {
             run(&cmd);
             assert_eq!(model(&ms, name), want);
         }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    // Only the second mark remains after the first clear. A joint command
+    // can reach this point with either an init or an update on that MS.
+    fn split_corrected_write(root: &Path, existing: bool) -> Vec<String> {
+        let a = root.join("a.ms");
+        let b = root.join("b.ms");
+        write_run_case(&a, false);
+        copy_dir(&a, &b);
+        if existing {
+            let mut seed = args(root, false, "CORRECTED_DATA", false);
+            *seed.last_mut().unwrap() = b.display().to_string();
+            run(&seed);
+        }
+        let cmd = implicit_corrected_args(root, true);
+        let mut child = paused(&cmd, "finish after rename", 1);
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert!(Table::open(&a).unwrap().pending().is_none());
+        let table = Table::open(&b).unwrap();
+        let attempt = table.pending().unwrap().attempt("CORRECTED_DATA").unwrap();
+        let kind = if existing {
+            "model update "
+        } else {
+            "model init "
+        };
+        assert!(attempt.operation.starts_with(kind));
+        blocked(&b, "CORRECTED_DATA");
+        cmd
+    }
+
+    #[test]
+    fn implicit_input_retries_corrected_data_init_after_first_clear() {
+        let root = fresh_dir("model-split-init");
+        let cmd = split_corrected_write(&root, false);
+        let name = "CORRECTED_DATA";
+        let want = model(&root.join("a.ms"), name);
+        run(&cmd);
+        for ms in ["a.ms", "b.ms"] {
+            assert_eq!(model(&root.join(ms), name), want);
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn implicit_input_refuses_corrected_data_update_after_first_clear() {
+        let root = fresh_dir("model-split-update");
+        let cmd = split_corrected_write(&root, true);
+        let before = files(&root);
+        let out = child_command(&cmd).output().unwrap();
+        let error = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(2), "{error}");
+        assert!(
+            error.contains("SNEL_PENDING: model write to CORRECTED_DATA was interrupted"),
+            "{error}"
+        );
+        assert!(files(&root) == before);
         std::fs::remove_dir_all(root).unwrap();
     }
 
