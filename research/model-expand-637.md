@@ -63,3 +63,20 @@ peak RSS from `result.json`, excluding staging. Require **≤0.970** on
 wall or CPU in at least one band, **≤1.000** on all four wall and CPU
 medians and **≤1.01** on both RSS medians. Report ranges and per-block
 times. Otherwise kill. **Not decided** pending measurement.
+
+## Result on the glacier cut (2026-12-26, post hoc), and the stop
+
+The coordinator's stop rule for this item was set on 2026-12-26 before the cut: if the cut shows that less than half of the expansion's cost can go, stop, record the null and take the profile's top item instead.
+
+On glacier (Windows), one 131,072-row × 1,024-channel block, median wall per block over six paired measurements, in two runs:
+
+| Threads | NumPy (today) | Rust | Saved |
+|---|---:|---:|---:|
+| 1 | 0.808, 0.798 s | 0.615, 0.585 s | 24 %, 27 % |
+| 16 | 0.811, 0.882 s | 0.419, 0.392 s | 48 %, 56 % |
+
+The outputs are byte-identical: full-block hashes, 442 fixture items, four model arrays and 48 FITS and mask files.
+
+**Verdict: null, stopped before any nash run.** The run is split on the rule: one run saved 48 % and the other 56 %. Either way, the expansion itself is far smaller than the plan assumed. The plan priced it at about 3 s per full block, from the gaps between prediction calls on nash. The cut gives 0.8 s. At 16 threads the saving is about 0.4 s per block, so about 26 s over L's 65 full blocks (0.8 % of wall) and about 4 s on UHF. That is well below the 3 % bar. The rest of those 3 s gaps is something else, which the parent profile (`20261227-lprof`) should name.
+
+The code stays on this branch, unmerged.
