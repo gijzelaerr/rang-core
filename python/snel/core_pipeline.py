@@ -4757,8 +4757,8 @@ _GEMCLEAN_BUDGET = re.compile(
 
 
 def gemclean_stop(log):
-    """Read the last GeMClean summary, including the peak and target in Jy
-    for budget stops when present. Older logs omit both measurements."""
+    """Read the first diverged channel group or otherwise the last summary.
+    Older logs omit the peak and target in Jy."""
     found = None
     for line in Path(log).read_text(encoding="utf-8", errors="replace").splitlines():
         m = _GEMCLEAN_STOP.search(line)
@@ -4771,6 +4771,8 @@ def gemclean_stop(log):
             if budget := _GEMCLEAN_BUDGET.search(line, m.end()):
                 found["residual_peak_abs"] = float(budget[1])
                 found["target_threshold"] = float(budget[2])
+            if found["stop"] == "Diverged":
+                return found
     return found
 
 

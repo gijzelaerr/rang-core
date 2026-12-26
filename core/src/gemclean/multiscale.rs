@@ -2970,6 +2970,11 @@ pub fn run_multiscale_masked<M: Measurement>(
         let components = steps.len() - taken_before;
         let dq_exact = q_next - q;
         let gap = dq_exact - predicted;
+        // A continued mask stage can set its own minor stop. Report the
+        // multiscale end after both stages and the usual major residual.
+        if end == MultiscaleEnd::Diverged {
+            minor_stop = MinorStop::Diverged;
+        }
         super::progress(cycles.len(), first_peak, threshold, steps.len(), start);
         cycles.push(Cycle {
             index: cycles.len(),
@@ -3000,10 +3005,10 @@ pub fn run_multiscale_masked<M: Measurement>(
         residuals = next;
         residual_int = next_int;
         q = q_next;
+        if minor_stop == MinorStop::Diverged {
+            break StopReason::Diverged;
+        }
         if auto.is_some() {
-            if end == MultiscaleEnd::Diverged {
-                break StopReason::Threshold;
-            }
             if let Some(reason) = auto_stop {
                 break reason;
             }
@@ -3016,9 +3021,6 @@ pub fn run_multiscale_masked<M: Measurement>(
         if is_final {
             // Planning a final cycle does not mean its minor loop got there.
             break budget_stop.unwrap_or(StopReason::Threshold);
-        }
-        if end == MultiscaleEnd::Diverged {
-            break StopReason::Threshold;
         }
     };
     timings.total = start.elapsed().as_secs_f64();

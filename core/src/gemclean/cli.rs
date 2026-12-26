@@ -1626,7 +1626,7 @@ fn deconvolve<T: Real + Send + Sync>(
             theoretic.map_or(0.0, |b| b / args.scale),
             masking,
         )?;
-        print_multiscale(&out, theoretic);
+        print_multiscale(&out, theoretic, 0);
         report_masking(args, &[out.joined.auto.as_ref()], &[&out.joined.integrated])?;
         if args.save_masks {
             save_masks(args, scale_masks(&out))?;
@@ -1800,7 +1800,16 @@ fn report_masking(
 }
 
 /// WSClean's theoretic beam and the multiscale summary.
-fn print_multiscale(out: &multiscale::Multiscale, theoretic: Option<f64>) {
+fn print_multiscale(out: &multiscale::Multiscale, theoretic: Option<f64>, group: usize) {
+    let run = &out.joined.integrated;
+    if run.stop == StopReason::Diverged
+        && let Some(c) = run.cycles.last()
+    {
+        eprintln!(
+            "warning: gemclean multiscale Diverged in report cycle {}, channel group {group}, Q before {:e}, Q after {:e}",
+            c.index, c.q_before, c.q_after
+        );
+    }
     println!(
         "multiscale: theoretic beam {:.4}\" ({:.4} pixels), {} scales, {} sub-minor loops, end {:?}",
         theoretic.map_or(f64::NAN, |b| b.to_degrees() * 3600.0),
@@ -3502,8 +3511,8 @@ fn deconvolve_channels<T: Real + Send + Sync>(
             }
         }
         memory::mark("clean: end");
-        for r in &runs {
-            print_multiscale(r, theoretic);
+        for (group, r) in runs.iter().enumerate() {
+            print_multiscale(r, theoretic, group);
         }
         if args.save_masks {
             save_masks(args, scale_masks(&runs[0]))?;
@@ -3708,7 +3717,7 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
             masking,
         )?;
         let theoretic = (beam_pixels > 0.0).then_some(beam_pixels * args.scale);
-        print_multiscale(&r, theoretic);
+        print_multiscale(&r, theoretic, 0);
         let json = r.to_json(ms, theoretic);
         (r.joined, json)
     } else {
