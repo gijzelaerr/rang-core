@@ -58,6 +58,10 @@ Write tools exist only with `--allow-write` and carry `destructiveHint`:
 | `run` | `config`, `ms`, `run_dir`, `force`, `confirm`, `wait_seconds` | `snel run CONFIG MS` |
 | `gemclean` | `ms`, `name`, `options`, `confirm`, `wait_seconds` | `gemclean OPTIONS -name NAME MS`; options from an allowlist of gemclean's own |
 
+The `gemclean` tool accepts both `-fast-subminor` and `-no-fast-subminor`.
+It follows the same [Högbom defaults](howto/image-your-ms.md) as the CLI.
+Use `-auto-mask-nmiter` to set the masked cycle limit independently.
+
 ## MSv4 stores
 
 Wherever a tool takes `ms`, an MSv4 store (a zarr directory, `snel.msv4.is_store`)

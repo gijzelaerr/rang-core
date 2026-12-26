@@ -50,6 +50,8 @@ GEMCLEAN_OPTIONS = {
     **dict.fromkeys(
         (
             "-minor-to-threshold",
+            "-fast-subminor",
+            "-no-fast-subminor",
             "-unit-weights",
             "-no-wgridding",
             "-single",

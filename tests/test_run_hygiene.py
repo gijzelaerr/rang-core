@@ -584,10 +584,12 @@ def test_mask_threshold_resume_uses_each_stages_settings(
     harness, stage, image, selfcal, rerun
 ):
     raw = core_config.load(harness.path)
+    # Isolate #675 from the change to the Högbom default.
     raw["image"].update(mgain=0.8, threshold=0.002, auto_threshold=None)
     raw["image"].update(image)
+    raw["image"]["extra_args"] = [*image.get("extra_args", []), "-no-fast-subminor"]
     raw["selfcal"] = selfcal
-    raw["line"] = {"cube": {"extra_args": ["-threshold", "0.002"]}}
+    raw["line"] = {"cube": {"extra_args": ["-threshold", "0.002", "-no-fast-subminor"]}}
     harness.config.update(core_config.validate(raw, [stage]))
     harness.code = dict(CODE, snelkat="0.7.0")
     assert harness([stage])[0] == [stage]
@@ -598,6 +600,7 @@ def test_mask_threshold_resume_uses_each_stages_settings(
 
 
 FAST = ["-fast-subminor"]
+NO_FAST = ["-no-fast-subminor"]
 
 
 @pytest.mark.parametrize(
@@ -606,18 +609,28 @@ FAST = ["-fast-subminor"]
         ("image", FAST, [], True),
         ("selfcal", FAST, [], True),
         ("line", [], FAST, True),
-        ("image", [], FAST, False),
-        ("line", FAST, [], False),
+        ("image", [], [], True),
+        ("selfcal", [], [], True),
+        ("line", [], [], True),
+        ("image", NO_FAST, FAST, False),
+        ("line", FAST, NO_FAST, False),
         ("image", [*FAST, "-no-fast-subminor"], [], False),
         ("image", ["-no-fast-subminor", *FAST], [], True),
-        ("image", ["-no-multiscale-fast-subminor"], [], False),
+        ("image", ["-no-multiscale-fast-subminor"], [], True),
+        ("image", ["-multiscale"], [], False),
+        ("image", ["-stale-rule", "2"], [], False),
+        ("image", ["-stop-rule", "certified"], [], False),
+        ("image", ["-niter", "0"], [], False),
+        ("image", ["-nmiter", "0", "-nmiter", "10"], [], True),
+        ("image", ["-mgain-misfit", "0.5"], [], False),
+        ("image", ["-mgain-misfit", "0.5", "-minor-to-threshold"], [], True),
         ("flag", FAST, FAST, False),
     ],
 )
 def test_fast_subminor_images_of_0_7_0_are_made_again(
     harness, stage, image, cube, rerun
 ):
-    """#674: 0.7.0's images made with the option may have diverged."""
+    """#674 changed explicit fast runs. #541 changes eligible implicit ones."""
     raw = core_config.load(harness.path)
     raw["image"].update(mgain=0.8, extra_args=image)
     raw["line"] = {"cube": {"extra_args": cube}}
@@ -630,6 +643,26 @@ def test_fast_subminor_images_of_0_7_0_are_made_again(
     assert harness([stage])[0] == []
 
 
+@pytest.mark.parametrize(
+    "image, rerun",
+    [
+        ({}, False),
+        ({"extra_args": ["-minor-to-threshold"]}, True),
+        ({"extra_args": ["-mgain", "0.8"]}, True),
+        ({"mgain": 0.8, "niter": 0}, False),
+        ({"mgain": 0.8, "multiscale": True}, False),
+        ({"mgain": 0.8, "fast_subminor": False}, False),
+        ({"mgain": 0.8, "fast_subminor": False, "extra_args": FAST}, True),
+    ],
+)
+def test_fast_subminor_resume_follows_the_effective_rule(image, rerun):
+    config, errors = core_config.resolve({"version": 1, "image": image})
+    assert not errors
+    for stage in ("image", "selfcal"):
+        changed = core_config.behaviour_changes_if("0.7.0", "0.8.0", stage, config)
+        assert changed == (["0.8.0"] if rerun else [])
+
+
 def test_line_resume_combines_the_cube_and_imcontsub_rules():
     config = core_config.validate({"version": 1}, ["line"])
     line = config["line"]
@@ -638,7 +671,7 @@ def test_line_resume_combines_the_cube_and_imcontsub_rules():
         return core_config.behaviour_changes_if("0.7.0", "0.8.0", "line", config)
 
     cube = line["cube"]
-    cube["extra_args"] = ["-abs-threshold", "0.002"]
+    cube["extra_args"] = ["-abs-threshold", "0.002", "-no-fast-subminor"]
     assert changed() == []
     # Exercise both predicates if the cube ever allows no auto-threshold.
     cube["auto_threshold"] = None

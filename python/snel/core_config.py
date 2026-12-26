@@ -883,8 +883,17 @@ SCHEMA = {
         "abs_auto_mask": _k(
             None, "float?", "the automatic mask at this many Jy (-abs-auto-mask)"
         ),
+        "fast_subminor": _k(
+            None,
+            "bool?",
+            "null enables fast Högbom sub-minor loops with the -mgain or "
+            "-minor-to-threshold rule, true requires them, false restores the 0.7 defaults",
+        ),
         "auto_mask_nmiter": _k(
-            None, "int?", "major cycles after the mask is made (null: WSClean's 2)"
+            None,
+            "int?",
+            "major cycles after the mask is made (null allows 12 with fast "
+            "Högbom sub-minor loops, 2 otherwise)",
         ),
         "fits_mask": _k(
             None,
@@ -1211,7 +1220,11 @@ SCHEMA = {
             ),
             "velocity": _k(False, "bool", "a radio-velocity axis (freq_to_vel)"),
             "drop_stokes": _k(False, "bool", "no Stokes axis (remove_stokes_axis)"),
-            "extra_args": _k([], "strs", "more gemclean options"),
+            "extra_args": _k(
+                [],
+                "strs",
+                "more gemclean options, e.g. [-no-fast-subminor] for the 0.7 Högbom defaults",
+            ),
         },
         "mask": {
             "kernels_xy": _k([0.0, 3.0, 6.0], "floats", "Gaussian FWHM in pixels"),
@@ -2584,6 +2597,18 @@ def refusals(config, stages):
                 out.append(Refusal(f"image.{key}", "", "must not be negative"))
         if img["auto_mask_nmiter"] is not None and not masked:
             out.append(Refusal("image.auto_mask_nmiter", "", "needs auto_mask"))
+        if (
+            img["fast_subminor"] is True
+            and _fast_subminor_choice(img)
+            and not _fast_subminor_allowed(img)
+        ):
+            out.append(
+                Refusal(
+                    "image.fast_subminor",
+                    "",
+                    "true needs Högbom CLEAN with the -mgain or -minor-to-threshold rule",
+                )
+            )
         try:
             npol = len(parse_pol(img["pol"]))
         except ValueError:
@@ -3406,6 +3431,7 @@ HASH_DEFAULTS = {
     # (and selfcal's) hash.
     # Issue #167: no spectral-index map at the default, likewise.
     "image": {
+        "fast_subminor": None,
         "primary_beam": "none",
         "primary_beam_limit": 0.005,
         "alpha_pb": False,
@@ -3531,12 +3557,39 @@ def _absolute_masked_clean(img):
     )
 
 
+def _fast_subminor_choice(img):
+    """The last explicit switch wins over the image key. None means automatic."""
+    for flag in reversed(img.get("extra_args", ())):
+        if flag in ("-fast-subminor", "-no-fast-subminor"):
+            return flag == "-fast-subminor"
+    return img.get("fast_subminor")
+
+
+def _fast_subminor_allowed(img):
+    """Högbom with a peak or threshold rule, in gemclean's parse_args order."""
+    extra = img.get("extra_args", ())
+    if img.get("multiscale") or "-multiscale" in extra or "-stop-rule" in extra:
+        return False
+    if "-minor-to-threshold" in extra:
+        return True
+    if "-mgain-misfit" in extra or "-stale-rule" in extra:
+        return False
+    return img.get("mgain") is not None or "-mgain" in extra
+
+
 def _fast_subminor(img):
-    """Whether gemclean takes its `-fast-subminor` route, which up to 0.7.0
-    could diverge (#674). Only extra_args can ask for it; the last use counts."""
-    flags = ("-fast-subminor", "-no-fast-subminor")
-    given = [a for a in img.get("extra_args", ()) if a in flags]
-    return given[-1:] == ["-fast-subminor"]
+    """Rerun explicit fast images (#674) and those switching to fast (#541).
+    Resume does not open FITS masks to test emptiness."""
+    choice = _fast_subminor_choice(img)
+    if choice is not None:
+        return choice
+    extra = img.get("extra_args", ())
+    if "-predict" in extra or not _fast_subminor_allowed(img):
+        return False
+    values = dict(itertools.pairwise(extra))
+    return all(
+        str(values.get(f"-{key}", img.get(key))) != "0" for key in ("niter", "nmiter")
+    )
 
 
 def _selfcal_masked_clean(config):
@@ -3566,14 +3619,14 @@ BEHAVIOUR_CHANGES_IF = {
         # `nearest` with an unwritten PHASE_DIR (#671).
         "apply": _applies_nearest,
         # Automatic masks without an automatic threshold (#675) and
-        # -fast-subminor (#674).
+        # explicit or default fast Högbom (#674, #541).
         "image": lambda config: (
             _absolute_masked_clean(config["image"]) or _fast_subminor(config["image"])
         ),
         "selfcal": lambda config: (
             _selfcal_masked_clean(config) or _fast_subminor(config["image"])
         ),
-        # imcontsub (#646) or the cube's own CLEAN settings (#674, #675).
+        # imcontsub (#646) or the cube's own CLEAN settings (#674, #675, #541).
         "line": _line_changed_080,
     },
 }

@@ -12,6 +12,25 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- **GeMClean now uses fast Högbom sub-minor loops by default** when
+  `-mgain` or `-minor-to-threshold` sets the stopping rule (#541). Each
+  minor loop fixes its candidate pixels at the start, so even unmasked images
+  can change. After an automatic mask is made, the fast loop allows 12 major
+  cycles by default. Other routes, including multiscale, keep 2. An explicit
+  `-auto-mask-nmiter` still wins.
+  Use `-no-fast-subminor` to restore the full pixel search and the two-cycle
+  default. Set `image.fast_subminor: false` for image and selfcal, or
+  `line.cube.extra_args: [-no-fast-subminor]` for line cubes. From 0.8.0,
+  resume reruns earlier images, selfcal and line cubes affected by this change.
+  On **UHF R0s**, the earlier fast loop exhausted its two masked cycles
+  and missed the model-flux bound. The whole-PSF loop (#674) passed all
+  five image bounds with a limit of 12. With that limit on both routes,
+  median wall time on nash was 1,260.1 s for full search (R) and 1,005.9 s
+  for fast CLEAN (RF) across three pairs. RF/R was **0.798** for wall time
+  and **0.684** for CPU time (`research/fast-subminor-674.md`, amendment 1).
+  On **L-band R3** (WD40), the fast loop passed the frozen image bounds
+  on `9a7c0288` with the previous two-cycle limit. Costs are pending
+  (`research/fast-subminor-r3.md`, amendment 3).
 - **3C 286 and 3C 138 follow the published flux scale** (#615): the `nrao` and `pb2013` polarisation-calibrator models now follow
   Perley and Butler (2017). They were copied from CARACal's `nrao_xcal.yml`, which gives those authors' coefficients, defined
   about 1 GHz, with a reference frequency of 1.47 GHz, so Stokes I was right only there. At 578 MHz 3C 286 is now 6.2 % and
@@ -42,7 +61,7 @@ the release notes are the section of this file for that version.
   `Threshold` with the final residual peak inside the mask still near the mask level. This affected `single` mode
   always and `dual` when the loop that finished the mask left no gain for a continuation, on every CLEAN route.
   The default `image.auto_threshold` of 3 protected `snel image` and `snel run`.
-- `gemclean -fast-subminor` (off by default) could diverge in a deep clean without a mask, and end with a wrong or negative
+- `gemclean -fast-subminor` (off by default in 0.7.0) could diverge in a deep clean without a mask, and end with a wrong or negative
   model flux (#674, also in 0.7.0). Its picks read a residual from which only the image-sized part of the PSF had been
   subtracted, as in WSClean. It now subtracts the whole PSF. Results with the option change wherever two candidate pixels
   are more than half the image apart (`research/major-single-541.md`, section 10). From 0.8.0, resume makes image, selfcal

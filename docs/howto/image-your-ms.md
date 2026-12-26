@@ -96,16 +96,19 @@ v0.7.0 has no record; it takes the files as they are when the run resumes
 
 Each stage also records the code that made it (snelkat version, `git
 describe` of a checkout, the extension's SHA-256). Resuming with other code
-prints a warning and keeps the stage, unless a release between the two
-versions changed that stage's outputs (the CHANGELOG's Behaviour changes;
-0.5.0: calibrate, image, selfcal; 0.6.0: image, selfcal; 0.7.0:
-calibrate, apply, image, selfcal; 0.8.0: calibrate, apply where a `gainfield`
-is `nearest`, line with `line.imcontsub`, and image or selfcal
-where an image used an automatic mask with an absolute threshold and no
-automatic threshold, including options in `extra_args`): then the stage is
-stale and runs again, and the stages after it with it. A stage whose
-configuration or input files you changed too is still refused until `--force`. `--keep-stale-code`
-keeps it instead. Releases up to 0.6.0 recorded no version; a stage without
+prints a warning and keeps the stage unless a release between the two
+versions changed that stage's outputs. In that case the stage is stale and
+runs again, along with all later stages. The CHANGELOG lists these changes.
+
+| Release | Stages that run again |
+| --- | --- |
+| 0.5.0 | calibrate, image, selfcal |
+| 0.6.0 | image, selfcal |
+| 0.7.0 | calibrate, apply, image, selfcal |
+| 0.8.0 | calibrate, apply with a `nearest` gainfield, line with `line.imcontsub`, and image, selfcal or line cubes using fast Högbom loops explicitly or by default. Image and selfcal also rerun for an automatic mask without an automatic threshold, including options in `extra_args`. |
+
+`--keep-stale-code` keeps stages made by older code. Changes to configuration
+or input files still require `--force`. Releases up to 0.6.0 recorded no version. A stage without
 one counts as made by 0.6.0 or earlier. The single stages (`snel flag`, `calibrate`, `apply`,
 `image`, `selfcal`) take the same arguments.
 
@@ -158,5 +161,20 @@ imaged. Multiscale (`-multiscale`), masks (`-auto-mask`, `-fits-mask`),
 Stokes (`-pol IQUV`, `-join-polarizations`) and channels (`-channels-out`,
 `-join-channels`) follow WSClean 3.7; the refused options are on
 {doc}`../limits`.
+
+With `-mgain` or `-minor-to-threshold` as the stopping rule, Högbom CLEAN
+now selects candidate pixels at the start of each minor loop and allows up
+to 12 major cycles after making an automatic mask. To search all allowed
+pixels and restore the two-cycle limit, pass `-no-fast-subminor`. An explicit
+`-auto-mask-nmiter` overrides either limit. Multiscale keeps its own loop
+and two-cycle default.
+
+For `snel image` and selfcal, set `image.fast_subminor: false` to opt out.
+The default `null` follows the stopping rule. With `image.mgain: null` and
+no rule in `extra_args`, the measured rule still applies. Options in
+`extra_args` come last, so a switch there overrides `image.fast_subminor`.
+Line cubes supply
+`-mgain` by default and take `line.cube.extra_args: [-no-fast-subminor]`
+to opt out.
 
 Next: {doc}`check-results`.
