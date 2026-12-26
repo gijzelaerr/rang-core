@@ -514,8 +514,21 @@ This guards later opens in snelkat. Handles opened earlier can miss the
 mark. Locks and cache invalidation across processes are unchanged. CASA,
 WSClean and python-casacore may read mixed old and new values from a marked
 Measurement Set. This does not detect pre-existing damage, lost keywords,
-storage failures or power loss. Other writers including applies still have
-the interruption risk above. There is no automatic recovery.
+storage failures or power loss. There is no automatic recovery.
+
+These writes are not marked yet (planned for v0.9.0), and an interruption
+during one can still leave a half-written column that later reads accept:
+
+- `snel apply` and the in-place apply of a calibration to CORRECTED_DATA;
+- the copy of DATA to CORRECTED_DATA in `snel selfcal` (the 1GC copy);
+- flag writes and flag-version restores (`snel flag`, the flaggers);
+- weight writes (`initweights`, `reweight`, WEIGHT_SPECTRUM creation);
+- the `line` stage's continuum subtraction and its undo;
+- model columns written by `calmodels` and other Python writers that do not
+  go through `snel.core_model.write_model_data`.
+
+After an interrupted run of one of these, start again from a copy of the
+MS made before the run.
 
 The keyword in `table.dat` is one UTF-8 JSON string shorter than 64 KiB.
 Its absence means no mark. This example uses a dummy digest and marks one
