@@ -212,7 +212,9 @@ def _rebuild(ms, manager=None, cells=None, rows=None, no_uvw=None):
     MODEL_DATA of variable shape in `manager` holding `cells` (None: a row
     without an array), and no UVW in row `no_uvw`. The manager "Direct" is an
     IncrementalStMan with cells of fixed shape in its buckets, of which one
-    has no room for two."""
+    has no room for two. "Mixed" has larger buckets, shared with a column AUX
+    whose arrays are in another file. "Scalar" is the IncrementalStMan of
+    FIELD_ID alone, without a MODEL_DATA."""
     cols = _cols(ms)
     if rows is not None:
         cols = {n: v[:rows] for n, v in cols.items()}
@@ -227,20 +229,30 @@ def _rebuild(ms, manager=None, cells=None, rows=None, no_uvw=None):
         for n, v in cols.items()
     ]
     dminfo = None
-    if manager:
-        shape = {"shape": SHAPE, "options": 5} if manager == "Direct" else {"ndim": 2}
+    if manager == "Scalar":
+        scalar = {"TYPE": "IncrementalStMan", "NAME": "ISM", "COLUMNS": ["FIELD_ID"]}
+        dminfo = {"*1": {**scalar, "SPEC": {}}}
+    elif manager:
+        direct = manager in ("Direct", "Mixed")
+        shape = {"shape": SHAPE, "options": 5} if direct else {"ndim": 2}
         descs.append(
             core_ms_write.makearrcoldesc("MODEL_DATA", 0j, valuetype="complex", **shape)
         )
         tile = [4, 8, 64] if manager == "TiledShapeStMan" else [4, 8]
         spec = {"DEFAULTTILESHAPE": tile} if manager.startswith("Tiled") else {}
-        if manager == "Direct":
-            manager, spec = "IncrementalStMan", {"BUCKETSIZE": 16 * int(np.prod(SHAPE))}
+        columns = ["MODEL_DATA"]
+        if manager == "Mixed":
+            descs.append(core_ms_write.makearrcoldesc("AUX", 0.0, shape=[3]))
+            columns.append("AUX")
+        if direct:
+            cell = 8 * int(np.prod(SHAPE))
+            spec = {"BUCKETSIZE": cell * (2 if manager == "Direct" else 16)}
+            manager = "IncrementalStMan"
         dminfo = {
             "*1": {
                 "TYPE": manager,
                 "NAME": "TiledModel",
-                "COLUMNS": ["MODEL_DATA"],
+                "COLUMNS": columns,
                 "SPEC": spec,
             }
         }
@@ -253,6 +265,8 @@ def _rebuild(ms, manager=None, cells=None, rows=None, no_uvw=None):
                     t.putcell(n, row, v[row])
             elif nrow:
                 t.putcol(n, v)
+        if dminfo and "AUX" in dminfo["*1"]["COLUMNS"]:
+            t.putcell("AUX", 0, np.ones(3))  # the later rows share it
         for row, cell in enumerate(cells or ()):
             if cell is not None:
                 t.putcell("MODEL_DATA", row, cell)
@@ -404,6 +418,17 @@ def test_a_model_without_room_in_its_buckets_is_refused(
     _refused(work, argv, [a, b], "does not fit its bucket", capfd)
 
 
+def test_a_model_in_buckets_shared_with_an_array_column(modelled, tmp_path):
+    """The puts tried first may split a bucket that points to other arrays."""
+    _, a, b = _copies(modelled, tmp_path)
+    _rebuild(b, "Mixed", [np.zeros(SHAPE, np.complex64)] * g8.NROW)
+    argv = [*PREDICT, "-name", modelled[2]]
+    assert _core.gemclean_main([*argv, str(a), str(b)]) == 0
+    got = _cols(b)
+    assert np.array_equal(got["MODEL_DATA"], modelled[3][1])
+    assert (got["AUX"] == 1).all()
+
+
 def _enforced(tmp_path):
     """Whether a read-only file refuses this user (not root)."""
     probe = tmp_path / "probe"
@@ -423,7 +448,7 @@ def _enforced(tmp_path):
     "manager",
     [
         "", "StandardStMan", "IncrementalStMan", "Direct", "TiledShapeStMan",
-        "TiledCellStMan", "resized",
+        "TiledCellStMan", "resized", "Scalar", "no rows selected",
     ],
 )  # fmt: skip
 def test_a_read_only_file_stops_every_ms_or_none(modelled, tmp_path, capfd, manager):
@@ -434,6 +459,12 @@ def test_a_read_only_file_stops_every_ms_or_none(modelled, tmp_path, capfd, mana
     work, a, b = _copies(modelled, tmp_path)
     if manager == "resized":
         _rebuild(b, "TiledCellStMan", [np.zeros(SHAPE[::-1], np.complex64)] * g8.NROW)
+    elif manager == "Scalar":
+        _rebuild(b, manager)
+    elif manager == "no rows selected":
+        assert _core.gemclean_main([*PREDICT, "-name", modelled[2], str(b)]) == 0
+        with core_ms_write.open_table(b, readonly=False) as t:
+            t.putcol("FIELD_ID", np.ones(g8.NROW, np.int32))
     elif manager == "Direct":
         _rebuild(b, manager, list(modelled[3][1]))
     elif manager:

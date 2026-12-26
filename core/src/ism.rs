@@ -1029,6 +1029,9 @@ pub(crate) struct IsmW {
     array_path: PathBuf,
     /// The write log of a MultiFile table.
     mf: Option<crate::multifile::MfLog>,
+    /// Puts are only tried ([`IsmW::rehearse`]): the array file, which is
+    /// not open, keeps its reference counts.
+    trying: bool,
 }
 
 /// The header fields of an IncrementalStMan file.
@@ -1223,6 +1226,7 @@ impl IsmW {
             arrays,
             array_path,
             mf: crate::multifile::current(),
+            trying: false,
         })
     }
 
@@ -1304,6 +1308,7 @@ impl IsmW {
             arrays: None,
             array_path: dir.join(format!("table.f{seq}i")),
             mf: crate::multifile::current(),
+            trying: false,
         };
         s.recreate(false)?;
         s.add_rows(nrow)?;
@@ -1574,7 +1579,7 @@ impl IsmW {
     // -- reference counts (`ISMIndColumn::handleCopy/handleRemove`) ---------
 
     fn change_ref(&mut self, c: usize, value: &[u8], delta: i32) -> Result<()> {
-        if !matches!(self.cols[c].kind, IsmKind::Indirect(_)) {
+        if self.trying || !matches!(self.cols[c].kind, IsmKind::Indirect(_)) {
             return Ok(());
         }
         let offset = read_order_u64(value, self.big);
@@ -1724,6 +1729,7 @@ impl IsmW {
     pub(crate) fn rehearse(&mut self, c: usize, rows: &[u64]) -> Result<()> {
         // No bucket is ever written to make place for another.
         self.cache.size = usize::MAX;
+        self.trying = true;
         // Not a number: equal to no value, itself included.
         let value = vec![0xff; self.fixed[c] as usize];
         for &row in rows {

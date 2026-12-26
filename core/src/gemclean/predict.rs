@@ -584,6 +584,7 @@ fn check_column(
     let (ncorr, nchan) = (target.band.correlations.len(), target.band.freq.len());
     let cell = ncorr * nchan;
     let shape = vec![ncorr as i64, nchan as i64];
+    w.check_close().map_err(ms_err)?;
     if let Ok(index) = w.dat.column(name) {
         let desc = &w.dat.columns[index];
         if desc.dtype != DataType::Complex.code() || !desc.is_array() {

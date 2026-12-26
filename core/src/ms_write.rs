@@ -4040,7 +4040,12 @@ impl TsmW {
         let variable = self.fixed_cell.is_none() && !defined;
         let one_cube = self.h.is_column() && count > 0 && start + count <= self.h.nrows;
         let rows = if one_cube { 1 } else { count };
+        // The rows below `known` have the hypercube `last`.
+        let mut known = start;
         for row in start..start + rows {
+            if row < known {
+                continue;
+            }
             let cube = if self.h.is_shape() && row < self.h.nrows {
                 Some(self.cube_of(row).0).filter(|&c| c > 0)
             } else {
@@ -4055,6 +4060,11 @@ impl TsmW {
                     if cell == shape {
                         files.insert(self.h.cubes[cube].file_seq);
                         last = Some(cube);
+                        if self.h.is_shape() {
+                            let map = &self.h.row_map;
+                            let i = map.partition_point(|&r| u64::from(r) < row);
+                            known = map.get(i).map_or(row, |&r| u64::from(r)) + 1;
+                        }
                     } else if variable && self.h.is_cell() {
                         self.fits_hypercolumn(shape)?;
                         files.insert(0); // `set_cell_shape`
@@ -5867,6 +5877,10 @@ impl TableWriter {
                     }
                     let arrays = dir.join(format!("table.f{seq}i"));
                     let writable = create || std::fs::metadata(&arrays).is_ok_and(|m| m.len() > 0);
+                    if !writable {
+                        // A write opens the file of every such manager.
+                        check_writable(&dir.join(format!("table.f{seq}")))?;
+                    }
                     Mgr::Ism(Box::new(crate::ism::IsmW::open(
                         &dir,
                         *seq,
@@ -6347,6 +6361,12 @@ impl TableWriter {
         .map_err(|e| MsError(format!("{name}: {e}")))
     }
 
+    /// Refuse, changing nothing, a table whose `table.dat` cannot be
+    /// replaced, as closing the writer does even without a put.
+    pub fn check_close(&self) -> Result<()> {
+        check_replaceable(&self.dir, "table.dat")
+    }
+
     /// Refuse, changing nothing, what [`TableWriter::put_column`] of these
     /// rows would refuse for the table's structure; with `read`, also what
     /// reading them first as cells of `shape` would. A failing disk or a
@@ -6362,15 +6382,7 @@ impl TableWriter {
         let (count, slot, k, dtype) = self.put_target(name, start, count, shape)?;
         let rows = (start, count);
         let files = self.check_manager(name, slot, k, rows, shape, dtype, read)?;
-        check_replaceable(&self.dir, "table.dat")?;
         let named = |e: MsError| MsError(format!("{name}: {e}"));
-        // `open_to_check` may have opened an IncrementalStMan for reading.
-        let file = self
-            .files
-            .join(format!("table.f{}", self.dat.managers[slot].1));
-        if matches!(self.mgrs[slot], Mgr::Ism(_)) {
-            check_writable(&file).map_err(named)?;
-        }
         // A put finds these out row by row, from the array file. Only a
         // fixed-shape StandardStMan row cannot be given an array of `shape`.
         let fixed = match &self.mgrs[slot] {
@@ -6386,9 +6398,8 @@ impl TableWriter {
             }
             _ => return Ok(()),
         };
-        let mut arrays = file.into_os_string();
-        arrays.push("i");
-        let arrays = PathBuf::from(arrays);
+        let seq = self.dat.managers[slot].1;
+        let arrays = self.files.join(format!("table.f{seq}i"));
         if arrays.exists() {
             check_writable(&arrays).map_err(named)?;
         }
