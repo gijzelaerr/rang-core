@@ -34,6 +34,7 @@ nearest on the sky (the only one when the table has one; a tie is an error).
 their own solution bins (`snel.cal_apply.apply_jones`).
 """
 
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -1145,7 +1146,6 @@ def applycal_groups(
             f"{ms}: correlations {list(lay['corr_type'])}; apply needs XX, XY, YX, YY (W4)"
         )
     info = ms_info(ms)
-    has = lay["columns"]
     nchan = lay["cell"][0]
     any_weighted = any(
         c and t.kind in WEIGHT_KINDS
@@ -1154,43 +1154,22 @@ def applycal_groups(
     )
     spectrum = False
     sigma_spectrum = False
-    if any_weighted and ("WEIGHT_SPECTRUM" in has or "SIGMA_SPECTRUM" in has):
+    if any_weighted:
+        # Even a missing spectrum can be a planned column. Let the same
+        # reader check the keyword before choosing row weights or sigmas.
+        source = (
+            nullcontext(session.table)
+            if session is not None and session.table is not None
+            else core_ms.open_table(ms)
+        )
         try:
-            if session is not None and session.table is not None:
-                spectrum = (
-                    "WEIGHT_SPECTRUM" in has
-                    and core_writeback.spectrum_populated(
-                        ms,
-                        session.table,
-                        "WEIGHT_SPECTRUM",
-                        lay["cell"],
-                        nrows=lay["nrows"],
-                    )
+            with source as table:
+                spectrum = core_writeback.spectrum_populated(
+                    ms, table, "WEIGHT_SPECTRUM", lay["cell"], nrows=lay["nrows"]
                 )
-                sigma_spectrum = (
-                    "SIGMA_SPECTRUM" in has
-                    and core_writeback.spectrum_populated(
-                        ms,
-                        session.table,
-                        "SIGMA_SPECTRUM",
-                        lay["cell"],
-                        nrows=lay["nrows"],
-                    )
+                sigma_spectrum = core_writeback.spectrum_populated(
+                    ms, table, "SIGMA_SPECTRUM", lay["cell"], nrows=lay["nrows"]
                 )
-            else:
-                with core_ms.open_table(ms) as _rt:
-                    spectrum = (
-                        "WEIGHT_SPECTRUM" in has
-                        and core_writeback.spectrum_populated(
-                            ms, _rt, "WEIGHT_SPECTRUM", lay["cell"], nrows=lay["nrows"]
-                        )
-                    )
-                    sigma_spectrum = (
-                        "SIGMA_SPECTRUM" in has
-                        and core_writeback.spectrum_populated(
-                            ms, _rt, "SIGMA_SPECTRUM", lay["cell"], nrows=lay["nrows"]
-                        )
-                    )
         except core_writeback.UnsupportedLayout as exc:
             raise ApplyError(str(exc)) from exc
     scans = None if scan is None else [int(s) for s in np.atleast_1d(scan)]

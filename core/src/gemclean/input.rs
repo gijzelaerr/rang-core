@@ -525,6 +525,11 @@ pub trait RowSource: Send + Sync {
     fn nrows(&self) -> Result<u64, String>;
     /// Whether the main table has a column `name`.
     fn has_column(&self, name: &str) -> bool;
+    /// Check a substitution on every physical MS, even a member where
+    /// the planned column does not exist yet.
+    fn check_fallback(&self, _name: &str) -> Result<(), String> {
+        Ok(())
+    }
     /// Rows `start..start + count` of column `name`, cells in row order as
     /// [`Table::read_column`] returns them.
     fn read(&self, name: &str, start: u64, count: u64) -> Result<ColumnData, String>;
@@ -628,6 +633,12 @@ impl RowSource for ConcatSource {
 
     fn has_column(&self, name: &str) -> bool {
         self.tables.iter().all(|t| t.column(name).is_ok())
+    }
+
+    fn check_fallback(&self, name: &str) -> Result<(), String> {
+        self.tables
+            .iter()
+            .try_for_each(|t| t.check_fallback(name).map_err(|e| e.0))
     }
 
     fn first_cell(&self, name: &str) -> Result<Option<ColumnData>, String> {
@@ -790,6 +801,13 @@ impl Main<'_> {
         }
     }
 
+    fn check_fallback(&self, name: &str) -> Result<(), String> {
+        match self {
+            Main::Table(t) => t.check_fallback(name).map_err(|e| e.0),
+            Main::Source(s, _) => s.check_fallback(name),
+        }
+    }
+
     fn has(&self, name: &str) -> bool {
         match self {
             Main::Table(t) => t.column(name).is_ok(),
@@ -816,13 +834,13 @@ impl Main<'_> {
 /// Whether the input at `path` has a main-table column `name` (an MS is
 /// opened with [`Table::open`], its error as that gives it).
 pub fn has_column(path: &Path, name: &str) -> Result<bool, String> {
-    match source_for(path) {
-        Some(s) => Ok(s.has_column(name)),
-        None => Ok(Table::open(path)
-            .map_err(|e| e.to_string())?
-            .column(name)
-            .is_ok()),
+    let opened = Opened::open(path)?;
+    let main = opened.main();
+    let has = main.has(name);
+    if !has {
+        main.check_fallback(name)?;
     }
+    Ok(has)
 }
 
 /// The rows of the input's main table, or None when it cannot be opened.
@@ -1430,6 +1448,7 @@ fn weight_spectrum_of(
 ) -> Result<bool, String> {
     const NAME: &str = "WEIGHT_SPECTRUM";
     if main.nrows() == 0 || !main.has(NAME) {
+        main.check_fallback(NAME)?;
         return Ok(false);
     }
     let cell = match main {
@@ -1439,6 +1458,7 @@ fn weight_spectrum_of(
             .map_err(|e| format!("{}: {NAME}: {e}", path.display()))?,
     };
     let Some(data) = cell else {
+        main.check_fallback(NAME)?;
         return Ok(false);
     };
     // External row sources supply bytes without cell axes.
@@ -1446,6 +1466,7 @@ fn weight_spectrum_of(
         || data.bytes.len() != nchan * ncorr * 4
         || (!data.shape.is_empty() && data.shape != [ncorr as i64, nchan as i64])
     {
+        main.check_fallback(NAME)?;
         eprintln!(
             "gemclean: warning: {}: {NAME} row 0: expected float32 shape [{ncorr}, {nchan}], found {:?} shape {:?} ({} bytes), using WEIGHT",
             path.display(),
@@ -2601,6 +2622,95 @@ mod tests {
         )
         .unwrap();
         nrow
+    }
+
+    #[test]
+    fn pending_reads_include_c_abi_and_joint_defaults() {
+        use crate::aipsio::KeywordValue;
+        use crate::ffi_ms::*;
+        use crate::ms_write::TableWriter;
+        use std::ffi::CString;
+        use std::ptr;
+
+        let dir = std::env::temp_dir().join(format!("snel-pending-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let path = dir.join("tiny.ms");
+        let other = dir.join("clean.ms");
+        write_chunk_case(&path);
+        write_chunk_case(&other);
+        let clean = Table::open(&path)
+            .unwrap()
+            .read_column("DATA", 0, 1)
+            .unwrap();
+        let json = serde_json::json!({
+            "version":1, "nrows":23, "row_digest":"0".repeat(64),
+            "attempts":[{"id":"A7","operation":"apply","columns":[
+                {"name":"DATA","dtype":9,"shape":[4,5],"runs":[{"rows":[1,3],"channels":[[0,1,1]]}]},
+                {"name":"CORRECTED_DATA","dtype":9,"shape":[4,5],"runs":[{"rows":[0,23],"channels":[[0,5,15]]}]}
+            ]}]
+        });
+        let mut w = TableWriter::open(&path, 1, std::time::Duration::ZERO).unwrap();
+        w.put_keyword(
+            None,
+            &["SNEL_PENDING"],
+            KeywordValue::String(json.to_string()),
+        )
+        .unwrap();
+        w.close().unwrap();
+        assert!(
+            has_column(&path, "CORRECTED_DATA")
+                .unwrap_err()
+                .contains("A7")
+        );
+        let joint = ConcatSource::open(&[other, path.clone()]).unwrap();
+        assert!(
+            joint
+                .check_fallback("CORRECTED_DATA")
+                .unwrap_err()
+                .contains("tiny.ms")
+        );
+        assert!(joint.read("DATA", 23, 2).err().unwrap().contains("row 1"));
+        assert!(
+            read_ms(&path, &Selection::default())
+                .err()
+                .unwrap()
+                .contains("SNEL_PENDING")
+        );
+
+        let name = CString::new(path.to_str().unwrap()).unwrap();
+        let mut handle = ptr::null_mut();
+        let mut out = MsColumn {
+            data: ptr::null_mut(),
+            nbytes: 0,
+            nrows: 0,
+            ndim: 0,
+            shape: [0; 8],
+            dtype: 0,
+            nstrings: 0,
+        };
+        // SAFETY: live path and handle, one owned result freed exactly once.
+        unsafe {
+            assert_eq!(snelkat_core_ms_open(name.as_ptr(), &mut handle), 0);
+            assert_eq!(
+                snelkat_core_ms_read(handle, c"DATA".as_ptr(), 0, 1, &mut out),
+                0
+            );
+            assert_eq!(
+                std::slice::from_raw_parts(out.data, out.nbytes),
+                clean.bytes
+            );
+            snelkat_core_ms_free(&mut out);
+            assert_eq!(
+                snelkat_core_ms_read(handle, c"DATA".as_ptr(), 0, 0, &mut out),
+                1
+            );
+            let mut msg = [0; 1024];
+            let len = snelkat_core_ms_last_error(msg.as_mut_ptr(), msg.len());
+            assert!(std::str::from_utf8(&msg[..len]).unwrap().contains("A7"));
+            snelkat_core_ms_close(handle);
+        }
+        drop(joint);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

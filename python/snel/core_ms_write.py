@@ -361,6 +361,12 @@ class Table:
     def colnames(self):
         return list(self._columns)
 
+    def check_fallback(self, name):
+        self._writer.check_fallback(name)
+
+    def _pending_shape(self, name):
+        return self._writer.pending_shape(name)
+
     def _code(self, name):
         try:
             dtype = self._columns[name]["dtype"]
@@ -465,7 +471,13 @@ class Table:
             core_fieldcache.before_ms(self, columnname)
         cut = core_ms.reader_slice(chans)
         if cut is False:
-            return self.getcol(columnname, startrow, nrow)[:, chans]
+            return core_ms._take_channels(
+                self,
+                columnname,
+                chans,
+                count or self.nrows() - int(startrow),
+                lambda c: self.getcol(columnname, startrow, nrow, c),
+            )
         raw, nrows, cell, dtype, nstrings = self._writer.read(
             columnname, int(startrow), count, cut
         )
@@ -490,7 +502,13 @@ class Table:
             core_fieldcache.before_ms(self, columnname)
         cut = core_ms.reader_slice(chans)
         if cut is False:
-            return self._getcol_rows(columnname, rows, _raw=True)[:, chans]
+            return core_ms._take_channels(
+                self,
+                columnname,
+                chans,
+                len(rows),
+                lambda c: self._getcol_rows(columnname, rows, c, _raw=True),
+            )
         rows = np.ascontiguousarray(rows, np.uint64)
         raw, nrows, cell, dtype, nstrings = self._writer.read_rows(
             columnname, rows, cut
@@ -503,6 +521,11 @@ class Table:
         """Flush, then read one cell (None when it is undefined)."""
         if core_fieldcache._ACTIVE:  # issue #79
             core_fieldcache.before_ms(self, columnname)
+        if (
+            columnname not in self._columns
+            and self._pending_shape(columnname) is not None
+        ):
+            self.iscelldefined(columnname, rownr)
         code = self._code(columnname)
         if self._columns[columnname]["is_array"]:
             kind, shape, raw, strings = self._writer.read_cells(
@@ -829,10 +852,10 @@ def read_cells(path, columnname, startrow=0, nrow=1):
     """Cells of a column of a table nobody writes in this process
     (undefined cells as None, rows of any shape), without writing."""
     _, columns = describe(path)
-    code = columns[columnname][0]
     cells = core.extension().ms_read_cells(
         str(path), columnname, int(startrow), int(nrow)
     )
+    code = columns[columnname][0]
     return [_cell(k, s, r, st, code) for k, s, r, st in cells]
 
 

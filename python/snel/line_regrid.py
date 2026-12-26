@@ -496,6 +496,11 @@ def regrid(
     with core_ms.open_table(ms) as t:
         nrows = t.nrows
         incols = list(t.columns)
+        if datacolumn == "corrected" and "CORRECTED_DATA" not in incols:
+            core_ms.check_fallback(t, "CORRECTED_DATA")
+        for name in SPECTRA:
+            if name not in incols:
+                core_ms.check_fallback(t, name)
         sample = t.getcol("FLAG", 0, 1)
     ncorr = sample.shape[2]
     if datacolumn == "corrected":

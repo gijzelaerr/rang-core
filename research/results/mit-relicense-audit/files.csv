@@ -105,6 +105,7 @@ core/src/ms.rs,2430,c-src,casacore,LGPL-2.0-or-later,casacore 3.8.1 table format
 core/src/ms_create.rs,884,c-src,casacore,LGPL-2.0-or-later,"SetupNewTable::bindCreate, MeasurementSet::createDefaultSubtables",0,bindCreate and default subtables,-
 core/src/ms_desc.rs,469,c-src,casacore,LGPL-2.0-or-later,"BaseTable, TableDesc, ColumnSet::putFile",0,table.dat description writer,-
 core/src/ms_schema.rs,2130,d,casacore,LGPL-2.0-or-later (schema strings),"MS v2 and NewCalTable column names, comments and keywords from table.dat written by casacore 3.8.1 and CASA 6.7.6 (interface data)",2130,MS v2 and NewCalTable schema strings (data),-
+core/src/ms_pending.rs,743,a,-,-,-,0,-,-
 core/src/ms_write.rs,6610,b-copyleft,casacore,LGPL-2.0-or-later,"casacore 3.8.1 SSMBase, SSMIndex, SSMStringHandler, StManArrayFile, FilebufIO, BucketCache, TSMCube (L927-4754); the rest c-src",3830,"SSM, StManArrayFile, FilebufIO, BucketCache, TSMCube writers",-
 core/src/multifile.rs,796,b-copyleft,casacore,LGPL-2.0-or-later,"casacore MultiFile, MultiFileBase",600,MultiFile container,-
 core/src/predict.rs,607,b-permissive,codex-africanus,BSD-3-Clause,"0.4.4 rime/wsclean_predict.py, model/wsclean/spec_model.py",180,wsclean_predict and spectral model,-
