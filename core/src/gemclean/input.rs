@@ -525,6 +525,11 @@ pub trait RowSource: Send + Sync {
     fn nrows(&self) -> Result<u64, String>;
     /// Whether the main table has a column `name`.
     fn has_column(&self, name: &str) -> bool;
+    /// Check a substitution on every physical MS, even a member where
+    /// the planned column does not exist yet.
+    fn check_fallback(&self, _name: &str) -> Result<(), String> {
+        Ok(())
+    }
     /// Rows `start..start + count` of column `name`, cells in row order as
     /// [`Table::read_column`] returns them.
     fn read(&self, name: &str, start: u64, count: u64) -> Result<ColumnData, String>;
@@ -628,6 +633,12 @@ impl RowSource for ConcatSource {
 
     fn has_column(&self, name: &str) -> bool {
         self.tables.iter().all(|t| t.column(name).is_ok())
+    }
+
+    fn check_fallback(&self, name: &str) -> Result<(), String> {
+        self.tables
+            .iter()
+            .try_for_each(|t| t.check_fallback(name).map_err(|e| e.0))
     }
 
     fn first_cell(&self, name: &str) -> Result<Option<ColumnData>, String> {
@@ -790,6 +801,13 @@ impl Main<'_> {
         }
     }
 
+    fn check_fallback(&self, name: &str) -> Result<(), String> {
+        match self {
+            Main::Table(t) => t.check_fallback(name).map_err(|e| e.0),
+            Main::Source(s, _) => s.check_fallback(name),
+        }
+    }
+
     fn has(&self, name: &str) -> bool {
         match self {
             Main::Table(t) => t.column(name).is_ok(),
@@ -803,18 +821,26 @@ impl Main<'_> {
             Main::Source(s, _) => s.read(name, start, count),
         }
     }
+
+    /// The given rows and no others, of a table.
+    fn read_rows(&self, name: &str, rows: &[u64]) -> Result<ColumnData, String> {
+        match self {
+            Main::Table(t) => t.read_rows(name, rows, None).map_err(|e| e.to_string()),
+            Main::Source(..) => Err(format!("{name}: rows are read from tables only")),
+        }
+    }
 }
 
 /// Whether the input at `path` has a main-table column `name` (an MS is
 /// opened with [`Table::open`], its error as that gives it).
 pub fn has_column(path: &Path, name: &str) -> Result<bool, String> {
-    match source_for(path) {
-        Some(s) => Ok(s.has_column(name)),
-        None => Ok(Table::open(path)
-            .map_err(|e| e.to_string())?
-            .column(name)
-            .is_ok()),
+    let opened = Opened::open(path)?;
+    let main = opened.main();
+    let has = main.has(name);
+    if !has {
+        main.check_fallback(name)?;
     }
+    Ok(has)
 }
 
 /// The rows of the input's main table, or None when it cannot be opened.
@@ -1109,7 +1135,7 @@ pub fn selected_rows(path: &Path, sel: &Selection) -> Result<Vec<u64>, String> {
 }
 
 /// The UVW of `rows` (ascending), `per_block` rows at a time in their order,
-/// given to `f`; `chunk` table rows are read at once.
+/// given to `f`; see [`uvw_of`].
 pub fn selected_uvw(
     path: &Path,
     rows: &[u64],
@@ -1120,25 +1146,27 @@ pub fn selected_uvw(
     let opened = Opened::open(path)?;
     let main = opened.main();
     for block in rows.chunks(per_block.max(1)) {
-        let mut out = Vec::with_capacity(3 * block.len());
-        let mut next = 0;
-        while next < block.len() {
-            let start = block[next];
-            let end = next + block[next..].partition_point(|&r| r < start + chunk.max(1));
-            let count = block[end - 1] - start + 1;
-            let uvw = doubles(&main.read("UVW", start, count)?, "UVW")?;
-            if uvw.len() as u64 != 3 * count {
-                return Err("UVW is not three doubles per row".into());
-            }
-            for &r in &block[next..end] {
-                let at = 3 * (r - start) as usize;
-                out.extend_from_slice(&uvw[at..at + 3]);
-            }
-            next = end;
-        }
-        f(&out)?;
+        f(&uvw_of(block, chunk, |rows| main.read_rows("UVW", rows))?)?;
     }
     Ok(())
+}
+
+/// The UVW of `rows` (ascending) from `read`, which is asked for at most
+/// `chunk` rows at a time and never for a row that is not in `rows`.
+pub(crate) fn uvw_of(
+    rows: &[u64],
+    chunk: u64,
+    mut read: impl FnMut(&[u64]) -> Result<ColumnData, String>,
+) -> Result<Vec<f64>, String> {
+    let mut out = Vec::with_capacity(3 * rows.len());
+    for part in rows.chunks(chunk.max(1) as usize) {
+        let uvw = doubles(&read(part)?, "UVW")?;
+        if uvw.len() != 3 * part.len() {
+            return Err("UVW is not three doubles per row".into());
+        }
+        out.extend_from_slice(&uvw);
+    }
+    Ok(out)
 }
 
 /// Indices of the two parallel hands (or one Stokes I correlation), public
@@ -1420,6 +1448,7 @@ fn weight_spectrum_of(
 ) -> Result<bool, String> {
     const NAME: &str = "WEIGHT_SPECTRUM";
     if main.nrows() == 0 || !main.has(NAME) {
+        main.check_fallback(NAME)?;
         return Ok(false);
     }
     let cell = match main {
@@ -1429,6 +1458,7 @@ fn weight_spectrum_of(
             .map_err(|e| format!("{}: {NAME}: {e}", path.display()))?,
     };
     let Some(data) = cell else {
+        main.check_fallback(NAME)?;
         return Ok(false);
     };
     // External row sources supply bytes without cell axes.
@@ -1436,6 +1466,7 @@ fn weight_spectrum_of(
         || data.bytes.len() != nchan * ncorr * 4
         || (!data.shape.is_empty() && data.shape != [ncorr as i64, nchan as i64])
     {
+        main.check_fallback(NAME)?;
         eprintln!(
             "gemclean: warning: {}: {NAME} row 0: expected float32 shape [{ncorr}, {nchan}], found {:?} shape {:?} ({} bytes), using WEIGHT",
             path.display(),
@@ -2591,6 +2622,95 @@ mod tests {
         )
         .unwrap();
         nrow
+    }
+
+    #[test]
+    fn pending_reads_include_c_abi_and_joint_defaults() {
+        use crate::aipsio::KeywordValue;
+        use crate::ffi_ms::*;
+        use crate::ms_write::TableWriter;
+        use std::ffi::CString;
+        use std::ptr;
+
+        let dir = std::env::temp_dir().join(format!("snel-pending-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let path = dir.join("tiny.ms");
+        let other = dir.join("clean.ms");
+        write_chunk_case(&path);
+        write_chunk_case(&other);
+        let clean = Table::open(&path)
+            .unwrap()
+            .read_column("DATA", 0, 1)
+            .unwrap();
+        let json = serde_json::json!({
+            "version":1, "nrows":23, "row_digest":"0".repeat(64),
+            "attempts":[{"id":"A7","operation":"apply","columns":[
+                {"name":"DATA","dtype":9,"shape":[4,5],"runs":[{"rows":[1,3],"channels":[[0,1,1]]}]},
+                {"name":"CORRECTED_DATA","dtype":9,"shape":[4,5],"runs":[{"rows":[0,23],"channels":[[0,5,15]]}]}
+            ]}]
+        });
+        let mut w = TableWriter::open(&path, 1, std::time::Duration::ZERO).unwrap();
+        w.put_keyword(
+            None,
+            &["SNEL_PENDING"],
+            KeywordValue::String(json.to_string()),
+        )
+        .unwrap();
+        w.close().unwrap();
+        assert!(
+            has_column(&path, "CORRECTED_DATA")
+                .unwrap_err()
+                .contains("A7")
+        );
+        let joint = ConcatSource::open(&[other, path.clone()]).unwrap();
+        assert!(
+            joint
+                .check_fallback("CORRECTED_DATA")
+                .unwrap_err()
+                .contains("tiny.ms")
+        );
+        assert!(joint.read("DATA", 23, 2).err().unwrap().contains("row 1"));
+        assert!(
+            read_ms(&path, &Selection::default())
+                .err()
+                .unwrap()
+                .contains("SNEL_PENDING")
+        );
+
+        let name = CString::new(path.to_str().unwrap()).unwrap();
+        let mut handle = ptr::null_mut();
+        let mut out = MsColumn {
+            data: ptr::null_mut(),
+            nbytes: 0,
+            nrows: 0,
+            ndim: 0,
+            shape: [0; 8],
+            dtype: 0,
+            nstrings: 0,
+        };
+        // SAFETY: live path and handle, one owned result freed exactly once.
+        unsafe {
+            assert_eq!(snelkat_core_ms_open(name.as_ptr(), &mut handle), 0);
+            assert_eq!(
+                snelkat_core_ms_read(handle, c"DATA".as_ptr(), 0, 1, &mut out),
+                0
+            );
+            assert_eq!(
+                std::slice::from_raw_parts(out.data, out.nbytes),
+                clean.bytes
+            );
+            snelkat_core_ms_free(&mut out);
+            assert_eq!(
+                snelkat_core_ms_read(handle, c"DATA".as_ptr(), 0, 0, &mut out),
+                1
+            );
+            let mut msg = [0; 1024];
+            let len = snelkat_core_ms_last_error(msg.as_mut_ptr(), msg.len());
+            assert!(std::str::from_utf8(&msg[..len]).unwrap().contains("A7"));
+            snelkat_core_ms_close(handle);
+        }
+        drop(joint);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

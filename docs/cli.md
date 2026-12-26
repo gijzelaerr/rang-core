@@ -661,6 +661,7 @@ line:
     order: 3  # B-spline order
     segments: 1000.0  # knot spacing in km/s
     fit_tol: 0.0  # per cent of masked channels allowed
+    blank_noise: 0.0  # make a spectrum NaN when its continuum under the mask is noisier than this many times the channel noise (0: keep all; #670)
   qa: true  # per-channel noise and flags as JSON (L13)
 average:
   chanbin: 1  # channels averaged after flag (1: no averaging)
@@ -1077,26 +1078,31 @@ options:
 $ snel line imcontsub -h
 usage: snel line imcontsub [-h] [--prefix PREFIX] [--mask MASK]
                            [--order ORDER] [--segments SEGMENTS] [--seed SEED]
-                           [--no-jitter] [--fit-tol FIT_TOL] [--overwrite]
+                           [--no-jitter] [--fit-tol FIT_TOL]
+                           [--blank-noise BLANK_NOISE] [--overwrite]
                            cube
 
 image-plane continuum subtraction, contsub's per-pixel B-spline (L12, CARACal
 imcontsub)
 
 positional arguments:
-  cube                 the line cube (FITS, FREQ axis)
+  cube                  the line cube (FITS, FREQ axis)
 
 options:
-  -h, --help           show this help message and exit
-  --prefix PREFIX      writes PREFIX-cont.fits and PREFIX-line.fits (default
-                       <cube>-contsub)
-  --mask MASK          mask cube, non-zero on the line (e.g. SoFiA-2's)
-  --order ORDER        spline order (3)
-  --segments SEGMENTS  knot spacing in km/s (1000)
-  --seed SEED          knot jitter seed (0)
-  --no-jitter          knots on the grid
-  --fit-tol FIT_TOL    percent masked above which a spectrum is not fitted (0:
-                       fit all)
+  -h, --help            show this help message and exit
+  --prefix PREFIX       writes PREFIX-cont.fits and PREFIX-line.fits (default
+                        <cube>-contsub)
+  --mask MASK           mask cube, non-zero on the line (e.g. SoFiA-2's)
+  --order ORDER         spline order (3)
+  --segments SEGMENTS   knot spacing in km/s (1000)
+  --seed SEED           knot jitter seed (0)
+  --no-jitter           knots on the grid
+  --fit-tol FIT_TOL     percent masked above which a spectrum is not fitted
+                        (0: fit all)
+  --blank-noise BLANK_NOISE
+                        make a spectrum NaN when its continuum under the mask
+                        is noisier than this many times the channel noise (0:
+                        keep all; above 1 warns)
   --overwrite
 ```
 
@@ -2024,11 +2030,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-max-scales <n> at most n automatic scales (default 0: all that fit)
   -multiscale-scale-bias <b> bias towards larger scales, lower is stronger (default 0.6)
   -multiscale-shape <shape> tapered-quadratic (default) or gaussian
-  -minor-psf <n|2n>         the multiscale resync after each sub-minor loop: 2n (default)
-                            makes each map exact with the 2n PSF; n subtracts the
-                            components with the image-sized PSF window, circularly on a
-                            1.1x grid, as WSClean/radler do: faster, not exact between
-                            major cycles. Needs the Fourier resync (research/minor-psf-158.md)
   -multiscale-gain <g>      a sub-minor loop takes its scale's peak down by g (default 0.2)
   -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
                             (default: the memory left under -memory-limit, else half
@@ -2098,11 +2099,13 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             refused): the masked phase cleans inside the earlier masks and
                             what this run adds. One polarisation; channels joined or one
   -fast-subminor            default for Högbom with the -mgain or -minor-to-threshold
-                            rule. Each minor loop picks only among pixels that start at
-                            or above max(threshold, (1 - mgain) peak). Explicit use
-                            requires one of these rules and excludes -multiscale
-  -no-fast-subminor         restore the 0.7 Högbom defaults, searching all allowed pixels
-                            and allowing 2 masked cycles unless -auto-mask-nmiter is set
+                            rule. Each minor loop selects pixels at its start, using
+                            max(threshold, (1 - mgain) peak) with -mgain or the threshold
+                            alone with -minor-to-threshold. It subtracts the whole PSF
+                            (research/major-single-541.md, sections 6 and 10).
+                            Explicit use requires one of these rules and excludes -multiscale
+  -no-fast-subminor         search all allowed pixels and allow 2 masked cycles unless
+                            -auto-mask-nmiter is set (the previous Högbom defaults)
   -radler-residual          in dual mode, start the continued loop inside the automatic mask
                             from WSClean 3.7's approximate residual (the minor loop's model
                             convolved with the image-sized PSF, circularly on a 1.1x grid)

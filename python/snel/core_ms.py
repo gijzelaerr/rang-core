@@ -42,6 +42,18 @@ def has_reader():
     return hasattr(core.extension(), "MsTable")
 
 
+def check_fallback(table, name):
+    """A missing or unwritten column can still be an interrupted output.
+
+    Only native MS handles carry MAIN keywords. Some callers also accept
+    in-memory tables or bound read methods.
+    """
+    owner = getattr(table, "__self__", table)
+    check = getattr(owner, "check_fallback", None)
+    if check is not None:
+        check(name)
+
+
 def read_array(ms, read, name, start, count, *, allow_undefined=False):
     """Only a table's assignment metadata can establish that a cell is
     unwritten. A read callback without that probe must propagate errors."""
@@ -101,6 +113,12 @@ class Table:
     def colnames(self):
         return list(self.columns)
 
+    def check_fallback(self, name):
+        self._table.check_fallback(name)
+
+    def _pending_shape(self, name):
+        return self._table.pending_shape(name)
+
     def subtable(self, name):
         return Table(self.path / name)
 
@@ -130,7 +148,13 @@ class Table:
             core_fieldcache.before_ms(self, name)
         cut = reader_slice(chans)
         if cut is False:
-            return self.getcol(name, startrow, nrow)[:, chans]
+            return _take_channels(
+                self,
+                name,
+                chans,
+                count or self.nrows - int(startrow),
+                lambda c: self.getcol(name, startrow, nrow, c),
+            )
         raw, nrows, cell, dtype, nstrings = self._table.read(
             name, int(startrow), count, cut
         )
@@ -155,10 +179,34 @@ class Table:
             core_fieldcache.before_ms(self, name)
         cut = reader_slice(chans)
         if cut is False:
-            return self._getcol_rows(name, rows, _raw=True)[:, chans]
+            return _take_channels(
+                self,
+                name,
+                chans,
+                len(rows),
+                lambda c: self._getcol_rows(name, rows, c, _raw=True),
+            )
         rows = np.ascontiguousarray(rows, np.uint64)
         raw, nrows, cell, dtype, nstrings = self._table.read_rows(name, rows, cut)
         return core_profile.count_read(_decode(raw, nrows, cell, dtype, nstrings))
+
+
+def _take_channels(table, name, chans, nrows, read):
+    """NumPy-only cuts must not read pending channels between requested ones."""
+    shape = table._pending_shape(name)
+    if not shape:
+        return read(None)[:, chans]
+    if isinstance(chans, slice):
+        indices = np.arange(*chans.indices(shape[-1]))
+    else:
+        indices = np.arange(shape[-1])[chans]
+    if not indices.size:
+        # Only the result shape and dtype are needed. No cell is requested.
+        empty = table._getcol_rows(name, [], _raw=True)
+        return empty[:, chans].reshape((nrows, *indices.shape, *empty.shape[2:]))
+    parts = [read(slice(int(i), int(i) + 1)) for i in np.ravel(indices)]
+    data = np.concatenate(parts, axis=1)
+    return data.reshape((len(data), *np.shape(indices), *data.shape[2:]))
 
 
 def reader_slice(chans):

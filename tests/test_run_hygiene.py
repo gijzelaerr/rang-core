@@ -151,8 +151,7 @@ CODE = {"snelkat": "0.6.0", "git": "v0.6.0-1-gabc", "extension_sha256": "e" * 64
 
 @pytest.fixture
 def harness(tmp_path, monkeypatch):
-    """execute with the MS inspection, preflight and stage work replaced:
-    flag and image record that they ran."""
+    """execute with MS inspection, preflight and stage work replaced."""
     ms = tmp_path / "x.ms"
     ms.mkdir()
     ran = []
@@ -168,7 +167,7 @@ def harness(tmp_path, monkeypatch):
         return run
 
     monkeypatch.setattr(
-        pipe, "STAGE_FUNCTIONS", {"flag": stage("flag"), "image": stage("image")}
+        pipe, "STAGE_FUNCTIONS", {s: stage(s) for s in core_config.STAGES}
     )
     (tmp_path / "s.yaml").write_text(GOOD, encoding="utf-8")
     path = _config(
@@ -193,6 +192,7 @@ def harness(tmp_path, monkeypatch):
         return list(ran), lines
 
     go.path, go.tmp, go.state = path, tmp_path, tmp_path / "run" / "state.json"
+    go.config = config
     go.code = dict(CODE)
     monkeypatch.setattr(pipe, "code_identity", lambda: dict(go.code))
     return go
@@ -323,14 +323,46 @@ def test_a_stage_without_a_recorded_version_is_0_6_0_or_older(harness):
 
 
 RUN_060 = ROOT / "tests" / "data" / "run-060"
+OLD_HASHES = [
+    (
+        "0.5.0",
+        "image",
+        "empty",
+        "b3bc65e71d8beedc1e987f9329e6f4736a632b3f3591def5ddd6caea07f96b0f",
+    ),
+    (
+        "0.5.0",
+        "selfcal",
+        "empty",
+        "1dbf989074530090239c03792eff6ca40dcea60a590c8bb745b3e2d15166c3f9",
+    ),
+    (
+        "0.6.0",
+        "calibrate",
+        "on",
+        "e06e08c5c173f9b238ad9792c37eefbe26d34dbef575ab99b79954f56a448b94",
+    ),
+    (
+        "0.6.0",
+        "calibrate",
+        "off",
+        "47d3294e299e9ae81aba006478755f4379143e0a70bf40a6bacde2a2de7b4874",
+    ),
+    (
+        "0.6.0",
+        "apply",
+        "on",
+        "757624ae8c08ef7b2455a5b627a7c91ea267c81ebb9ab041193c6a3ea62ea3c0",
+    ),
+]
 CHANGED_070 = ["calibrate", "apply", "image", "selfcal"]
-CHANGED_080 = ["calibrate", "image", "selfcal", "line"]
 
 
-def _resume_060(tmp_path, monkeypatch, made_by=None, running="0.7.0"):
+def _resume_060(tmp_path, monkeypatch, made_by=None, running="0.7.0", edit=None):
     """`run` in `running` on the state of a run that rang-core 0.6.0 finished
     (written by the PyPI wheel), the stages' work replaced; `made_by` records
-    another version as the one that made its stages."""
+    another version as the one that made its stages; `edit` changes the text of
+    the configuration it resumes with."""
     ms = tmp_path / "x.ms"
     ms.mkdir()
     run = tmp_path / "x.ms.rang-run"
@@ -347,7 +379,8 @@ def _resume_060(tmp_path, monkeypatch, made_by=None, running="0.7.0"):
             entry["config_sha256"] = core_config.stage_hash(config, stage)
     (run / "state.json").write_text(json.dumps(state), encoding="utf-8")
     path = tmp_path / "config.yaml"
-    path.write_bytes((RUN_060 / "config.yaml").read_bytes())
+    text = (RUN_060 / "config.yaml").read_text(encoding="utf-8")
+    path.write_text(edit(text) if edit else text, encoding="utf-8")
     (tmp_path / "strategy.yaml").write_text(GOOD, encoding="utf-8")
     stages = list(state["stages"])
     config = core_config.validate(core_config.load(path), stages)
@@ -378,14 +411,69 @@ def test_a_finished_0_6_0_run_reruns_the_stages_0_7_0_changed(tmp_path, monkeypa
     assert any("flag: done" in t and "skipped" in t for t in lines)
 
 
-def test_a_finished_0_7_0_run_reruns_the_stages_0_8_0_changed(tmp_path, monkeypatch):
-    """The polarisation models (#615) and Högbom defaults (#541) changed.
-    Apply follows calibrate and flag is kept."""
+def test_a_finished_0_7_0_calibrate_reruns_in_0_8_0(tmp_path, monkeypatch):
+    """Issue #615: the polarisation models' Stokes I changed, so calibrate is
+    stale and the stages after it follow; flag is kept. This run's apply
+    has a `nearest` gainfield (#671)."""
     ran, lines = _resume_060(tmp_path, monkeypatch, "0.7.0", "0.8.0")
     stale = [t.split(": ")[1] for t in lines if ": stale: snelkat 0.8.0 " in t]
-    assert stale == ["calibrate", "image", "selfcal"]  # no line stage in RUN_060
+    assert stale == ["calibrate", "apply"]
     assert ran == ["calibrate", "apply", "image", "selfcal"]
     assert any("flag: done" in t and "skipped" in t for t in lines)
+
+
+@pytest.mark.parametrize("made_by", [None, "0.7.0"])
+@pytest.mark.parametrize(
+    "stage, old, new",
+    [
+        ("apply", "calwt: false", "calwt: true"),
+        ("calibrate", "refant: ", "refant: m001 # "),
+        ("image", "auto_threshold: ", "auto_threshold: 9 # "),
+        ("selfcal", "rounds: 2", "rounds: 3"),
+    ],
+)
+def test_an_edited_run_is_refused_also_where_a_release_changed_it(
+    tmp_path, monkeypatch, made_by, stage, old, new
+):
+    """Every kind of stale mark comes after the check for edits."""
+
+    def edit(text):
+        head, mark, tail = text.partition(f"\n{stage}:\n")
+        assert mark and old in tail, (stage, old)
+        return head + mark + tail.replace(old, new, 1)
+
+    with pytest.raises(pipe.Refused, match=f"{stage} finished with a different conf"):
+        _resume_060(tmp_path, monkeypatch, made_by, "0.8.0", edit)
+
+
+def test_a_default_that_a_release_changed_is_no_edit():
+    """The hashes that 0.6.0 and 0.5.0 wrote for a configuration still match
+    it, but no other one's do."""
+    state = json.loads((RUN_060 / "state.json").read_text(encoding="utf-8"))
+    raw = core_config.load(RUN_060 / "config.yaml")
+    config = core_config.validate(raw, list(state["stages"]))
+    matches = core_config.stage_hash_matches
+    for stage, entry in state["stages"].items():
+        assert matches(config, stage, entry["config_sha256"], "0.6.0"), stage
+    old = state["stages"]["selfcal"]["config_sha256"]
+    assert not matches(config, "selfcal", old, "0.7.0")  # there `auto` existed
+    for section, change in (
+        ("selfcal", {"cleanmask_dilate": 3}),
+        ("selfcal", {"solver_flags": {**config["selfcal"]["solver_flags"], "sigma": 7}}),
+        ("image", {"niter": 7}),
+    ):  # fmt: skip
+        edited = {**config, section: {**config[section], **change}}
+        assert not matches(edited, "selfcal", old, "0.6.0"), change
+    # An empty configuration's hashes, written by the 0.5.0 and 0.6.0 code;
+    # `on` with calibrate.xf_calwt: true, off by default then.
+    empty, errors = core_config.resolve({"version": 1})
+    assert not errors
+    on = core_config.resolve({"version": 1, "calibrate": {"xf_calwt": True}})[0]
+    off = core_config.resolve({"version": 1, "calibrate": {"xf_calwt": False}})[0]
+    for release, stage, configuration, digest in OLD_HASHES:
+        given = {"empty": empty, "on": on, "off": off}[configuration]
+        assert matches(given, stage, digest, release), (release, stage, configuration)
+        assert not matches(given, stage, digest, "0.7.0")
 
 
 def test_0_6_0_stage_hashes_hold_except_for_changed_defaults():
@@ -413,9 +501,252 @@ def test_behaviour_changes_table():
         changed = core_config.behaviour_changes("0.6.0", "0.7.0", stage)
         assert changed == (["0.7.0"] if stage in CHANGED_070 else [])
         changed = core_config.behaviour_changes("0.7.0", "0.8.0", stage)
-        assert changed == (["0.8.0"] if stage in CHANGED_080 else [])
+        assert changed == (["0.8.0"] if stage == "calibrate" else [])  # #615
     assert core_config.behaviour_changes(None, "0.6.0", "image") == []
     assert core_config.behaviour_changes("0.6.0", "0.6.0", "image") == []
+
+
+@pytest.mark.parametrize(
+    "stage, on",
+    [
+        ("apply", {"targets": [{"gainfield": ["", " nearest "]}]}),
+        ("line", {"cube": {"enable": True}, "imcontsub": {"enable": True}}),
+    ],
+)
+def test_behaviour_changes_of_some_configurations(stage, on):
+    """#671 and #646 changed apply only with a `nearest` gainfield and line
+    only with imcontsub on a cube."""
+
+    def changed(section, made_by="0.7.0"):
+        return core_config.behaviour_changes_if(
+            made_by, "0.8.0", stage, {stage: section}
+        )
+
+    assert changed(on) == ["0.8.0"] and changed(on, "0.8.0") == []
+    if stage == "apply":
+        assert changed({"targets": [{"gainfield": ["0"]}]}) == []
+    for part in on if stage == "line" else ():
+        assert changed({**on, part: {"enable": False}}) == []
+
+
+@pytest.mark.parametrize(
+    "stage, image, selfcal, rerun",
+    [
+        ("image", {"abs_auto_mask": 0.405}, {}, True),
+        ("image", {"auto_mask": 5}, {}, True),
+        ("image", {"auto_mask": 5, "auto_threshold": 3}, {}, False),
+        # No threshold at all is an absolute one of 0 Jy.
+        ("image", {"auto_mask": 5, "threshold": None}, {}, True),
+        ("image", {"abs_auto_mask": 0.3, "threshold": None}, {}, True),
+        ("image", {"threshold": None}, {}, False),
+        ("selfcal", {"auto_mask": 5, "threshold": None}, {}, True),
+        ("image", {}, {}, False),
+        ("image", {"extra_args": ["-abs-auto-mask", "0.3"]}, {}, True),
+        (
+            "image",
+            {"extra_args": ["-auto-mask", "5", "-auto-threshold", "0"]},
+            {},
+            False,
+        ),
+        (
+            "image",
+            {
+                "threshold": None,
+                "extra_args": ["-auto-mask", "5", "-abs-threshold", "0.002"],
+            },
+            {},
+            True,
+        ),
+        ("selfcal", {"auto_mask": 5}, {}, True),
+        ("selfcal", {"auto_mask": 5}, {"clean_cutoff": [1]}, False),
+        ("selfcal", {"abs_auto_mask": 0.3}, {"cleanmask_method": ["none"]}, False),
+        (
+            "selfcal",
+            {"threshold": None, "extra_args": ["-threshold", "0.002"]},
+            {"cleanmask_method": ["none", "wsclean", "none"], "cleanmask_thr": [5]},
+            True,
+        ),
+        # Only the final selfcal image uses an automatic mask.
+        (
+            "selfcal",
+            {},
+            {
+                "cleanmask_method": ["none", "none", "breizorro"],
+                "cleanmask_shallow": [5],
+            },
+            True,
+        ),
+        # The cube uses its own mandatory auto_threshold.
+        ("line", {"abs_auto_mask": 0.3}, {}, False),
+    ],
+)
+def test_mask_threshold_resume_uses_each_stages_settings(
+    harness, stage, image, selfcal, rerun
+):
+    raw = core_config.load(harness.path)
+    # Isolate #675 from the change to the Högbom default.
+    raw["image"].update(mgain=0.8, threshold=0.002, auto_threshold=None)
+    raw["image"].update(image)
+    raw["image"]["extra_args"] = [*image.get("extra_args", []), "-no-fast-subminor"]
+    raw["selfcal"] = selfcal
+    raw["line"] = {"cube": {"extra_args": ["-threshold", "0.002", "-no-fast-subminor"]}}
+    harness.config.update(core_config.validate(raw, [stage]))
+    harness.code = dict(CODE, snelkat="0.7.0")
+    assert harness([stage])[0] == [stage]
+    harness.code = dict(CODE, snelkat="0.8.0")
+    assert harness([stage], keep_stale_code=True)[0] == []
+    assert harness([stage])[0] == ([stage] if rerun else [])
+    assert harness([stage])[0] == []
+
+
+FAST = ["-fast-subminor"]
+NO_FAST = ["-no-fast-subminor"]
+
+
+@pytest.mark.parametrize(
+    "stage, image, cube, rerun",
+    [
+        ("image", FAST, [], True),
+        ("selfcal", FAST, [], True),
+        ("line", [], FAST, True),
+        ("image", [], [], True),
+        ("selfcal", [], [], True),
+        ("line", [], [], True),
+        ("image", NO_FAST, FAST, False),
+        ("line", FAST, NO_FAST, False),
+        ("image", [*FAST, "-no-fast-subminor"], [], False),
+        ("image", ["-no-fast-subminor", *FAST], [], True),
+        ("image", ["-no-multiscale-fast-subminor"], [], True),
+        ("image", ["-multiscale"], [], False),
+        ("image", ["-stale-rule", "2"], [], False),
+        ("image", ["-stop-rule", "certified"], [], False),
+        ("image", ["-niter", "0"], [], False),
+        ("image", ["-nmiter", "0", "-nmiter", "10"], [], True),
+        ("image", ["-mgain-misfit", "0.5"], [], False),
+        ("image", ["-mgain-misfit", "0.5", "-minor-to-threshold"], [], True),
+        ("flag", FAST, FAST, False),
+    ],
+)
+def test_fast_subminor_images_of_0_7_0_are_made_again(
+    harness, stage, image, cube, rerun
+):
+    """#674 changed explicit fast runs. #541 changes eligible implicit ones."""
+    raw = core_config.load(harness.path)
+    raw["image"].update(mgain=0.8, extra_args=image)
+    raw["line"] = {"cube": {"extra_args": cube}}
+    harness.config.update(core_config.validate(raw, [stage]))
+    harness.code = dict(CODE, snelkat="0.7.0")
+    assert harness([stage])[0] == [stage]
+    harness.code = dict(CODE, snelkat="0.8.0")
+    assert harness([stage], keep_stale_code=True)[0] == []
+    assert harness([stage])[0] == ([stage] if rerun else [])
+    assert harness([stage])[0] == []
+
+
+@pytest.mark.parametrize(
+    "image, rerun",
+    [
+        ({}, False),
+        ({"extra_args": ["-minor-to-threshold"]}, True),
+        ({"extra_args": ["-mgain", "0.8"]}, True),
+        ({"mgain": 0.8, "niter": 0}, False),
+        ({"mgain": 0.8, "multiscale": True}, False),
+        ({"mgain": 0.8, "fast_subminor": False}, False),
+        ({"mgain": 0.8, "fast_subminor": False, "extra_args": FAST}, True),
+    ],
+)
+def test_fast_subminor_resume_follows_the_effective_rule(image, rerun):
+    config, errors = core_config.resolve({"version": 1, "image": image})
+    assert not errors
+    for stage in ("image", "selfcal"):
+        changed = core_config.behaviour_changes_if("0.7.0", "0.8.0", stage, config)
+        assert changed == (["0.8.0"] if rerun else [])
+
+
+def test_line_resume_combines_the_cube_and_imcontsub_rules():
+    config = core_config.validate({"version": 1}, ["line"])
+    line = config["line"]
+
+    def changed():
+        return core_config.behaviour_changes_if("0.7.0", "0.8.0", "line", config)
+
+    cube = line["cube"]
+    cube["extra_args"] = ["-abs-threshold", "0.002", "-no-fast-subminor"]
+    assert changed() == []
+    # Exercise both predicates if the cube ever allows no auto-threshold.
+    cube["auto_threshold"] = None
+    assert changed() == ["0.8.0"]
+    line["imcontsub"]["enable"] = True
+    assert changed() == ["0.8.0"]
+    cube["enable"] = False
+    assert changed() == []
+
+
+@pytest.mark.parametrize("edit", ["configuration", "input"])
+def test_mask_threshold_upgrade_still_requires_force_for_edits(harness, edit):
+    mask = harness.tmp / "m.fits"
+    mask.write_bytes(b"mask")
+    img = harness.config["image"]
+    img.update(
+        mgain=0.8,
+        threshold=0.002,
+        auto_threshold=None,
+        auto_mask=5,
+        fits_mask=mask.name,
+    )
+    harness.code = dict(CODE, snelkat="0.7.0")
+    harness(["image"])
+    before = harness.state.read_bytes()
+    harness.code = dict(CODE, snelkat="0.8.0")
+    if edit == "configuration":
+        img["threshold"] = 0.001
+        reason = "different configuration"
+    else:
+        mask.write_bytes(b"edited")
+        reason = "other contents of image.fits_mask"
+    with pytest.raises(pipe.Refused, match=reason + ".*--force image"):
+        harness(["image"])
+    assert harness.state.read_bytes() == before
+    assert harness(["image"], force=["image"])[0] == ["image"]
+
+
+@pytest.mark.parametrize("edit", [None, "configuration", "input"])
+def test_a_changed_stage_is_refused_before_a_release_makes_it_stale(
+    harness, monkeypatch, edit
+):
+    """An upgrade must not rerun a stage whose settings or files changed too:
+    that takes --force, as without the upgrade."""
+    monkeypatch.setitem(
+        core_config.BEHAVIOUR_CHANGES_IF, "0.8.0", {"flag": lambda config: True}
+    )
+    harness.code = dict(CODE, snelkat="0.7.0")
+    harness()
+    harness.code = dict(CODE, snelkat="0.8.0")
+    if edit == "input":
+        (harness.tmp / "s.yaml").write_text(GOOD + "\n# edited\n", encoding="utf-8")
+    elif edit == "configuration":
+        state = json.loads(harness.state.read_text(encoding="utf-8"))
+        state["stages"]["flag"]["config_sha256"] = "0" * 64
+        harness.state.write_text(json.dumps(state), encoding="utf-8")
+    if edit:
+        with pytest.raises(pipe.Refused, match="flag finished with (a diff|other)"):
+            harness()
+        return
+    assert harness(keep_stale_code=True)[0] == []
+    ran, lines = harness()
+    assert ran == ["flag", "image"]
+    assert any("flag: stale: snelkat 0.8.0 changed its outputs" in t for t in lines)
+
+
+def test_an_edited_fast_subminor_stage_still_needs_force(harness):
+    harness.config["image"].update(mgain=0.8, extra_args=FAST)
+    harness.code = dict(CODE, snelkat="0.7.0")
+    harness(["image"])
+    harness.code = dict(CODE, snelkat="0.8.0")
+    harness.config["image"]["mgain"] = 0.7
+    with pytest.raises(pipe.Refused, match="different configuration.*--force image"):
+        harness(["image"])
+    assert harness(["image"], force=["image"])[0] == ["image"]
 
 
 def test_the_stage_hash_does_not_include_file_contents(harness):

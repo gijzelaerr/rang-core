@@ -120,9 +120,10 @@ def stokes_i_weight(weight, flag, corr_type):
 
 
 def _has_weight_spectrum(ms, table, ddid, cell):
-    from . import core_pipeline
+    from . import core_ms, core_pipeline
 
     if "WEIGHT_SPECTRUM" not in table.colnames() or not table.nrows:
+        core_ms.check_fallback(table, "WEIGHT_SPECTRUM")
         return False
     try:
         return core_pipeline._weight_spectrum_state(ms, table, ddid, cell)

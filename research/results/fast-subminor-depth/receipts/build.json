@@ -1,0 +1,20 @@
+{
+ "arm": "M",
+ "commit": "fdd42285b142f35c7b5df94eeedc815dbc198b24",
+ "freeze": [
+  "astropy==8.0.3",
+  "astropy-iers-data==0.2026.12.21.0.35.56",
+  "numpy==2.5.5",
+  "packaging==26.4",
+  "pyerfa==2.0.1.5",
+  "python-casacore==3.8.1",
+  "pyyaml==6.0.5",
+  "scipy==1.18.1",
+  "snelkat @ file:///home/gijs/rang-data/outputs/20261225-chain/speed/wheel-M-fdd42285/dist/snelkat-0.7.0-cp310-abi3-manylinux_2_35_x86_64.whl"
+ ],
+ "rustflags_log": "python 3.12.3 linux x86_64 rust 1.100.1 maturin 1.16.0 RUSTFLAGS=-C target-cpu=x86-64",
+ "simd_dispatch": "{\"levels\": {\"wgridder\": \"avx2\", \"gemclean\": \"avx2\", \"leakage\": \"avx2\", \"cal_apply\": \"avx2\", \"cal_diag\": \"avx2\", \"cal_delay_offset\": \"avx2\", \"cal_crosshand\": \"avx2\", \"multiscale\": \"avx2\", \"ms_write\": \"avx2\"}, \"features\": [\"sse4.2\", \"avx\", \"avx2\", \"fma\"]}",
+ "so_sha256": "0aa7c132e308f641537de6d27c62e8b2bdbc45738d74ead50491d808efe12bc5",
+ "wheel": "/home/gijs/rang-data/outputs/20261225-chain/speed/wheel-M-fdd42285/dist/snelkat-0.7.0-cp310-abi3-manylinux_2_35_x86_64.whl",
+ "wheel_sha256": "45184bea0b6e63dbc5a1c3fb02e4e879b571af296371218c01e3782c3eb3c9ca"
+}

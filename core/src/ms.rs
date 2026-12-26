@@ -23,6 +23,8 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
+use crate::ms_pending::{Pending, Rows, read_keywords};
+
 pub const MAGIC: u32 = 0xbebe_bebe;
 /// Buckets of StandardStMan and IncrementalStMan files start after a header.
 pub const BUCKET_START: u64 = 512;
@@ -809,6 +811,28 @@ impl Ssm {
         Ok(())
     }
 
+    /// (row, record offset in the array file) of an indirect column's rows.
+    fn array_offsets(
+        &self,
+        file: &mut File,
+        cache: &mut std::collections::HashMap<u32, Vec<u8>>,
+        col: usize,
+        runs: &[(u64, u64)],
+    ) -> Result<Vec<(u64, u64)>> {
+        let big = self.big;
+        let mut offsets = Vec::with_capacity(runs.iter().map(|r| r.1).sum::<u64>() as usize);
+        self.visit_runs(file, cache, col, runs, |bucket, offset, first, n, row0| {
+            for i in 0..n {
+                offsets.push((
+                    row0 + i as u64,
+                    read_u64(bucket, offset + (first + i) * 8, big)?,
+                ));
+            }
+            Ok(())
+        })?;
+        Ok(offsets)
+    }
+
     fn read(&self, desc: &ColumnDesc, col: usize, start: u64, count: u64) -> Result<ColumnData> {
         self.read_runs(desc, col, &[(start, count)])
     }
@@ -1005,22 +1029,7 @@ impl Ssm {
                 )?;
             }
             SsmKind::Indirect => {
-                let mut offsets = Vec::with_capacity(total as usize);
-                self.visit_runs(
-                    &mut file,
-                    &mut cache,
-                    col,
-                    runs,
-                    |bucket, offset, first, n, row0| {
-                        for i in 0..n {
-                            offsets.push((
-                                row0 + i as u64,
-                                read_u64(bucket, offset + (first + i) * 8, big)?,
-                            ));
-                        }
-                        Ok(())
-                    },
-                )?;
+                let offsets = self.array_offsets(&mut file, &mut cache, col, runs)?;
                 let mut ind = IndirectFile::open(&self.data_file, big)?;
                 let mut have_shape = false;
                 for &(row, offset) in &offsets {
@@ -1510,6 +1519,34 @@ impl Ism {
             }
         }
         Ok(data)
+    }
+
+    /// (first row, record offset in the array file) of each interval of an
+    /// indirect column within rows `start..start+count`.
+    fn array_offsets(&self, col: usize, start: u64, count: u64) -> Result<Vec<(u64, u64)>> {
+        let mut file = open_data(&self.data_file)?;
+        let (mut row, end) = (start, start + count);
+        let mut offsets = Vec::new();
+        while row < end {
+            let i = self.rows.partition_point(|&r| r <= row).saturating_sub(1);
+            if i + 1 >= self.rows.len() {
+                return err(format!("row {row} beyond the IncrementalStMan index"));
+            }
+            let at = BUCKET_START + u64::from(self.buckets[i]) * self.bucket_size as u64;
+            let bytes = read_at(&mut file, at, self.bucket_size)?;
+            let intervals = self.intervals(&bytes, col)?;
+            for (k, &(first, value)) in intervals.iter().enumerate() {
+                let from = (self.rows[i] + first).max(row);
+                let to = intervals
+                    .get(k + 1)
+                    .map_or(self.rows[i + 1], |&(r, _)| self.rows[i] + r);
+                if from < to.min(end) {
+                    offsets.push((from, read_u64(&bytes, 4 + value as usize, self.big)?));
+                }
+            }
+            row = self.rows[i + 1];
+        }
+        Ok(offsets)
     }
 
     /// (first local row, data offset) of the value intervals of `col` in a bucket.
@@ -2604,7 +2641,7 @@ fn unpack_bits(out: &mut [u8], src: &[u8], bit0: usize) -> Result<()> {
 /// negative length runs to the end of the axis) checked against a cell of
 /// `shape`, with the lengths resolved. A slice of fewer axes than the cell
 /// cuts its last axes (NumPy's first cell axes) and keeps the others whole.
-fn resolve_slice(slice: &[(i64, i64)], shape: &[i64]) -> Result<Vec<(i64, i64)>> {
+pub(crate) fn resolve_slice(slice: &[(i64, i64)], shape: &[i64]) -> Result<Vec<(i64, i64)>> {
     if slice.len() > shape.len() || slice.is_empty() {
         return err(format!(
             "a slice of {} axes for cells of {} axes",
@@ -2617,8 +2654,8 @@ fn resolve_slice(slice: &[(i64, i64)], shape: &[i64]) -> Result<Vec<(i64, i64)>>
         .collect();
     let mut out = Vec::with_capacity(shape.len());
     for (i, (&(start, n), &size)) in full.iter().zip(shape).enumerate() {
-        let n = if n < 0 { size - start } else { n };
-        if start < 0 || n < 1 || start + n > size {
+        let n = if n < 0 { size.saturating_sub(start) } else { n };
+        if start < 0 || n < 1 || start > size || n > size - start {
             return err(format!(
                 "slice {start}+{n} of axis {i} is outside a cell of {size}"
             ));
@@ -2772,6 +2809,7 @@ pub struct Table {
     pub nrows: u64,
     pub little_endian: bool,
     pub columns: Vec<ColumnDesc>,
+    pending: Option<Pending>,
     managers: Vec<ManagerSlot>,
     /// (manager slot, column index within the manager) per table column.
     binding: Vec<(usize, usize)>,
@@ -2825,7 +2863,7 @@ impl Table {
         let _name = c.string()?;
         let _version = c.string()?;
         let _comment = c.string()?;
-        c.skip_object()?;
+        let mut pending = read_keywords(&mut c, nrows)?;
         if desc.version != 1 {
             c.skip_object()?;
         }
@@ -2882,8 +2920,13 @@ impl Table {
             });
         }
         c.end(&desc);
-        if table.version == 1 {
-            c.skip_object()?; // keywords kept outside the description
+        if table.version == 1
+            && let Some(other) = read_keywords(&mut c, nrows)?
+        {
+            if pending.is_some() {
+                return err("duplicate SNEL_PENDING keywords");
+            }
+            pending = Some(other);
         }
         // ColumnSet: version, storage option, data managers, column bindings.
         let first = c.i32()?;
@@ -2923,6 +2966,17 @@ impl Table {
                     column.shape = shape;
                 }
                 column.fixed_shape = !column.shape.is_empty();
+            }
+        }
+        if let Some(p) = &pending {
+            for col in &columns {
+                p.check_schema(
+                    &col.name,
+                    col.dtype.code(),
+                    col.is_array,
+                    col.ndim,
+                    &col.shape,
+                )?;
             }
         }
         let mut blobs = Vec::with_capacity(n);
@@ -2967,9 +3021,24 @@ impl Table {
             nrows,
             little_endian: little,
             columns,
+            pending,
             managers,
             binding,
         })
+    }
+
+    /// The decoded snapshot, shared by all reads from this handle.
+    pub fn pending(&self) -> Option<&Pending> {
+        self.pending.as_ref()
+    }
+
+    /// Before substituting another column for this one, check the scope
+    /// of the substitution, including a planned column not yet created.
+    pub fn check_fallback(&self, name: &str) -> Result<()> {
+        if let Some(p) = &self.pending {
+            p.check(&self.path, name, Rows::Range(0, self.nrows), None)?;
+        }
+        Ok(())
     }
 
     pub fn column(&self, name: &str) -> Result<usize> {
@@ -2982,6 +3051,9 @@ impl Table {
     /// Check the cell's assignment without reading array values. A defined
     /// cell can still fail to read, e.g. if its tile is truncated (#645).
     pub fn cell_defined(&self, name: &str, row: u64) -> Result<bool> {
+        if let Some(p) = &self.pending {
+            p.check(&self.path, name, Rows::Scattered(&[row]), None)?;
+        }
         let index = self.column(name)?;
         if row >= self.nrows {
             return err(format!("{name}: row {row} outside the table"));
@@ -3034,6 +3106,57 @@ impl Table {
         }
     }
 
+    /// Check the array records of rows `start..start+count` of a column of
+    /// indirect arrays, without reading values: every shape must be readable,
+    /// and with `shape` every row must have an array of it.
+    pub(crate) fn check_arrays(
+        &self,
+        name: &str,
+        start: u64,
+        count: u64,
+        shape: Option<&[i64]>,
+    ) -> Result<()> {
+        let index = self.column(name)?;
+        let (slot, col) = self.binding[index];
+        let runs = [(start, count)];
+        let (offsets, data_file, big) = match &self.managers[slot].manager {
+            Manager::Ssm(s) => {
+                let mut file = open_data(&s.data_file)?;
+                let offsets = s.array_offsets(&mut file, &mut Default::default(), col, &runs)?;
+                (offsets, &s.data_file, s.big)
+            }
+            Manager::Ism(s) => (s.array_offsets(col, start, count)?, &s.data_file, s.big),
+            _ => return err(format!("{name} is not a column of indirect arrays")),
+        };
+        let mut arrays: Option<IndirectFile> = None;
+        let mut last = 0;
+        for (row, offset) in offsets {
+            if offset == 0 {
+                if shape.is_some() {
+                    return err(format!("row {row} has no array"));
+                }
+                continue;
+            }
+            if offset == last {
+                continue; // rows of an IncrementalStMan share an array
+            }
+            if arrays.is_none() {
+                arrays = Some(IndirectFile::open(data_file, big)?);
+            }
+            let file = arrays.as_mut().unwrap();
+            let found = file
+                .shape(offset)
+                .map_err(|e| MsError(format!("row {row}: {e}")))?;
+            last = offset;
+            if let Some(shape) = shape
+                && found != shape
+            {
+                return err(format!("row {row} has the shape {found:?}, not {shape:?}"));
+            }
+        }
+        Ok(())
+    }
+
     /// Read rows `start..start+count` of a column; `count` 0 means to the end.
     pub fn read_column(&self, name: &str, start: u64, count: u64) -> Result<ColumnData> {
         self.read_column_slice(name, start, count, None)
@@ -3051,6 +3174,14 @@ impl Table {
         count: u64,
         slice: Option<&[(i64, i64)]>,
     ) -> Result<ColumnData> {
+        if let Some(p) = &self.pending {
+            let end = if count == 0 {
+                self.nrows
+            } else {
+                start.saturating_add(count)
+            };
+            p.check(&self.path, name, Rows::Range(start, end), slice)?;
+        }
         let index = self.column(name)?;
         let desc = &self.columns[index];
         let count = if count == 0 {
@@ -3058,10 +3189,10 @@ impl Table {
         } else {
             count
         };
-        if start + count > self.nrows {
+        if start > self.nrows || count > self.nrows - start {
             return err(format!(
                 "rows {start}..{} exceed the {} rows of the table",
-                start + count,
+                start.saturating_add(count),
                 self.nrows
             ));
         }
@@ -3102,6 +3233,27 @@ impl Table {
         rows: &[u64],
         slice: Option<&[(i64, i64)]>,
     ) -> Result<ColumnData> {
+        if let Some(p) = &self.pending {
+            p.check(&self.path, name, Rows::Scattered(rows), slice)?;
+            // The legacy empty-row shape probe reads the entire column.
+            if rows.is_empty()
+                && let Some(c) = p.column(name)
+            {
+                self.column(name)?;
+                let shape = match slice {
+                    Some(s) => resolve_slice(s, &c.shape)?
+                        .into_iter()
+                        .map(|(_, n)| n)
+                        .collect(),
+                    None => c.shape.clone(),
+                };
+                return Ok(ColumnData {
+                    dtype: Some(DataType::from_code(c.dtype)?),
+                    shape,
+                    ..Default::default()
+                });
+            }
+        }
         let index = self.column(name)?;
         let desc = &self.columns[index];
         if let Some(&bad) = rows.iter().find(|&&r| r >= self.nrows) {

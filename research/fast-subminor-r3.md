@@ -4,6 +4,14 @@
 (glacier); reviewer Codex. This is a second dataset for a possible change of
 default; it decides no default. The default, and #633 arm C, are Gijs's.
 
+> **Provisional (added 2026-12-25, after the result).** #674: with `-fast-subminor` a fresh, deep, unmasked image on the gemclean
+> fixtures diverged to −7.41 Jy of model flux (3.44 Jy without the option), and the residual audit disagreed with the fast picks
+> by up to 0.85 Jy. Until that cause is known, the `-fast-subminor` speed figures (0.980 on R3 here, RF/R wall 0.792 on R0s in
+> [fast-subminor-depth.md](fast-subminor-depth.md)) are provisional. The nash records show no start model, no FITS mask and no
+> zero continued gain (#675) in any RF image of R3's RF arms, of the R0s depth run or of the 3.8 check's rF runs, and total model flux
+> (flux_m1, flux_bdsf) was within its bounds here; an audit disagreement inside a run whose bounds passed cannot be ruled out
+> from these records.
+
 ## Why
 
 [#633 step 1](compact-subminor-633.md) on R0s image 1 (nash, main `000d234f`):
@@ -282,3 +290,29 @@ Q(3.8) is one run (the image run): CPU 38,489.8 s, image CPU 19,133 s, deconvolu
     from a pixel or header difference.
 - **Disk.** Quota at most 9,226 G during the arms. `R/1752217944.ms.flagversions`
   (72 G) was not needed and is kept.
+
+## Amendment 3 (2026-12-26, before any run of it): the row again on merged main `9a7c0288`
+
+The run above used snelkat 0.7.0, whose `-fast-subminor` subtracts only the image-sized part of the
+PSF (#674). Its cost row (0.980 wall) is replaced by a run of the same plan on merged main
+`9a7c0288`, which has the whole-PSF fix (coordinator, 2026-12-26). Its bounds and pass are kept as
+the 0.7.0 record.
+
+- **Build.** R and RF both use `venv-M9a7`: `9a7c0288` built on nash with speed-main-vs-070's
+  `speed.build` (fast-subminor-674 amendment 1, same build), in place of the 0.7.0 PyPI wheel.
+  `build.json` records the commit. R's configuration is unchanged. RF is R plus `-fast-subminor`, as
+  before.
+- **Run root** `nash:~/rang-data/outputs/20261226-r3m/l/`.
+  - `R/target.ms` is hard-linked (`cp -al`) from the kept replay in `20261224-r3rf`. Nothing writes
+    to it: each arm stages its own copy. Its fingerprint is checked against
+    `ref/target-fingerprint-recheck.json` before the arms and after the last one.
+  - `env/` (SIFs, venv-py, venv-bdsf), `ref/`, `post-base/`, `arms/Q38/` and `score-q/` are copied
+    into the run root. The 1GC recheck (amendment 2) is replaced by that fingerprint check.
+- **Q(3.8) is not run again.** WSClean does not depend on the snelkat build. Its run and posts from
+  2026-12-24 are the reference, copied into the run root.
+- **Arms and order.** R-img and RF-img, their posts, rfr and the image score; then the cost pairs
+  R RF, RF R, R RF. The frozen bounds, decision rule, neighbour-load rule and harness (`r3rf.py`,
+  wrapped by `r3m.py`, which only replaces its paths and venv) are unchanged.
+- **Reported in addition, not gated:** whether repeated runs of an arm are byte-identical (as on
+  2026-12-24); the per-stage CPU of RF against R, to see whether the slower degrid, grid and image
+  (other) stages of fast-subminor-674 repeat here.

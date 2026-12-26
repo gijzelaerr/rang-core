@@ -227,11 +227,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-max-scales <n> at most n automatic scales (default 0: all that fit)
   -multiscale-scale-bias <b> bias towards larger scales, lower is stronger (default 0.6)
   -multiscale-shape <shape> tapered-quadratic (default) or gaussian
-  -minor-psf <n|2n>         the multiscale resync after each sub-minor loop: 2n (default)
-                            makes each map exact with the 2n PSF; n subtracts the
-                            components with the image-sized PSF window, circularly on a
-                            1.1x grid, as WSClean/radler do: faster, not exact between
-                            major cycles. Needs the Fourier resync (research/minor-psf-158.md)
   -multiscale-gain <g>      a sub-minor loop takes its scale's peak down by g (default 0.2)
   -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
                             (default: the memory left under -memory-limit, else half
@@ -301,11 +296,13 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             refused): the masked phase cleans inside the earlier masks and
                             what this run adds. One polarisation; channels joined or one
   -fast-subminor            default for Högbom with the -mgain or -minor-to-threshold
-                            rule. Each minor loop picks only among pixels that start at
-                            or above max(threshold, (1 - mgain) peak). Explicit use
-                            requires one of these rules and excludes -multiscale
-  -no-fast-subminor         restore the 0.7 Högbom defaults, searching all allowed pixels
-                            and allowing 2 masked cycles unless -auto-mask-nmiter is set
+                            rule. Each minor loop selects pixels at its start, using
+                            max(threshold, (1 - mgain) peak) with -mgain or the threshold
+                            alone with -minor-to-threshold. It subtracts the whole PSF
+                            (research/major-single-541.md, sections 6 and 10).
+                            Explicit use requires one of these rules and excludes -multiscale
+  -no-fast-subminor         search all allowed pixels and allow 2 masked cycles unless
+                            -auto-mask-nmiter is set (the previous Högbom defaults)
   -radler-residual          in dual mode, start the continued loop inside the automatic mask
                             from WSClean 3.7's approximate residual (the minor loop's model
                             convolved with the image-sized PSF, circularly on a 1.1x grid)
@@ -697,6 +694,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         ..MultiscaleSettings::default()
     };
     let (mut ms_on, mut ms_option) = (false, None::<&str>);
+    let (mut size_given, mut scale_given) = (false, false);
     let mut i = 0;
     let mut positional = Vec::new();
     let (mut mgain_given, mut misfit_given, mut to_threshold) = (false, false, false);
@@ -735,8 +733,12 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                     return Err("gemclean images square fields: -size W H needs W = H".into());
                 }
                 a.size = w;
+                size_given = true;
             }
-            "-scale" => a.scale = parse_angle(&value(&mut i)?)?,
+            "-scale" => {
+                a.scale = parse_angle(&value(&mut i)?)?;
+                scale_given = true;
+            }
             "-weight" => {
                 a.weight = match value(&mut i)?.as_str() {
                     "natural" => WeightClass::Natural,
@@ -989,12 +991,12 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                 ms_option = Some(flag);
             }
             "-minor-psf" => {
-                ms.minor_psf_n = match value(&mut i)?.as_str() {
-                    "n" => true,
-                    "2n" => false,
-                    other => return Err(format!("-minor-psf: n or 2n, not {other}")),
-                };
-                ms_option = Some(flag);
+                return Err(
+                    "-minor-psf was removed: with n a deep clean without a mask could diverge \
+                     (research/minor-psf-158.md). Leave the option out; the exact 2n PSF is \
+                     always used"
+                        .into(),
+                );
             }
             "-multiscale-shape" => {
                 ms.shape = match value(&mut i)?.as_str() {
@@ -1061,13 +1063,11 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     a.ms_list = positional.iter().map(PathBuf::from).collect();
     // -predict takes the size and scale from the model images (and checks
     // them against -size and -scale when given).
-    if !(a.predict && a.size == 0) && (a.size < 2 || !a.size.is_multiple_of(2)) {
+    if (size_given || !a.predict) && (a.size < 2 || !a.size.is_multiple_of(2)) {
         return Err("-size must be an even number of pixels".into());
     }
-    if !(a.predict && a.scale == 0.0)
-        && a.scale.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater)
-    {
-        return Err("-scale must be positive".into());
+    if (scale_given || !a.predict) && !(a.scale > 0.0 && a.scale.is_finite()) {
+        return Err("-scale must be positive and finite".into());
     }
     doppler_options(&mut a)?;
     if a.channels_out == 0 || a.average_channels == 0 {
@@ -1228,13 +1228,6 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     }
     if let Some(flag) = ms_option.filter(|_| !ms_on) {
         return Err(format!("{flag} needs -multiscale"));
-    }
-    if ms_on && ms.minor_psf_n && !ms.uses_fourier() {
-        return Err(
-            "-minor-psf n needs the multiscale Fourier resync: not with \
-             -no-multiscale-fourier-resync or -multiscale-shape gaussian (research/minor-psf-158.md)"
-                .into(),
-        );
     }
     if a.radler_residual
         && (ms_on || a.auto_mask.is_none() || a.auto_mask.as_ref().is_some_and(|m| m.single))
@@ -1403,9 +1396,7 @@ fn make_beam(
     patch: usize,
     columns: usize,
 ) -> Result<Beam, String> {
-    if let Some(ms) = args.multiscale.as_ref().filter(|m| m.minor_psf_n) {
-        Beam::convolving_window_in(n, psf2n, patch, ms.single)
-    } else if let Some(ms) = &args.multiscale {
+    if let Some(ms) = &args.multiscale {
         Beam::convolving_in(n, psf2n, patch, columns, ms.single)
     } else {
         Beam::from_double_band(n, psf2n, patch, columns)
@@ -1638,7 +1629,7 @@ fn deconvolve<T: Real + Send + Sync>(
             theoretic.map_or(0.0, |b| b / args.scale),
             masking,
         )?;
-        print_multiscale(&out, theoretic);
+        print_multiscale(&out, theoretic, 0);
         report_masking(args, &[out.joined.auto.as_ref()], &[&out.joined.integrated])?;
         if args.save_masks {
             save_masks(args, scale_masks(&out))?;
@@ -1812,7 +1803,16 @@ fn report_masking(
 }
 
 /// WSClean's theoretic beam and the multiscale summary.
-fn print_multiscale(out: &multiscale::Multiscale, theoretic: Option<f64>) {
+fn print_multiscale(out: &multiscale::Multiscale, theoretic: Option<f64>, group: usize) {
+    let run = &out.joined.integrated;
+    if run.stop == StopReason::Diverged
+        && let Some(c) = run.cycles.last()
+    {
+        eprintln!(
+            "warning: gemclean multiscale Diverged in report cycle {}, channel group {group}, Q before {:e}, Q after {:e}",
+            c.index, c.q_before, c.q_after
+        );
+    }
     println!(
         "multiscale: theoretic beam {:.4}\" ({:.4} pixels), {} scales, {} sub-minor loops, end {:?}",
         theoretic.map_or(f64::NAN, |b| b.to_degrees() * 3600.0),
@@ -3419,7 +3419,7 @@ fn deconvolve_channels<T: Real + Send + Sync>(
                 columns,
                 beam_pixels: theoretic.map_or(0.0, |b| b / args.scale),
             };
-            replay::dump(dir, k, n, &channel)?;
+            replay::dump(dir, k, weights.len(), n, &channel)?;
         }
         measurements.push(m);
         memory::mark(&format!("channel {}: psf and beam", measurements.len() - 1));
@@ -3514,8 +3514,8 @@ fn deconvolve_channels<T: Real + Send + Sync>(
             }
         }
         memory::mark("clean: end");
-        for r in &runs {
-            print_multiscale(r, theoretic);
+        for (group, r) in runs.iter().enumerate() {
+            print_multiscale(r, theoretic, group);
         }
         if args.save_masks {
             save_masks(args, scale_masks(&runs[0]))?;
@@ -3720,7 +3720,7 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
             masking,
         )?;
         let theoretic = (beam_pixels > 0.0).then_some(beam_pixels * args.scale);
-        print_multiscale(&r, theoretic);
+        print_multiscale(&r, theoretic, 0);
         let json = r.to_json(ms, theoretic);
         (r.joined, json)
     } else {
@@ -5751,13 +5751,25 @@ fn start_json(args: &Args, prefix: &str, weights: Option<&[f64]>) -> String {
 /// Predict `-name`'s model images into the model column (research/g6-predict.md).
 fn write_model(args: &Args) -> Result<String, String> {
     if args.ms_list.len() <= 1 {
-        let (w, seconds) = write_model_to(args, &args.ms)?;
+        let (w, seconds) = write_model_to(args, &args.ms, &mut None, None)?;
         return Ok(written_json(&w, seconds));
     }
     // Issue #135: the model column of each MS, from the same model images.
-    let mut out = Vec::new();
+    // All are checked before the first is written (issue #669). The images
+    // are read once, and each write takes the rows its check found.
+    let mut models = None;
+    let mut checked = Vec::new();
     for ms in &args.ms_list {
-        let (w, seconds) = write_model_to(args, ms)?;
+        let (sel, pred) = model_predictor(args, ms, &mut models)?;
+        checked.push(
+            predict::check_model_column(ms, &sel, &args.model_column, &pred)
+                .map_err(|e| format!("{}: {e}", ms.display()))?,
+        );
+        models = Some(pred.models);
+    }
+    let mut out = Vec::new();
+    for (ms, checked) in args.ms_list.iter().zip(checked) {
+        let (w, seconds) = write_model_to(args, ms, &mut models, Some(checked))?;
         let one = written_json(&w, seconds);
         out.push(format!(
             "{{\"ms\": {}, {}",
@@ -5768,8 +5780,13 @@ fn write_model(args: &Args) -> Result<String, String> {
     Ok(arr(&out))
 }
 
-fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), String> {
-    let t = Instant::now();
+/// The selection of the rows of `ms` the model is predicted for, and its
+/// predictor, with the model images taken from `models` or read.
+fn model_predictor(
+    args: &Args,
+    ms: &Path,
+    models: &mut Option<Vec<predict::ModelImage>>,
+) -> Result<(Selection, predict::Predictor), String> {
     let sel = Selection {
         field: args.field,
         scans: args.scans.clone(),
@@ -5778,8 +5795,12 @@ fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), Str
         ..Selection::default()
     };
     let band = input::band(ms, &sel)?;
-    let pred = predict::Predictor::from_files(
-        &args.name,
+    let models = match models.take() {
+        Some(models) => models,
+        None => predict::read_models(&args.name, args.channels_out)?,
+    };
+    let pred = predict::Predictor::for_channels(
+        models,
         &band.freq,
         args.channels_out,
         args.channel_range,
@@ -5805,7 +5826,22 @@ fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), Str
             args.scale.to_degrees() * 3600.0
         ));
     }
-    let w = predict::write_model_column(ms, &sel, &args.model_column, &pred)?;
+    Ok((sel, pred))
+}
+
+fn write_model_to(
+    args: &Args,
+    ms: &Path,
+    models: &mut Option<Vec<predict::ModelImage>>,
+    checked: Option<predict::Checked>,
+) -> Result<(predict::Written, f64), String> {
+    let t = Instant::now();
+    let (sel, pred) = model_predictor(args, ms, models)?;
+    let column = &args.model_column;
+    let w = match checked {
+        Some(checked) => predict::write_checked_column(ms, column, &pred, checked)?,
+        None => predict::write_model_column(ms, &sel, column, &pred)?,
+    };
     let seconds = t.elapsed().as_secs_f64();
     println!(
         "{}: {} of {} rows predicted into {} ({}{} channels from {} model image(s), {} blocks, {:.2} s)",
@@ -5819,6 +5855,7 @@ fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), Str
         w.blocks,
         seconds
     );
+    *models = Some(pred.models);
     Ok((w, seconds))
 }
 
@@ -6828,6 +6865,12 @@ mod tests {
             ..MultiscaleSettings::default()
         };
         assert_eq!(a.multiscale, Some(single.clone()));
+        for value in ["n", "2n"] {
+            let e = parse(&format!(
+                "-size 64 64 -scale 2asec -multiscale -minor-psf {value} x.ms"
+            ));
+            assert!(e.err().unwrap().starts_with("-minor-psf was removed"));
+        }
         let a = parse("-size 64 64 -scale 2asec -multiscale -multiscale-single x.ms").unwrap();
         assert_eq!(a.multiscale, Some(single));
         let a = parse("-size 64 64 -scale 2asec -multiscale -multiscale-double x.ms").unwrap();

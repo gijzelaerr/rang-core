@@ -75,18 +75,107 @@ def resolve_run(path):
     raise FileNotFoundError(f"{path}: no state.json here or in {beside}")
 
 
-def _read_json(path):
-    try:
-        return legacy.modern(json.loads(Path(path).read_text(encoding="utf-8")))
-    except (OSError, ValueError):
+# What the report reads of each file: a dict lists the keys it needs ("*": every
+# key), a one-item list the items, a type the value (null: not measured), and
+# `(None, shape)` a part that can be null (a round without a solve).
+_GROUP = {"flagged_before": float, "flagged_after": float}
+_FLAG_SUMMARY = {**_GROUP, "groups": [_GROUP]}
+_SELFCAL_SUMMARY = {
+    **_FLAG_SUMMARY,
+    "fields": [{"rounds": [{"term": {}, "solve": (None, {})}]}],
+}
+_INDEX = {"stages": {"*": {"receipt": str}}}
+_RECEIPT = {"timings": {"wall_seconds": float, "peak_rss_mb": float}}
+_STAGE = {"status": str, "attempts": float, "seconds": float}
+_STAGE.update(started=str, finished=str, summary=_FLAG_SUMMARY)
+_STATE = {"ms": str, "stages": {"*": _STAGE}}
+
+
+def _checked(value, shape, name, problems):
+    """`value` as `shape` describes it: a part of another type is replaced by
+    an empty one and named in `problems`."""
+    if isinstance(shape, tuple):
+        if value is None:
+            return None
+        shape = shape[1]
+    if isinstance(shape, type):
+        kinds = (int, float) if shape is float else shape
+        if value is None or (isinstance(value, kinds) and value is not True
+                             and value is not False):  # fmt: skip
+            return value
+        problems.append(f"{name} is not a {'string' if shape is str else 'number'}")
         return None
+    if not isinstance(value, type(shape)):
+        kind = "object" if isinstance(shape, dict) else "array"
+        problems.append(f"{name or 'the file'} is not a JSON {kind}")
+        return type(shape)()
+    if isinstance(shape, list):
+        return [
+            _checked(item, shape[0], f"{name}[{i}]", problems)
+            for i, item in enumerate(value)
+        ]
+    out = dict(value)
+    for key in value if "*" in shape else shape.keys() & value.keys():
+        part = shape.get(key, shape.get("*"))
+        out[key] = _checked(
+            value[key], part, f"{name}.{key}" if name else key, problems
+        )
+    return out
+
+
+def _note(unreadable, path, problems):
+    """Add what is wrong with the file `path` to the list `unreadable`."""
+    for text in problems:
+        entry = {"path": str(path), "error": text}
+        if entry not in unreadable:
+            unreadable.append(entry)
+
+
+def _read_json(path, unreadable, shape, optional=True):
+    """The object in `path`, of the `shape` that the report needs (`_checked`);
+    {} when there is no such file. One that is there and cannot be read, or
+    is missing and not `optional`, is {} too. What is wrong goes on the list
+    `unreadable` (#671)."""
+    path = Path(path)
+    problems = []
+    try:
+        record = legacy.modern(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError) as exc:
+        if not (optional and isinstance(exc, FileNotFoundError)):
+            problems.append(str(exc))
+        record = {}
+    else:
+        record = _checked(record, shape, "", problems)
+    _note(unreadable, path, problems)
+    return record
+
+
+class StateError(ValueError):
+    """The run's state.json cannot be read, so there is no run to report."""
+
+
+def read_state(run, unreadable):
+    """`run`'s state.json as a dict (#647: a damaged one is an error, not a
+    run without stages; a damaged stage goes on the list `unreadable`)."""
+    path = run / "state.json"
+    try:
+        state = legacy.modern(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError) as exc:
+        raise StateError(f"{path} cannot be read: {exc}") from exc
+    if not isinstance(state, dict) or not isinstance(state.get("stages", {}), dict):
+        raise StateError(f"{path} is not a run's state")
+    problems = []
+    state = _checked(state, _STATE, "", problems)
+    _note(unreadable, path, problems)
+    return state
 
 
 # -- stages and receipts -------------------------------------------------------
 
 
-def stages(run, state):
-    index = _read_json(run / "receipts" / "index.json") or {}
+def stages(run, state, unreadable):
+    path = run / "receipts" / "index.json"
+    index = _read_json(path, unreadable, _INDEX).get("stages", {})
     out = []
     for name, entry in state.get("stages", {}).items():
         row = {
@@ -97,15 +186,17 @@ def stages(run, state):
             "started": entry.get("started"),
             "finished": entry.get("finished"),
         }
-        current = index.get("stages", {}).get(name)
-        if current:
-            receipt = _read_json(run / "receipts" / current["receipt"]) or {}
-            timings = receipt.get("timings") or {}
+        file = index.get(name, {}).get("receipt")
+        if file:
+            receipt = _read_json(path.parent / file, unreadable, _RECEIPT, False)
+            timings = receipt.get("timings", {})
             row.update(
-                receipt=current["receipt"],
+                receipt=file,
                 command_wall_seconds=timings.get("wall_seconds"),
                 command_peak_rss_mb=timings.get("peak_rss_mb"),
             )
+        elif name in index:
+            _note(unreadable, path, [f"stages.{name} names no receipt"])
         out.append(row)
     return out
 
@@ -113,11 +204,13 @@ def stages(run, state):
 # -- flags ---------------------------------------------------------------------
 
 
-def flag_summaries(run, state):
+def flag_summaries(run, state, unreadable):
     """Per flag-writing stage: before and after fractions and its groups."""
     out = []
     for name, entry in state.get("stages", {}).items():
-        summary = _read_json(run / name / "summary.json") or entry.get("summary") or {}
+        shape = _FLAG_SUMMARY if name != "selfcal" else _SELFCAL_SUMMARY
+        summary = _read_json(run / name / "summary.json", unreadable, shape)
+        summary = summary or entry.get("summary", {})
         if "flagged_after" not in summary and "flagged_before" not in summary:
             continue
         row = {
@@ -400,7 +493,7 @@ def gain_store_stats(path):
 
 def calibration(run):
     """Every CASA table and gain store under `<run>/calibrate` and
-    `<run>/selfcal`."""
+    `<run>/selfcal`; one that cannot be read has an `error` (#647)."""
     from .formats import caltable
 
     tables, stores = [], []
@@ -416,21 +509,20 @@ def calibration(run):
                     stores.append(gain_store_stats(path))
                 except (OSError, ValueError, KeyError) as exc:
                     stores.append({"path": str(path), "error": str(exc)})
-            elif (path / "table.dat").is_file() and "VisCal" in _keywords(
-                path, caltable
-            ):
+            elif (path / "table.dat").is_file():
+                try:
+                    keywords = caltable.table_keywords(path)
+                except Exception as exc:  # noqa: BLE001 - whatever a damaged table raises
+                    error = f"cannot be read: {type(exc).__name__}: {exc}"
+                    tables.append({"path": str(path), "error": error})
+                    continue
+                if "VisCal" not in keywords:
+                    continue
                 try:
                     tables.append(caltable_stats(path))
                 except (OSError, ValueError, KeyError) as exc:
                     tables.append({"path": str(path), "error": str(exc)})
     return {"tables": tables, "gain_stores": stores}
-
-
-def _keywords(path, caltable):
-    try:
-        return caltable.table_keywords(path)
-    except Exception:  # noqa: BLE001 - not a table we can read: skip it
-        return {}
 
 
 # -- images --------------------------------------------------------------------
@@ -546,14 +638,14 @@ def _scalars(record):
     }
 
 
-def selfcal(run):
-    summary = _read_json(run / "selfcal" / "summary.json")
+def selfcal(run, unreadable):
+    summary = _read_json(run / "selfcal" / "summary.json", unreadable, _SELFCAL_SUMMARY)
     if not summary:
         return []
     out = []
     for fld in summary.get("fields", []):
         for rnd in fld.get("rounds", []):
-            term = rnd.get("term") or {}
+            term = rnd.get("term", {})
             out.append(
                 {
                     "field": fld.get("field"),
@@ -572,7 +664,8 @@ def selfcal(run):
 def build(path, read_ms=True, chunk_rows=CHUNK_ROWS):
     """The report of the run at `path` (a run directory or its MS) as a dict."""
     run = resolve_run(path)
-    state = _read_json(run / "state.json") or {}
+    unreadable = []
+    state = read_state(run, unreadable)
     report = {
         "schema": SCHEMA,
         "version": VERSION,
@@ -581,11 +674,12 @@ def build(path, read_ms=True, chunk_rows=CHUNK_ROWS):
         "config": state.get("config_path"),
         "telescope": state.get("telescope"),
         "updated": state.get("updated"),
-        "stages": stages(run, state),
-        "flags": {"stages": flag_summaries(run, state), "ms": None},
+        "stages": stages(run, state, unreadable),
+        "flags": {"stages": flag_summaries(run, state, unreadable), "ms": None},
         "calibration": calibration(run),
         "images": images(run),
-        "selfcal": selfcal(run),
+        "selfcal": selfcal(run, unreadable),
+        "unreadable": unreadable,
     }
     ms = state.get("ms")
     if read_ms and ms and (Path(ms) / "table.dat").is_file():
@@ -766,6 +860,20 @@ def render_html(report):
             f"{html.escape(str(report.get('telescope')))}, updated "
             f"{html.escape(str(report.get('updated')))}.</p>"
         ),
+    ]
+    if report["unreadable"]:
+        out.append("<h2>Files that cannot be read</h2>")
+        out.append("<p>What they hold is missing below.</p>")
+        out.append(
+            _table(
+                ["file", "error"],
+                [
+                    [html.escape(e["path"]), html.escape(e["error"])]
+                    for e in report["unreadable"]
+                ],
+            )
+        )
+    out += [
         "<h2>Stages</h2>",
         _table(
             [
@@ -867,7 +975,7 @@ def render_html(report):
         out.append("<h2>Calibration</h2>")
     for t in cal["tables"]:
         out.append(
-            f"<h3>{html.escape(Path(t['path']).name)} ({html.escape(str(t.get('kind')))})</h3>"
+            f"<h3>{html.escape(Path(t['path']).name)} ({html.escape(str(t.get('kind') or 'unreadable'))})</h3>"
         )
         if "error" in t:
             out.append(f"<p class='muted'>{html.escape(t['error'])}</p>")
@@ -1037,11 +1145,17 @@ def main(argv=None):
     args = p.parse_args(argv)
     try:
         report = build(args.run, read_ms=not args.no_ms, chunk_rows=args.chunk_rows)
-    except FileNotFoundError as exc:
+    except (FileNotFoundError, StateError) as exc:
         print(f"snel report: {exc}", file=sys.stderr)
         return 2
     out = Path(args.out) if args.out else Path(report["run"]) / "report"
     js, page = write(report, out)
+    for entry in report["unreadable"]:
+        print(
+            f"snel report: warning: {entry['path']} cannot be read and is left out: "
+            f"{entry['error']}",
+            file=sys.stderr,
+        )
     print(f"wrote {js}")
     print(f"wrote {page}")
     return 0

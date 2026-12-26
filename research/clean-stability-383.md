@@ -606,7 +606,23 @@ section 6) is rebuilt after cycle 5. Its size depends on the clean depth:
 p99 under 5σ is 0.234σ at a 1σ stop and 0.173σ at 3σ. H3 is a minor,
 depth-dependent contributor off source and is not the origin of the spread.
 
-### 8.5 Proposal for the coordinator (2026-12-16; nothing adopted)
+### 8.5 Proposal for the coordinator (2026-12-16; adopted 2026-12-26, below)
+
+**Decision, Gijs, 2026-12-26 (dated; the proposal text below is
+unchanged): the per-pixel limit is adopted** ([#383
+comment](https://github.com/gijzelaerr/snelkat/issues/383#issuecomment-8085130939)).
+
+- The limit is k = 2 × `stability-std.fits`, with K = 8 perturbed reruns
+  beside the unperturbed one, measured on the gate's own field and command.
+- It is measured only when a check needs it: about 5 h on nash per field,
+  and again whenever the clean settings change.
+- A change that should not alter images must still give byte-identical
+  images. The limit is not a tolerance for such changes.
+- An error smaller than the limit goes unnoticed.
+- On ESO 137-006 it is about 0.6σ or less for 99 % of pixels, and about
+  36σ (0.6 mJy, 3 % of the pixel's brightness) at the worst pixel, on
+  bright extended emission.
+
 
 8.3 permits this because (i) holds. It is the owner's decision, per
 section 4 and 6.3.

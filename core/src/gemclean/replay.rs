@@ -74,9 +74,10 @@ fn psf_path(dir: &Path, k: usize) -> PathBuf {
     dir.join(format!("replay-{k:04}-psf2n.fits"))
 }
 
-/// Write channel `k`: the `n × n` dirty and the `2n × 2n` PSF, f64, in
-/// gridder layout (`[i * side + j]`, not FITS order).
-pub fn dump(dir: &Path, k: usize, n: usize, c: &Channel) -> Result<(), String> {
+/// Write channel `k` of `channels`: the `n × n` dirty and the `2n × 2n` PSF, f64, in
+/// gridder layout (`[i * side + j]`, not FITS order). The count goes into the
+/// header, so that [`load`] can tell an incomplete dump.
+pub fn dump(dir: &Path, k: usize, channels: usize, n: usize, c: &Channel) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let cards: Vec<Card> = vec![
         card(
@@ -105,6 +106,11 @@ pub fn dump(dir: &Path, k: usize, n: usize, c: &Channel) -> Result<(), String> {
             Value::Float(c.beam_pixels),
             "theoretic beam (pixels)",
         ),
+        card(
+            "RPCHANS",
+            Value::Int(channels as i64),
+            "channels in the dump",
+        ),
     ];
     fits::write(&dirty_path(dir, k), n, n, &c.dirty, -64, &cards)?;
     fits::write(&psf_path(dir, k), 2 * n, 2 * n, &c.psf2n, -64, &cards)
@@ -122,19 +128,85 @@ fn value<T: std::str::FromStr>(
         .ok_or(format!("{}: {key} missing", p.display()))
 }
 
-/// Read every dumped channel of `dir` (`replay-0000-*`, `replay-0001-*`, ...).
-pub fn load(dir: &Path) -> Result<Vec<Channel>, String> {
+/// The channel numbers of `dir`'s files `replay-<k>-<kind>.fits`, sorted.
+fn indices(dir: &Path, kind: &str) -> Result<Vec<usize>, String> {
+    let at = |e: std::io::Error| format!("{}: {e}", dir.display());
     let mut out = Vec::new();
-    while dirty_path(dir, out.len()).exists() {
-        let k = out.len();
+    for entry in std::fs::read_dir(dir).map_err(at)? {
+        let name = entry.map_err(at)?.file_name();
+        let number = name
+            .to_str()
+            .and_then(|s| s.strip_prefix("replay-")?.strip_suffix(kind))
+            .and_then(|s| s.parse::<usize>().ok());
+        out.extend(number);
+    }
+    out.sort_unstable();
+    Ok(out)
+}
+
+/// Read every dumped channel of `dir` (`replay-0000-*`, `replay-0001-*`, ...).
+/// Refused when a channel's file is missing or left from another dump: a
+/// replay of some of the channels is another deconvolution (#646). A dump
+/// from before `RPCHANS` cannot show that its last channels are missing.
+pub fn load(dir: &Path) -> Result<Vec<Channel>, String> {
+    let dirty = indices(dir, "-dirty.fits")?;
+    let psf = indices(dir, "-psf2n.fits")?;
+    if dirty.is_empty() && psf.is_empty() {
+        return Err(format!("{}: no replay-0000-dirty.fits", dir.display()));
+    }
+    let count = dirty.len().max(psf.len());
+    for k in 0..count {
+        for (found, path) in [(&dirty, dirty_path(dir, k)), (&psf, psf_path(dir, k))] {
+            if found.get(k) != Some(&k) {
+                return Err(format!(
+                    "{}: missing; the directory holds {} dirty images and {} PSFs",
+                    path.display(),
+                    dirty.len(),
+                    psf.len()
+                ));
+            }
+        }
+    }
+    // The cards that a channel's two files share: with those of another dump or
+    // channel, the PSF is not the dirty image's.
+    const SHARED: [&str; 6] = [
+        "RPWEIGHT", "RPCENTRL", "RPPATCH", "RPCOLUMN", "RPBEAMPX", "RPCHANS",
+    ];
+    let mut out = Vec::with_capacity(count);
+    for k in 0..count {
         let (cards, dirty) = fits::read(&dirty_path(dir, k))?;
         let p = psf_path(dir, k);
-        let (_, psf2n) = fits::read(&p)?;
+        let (psf_cards, psf2n) = fits::read(&p)?;
         let n = (dirty.len() as f64).sqrt() as usize;
         if n * n != dirty.len() || psf2n.len() != 4 * n * n {
             return Err(format!("{}: not n × n and 2n × 2n", p.display()));
         }
         let d = dirty_path(dir, k);
+        let card = |cards: &[(String, String)], key: &str| {
+            cards
+                .iter()
+                .find(|(k, _)| k == key)
+                .map_or("missing".into(), |(_, v)| v.clone())
+        };
+        for key in SHARED {
+            let (of_dirty, of_psf) = (card(&cards, key), card(&psf_cards, key));
+            if of_dirty != of_psf {
+                return Err(format!(
+                    "{}: not of the dump of {}: {key} is {of_psf} and {of_dirty}",
+                    p.display(),
+                    d.display()
+                ));
+            }
+        }
+        if cards.iter().any(|(key, _)| key == "RPCHANS") {
+            let channels: usize = value(&cards, "RPCHANS", &d)?;
+            if channels != count {
+                return Err(format!(
+                    "{}: from a dump of {channels} channels, but the directory holds {count}",
+                    d.display()
+                ));
+            }
+        }
         out.push(Channel {
             dirty,
             psf2n,
@@ -145,9 +217,6 @@ pub fn load(dir: &Path) -> Result<Vec<Channel>, String> {
             beam_pixels: value(&cards, "RPBEAMPX", &d)?,
         });
     }
-    if out.is_empty() {
-        return Err(format!("{}: no replay-0000-dirty.fits", dir.display()));
-    }
     Ok(out)
 }
 
@@ -155,10 +224,9 @@ pub fn load(dir: &Path) -> Result<Vec<Channel>, String> {
 mod tests {
     use super::*;
 
-    #[test]
-    #[ignore = "a missing middle channel silently truncates the replay"]
-    fn silent_failure_replay_gap() {
-        let dir = std::env::temp_dir().join(format!("snel-replay-gap-{}", std::process::id()));
+    /// A directory of `channels` dumped channels, 1 MHz apart.
+    fn dumped(name: &str, channels: usize) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("snel-replay-{name}-{}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
         let n = 16;
         let mut c = Channel {
@@ -171,17 +239,81 @@ mod tests {
             beam_pixels: 2.5,
         };
         c.psf2n[n * 2 * n + n] = 1.0;
-        for k in 0..3 {
-            dump(&dir, k, n, &c).unwrap();
+        for k in 0..channels {
+            dump(&dir, k, channels, n, &c).unwrap();
             c.central += 1e6;
         }
-        assert_eq!(load(&dir).unwrap().len(), 3);
-        std::fs::remove_file(dirty_path(&dir, 1)).unwrap();
-        let result = load(&dir);
-        std::fs::remove_dir_all(dir).unwrap();
-        if let Ok(channels) = result {
-            panic!("accepted only {} of three channels", channels.len());
+        assert_eq!(load(&dir).unwrap().len(), channels);
+        dir
+    }
+
+    /// `load`'s error, which names `file`.
+    fn refused(dir: &Path, file: &str) {
+        let error = load(dir).map(|c| c.len()).unwrap_err();
+        assert!(error.contains(file), "{error}");
+    }
+
+    #[test]
+    fn an_incomplete_dump_is_refused() {
+        let dir = dumped("gap", 3);
+        // The first, a middle and the last channel; then both files of the
+        // last, which only the count in the headers shows.
+        for k in 0..3 {
+            for path in [dirty_path(&dir, k), psf_path(&dir, k)] {
+                let bytes = std::fs::read(&path).unwrap();
+                std::fs::remove_file(&path).unwrap();
+                refused(&dir, path.file_name().unwrap().to_str().unwrap());
+                std::fs::write(&path, bytes).unwrap();
+            }
         }
+        std::fs::remove_file(dirty_path(&dir, 2)).unwrap();
+        std::fs::remove_file(psf_path(&dir, 2)).unwrap();
+        refused(&dir, "3 channels, but the directory holds 2");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn channels_of_an_earlier_dump_are_refused() {
+        let (dir, new) = (dumped("old", 3), dumped("new", 2));
+        for k in 0..2 {
+            for path in [dirty_path(&new, k), psf_path(&new, k)] {
+                std::fs::copy(&path, dir.join(path.file_name().unwrap())).unwrap();
+            }
+        }
+        refused(&dir, "2 channels, but the directory holds 3");
+        std::fs::remove_dir_all(dir).unwrap();
+        std::fs::remove_dir_all(new).unwrap();
+    }
+
+    #[test]
+    fn a_psf_of_another_dump_or_channel_is_refused() {
+        let (dir, other) = (dumped("two", 2), dumped("four", 4));
+        let psf = psf_path(&dir, 1);
+        let own = std::fs::read(&psf).unwrap();
+        std::fs::copy(psf_path(&other, 1), &psf).unwrap();
+        refused(&dir, "replay-0001-psf2n.fits: not of the dump");
+        refused(&dir, "RPCHANS is 4 and 2");
+        std::fs::copy(psf_path(&dir, 0), &psf).unwrap();
+        refused(&dir, "RPCENTRL is");
+        std::fs::write(&psf, own).unwrap();
+        assert_eq!(load(&dir).unwrap().len(), 2);
+        std::fs::remove_dir_all(dir).unwrap();
+        std::fs::remove_dir_all(other).unwrap();
+    }
+
+    #[test]
+    fn a_dump_without_the_channel_count_still_loads() {
+        let dir = dumped("before-646", 2);
+        for k in 0..2 {
+            for path in [dirty_path(&dir, k), psf_path(&dir, k)] {
+                let mut bytes = std::fs::read(&path).unwrap();
+                let at = bytes.windows(8).position(|w| w == b"RPCHANS ").unwrap();
+                bytes[at..at + 80].fill(b' ');
+                std::fs::write(path, bytes).unwrap();
+            }
+        }
+        assert_eq!(load(&dir).unwrap().len(), 2);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -208,8 +340,8 @@ mod tests {
             beam_pixels: 2.5,
         };
         let dir = std::env::temp_dir().join(format!("snel-replay-test-{}", std::process::id()));
-        dump(&dir, 0, n, &c).unwrap();
-        dump(&dir, 1, n, &c).unwrap();
+        dump(&dir, 0, 2, n, &c).unwrap();
+        dump(&dir, 1, 2, n, &c).unwrap();
         let got = load(&dir).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(got.len(), 2);

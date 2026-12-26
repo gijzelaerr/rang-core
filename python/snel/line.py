@@ -46,6 +46,7 @@ def _has_weight_spectrum(ms, table, ref_column):
     from . import core_pipeline
 
     if "WEIGHT_SPECTRUM" not in table.colnames() or not table.nrows:
+        core_ms.check_fallback(table, "WEIGHT_SPECTRUM")
         return False
     cell = tuple(table.getcol(ref_column, 0, 1).shape[1:])
     ddid = np.asarray(table.getcol("DATA_DESC_ID"))
@@ -426,6 +427,8 @@ def one_pass(
         raise LineError("the line steps never write DATA; use CORRECTED_DATA")
     with core_ms.open_table(ms) as t:
         names = set(t.columns)
+        if column not in names:
+            core_ms.check_fallback(t, column)
         source = column if column in names else "DATA"
         spectrum = _has_weight_spectrum(ms, t, source)
     sub_state = subtraction_state(ms, column, KEYWORD)
@@ -669,6 +672,13 @@ def _configure_imcontsub(p):
         type=float,
         default=0.0,
         help="percent masked above which a spectrum is not fitted (0: fit all)",
+    )
+    p.add_argument(
+        "--blank-noise",
+        type=float,
+        default=0.0,
+        help="make a spectrum NaN when its continuum under the mask is noisier "
+        "than this many times the channel noise (0: keep all; above 1 warns)",
     )
     p.add_argument("--overwrite", action="store_true")
 
@@ -1103,10 +1113,13 @@ def main(argv):
                     jitter=not args.no_jitter,
                     fit_tol=args.fit_tol,
                     overwrite=args.overwrite,
+                    blank_noise=args.blank_noise,
                 )
             except line_imcontsub.ImContSubError as exc:
                 raise LineError(str(exc)) from None
             log(f"line imcontsub: {out['line']}")
+            for warning in line_imcontsub.warnings(out):
+                log(warning)
             return out
     except LineError as exc:
         print(f"snel line {verb}: refused\n{exc}", file=sys.stderr)

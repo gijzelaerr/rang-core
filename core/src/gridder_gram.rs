@@ -240,6 +240,9 @@ impl<T: Real + Send + Sync> GramOperator<T> {
         }
         let nrow = uvw.len() / 3;
         let nchan = freq.len();
+        if nchan == 0 {
+            return Err("the Gram operator needs at least one channel".into());
+        }
         if wgt.len() != nrow * nchan {
             return Err("wgt must be nrow * nchan".into());
         }
@@ -865,6 +868,14 @@ mod tests {
             let empty = GramOperator::<f64>::new(&opts, &[], &c.freq, &[], &ex, 1e-4);
             assert_eq!(empty.is_ok(), fits, "{nu} x {nv}, no rows");
         }
+    }
+
+    #[test]
+    fn no_channels_are_an_error() {
+        let c = case(32, 20, 400.0, false);
+        let ex = WExpansion::new(6, 1.2, 1e-13).unwrap();
+        assert!(GramOperator::<f64>::new(&c.opts, &c.uvw, &[], &[], &ex, 1e-4).is_err());
+        assert!(GramOperator::<f64>::no_w(&c.opts, &c.uvw, &[], &[], 1e-4).is_err());
     }
 
     /// Issue #662: no data give the zero operator, as the gridder gives a zero

@@ -42,6 +42,8 @@ def _image_data_column(ms):
     from . import core_ms
 
     with core_ms.open_table(ms) as t:
+        if "CORRECTED_DATA" not in t.columns:
+            core_ms.check_fallback(t, "CORRECTED_DATA")
         return "CORRECTED_DATA" if "CORRECTED_DATA" in t.columns else "DATA"
 
 
@@ -474,17 +476,18 @@ def stage_line(ctx):
 
                 ic = cfg["imcontsub"]
                 mask = summary["cube"].get("final_mask")
-                step(
-                    "imcontsub",
-                    line_imcontsub.subtract(
-                        final,
-                        mask=mask,
-                        order=ic["order"],
-                        segments_kms=ic["segments"],
-                        fit_tol=ic["fit_tol"],
-                        overwrite=True,
-                    ),
+                done = line_imcontsub.subtract(
+                    final,
+                    mask=mask,
+                    order=ic["order"],
+                    segments_kms=ic["segments"],
+                    fit_tol=ic["fit_tol"],
+                    overwrite=True,
+                    blank_noise=ic["blank_noise"],
                 )
+                step("imcontsub", done)
+                for warning in line_imcontsub.warnings(done):
+                    log(f"snel: {warning}")
             if cfg["qa"]:
                 from . import line_qa
 

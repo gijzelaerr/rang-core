@@ -394,6 +394,8 @@ def split(
         if column not in t.columns:
             raise SplitError(f"{ms} has no {column} column (--datacolumn)")
         has_ws = "WEIGHT_SPECTRUM" in t.columns
+        if not has_ws:
+            core_ms.check_fallback(t, "WEIGHT_SPECTRUM")
         nchan_in, ncorr = (
             t.getcol_rows("FLAG", rows[:1]).shape[1:] if rows.size else (0, 0)
         )

@@ -297,8 +297,13 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
     /// checked): the plan made here would be `other`'s, so `other`'s plan
     /// and sorted weights are shared and only the visibilities are this
     /// measurement's own (research/gemclean-memory.md). Where either cannot
-    /// be compacted, this is [`GridMeasurement::prepare`].
+    /// be compacted, or their gridder options (image, grid, kernel, w
+    /// settings) differ and so would their plans (issue #663), this is
+    /// [`GridMeasurement::prepare`].
     pub fn sharing_plan_of(mut self, other: &GridMeasurement<T>) -> Result<Self, String> {
+        if self.opts != other.opts {
+            return self.prepare();
+        }
         let (Some(p), true, true, true, Data::Single(vis)) = (
             &other.prepared,
             other.vis.sorted(),
@@ -1204,6 +1209,84 @@ mod tests {
             assert_eq!(file.len(), written, "a parked plan is written once");
             drop((pa, pb, file));
             assert!(!path.exists());
+        }
+        check::<f64>();
+        check::<f32>();
+    }
+
+    /// Issue #663: a plan is shared only between equal gridder options; with
+    /// any other the residual is that of the measurement's own plan.
+    #[test]
+    fn a_plan_of_other_options_is_not_shared() {
+        fn check<T: Real + Send + Sync>() {
+            let (n, cell, eps) = (32usize, 1.5e-4, 1e-4);
+            let uvw: Vec<f64> = (0..600)
+                .map(|i| (i as f64 * 0.37).sin() * if i % 3 == 2 { 80.0 } else { 1500.0 })
+                .collect();
+            let freq = vec![2.7e8, 3.0e8];
+            let vis: Vec<Complex<f32>> = (0..400)
+                .map(|i| Complex::new((i as f32 * 0.7).cos(), (i as f32 * 0.3).sin()))
+                .collect();
+            let grid = |nu, nv| Some(crate::wgridder::KernelChoice { index: 0, nu, nv });
+            let base = Options {
+                kernel: grid(64, 64),
+                ..crate::gemclean::sim::imaging_options()
+            };
+            let unprepared = |side, cell, eps, opts| {
+                let (u, f, v) = (uvw.clone(), freq.clone(), vis.clone());
+                let w = vec![1.0; v.len()];
+                GridMeasurement::<T>::from_single_unprepared(u, f, v, w, side, cell, eps, opts)
+                    .unwrap()
+            };
+            let with = |kernel| Options { kernel, ..base };
+            let donor = unprepared(n, cell, eps, base)
+                .prepare()
+                .unwrap()
+                .compacted()
+                .unwrap();
+            assert!(matches!(donor.vis, Data::Sorted(_)));
+            let cases = [
+                ("same", n, cell, eps, base),
+                ("grid", n, cell, eps, with(grid(48, 64))),
+                ("automatic grid", n, cell, eps, with(None)),
+                ("image", 48, cell, eps, base),
+                ("cell", n, 1.1 * cell, eps, base),
+                ("epsilon", n, cell, 1e-3, base),
+                (
+                    "no w-term",
+                    n,
+                    cell,
+                    eps,
+                    Options {
+                        do_wgridding: false,
+                        ..base
+                    },
+                ),
+                (
+                    "flip",
+                    n,
+                    cell,
+                    eps,
+                    Options {
+                        flip_w: !base.flip_w,
+                        ..base
+                    },
+                ),
+            ];
+            for (name, side, cell, eps, opts) in cases {
+                let own = unprepared(side, cell, eps, opts).prepare().unwrap();
+                let got = unprepared(side, cell, eps, opts);
+                assert!(got.same_rows_and_weights(&donor), "{name}");
+                let got = got.sharing_plan_of(&donor).unwrap();
+                assert_eq!(got.plan_key() == donor.plan_key(), name == "same", "{name}");
+                let mut model = vec![0.0; side * side];
+                model[9 * side + 13] = 0.7;
+                let (x, qx) = own.residual(&model).unwrap();
+                let (y, qy) = got.residual(&model).unwrap();
+                assert!(x.iter().any(|&v| v != 0.0));
+                let same = x.iter().zip(&y).all(|(a, b)| a.to_bits() == b.to_bits());
+                assert!(same && qx.to_bits() == qy.to_bits(), "{name}");
+            }
         }
         check::<f64>();
         check::<f32>();

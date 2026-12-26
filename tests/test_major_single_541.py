@@ -9,6 +9,7 @@ import importlib.util
 import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 from snel import core_cli, core_ms_write
 
@@ -68,6 +69,57 @@ def test_single_never_continues_and_dual_is_the_default(ms, path):
     none = _hashes(runs["none"])
     assert none == _hashes(runs["dual"])
     assert _hashes(runs["single"]) != none
+
+
+@pytest.mark.parametrize("mode, level", [("dual", "0.405"), ("single", "0.300")])
+@pytest.mark.parametrize(
+    "route, options",
+    [
+        ("legacy", ["-channels-out", "2", "-join-channels", "-no-fast-subminor"]),
+        ("fast", ["-channels-out", "2", "-join-channels", "-fast-subminor"]),
+        ("multiscale", sm.PATH),
+    ],
+)
+def test_absolute_threshold_after_mask_without_continuation(
+    ms, mode, level, route, options
+):
+    # #675: dual reaches mgain as it finishes the mask on this sky.
+    # Single never continues. Both must switch at the next major iteration.
+    args = [
+        *options, "-major-iteration-mode", mode, "-abs-auto-mask", level,
+        *sm.DEEP, "-auto-mask-nmiter", "20", "-save-masks",
+    ]  # fmt: skip
+    prefix = ms.parent / f"{mode}-{route}" / "img"
+    sm._run(ms, prefix, *args)
+    cycles = _mask(prefix)["cycles"]
+    first = next(i for i, c in enumerate(cycles) if c["phase2"])
+    finishing = cycles[first - 1]
+    assert finishing["continued_gain"] is None
+    if mode == "dual":
+        assert finishing["achieved"] >= 0.8
+    assert sm._report(prefix)["run"]["stop"] == "Threshold"
+    inside = sm._masks(prefix)[0].any(axis=0)
+    assert np.abs(sm._fits(prefix, "MFS-residual")[inside]).max() <= 0.002
+    assert all(c["threshold"] == 0.002 for c in cycles[first:])
+
+    # With -auto-threshold the old code already switched. At 0.01 sigma
+    # the absolute floor wins throughout, so all FITS and the mask log agree.
+    control = ms.parent / f"{mode}-{route}-control" / "img"
+    sm._run(ms, control, *args, "-auto-threshold", "0.01")
+    assert _hashes(prefix) == _hashes(control)
+
+
+@pytest.mark.parametrize("options", [["-no-fast-subminor"], ["-auto-mask-nmiter", "2"]])
+def test_mask_switch_preserves_the_major_cycle_budget(ms, options):
+    # #675: with only two masked cycles this one-channel
+    # clean should run out of cycles at the new target, not claim success.
+    prefix = ms.parent / f"limited{options[0]}" / "img"
+    sm._run(ms, prefix, *options, "-abs-auto-mask", "0.405", *sm.DEEP, "-save-masks")
+    masked = [c for c in _mask(prefix)["cycles"] if c["phase2"]]
+    assert [c["threshold"] for c in masked] == [0.002, 0.002]
+    assert sm._report(prefix)["run"]["stop"] == "CycleBudget"
+    inside = sm._masks(prefix)[0][0]
+    assert 0.002 < np.abs(sm._fits(prefix, "residual")[inside]).max() < 0.405
 
 
 def test_full_is_refused(ms):

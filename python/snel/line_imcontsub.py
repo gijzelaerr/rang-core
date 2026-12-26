@@ -25,11 +25,23 @@ Not ported: contsub's sigma-clip automask (a 3-D erosion) and its chained
 iterations; `fit_tol` is.
 """
 
+import contextlib
 from pathlib import Path
 
 import numpy as np
 
 KM_S = 3e5  # contsub's speed of light in km/s
+
+# The noise of the fitted continuum in a masked channel, over the noise of one
+# channel, above which `subtract` warns (#670). It is at most 1 in the
+# channels the fit uses.
+NOISE_LIMIT = 1.0
+
+# The normal equations are used up to this variance inflation (the largest
+# A_kk (A^-1)_kk, whatever the scale of the functions); beyond it, a `_Projection`.
+# They lose about this factor times 1e-16 of the data in the fit.
+MAX_INFLATION = 1e8
+MAX_SHARED = 8  # projections kept for the pixels to come
 
 
 class ImContSubError(Exception):
@@ -146,13 +158,145 @@ def _full_knots(x, interior, order):
     return np.concatenate([lo, interior, hi], axis=1)
 
 
+def _support(b, used):
+    """What the channels `used` (P, C) fix of the splines with basis `b`
+    (P, C, K): `(spare, lost)`. `spare` (P, K) marks functions without a
+    channel of their own: setting their coefficients to 0 leaves the rest
+    determined, by the Schoenberg-Whitney condition (as many channels as
+    functions, in ascending order, one in each support). `lost` (P, C)
+    marks the channels where the spline's value then depends on that choice.
+
+    Counting channels is not enough: a mask can leave a function with none,
+    or two functions with one between them. No tolerance is involved (#646)."""
+    p, c, n = b.shape
+    rows, channel = np.arange(p), np.arange(c)
+    inside = b > 0
+    spare = np.zeros((p, n), bool)
+    first = np.zeros(p, np.int64)
+    own = np.zeros((p, n), np.int64)
+    for k in range(n):
+        hit = used & inside[:, :, k] & (channel >= first[:, None])
+        found, own[:, k] = hit.any(axis=1), hit.argmax(axis=1)
+        spare[:, k] = ~found
+        first = np.where(found, own[:, k] + 1, first)
+    # A function whose own channel also lies in the support of a loose one
+    # could give that channel up, so it is loose as well.
+    loose = spare.copy()
+    if loose.any():
+        for _ in range(n):
+            touched = (inside[rows[:, None], own] & loose[:, None, :]).any(axis=2)
+            grown = loose | touched
+            if np.array_equal(grown, loose):
+                break
+            loose = grown
+    lost = (inside & loose[:, None, :]).any(axis=2) & ~used
+    return spare, lost
+
+
+def _inverses(a):
+    """The inverses of the matrices `a` (P, K, K); NaN for a singular one."""
+    try:
+        return np.linalg.inv(a)
+    except np.linalg.LinAlgError:
+        out = np.full(a.shape, np.nan)
+        for i, matrix in enumerate(a):
+            with contextlib.suppress(np.linalg.LinAlgError):
+                out[i] = np.linalg.inv(matrix)
+        return out
+
+
+class _Projection:
+    """The weighted least-squares fits of spectra that share the basis `b`
+    (C, K) and the weights `w` (C,), from the design matrix itself: the
+    normal equations square its condition number, and lose the fit where only
+    a few channels at the edge of a function's support hold it. Every
+    function stays in: which ones to leave out (`_support`'s `spare`) matters
+    to nothing the data fix, but the wrong choice can leave a singular
+    matrix. `noise` (C,) is the fit's noise per channel for data with unit
+    noise. The fit is NaN in the channels `lost` (C,) and in those that the
+    data do not fix in double precision."""
+
+    def __init__(self, b, w, lost):
+        used = w > 0
+        root = np.sqrt(w[used])
+        d = root[:, None] * b[used]
+        scale = np.sqrt((d**2).sum(axis=0))
+        scale[scale == 0] = 1
+        u, s, vt = np.linalg.svd(d / scale, full_matrices=False)
+        kept = s > s[0] * max(d.shape) * np.finfo(float).eps
+        rows, v = b / scale, vt[kept].T
+        part = rows @ v
+        self.used, self.root, self.u = used, root, u[:, kept]
+        self.rest = part[~used] / s[kept]
+        self.noise = np.zeros(len(b))
+        self.noise[used] = np.sqrt((self.u**2).sum(axis=1)) / root
+        self.noise[~used] = np.sqrt((self.rest**2).sum(axis=1))
+        # What is left of a channel's row outside the directions the data fix.
+        left = np.linalg.norm(rows - part @ v.T, axis=1)
+        free = (left > 1e-9 * np.linalg.norm(rows, axis=1)) & ~used
+        self.lost = lost | free
+
+    def fit(self, y):
+        """The fit (C,) of the spectrum `y`. In the channels used it is the
+        projection of the data, which divides by no singular value."""
+        inner = self.u.T @ (self.root * y[self.used])
+        out = np.empty(len(y))
+        out[self.used] = self.u @ inner / self.root
+        out[~self.used] = self.rest @ inner
+        out[self.lost] = np.nan
+        return out
+
+
+def _key(knots, w):
+    """What the pixels that can share a `_Projection` have in common."""
+    return knots.tobytes(), w.tobytes()
+
+
+def _solve(x, knots, order, y, w, finite, shared):
+    """The fits (P, C) of a block of spectra and their noise per channel for
+    data with unit noise; NaN where the channels used do not determine the
+    fit. The pixels whose normal equations lose precision get a
+    `_Projection`; the last few are kept in `shared`, by `_key`."""
+    b = bspline_basis(x, _full_knots(x, knots, order), order)
+    a = np.einsum("pck,pc,pcl->pkl", b, w, b, optimize=True)
+    r = np.einsum("pck,pc->pk", b, w * y, optimize=True)
+    used = w > 0
+    spare, lost = _support(b, used)
+    pixel, k = np.nonzero(spare)
+    a[pixel, k, :] = a[pixel, :, k] = r[pixel, k] = 0
+    a[pixel, k, k] = 1
+    inverse = _inverses(a)
+    diagonal = np.einsum("pkk->pk", inverse)
+    inflation = np.einsum("pkk->pk", a) * diagonal
+    good = ((diagonal > 0) & (inflation < MAX_INFLATION)).all(axis=1)
+    poor = np.flatnonzero(~good)
+    a[poor], r[poor] = np.eye(a.shape[1]), 0
+    coef = np.linalg.solve(a, r[..., None])[..., 0]
+    fit = np.einsum("pck,pk->pc", b, coef, optimize=True)
+    fit[lost] = np.nan
+    # The standard deviation of the fit per channel, for data with unit
+    # noise: sqrt(b' A^-1 b). It depends on the knots and the mask alone.
+    sigma = np.zeros(fit.shape)
+    rows = np.flatnonzero((finite & ~used).any(axis=1))
+    var = np.einsum("pcl,pcl->pc", b[rows] @ inverse[rows], b[rows])
+    sigma[rows] = np.sqrt(np.where(var > 0, var, 0))
+    for i in poor:
+        key = _key(knots[i], w[i])
+        if key not in shared:
+            while len(shared) >= MAX_SHARED:
+                del shared[next(iter(shared))]
+            shared[key] = _Projection(b[i], w[i], lost[i])
+        fit[i], sigma[i] = shared[key].fit(y[i]), shared[key].noise
+    return fit, sigma
+
+
 def fit_spectra(freq_hz, spectra, weights, order=3, segments_kms=1000.0,
                 seed=0, jitter=True):  # fmt: skip
     """The continuum of each spectrum: `spectra` and `weights` (P, C) in the
     pixel order contsub loops in; weight 0 leaves a channel out. Each pixel
     draws its own knot jitter from one generator seeded by `seed`, in
-    order. Returns (P, C) float64; NaN for a pixel with no usable channel
-    or too few for its spline."""
+    order. Returns (P, C) float64; NaN where the usable channels do not
+    determine the spline, which is everywhere for a pixel without any."""
     spectra, weights = np.asarray(spectra), np.asarray(weights)
     p, c = spectra.shape
     out = np.full((p, c), np.nan)
@@ -160,15 +304,17 @@ def fit_spectra(freq_hz, spectra, weights, order=3, segments_kms=1000.0,
         freq_hz, p, lambda sl: (spectra[sl], weights[sl]), order, segments_kms,
         seed, jitter,
     )  # fmt: skip
-    for sl, fit in blocks:
+    for sl, fit, _ in blocks:
         out[sl] = fit
     return out
 
 
 def _fit_blocks(freq_hz, p, block, order, segments_kms, seed, jitter):
-    """`fit_spectra` one block of pixels at a time: yields (slice, fit) for
-    consecutive slices of the P pixels, `block(slice)` giving that block's
-    (spectra, weights) (n, C) in the frequency order of `freq_hz`. The
+    """`fit_spectra` one block of pixels at a time: yields (slice, fit,
+    noise) for consecutive slices of the P pixels, `block(slice)` giving
+    that block's (spectra, weights) (n, C) in the frequency order of
+    `freq_hz`; `noise` (n,) is the largest noise of the fit over the masked
+    channels that hold data and have a fit, for data with unit noise. The
     blocks are the ones the solve always used and the jitter of all P
     pixels is drawn first, so the fits are the bytes of one whole-cube
     call (#547)."""
@@ -187,6 +333,7 @@ def _fit_blocks(freq_hz, p, block, order, segments_kms, seed, jitter):
         shift = np.zeros((p, interior.size), int)
     knots = x[interior[None, :] + shift]
     step = max(1, (64 << 20) // (8 * c * (interior.size + order + 1) * 3))
+    shared = {}
     for lo in range(0, p, step):
         sl = slice(lo, min(lo + step, p))
         spectra, weights = block(sl)
@@ -194,20 +341,26 @@ def _fit_blocks(freq_hz, p, block, order, segments_kms, seed, jitter):
             spectra, weights = spectra[:, ::-1], weights[:, ::-1]
         w = np.where(np.isfinite(spectra), np.asarray(weights, float), 0.0)
         y = np.where(w > 0, spectra, 0.0)
-        b = bspline_basis(x, _full_knots(x, knots[sl], order), order)
-        a = np.einsum("pck,pc,pcl->pkl", b, w, b, optimize=True)
-        r = np.einsum("pck,pc->pk", b, w * y, optimize=True)
-        ok = (w > 0).sum(axis=1) >= b.shape[2]
-        coef = np.zeros(r.shape)
-        if ok.any():
-            try:
-                coef[ok] = np.linalg.solve(a[ok], r[ok][..., None])[..., 0]
-            except np.linalg.LinAlgError:
-                for i in np.flatnonzero(ok):
-                    coef[i] = np.linalg.lstsq(a[i], r[i], rcond=None)[0]
-        fit = np.einsum("pck,pk->pc", b, coef, optimize=True)
-        fit[~ok] = np.nan
-        yield sl, (fit[:, ::-1] if flip else fit)
+        finite = np.isfinite(spectra)
+        fit, sigma = np.empty(y.shape), np.zeros(y.shape)
+        rows = slice(None)
+        if lo == 0 and not shift.any():
+            # The same knots everywhere: learn from one pixel whether they
+            # need a projection, before the whole block tries without.
+            _solve(x, knots[:1], order, y[:1], w[:1], finite[:1], shared)
+        if shared:
+            keys = [_key(k, v) for k, v in zip(knots[sl], w)]
+            for i, key in enumerate(keys):
+                if key in shared:
+                    fit[i], sigma[i] = shared[key].fit(y[i]), shared[key].noise
+            rows = np.array([i for i, key in enumerate(keys) if key not in shared], int)
+        if isinstance(rows, slice) or rows.size:
+            fit[rows], sigma[rows] = _solve(
+                x, knots[sl][rows], order, y[rows], w[rows], finite[rows], shared
+            )
+        masked = finite & (w == 0) & ~np.isnan(fit)
+        noise = np.where(masked, sigma, 0).max(axis=1)
+        yield sl, (fit[:, ::-1] if flip else fit), noise
 
 
 def _spectral_axis(header):
@@ -230,13 +383,23 @@ def subtract(
     jitter=True,
     fit_tol=0.0,
     overwrite=False,
+    blank_noise=0.0,
 ):
     """Continuum-subtract the FITS `cube` (axes RA, DEC, FREQ[, STOKES 1]):
     writes `<prefix>-cont.fits` and `<prefix>-line.fits` (prefix default
     `<cube without .fits>-contsub`). `mask`: a FITS cube of the same shape,
     non-zero on the line (left out of the fit). `fit_tol` (percent): a
     spectrum with more of its channels masked is not fitted (NaN), as
-    contsub's --cont-fit-tol; 0 fits every spectrum. Returns a summary."""
+    contsub's --cont-fit-tol; 0 fits every spectrum. `blank_noise`: a
+    spectrum whose continuum is noisier than this many times the channel
+    noise in a masked channel is NaN; 0 keeps every one (#670). Returns a summary:
+    `skipped` spectra by `fit_tol`, `unfitted` ones without a continuum in
+    any channel, and `underdetermined` ones with data in channels where the
+    unmasked channels do not determine the continuum: those are NaN. `noisy`
+    ones have a continuum noisier than `NOISE_LIMIT` in a masked channel,
+    `masked_noise` is the largest such noise and `blanked` the number that
+    `blank_noise` made NaN. The outputs have the cube's floating-point type;
+    those of an integer cube are float32, or float64 from 32 bits on."""
     from astropy.io import fits
 
     cube = Path(cube)
@@ -268,6 +431,10 @@ def subtract(
         keep = None
     _, ny, nx = d3.shape
     dtype = data.dtype.newbyteorder("=")
+    if dtype.kind != "f":
+        # An integer holds neither NaN nor the continuum's fractions.
+        dtype = np.result_type(dtype, np.float32)
+    header.remove("BLANK", ignore_missing=True)  # integers only
     cont_out = np.empty(d3.shape, dtype)
     line_out = np.empty(d3.shape, dtype)
 
@@ -293,14 +460,26 @@ def subtract(
         last.update(start=sl.start, spectra=spectra, weights=weights)
         return spectra, weights
 
-    skipped = unfitted = 0
-    for sl, fit in _fit_blocks(freq, nx * ny, block, order, segments_kms, seed, jitter):
+    skipped = unfitted = underdetermined = noisy = blanked = 0
+    worst = 0.0
+    for sl, fit, noise in _fit_blocks(
+        freq, nx * ny, block, order, segments_kms, seed, jitter
+    ):
         spectra, weights = block(sl)
+        short = (np.isnan(fit) & np.isfinite(spectra)).any(axis=1)
         if fit_tol > 0:
             masked = 1 - weights.mean(axis=1)
             over = masked > fit_tol / 100
             fit[over] = np.nan
             skipped += int(over.sum())
+            short &= ~over
+            noise[over] = 0
+        underdetermined += int(short.sum())
+        noisy += int((noise > NOISE_LIMIT).sum())
+        worst = max(worst, float(noise.max()))
+        if blank_noise > 0:
+            fit[noise > blank_noise] = np.nan
+            blanked += int((noise > blank_noise).sum())
         unfitted += int(np.isnan(fit).all(axis=1).sum())
         dec, ra = pixels(sl)
         cont_out[:, dec, ra] = fit.astype(dtype).T
@@ -315,4 +494,53 @@ def subtract(
         "pixels": nx * ny,
         "skipped": skipped,
         "unfitted": unfitted,
+        "underdetermined": underdetermined,
+        "noisy": noisy,
+        "masked_noise": min(worst, np.finfo(float).max),  # JSON has no infinity
+        "blanked": blanked,
     }
+
+
+def warnings(summary):
+    """The warnings for `subtract`'s summary, as a list of lines."""
+    makers = (underdetermined_warning, noise_warning, blanked_warning)
+    return [text for text in (make(summary) for make in makers) if text]
+
+
+def noise_warning(summary):
+    """The warning for `subtract`'s `noisy` spectra, or None (#670)."""
+    count = summary["noisy"]
+    if not count:
+        return None
+    return (
+        f"line imcontsub: warning: in {count} of {summary['pixels']} spectra the "
+        f"continuum under the mask is noisier than a single channel (up to "
+        f"{summary['masked_noise']:.3g} times): the spline extrapolates there, and "
+        "the line flux can be wrong. Longer segments, a lower order or a smaller "
+        "mask help"
+    )
+
+
+def blanked_warning(summary):
+    """The warning for the spectra `blank_noise` made NaN, or None (#670)."""
+    count = summary["blanked"]
+    if not count:
+        return None
+    return (
+        f"line imcontsub: warning: {count} of {summary['pixels']} spectra are NaN in "
+        "both cubes: their continuum under the mask is noisier than blank_noise "
+        "allows"
+    )
+
+
+def underdetermined_warning(summary):
+    """The warning for `subtract`'s `underdetermined` pixels, or None."""
+    count = summary["underdetermined"]
+    if not count:
+        return None
+    return (
+        f"line imcontsub: warning: in {count} of {summary['pixels']} spectra the "
+        "unmasked channels do not determine the continuum spline everywhere, for "
+        "example under a wide mask; those channels are NaN in both cubes. Longer "
+        "segments, a lower order or a smaller mask would fit them"
+    )
