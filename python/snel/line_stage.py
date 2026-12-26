@@ -42,6 +42,8 @@ def _image_data_column(ms):
     from . import core_ms
 
     with core_ms.open_table(ms) as t:
+        if "CORRECTED_DATA" not in t.columns:
+            core_ms.check_fallback(t, "CORRECTED_DATA")
         return "CORRECTED_DATA" if "CORRECTED_DATA" in t.columns else "DATA"
 
 

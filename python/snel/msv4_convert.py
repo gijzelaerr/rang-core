@@ -185,6 +185,8 @@ def _has_weight_spectrum(ms, ukeys, inverse, meta):
                 states[int(r)] = core_pipeline._cell_state(
                     t, "WEIGHT_SPECTRUM", r, cell
                 )
+        if set(states.values()) <= {"absent"}:
+            core_ms.check_fallback(t, "WEIGHT_SPECTRUM")
     found = set(states.values())
     if found == {"defined"}:
         return True
@@ -206,6 +208,8 @@ def plan_export(ms, time_rows=None):
 
     with core_ms.open_table(ms) as t:
         cols = set(t.colnames())
+        if "WEIGHT_SPECTRUM" not in cols:
+            core_ms.check_fallback(t, "WEIGHT_SPECTRUM")
         if "DATA" not in cols:
             raise ValueError(f"{ms}: no DATA column")
         main = {

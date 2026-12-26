@@ -23,6 +23,8 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
+use crate::ms_pending::{Pending, Rows, read_keywords};
+
 pub const MAGIC: u32 = 0xbebe_bebe;
 /// Buckets of StandardStMan and IncrementalStMan files start after a header.
 pub const BUCKET_START: u64 = 512;
@@ -2639,7 +2641,7 @@ fn unpack_bits(out: &mut [u8], src: &[u8], bit0: usize) -> Result<()> {
 /// negative length runs to the end of the axis) checked against a cell of
 /// `shape`, with the lengths resolved. A slice of fewer axes than the cell
 /// cuts its last axes (NumPy's first cell axes) and keeps the others whole.
-fn resolve_slice(slice: &[(i64, i64)], shape: &[i64]) -> Result<Vec<(i64, i64)>> {
+pub(crate) fn resolve_slice(slice: &[(i64, i64)], shape: &[i64]) -> Result<Vec<(i64, i64)>> {
     if slice.len() > shape.len() || slice.is_empty() {
         return err(format!(
             "a slice of {} axes for cells of {} axes",
@@ -2652,8 +2654,8 @@ fn resolve_slice(slice: &[(i64, i64)], shape: &[i64]) -> Result<Vec<(i64, i64)>>
         .collect();
     let mut out = Vec::with_capacity(shape.len());
     for (i, (&(start, n), &size)) in full.iter().zip(shape).enumerate() {
-        let n = if n < 0 { size - start } else { n };
-        if start < 0 || n < 1 || start + n > size {
+        let n = if n < 0 { size.saturating_sub(start) } else { n };
+        if start < 0 || n < 1 || start > size || n > size - start {
             return err(format!(
                 "slice {start}+{n} of axis {i} is outside a cell of {size}"
             ));
@@ -2807,6 +2809,7 @@ pub struct Table {
     pub nrows: u64,
     pub little_endian: bool,
     pub columns: Vec<ColumnDesc>,
+    pending: Option<Pending>,
     managers: Vec<ManagerSlot>,
     /// (manager slot, column index within the manager) per table column.
     binding: Vec<(usize, usize)>,
@@ -2860,7 +2863,7 @@ impl Table {
         let _name = c.string()?;
         let _version = c.string()?;
         let _comment = c.string()?;
-        c.skip_object()?;
+        let mut pending = read_keywords(&mut c, nrows)?;
         if desc.version != 1 {
             c.skip_object()?;
         }
@@ -2917,8 +2920,13 @@ impl Table {
             });
         }
         c.end(&desc);
-        if table.version == 1 {
-            c.skip_object()?; // keywords kept outside the description
+        if table.version == 1
+            && let Some(other) = read_keywords(&mut c, nrows)?
+        {
+            if pending.is_some() {
+                return err("duplicate SNEL_PENDING keywords");
+            }
+            pending = Some(other);
         }
         // ColumnSet: version, storage option, data managers, column bindings.
         let first = c.i32()?;
@@ -2958,6 +2966,17 @@ impl Table {
                     column.shape = shape;
                 }
                 column.fixed_shape = !column.shape.is_empty();
+            }
+        }
+        if let Some(p) = &pending {
+            for col in &columns {
+                p.check_schema(
+                    &col.name,
+                    col.dtype.code(),
+                    col.is_array,
+                    col.ndim,
+                    &col.shape,
+                )?;
             }
         }
         let mut blobs = Vec::with_capacity(n);
@@ -3002,9 +3021,24 @@ impl Table {
             nrows,
             little_endian: little,
             columns,
+            pending,
             managers,
             binding,
         })
+    }
+
+    /// The decoded snapshot, shared by all reads from this handle.
+    pub fn pending(&self) -> Option<&Pending> {
+        self.pending.as_ref()
+    }
+
+    /// Before substituting another column for this one, check the scope
+    /// of the substitution, including a planned column not yet created.
+    pub fn check_fallback(&self, name: &str) -> Result<()> {
+        if let Some(p) = &self.pending {
+            p.check(&self.path, name, Rows::Range(0, self.nrows), None)?;
+        }
+        Ok(())
     }
 
     pub fn column(&self, name: &str) -> Result<usize> {
@@ -3017,6 +3051,9 @@ impl Table {
     /// Check the cell's assignment without reading array values. A defined
     /// cell can still fail to read, e.g. if its tile is truncated (#645).
     pub fn cell_defined(&self, name: &str, row: u64) -> Result<bool> {
+        if let Some(p) = &self.pending {
+            p.check(&self.path, name, Rows::Scattered(&[row]), None)?;
+        }
         let index = self.column(name)?;
         if row >= self.nrows {
             return err(format!("{name}: row {row} outside the table"));
@@ -3137,6 +3174,14 @@ impl Table {
         count: u64,
         slice: Option<&[(i64, i64)]>,
     ) -> Result<ColumnData> {
+        if let Some(p) = &self.pending {
+            let end = if count == 0 {
+                self.nrows
+            } else {
+                start.saturating_add(count)
+            };
+            p.check(&self.path, name, Rows::Range(start, end), slice)?;
+        }
         let index = self.column(name)?;
         let desc = &self.columns[index];
         let count = if count == 0 {
@@ -3144,10 +3189,10 @@ impl Table {
         } else {
             count
         };
-        if start + count > self.nrows {
+        if start > self.nrows || count > self.nrows - start {
             return err(format!(
                 "rows {start}..{} exceed the {} rows of the table",
-                start + count,
+                start.saturating_add(count),
                 self.nrows
             ));
         }
@@ -3188,6 +3233,27 @@ impl Table {
         rows: &[u64],
         slice: Option<&[(i64, i64)]>,
     ) -> Result<ColumnData> {
+        if let Some(p) = &self.pending {
+            p.check(&self.path, name, Rows::Scattered(rows), slice)?;
+            // The legacy empty-row shape probe reads the entire column.
+            if rows.is_empty()
+                && let Some(c) = p.column(name)
+            {
+                self.column(name)?;
+                let shape = match slice {
+                    Some(s) => resolve_slice(s, &c.shape)?
+                        .into_iter()
+                        .map(|(_, n)| n)
+                        .collect(),
+                    None => c.shape.clone(),
+                };
+                return Ok(ColumnData {
+                    dtype: Some(DataType::from_code(c.dtype)?),
+                    shape,
+                    ..Default::default()
+                });
+            }
+        }
         let index = self.column(name)?;
         let desc = &self.columns[index];
         if let Some(&bad) = rows.iter().find(|&&r| r >= self.nrows) {

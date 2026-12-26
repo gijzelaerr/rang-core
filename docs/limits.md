@@ -485,3 +485,72 @@ whole restored cube.
   whole-array data are slow: 30-52 min per arm in W3b, before the channel
   sliced read, which is 2.1-2.2 × faster on the polarisation sets
   ({gh}`research/w3b-chainchunks.md`, {gh}`research/sliced-read.md`).
+
+### Interrupted MAIN reads (issue #682, step 1)
+
+This release understands a reserved public MAIN keyword, `SNEL_PENDING`.
+Only tests set it today. **Existing writes still have the interruption risk
+above.** A handle checks the record it saw when it opened. Reopen after a
+change. There is no new locking, refresh of already open handles, automatic
+recovery or repair command yet. The command in an interruption error is a
+placeholder. CASA, WSClean and python-casacore may read mixed values.
+
+The keyword in `table.dat` is one UTF-8 JSON string shorter than 1 MiB
+(1,048,576 bytes). Its absence means no mark. This example uses a dummy
+digest and marks two rows of a planned or existing column.
+
+```json
+{
+  "version": 1,
+  "nrows": 32,
+  "row_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "attempts": [{
+    "id": "A7",
+    "operation": "apply",
+    "columns": [{
+      "name": "CORRECTED_DATA",
+      "dtype": 9,
+      "shape": [4, 8],
+      "runs": [{
+        "rows": [2, 8],
+        "bitmap": [9],
+        "channels": [[3, 5, 10]]
+      }]
+    }]
+  }]
+}
+```
+
+- `nrows` must match the effective table row count. `row_digest` is the
+  lowercase hexadecimal SHA-256 of the ordered row identifiers. For each
+  physical row use little-endian TIME (binary64) followed by ANTENNA1,
+  ANTENNA2, FIELD_ID, DATA_DESC_ID, SCAN_NUMBER, ARRAY_ID, OBSERVATION_ID,
+  FEED1 and FEED2 (signed 32-bit integers), with no separators.
+  Step 1 checks the digest syntax only. It does not verify row identity.
+- Attempt IDs are unique. Each attempt names an operation and lists each
+  affected column once. All attempts for a name agree on its casacore scalar
+  type code (e.g. 0 Bool, 7 Float, 9 Complex) and cell shape in casacore
+  order. Use `[]` for scalars, `[ncorr]` for row weights and
+  `[ncorr,nchan]` for spectra and visibilities. Missing axes have extent
+  one. The limit is 64 correlations. The reader checks the type, rank
+  and any fixed shape declared in the header.
+- Row and channel intervals are zero-based, half-open, nonempty, sorted,
+  disjoint and in bounds. The optional bitmap selects physical rows in
+  the run, starting at bit zero of byte zero. Omit it or use an empty list
+  for all rows. Otherwise supply one byte per eight rows rounded up, with
+  at least one selected row and zero padding bits. Each channel triple gives
+  the first channel, exclusive end and nonzero correlation mask, low bit
+  first. The example selects rows 2 and 5, channels 3 and 4, correlations
+  1 and 3.
+- A malformed record, unsupported version or inconsistent coverage stops
+  reads. A valid record blocks the union of its attempts. Overlap is
+  checked against the actual table read, including definedness probes.
+  A caller that reads a whole chunk before filtering it can therefore
+  encounter a refusal outside its final selection. A missing column cannot
+  silently default to another column while pending.
+- Subtraction uses only the exact repaired cells. Drop empty runs, columns
+  and attempts, and remove the keyword when no attempts remain. To fit
+  the byte limit, the encoder can fill row gaps, merge runs with like
+  masks, widen channel ranges and masks, then cover entire columns.
+  Each step can only add pending cells. Even whole columns may fail to
+  fit if the metadata is too large, in which case encoding fails.

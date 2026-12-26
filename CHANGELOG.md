@@ -119,6 +119,8 @@ the release notes are the section of this file for that version.
 - **`gemclean -predict -channel-range` could write the model to the wrong channels, in 0.7.0**: in a variable-shape model
   column whose cells have channels and correlations swapped. Such a column is refused (issue #669).
 - `gemclean -predict` refuses `-scale inf`, `-scale 0` and `-size 0 0`; it took them for any model image (issue #669).
+- A measurement takes over another's gridder plan only when their gridder options are equal (issue #663): with another grid or
+  image size the residuals were wrong. No GeMClean run is known to have been affected.
 
 ### Speed
 

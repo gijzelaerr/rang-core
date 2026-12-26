@@ -296,6 +296,7 @@ def read_ms(ms):
         if "WEIGHT_SPECTRUM" in names:
             columns["WEIGHT_SPECTRUM"] = table.getcol("WEIGHT_SPECTRUM")
         else:
+            core_ms.check_fallback(table, "WEIGHT_SPECTRUM")
             columns["WEIGHT_SPECTRUM"] = np.broadcast_to(
                 table.getcol("WEIGHT")[:, None], columns["DATA"].shape
             ).copy()

@@ -293,15 +293,21 @@ def _columns(ms, column, model_column, weights="ms"):
         names = t.colnames()
         if column is None:
             column = "CORRECTED_DATA" if "CORRECTED_DATA" in names else "DATA"
+            if column == "DATA":
+                core_ms.check_fallback(t, "CORRECTED_DATA")
         if column not in names:
+            core_ms.check_fallback(t, column)
             raise LightcurveError(f"column {column} not in the MS")
         if model_column is not None and model_column not in names:
+            core_ms.check_fallback(t, model_column)
             raise LightcurveError(
                 f"column {model_column} not in the MS: run snel image with "
                 "image.write_model: true first, or pass --no-model"
             )
         if weights != "ms":
             return column, model_column, None
+        if "WEIGHT_SPECTRUM" not in names:
+            core_ms.check_fallback(t, "WEIGHT_SPECTRUM")
         has_ws = False
         if "WEIGHT_SPECTRUM" in names and t.nrows:
             ref_col = "DATA" if "DATA" in names else column
