@@ -1,0 +1,26 @@
+grid_to_image    img  1024 fft  2048 thr  1  A1     34414578 A2     33944190 B1     34798300 B2     35336686  r 1.0260
+image_to_grid    img  1024 fft  2048 thr  1  A1     38040196 A2     37752068 B1     38427745 B2     39977627  r 1.0343
+grid_to_image    img  2048 fft  4096 thr  1  A1    163699751 A2    169914052 B1    163408566 B2    164217643  r 0.9822
+image_to_grid    img  2048 fft  4096 thr  1  A1    185643392 A2    186981195 B1    185166030 B2    187212399  r 0.9993
+grid_to_image    img  4096 fft  6160 thr  1  A1    554766874 A2    555261513 B1    573500568 B2    581855955  r 1.0408
+image_to_grid    img  4096 fft  6160 thr  1  A1    582800991 A2    577003393 B1    544297525 B2    548955658  r 0.9426
+grid_to_image    img  4096 fft  6776 thr  1  A1    612452220 A2    642938724 B1    678169175 B2    679112125  r 1.0815
+image_to_grid    img  4096 fft  6776 thr  1  A1    646162828 A2    679933066 B1    638117192 B2    636361895  r 0.9614
+grid_to_image    img  8192 fft 12320 thr  1  A1   2515409799 A2   2529876417 B1   2619280085 B2   2641757688  r 1.0428
+image_to_grid    img  8192 fft 12320 thr  1  A1   2662366146 A2   2679010346 B1   2481937783 B2   2508026839  r 0.9342
+spectral_pass    img  4096 fft  8192 thr  1  A1    937326183 A2    937551777 B1   1054053771 B2   1061620397  r 1.1284
+grid_to_image    img  1024 fft  2048 thr 16  A1      4488678 A2      4503961 B1      4707738 B2      4733732  r 1.0499
+image_to_grid    img  1024 fft  2048 thr 16  A1      5065213 A2      5063490 B1      5396070 B2      5389138  r 1.0648
+grid_to_image    img  2048 fft  4096 thr 16  A1     18149141 A2     18245602 B1     19057301 B2     18829727  r 1.0410
+image_to_grid    img  2048 fft  4096 thr 16  A1     20679952 A2     20793259 B1     20943237 B2     20858676  r 1.0079
+grid_to_image    img  4096 fft  6160 thr 16  A1     44507380 A2     44453225 B1     45246234 B2     45321140  r 1.0181
+image_to_grid    img  4096 fft  6160 thr 16  A1     54038666 A2     54555756 B1     51374303 B2     53333009  r 0.9640
+grid_to_image    img  4096 fft  6776 thr 16  A1     49771876 A2     49804991 B1     50954633 B2     50656148  r 1.0204
+image_to_grid    img  4096 fft  6776 thr 16  A1     59762468 A2     61581801 B1     61916626 B2     59203556  r 0.9980
+grid_to_image    img  8192 fft 12320 thr 16  A1    221274499 A2    221586423 B1    218719105 B2    217018486  r 0.9839
+image_to_grid    img  8192 fft 12320 thr 16  A1    257041199 A2    259767017 B1    225345369 B2    225647797  r 0.8727
+spectral_pass    img  4096 fft  8192 thr 16  A1     67999010 A2     68039037 B1     78374376 B2     78447872  r 1.1528
+cases 22
+gridder: one-worker geomean at 6160/6776 over 4 ratios = 1.0050; max ratio 1.0815 -> NULL
+convolver: 1 worker 1.1284, 16 workers 1.1528 -> NULL
+(identity must also hold: see identity.txt)

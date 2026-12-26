@@ -147,3 +147,22 @@ stay in ignored outputs. For a functional check only, add `--smoke`
 after Cargo's `--` with a fresh `--bits` file. It uses 64² images, 128²
 FFTs, one warm-up and one sample at one and two workers. Exclude it
 from the decision.
+
+## Result (2026-12-26): null for both, arm B not kept
+
+nash (Linux), exclusive, node 1 (`affinity.txt`), rustc 1.100.0 (`toolchain.txt`), arm A `041e5864`, arm B
+`2536773f` (`commits.txt`), order A1 B1 B2 A2. Run root
+`nash:~/rang-data/outputs/fft-layout-411/20261225/`. Receipts: [results/fft-layout-411/](results/fft-layout-411/)
+(`score.txt`, `identity.txt`, the four JSON files and their SHA-256 in `json-sha256.txt`). The four raw `.bin`
+outputs (5.49 GB each) stay in the run root until the owner's clean-up decision.
+
+- **Identity:** every case's final sample is byte-identical across all four runs (`identity_ok=1`).
+- **Gridder: null.** The one-worker geometric mean at 6160/6776 is **1.0050**, where the rule needs ≤ 0.90,
+  and the worst control is **1.0815** (grid_to_image, 4096/6776, one worker), where the rule needs ≤ 1.05.
+  B is faster only in image_to_grid: 0.873 at 8192/12320 with 16 workers and 0.934 with one. That does not
+  count under the rule.
+- **Convolver: null.** 1.1284 at one worker and 1.1528 at 16, where the rule needs ≤ 0.90 and ≤ 1.05. B is
+  slower.
+
+Work on both layouts stops, as the rule says. Arm B's code (`core/src/fft_tile.rs` and its callers) is reverted
+on this branch so that only the protocol, the harness and this result reach main.
