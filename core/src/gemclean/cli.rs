@@ -682,6 +682,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         ..MultiscaleSettings::default()
     };
     let (mut ms_on, mut ms_option) = (false, None::<&str>);
+    let (mut size_given, mut scale_given) = (false, false);
     let mut i = 0;
     let mut positional = Vec::new();
     let (mut mgain_given, mut misfit_given, mut to_threshold) = (false, false, false);
@@ -720,8 +721,12 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                     return Err("gemclean images square fields: -size W H needs W = H".into());
                 }
                 a.size = w;
+                size_given = true;
             }
-            "-scale" => a.scale = parse_angle(&value(&mut i)?)?,
+            "-scale" => {
+                a.scale = parse_angle(&value(&mut i)?)?;
+                scale_given = true;
+            }
             "-weight" => {
                 a.weight = match value(&mut i)?.as_str() {
                     "natural" => WeightClass::Natural,
@@ -1046,13 +1051,11 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     a.ms_list = positional.iter().map(PathBuf::from).collect();
     // -predict takes the size and scale from the model images (and checks
     // them against -size and -scale when given).
-    if !(a.predict && a.size == 0) && (a.size < 2 || !a.size.is_multiple_of(2)) {
+    if (size_given || !a.predict) && (a.size < 2 || !a.size.is_multiple_of(2)) {
         return Err("-size must be an even number of pixels".into());
     }
-    if !(a.predict && a.scale == 0.0)
-        && a.scale.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater)
-    {
-        return Err("-scale must be positive".into());
+    if (scale_given || !a.predict) && !(a.scale > 0.0 && a.scale.is_finite()) {
+        return Err("-scale must be positive and finite".into());
     }
     doppler_options(&mut a)?;
     if a.channels_out == 0 || a.average_channels == 0 {
@@ -5714,13 +5717,25 @@ fn start_json(args: &Args, prefix: &str, weights: Option<&[f64]>) -> String {
 /// Predict `-name`'s model images into the model column (research/g6-predict.md).
 fn write_model(args: &Args) -> Result<String, String> {
     if args.ms_list.len() <= 1 {
-        let (w, seconds) = write_model_to(args, &args.ms)?;
+        let (w, seconds) = write_model_to(args, &args.ms, &mut None, None)?;
         return Ok(written_json(&w, seconds));
     }
     // Issue #135: the model column of each MS, from the same model images.
-    let mut out = Vec::new();
+    // All are checked before the first is written (issue #669). The images
+    // are read once, and each write takes the rows its check found.
+    let mut models = None;
+    let mut checked = Vec::new();
     for ms in &args.ms_list {
-        let (w, seconds) = write_model_to(args, ms)?;
+        let (sel, pred) = model_predictor(args, ms, &mut models)?;
+        checked.push(
+            predict::check_model_column(ms, &sel, &args.model_column, &pred)
+                .map_err(|e| format!("{}: {e}", ms.display()))?,
+        );
+        models = Some(pred.models);
+    }
+    let mut out = Vec::new();
+    for (ms, checked) in args.ms_list.iter().zip(checked) {
+        let (w, seconds) = write_model_to(args, ms, &mut models, Some(checked))?;
         let one = written_json(&w, seconds);
         out.push(format!(
             "{{\"ms\": {}, {}",
@@ -5731,8 +5746,13 @@ fn write_model(args: &Args) -> Result<String, String> {
     Ok(arr(&out))
 }
 
-fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), String> {
-    let t = Instant::now();
+/// The selection of the rows of `ms` the model is predicted for, and its
+/// predictor, with the model images taken from `models` or read.
+fn model_predictor(
+    args: &Args,
+    ms: &Path,
+    models: &mut Option<Vec<predict::ModelImage>>,
+) -> Result<(Selection, predict::Predictor), String> {
     let sel = Selection {
         field: args.field,
         scans: args.scans.clone(),
@@ -5741,8 +5761,12 @@ fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), Str
         ..Selection::default()
     };
     let band = input::band(ms, &sel)?;
-    let pred = predict::Predictor::from_files(
-        &args.name,
+    let models = match models.take() {
+        Some(models) => models,
+        None => predict::read_models(&args.name, args.channels_out)?,
+    };
+    let pred = predict::Predictor::for_channels(
+        models,
         &band.freq,
         args.channels_out,
         args.channel_range,
@@ -5768,7 +5792,22 @@ fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), Str
             args.scale.to_degrees() * 3600.0
         ));
     }
-    let w = predict::write_model_column(ms, &sel, &args.model_column, &pred)?;
+    Ok((sel, pred))
+}
+
+fn write_model_to(
+    args: &Args,
+    ms: &Path,
+    models: &mut Option<Vec<predict::ModelImage>>,
+    checked: Option<predict::Checked>,
+) -> Result<(predict::Written, f64), String> {
+    let t = Instant::now();
+    let (sel, pred) = model_predictor(args, ms, models)?;
+    let column = &args.model_column;
+    let w = match checked {
+        Some(checked) => predict::write_checked_column(ms, column, &pred, checked)?,
+        None => predict::write_model_column(ms, &sel, column, &pred)?,
+    };
     let seconds = t.elapsed().as_secs_f64();
     println!(
         "{}: {} of {} rows predicted into {} ({}{} channels from {} model image(s), {} blocks, {:.2} s)",
@@ -5782,6 +5821,7 @@ fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), Str
         w.blocks,
         seconds
     );
+    *models = Some(pred.models);
     Ok((w, seconds))
 }
 

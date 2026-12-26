@@ -235,6 +235,14 @@ pub fn channel_map(
     Ok(out)
 }
 
+/// Read `name`'s model images, in output-channel order.
+pub fn read_models(name: &str, channels_out: usize) -> Result<Vec<ModelImage>, String> {
+    model_paths(name, channels_out)
+        .iter()
+        .map(|p| read_model(p))
+        .collect()
+}
+
 /// Model images and how the channels of the MS map onto them.
 #[derive(Clone, Debug)]
 pub struct Predictor {
@@ -321,10 +329,31 @@ impl Predictor {
         wgridding: bool,
         single: bool,
     ) -> Result<Predictor, String> {
-        let models = model_paths(name, channels_out)
-            .iter()
-            .map(|p| read_model(p))
-            .collect::<Result<Vec<_>, _>>()?;
+        let models = read_models(name, channels_out)?;
+        Predictor::for_channels(
+            models,
+            freq,
+            channels_out,
+            range,
+            average,
+            epsilon,
+            wgridding,
+            single,
+        )
+    }
+
+    /// Map the channels `freq` onto the model images `models`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn for_channels(
+        models: Vec<ModelImage>,
+        freq: &[f64],
+        channels_out: usize,
+        range: Option<(usize, usize)>,
+        average: usize,
+        epsilon: f64,
+        wgridding: bool,
+        single: bool,
+    ) -> Result<Predictor, String> {
         let map = channel_map(freq, range, average, channels_out)?;
         Predictor::new(models, map, epsilon, wgridding, single)
     }
@@ -543,16 +572,19 @@ fn ms_err(e: crate::ms::MsError) -> String {
     e.to_string()
 }
 
-/// Make sure the model column exists with DATA's cell shape; returns true
-/// when it was added (then every row is to be written, zero outside the
-/// selection).
-fn ensure_column(
+/// Refuse an MS whose column `name` cannot take the model, changing nothing.
+/// Returns None for a column that is there, with every cell the prediction
+/// writes or reads first checked, else the column to add: DATA's comment and
+/// cell shape (then every row is written, zero outside the selection).
+fn check_column(
     w: &mut TableWriter,
     name: &str,
-    ncorr: usize,
-    nchan: usize,
-) -> Result<bool, String> {
+    target: &Target,
+) -> Result<Option<NewColumn>, String> {
+    let (ncorr, nchan) = (target.band.correlations.len(), target.band.freq.len());
     let cell = ncorr * nchan;
+    let shape = vec![ncorr as i64, nchan as i64];
+    w.check_close().map_err(ms_err)?;
     if let Ok(index) = w.dat.column(name) {
         let desc = &w.dat.columns[index];
         if desc.dtype != DataType::Complex.code() || !desc.is_array() {
@@ -567,7 +599,16 @@ fn ensure_column(
                  WSClean would reset it, gemclean refuses (research/g6-predict.md)"
             ));
         }
-        return Ok(false);
+        for block in target.rows.chunks(target.per_block) {
+            for s in target.steps(span(block), block, false) {
+                w.check_put(name, s.at, s.count, &shape, s.read)
+                    .map_err(|e| {
+                        format!("{e}; the model has {ncorr} correlations × {nchan} channels")
+                    })?;
+            }
+        }
+        w.check_room(name, &target.rows).map_err(ms_err)?;
+        return Ok(None);
     }
     let data = w.dat.column("DATA").map_err(ms_err)?;
     let comment = w.dat.columns[data].comment.clone();
@@ -587,12 +628,12 @@ fn ensure_column(
                 .collect::<String>()
     };
     let tile_rows = (TILE_BYTES / (cell * 8)).max(1);
-    w.add_column(&NewColumn {
+    let new = NewColumn {
         name: name.to_string(),
         dtype: DataType::Complex.code(),
         array: true,
         ndim: 2,
-        shape: vec![ncorr as i64, nchan as i64],
+        shape,
         option: 4,
         max_length: 0,
         comment,
@@ -603,10 +644,10 @@ fn ensure_column(
             name: manager,
             tile: vec![ncorr as i64, nchan as i64, tile_rows as i64],
         },
-    })
-    .map_err(ms_err)?;
-    w.flush().map_err(ms_err)?;
-    Ok(true)
+    };
+    w.check_add_column(&new)
+        .map_err(|e| format!("{name} cannot be added: {e}"))?;
+    Ok(Some(new))
 }
 
 /// Predict `pred`'s model into column `column` of `ms` for the rows `sel`
@@ -639,15 +680,122 @@ struct Layout {
     read_first: bool,
 }
 
-/// [`write_model_column`] with its layout given; also returns the first row
-/// of every chunk of the model column that was read.
-fn write_model_column_with(
+/// What a checked prediction writes, and where.
+struct Target {
+    band: input::Band,
+    /// The parallel hands.
+    hands: (usize, usize),
+    rows: Vec<u64>,
+    per_chunk: u64,
+    per_block: usize,
+    /// Whether a run of rows of a column that is there is written unread:
+    /// only when all of each cell is written.
+    unread: bool,
+}
+
+/// One put of the model column: rows `at..at + count`, of which the block's
+/// selected rows `first..end` get the model; `read` first when the others
+/// or some channels keep their values.
+struct Step {
+    at: u64,
+    count: u64,
+    first: usize,
+    end: usize,
+    read: bool,
+}
+
+/// The rows from a block's first to its last selected row.
+fn span(block: &[u64]) -> (u64, u64) {
+    (block[0], *block.last().unwrap() + 1)
+}
+
+impl Target {
+    /// The puts that write rows `from..to`, chunk by chunk, with the selected
+    /// rows `block`; every row of a column `added` by this prediction.
+    fn steps(&self, (from, to): (u64, u64), block: &[u64], added: bool) -> Vec<Step> {
+        let mut steps = Vec::new();
+        let mut first = block.partition_point(|&r| r < from);
+        let mut start = from;
+        while start < to {
+            let n = self.per_chunk.min(to - start);
+            // The chunk's selected rows are `block[first..end]`.
+            let end = first + block[first..].partition_point(|&r| r < start + n);
+            // One run of rows, every cell of it written: nothing to keep,
+            // and the chunk's other rows stay as they are (issue #481).
+            let run = !added
+                && self.unread
+                && end > first
+                && block[end - 1] - block[first] == (end - first - 1) as u64;
+            // Nothing to change in a chunk without selected rows.
+            if added || end > first {
+                steps.push(Step {
+                    at: if run { block[first] } else { start },
+                    count: if run { (end - first) as u64 } else { n },
+                    first,
+                    end,
+                    read: !added && !run,
+                });
+            }
+            first = end;
+            start += n;
+        }
+        steps
+    }
+}
+
+fn open_for(
+    ms: &Path,
+    open: fn(&Path, u32, std::time::Duration) -> crate::ms::Result<TableWriter>,
+) -> Result<TableWriter, String> {
+    open(ms, 10, std::time::Duration::from_secs(1)).map_err(ms_err)
+}
+
+/// What [`check_model_column`] found, for [`write_checked_column`]: the rows
+/// as runs `(first, count)`, few next to the rows.
+pub struct Checked {
+    target: Target,
+    runs: Vec<(u64, u64)>,
+}
+
+/// Refuse, changing nothing, what [`write_model_column`] with the same
+/// arguments would refuse, by the same checks. With several tables, check them all before writing the
+/// first (issue #669).
+pub fn check_model_column(
     ms: &Path,
     sel: &Selection,
     column: &str,
     pred: &Predictor,
-    layout: &Layout,
-) -> Result<(Written, Vec<u64>), String> {
+) -> Result<Checked, String> {
+    let mut target = target(ms, sel, pred, &Layout::default())?;
+    let mut w = open_for(ms, |p, n, wait| TableWriter::open_to_check(p, n, wait))?;
+    let checked = check_column(&mut w, column, &target);
+    let closed = w.discard().map_err(ms_err);
+    checked.and(closed)?;
+    let mut runs: Vec<(u64, u64)> = Vec::new();
+    for r in std::mem::take(&mut target.rows) {
+        match runs.last_mut() {
+            Some((first, n)) if *first + *n == r => *n += 1,
+            _ => runs.push((r, 1)),
+        }
+    }
+    Ok(Checked { target, runs })
+}
+
+/// [`write_model_column`] with the arguments [`check_model_column`] was
+/// given: the selected rows are not looked for again, nor their UVW tried
+/// before the first write (each prediction still refuses its own).
+pub fn write_checked_column(
+    ms: &Path,
+    column: &str,
+    pred: &Predictor,
+    checked: Checked,
+) -> Result<Written, String> {
+    let Checked { mut target, runs } = checked;
+    target.rows = runs.iter().flat_map(|&(r, n)| r..r + n).collect();
+    write_target(ms, column, pred, &target).map(|(w, _)| w)
+}
+
+fn target(ms: &Path, sel: &Selection, pred: &Predictor, layout: &Layout) -> Result<Target, String> {
     if input::is_source(ms) {
         return Err(format!(
             "{}: the model column is written into an MS only; a store is read, \
@@ -657,7 +805,7 @@ fn write_model_column_with(
     }
     let band = input::band(ms, sel)?;
     pred.check_centre(band.phase_dir)?;
-    let (a, b) = input::parallel_hand_indices(&band.correlations)?;
+    let hands = input::parallel_hand_indices(&band.correlations)?;
     let nchan = band.freq.len();
     let ncorr = band.correlations.len();
     if pred.map.len() != nchan {
@@ -678,13 +826,65 @@ fn write_model_column_with(
     input::selected_uvw(ms, &rows, per_block, per_chunk, |uvw| {
         pred.check(uvw, &band.freq)
     })?;
-    let mut w = TableWriter::open(ms, 10, std::time::Duration::from_secs(1)).map_err(ms_err)?;
-    let added = ensure_column(&mut w, column, ncorr, nchan)?;
+    Ok(Target {
+        band,
+        hands,
+        rows,
+        per_chunk,
+        per_block,
+        unread: pred.map.iter().all(Option::is_some) && !layout.read_first,
+    })
+}
+
+/// [`write_model_column`] with its layout given; also returns the first row
+/// of every chunk of the model column that was read.
+fn write_model_column_with(
+    ms: &Path,
+    sel: &Selection,
+    column: &str,
+    pred: &Predictor,
+    layout: &Layout,
+) -> Result<(Written, Vec<u64>), String> {
+    write_target(ms, column, pred, &target(ms, sel, pred, layout)?)
+}
+
+fn write_target(
+    ms: &Path,
+    column: &str,
+    pred: &Predictor,
+    target: &Target,
+) -> Result<(Written, Vec<u64>), String> {
+    let mut w = open_for(ms, |p, n, wait| TableWriter::open(p, n, wait))?;
+    if w.nrows != target.band.rows_total {
+        w.discard().map_err(ms_err)?;
+        return Err("the number of rows changed since they were checked".into());
+    }
+    let added = match check_column(&mut w, column, target) {
+        Ok(None) => false,
+        Ok(Some(new)) => {
+            w.add_column(&new).map_err(ms_err)?;
+            w.flush().map_err(ms_err)?;
+            true
+        }
+        Err(e) => {
+            w.discard().map_err(ms_err)?;
+            return Err(e);
+        }
+    };
+    let Target {
+        band,
+        hands: (a, b),
+        rows,
+        per_chunk,
+        per_block,
+        ..
+    } = target;
+    let (a, b, per_chunk, per_block) = (*a, *b, *per_chunk, *per_block);
+    let nchan = band.freq.len();
+    let ncorr = band.correlations.len();
     let nrows = w.nrows;
     let shape = [ncorr as i64, nchan as i64];
     let mapped: Vec<usize> = (0..nchan).filter(|&c| pred.map[c].is_some()).collect();
-    // A run of rows is written unread only when all of each cell is written.
-    let unread = mapped.len() == nchan && !layout.read_first;
     let mut reads = Vec::new();
     let corr_bytes = ncorr * 8;
     let row_bytes = nchan * corr_bytes;
@@ -697,39 +897,23 @@ fn write_model_column_with(
                           block: &[u64],
                           vis: &[Complex<f32>]|
      -> Result<(), String> {
-        let mut start = from;
-        let mut next = block.partition_point(|&r| r < from);
-        while start < to {
-            let n = per_chunk.min(to - start);
-            // The chunk's selected rows are `block[next..end]`.
-            let end = next + block[next..].partition_point(|&r| r < start + n);
-            if !added && end == next {
-                start += n; // nothing to change in this chunk
-                continue;
-            }
-            // One run of rows, every cell of it written: nothing to keep,
-            // and the chunk's other rows stay as they are (issue #481).
-            let run = !added && unread && block[end - 1] - block[next] == (end - next - 1) as u64;
-            let (at, count) = if run {
-                (block[next], (end - next) as u64)
-            } else {
-                (start, n)
-            };
-            let fresh_zero = added || run;
+        for step in target.steps((from, to), block, added) {
+            let (at, count) = (step.at, step.count);
+            let fresh_zero = !step.read;
             let mut read_buf = if fresh_zero {
                 scratch_bytes.clear();
                 scratch_bytes.resize(count as usize * row_bytes, 0);
                 Vec::new()
             } else {
-                reads.push(start);
-                w.read_column(column, start, n).map_err(ms_err)?.bytes
+                reads.push(at);
+                w.read_column(column, at, count).map_err(ms_err)?.bytes
             };
             let bytes: &mut [u8] = if fresh_zero {
                 &mut scratch_bytes
             } else {
                 &mut read_buf
             };
-            while next < end {
+            for next in step.first..step.end {
                 let r = (block[next] - at) as usize;
                 let row = &mut bytes[r * row_bytes..(r + 1) * row_bytes];
                 for &c in &mapped {
@@ -747,43 +931,23 @@ fn write_model_column_with(
                         cell[b * 8 + 4..b * 8 + 8].copy_from_slice(&im);
                     }
                 }
-                next += 1;
             }
             w.put_column(column, at, count, &shape, bytes)
                 .map_err(ms_err)?;
             w.flush().map_err(ms_err)?;
-            start += n;
         }
         Ok(())
     };
     let mut cursor = 0u64;
     let mut blocks = 0;
     for block in rows.chunks(per_block) {
-        let (lo, hi) = (block[0], *block.last().unwrap() + 1);
+        let (lo, hi) = span(block);
         if added && cursor < lo {
             write_span(&mut w, cursor, lo, &[], &[])?;
         }
-        let mut uvw = Vec::with_capacity(block.len() * 3);
-        let mut s = lo;
-        let mut next = 0;
-        while s < hi {
-            let n = per_chunk.min(hi - s);
-            let data = w.read_column("UVW", s, n).map_err(ms_err)?;
-            if data.dtype != Some(DataType::Double) || data.bytes.len() != n as usize * 24 {
-                return Err("UVW is not three doubles per row".into());
-            }
-            while next < block.len() && block[next] < s + n {
-                let r = (block[next] - s) as usize;
-                for j in 0..3 {
-                    let at = (3 * r + j) * 8;
-                    uvw.push(f64::from_ne_bytes(
-                        data.bytes[at..at + 8].try_into().unwrap(),
-                    ));
-                }
-                next += 1;
-            }
-            s += n;
-        }
+        let uvw = input::uvw_of(block, per_chunk, |rows| {
+            w.read_rows("UVW", rows, None).map_err(ms_err)
+        })?;
         let vis = pred.predict(&uvw, &band.freq)?;
         drop(uvw);
         write_span(&mut w, lo, hi, block, &vis)?;
