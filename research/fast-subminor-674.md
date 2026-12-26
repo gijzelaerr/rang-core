@@ -36,3 +36,42 @@ neighbour-load validity rule and the order `R-1 RF-1 R-2 RF-2 R-3 RF-3` are unch
 - **If it counts** (fast-subminor-depth.md's rule), the L-band row (fast-subminor-r3) is repeated with the
   same build, under its own frozen note.
 - **The CLEAN default** (`codex/fast-subminor-default`) still waits for this result and the review.
+
+## Result (2026-12-26, nash; measured, sections above unchanged)
+
+Run root `nash:~/rang-data/outputs/20261226-fsd674/`, build `c5f9e261` (`venv-M674`, `receipts/build.json`).
+The input check passed. The six runs ran in the frozen order, all with rc 0, from 07:15 to 09:16 SAST.
+Post-processing and the score ran until 09:57. Receipts: `results/fast-subminor-674/receipts/` (`score.json`,
+`chain.log`, `build.json`, `input-check.json`).
+
+**It counts.**
+- Every image of every run ends on a genuine `Threshold` stop.
+- The rounds are identical to round 1 in every run.
+- All five bounds hold for RF against R. Separately:
+  - flux_bdsf deviates by 4.0e-6 (bound 0.002) and flux_m1 by 5.9e-4 (bound 0.002);
+  - imgdiff is 0.058 (bound 0.1);
+  - q1_f deviates by 4.4e-4 (bound 0.001) and q2 by 1.0e-3 (bound 0.015).
+- Both arms pass the three q38 gate pairs, and nothing is missed beside q37.
+
+The final model flux is 4.3604 Jy for R-1 and 4.3475 Jy for RF-1. Each row below is the median of three runs.
+
+| Measure | R | RF | RF/R |
+|---|---:|---:|---:|
+| Wall, s | 1,260.1 | 1,005.9 | **0.798** |
+| CPU, s | 13,698.6 | 9,366.9 | **0.684** |
+| Image CPU, s | 10,798.4 | 6,468.1 | 0.599 |
+| Deconvolution CPU (minor + resync), s | 5,892.6 | 1,194.8 | 0.203 |
+| Peak RSS, GB | 29.21 | 29.21 | 1.00 |
+
+- The ratios per pair agree to 0.001.
+- This replaces job 4's 0.792 and 0.667, which were measured with the cut PSF. So the whole-PSF fix costs about 1 % of wall time in this pipeline. It also replaces fast-subminor-r3's 0.980.
+- The degrid, predict, grid and FFT stages are 6-9 % slower in the RF arm, and the image (other) stage 34 % slower. The cause is not known.
+
+**Whether the result is void.** After `c5f9e261`, the merged code (batch 65) adds `59ee3356` (the removal of
+`-minor-psf`) and the read-error set, which touch gemclean's sources (the CLI, and replay dumps).
+- Codex found 280 FITS on the fast route byte-identical between `c5f9e261` and `59ee3356`, and the
+  normal outputs byte-identical to main.
+- Section "Status of the result" voids the run if the gemclean sources change. Whether output-identical changes
+  count is for the coordinator to rule (post hoc question, recorded here before any answer).
+
+Next, as frozen: if it counts, repeat the L-band row (fast-subminor-r3) with the same build, under its own note.
