@@ -20,7 +20,9 @@ from snel import (
     gemclean,
     initweights,
     line,
+    reweight,
 )
+from snel.formats import quartical_store
 
 _spec = importlib.util.spec_from_file_location(
     "c4b_applycal", Path(__file__).with_name("test_c4b_applycal.py")
@@ -146,6 +148,13 @@ def _selfcal(ms):
         cal_selfcal.apply(w, sol, input_column="DATA", output_column="CORRECTED_DATA")
 
 
+def _reweight(ms):
+    settings = reweight.Settings(mode="stokes_v", chanbin=4, minsamp=4, smooth=0)
+    rows = np.flatnonzero(c4b.column(ms, "FIELD_ID") == 1)
+    with core_writeback.WriteBack(ms, stage="apply", chunk_rows=CHUNK) as w:
+        reweight.stage(w, rows, settings, CHUNK)
+
+
 def _copy(ms):
     with core_writeback.WriteBack(ms, stage="selfcal", chunk_rows=CHUNK) as w:
         core_pipeline._copy_column(w, "DATA", "MODEL_DATA")
@@ -169,6 +178,8 @@ def _subtract(ms):
     "step, column",
     [
         (_selfcal, "CORRECTED_DATA"),
+        (_reweight, "WEIGHT_SPECTRUM"),
+        (_reweight, "WEIGHT"),
         (_copy, "MODEL_DATA"),
         (_setjy, "MODEL_DATA"),
         (_ones, "WEIGHT"),
@@ -201,6 +212,53 @@ def test_every_step_marks_the_column_it_rewrites(tmp_path, monkeypatch, step, co
     step(ms)
     c4b.column(ms, column)
     assert not core_writeback.incomplete_columns(core_writeback.read_journal(ms))
+
+
+def _complex_store(ms, path):
+    """A `complex` term solved on field 1: one gain per antenna and hand."""
+    rows = np.flatnonzero(c4b.column(ms, "FIELD_ID") == 1)
+    scan = np.unique(c4b.column(ms, "SCAN_NUMBER")[rows])
+    assert len(scan) == 1
+    freq = c4b.column(ms / "SPECTRAL_WINDOW", "CHAN_FREQ")[0]
+    _, _, gain_time, gain_freq = core_pipeline.solution_grid(
+        np.sort(c4b.column(ms, "TIME")[rows]), c4b.NCHAN, freq, 100, c4b.NCHAN
+    )
+    gains = np.zeros((1, 1, c4b.NANT, 1, 2, 2), complex)
+    gains[..., 0, 0] = gains[..., 1, 1] = 1.5 + 0.1 * np.arange(c4b.NANT)[:, None]
+    part = quartical_store.complex_partition(
+        gains,
+        np.zeros((1, 1, c4b.NANT, 1), np.int8),
+        gain_time,
+        gain_freq,
+        [f"m{a:03d}" for a in range(c4b.NANT)],
+        name="G",
+        field_id=1,
+        field_name="TGT",
+        scan=int(scan[0]),
+        ddid=0,
+    )
+    quartical_store.write({"G": [part]}, path)
+    return path
+
+
+def test_a_complex_apply_that_stops_is_not_read(tmp_path, monkeypatch):
+    whole, ms = (c4b.make_ms(tmp_path / n) for n in ("whole.ms", "x.ms"))
+    store = _complex_store(ms, tmp_path / "gains.qc")
+
+    def term(ms):
+        applycal.apply_complex(ms, store, "G", (100, c4b.NCHAN), chunk_rows=CHUNK)
+
+    term(whole)
+    with monkeypatch.context() as m:
+        _failing_write(m, "CORRECTED_DATA")
+        with pytest.raises(OSError, match="disk full"):
+            term(ms)
+    core_writeback.restore_flags(ms)
+    with pytest.raises(Incomplete):
+        c4b.column(ms, "CORRECTED_DATA")
+    term(ms)
+    want = c4b.column(whole, "CORRECTED_DATA")
+    assert np.array_equal(c4b.column(ms, "CORRECTED_DATA"), want)
 
 
 _WRITER = """
