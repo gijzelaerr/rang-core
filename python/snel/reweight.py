@@ -436,7 +436,11 @@ def stage(w, rows, settings, chunk_rows, chans_per_read=None, budget_bytes=None)
 
     gid, var, filled = estimate_rows(read_rows, rows, settings, nchan,
                                      chans_for_scan=step)  # fmt: skip
+    w.keep_weights()
     w.ensure_column("WEIGHT_SPECTRUM")
+    fields = np.unique(np.asarray(w.read("FIELD_ID", 0, w.nrows))[rows])
+    for name in ("WEIGHT_SPECTRUM", "WEIGHT"):
+        w.start_column(name, fields)
     pos = np.full(w.nrows, -1, np.int64)
     pos[rows] = np.arange(len(rows))
     written = zero_unflagged = 0
@@ -472,6 +476,8 @@ def stage(w, rows, settings, chunk_rows, chans_per_read=None, budget_bytes=None)
         w.write("WEIGHT_SPECTRUM", start, ws)
         w.write("WEIGHT", start, wt)
         written += int(mine.sum())
+    for name in ("WEIGHT_SPECTRUM", "WEIGHT"):
+        w.finish_column(name)
     finite = np.isfinite(var) & (var > 0)
     return {
         "mode": settings.mode,

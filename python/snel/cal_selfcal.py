@@ -767,8 +767,14 @@ def apply(
     else:
         fresh = False
         w.ensure_column(output_column, init="data")
+    if write_output:
+        scans = np.unique(w.read("SCAN_NUMBER", 0, w.nrows)[sol.rows])
+        w.start_column(
+            output_column, [sol.field_id], scans, in_place=output_column == input_column
+        )
     if copy_to is not None:
         w.ensure_column(copy_to, init=None)
+        w.start_column(copy_to)
     nrows = w.layout["nrows"]
     row_bin = np.full(nrows, -1, np.int64)
     row_bin[sol.rows] = sol.time_bin
@@ -852,6 +858,10 @@ def apply(
         w.write_flags(start, new)
     if fresh:
         w.initialised(output_column)
+    if copy_to is not None:
+        w.finish_column(copy_to)
+    if write_output:
+        w.finish_column(output_column)
     extra = {} if write_output else {"output_written": False}
     return {
         "input_column": input_column,

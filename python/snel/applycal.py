@@ -986,6 +986,14 @@ def _data_values(read, start, nrow):
     return read("DATA", start, nrow).astype(np.complex64, copy=False)
 
 
+def _layout(ms, session):
+    """`core_writeback.layout` of `ms`; the one an open `session` has read,
+    because a second reader of the MS would drop the session's table lock."""
+    if session is not None and session.table is not None:
+        return session.layout
+    return core_writeback.layout(ms)
+
+
 def applycal(
     ms,
     gaintable,
@@ -1131,7 +1139,7 @@ def applycal_groups(
         for m in interp:
             cal_apply.parse_interp(m)
         loaded.append((g, tables, interp, gainfield, calwt))
-    lay = core_writeback.layout(ms)
+    lay = _layout(ms, session)
     if tuple(int(c) for c in lay["corr_type"]) != LINEAR:
         raise ApplyError(
             f"{ms}: correlations {list(lay['corr_type'])}; apply needs XX, XY, YX, YY (W4)"
@@ -1170,7 +1178,7 @@ def applycal_groups(
                     )
                 )
             else:
-                with core_ms.open_table(ms) as _rt:
+                with core_ms.open_table(ms, partial=True) as _rt:
                     spectrum = (
                         "WEIGHT_SPECTRUM" in has
                         and core_writeback.spectrum_populated(
@@ -1259,11 +1267,21 @@ def applycal_groups(
                 summary["frame"] = frame
                 if receptor_angle is not None:
                     summary["receptor_angle"] = float(receptor_angle)
+        weight_columns = []
+        if any_weighted:
+            weight_columns = ["WEIGHT", *["WEIGHT_SPECTRUM"] * spectrum]
+            weight_fields = [f for p in prepared if any(p[5]) for f in p[4]]
+            sigma = ["SIGMA", *["SIGMA_SPECTRUM"] * sigma_spectrum]
+            w.require_complete(sigma, weight_fields, scans)
+            w.keep_weights()
         # Issue #85: a new output column is not first filled with DATA and
         # then overwritten; each chunk writes DATA's values where it does
         # not correct (`ApplyContext.fresh`), the bytes the copy gave.
         added = column not in w.colnames()
         fresh = w.ensure_column(column, init="deferred")
+        w.start_column(column, seen, scans)
+        for c in weight_columns:
+            w.start_column(c, weight_fields, scans)
         for i, summary in enumerate(summaries):
             # as one call per group: the first adds the column
             summary["column_added"] = bool(added) and i == 0
@@ -1329,6 +1347,8 @@ def applycal_groups(
                     w.write("WEIGHT_SPECTRUM", start, part["wspec"])
         if fresh:
             w.initialised(column)
+        for c in (column, *weight_columns):
+            w.finish_column(c)
         for summary, unc in zip(summaries, uncovered):
             summary["uncovered"] = [
                 {"table": i, "field": info["fields"][f], "spw": s}
@@ -1397,7 +1417,7 @@ def apply_complex(
             "only where it was solved (research/c4b-apply-ms.md, owner decision 2): "
             "solve G and F terms to transfer gains"
         )
-    lay = core_writeback.layout(ms)
+    lay = _layout(ms, session)
     nchan = lay["cell"][0]
     solint, freqint = solints
     own = session is None
@@ -1483,6 +1503,9 @@ def apply_complex(
             fresh = False
         else:
             fresh = w.ensure_column(column, init="deferred")
+            if input_column != "DATA":
+                w.require_complete([input_column], fields)
+        w.start_column(column, fields, in_place=input_column == column)
         summary["column_added"] = bool(added)
         flagged_before = flagged_after = 0
         specs = core_tasks.plan_apply(
@@ -1508,6 +1531,7 @@ def apply_complex(
             del part
         if fresh:
             w.initialised(column)
+        w.finish_column(column)
         summary["cells_flagged_before"] = flagged_before
         summary["cells_flagged_after"] = flagged_after
     except BaseException as exc:

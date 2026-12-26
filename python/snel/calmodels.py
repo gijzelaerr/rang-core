@@ -862,6 +862,7 @@ def set_model(
             must_init = False
             init = "default" if column in wb.DEFAULT_INIT else "unity"
             receipt["column_added"] = bool(w.ensure_column(column, init=init))
+        w.start_column(column, fields)
         nchan, ncorr = w.layout["cell"]
         parallel = np.array([c in wb.PARALLEL for c in w.layout["corr_type"]], bool)
         unity_buf = None
@@ -908,6 +909,7 @@ def set_model(
             w.write(column, start, values)
         if must_init:
             w.initialised(column)
+        w.finish_column(column)
     except BaseException as exc:
         error = exc
         raise

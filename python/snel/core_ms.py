@@ -71,10 +71,13 @@ def _decode(raw, nrows, cell, dtype, nstrings):
 
 
 class Table:
-    """An open casacore table; use as a context manager or call `close`."""
+    """An open casacore table; use as a context manager or call `close`.
+    A column that a write-back left partly written is refused
+    (`core_writeback.IncompleteColumn`) unless `partial`."""
 
-    def __init__(self, path):
+    def __init__(self, path, partial=False):
         self.path = Path(path)
+        self._whole = None if partial else set()  # columns known to be complete
         rows = _KNOWN_ROWS.get(core_fieldcache.key(self.path)) if _KNOWN_ROWS else None
         if rows is None:
             self._table = core.extension().MsTable(str(self.path))
@@ -86,6 +89,26 @@ class Table:
 
     def close(self):
         self._table = None
+
+    def _check_complete(self, name, ids):
+        """Refuse rows of a partly written column; `ids(name)`: the values of
+        a scalar column in the rows wanted."""
+        if self._whole is None or name in self._whole:
+            return
+        column = self.columns.get(name)
+        if column and column["is_array"] and name not in ("DATA", "FLAG", "UVW"):
+            from . import core_writeback
+
+            journal = core_writeback.read_journal(self.path)
+            if name in core_writeback.incomplete_columns(journal):
+                core_writeback.require_complete(
+                    self.path,
+                    [name],
+                    lambda e: core_writeback._selected(e, ids),
+                    journal,
+                )
+                return  # other rows may be refused
+        self._whole.add(name)
 
     def _cache_key(self):
         if getattr(self, "_key", None) is None:
@@ -118,6 +141,7 @@ class Table:
         read only the tiles they intersect (research/sliced-read.md)."""
         if self._table is None:
             raise ValueError("table is closed")
+        self._check_complete(name, lambda k: self.getcol(k, startrow, nrow))
         count = 0 if nrow is None else int(nrow)
         if nrow is not None and count <= 0:
             raise ValueError("nrow must be positive")
@@ -142,6 +166,7 @@ class Table:
         one call through one tile cache; `chans` as `getcol`."""
         if self._table is None:
             raise ValueError("table is closed")
+        self._check_complete(name, lambda k: self.getcol_rows(k, rows))
         if core_fieldcache._ACTIVE:  # issue #78
             hit = core_fieldcache.lookup(self, name, rows, chans)
             if hit is not None:
@@ -181,8 +206,8 @@ def reader_slice(chans):
     return [(start, stop - start)]
 
 
-def open_table(path):
-    return Table(path)
+def open_table(path, partial=False):
+    return Table(path, partial)
 
 
 # Issue #82: tables opened with a known row count (realpath -> rows).

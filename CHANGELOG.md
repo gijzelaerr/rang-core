@@ -20,14 +20,16 @@ the release notes are the section of this file for that version.
   measured on real data. 3C 138 varies, by up to a third between epochs: the model is one epoch (2017.0), whatever the date
   of the data. `nrao` now refuses channels outside the paper's range (3C 286 0.05-50 GHz, 3C 138 0.2-50 GHz). From the
   0.8.0 release on, a calibrate stage finished by an earlier version is stale and runs again on resume, with the stages after it.
-- From 0.8.0, resume reruns an earlier image or selfcal stage if any image used an automatic mask with an absolute
-  threshold and no automatic threshold (#675). This includes options in `extra_args` and the final selfcal image.
+- From 0.8.0, resume reruns an earlier image or selfcal stage if any image used an automatic mask and no automatic
+  threshold (#675), also when no threshold was given at all, which is an absolute one of 0 Jy. This includes options in
+  `extra_args` and the final selfcal image.
   The line cube has its own settings and always supplies an automatic threshold.
 - An apply stage with a `gainfield` of `nearest` (#671) and a line stage with `line.imcontsub` (#646), finished by an earlier
   version, are stale too from 0.8.0 on; see Fixed below.
 - A stage that an upgrade makes stale is first checked for edits, like any other: with a changed configuration or changed
   input files it is refused until `--force`. Until now calibrate, apply, image and selfcal stages from before 0.7.0 ran again
-  with the edits. A default that a release changed does not count as an edit.
+  with the edits. A default that a release changed does not count as an edit. One edit cannot be seen: `xf_calwt: false` written out
+  under 0.4 to 0.6 and since changed to true, because those versions recorded the default the same way.
 
 ### Fixed
 
@@ -65,6 +67,14 @@ the release notes are the section of this file for that version.
   - `snel listobs` stops at a cell it cannot read; it used to call it undefined or leave it out.
   - `snel report` lists the stage summaries and receipts it cannot read, in the report and on stderr. They used to be left out
     without a word.
+- A step that stops in the middle of a column no longer leaves half a column that later steps read (#646). When a data tile
+  could not be read, for example, `snel applycal` stopped with part of CORRECTED_DATA written and the rest as it was before
+  (zero in a new column), and nothing remembered it. The write-back journal now lists the column with the step's fields and
+  scans, and `snel` and its `gemclean` refuse those rows until the step has run to its end. This covers applycal, selfcal
+  (corrected data, the input copy, the model), setjy, the line steps, the weight steps and restoring weights. Unreadable
+  weights stop an apply before it writes anything. Not covered: MODEL_DATA written by `gemclean -predict` or its own model
+  update, and other programs, which do not read the journal.
+- An apply inside a caller's own write session no longer drops that session's lock on the Measurement Set.
 
 ### Options (unmeasured at full size)
 

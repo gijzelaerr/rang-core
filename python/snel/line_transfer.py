@@ -27,6 +27,7 @@ there kept it); other fields' rows keep their values, and a column added
 here starts at zero.
 """
 
+import contextlib
 import tempfile
 from pathlib import Path
 
@@ -123,10 +124,15 @@ def _write_terms(paths, terms, outdir):
     return names
 
 
-def zero_autocorrelations(ms, field, column, stage, data_desc=0):
-    """Zero `column` on `field`'s autocorrelation rows of `data_desc`.
-    Returns the number of rows set."""
-    with core_ms.open_table(ms) as t:
+def zero_autocorrelations(ms, field, column, stage, data_desc=0, session=None):
+    """Zero `column` on `field`'s autocorrelation rows of `data_desc`,
+    through the open write session `session` when one is given. Returns the
+    number of rows set."""
+    if session is None:
+        reader = core_ms.open_table(ms)
+    else:
+        reader = contextlib.nullcontext(session.table)
+    with reader as t:
         rows = np.flatnonzero(
             (np.asarray(t.getcol("FIELD_ID")) == field)
             & (np.asarray(t.getcol("ANTENNA1")) == np.asarray(t.getcol("ANTENNA2")))
@@ -145,7 +151,11 @@ def zero_autocorrelations(ms, field, column, stage, data_desc=0):
     if not dirty.any():
         return 0
     done = 0
-    with core_writeback.WriteBack(ms, stage=stage) as w:
+    if session is None:
+        writer = core_writeback.WriteBack(ms, stage=stage)
+    else:
+        writer = contextlib.nullcontext(session)
+    with writer as w:
         for start, n in w.chunks():
             lo = np.searchsorted(rows, start)
             hi = np.searchsorted(rows, start + n)
@@ -177,14 +187,20 @@ def transfer(
     ms = Path(ms)
     paths = core_model.model_paths(name, channels_out)
     if spectral_pol is None:
+        autos = 0  # a column added now holds 0 there
+
+        def after(w):
+            nonlocal autos
+            autos = zero_autocorrelations(ms, int(field), column, stage, session=w)
+
         try:
             s = core_model.write_model_data(
                 ms, name, int(field), column=column, channels_out=channels_out,
                 epsilon=epsilon, wgridding=wgridding, stage=stage,
+                after=after,
             )  # fmt: skip
         except ValueError as exc:
             raise TransferError(str(exc)) from None
-        autos = zero_autocorrelations(ms, int(field), column, stage)
         return {
             "mode": "groups",
             "channels_out": int(channels_out),
@@ -271,7 +287,7 @@ def transfer(
             )
         except ValueError as exc:
             raise TransferError(str(exc)) from None
-        written = 0
+        written = autos = 0
         with session as w:
             added = column not in w.colnames()
             if added:
@@ -285,6 +301,7 @@ def transfer(
                 w.ensure_column(column, init=init)
             else:
                 w.ensure_column(column, init=None)
+                w.start_column(column, [int(field)])
                 for start, n in w.chunks():
                     lo = np.searchsorted(rows, start)
                     hi = np.searchsorted(rows, start + n)
@@ -293,7 +310,8 @@ def transfer(
                     values = np.array(w.read(column, start, n), np.complex64)
                     written += fill(w, values, start, n)
                     w.write(column, start, values)
-    autos = zero_autocorrelations(ms, int(field), column, stage)
+                autos = zero_autocorrelations(ms, int(field), column, stage, session=w)
+                w.finish_column(column)
     if log:
         log(f"line transfer-model: {written} rows, {nchan} channels, "
             f"polynomial order {spectral_pol} about {ref / 1e6:.6f} MHz")  # fmt: skip

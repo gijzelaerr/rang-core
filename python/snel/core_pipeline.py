@@ -99,6 +99,7 @@ from . import (
     core_stage_profile,
     core_tasks,
     core_writeback,
+    gemclean,
     learned,
     legacy,
     meerkat,
@@ -1427,13 +1428,13 @@ def stage_version(ctx, stage):
     return ctx["flag_version"]
 
 
-def _weights_equal(ms, name, chunk_rows):
+def _weights_equal(ms, name, chunk_rows):  # may read a half-written column
     """True when the MS's weight columns hold what restoring weight version
     `name` would write (`weightversions.restore`: the saved columns, and a
     spectrum column added since as its row column over channels), compared
     chunk by chunk."""
     saved = weightversions.columns(ms, name)
-    with core_ms.open_table(ms) as t:
+    with core_ms.open_table(ms, partial=True) as t:
         have = set(t.colnames())
         if any(c not in have for c in saved):
             return False
@@ -1473,7 +1474,7 @@ def restore_weights_before(ms, entry, chunk_rows):
     names = [
         c for c in weightversions.COLUMNS if c in core_writeback.layout(ms)["columns"]
     ]
-    with core_ms.open_table(ms) as t:
+    with core_ms.open_table(ms, partial=True) as t:
         weightversions.save(
             ms,
             saved,
@@ -4725,26 +4726,30 @@ def _selfcal_input(ctx):
 
 def _copy_column(w, source, target, first=0):
     """`target` := `source` in every row from row `first` on, in chunks
-    (task C5; `first`, issue #49: an interrupted copy finished)."""
+    (task C5; `first`, issue #49: an interrupted copy finished, whose
+    apply had not yet changed `source` in those rows)."""
+    read = w.table.getcol if first else w.read
 
     def init(start, n):
-        return np.asarray(w.read(source, start, n), np.complex64)
+        return np.asarray(read(source, start, n), np.complex64)
 
-    if first:
+    if first or not w.ensure_column(target, init=init):
         w.ensure_column(target, init=None)
+        w.start_column(target)
         for start, n in w.chunks():
             lo = max(start, first)
             if lo < start + n:
                 w.write(target, lo, init(lo, start + n - lo))
-        return
-    if not w.ensure_column(target, init=init):
-        for start, n in w.chunks():
-            w.write(target, start, init(start, n))
+        w.finish_column(target)
 
 
 def run_gemclean(binary, argv, log):
     """Run gemclean with `argv` (its first element the binary), its output
     in `log`; returns the wall time. Raises StageFailed on failure."""
+    try:
+        gemclean.require_complete(argv[1:])
+    except core_writeback.IncompleteColumn as exc:
+        raise StageFailed(str(exc)) from exc
     started = time.perf_counter()
     with log.open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(" ".join(argv) + "\n")

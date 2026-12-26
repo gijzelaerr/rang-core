@@ -38,6 +38,38 @@ def _store_source(args):
         raise SystemExit(2) from None
 
 
+def require_complete(args):
+    """Raise `core_writeback.IncompleteColumn` when the column or the weights
+    that `gemclean` would image with `args` were left partly written by a
+    `snel` step (for the `-field` and `-scans` it images)."""
+    from snel import core_ms, core_writeback
+
+    args = [str(a) for a in args]
+    if not args or "-predict" in args:
+        return
+    found = core_writeback.incomplete_columns(core_writeback.read_journal(args[-1]))
+    if not found:
+        return
+
+    def value(flag, default):
+        at = [i for i, a in enumerate(args[:-1]) if a == flag]
+        return args[at[-1] + 1] if at else default
+
+    with core_ms.open_table(args[-1]) as t:
+        columns = t.colnames()
+    corrected = "CORRECTED_DATA" if "CORRECTED_DATA" in columns else "DATA"
+    names = [value("-data-column", corrected)]
+    if "-unit-weights" not in args:
+        names += [c for c in ("WEIGHT", "WEIGHT_SPECTRUM") if c in columns]
+    want = {"fields": [int(value("-field", 0))]}
+    scans = value("-scans", None)
+    if scans is not None:
+        want["scans"] = [int(s) for s in scans.split(",")]
+    core_writeback.require_complete(
+        args[-1], names, lambda e: core_writeback._overlap(e, want)
+    )
+
+
 def main(argv=None):
     """Run gemclean with `argv` (default `sys.argv[1:]`); returns its exit code."""
     for name in ("SIGINT", "SIGBREAK"):
@@ -47,6 +79,14 @@ def main(argv=None):
 
     args = sys.argv[1:] if argv is None else [str(a) for a in argv]
     source = _store_source(args)
+    if source is None:
+        try:
+            require_complete(args)
+        except ValueError:
+            pass  # a number gemclean itself refuses
+        except OSError as exc:
+            print(f"gemclean: {exc}", file=sys.stderr)
+            return 2
     sys.stdout.flush()
     sys.stderr.flush()
     if source is None:

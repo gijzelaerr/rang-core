@@ -12,7 +12,14 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from snel import core_cli, core_model, core_ms, core_ms_write, line_transfer
+from snel import (
+    core_cli,
+    core_model,
+    core_ms,
+    core_ms_write,
+    core_writeback,
+    line_transfer,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -73,6 +80,40 @@ def test_groups_equal_the_image_write(tmp_path):
     assert s["mode"] == "groups"
     with core_ms.open_table(ms) as a, core_ms.open_table(other) as b:
         assert a.getcol("MODEL_DATA").tobytes() == b.getcol("MODEL_DATA").tobytes()
+
+
+@pytest.mark.parametrize("spectral_pol", [None, 2])
+@pytest.mark.parametrize("fails_at", [1, 2])  # the model, the autocorrelations
+def test_a_transfer_that_stops_leaves_the_model_refused(
+    tmp_path, monkeypatch, spectral_pol, fails_at
+):
+    """#646: half a new model over an old one is not read as a model."""
+    ms = g6.make_ms(tmp_path / "x.ms")
+    three_images(tmp_path, ms)
+    with core_writeback.WriteBack(ms) as w:
+        w.ensure_column("MODEL_DATA")  # an existing column, unity everywhere
+        a2 = np.array(w.read("ANTENNA2", 0, w.nrows))
+        a2[:2] = w.read("ANTENNA1", 0, 2)
+        w.write("ANTENNA2", 0, a2)
+    args = (ms, tmp_path / "m", 0)
+    kwargs = {"channels_out": 3, "spectral_pol": spectral_pol}
+    putcol, calls = core_ms_write.Table.putcol, []
+
+    def failing(self, name, *put):
+        calls.append(name)
+        if len(calls) == fails_at:
+            raise OSError("disk full")
+        putcol(self, name, *put)
+
+    with monkeypatch.context() as m:
+        m.setattr(core_ms_write.Table, "putcol", failing)
+        with pytest.raises(OSError, match="disk full"):
+            line_transfer.transfer(*args, **kwargs)
+    assert set(calls) == {"MODEL_DATA"} and len(calls) == fails_at
+    with pytest.raises(core_writeback.IncompleteColumn):
+        target(ms)
+    assert line_transfer.transfer(*args, **kwargs)["autocorrelations_zeroed"] == 2
+    assert target(ms).any()
 
 
 def test_polynomial_gives_the_spectrum_at_every_channel(tmp_path):

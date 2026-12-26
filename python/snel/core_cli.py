@@ -2086,7 +2086,7 @@ def _weightversions_command(argv):
             if not args.no_backup:
                 when = datetime.datetime.now(datetime.timezone.utc)
                 backup = f"snel_restore_{when:%Y%m%dT%H%M%SZ}"
-                with core_ms.open_table(ms) as t:
+                with core_ms.open_table(ms, partial=True) as t:
                     names = [c for c in weightversions.COLUMNS if c in dict(t.columns)]
                     weightversions.save(ms, backup, t.getcol, names, t.nrows)
                 print(f"saved the current weights as {backup}")

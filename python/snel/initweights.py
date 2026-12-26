@@ -30,6 +30,9 @@ def ones(session, chunk_rows=None):
     cell = tuple(session.layout["cell"])  # (nchan, ncorr)
     ncorr = cell[1]
     written = [c for c in COLUMNS if c in names]
+    session.keep_weights()
+    for name in written:
+        session.start_column(name)
     rows = 0
     for start, n in session.chunks(chunk_rows):
         row = np.ones((n, ncorr), np.float32)
@@ -37,6 +40,8 @@ def ones(session, chunk_rows=None):
         for name in written:
             session.write(name, start, spec if name.endswith("_SPECTRUM") else row)
         rows += n
+    for name in written:
+        session.finish_column(name)
     return {
         "rule": "CASA initweights(wtmode='ones', dowtsp=True); SIGMA_SPECTRUM set to 1, "
         "not removed (research/calwt-48.md A1)",

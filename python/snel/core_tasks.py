@@ -147,7 +147,9 @@ def run(spec, source=None):
         return fn(spec, msv4.row_source(spec.ms, **store))
     from . import core_ms
 
-    with core_ms.open_table(spec.ms) as reader:
+    # An apply reads the old values of the column its caller is writing.
+    partial = spec.kind in ("apply-rows", "apply-casa")
+    with core_ms.open_table(spec.ms, partial=partial) as reader:
         return fn(spec, reader)
 
 

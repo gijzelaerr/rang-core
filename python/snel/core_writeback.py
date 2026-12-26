@@ -32,6 +32,13 @@ initialised again (E5-22, E5-23). The journal is written only once the MS is
 open for writing, and an MS that cannot be written is refused before
 anything is saved (E5-24).
 
+A step that rewrites part or all of a data or weight column names it first
+(`start_column`) and ends with `finish_column`. Between the two, and after a
+step that failed or was killed there, the journal lists the column with the
+step's fields and scans as `incomplete`, and `core_ms`, a session and
+`snel.gemclean` refuse to read it (`IncompleteColumn`). A later step that
+covers those fields and scans, or a new initialisation, clears it.
+
 Every write is flushed before the call returns, so memory follows the chunk
 (the tiled writer keeps the tiles it touched until a flush) and a killed
 process loses at most the chunk being written. Columns are added as CASA
@@ -94,6 +101,10 @@ SPECTRUM_SAMPLES = 16
 
 class InterruptedWriteBack(RuntimeError):
     """An earlier write-back session on this MS did not finish."""
+
+
+class IncompleteColumn(OSError):
+    """A step that was writing this column stopped before its end."""
 
 
 class UnsupportedLayout(ValueError):
@@ -196,6 +207,78 @@ def read_journal(ms):
         return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
+
+
+def _within(a, b, key):
+    """Whether `key` ("fields" or "scans") of entry `a` lies within `b`'s."""
+    return b.get(key) is None or (a.get(key) is not None and set(a[key]) <= set(b[key]))
+
+
+def _without(entry, done):
+    """`entry` less the rows that `done` selects; None when none are left."""
+    if not _within(entry, done, "scans"):
+        return entry
+    if _within(entry, done, "fields"):
+        return None
+    if entry.get("fields") is None:
+        return entry
+    return {
+        **entry,
+        "fields": [f for f in entry["fields"] if f not in done["fields"]],
+    }
+
+
+def _overlap(a, b):
+    """Whether entries `a` and `b` may select the same row."""
+    return all(
+        a.get(k) is None or b.get(k) is None or set(a[k]) & set(b[k])
+        for k in ("fields", "scans")
+    )
+
+
+def _selected(entry, ids):
+    """Whether entry `entry` selects one of the rows whose FIELD_ID and
+    SCAN_NUMBER `ids(name)` returns."""
+    keep = True
+    for key, name in (("fields", "FIELD_ID"), ("scans", "SCAN_NUMBER")):
+        if entry.get(key) is not None:
+            keep = keep & np.isin(ids(name), entry[key])
+    return bool(np.any(keep))
+
+
+def incomplete_columns(journal):
+    """{column: [entry]} of the columns `journal` lists as partly written: by
+    a step that did not end (`start_column`), or never initialised whole."""
+    out = {}
+    for entry in (journal or {}).get("incomplete", ()):
+        out.setdefault(entry["column"], []).append(entry)
+    for name in (journal or {}).get("initialising", ()):
+        out.setdefault(name, []).append({"column": name, "stage": journal["stage"]})
+    return out
+
+
+def require_complete(ms, names, selects=None, journal=None):
+    """Raise `IncompleteColumn` when a write-back left one of the columns
+    `names` of `ms` partly written, or is writing it now. `selects(entry)`:
+    whether the rows wanted are among those of a journal entry (default: they
+    are)."""
+    found = incomplete_columns(journal or read_journal(ms))
+    for name in names:
+        for entry in found.get(name, ()):
+            if selects is not None and not selects(entry):
+                continue
+            of = "".join(
+                f", {what} {entry[k]}"
+                for k, what in (("fields", "field ids"), ("scans", "scans"))
+                if entry.get(k) is not None
+            )
+            raise IncompleteColumn(
+                f"{ms}: {name} is only partly written: {entry.get('stage') or 'a step'}"
+                f"{of} did not finish, or is still running. Run that step again to "
+                "its end before anything reads the column. If another program has "
+                f"rewritten the whole column since, remove {name} from "
+                f"'incomplete' and 'initialising' in {journal_path(ms)}"
+            )
 
 
 def flags_unfinished(journal):
@@ -375,6 +458,8 @@ class WriteBack:
         self.table = None
         self.layout = None
         self._journal = None
+        self._writing = {}  # {column: its journal entry}, `start_column`
+        self._stale = set()  # columns an earlier session left initialising
 
     # -- lifetime --------------------------------------------------------------
     def begin(self):
@@ -387,6 +472,7 @@ class WriteBack:
         # A column an earlier session left half-initialised is initialised
         # again, also after a restore (E5-23).
         dirty = list(prior.get("initialising", [])) if prior else []
+        incomplete = list(prior.get("incomplete", [])) if prior else []
         if flags_unfinished(prior):
             what = (
                 f"an earlier write-back on {self.ms} (stage {prior.get('stage')!r}, "
@@ -464,6 +550,7 @@ class WriteBack:
             "host": socket.gethostname(),
             "started": _now(),
             "initialising": dirty,
+            "incomplete": incomplete,
             "written": [],
             "written_before_put": True,
         }
@@ -473,6 +560,7 @@ class WriteBack:
             self.table.close()
             self.table = None
             raise
+        self._writing, self._stale = {}, set(dirty)
         return self
 
     def close(self, error=None):
@@ -506,7 +594,72 @@ class WriteBack:
             items.remove(name)
         else:
             return
+        if key == "initialising":
+            self._stale.discard(name)
+            if not add:  # every row is written now
+                self._journal["incomplete"] = [
+                    e
+                    for e in self._journal["incomplete"]
+                    if e["column"] != name or e is self._writing.get(name)
+                ]
         _write_journal(self.ms, self._journal)
+
+    def start_column(self, name, fields=None, scans=None, in_place=False):
+        """Say that a step starts to rewrite column `name` on the rows of
+        FIELD_IDs `fields` and scans `scans` (None: all). From its first write
+        until `finish_column` those rows count as incomplete and only this
+        session reads them. `in_place`: the new values are made from the column's old
+        ones, so a column that another step left incomplete there is refused."""
+        self._require()
+
+        def ids(values):
+            return None if values is None else sorted({int(v) for v in values})
+
+        entry = {
+            "column": name,
+            "fields": ids(fields),
+            "scans": ids(scans),
+            "stage": self.stage,
+        }
+        left = [e for e in self._journal["incomplete"] if e["column"] == name]
+        if in_place and (name in self._stale or left):
+            require_complete(
+                self.ms,
+                [name],
+                lambda e: _overlap(e, entry) and e.get("stage") != self.stage,
+                self._journal,
+            )
+        self._writing[name] = entry
+
+    def finish_column(self, name):
+        """The step that `start_column` announced has written all its rows."""
+        done = self._writing.pop(name)
+        kept = [
+            e if e["column"] != name else _without(e, done)
+            for e in self._journal["incomplete"]
+            if e is not done
+        ]
+        kept = [e for e in kept if e is not None]
+        if kept != self._journal["incomplete"]:
+            self._journal["incomplete"] = kept
+            _write_journal(self.ms, self._journal)
+
+    def _check_read(self, name, ids):
+        if name in self._writing:
+            return
+        if name in self._stale or any(
+            e["column"] == name for e in self._journal["incomplete"]
+        ):
+            require_complete(
+                self.ms, [name], lambda e: _selected(e, ids), self._journal
+            )
+
+    def require_complete(self, names, fields=None, scans=None):
+        """`require_complete` for the rows of `fields` and `scans` (None:
+        all), less the columns this session is writing."""
+        want = {"fields": fields, "scans": scans}
+        names = [n for n in names if n not in self._writing]
+        require_complete(self.ms, names, lambda e: _overlap(e, want), self._journal)
 
     # -- rows ------------------------------------------------------------------
     @property
@@ -543,12 +696,14 @@ class WriteBack:
         process would drop the lock); `chans` reads only those channels
         (`core_ms.Table.getcol`)."""
         self._require()
+        self._check_read(name, lambda k: self.table.getcol(k, int(start), int(n)))
         return self.table.getcol(name, int(start), int(n), chans=chans)
 
     def read_rows(self, name, rows, chans=None):
         """The rows `rows` (any order) of a column in one read through the
         session's writer; `chans` as `read`."""
         self._require()
+        self._check_read(name, lambda k: self.table.getcol_rows(k, rows))
         return self.table.getcol_rows(name, rows, chans=chans)
 
     # -- writes ----------------------------------------------------------------
@@ -562,10 +717,16 @@ class WriteBack:
         if name in self._weight_names and not self._weights_kept:
             # A weight column the session added (ensure_column) holds no
             # archive values; its writes do not need the save.
-            self._keep_weights()
+            self.keep_weights()
         n = values.shape[0]
         # Recorded before the put, so that a kill during it is on record
         # (E5-22: only a session that wrote FLAG is refused afterwards).
+        entry = self._writing.get(name)
+        if entry is not None and not any(
+            e is entry for e in self._journal["incomplete"]
+        ):
+            self._journal["incomplete"].append(entry)
+            _write_journal(self.ms, self._journal)
         if name not in self._journal["written"]:
             self._mark("written", name)
         if core_fieldcache._ACTIVE and core_fieldcache.deferred(
@@ -588,9 +749,13 @@ class WriteBack:
         if self._on_chunk is not None:
             self._on_chunk("flushed", name, int(start), n)
 
-    def _keep_weights(self):
+    def keep_weights(self):
         """Save the weight columns as found as weight version
-        `weight_backup`, before the first weight write (issues #536, #585)."""
+        `weight_backup`, before the first weight write (issues #536, #585).
+        A step that also writes other columns calls it before them, so that a
+        weight that cannot be read stops it with nothing written."""
+        if self._weights_kept:
+            return
         active = [
             c
             for c in self._weight_names
@@ -608,7 +773,7 @@ class WriteBack:
             weightversions.save(
                 self.ms,
                 self.weight_backup,
-                self.read,
+                self.table.getcol,
                 active,
                 self.layout["nrows"],
                 chunk_rows=self.chunk_rows(),
@@ -839,8 +1004,26 @@ def add_flag_writes(n):
 def restore_weights(ms, name=DEFAULT_BACKUP, chunk_rows=None):
     """Write weight version `name` back into the MS's weight columns
     (issue #536, `snel.formats.weightversions.restore`)."""
-    rows = chunk_rows or chunk_rows_for(layout(ms)["cell"])
-    return weightversions.restore(ms, name, chunk_rows=rows)
+    lay = layout(ms)
+    rows = chunk_rows or chunk_rows_for(lay["cell"])
+    saved = weightversions.columns(ms, name) if weightversions.exists(ms, name) else []
+    writes = [
+        c
+        for c in weightversions.COLUMNS
+        if c in lay["columns"] and (c in saved or weightversions.ROW_OF.get(c) in saved)
+    ]
+    # Until it ends, the columns count as partly written (`start_column`).
+    journal = read_journal(ms) or {"stage": "", "state": "closed", "written": []}
+    before = journal.get("incomplete", [])
+    marks = [{"column": c, "stage": f"the restore of weights {name}"} for c in writes]
+    _write_journal(ms, {**journal, "incomplete": before + marks})
+    done = weightversions.restore(ms, name, chunk_rows=rows)
+    whole = {*done["columns"], *done["spread"]}
+    journal["incomplete"] = [
+        e for e in before if e["column"] not in whole and e not in marks
+    ]
+    _write_journal(ms, journal)
+    return done
 
 
 def restore_flags(ms, name=DEFAULT_BACKUP, chunk_rows=None):
@@ -860,6 +1043,7 @@ def restore_flags(ms, name=DEFAULT_BACKUP, chunk_rows=None):
 
 __all__ = [
     "DEFAULT_BACKUP",
+    "IncompleteColumn",
     "InterruptedWriteBack",
     "UnsupportedLayout",
     "WriteBack",
@@ -868,8 +1052,10 @@ __all__ = [
     "chunk_rows_for",
     "flag_row_all",
     "flags_unfinished",
+    "incomplete_columns",
     "layout",
     "read_journal",
+    "require_complete",
     "restore_flags",
     "restore_weights",
     "spectrum_populated",

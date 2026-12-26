@@ -199,7 +199,10 @@ def test_an_interrupted_copy_is_finished_from_its_mark(tmp_path):
             w, sol, input_column="CORRECTED_DATA", output_column="CORRECTED_DATA",
             chunk_rows=10, copy_to="CORRECTED_1GC", on_copied=mark,
         )  # fmt: skip
-    corrected, partial = columns(fused, "CORRECTED_DATA", "CORRECTED_1GC")
+    with pytest.raises(wb.IncompleteColumn):  # rows of the corrected field
+        columns(fused, "CORRECTED_DATA")
+    with core_ms.open_table(fused, partial=True) as t:
+        corrected, partial = t.getcol("CORRECTED_DATA"), t.getcol("CORRECTED_1GC")
     assert not np.array_equal(corrected[:20], data[:20])  # chunks 1-2 corrected
     assert np.array_equal(corrected[20:], data[20:])  # the rest untouched
     assert np.array_equal(partial[:30], data[:30])

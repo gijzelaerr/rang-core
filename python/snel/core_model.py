@@ -226,6 +226,7 @@ def write_model_data(
     single=False,
     stage="image",
     chunk_rows=None,
+    after=None,
     _read_first=False,
 ):
     """Predict `name`'s model images (`<name>-model.fits`, or
@@ -237,7 +238,8 @@ def write_model_data(
     nothing is read first (issue #481: each of their cells is overwritten,
     the other rows are not touched); any other chunk is read, changed and
     written whole. `_read_first` does that for every chunk, as before #481
-    (the identity test's reference)."""
+    (the identity test's reference). `after(w)` is called with the write
+    session once an existing column's rows are written."""
     ms = Path(ms)
     p = _predictor(
         ms, name, field, data_desc=data_desc, channels_out=channels_out,
@@ -280,6 +282,7 @@ def write_model_data(
             w.ensure_column(column, init=init)
         else:
             w.ensure_column(column, init=None)  # checks type and cell shape
+            w.start_column(column, [int(field)], scans or None)
             whole = len(mapped) == nchan and not _read_first
             for start, n in w.chunks():
                 lo = np.searchsorted(rows, start)
@@ -296,6 +299,9 @@ def write_model_data(
                 values, k = fill(values, start, n, blocks)
                 written += k
                 w.write(column, start, values)
+            if after is not None:
+                after(w)
+            w.finish_column(column)
     return {
         "column": column,
         "added": bool(added),
