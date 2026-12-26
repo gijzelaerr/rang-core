@@ -25,6 +25,7 @@ use rayon::prelude::*;
 use crate::aipsio::{KeywordValue, Writer, read_int_map};
 use crate::ms::{BUCKET_START, ColumnData, Cursor, DataType, MsError, Result};
 use crate::ms_desc::{ColBinding, ColDesc, TableDat};
+use crate::ms_pending::{self, Rows};
 
 fn err<T>(message: impl Into<String>) -> Result<T> {
     Err(MsError(message.into()))
@@ -5924,8 +5925,16 @@ impl TableWriter {
         .map_err(|e| MsError(format!("{name}: {e}")))
     }
 
+    /// Read guard for the value probes and cache that bypass Table.
+    pub fn pending(&self) -> Result<Option<ms_pending::Pending>> {
+        ms_pending::from_dat(&self.dat, self.nrows)
+    }
+
     /// Whether a row of a column has a value (`isDefined`).
     pub fn is_defined(&mut self, name: &str, row: u64) -> Result<bool> {
+        if let Some(p) = self.pending()? {
+            p.check(&self.dir, name, Rows::Scattered(&[row]), None)?;
+        }
         self.rows(row, 1)?;
         let (_, slot, k) = self.binding(name)?;
         match &mut self.mgrs[slot] {
@@ -6013,6 +6022,16 @@ impl TableWriter {
         match direct {
             Ok(d) => Ok(d),
             Err(e) => {
+                // A pending read must not turn into a missing column or
+                // a successful cell-by-cell retry.
+                if let Some(p) = self.pending()? {
+                    let end = if count == 0 {
+                        self.nrows
+                    } else {
+                        start.saturating_add(count)
+                    };
+                    p.check(&self.dir, name, Rows::Range(start, end), slice)?;
+                }
                 // The task E reader does not read every kind E5 writes
                 // (IncrementalStMan strings and arrays, ...): pack the
                 // writer's own cell reads when every cell has one shape.
@@ -6024,8 +6043,9 @@ impl TableWriter {
                 let dtype = DataType::from_code(self.dat.columns[self.dat.column(name)?].dtype)?;
                 // A failed retry must not hide the column and physical file
                 // identified by the direct reader.
-                let cells = read_cells(&self.dir, name, start, count, Some(self.nrows))
-                    .map_err(|retry| MsError(format!("{e} (cell read: {retry})")))?;
+                let cells =
+                    read_cells_for_slice(&self.dir, name, start, count, Some(self.nrows), slice)
+                        .map_err(|retry| MsError(format!("{e} (cell read: {retry})")))?;
                 let packed = pack_cells(dtype, count, cells).ok_or(e)?;
                 match slice {
                     Some(s) if packed.nrows > 0 => crate::ms::cut_cells(packed, s),
@@ -6048,6 +6068,9 @@ impl TableWriter {
         match direct {
             Ok(d) => Ok(d),
             Err(e) => {
+                if let Some(p) = self.pending()? {
+                    p.check(&self.dir, name, Rows::Scattered(rows), slice)?;
+                }
                 // As `read_column_slice`: each run of consecutive rows through
                 // the writer's own cell reads.
                 let mut out: Option<ColumnData> = None;
@@ -6844,14 +6867,26 @@ pub fn read_cells(
     count: u64,
     nrows: Option<u64>,
 ) -> Result<Vec<Cell>> {
-    let dir = dir.as_ref();
+    read_cells_for_slice(dir.as_ref(), name, start, count, nrows, None)
+}
+
+/// A packed retry may read whole cells internally. Only its caller above
+/// may request a slice, which it cuts before returning any values.
+fn read_cells_for_slice(
+    dir: &Path,
+    name: &str,
+    start: u64,
+    count: u64,
+    nrows: Option<u64>,
+    slice: Option<&[(i64, i64)]>,
+) -> Result<Vec<Cell>> {
     if dir.join(crate::multifile::CONTAINER).is_file() {
         let tmp = extracted(dir)?;
-        let out = read_cells_in(&tmp, name, start, count, nrows);
+        let out = read_cells_in(&tmp, dir, name, start, count, nrows, slice);
         let _ = std::fs::remove_dir_all(&tmp);
         return out;
     }
-    read_cells_in(dir, name, start, count, nrows)
+    read_cells_in(dir, dir, name, start, count, nrows, slice)
 }
 
 /// A MultiFile table's files in a temporary directory (`table.dat` and
@@ -6875,12 +6910,24 @@ fn extracted(dir: &Path) -> Result<PathBuf> {
 
 fn read_cells_in(
     dir: &Path,
+    path: &Path,
     name: &str,
     start: u64,
     count: u64,
     nrows: Option<u64>,
+    slice: Option<&[(i64, i64)]>,
 ) -> Result<Vec<Cell>> {
     let dat = TableDat::parse(&std::fs::read(dir.join("table.dat"))?)?;
+    if dat.keywords.field("SNEL_PENDING").is_some()
+        && let Some(p) = ms_pending::from_dat(&dat, nrows.unwrap_or_else(|| table_rows(dir, &dat)))?
+    {
+        p.check(
+            path,
+            name,
+            Rows::Range(start, start.saturating_add(count)),
+            slice,
+        )?;
+    }
     check_storage(dir, &dat)?;
     let index = dat.column(name)?;
     let seq = dat.bindings[index].seq;

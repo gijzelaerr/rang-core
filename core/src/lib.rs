@@ -65,6 +65,7 @@ pub mod lightcurve;
 pub mod ms;
 pub mod ms_create;
 pub mod ms_desc;
+pub mod ms_pending;
 pub mod ms_schema;
 pub mod ms_write;
 pub mod multifile;

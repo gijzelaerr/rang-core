@@ -129,8 +129,10 @@ def spectrum_populated(ms, table_or_read, name, cell, *, nrows=None):
     `applycal` probes)."""
     if hasattr(table_or_read, "colnames"):
         if name not in table_or_read.colnames():
+            core_ms.check_fallback(table_or_read, name)
             return False
     elif hasattr(table_or_read, "columns") and name not in table_or_read.columns:
+        core_ms.check_fallback(table_or_read, name)
         return False
     if nrows is None:
         n_attr = getattr(table_or_read, "nrows", None)
@@ -152,6 +154,7 @@ def spectrum_populated(ms, table_or_read, name, cell, *, nrows=None):
     if found == {"defined"}:
         return True
     if found == {"absent"}:
+        core_ms.check_fallback(table_or_read, name)
         return False
     by = {k: [r for r, v in states.items() if v == k] for k in sorted(found)}
     text = "; ".join(f"{k} on rows {v[:5]}" for k, v in by.items())
@@ -176,6 +179,7 @@ def solve_column(ms, name):
         return name
     with core_ms.open_table(ms) as t:
         if name not in t.colnames():
+            core_ms.check_fallback(t, name)
             return _ROW_OF[name]
         cell = tuple(np.asarray(t.getcol("FLAG", 0, 1)).shape[1:])
         return name if spectrum_populated(ms, t, name, cell) else _ROW_OF[name]
@@ -536,6 +540,10 @@ class WriteBack:
     def colnames(self):
         self._require()
         return self.table.colnames()
+
+    def check_fallback(self, name):
+        self._require()
+        self.table.check_fallback(name)
 
     def read(self, name, start, n, chans=None):
         """Rows `start` to `start + n - 1` of a column, read through the

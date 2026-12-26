@@ -234,6 +234,7 @@ def _weight_spectrum_state(ms, table, ddid, cell):
     if found == {"defined"}:
         return True
     if found == {"absent"}:
+        core_ms.check_fallback(table, "WEIGHT_SPECTRUM")
         return False
     by = {k: [r for r, v in states.items() if v == k] for k in sorted(found)}
     text = "; ".join(f"{k} on rows {v[:5]}" for k, v in by.items())
@@ -304,6 +305,8 @@ def inspect_ms(ms):
     present = set(layout["columns"])
     with core_ms.open_table(ms) as t:
         rows = {name: np.asarray(t.getcol(name)) for name in ROW_COLUMNS}
+        if "WEIGHT_SPECTRUM" not in present:
+            core_ms.check_fallback(t, "WEIGHT_SPECTRUM")
         weight_spectrum = "WEIGHT_SPECTRUM" in present and _weight_spectrum_state(
             ms, t, rows["DATA_DESC_ID"], layout["cell"]
         )
