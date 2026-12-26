@@ -1282,6 +1282,21 @@ def _lock_file(handle):
     return lambda: fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
+@contextmanager
+def hold_run_dir(path):
+    """Hold the lock of the run directory `path`, which exists. Refused while
+    another snelkat command holds it."""
+    with open(Path(path) / "lock", "a+", encoding="utf-8", newline="\n") as handle:
+        try:
+            unlock = _lock_file(handle)
+        except OSError as exc:
+            raise Refused(f"{path} is in use by another snelkat command") from exc
+        try:
+            yield
+        finally:
+            unlock()
+
+
 class RunDir:
     """The run directory of one MS: `state.json`, a lock, stage outputs."""
 
@@ -1295,18 +1310,9 @@ class RunDir:
     @contextmanager
     def locked(self):
         self.path.mkdir(parents=True, exist_ok=True)
-        with open(self.path / "lock", "a+", encoding="utf-8", newline="\n") as handle:
-            try:
-                unlock = _lock_file(handle)
-            except OSError as exc:
-                raise Refused(
-                    f"{self.path} is in use by another snelkat command"
-                ) from exc
-            try:
-                self.state = self.load()
-                yield self
-            finally:
-                unlock()
+        with hold_run_dir(self.path):
+            self.state = self.load()
+            yield self
 
     def load(self):
         if not self.state_path.is_file():
@@ -4433,14 +4439,25 @@ def _gridder_single(img, extra):
 def _average_channels_used(img, prefix):
     """The averaging factor gemclean used for `prefix`: its report's
     `averaging.used` when `average_channels_max_loss` may have lowered it
-    (research/gate3c-averaging.md), else `image.average_channels`."""
-    if img["average_channels"] > 1 and img.get("average_channels_max_loss") is not None:
-        try:
-            rep = json.loads(Path(f"{prefix}-report.json").read_text(encoding="utf-8"))
-            return int(rep["averaging"]["used"])
-        except (OSError, ValueError, KeyError, TypeError):
-            pass
-    return img["average_channels"]
+    (research/gate3c-averaging.md), else `image.average_channels`. Refused
+    when the report does not give it: a model predicted with another factor
+    is not the one that was imaged (#646)."""
+    most = img["average_channels"]
+    if most <= 1 or img.get("average_channels_max_loss") is None:
+        return most
+    path = Path(f"{prefix}-report.json")
+    try:
+        used = json.loads(path.read_text(encoding="utf-8"))["averaging"]["used"]
+        if type(used) is not int or not 1 <= used <= most:
+            raise ValueError(f"averaging.used is {used!r}, not 1 to {most}")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise Refused(
+            f"{path}: cannot read the number of channels gemclean averaged "
+            f"({type(exc).__name__}: {exc}). With image.average_channels_max_loss "
+            "it may be below image.average_channels, and the model must be "
+            "predicted with the same number; make the images again"
+        ) from exc
+    return used
 
 
 def write_model(img, ms, field_id, prefix, scans=()):
@@ -4757,8 +4774,8 @@ _GEMCLEAN_BUDGET = re.compile(
 
 
 def gemclean_stop(log):
-    """Read the last GeMClean summary, including the peak and target in Jy
-    for budget stops when present. Older logs omit both measurements."""
+    """Read the first diverged channel group or otherwise the last summary.
+    Older logs omit the peak and target in Jy."""
     found = None
     for line in Path(log).read_text(encoding="utf-8", errors="replace").splitlines():
         m = _GEMCLEAN_STOP.search(line)
@@ -4771,6 +4788,8 @@ def gemclean_stop(log):
             if budget := _GEMCLEAN_BUDGET.search(line, m.end()):
                 found["residual_peak_abs"] = float(budget[1])
                 found["target_threshold"] = float(budget[2])
+            if found["stop"] == "Diverged":
+                return found
     return found
 
 
@@ -4787,7 +4806,7 @@ def _without(argv, flag, values=1):
     return out
 
 
-def _image_stage_reuse(ctx, field, argv, column, same_column):
+def _image_stage_reuse(ctx, field, argv, column, same_column, binary):
     """The `image` stage's images of `field` when they are what selfcal's
     image with `argv` would make (research/run-speed.md H1), else None:
     `(field directory, image record, column it imaged)`. They are when the
@@ -4807,6 +4826,9 @@ def _image_stage_reuse(ctx, field, argv, column, same_column):
         return None
     summary = json.loads(path.read_text(encoding="utf-8"))
     if summary.get("selfcal_attempts_before") != 0:
+        return None
+    # The argv is the same for two releases of the installed extension (#674).
+    if summary.get("gemclean_sha256") != _sha256_file(binary.path):
         return None
     started = entry.get("started") or ""
     for stage, other in stages.items():
@@ -4953,7 +4975,7 @@ def _selfcal_image(
     log = where / "gemclean.log"
     found = None
     if same_column is not None:
-        found = _image_stage_reuse(ctx, field, argv, column, same_column)
+        found = _image_stage_reuse(ctx, field, argv, column, same_column, binary)
     if found is not None:
         started = time.perf_counter()
         source, record, imaged = found
@@ -5442,6 +5464,17 @@ def _alive(entry):
     return True
 
 
+def _mark_stale(entry, stage, releases, log):
+    """Mark a finished stage stale: `releases` changed its outputs."""
+    text = ", ".join(releases)
+    entry["status"] = "stale"
+    entry["stale_since"] = f"snelkat {text}"
+    log(
+        f"snel: {stage}: stale: snelkat {text} changed its outputs (CHANGELOG, "
+        "Behaviour changes); it runs again (--keep-stale-code keeps it)"
+    )
+
+
 def _malloc_limit(config, info):
     """The bytes `core_malloc.stage` keeps the process tree under (issue
     #523): `data.memory_limit_gb` as `core_chunks.budget` reads it (`auto`
@@ -5681,11 +5714,8 @@ def execute(
                 "unrecorded": True,
             }
             if made_by != code:
-                # Issue #272: always say so; rerun only where a release in
-                # core_config.BEHAVIOUR_CHANGES changed the stage's outputs.
-                changed = core_config.behaviour_changes(
-                    made_by.get("snelkat"), code["snelkat"], stage
-                )
+                # Issue #272: always say so; rerun only where a release
+                # changed the stage's outputs (below).
                 made_text = (
                     f"rang-core {core_config.UNRECORDED_VERSION} or earlier (no "
                     "recorded code)"
@@ -5696,15 +5726,6 @@ def execute(
                     f"snel: warning: {stage} was made by {made_text}; "
                     f"this is {_code_text(code)}"
                 )
-                if changed and not keep_stale_code:
-                    entry["status"] = "stale"
-                    entry["stale_since"] = f"snelkat {', '.join(changed)}"
-                    log(
-                        f"snel: {stage}: stale: snelkat {', '.join(changed)} "
-                        f"changed its outputs (CHANGELOG, Behaviour changes); it runs "
-                        "again (--keep-stale-code keeps it)"
-                    )
-                    continue
             how = (
                 f"run it again with `snel {stage} ... --force` or `snel "
                 f"run ... --force {stage}`"
@@ -5714,17 +5735,27 @@ def execute(
                     else ""
                 )
             )
-            if entry.get("config_sha256") != core_config.stage_hash(config, stage):
+            if not core_config.stage_hash_matches(
+                config, stage, entry.get("config_sha256"), made_by.get("snelkat")
+            ):
                 conflicts.append(
                     f"{stage} finished with a different configuration "
                     f"({STAGE_SECTIONS_TEXT[stage]}); {how}"
                 )
                 continue
-            for key in _inputs_changed(entry, inputs[stage], config_path):
+            edited = list(_inputs_changed(entry, inputs[stage], config_path))
+            for key in edited:
                 conflicts.append(
                     f"{stage} finished with other contents of {key} "
                     f"({inputs[stage][key]['path']}); {how}"
                 )
+            if not edited and not keep_stale_code:
+                # The configuration is the one that made the stage.
+                versions = made_by.get("snelkat"), code["snelkat"]
+                changed = core_config.behaviour_changes(*versions, stage)
+                changed += core_config.behaviour_changes_if(*versions, stage, config)
+                if changed:
+                    _mark_stale(entry, stage, changed, log)
         if not store and any(
             state["stages"].get(s, {}).get("status") != "done" or s in force
             for s in stages

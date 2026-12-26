@@ -187,3 +187,30 @@ def test_line_config_preflight_and_transfer_model_inputs(tmp_path):
     assert inputs["line.transfer_model.name[0]"]["sha256"] == pipe._sha256_file(
         tmp_path / "cont-0000-model.fits"
     )
+
+
+@pytest.mark.parametrize(
+    "stage, path",
+    [
+        ("image", "image.extra_args"),
+        ("selfcal", "image.extra_args"),
+        ("line", "line.cube.extra_args"),
+    ],
+)
+def test_the_removed_minor_psf_is_refused_before_a_run(stage, path):
+    """`gemclean -minor-psf` was removed: a configuration that sets it stops
+    at the check, not at the imaging stage (research/minor-psf-158.md)."""
+
+    def found(args):
+        config, errors = core_config.resolve({"version": 1})
+        assert not errors
+        section = config
+        *parents, key = path.split(".")
+        for name in parents:
+            section = section[name]
+        section[key] = args
+        return [r for r in core_config.refusals(config, [stage]) if r.path == path]
+
+    (refusal,) = found(["-minor-psf", "n"])
+    assert "was removed" in refusal.text
+    assert not found(["-no-negative"])

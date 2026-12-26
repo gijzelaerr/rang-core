@@ -1,0 +1,6 @@
+Shared jobs run in the gaps between job 3 timed runs (exclusive lock released; heavy_lock drains
+shared holds before granting exclusive, so none overlaps a timed run). Times SAST, 2026-12-25.
+- before V-r1 (12:14:13): job 4 trial smoke-R, smoke-RF (to 12:13:01)
+- V-r1 end 12:39:31 -> M-r1 start 12:42:53: fsd post smoke-RF 12:39:53-12:40:26; private 1200^2 cut trial 12:40:00-12:41:55
+- M-r1 end 13:04:52 -> M-r2 start 13:19:12: fsd post arch-rF1 13:05:02-13:18:03
+- M-r2 end 13:41:04 -> V-r2 start 13:43:18: fsd pairs smoke 13:41:1x-13:42:14 (score smoke queued for the next gap)

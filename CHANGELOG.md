@@ -20,24 +20,105 @@ the release notes are the section of this file for that version.
   measured on real data. 3C 138 varies, by up to a third between epochs: the model is one epoch (2017.0), whatever the date
   of the data. `nrao` now refuses channels outside the paper's range (3C 286 0.05-50 GHz, 3C 138 0.2-50 GHz). From the
   0.8.0 release on, a calibrate stage finished by an earlier version is stale and runs again on resume, with the stages after it.
+- From 0.8.0, resume reruns an earlier image or selfcal stage if any image used an automatic mask and no automatic
+  threshold (#675), also when no threshold was given at all, which is an absolute one of 0 Jy. This includes options in
+  `extra_args` and the final selfcal image.
+  The line cube has its own settings and always supplies an automatic threshold.
+- An apply stage with a `gainfield` of `nearest` (#671) and a line stage with `line.imcontsub` (#646), finished by an earlier
+  version, are stale too from 0.8.0 on; see Fixed below.
+- A stage that an upgrade makes stale is first checked for edits, like any other: with a changed configuration or changed
+  input files it is refused until `--force`. Until now calibrate, apply, image and selfcal stages from before 0.7.0 ran again
+  with the edits. A default that a release changed does not count as an edit. One edit cannot be seen: `xf_calwt: false` written out
+  under 0.4 to 0.6 and since changed to true, because those versions recorded the default the same way.
 
 ### Fixed
 
+- GeMClean now reports `Diverged` when the multiscale loop detects divergence (#681).
+  The log, run and final cycle previously could disagree. A warning gives the cycle, channel
+  group and Q before and after the cycle. Exit status, images and models are unchanged.
+- GeMClean now uses the final CLEAN threshold once the automatic mask is complete (#675). With `-auto-mask` or
+  `-abs-auto-mask` and no `-auto-threshold`, whether or not an absolute `-threshold` (alias `-abs-threshold`) was
+  given (without one the final threshold is 0 Jy), CLEAN could report
+  `Threshold` with the final residual peak inside the mask still near the mask level. This affected `single` mode
+  always and `dual` when the loop that finished the mask left no gain for a continuation, on every CLEAN route.
+  The default `image.auto_threshold` of 3 protected `snel image` and `snel run`.
+- `gemclean -fast-subminor` (off by default) could diverge in a deep clean without a mask, and end with a wrong or negative
+  model flux (#674, also in 0.7.0). Its picks read a residual from which only the image-sized part of the PSF had been
+  subtracted, as in WSClean. It now subtracts the whole PSF. Results with the option change wherever two candidate pixels
+  are more than half the image apart (`research/major-single-541.md`, section 10). From 0.8.0, resume makes image, selfcal
+  and line images of earlier versions again when their `extra_args` have the option. Very wide fields can still diverge,
+  with and without the option (#678).
+- Selfcal copies the image stage's image for round 1 only when the same `gemclean` build made it (#674). A selfcal run by
+  itself after an upgrade could solve on an image of the old version and record it as the new one's. When the `gemclean`
+  build has changed, such a selfcal now makes that one image itself.
 - The table writer now refuses a damaged tiled header with a duplicate file sequence number. A partial write to one
   hypercube could silently undo writes to another (#653).
+- Four read errors that became a default without a word are now refused or reported (#646):
+  - A FEED `POLARIZATION_TYPE` that cannot be read stops the polarisation steps. It used to pass as linear feeds. Unwritten
+    cells are still accepted.
+  - With `image.average_channels_max_loss`, writing the model stops when gemclean's report does not give the averaging factor
+    it used. The configured factor used to be taken instead.
+  - `snel line imcontsub` leaves NaN the channels where a spectrum's unmasked channels do not determine the continuum
+    spline, for example under a wide mask, counts such spectra (`underdetermined`) and warns. **This changes results:** those
+    channels used to get an arbitrary continuum. The spectrum's other channels keep their continuum. Spectra with
+    such channels, for example with blank band edges, differ from 0.7.0 in the last digits elsewhere too (5e-14 of a 1 Jy
+    continuum in a test). Where few channels are left, or the knots are about as dense as the channels, the solve could also
+    lose the continuum in the good channels and put up to all of it into the line cube; it no longer does.
+  - The products of `snel line imcontsub` on an integer cube are floating point: float32, or float64 from 32 bits on, which
+    does not hold every 64-bit integer.
+  - `gemclean -replay` refuses a dump with a channel missing, or with a dirty image or PSF of another dump or channel; it
+    used to load the first channels only.
+- Skipped work and unreadable run state no longer end with exit code 0 (#647):
+  - `snel run` refuses an empty `run.stages`, a `--force` stage when the list is empty, and `--force average` when nothing
+    would be averaged. Each used to be dropped without a word.
+  - `snel flagversions` (save, restore) and `snel weightversions restore` hold the run directory's lock while they work, and
+    refuse when another snelkat command holds it or when the run's `state.json` cannot be read, since a stage may then be
+    running on the Measurement Set. On Windows a running stage was never seen. Two limits remain: without a run directory
+    there is nothing to lock, and a run kept elsewhere with `--run-dir` is not seen.
+  - `snel report` refuses a damaged `state.json` instead of writing an empty report, and lists a calibration table that it
+    cannot read, with the error.
+- Read errors no longer pass as missing data in three more places (#671):
+  - `snel applycal` with `gainfield` `nearest` took the solutions of the table's first field for every field when one FIELD
+    `PHASE_DIR` was unwritten or could not be read. An unreadable one is now an error. An unwritten one affects only its own
+    field, for which `nearest` is refused when that field is to be corrected and has rows. The same field no longer stops
+    `parang` on the others, and an apply that cannot get its angles stops before it adds or writes a column.
+  - `snel listobs` stops at a cell it cannot read; it used to call it undefined or leave it out.
+  - `snel report` lists the stage summaries and receipts it cannot read, in the report and on stderr. They used to be left out
+    without a word.
+- An apply inside a caller's own write session no longer drops that session's lock on the Measurement Set. The first
+  apply with `calwt` saves the weights before it adds or writes a column, so weights that cannot be read for that backup stop
+  it with nothing written. A step that stops in the middle of a column still leaves the rest of it as it was; see the limits
+  page (#646).
 
 ### Options (unmeasured at full size)
 
-- `gemclean -minor-psf n` (with `-multiscale`, issue #158): the resync after each sub-minor loop subtracts the components
-  with the image-sized PSF window, circularly on a 1.1x grid, as WSClean/radler do, instead of the exact `2n` PSF. Off by
-  default; the major cycles stay exact. On a 2,048² simulated cut: 0.79x the run's CPU time, the same residual, truth
-  error and flux (`research/minor-psf-158.md`); waits for the batch run.
+- `snel line imcontsub` warns when the continuum fitted under a mask is noisier than a single channel (issue #670). There the
+  spline extrapolates, and the line flux can be far off. No pixel changes. `--blank-noise N` (`line.imcontsub.blank_noise`),
+  off by default, makes such spectra NaN above `N` times the channel noise. Tested on synthetic spectra only.
 
 ### Memory
 
 - Multiscale with the Fourier resync and f32 transforms (the default) keeps each scale's `2n` shape spectrum in f32, the
   precision its products were already rounded to: half the bytes per cached scale, every image byte-identical (issue #157;
   peak heap 5.07 to 4.87 GB on a 2,048² cut with 8 joined channels, `research/imaging-profile-157.md`).
+
+### Fixes
+
+- An explicit gridder grid smaller than the image is refused (issue #655): it panicked, or let image rows overwrite each other.
+- A model prediction the gridder refuses (accuracy, channel order, too many w-planes) no longer leaves a new, zero MODEL_DATA
+  column or half a prediction in that MS: gemclean, `snel image` and the line transfer plan all its blocks before they write
+  to it (issue #655). With several MSs, `gemclean` checks them all before it writes to the first, down
+  to the shape of every model cell, room for cells kept in an IncrementalStMan's buckets, and read-only files
+  (issue #669). A full disk, a damaged file, or a full bucket of a column whose arrays are kept in another file can still
+  stop a later MS.
+- **A failed write could make a column unreadable, also in 0.7.0** (issue #676): when a new value found no room in a bucket
+  of an IncrementalStMan, the bucket was left empty in the table. A MODEL_DATA of 512 channels and 4 correlations kept in
+  the default 32,768-byte buckets is large enough. A value without room is now refused before its bucket changes, so the
+  column stays readable; rows of the same put before it stay written. An
+  IncrementalStMan whose bucket cannot hold one row is refused at creation; it panicked.
+- **`gemclean -predict -channel-range` could write the model to the wrong channels, in 0.7.0**: in a variable-shape model
+  column whose cells have channels and correlations swapped. Such a column is refused (issue #669).
+- `gemclean -predict` refuses `-scale inf`, `-scale 0` and `-size 0 0`; it took them for any model image (issue #669).
 
 ### Speed
 
@@ -422,6 +503,11 @@ multiply.
 
 [docs/limits.md](https://pythonic.nl/snelkat/limits.html) has the full list, with the reports.
 
+- **GeMClean can stop at the mask level (#675).** With `-auto-mask` or `-abs-auto-mask`, a lower absolute
+  `-threshold` and no `-auto-threshold`, CLEAN keeps the mask level in `single` mode and in `dual` when the
+  loop that finishes the mask reaches `-mgain` or otherwise leaves no gain for a continuation. It reports
+  `Threshold` with the residual peak inside the mask still near the mask level. Adding `-auto-threshold 0.01`
+  avoided this in the tested case with `-threshold 0.002`. The fix is for 0.8.0.
 - **CARACal comparison (#430), incomplete.** CARACal 1.2.2 as shipped (K), WSClean 3.7 with QuartiCal 0.2.7 (Q):
   - R0s, UHF selfcal and imaging cut, development row: with `-major-iteration-mode single`, comparable with K and Q within every
     frozen bound (against K: held-out rms 0.9996, residual rms 0.9958, flux 1.0007, image difference 0.083σ). With

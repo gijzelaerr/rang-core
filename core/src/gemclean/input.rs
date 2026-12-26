@@ -803,6 +803,14 @@ impl Main<'_> {
             Main::Source(s, _) => s.read(name, start, count),
         }
     }
+
+    /// The given rows and no others, of a table.
+    fn read_rows(&self, name: &str, rows: &[u64]) -> Result<ColumnData, String> {
+        match self {
+            Main::Table(t) => t.read_rows(name, rows, None).map_err(|e| e.to_string()),
+            Main::Source(..) => Err(format!("{name}: rows are read from tables only")),
+        }
+    }
 }
 
 /// Whether the input at `path` has a main-table column `name` (an MS is
@@ -1106,6 +1114,41 @@ pub fn selected_rows(path: &Path, sel: &Selection) -> Result<Vec<u64>, String> {
         start += count;
     }
     Ok(rows)
+}
+
+/// The UVW of `rows` (ascending), `per_block` rows at a time in their order,
+/// given to `f`; see [`uvw_of`].
+pub fn selected_uvw(
+    path: &Path,
+    rows: &[u64],
+    per_block: usize,
+    chunk: u64,
+    mut f: impl FnMut(&[f64]) -> Result<(), String>,
+) -> Result<(), String> {
+    let opened = Opened::open(path)?;
+    let main = opened.main();
+    for block in rows.chunks(per_block.max(1)) {
+        f(&uvw_of(block, chunk, |rows| main.read_rows("UVW", rows))?)?;
+    }
+    Ok(())
+}
+
+/// The UVW of `rows` (ascending) from `read`, which is asked for at most
+/// `chunk` rows at a time and never for a row that is not in `rows`.
+pub(crate) fn uvw_of(
+    rows: &[u64],
+    chunk: u64,
+    mut read: impl FnMut(&[u64]) -> Result<ColumnData, String>,
+) -> Result<Vec<f64>, String> {
+    let mut out = Vec::with_capacity(3 * rows.len());
+    for part in rows.chunks(chunk.max(1) as usize) {
+        let uvw = doubles(&read(part)?, "UVW")?;
+        if uvw.len() != 3 * part.len() {
+            return Err("UVW is not three doubles per row".into());
+        }
+        out.extend_from_slice(&uvw);
+    }
+    Ok(out)
 }
 
 /// Indices of the two parallel hands (or one Stokes I correlation), public

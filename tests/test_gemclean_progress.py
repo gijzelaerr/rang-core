@@ -9,8 +9,9 @@ import re
 import subprocess
 from pathlib import Path
 
+import numpy as np
 import pytest
-from snel import core_pipeline, watch
+from snel import core_ms_write, core_pipeline, watch
 
 HERE = Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("g8", HERE / "test_g8_gemclean.py")
@@ -94,3 +95,63 @@ def test_budget_stop_in_report_and_selfcal_summary(tmp_path, options, target, re
         "target_threshold",
     )
     assert core_pipeline.gemclean_stop(log) == {k: run[k] for k in keys}
+
+
+@pytest.mark.parametrize(
+    "options, group",
+    [
+        ("-channels-out 2 -join-channels -mgain 1", 0),
+        ("-abs-auto-mask 0.001 -mgain 0.99", 0),
+        ("-channels-out 4 -mgain 0.99", 1),
+    ],
+)
+def test_multiscale_divergence_is_reported(tmp_path, options, group):
+    # #681 in miniature. Move the point off centre and between pixels, and
+    # use a deep, high-gain sub-loop to trip the existing peak-growth limit.
+    ms = g8.tiny_ms(tmp_path / "tiny.ms")
+    separate = "-channels-out" in options and "-join-channels" not in options
+    with core_ms_write.open_table(ms / "SPECTRAL_WINDOW") as t:
+        freq = t.getcol("CHAN_FREQ")[0]
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        u, v, w = t.getcol("UVW").T
+        x, y = np.deg2rad(np.array([-24.5, 5.6]) * 4 / 3600)
+        phase = u * x - v * y - w * (np.sqrt(1 - x * x - y * y) - 1)
+        data = t.getcol("DATA")
+        # Only the second of four separate groups diverges, so a normal
+        # last channel must not hide it in the pipeline summary.
+        chans = slice(2, 4) if separate else slice(None)
+        vis = np.exp(-2j * np.pi * phase[:, None] * freq[chans] / 299792458)
+        data[:, chans, 0] = data[:, chans, 3] = vis
+        t.putcol("DATA", data)
+    done = g8.run(
+        [
+            g8.script(), "-name", tmp_path / "img", "-size", 64, 64, "-scale", "4asec",
+            "-weight", "briggs", 0, "-gain", 1.9, "-multiscale", "-multiscale-scales", 0,
+            "-multiscale-gain", 1, "-threshold", 0.0001, "-niter", 10000, "-nmiter", 3,
+            "-no-update-model-required", "-j", 2, *options.split(), ms,
+        ]
+    )  # fmt: skip
+    assert done.returncode == 0, done.stdout + done.stderr
+    report = json.loads((tmp_path / "img-report.json").read_text(encoding="utf-8"))
+    run = report["channels"][group]["run"] if separate else report["run"]
+    cycle = run["cycles"][-1]
+    assert "end Diverged" in done.stdout
+    assert run["stop"] == cycle["stop"] == "Diverged"
+    assert "stop Diverged;" in done.stdout
+    warnings = [s for s in (done.stdout + done.stderr).splitlines() if "warning" in s]
+    assert len(warnings) == 1
+    assert warnings[0] in done.stderr
+    match = re.fullmatch(
+        rf"warning: gemclean multiscale Diverged in report cycle {cycle['index']}, "
+        rf"channel group {group}, Q before (\S+), Q after (\S+)",
+        warnings[0],
+    )
+    assert match and tuple(map(float, match.groups())) == (
+        cycle["q_before"],
+        cycle["q_after"],
+    )
+    log = tmp_path / "gemclean.log"
+    log.write_text(done.stdout, encoding="utf-8")
+    summary = core_pipeline.gemclean_stop(log)
+    assert summary["stop"] == "Diverged"
+    assert summary["components"] == run["components"]

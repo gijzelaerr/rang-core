@@ -456,6 +456,8 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
             epsilon,
             ..opts
         };
+        // Here for every way to a plan, one shared by another measurement too.
+        opts.check_grid()?;
         Ok(GridMeasurement {
             uvw,
             freq,
@@ -1099,6 +1101,27 @@ mod tests {
             assert!(!unprepared(vb.clone(), other.clone()).same_rows_and_weights(&a));
             other[i] = 0.0;
             assert!(!unprepared(vb, other).same_rows_and_weights(&a));
+            // No measurement of an undersized explicit grid, prepared or not,
+            // so none that could take another's plan (issue #655).
+            let small = Options {
+                kernel: Some(crate::wgridder::KernelChoice {
+                    index: 0,
+                    nu: 2 * n,
+                    nv: n - 2,
+                }),
+                ..opts
+            };
+            let refused = GridMeasurement::<T>::from_single_unprepared(
+                uvw.clone(),
+                freq.clone(),
+                vec![Complex::default(); wgt.len()],
+                wgt.clone(),
+                n,
+                cell,
+                eps,
+                small,
+            );
+            assert!(refused.is_err());
             let mut b = twin.sharing_plan_of(&a).unwrap().releasing_grids();
             assert_eq!(a.plan_key(), b.plan_key());
             // Compacted, not parked (the joined channels, issue #504): the

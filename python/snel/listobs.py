@@ -116,10 +116,9 @@ def _cols(path, names, optional=()):
 
 
 def _cell(t, name, row):
-    try:
-        return t.getcol(name, row, 1)[0]
-    except OSError:
-        return None  # an undefined cell of an array column
+    """One cell, None when it is unwritten; a failed read is an error (#671)."""
+    cell = core_ms.read_array(t.path, t.getcol, name, row, 1, allow_undefined=True)
+    return None if cell is None else cell[0]
 
 
 def _row(cols, name, row, what):

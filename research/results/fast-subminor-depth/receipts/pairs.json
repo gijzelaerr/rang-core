@@ -1,0 +1,637 @@
+{
+ "bounds": {
+  "flux_bdsf": 0.002,
+  "flux_m1": 0.002,
+  "imgdiff": 0.1,
+  "q1_f": 0.001,
+  "q2": 0.015
+ },
+ "pairs": {
+  "R-1-q37-1": {
+   "flux_bdsf": 1.0000539525241912,
+   "flux_m1": 1.000583199658448,
+   "imgdiff": 0.05925243392289516,
+   "q1_f": 0.9997834102201286,
+   "q2": 0.999480614303765
+  },
+  "R-1-q37-2": {
+   "flux_bdsf": 0.9999760904606562,
+   "flux_m1": 1.0002847565599902,
+   "imgdiff": 0.05881000424766118,
+   "q1_f": 0.9996010136999447,
+   "q2": 0.9992525210595109
+  },
+  "R-1-q37-3": {
+   "flux_bdsf": 1.0000809145277607,
+   "flux_m1": 1.0004117288128467,
+   "imgdiff": 0.05844039916501622,
+   "q1_f": 0.9993918402685802,
+   "q2": 0.9992205957261344
+  },
+  "R-1-q38-1": {
+   "flux_bdsf": 0.9999779153885415,
+   "flux_m1": 1.0003119133800926,
+   "imgdiff": 0.0581882894350419,
+   "q1_f": 0.9993606479893027,
+   "q2": 0.9992621332822621
+  },
+  "R-1-q38-2": {
+   "flux_bdsf": 1.000138418558119,
+   "flux_m1": 1.00050932788674,
+   "imgdiff": 0.06045694253442803,
+   "q1_f": 0.9998775511199577,
+   "q2": 0.9994316781075462
+  },
+  "R-1-q38-3": {
+   "flux_bdsf": 1.0000214641217091,
+   "flux_m1": 1.0003039918310905,
+   "imgdiff": 0.05755490688513748,
+   "q1_f": 0.9995560124813718,
+   "q2": 0.9992846733497555
+  },
+  "RF-1-R-1": {
+   "flux_bdsf": 0.9999130451679812,
+   "flux_m1": 0.9994690605794742,
+   "imgdiff": 0.06070631880098084,
+   "q1_f": 0.9998527515093405,
+   "q2": 1.0005898028361204
+  },
+  "RF-1-q37-1": {
+   "flux_bdsf": 0.9999863054456046,
+   "flux_m1": 0.9999850928174178,
+   "imgdiff": 0.032997887727675194,
+   "q1_f": 0.9996361936219873,
+   "q2": 1.0000701108047287
+  },
+  "RF-1-q37-2": {
+   "flux_bdsf": 0.9999533436133767,
+   "flux_m1": 0.9998804347492924,
+   "imgdiff": 0.034723871032944234,
+   "q1_f": 0.9994538239594156,
+   "q2": 0.9998418830304323
+  },
+  "RF-1-q37-3": {
+   "flux_bdsf": 1.0000003940063982,
+   "flux_m1": 0.9999357134430336,
+   "imgdiff": 0.035232107778744776,
+   "q1_f": 0.9992446813285232,
+   "q2": 0.9998099388674037
+  },
+  "RF-1-q38-1": {
+   "flux_bdsf": 0.9999778367252758,
+   "flux_m1": 0.9999230456151391,
+   "imgdiff": 0.03787747988617843,
+   "q1_f": 0.9992134936422618,
+   "q2": 0.9998515009224996
+  },
+  "RF-1-q38-2": {
+   "flux_bdsf": 0.9999904156839174,
+   "flux_m1": 0.9999748565463713,
+   "imgdiff": 0.03171670416140294,
+   "q1_f": 0.9997303206597109,
+   "q2": 1.0000211457458026
+  },
+  "RF-1-q38-3": {
+   "flux_bdsf": 0.9999859698796117,
+   "flux_m1": 0.9999256526887116,
+   "imgdiff": 0.03458154415226386,
+   "q1_f": 0.9994088293672043,
+   "q2": 0.9998740542841889
+  }
+ },
+ "within_bounds": {
+  "R-1-q37-1": {
+   "comparable": true,
+   "measures": {
+    "flux_bdsf": {
+     "bound": 0.002,
+     "deviation": 5.39525241911587e-05,
+     "gated": true,
+     "value": 1.0000539525241912,
+     "within": true
+    },
+    "flux_m1": {
+     "bound": 0.002,
+     "deviation": 0.000583199658447997,
+     "gated": true,
+     "value": 1.000583199658448,
+     "within": true
+    },
+    "imgdiff": {
+     "bound": 0.1,
+     "deviation": 0.05925243392289516,
+     "gated": true,
+     "value": 0.05925243392289516,
+     "within": true
+    },
+    "q1_f": {
+     "bound": 0.001,
+     "deviation": 0.00021658977987137895,
+     "gated": true,
+     "value": 0.9997834102201286,
+     "within": true
+    },
+    "q2": {
+     "bound": 0.015,
+     "deviation": 0.0005193856962349974,
+     "gated": true,
+     "value": 0.999480614303765,
+     "within": true
+    }
+   },
+   "missed": []
+  },
+  "R-1-q37-2": {
+   "comparable": true,
+   "measures": {
+    "flux_bdsf": {
+     "bound": 0.002,
+     "deviation": 2.3909539343835995e-05,
+     "gated": true,
+     "value": 0.9999760904606562,
+     "within": true
+    },
+    "flux_m1": {
+     "bound": 0.002,
+     "deviation": 0.00028475655999016247,
+     "gated": true,
+     "value": 1.0002847565599902,
+     "within": true
+    },
+    "imgdiff": {
+     "bound": 0.1,
+     "deviation": 0.05881000424766118,
+     "gated": true,
+     "value": 0.05881000424766118,
+     "within": true
+    },
+    "q1_f": {
+     "bound": 0.001,
+     "deviation": 0.000398986300055304,
+     "gated": true,
+     "value": 0.9996010136999447,
+     "within": true
+    },
+    "q2": {
+     "bound": 0.015,
+     "deviation": 0.0007474789404890991,
+     "gated": true,
+     "value": 0.9992525210595109,
+     "within": true
+    }
+   },
+   "missed": []
+  },
+  "R-1-q37-3": {
+   "comparable": true,
+   "measures": {
+    "flux_bdsf": {
+     "bound": 0.002,
+     "deviation": 8.091452776071151e-05,
+     "gated": true,
+     "value": 1.0000809145277607,
+     "within": true
+    },
+    "flux_m1": {
+     "bound": 0.002,
+     "deviation": 0.00041172881284667895,
+     "gated": true,
+     "value": 1.0004117288128467,
+     "within": true
+    },
+    "imgdiff": {
+     "bound": 0.1,
+     "deviation": 0.05844039916501622,
+     "gated": true,
+     "value": 0.05844039916501622,
+     "within": true
+    },
+    "q1_f": {
+     "bound": 0.001,
+     "deviation": 0.0006081597314198106,
+     "gated": true,
+     "value": 0.9993918402685802,
+     "within": true
+    },
+    "q2": {
+     "bound": 0.015,
+     "deviation": 0.0007794042738655804,
+     "gated": true,
+     "value": 0.9992205957261344,
+     "within": true
+    }
+   },
+   "missed": []
+  },
+  "R-1-q38-1": {
+   "comparable": true,
+   "measures": {
+    "flux_bdsf": {
+     "bound": 0.002,
+     "deviation": 2.2084611458472736e-05,
+     "gated": true,
+     "value": 0.9999779153885415,
+     "within": true
+    },
+    "flux_m1": {
+     "bound": 0.002,
+     "deviation": 0.00031191338009262104,
+     "gated": true,
+     "value": 1.0003119133800926,
+     "within": true
+    },
+    "imgdiff": {
+     "bound": 0.1,
+     "deviation": 0.0581882894350419,
+     "gated": true,
+     "value": 0.0581882894350419,
+     "within": true
+    },
+    "q1_f": {
+     "bound": 0.001,
+     "deviation": 0.0006393520106973138,
+     "gated": true,
+     "value": 0.9993606479893027,
+     "within": true
+    },
+    "q2": {
+     "bound": 0.015,
+     "deviation": 0.0007378667177379006,
+     "gated": true,
+     "value": 0.9992621332822621,
+     "within": true
+    }
+   },
+   "missed": []
+  },
+  "R-1-q38-2": {
+   "comparable": true,
+   "measures": {
+    "flux_bdsf": {
+     "bound": 0.002,
+     "deviation": 0.00013841855811902448,
+     "gated": true,
+     "value": 1.000138418558119,
+     "within": true
+    },
+    "flux_m1": {
+     "bound": 0.002,
+     "deviation": 0.0005093278867400741,
+     "gated": true,
+     "value": 1.00050932788674,
+     "within": true
+    },
+    "imgdiff": {
+     "bound": 0.1,
+     "deviation": 0.06045694253442803,
+     "gated": true,
+     "value": 0.06045694253442803,
+     "within": true
+    },
+    "q1_f": {
+     "bound": 0.001,
+     "deviation": 0.00012244888004231402,
+     "gated": true,
+     "value": 0.9998775511199577,
+     "within": true
+    },
+    "q2": {
+     "bound": 0.015,
+     "deviation": 0.0005683218924538158,
+     "gated": true,
+     "value": 0.9994316781075462,
+     "within": true
+    }
+   },
+   "missed": []
+  },
+  "R-1-q38-3": {
+   "comparable": true,
+   "measures": {
+    "flux_bdsf": {
+     "bound": 0.002,
+     "deviation": 2.1464121709113826e-05,
+     "gated": true,
+     "value": 1.0000214641217091,
+     "within": true
+    },
+    "flux_m1": {
+     "bound": 0.002,
+     "deviation": 0.0003039918310905332,
+     "gated": true,
+     "value": 1.0003039918310905,
+     "within": true
+    },
+    "imgdiff": {
+     "bound": 0.1,
+     "deviation": 0.05755490688513748,
+     "gated": true,
+     "value": 0.05755490688513748,
+     "within": true
+    },
+    "q1_f": {
+     "bound": 0.001,
+     "deviation": 0.000443987518628175,
+     "gated": true,
+     "value": 0.9995560124813718,
+     "within": true
+    },
+    "q2": {
+     "bound": 0.015,
+     "deviation": 0.000715326650244541,
+     "gated": true,
+     "value": 0.9992846733497555,
+     "within": true
+    }
+   },
+   "missed": []
+  },
+  "RF-1-R-1": {
+   "comparable": true,
+   "measures": {
+    "flux_bdsf": {
+     "bound": 0.002,
+     "deviation": 8.695483201881515e-05,
+     "gated": true,
+     "value": 0.9999130451679812,
+     "within": true
+    },
+    "flux_m1": {
+     "bound": 0.002,
+     "deviation": 0.0005309394205258444,
+     "gated": true,
+     "value": 0.9994690605794742,
+     "within": true
+    },
+    "imgdiff": {
+     "bound": 0.1,
+     "deviation": 0.06070631880098084,
+     "gated": true,
+     "value": 0.06070631880098084,
+     "within": true
+    },
+    "q1_f": {
+     "bound": 0.001,
+     "deviation": 0.00014724849065950174,
+     "gated": true,
+     "value": 0.9998527515093405,
+     "within": true
+    },
+    "q2": {
+     "bound": 0.015,
+     "deviation": 0.0005898028361204233,
+     "gated": true,
+     "value": 1.0005898028361204,
+     "within": true
+    }
+   },
+   "missed": []
+  },
+  "RF-1-q37-1": {
+   "comparable": true,
+   "measures": {
+    "flux_bdsf": {
+     "bound": 0.002,
+     "deviation": 1.3694554395371483e-05,
+     "gated": true,
+     "value": 0.9999863054456046,
+     "within": true
+    },
+    "flux_m1": {
+     "bound": 0.002,
+     "deviation": 1.4907182582235556e-05,
+     "gated": true,
+     "value": 0.9999850928174178,
+     "within": true
+    },
+    "imgdiff": {
+     "bound": 0.1,
+     "deviation": 0.032997887727675194,
+     "gated": true,
+     "value": 0.032997887727675194,
+     "within": true
+    },
+    "q1_f": {
+     "bound": 0.001,
+     "deviation": 0.00036380637801269877,
+     "gated": true,
+     "value": 0.9996361936219873,
+     "within": true
+    },
+    "q2": {
+     "bound": 0.015,
+     "deviation": 7.01108047287402e-05,
+     "gated": true,
+     "value": 1.0000701108047287,
+     "within": true
+    }
+   },
+   "missed": []
+  },
+  "RF-1-q37-2": {
+   "comparable": true,
+   "measures": {
+    "flux_bdsf": {
+     "bound": 0.002,
+     "deviation": 4.665638662326721e-05,
+     "gated": true,
+     "value": 0.9999533436133767,
+     "within": true
+    },
+    "flux_m1": {
+     "bound": 0.002,
+     "deviation": 0.00011956525070755397,
+     "gated": true,
+     "value": 0.9998804347492924,
+     "within": true
+    },
+    "imgdiff": {
+     "bound": 0.1,
+     "deviation": 0.034723871032944234,
+     "gated": true,
+     "value": 0.034723871032944234,
+     "within": true
+    },
+    "q1_f": {
+     "bound": 0.001,
+     "deviation": 0.0005461760405843785,
+     "gated": true,
+     "value": 0.9994538239594156,
+     "within": true
+    },
+    "q2": {
+     "bound": 0.015,
+     "deviation": 0.00015811696956768984,
+     "gated": true,
+     "value": 0.9998418830304323,
+     "within": true
+    }
+   },
+   "missed": []
+  },
+  "RF-1-q37-3": {
+   "comparable": true,
+   "measures": {
+    "flux_bdsf": {
+     "bound": 0.002,
+     "deviation": 3.9400639817444016e-07,
+     "gated": true,
+     "value": 1.0000003940063982,
+     "within": true
+    },
+    "flux_m1": {
+     "bound": 0.002,
+     "deviation": 6.428655696644192e-05,
+     "gated": true,
+     "value": 0.9999357134430336,
+     "within": true
+    },
+    "imgdiff": {
+     "bound": 0.1,
+     "deviation": 0.035232107778744776,
+     "gated": true,
+     "value": 0.035232107778744776,
+     "within": true
+    },
+    "q1_f": {
+     "bound": 0.001,
+     "deviation": 0.0007553186714768234,
+     "gated": true,
+     "value": 0.9992446813285232,
+     "within": true
+    },
+    "q2": {
+     "bound": 0.015,
+     "deviation": 0.00019006113259634194,
+     "gated": true,
+     "value": 0.9998099388674037,
+     "within": true
+    }
+   },
+   "missed": []
+  },
+  "RF-1-q38-1": {
+   "comparable": true,
+   "measures": {
+    "flux_bdsf": {
+     "bound": 0.002,
+     "deviation": 2.2163274724151805e-05,
+     "gated": true,
+     "value": 0.9999778367252758,
+     "within": true
+    },
+    "flux_m1": {
+     "bound": 0.002,
+     "deviation": 7.695438486088335e-05,
+     "gated": true,
+     "value": 0.9999230456151391,
+     "within": true
+    },
+    "imgdiff": {
+     "bound": 0.1,
+     "deviation": 0.03787747988617843,
+     "gated": true,
+     "value": 0.03787747988617843,
+     "within": true
+    },
+    "q1_f": {
+     "bound": 0.001,
+     "deviation": 0.0007865063577382481,
+     "gated": true,
+     "value": 0.9992134936422618,
+     "within": true
+    },
+    "q2": {
+     "bound": 0.015,
+     "deviation": 0.00014849907750036362,
+     "gated": true,
+     "value": 0.9998515009224996,
+     "within": true
+    }
+   },
+   "missed": []
+  },
+  "RF-1-q38-2": {
+   "comparable": true,
+   "measures": {
+    "flux_bdsf": {
+     "bound": 0.002,
+     "deviation": 9.584316082555944e-06,
+     "gated": true,
+     "value": 0.9999904156839174,
+     "within": true
+    },
+    "flux_m1": {
+     "bound": 0.002,
+     "deviation": 2.514345362869541e-05,
+     "gated": true,
+     "value": 0.9999748565463713,
+     "within": true
+    },
+    "imgdiff": {
+     "bound": 0.1,
+     "deviation": 0.03171670416140294,
+     "gated": true,
+     "value": 0.03171670416140294,
+     "within": true
+    },
+    "q1_f": {
+     "bound": 0.001,
+     "deviation": 0.00026967934028909735,
+     "gated": true,
+     "value": 0.9997303206597109,
+     "within": true
+    },
+    "q2": {
+     "bound": 0.015,
+     "deviation": 2.1145745802586546e-05,
+     "gated": true,
+     "value": 1.0000211457458026,
+     "within": true
+    }
+   },
+   "missed": []
+  },
+  "RF-1-q38-3": {
+   "comparable": true,
+   "measures": {
+    "flux_bdsf": {
+     "bound": 0.002,
+     "deviation": 1.4030120388253131e-05,
+     "gated": true,
+     "value": 0.9999859698796117,
+     "within": true
+    },
+    "flux_m1": {
+     "bound": 0.002,
+     "deviation": 7.43473112884141e-05,
+     "gated": true,
+     "value": 0.9999256526887116,
+     "within": true
+    },
+    "imgdiff": {
+     "bound": 0.1,
+     "deviation": 0.03458154415226386,
+     "gated": true,
+     "value": 0.03458154415226386,
+     "within": true
+    },
+    "q1_f": {
+     "bound": 0.001,
+     "deviation": 0.0005911706327956789,
+     "gated": true,
+     "value": 0.9994088293672043,
+     "within": true
+    },
+    "q2": {
+     "bound": 0.015,
+     "deviation": 0.00012594571581114877,
+     "gated": true,
+     "value": 0.9998740542841889,
+     "within": true
+    }
+   },
+   "missed": []
+  }
+ }
+}

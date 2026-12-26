@@ -63,6 +63,7 @@ fn stop_name(stop: StopReason) -> &'static str {
         StopReason::Components => "components",
         StopReason::MajorCycles => "major cycles",
         StopReason::CycleBudget => "cycle budget",
+        StopReason::Diverged => "diverged",
     }
 }
 
@@ -158,7 +159,6 @@ pub fn multiscale_image<'py>(
         trace: None,
         single: false,
         mask_bounds_scales: false,
-        minor_psf_n: false,
     };
     let masking = Masking {
         seed: None,

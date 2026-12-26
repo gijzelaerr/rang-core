@@ -670,6 +670,13 @@ def _configure_imcontsub(p):
         default=0.0,
         help="percent masked above which a spectrum is not fitted (0: fit all)",
     )
+    p.add_argument(
+        "--blank-noise",
+        type=float,
+        default=0.0,
+        help="make a spectrum NaN when its continuum under the mask is noisier "
+        "than this many times the channel noise (0: keep all; above 1 warns)",
+    )
     p.add_argument("--overwrite", action="store_true")
 
 
@@ -1103,10 +1110,13 @@ def main(argv):
                     jitter=not args.no_jitter,
                     fit_tol=args.fit_tol,
                     overwrite=args.overwrite,
+                    blank_noise=args.blank_noise,
                 )
             except line_imcontsub.ImContSubError as exc:
                 raise LineError(str(exc)) from None
             log(f"line imcontsub: {out['line']}")
+            for warning in line_imcontsub.warnings(out):
+                log(warning)
             return out
     except LineError as exc:
         print(f"snel line {verb}: refused\n{exc}", file=sys.stderr)

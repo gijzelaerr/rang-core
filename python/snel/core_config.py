@@ -28,6 +28,7 @@ of the whole C1 chain parses today and states what is missing.
 
 import copy
 import hashlib
+import itertools
 import json
 import math
 import re
@@ -1242,6 +1243,12 @@ SCHEMA = {
             "order": _k(3, "int", "B-spline order"),
             "segments": _k(1000.0, "float", "knot spacing in km/s"),
             "fit_tol": _k(0.0, "float", "per cent of masked channels allowed"),
+            "blank_noise": _k(
+                0.0,
+                "float",
+                "make a spectrum NaN when its continuum under the mask is noisier "
+                "than this many times the channel noise (0: keep all; #670)",
+            ),
         },
         "qa": _k(True, "bool", "per-channel noise and flags as JSON (L13)"),
     },
@@ -2336,6 +2343,17 @@ def refusals(config, stages):
             )
         )
     img = config["image"]
+    for path, args, used in (
+        ("image.extra_args", img["extra_args"], {"image", "selfcal"}),
+        ("line.cube.extra_args", config["line"]["cube"]["extra_args"], {"line"}),
+    ):
+        if used & stages and "-minor-psf" in args:
+            no(
+                path,
+                "",
+                "gemclean's -minor-psf was removed (research/minor-psf-158.md); "
+                "leave it and its value out",
+            )
     if "image" in stages and img["primary_beam"] != "none":  # issue #166
         if str(img["pol"]).upper() != "I":
             no("image.primary_beam", "", "Stokes I only (image.pol: I)")
@@ -3444,8 +3462,9 @@ HASH_DEFAULTS = {
         # (stage_hash resolves `auto`, issue #436).
         "solver_flags": {"mode": "off", "sigma": 10.0, "global_sigma": 10.0},
     },
-    # Nested line keys (`line.doppler.one_pass`, `line.mask.boxcar_f64`) are
-    # stripped in `stage_hash` below (#221, #547, #576).
+    # Nested line keys (`line.doppler.one_pass`, `line.mask.boxcar_f64`,
+    # `line.imcontsub.blank_noise`) are stripped in `stage_hash` below (#221,
+    # #547, #576, #670).
     # Issue #55: the re-weighting stage at its default (off) leaves apply's hash.
     "apply": {
         # Issue #184: no target flag pass leaves apply's hash.
@@ -3470,7 +3489,8 @@ HASH_DEFAULTS = {
 # Stages whose outputs a release changed for configurations that did not
 # change (its CHANGELOG "Behaviour changes"), by release (issue #272). A
 # finished stage made by a version before one of these releases is marked
-# stale, so it runs again, when a later version resumes the run (unless
+# stale, so it runs again, when a later version resumes the run with the same
+# configuration and input files (an edited stage needs `--force`; unless
 # `--keep-stale-code`). Add a row in every release that changes outputs.
 BEHAVIOUR_CHANGES = {
     # Component-list model visibilities at rounding level, Df gauge under
@@ -3490,6 +3510,74 @@ BEHAVIOUR_CHANGES = {
     "0.8.0": ("calibrate",),
 }
 
+
+def _applies_nearest(config):
+    targets = config["apply"]["targets"]
+    return any(str(g).strip() == "nearest" for t in targets for g in t["gainfield"])
+
+
+def _absolute_masked_clean(img):
+    """GeMClean could stop at the mask level instead of the final threshold
+    (#675). The image and cube commands also pass extra_args verbatim."""
+    extra = img.get("extra_args", ())
+    if img.get("auto_threshold") is not None or "-auto-threshold" in extra:
+        return False
+    # Without either threshold GeMClean cleans to 0 Jy, also an absolute one.
+    return (
+        img.get("auto_mask") is not None
+        or img.get("abs_auto_mask") is not None
+        or "-auto-mask" in extra
+        or "-abs-auto-mask" in extra
+    )
+
+
+def _fast_subminor(img):
+    """Whether gemclean takes its `-fast-subminor` route, which up to 0.7.0
+    could diverge (#674). Only extra_args can ask for it; the last use counts."""
+    flags = ("-fast-subminor", "-no-fast-subminor")
+    given = [a for a in img.get("extra_args", ()) if a in flags]
+    return given[-1:] == ["-fast-subminor"]
+
+
+def _selfcal_masked_clean(config):
+    # Each round has its own mask and cutoff, as does the final image.
+    return any(
+        _absolute_masked_clean(selfcal_image_settings(config, k))
+        for k in range(1, config["selfcal"]["rounds"] + 2)
+    )
+
+
+def _line_changed_080(config):
+    line = config["line"]
+    cube = line["cube"]
+    # The first cube has its own auto-mask. The current cube schema always
+    # supplies -auto-threshold, even with -threshold in extra_args.
+    return cube["enable"] and (
+        line["imcontsub"]["enable"]
+        or _absolute_masked_clean(cube)
+        or _fast_subminor(cube)
+    )
+
+
+# The same for a stage whose outputs changed only with some configurations:
+# {release: {stage: test of the resolved configuration}}.
+BEHAVIOUR_CHANGES_IF = {
+    "0.8.0": {
+        # `nearest` with an unwritten PHASE_DIR (#671).
+        "apply": _applies_nearest,
+        # Automatic masks without an automatic threshold (#675) and
+        # -fast-subminor (#674).
+        "image": lambda config: (
+            _absolute_masked_clean(config["image"]) or _fast_subminor(config["image"])
+        ),
+        "selfcal": lambda config: (
+            _selfcal_masked_clean(config) or _fast_subminor(config["image"])
+        ),
+        # imcontsub (#646) or the cube's own CLEAN settings (#674, #675).
+        "line": _line_changed_080,
+    },
+}
+
 # Stages record the version that made them since 0.7.0 (issue #272). One
 # without a record was made by this version or an earlier one, so only the
 # rows of later releases certainly apply to it.
@@ -3501,27 +3589,108 @@ def _version_tuple(text):
     return tuple(int(g) for g in match.groups()) if match else None
 
 
-def behaviour_changes(made_by, running, stage):
-    """The releases in BEHAVIOUR_CHANGES that changed `stage` between the
-    version that made it (`made_by`) and the one `running` now, in either
-    direction; [] when either version is unknown."""
+def _releases_between(made_by, running, table):
+    """The releases of `table` after the older and up to the newer of two
+    versions, in order; [] when either version is unknown."""
     a, b = _version_tuple(made_by), _version_tuple(running)
     if a is None or b is None or a == b:
         return []
     low, high = min(a, b), max(a, b)
     return [
         version
-        for version, stages in sorted(
-            BEHAVIOUR_CHANGES.items(), key=lambda kv: _version_tuple(kv[0])
-        )
-        if stage in stages and low < _version_tuple(version) <= high
+        for version in sorted(table, key=_version_tuple)
+        if low < _version_tuple(version) <= high
     ]
+
+
+def behaviour_changes(made_by, running, stage):
+    """The releases in BEHAVIOUR_CHANGES that changed `stage` between the
+    version that made it (`made_by`) and the one `running` now, in either
+    direction; [] when either version is unknown."""
+    table = BEHAVIOUR_CHANGES
+    found = _releases_between(made_by, running, table)
+    return [version for version in found if stage in table[version]]
+
+
+def behaviour_changes_if(made_by, running, stage, config):
+    """As `behaviour_changes`, for BEHAVIOUR_CHANGES_IF with the resolved
+    `config` that made the stage."""
+    table = BEHAVIOUR_CHANGES_IF
+    found = _releases_between(made_by, running, table)
+    return [v for v in found if stage in table[v] and table[v][stage](config)]
 
 
 def stage_hash(config, stage):
     """SHA-256 of the sections `stage` depends on (STAGE_SECTIONS), without
     the RESOURCE_KEYS, and without the HASH_DEFAULTS keys (and
     calibrate.model.extrapolate) at their default."""
+    return _digest(_hashed_part(config, stage))
+
+
+# Keys that a release before 0.7.0 added, with a default that stayed in the
+# hash: {(section, key): default}. A stage made before them has none.
+_KEYS_ADDED = {
+    ("image", "average_channels_max_loss"): None,  # 0.5.0
+    ("image", "multiscale_fourier_resync"): None,  # 0.6.0
+    ("selfcal", "cleanmask_boxsize"): 50,  # 0.6.0
+    ("selfcal", "cleanmask_dilate"): 0,  # 0.6.0
+    ("selfcal", "cleanmask_fill_holes"): False,  # 0.6.0
+}
+
+
+def stage_hash_matches(config, stage, digest, made_by):
+    """Whether `digest` is the hash of the resolved `config` as the release
+    `made_by`, which finished the stage, wrote it. A default that a release
+    changed is not an edit: for a stage from before 0.7.0 the hashes with the
+    old defaults count as well, each over the whole configuration, so that any
+    other difference still shows."""
+    part = _hashed_part(config, stage)
+    if _digest(part) == digest:
+        return True
+    version = _version_tuple(made_by)
+    if version is None or version >= (0, 7, 0):
+        return False
+    # Each entry: the keys to change together, {(section, key): value or
+    # _ABSENT}.
+    old = [
+        {k: _ABSENT}
+        for k, default in _KEYS_ADDED.items()
+        if k[0] in part and part[k[0]].get(k[1], _ABSENT) == default
+    ]
+    if "calibrate" in part:
+        # #458: xf_calwt was off, and left the hash when off; now when on.
+        on = config["calibrate"]["xf_calwt"]
+        old.append({("calibrate", "xf_calwt"): True if on else _ABSENT})
+    if "selfcal" in part and config["selfcal"]["solver_flags"] == {
+        **HASH_DEFAULTS["selfcal"]["solver_flags"],
+        "mode": "auto",
+    }:
+        # #436: no flag pass before 0.7.0, whose `auto` runs one after Sd.
+        old.append({("selfcal", "solver_flags"): _ABSENT})
+    for used in itertools.product((False, True), repeat=len(old)):
+        trial = {name: dict(section) for name, section in part.items()}
+        for (section, key), value in itertools.chain.from_iterable(
+            change.items() for change, use in zip(old, used) if use
+        ):
+            if value is _ABSENT:
+                trial[section].pop(key, None)
+            else:
+                trial[section][key] = value
+        if _digest(trial) == digest:
+            return True
+    return False
+
+
+_ABSENT = object()
+
+
+def _digest(part):
+    text = json.dumps(part, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _hashed_part(config, stage):
+    """The part of `config` that `stage_hash` hashes."""
     part = {}
     for name in STAGE_SECTIONS[stage]:
         section = config[name]
@@ -3559,6 +3728,11 @@ def stage_hash(config, stage):
             # line stage's hash as before the key.
             mask = {k: v for k, v in section["mask"].items() if k != "boxcar_f64"}
             section = {**section, "mask": mask}
+        if name == "line" and section.get("imcontsub", {}).get("blank_noise") == 0:
+            # #670: line.imcontsub.blank_noise at its default (0) leaves the
+            # line stage's hash as before the key.
+            fit = {k: v for k, v in section["imcontsub"].items() if k != "blank_noise"}
+            section = {**section, "imcontsub": fit}
         if name == "flag" and "residual" in section:
             # flag.residual acts inside calibrate (issue #51), not the flag stage.
             section = {k: v for k, v in section.items() if k != "residual"}
@@ -3566,8 +3740,7 @@ def stage_hash(config, stage):
     residual = (config.get("flag") or {}).get("residual") or {}
     if stage == "calibrate" and residual.get("mode", "off") != "off":
         part["flag.residual"] = residual
-    text = json.dumps(part, sort_keys=True, separators=(",", ":"), default=str)
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return part
 
 
 # -- the defaults, written down ----------------------------------------------------
@@ -3633,6 +3806,7 @@ def defaults_yaml():
 
 __all__ = [
     "BEHAVIOUR_CHANGES",
+    "BEHAVIOUR_CHANGES_IF",
     "CASA_TERMS",
     "CHAIN_STAGES",
     "CHAIN_TERMS",
@@ -3652,6 +3826,7 @@ __all__ = [
     "refusals",
     "resolve",
     "stage_hash",
+    "stage_hash_matches",
     "validate",
     "validate_file",
 ]

@@ -39,9 +39,10 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import cal_apply, core_ms, core_tasks, core_writeback
-from .formats import caltable, quartical_store
+from .formats import caltable, flagversions, quartical_store
 
 MODES = ("calflag", "calflagstrict")
+FIELD_ROWS = 1 << 22  # rows of FIELD_ID and SCAN_NUMBER read at a time
 WEIGHT_KINDS = ("G", "T", "B")  # diagonal and scalar Jones (`updateWt2`)
 LINEAR = (9, 10, 11, 12)
 
@@ -55,13 +56,20 @@ class ApplyError(ValueError):
 
 def ms_info(ms):
     """FIELD names and phase centres, the window of each data description and
-    its CHAN_FREQ, and the antenna count of `ms`."""
+    its CHAN_FREQ, and the antenna count of `ms`. A field whose PHASE_DIR
+    is unwritten has NaN there; one that cannot be read is an error (#671)."""
     with core_ms.open_table(ms / "FIELD") as t:
         names = [str(n) for n in t.getcol("NAME")]
+        phase = np.full((len(names), 2), np.nan)
         try:
-            phase = np.asarray(t.getcol("PHASE_DIR"), np.float64)
-        except OSError:  # undefined cells; only gainfield 'nearest' needs them
-            phase = np.full((len(names), 1, 2), np.nan)
+            phase[:] = np.reshape(t.getcol("PHASE_DIR"), (len(names), -1, 2))[:, 0]
+        except OSError:  # unwritten cells, or cells of different shapes
+            for f in range(len(names)):
+                cell = core_ms.read_array(
+                    t.path, t.getcol, "PHASE_DIR", f, 1, allow_undefined=True
+                )
+                if cell is not None:
+                    phase[f] = np.reshape(cell, (-1, 2))[0]
     with core_ms.open_table(ms / "DATA_DESCRIPTION") as t:
         spw_of = [int(s) for s in t.getcol("SPECTRAL_WINDOW_ID")]
     with core_ms.open_table(ms / "SPECTRAL_WINDOW") as t:
@@ -72,7 +80,7 @@ def ms_info(ms):
         nant = t.nrows
     return {
         "fields": names,
-        "phase_dir": phase.reshape(len(names), -1, 2)[:, 0, :],
+        "phase_dir": phase,
         "spw_of_ddid": spw_of,
         "chan_freq": freqs,
         "nant": nant,
@@ -93,9 +101,11 @@ def separation(a, b):
     return np.arctan2(cross, np.sum(ua * ub, axis=-1))
 
 
-def field_map(table, gainfield, info):
+def field_map(table, gainfield, info, fields=None):
     """{MS field id: table FIELD_ID or `cal_apply.POOLED`} for one table and
-    its `gainfield`, as CASA's `CTPatchedInterp` (module docstring)."""
+    its `gainfield`, as CASA's `CTPatchedInterp` (module docstring). With
+    `fields` (MS field ids), `nearest` maps only those: another field's
+    missing phase centre does not matter."""
     present = sorted({int(f) for f in table.column("FIELD_ID")})
     nfield = len(info["fields"])
     text = "" if gainfield is None else str(gainfield).strip()
@@ -113,8 +123,14 @@ def field_map(table, gainfield, info):
             ]
         )
         out = {}
-        for f in range(nfield):
+        for f in range(nfield) if fields is None else fields:
             sep = separation(dirs, info["phase_dir"][f])
+            if np.isnan(sep).any():  # sorted, it would pick the first field (#671)
+                raise ApplyError(
+                    f"gainfield nearest: no phase centre for MS field "
+                    f"{info['fields'][f]!r} or for a field of the table; name the "
+                    "field to take the solutions from"
+                )
             order = np.argsort(sep, kind="stable")
             if len(order) > 1 and sep[order[1]] == sep[order[0]]:
                 raise ApplyError(
@@ -485,6 +501,27 @@ def _field_angles(w, chunk_rows, fields, frame, receptor_angle):
         for f in times
         if times[f]
     }
+
+
+def _fields_with_rows(ms, scans, session, chunk_rows):
+    """The FIELD_IDs of `ms`'s rows, of the scans `scans` when given, read
+    through the write session when there is one (another reader in this
+    process would drop its lock)."""
+    if session is None or session.table is None:
+        with core_ms.open_table(ms) as t:
+            spans = flagversions.spans(t.nrows, chunk_rows or FIELD_ROWS)
+            return _fields_in(t.getcol, spans, scans)
+    return _fields_in(session.read, session.chunks(chunk_rows), scans)
+
+
+def _fields_in(read, spans, scans):
+    out = set()
+    for s, n in spans:
+        ids = np.asarray(read("FIELD_ID", s, n))
+        if scans is not None:
+            ids = ids[np.isin(read("SCAN_NUMBER", s, n), scans)]
+        out.update(int(f) for f in np.unique(ids))
+    return out
 
 
 def _load(t):
@@ -949,6 +986,14 @@ def _data_values(read, start, nrow):
     return read("DATA", start, nrow).astype(np.complex64, copy=False)
 
 
+def _layout(ms, session):
+    """`core_writeback.layout` of `ms`; the one an open `session` has read,
+    because a second reader of the MS would drop the session's table lock."""
+    if session is not None and session.table is not None:
+        return session.layout
+    return core_writeback.layout(ms)
+
+
 def applycal(
     ms,
     gaintable,
@@ -1094,7 +1139,7 @@ def applycal_groups(
         for m in interp:
             cal_apply.parse_interp(m)
         loaded.append((g, tables, interp, gainfield, calwt))
-    lay = core_writeback.layout(ms)
+    lay = _layout(ms, session)
     if tuple(int(c) for c in lay["corr_type"]) != LINEAR:
         raise ApplyError(
             f"{ms}: correlations {list(lay['corr_type'])}; apply needs XX, XY, YX, YY (W4)"
@@ -1150,6 +1195,7 @@ def applycal_groups(
             raise ApplyError(str(exc)) from exc
     scans = None if scan is None else [int(s) for s in np.atleast_1d(scan)]
     prepared, seen = [], set()
+    with_rows = None  # looked up when a field has no phase centre
     for g, tables, interp, gainfield, calwt in loaded:
         gaintable = g["gaintable"]
         fields = _field_ids(g.get("field"), info)
@@ -1160,7 +1206,13 @@ def applycal_groups(
                 "apply them one by one"
             )
         seen |= set(fields)
-        maps = [field_map(t, gf, info) for t, gf in zip(tables, gainfield)]
+        near = fields
+        if np.isnan(info["phase_dir"][fields]).any():
+            # Only the fields with rows need a phase centre (#671).
+            if with_rows is None:
+                with_rows = _fields_with_rows(ms, scans, session, chunk_rows)
+            near = sorted(with_rows.intersection(fields))
+        maps = [field_map(t, gf, info, near) for t, gf in zip(tables, gainfield)]
         weighted = [c and t.kind in WEIGHT_KINDS for t, c in zip(tables, calwt)]
         summary = {
             "ms": str(ms),
@@ -1204,6 +1256,20 @@ def applycal_groups(
         w.begin()
     summaries = [p[-1] for p in prepared]
     try:
+        # Before the first write: these reads can fail (a FEED, a phase centre).
+        angle_tables = {}
+        if parang:
+            rotated = seen if with_rows is None else seen & with_rows
+            angle_tables = _field_angles(
+                w, chunk_rows, sorted(rotated), frame, receptor_angle
+            )
+            for summary in summaries:
+                summary["frame"] = frame
+                if receptor_angle is not None:
+                    summary["receptor_angle"] = float(receptor_angle)
+        if any_weighted:
+            # Weights that cannot be read stop the apply before it writes.
+            w.keep_weights()
         # Issue #85: a new output column is not first filled with DATA and
         # then overwritten; each chunk writes DATA's values where it does
         # not correct (`ApplyContext.fresh`), the bytes the copy gave.
@@ -1212,15 +1278,6 @@ def applycal_groups(
         for i, summary in enumerate(summaries):
             # as one call per group: the first adds the column
             summary["column_added"] = bool(added) and i == 0
-        angle_tables = {}
-        if parang:
-            angle_tables = _field_angles(
-                w, chunk_rows, sorted(seen), frame, receptor_angle
-            )
-            for summary in summaries:
-                summary["frame"] = frame
-                if receptor_angle is not None:
-                    summary["receptor_angle"] = float(receptor_angle)
         ctxs = [
             ApplyContext(
                 tables=tables,
@@ -1351,7 +1408,7 @@ def apply_complex(
             "only where it was solved (research/c4b-apply-ms.md, owner decision 2): "
             "solve G and F terms to transfer gains"
         )
-    lay = core_writeback.layout(ms)
+    lay = _layout(ms, session)
     nchan = lay["cell"][0]
     solint, freqint = solints
     own = session is None

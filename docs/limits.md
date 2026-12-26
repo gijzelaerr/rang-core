@@ -20,6 +20,24 @@ same data) has measured E2-B (CARACal 6,926 s against snelkat 6,195 s; branch
 limit, not solved (below).
 ```
 
+## Known problems in 0.7.0
+
+**GeMClean can report `Threshold` at the mask level (issue #675).** This
+affects CLEAN with `-auto-mask` or `-abs-auto-mask` and no `-auto-threshold`,
+with a lower absolute `-threshold` (also called `-abs-threshold`) or with none
+(the final threshold is then 0 Jy).
+In `-major-iteration-mode single`, CLEAN always keeps the mask threshold.
+In the default `dual` mode it keeps it when the loop that finishes the mask
+reaches `-mgain` or otherwise leaves no gain for a continuation. Check the
+final residual peak **inside the mask**. It can still be near the mask
+threshold even though the stop reason is `Threshold`.
+
+In a test with `-abs-auto-mask 0.405 -threshold 0.002` in dual mode, the
+peak was 0.398 Jy. Adding `-auto-threshold 0.01` brought it below 0.002 Jy.
+When both thresholds are set, the higher of the absolute and noise-based
+values governs. The default `image.auto_threshold` of 3 protects `snel image`
+and `snel run`. The fix is for 0.8.0.
+
 ## Scope
 
 - **Not a validated replacement for CARACal (issue #430,
@@ -442,6 +460,15 @@ whole restored cube.
   the build and the Linux tests but has not yet run in a two-process test on
   macOS (issue #370). `snel` refuses a second command on the same run
   directory on every platform ({doc}`concepts/ingest`).
+- **A step that stops in the middle leaves half a column** (issue #646).
+  When an apply, a model write, a weight step or `gemclean -predict` fails or
+  is killed, the rows it had written hold the new values and the others what
+  they held before (a new column: zero, or not initialised). The command
+  reports the failure, and `snel run` makes the stage again, but the
+  Measurement Set does not say which column is incomplete: another command
+  or program reads it as it is. Run the step again to its end first. An
+  apply in place (output column = input column) can not be repeated: start
+  again from DATA.
 - **Memory limit.** `data.memory_limit_gb` is 8 GiB by default (`auto`
   reads the booking, cgroup, Slurm job or host; PBS resources are not read); flag,
   calibrate and apply read in chunks within it. GeMClean refuses an image

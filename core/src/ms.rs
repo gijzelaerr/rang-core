@@ -858,6 +858,28 @@ impl Ssm {
         Ok(())
     }
 
+    /// (row, record offset in the array file) of an indirect column's rows.
+    fn array_offsets(
+        &self,
+        file: &mut File,
+        cache: &mut std::collections::HashMap<u32, Vec<u8>>,
+        col: usize,
+        runs: &[(u64, u64)],
+    ) -> Result<Vec<(u64, u64)>> {
+        let big = self.big;
+        let mut offsets = Vec::with_capacity(runs.iter().map(|r| r.1).sum::<u64>() as usize);
+        self.visit_runs(file, cache, col, runs, |bucket, offset, first, n, row0| {
+            for i in 0..n {
+                offsets.push((
+                    row0 + i as u64,
+                    read_u64(bucket, offset + (first + i) * 8, big)?,
+                ));
+            }
+            Ok(())
+        })?;
+        Ok(offsets)
+    }
+
     fn read(&self, desc: &ColumnDesc, col: usize, start: u64, count: u64) -> Result<ColumnData> {
         self.read_runs(desc, col, &[(start, count)])
     }
@@ -1054,22 +1076,7 @@ impl Ssm {
                 )?;
             }
             SsmKind::Indirect => {
-                let mut offsets = Vec::with_capacity(total as usize);
-                self.visit_runs(
-                    &mut file,
-                    &mut cache,
-                    col,
-                    runs,
-                    |bucket, offset, first, n, row0| {
-                        for i in 0..n {
-                            offsets.push((
-                                row0 + i as u64,
-                                read_u64(bucket, offset + (first + i) * 8, big)?,
-                            ));
-                        }
-                        Ok(())
-                    },
-                )?;
+                let offsets = self.array_offsets(&mut file, &mut cache, col, runs)?;
                 let mut ind = IndirectFile::open(&self.data_file, big)?;
                 let mut have_shape = false;
                 for &(row, offset) in &offsets {
@@ -1559,6 +1566,34 @@ impl Ism {
             }
         }
         Ok(data)
+    }
+
+    /// (first row, record offset in the array file) of each interval of an
+    /// indirect column within rows `start..start+count`.
+    fn array_offsets(&self, col: usize, start: u64, count: u64) -> Result<Vec<(u64, u64)>> {
+        let mut file = open_data(&self.data_file)?;
+        let (mut row, end) = (start, start + count);
+        let mut offsets = Vec::new();
+        while row < end {
+            let i = self.rows.partition_point(|&r| r <= row).saturating_sub(1);
+            if i + 1 >= self.rows.len() {
+                return err(format!("row {row} beyond the IncrementalStMan index"));
+            }
+            let at = BUCKET_START + u64::from(self.buckets[i]) * self.bucket_size as u64;
+            let bytes = read_at(&mut file, at, self.bucket_size)?;
+            let intervals = self.intervals(&bytes, col)?;
+            for (k, &(first, value)) in intervals.iter().enumerate() {
+                let from = (self.rows[i] + first).max(row);
+                let to = intervals
+                    .get(k + 1)
+                    .map_or(self.rows[i + 1], |&(r, _)| self.rows[i] + r);
+                if from < to.min(end) {
+                    offsets.push((from, read_u64(&bytes, 4 + value as usize, self.big)?));
+                }
+            }
+            row = self.rows[i + 1];
+        }
+        Ok(offsets)
     }
 
     /// (first local row, data offset) of the value intervals of `col` in a bucket.
@@ -3183,6 +3218,57 @@ impl Table {
             },
             Manager::Unsupported(reason) => err(reason.clone()),
         }
+    }
+
+    /// Check the array records of rows `start..start+count` of a column of
+    /// indirect arrays, without reading values: every shape must be readable,
+    /// and with `shape` every row must have an array of it.
+    pub(crate) fn check_arrays(
+        &self,
+        name: &str,
+        start: u64,
+        count: u64,
+        shape: Option<&[i64]>,
+    ) -> Result<()> {
+        let index = self.column(name)?;
+        let (slot, col) = self.binding[index];
+        let runs = [(start, count)];
+        let (offsets, data_file, big) = match &self.managers[slot].manager {
+            Manager::Ssm(s) => {
+                let mut file = open_data(&s.data_file)?;
+                let offsets = s.array_offsets(&mut file, &mut Default::default(), col, &runs)?;
+                (offsets, &s.data_file, s.big)
+            }
+            Manager::Ism(s) => (s.array_offsets(col, start, count)?, &s.data_file, s.big),
+            _ => return err(format!("{name} is not a column of indirect arrays")),
+        };
+        let mut arrays: Option<IndirectFile> = None;
+        let mut last = 0;
+        for (row, offset) in offsets {
+            if offset == 0 {
+                if shape.is_some() {
+                    return err(format!("row {row} has no array"));
+                }
+                continue;
+            }
+            if offset == last {
+                continue; // rows of an IncrementalStMan share an array
+            }
+            if arrays.is_none() {
+                arrays = Some(IndirectFile::open(data_file, big)?);
+            }
+            let file = arrays.as_mut().unwrap();
+            let found = file
+                .shape(offset)
+                .map_err(|e| MsError(format!("row {row}: {e}")))?;
+            last = offset;
+            if let Some(shape) = shape
+                && found != shape
+            {
+                return err(format!("row {row} has the shape {found:?}, not {shape:?}"));
+            }
+        }
+        Ok(())
     }
 
     /// Read rows `start..start+count` of a column; `count` 0 means to the end.
