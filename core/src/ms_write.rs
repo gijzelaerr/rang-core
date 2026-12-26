@@ -4063,7 +4063,9 @@ impl TsmW {
                         if self.h.is_shape() {
                             let map = &self.h.row_map;
                             let i = map.partition_point(|&r| u64::from(r) < row);
-                            known = map.get(i).map_or(row, |&r| u64::from(r)) + 1;
+                            let end = map.get(i).map_or(row, |&r| u64::from(r)) + 1;
+                            // The map of a damaged table can go further.
+                            known = end.min(self.h.nrows);
                         }
                     } else if variable && self.h.is_cell() {
                         self.fits_hypercolumn(shape)?;
@@ -7805,6 +7807,42 @@ mod tests {
             8
         );
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// Rows the row map covers but the manager does not have are refused, in
+    /// a put that starts within the rows it has.
+    #[test]
+    fn cells_past_the_managers_rows_are_refused() {
+        let cell = [4, 8];
+        for fixed in [false, true] {
+            let dir = scratch_dir(if fixed { "past-fixed" } else { "past" });
+            let mut t = TsmW::create(
+                &dir,
+                0,
+                false,
+                "T",
+                vec![DataType::Bool.code()],
+                fixed.then(|| cell.to_vec()),
+                2,
+                vec![4, 8, 4],
+                false,
+            )
+            .unwrap();
+            t.add_rows(12).unwrap();
+            if !fixed {
+                for row in 0..12 {
+                    t.set_shape(row, &cell).unwrap();
+                }
+            }
+            assert!(t.check_cells(0, 12, &cell, false).is_ok());
+            t.h.nrows = 8;
+            assert!(t.check_cells(0, 8, &cell, false).is_ok());
+            for (start, count) in [(0, 12), (6, 3)] {
+                let refused = t.check_cells(start, count, &cell, false).unwrap_err();
+                assert!(refused.0.contains("row 8 beyond the 8 rows"), "{refused}");
+            }
+            std::fs::remove_dir_all(dir).unwrap();
+        }
     }
 
     #[test]
