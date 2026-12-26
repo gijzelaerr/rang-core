@@ -146,25 +146,33 @@ def test_a_converged_model_continued_adds_nothing(ms, deep):
     assert np.abs(b - a).max() <= 1e-3 * np.abs(a).max()
 
 
-def test_other_paths_take_a_start_model(ms):
+@pytest.mark.parametrize("picks", ["-no-fast-subminor", "-fast-subminor"])
+def test_other_paths_take_a_start_model(ms, picks):
+    """Unmasked and deep, which is also where `-fast-subminor` diverged (#674)."""
+    out = ms.parent / picks[1:]
+    out.mkdir()
     # One channel, Högbom: <prefix>-model.fits; the continued model is the sum.
-    first = ms.parent / "single-first" / "img"
-    _run(ms, first, *SHALLOW)
-    second = ms.parent / "single-second" / "img"
-    _run(ms, second, *DEEP, "-start-model", str(first))
-    whole = ms.parent / "single-whole" / "img"
-    _run(ms, whole, *DEEP)
+    first = out / "single-first" / "img"
+    _run(ms, first, picks, *SHALLOW)
+    second = out / "single-second" / "img"
+    _run(ms, second, picks, *DEEP, "-start-model", str(first))
+    whole = out / "single-whole" / "img"
+    _run(ms, whole, picks, *DEEP, "-audit")
+    run = _report(whole)["run"]
+    assert run["stop"] == "Threshold" and run["ascending_major_cycles"] == 0, run
+    # Every pick reads the residual of the model so far.
+    assert run["audit_max_error"] < 1e-12
     a, b, c = (_fits(p, "model").sum() for p in (first, second, whole))
     assert 0.5 * c < a < 0.97 * c and abs(b / c - 1) < 0.01, (a, b, c)
     assert _report(second)["start_model"]["channel_flux"] == [pytest.approx(a)]
     assert _report(second)["run"]["model_flux"] == pytest.approx(b, rel=1e-6)
     # Two channels cleaned one by one, the gridder in single precision.
-    apart = ["-channels-out", "2", "-single"]
-    first = ms.parent / "apart-first" / "img"
+    apart = ["-channels-out", "2", "-single", picks]
+    first = out / "apart-first" / "img"
     _run(ms, first, *apart, *SHALLOW)
-    second = ms.parent / "apart-second" / "img"
+    second = out / "apart-second" / "img"
     _run(ms, second, *apart, *DEEP, "-start-model", str(first))
-    whole = ms.parent / "apart-whole" / "img"
+    whole = out / "apart-whole" / "img"
     _run(ms, whole, *apart, *DEEP)
     for k, channel in enumerate(_report(second)["channels"]):
         a, b, c = (_fits(p, f"000{k}-model").sum() for p in (first, second, whole))

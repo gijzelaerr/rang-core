@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from snel import core_cli, core_model, core_ms, core_ms_write
+from snel import core_cli, core_model, core_ms, core_ms_write, report
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -143,6 +143,11 @@ def test_an_empty_model_skips_the_solve_and_applies_unit_gains(tmp_path, capsys)
     assert "round 1: image 1 has an empty model" in summary["warnings"][0]
     assert "unit gains are applied" in summary["warnings"][1]
     assert "snel: warning: selfcal: field TGT: round 2" in capsys.readouterr().err
+    # `solve: null` is what such a round has, not damage.
+    assert report.main([str(run.parents[1]), "--no-ms"]) == 0
+    got = json.loads((run.parents[1] / "report" / "report.json").read_text("utf-8"))
+    assert got["unreadable"] == [] and "warning" not in capsys.readouterr().err
+    assert [r["solve"] for r in got["selfcal"]] == [{}, {}]
     # The old solve against the zero model gave unit gains: output = input.
     assert np.array_equal(out, data.astype(np.complex64))
 

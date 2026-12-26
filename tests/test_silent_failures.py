@@ -33,9 +33,6 @@ def test_check_must_run_a_step(tmp_path, monkeypatch):
     assert code != 0, log.read_text(encoding="utf-8")
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="forced image step never runs"
-)
 def test_run_cannot_drop_forced_stage(tmp_path):
     config = tmp_path / "config.yaml"
     config.write_text(
@@ -149,9 +146,6 @@ def test_flags_requires_matching_shapes_and_stages(tmp_path, fault):
     assert not result["pass"], result["criteria"]
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="singular spline counted as fitted"
-)
 def test_continuum_reports_underdetermined_pixel(tmp_path):
     # Six samples for four coefficients, but no support for the last basis function.
     cube, mask = tmp_path / "flat.fits", tmp_path / "mask.fits"
@@ -164,7 +158,8 @@ def test_continuum_reports_underdetermined_pixel(tmp_path):
         cube, mask=mask, order=1, segments_kms=1200, jitter=False
     )
     line = fits.getdata(result["line"]).ravel()
-    assert result["unfitted"] == 1, (result, line)
+    assert result["underdetermined"] == 1, (result, line)
+    assert np.isnan(line[-1]) and np.allclose(line[:6], 0, atol=1e-9)
 
 
 @pytest.mark.parametrize("error", [OSError, ValueError])
@@ -194,9 +189,6 @@ def test_weight_backup_rejects_weight_io_error(tmp_path, with_data):
     assert not weightversions.exists(ms, "before")
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="FEED read error skips basis check"
-)
 def test_receptor_angles_require_readable_feed_types(tmp_path, monkeypatch):
     def read(name, *rows):
         if name == "POLARIZATION_TYPE":
@@ -214,9 +206,6 @@ def test_receptor_angles_require_readable_feed_types(tmp_path, monkeypatch):
     assert not angles.size, f"accepted angles {angles} without verifying linear feeds"
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="prediction guesses averaging factor"
-)
 def test_model_write_requires_actual_average(tmp_path, monkeypatch):
     prefix = tmp_path / "image"
     img = {
@@ -236,17 +225,11 @@ def test_model_write_requires_actual_average(tmp_path, monkeypatch):
     assert not write.called, write.call_args
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="corrupt run state gives empty report"
-)
 def test_report_rejects_truncated_state(tmp_path):
     (tmp_path / "state.json").write_text('{"stages":', encoding="utf-8")
     assert report.main([str(tmp_path), "--no-ms"]) != 0
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="bad table vanishes from report"
-)
 def test_report_identifies_unreadable_calibration_table(tmp_path):
     path = tmp_path / "calibrate" / "gain.G"
     path.mkdir(parents=True)
@@ -256,9 +239,6 @@ def test_report_identifies_unreadable_calibration_table(tmp_path):
 
 
 @pytest.mark.parametrize("kind", ["flag", "weight"])
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="unreadable run state permits restore"
-)
 def test_restore_requires_readable_stage_state(tmp_path, monkeypatch, kind):
     ms = tmp_path / "x.ms"
     ms.mkdir()

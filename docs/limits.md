@@ -23,8 +23,9 @@ limit, not solved (below).
 ## Known problems in 0.7.0
 
 **GeMClean can report `Threshold` at the mask level (issue #675).** This
-affects CLEAN with `-auto-mask` or `-abs-auto-mask`, a lower absolute
-`-threshold` (also called `-abs-threshold`) and no `-auto-threshold`.
+affects CLEAN with `-auto-mask` or `-abs-auto-mask` and no `-auto-threshold`,
+with a lower absolute `-threshold` (also called `-abs-threshold`) or with none
+(the final threshold is then 0 Jy).
 In `-major-iteration-mode single`, CLEAN always keeps the mask threshold.
 In the default `dual` mode it keeps it when the loop that finishes the mask
 reaches `-mgain` or otherwise leaves no gain for a continuation. Check the
@@ -459,6 +460,15 @@ whole restored cube.
   the build and the Linux tests but has not yet run in a two-process test on
   macOS (issue #370). `snel` refuses a second command on the same run
   directory on every platform ({doc}`concepts/ingest`).
+- **A step that stops in the middle leaves half a column** (issue #646).
+  When an apply, a model write, a weight step or `gemclean -predict` fails or
+  is killed, the rows it had written hold the new values and the others what
+  they held before (a new column: zero, or not initialised). The command
+  reports the failure, and `snel run` makes the stage again, but the
+  Measurement Set does not say which column is incomplete: another command
+  or program reads it as it is. Run the step again to its end first. An
+  apply in place (output column = input column) can not be repeated: start
+  again from DATA.
 - **Memory limit.** `data.memory_limit_gb` is 8 GiB by default (`auto`
   reads the booking, cgroup, Slurm job or host; PBS resources are not read); flag,
   calibrate and apply read in chunks within it. GeMClean refuses an image
