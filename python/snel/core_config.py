@@ -3511,18 +3511,13 @@ def _absolute_masked_clean(img):
     extra = img.get("extra_args", ())
     if img.get("auto_threshold") is not None or "-auto-threshold" in extra:
         return False
-    absolute = (
-        img.get("threshold") is not None
-        or "-threshold" in extra
-        or "-abs-threshold" in extra
-    )
-    masked = (
+    # Without either threshold GeMClean cleans to 0 Jy, also an absolute one.
+    return (
         img.get("auto_mask") is not None
         or img.get("abs_auto_mask") is not None
         or "-auto-mask" in extra
         or "-abs-auto-mask" in extra
     )
-    return absolute and masked
 
 
 def _selfcal_masked_clean(config):
@@ -3549,7 +3544,7 @@ BEHAVIOUR_CHANGES_IF = {
     "0.8.0": {
         # `nearest` with an unwritten PHASE_DIR (#671).
         "apply": _applies_nearest,
-        # Automatic masks with an absolute threshold only (#675).
+        # Automatic masks without an automatic threshold (#675).
         "image": lambda config: _absolute_masked_clean(config["image"]),
         "selfcal": _selfcal_masked_clean,
         # imcontsub (#646) or the cube's own CLEAN settings (#675).

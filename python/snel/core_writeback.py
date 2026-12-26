@@ -407,7 +407,7 @@ class WriteBack:
                 self.flag_backup = prior["flag_backup"]
         self.layout = layout(self.ms)
         # Issue #536: the weight columns as found, saved before the first
-        # weight write (`_keep_weights`); a column this session adds is not.
+        # weight write (`keep_weights`); a column this session adds is not.
         self._weight_names = [
             c for c in weightversions.COLUMNS if c in self.layout["columns"]
         ]
@@ -562,7 +562,7 @@ class WriteBack:
         if name in self._weight_names and not self._weights_kept:
             # A weight column the session added (ensure_column) holds no
             # archive values; its writes do not need the save.
-            self._keep_weights()
+            self.keep_weights()
         n = values.shape[0]
         # Recorded before the put, so that a kill during it is on record
         # (E5-22: only a session that wrote FLAG is refused afterwards).
@@ -588,9 +588,13 @@ class WriteBack:
         if self._on_chunk is not None:
             self._on_chunk("flushed", name, int(start), n)
 
-    def _keep_weights(self):
+    def keep_weights(self):
         """Save the weight columns as found as weight version
-        `weight_backup`, before the first weight write (issues #536, #585)."""
+        `weight_backup`, before the first weight write (issues #536, #585).
+        A step that also writes other columns calls it before them, so that a
+        weight that cannot be read stops it with nothing written."""
+        if self._weights_kept:
+            return
         active = [
             c
             for c in self._weight_names

@@ -986,6 +986,14 @@ def _data_values(read, start, nrow):
     return read("DATA", start, nrow).astype(np.complex64, copy=False)
 
 
+def _layout(ms, session):
+    """`core_writeback.layout` of `ms`; the one an open `session` has read,
+    because a second reader of the MS would drop the session's table lock."""
+    if session is not None and session.table is not None:
+        return session.layout
+    return core_writeback.layout(ms)
+
+
 def applycal(
     ms,
     gaintable,
@@ -1131,7 +1139,7 @@ def applycal_groups(
         for m in interp:
             cal_apply.parse_interp(m)
         loaded.append((g, tables, interp, gainfield, calwt))
-    lay = core_writeback.layout(ms)
+    lay = _layout(ms, session)
     if tuple(int(c) for c in lay["corr_type"]) != LINEAR:
         raise ApplyError(
             f"{ms}: correlations {list(lay['corr_type'])}; apply needs XX, XY, YX, YY (W4)"
@@ -1259,6 +1267,9 @@ def applycal_groups(
                 summary["frame"] = frame
                 if receptor_angle is not None:
                     summary["receptor_angle"] = float(receptor_angle)
+        if any_weighted:
+            # Weights that cannot be read stop the apply before it writes.
+            w.keep_weights()
         # Issue #85: a new output column is not first filled with DATA and
         # then overwritten; each chunk writes DATA's values where it does
         # not correct (`ApplyContext.fresh`), the bytes the copy gave.
@@ -1397,7 +1408,7 @@ def apply_complex(
             "only where it was solved (research/c4b-apply-ms.md, owner decision 2): "
             "solve G and F terms to transfer gains"
         )
-    lay = core_writeback.layout(ms)
+    lay = _layout(ms, session)
     nchan = lay["cell"][0]
     solint, freqint = solints
     own = session is None

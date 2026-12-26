@@ -535,7 +535,11 @@ def test_behaviour_changes_of_some_configurations(stage, on):
         ("image", {"abs_auto_mask": 0.405}, {}, True),
         ("image", {"auto_mask": 5}, {}, True),
         ("image", {"auto_mask": 5, "auto_threshold": 3}, {}, False),
-        ("image", {"auto_mask": 5, "threshold": None}, {}, False),
+        # No threshold at all is an absolute one of 0 Jy.
+        ("image", {"auto_mask": 5, "threshold": None}, {}, True),
+        ("image", {"abs_auto_mask": 0.3, "threshold": None}, {}, True),
+        ("image", {"threshold": None}, {}, False),
+        ("selfcal", {"auto_mask": 5, "threshold": None}, {}, True),
         ("image", {}, {}, False),
         ("image", {"extra_args": ["-abs-auto-mask", "0.3"]}, {}, True),
         (
