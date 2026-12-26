@@ -39,6 +39,9 @@ the release notes are the section of this file for that version.
   are more than half the image apart (`research/major-single-541.md`, section 10). From 0.8.0, resume makes image, selfcal
   and line images of earlier versions again when their `extra_args` have the option. Very wide fields can still diverge,
   with and without the option (#678).
+- Selfcal copies the image stage's image for round 1 only when the same `gemclean` build made it (#674). A selfcal run by
+  itself after an upgrade could solve on an image of the old version and record it as the new one's. After any upgrade such
+  a selfcal now makes that one image itself.
 - The table writer now refuses a damaged tiled header with a duplicate file sequence number. A partial write to one
   hypercube could silently undo writes to another (#653).
 - Four read errors that became a default without a word are now refused or reported (#646):
@@ -73,9 +76,10 @@ the release notes are the section of this file for that version.
   - `snel listobs` stops at a cell it cannot read; it used to call it undefined or leave it out.
   - `snel report` lists the stage summaries and receipts it cannot read, in the report and on stderr. They used to be left out
     without a word.
-- An apply inside a caller's own write session no longer drops that session's lock on the Measurement Set. An apply with
-  `calwt` saves the weights before it adds or writes a column, so weights that cannot be read stop it with nothing written.
-  A step that stops in the middle of a column still leaves the rest of it as it was; see the limits page (#646).
+- An apply inside a caller's own write session no longer drops that session's lock on the Measurement Set. The first
+  apply with `calwt` saves the weights before it adds or writes a column, so weights that cannot be read for that backup stop
+  it with nothing written. A step that stops in the middle of a column still leaves the rest of it as it was; see the limits
+  page (#646).
 
 ### Options (unmeasured at full size)
 

@@ -588,6 +588,13 @@ def test_mask_threshold_resume_uses_each_stages_settings(
     raw["image"].update(image)
     raw["selfcal"] = selfcal
     raw["line"] = {"cube": {"extra_args": ["-threshold", "0.002"]}}
+    harness.config.update(core_config.validate(raw, [stage]))
+    harness.code = dict(CODE, snelkat="0.7.0")
+    assert harness([stage])[0] == [stage]
+    harness.code = dict(CODE, snelkat="0.8.0")
+    assert harness([stage], keep_stale_code=True)[0] == []
+    assert harness([stage])[0] == ([stage] if rerun else [])
+    assert harness([stage])[0] == []
 
 
 FAST = ["-fast-subminor"]

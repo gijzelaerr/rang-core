@@ -4804,7 +4804,7 @@ def _without(argv, flag, values=1):
     return out
 
 
-def _image_stage_reuse(ctx, field, argv, column, same_column):
+def _image_stage_reuse(ctx, field, argv, column, same_column, binary):
     """The `image` stage's images of `field` when they are what selfcal's
     image with `argv` would make (research/run-speed.md H1), else None:
     `(field directory, image record, column it imaged)`. They are when the
@@ -4824,6 +4824,9 @@ def _image_stage_reuse(ctx, field, argv, column, same_column):
         return None
     summary = json.loads(path.read_text(encoding="utf-8"))
     if summary.get("selfcal_attempts_before") != 0:
+        return None
+    # The argv is the same for two releases of the installed extension (#674).
+    if summary.get("gemclean_sha256") != _sha256_file(binary.path):
         return None
     started = entry.get("started") or ""
     for stage, other in stages.items():
@@ -4970,7 +4973,7 @@ def _selfcal_image(
     log = where / "gemclean.log"
     found = None
     if same_column is not None:
-        found = _image_stage_reuse(ctx, field, argv, column, same_column)
+        found = _image_stage_reuse(ctx, field, argv, column, same_column, binary)
     if found is not None:
         started = time.perf_counter()
         source, record, imaged = found

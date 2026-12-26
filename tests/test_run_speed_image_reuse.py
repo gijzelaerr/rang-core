@@ -135,6 +135,27 @@ def test_round_one_images_again_when_anything_differs(tmp_path):
     assert "reused_from" not in field["rounds"][0]["image"]
 
 
+@pytest.mark.parametrize("recorded", [True, False])
+def test_round_one_images_again_with_another_gemclean(tmp_path, recorded):
+    """#674: after an upgrade, selfcal by itself took the image that the old
+    release had made (the path and the arguments are the same)."""
+    ms, config, runs, run = setup(tmp_path)
+    core_cli.dispatch(["image", str(config), str(ms)])
+    path = run.path / "image" / "summary.json"
+    summary = json.loads(path.read_text())
+    if recorded:
+        with (tmp_path / "fake-gemclean").open("a", encoding="utf-8") as fh:
+            fh.write("# another release\n")
+    else:
+        del summary["gemclean_sha256"]
+        path.write_text(json.dumps(summary), encoding="utf-8")
+    core_cli.dispatch(["selfcal", str(config), str(ms)])
+    names = runs.read_text().split()
+    assert len(names) == 4 and "round-1" in names[1]
+    (field,) = selfcal_summary(run)["fields"]
+    assert "reused_from" not in field["rounds"][0]["image"]
+
+
 def test_a_changed_image_file_or_a_later_apply_is_not_taken(tmp_path):
     ms, config, runs, run = setup(tmp_path)
     core_cli.dispatch(["image", str(config), str(ms)])
