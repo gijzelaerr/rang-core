@@ -40,8 +40,8 @@ the release notes are the section of this file for that version.
   and line images of earlier versions again when their `extra_args` have the option. Very wide fields can still diverge,
   with and without the option (#678).
 - Selfcal copies the image stage's image for round 1 only when the same `gemclean` build made it (#674). A selfcal run by
-  itself after an upgrade could solve on an image of the old version and record it as the new one's. After any upgrade such
-  a selfcal now makes that one image itself.
+  itself after an upgrade could solve on an image of the old version and record it as the new one's. When the `gemclean`
+  build has changed, such a selfcal now makes that one image itself.
 - The table writer now refuses a damaged tiled header with a duplicate file sequence number. A partial write to one
   hypercube could silently undo writes to another (#653).
 - Four read errors that became a default without a word are now refused or reported (#646):
