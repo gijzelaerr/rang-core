@@ -20,7 +20,11 @@ fsd.MAIN = "9a7c0288"
 fsd.RUNS = ["R-1", "RF-1"]
 
 # Amendment 1's range: [min - spread, max + spread] of the three pairs at c5f9e261.
-RANGE = {"wall_s": (0.7865, 0.8054), "cpu_s": (0.6824, 0.6854), "deconvolution_cpu_s": (0.1994, 0.2093)}
+RANGE = {
+    "wall_s": (0.7865, 0.8054),
+    "cpu_s": (0.6824, 0.6854),
+    "deconvolution_cpu_s": (0.1994, 0.2093),
+}
 OLD = O / "20261226-fsd674"
 
 
@@ -33,11 +37,17 @@ def check():
         out["inside"][k] = lo <= v <= hi
     out["threshold_stops"] = all(
         im.get("stop") == "Threshold" and im.get("last_cycle_stop") == "Threshold"
-        for x in (r, f) for im in x.get("images", {}).values()
+        for x in (r, f)
+        for im in x.get("images", {}).values()
     )
     out["rc"] = [r.get("rc"), f.get("rc")]
-    out["stands"] = all(out["inside"].values()) and out["threshold_stops"] and out["rc"] == [0, 0]
-    out["neighbour"] = {n: [x.get("neighbour_mean"), x.get("neighbour_p95")] for n, x in (("R-1", r), ("RF-1", f))}
+    out["stands"] = (
+        all(out["inside"].values()) and out["threshold_stops"] and out["rc"] == [0, 0]
+    )
+    out["neighbour"] = {
+        n: [x.get("neighbour_mean"), x.get("neighbour_p95")]
+        for n, x in (("R-1", r), ("RF-1", f))
+    }
     # reported, not gated: FITS identity with c5f9e261's R-1 and RF-1
     import hashlib
 
@@ -50,8 +60,12 @@ def check():
     for n in ("R-1", "RF-1"):
         a, b = hashes(T / n), hashes(OLD / n)
         common = sorted(set(a) & set(b))
-        out[f"{n}_fits"] = {"files": len(common), "identical": sum(a[k] == b[k] for k in common),
-                            "only_new": len(set(a) - set(b)), "only_old": len(set(b) - set(a))}
+        out[f"{n}_fits"] = {
+            "files": len(common),
+            "identical": sum(a[k] == b[k] for k in common),
+            "only_new": len(set(a) - set(b)),
+            "only_old": len(set(b) - set(a)),
+        }
     (T / "check.json").write_text(json.dumps(out, indent=1))
     print(json.dumps(out))
 
