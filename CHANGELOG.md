@@ -127,6 +127,9 @@ the release notes are the section of this file for that version.
   0.69 s on a small synthetic cut with 4 threads; not measured at full size (`research/results/writer-637/README.md`).
   Such writes could hang in a child process forked after rayon's threads had started; children forked after `snel._core` is
   loaded now write on one thread.
+- Reads of 8 MiB or more of a tiled column use up to four threads, with the same values (issue #637): 0.077 s instead of
+  0.20 s for 630 MiB with 4 threads and the file in the page cache; not measured at full size
+  (`research/results/reader-637/README.md`). A damaged table that claims huge tiles no longer takes the memory for them.
 - Predicting a model with few nonzero pixels (at most 1 in 64) works from a list of those pixels instead of the dense image
   and w-screen, in CLEAN's major cycles and in the self-calibration solve (issue #620). Every visibility is bit-identical.
   About 30 % less time per prediction on a small cut at 4096² in a 4-core container; a full prediction gains less, since its

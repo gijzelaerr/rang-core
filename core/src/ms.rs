@@ -23,6 +23,8 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
+use rayon::prelude::*;
+
 pub const MAGIC: u32 = 0xbebe_bebe;
 /// Buckets of StandardStMan and IncrementalStMan files start after a header.
 pub const BUCKET_START: u64 = 512;
@@ -82,6 +84,42 @@ fn read_path(path: &Path) -> Result<Vec<u8>> {
 
 fn err<T>(message: impl Into<String>) -> Result<T> {
     Err(MsError(message.into()))
+}
+
+/// The rows one thread reads of a tiled column (hypercube and position of
+/// each) and the output they fill.
+type ReadPiece<'a> = (&'a [(usize, i64)], &'a mut [u8]);
+
+/// The least bytes of output per thread when a read of a tiled column is
+/// split (#637); the last thread gets what is left, which may be less. A read
+/// of less than twice this stays on the calling thread.
+const READ_PIECE_BYTES: usize = 4 << 20;
+
+/// The most threads one read of a tiled column uses (#637): the copies share
+/// the memory bandwidth, and 16 threads took twice the CPU time of 4 for the
+/// same wall time (glacier, `research/results/reader-637`).
+const READ_THREADS: usize = 4;
+
+/// The most bytes between the pieces of a tile that one read takes along
+/// into a scratch buffer (#637); a longer way to the next piece starts
+/// another read. The buffer then stays small whatever tile a header claims.
+const READ_GAP_BYTES: usize = 4 << 20;
+
+/// A run of a tile's bytes or bits and its place in the output: `(src, dst,
+/// n)` of `read_pieces`.
+type TilePiece = (usize, usize, usize);
+
+/// The leading pieces of `pieces` with at most `limit` units between them,
+/// and the rest.
+fn near_pieces(pieces: &[TilePiece], limit: usize) -> (&[TilePiece], &[TilePiece]) {
+    let mut gaps = 0usize;
+    for (i, w) in pieces.windows(2).enumerate() {
+        gaps = gaps.saturating_add(w[1].0.saturating_sub(w[0].0 + w[0].2));
+        if gaps > limit {
+            return pieces.split_at(i + 1);
+        }
+    }
+    (pieces, &[])
 }
 
 /// The process recorded by `note_process`.
@@ -474,9 +512,20 @@ pub fn read_at(file: &mut File, offset: u64, n: usize) -> Result<Vec<u8>> {
 /// A short read is an error, as in `read_at`; `buf`'s contents are then
 /// unspecified.
 pub fn read_at_into(file: &mut File, offset: u64, n: usize, buf: &mut Vec<u8>) -> Result<()> {
+    // A size from a damaged header is not allocated for a file that ends
+    // before it (#637). The seek comes first and the check does not look at
+    // `buf`, so that the error does not depend on what `buf` held.
+    file.seek(SeekFrom::Start(offset))?;
+    if n > READ_GAP_BYTES {
+        let length = file.metadata()?.len();
+        if offset.checked_add(n as u64).is_none_or(|end| end > length) {
+            return err(format!(
+                "read of {n} bytes at {offset} failed: failed to fill whole buffer"
+            ));
+        }
+    }
     buf.truncate(n);
     buf.resize(n, 0);
-    file.seek(SeekFrom::Start(offset))?;
     file.read_exact(buf)
         .map_err(|e| MsError(format!("read of {n} bytes at {offset} failed: {e}")))?;
     Ok(())
@@ -2109,12 +2158,6 @@ impl Tsm {
         slice: Option<&[(i64, i64)]>,
     ) -> Result<ColumnData> {
         let dtype = self.columns[col];
-        let bits = dtype == DataType::Bool;
-        // Units of the runs and pieces: bytes for numbers, in the tile and
-        // in the output alike; for booleans bits in the tile and bytes (one
-        // per value) in the output, so one pixel is one unit on both sides.
-        let size = if bits { 1 } else { dtype.size() };
-        let last = self.nrdim - 1;
         let mut data = ColumnData {
             dtype: Some(dtype),
             nrows: rows.len() as u64,
@@ -2124,10 +2167,125 @@ impl Tsm {
             .iter()
             .map(|&row| self.locate(row))
             .collect::<Result<Vec<_>>>()?;
+        let Some(&(first, _)) = located.first() else {
+            return Ok(data);
+        };
+        let last = self.nrdim - 1;
+        // Before the output is allocated: a damaged hypercube has no size.
+        let cell = &self.tiled_cube(desc, first)?.shape[..last];
+        let region: Vec<(i64, i64)> = match slice {
+            None => cell.iter().map(|&n| (0, n)).collect(),
+            Some(s) => resolve_slice(s, cell)?,
+        };
+        data.shape = region.iter().map(|&(_, n)| n).collect();
+        let cell_bytes = product(&data.shape) * dtype.native_size();
+        // Every byte is written below; zeroed only because safe Rust has no
+        // uninitialised read target.
+        data.bytes = vec![0u8; located.len().saturating_mul(cell_bytes)];
+        // #637: a large read in pieces of whole tiles along the last axis,
+        // one per thread, each with its own file handle and its own part of
+        // the output; the first error in row order is the one returned. The
+        // size is looked at first: asking rayon for its threads starts them.
+        // A damaged row map or hypercube also stays on this thread, which
+        // meets the rows, and so their errors, in order.
+        let threads = if data.bytes.len() < 2 * READ_PIECE_BYTES || forked() {
+            1
+        } else {
+            rayon::current_num_threads().min(READ_THREADS)
+        };
+        if threads == 1 || !self.sound(&located, cell) {
+            self.read_piece(desc, col, &located, cell, &region, &mut data.bytes)?;
+            return Ok(data);
+        }
+        let piece = data.bytes.len().div_ceil(threads).max(READ_PIECE_BYTES);
+        let tile_of = |&(cube, pos): &(usize, i64)| (cube, pos / self.cubes[cube].tile[last]);
+        let mut pieces: Vec<ReadPiece<'_>> = Vec::new();
+        let (mut rows_left, mut out_left) = (&located[..], &mut data.bytes[..]);
+        while !rows_left.is_empty() {
+            let mut n = piece.div_ceil(cell_bytes).min(rows_left.len());
+            while n < rows_left.len() && tile_of(&rows_left[n]) == tile_of(&rows_left[n - 1]) {
+                n += 1;
+            }
+            let (these, more) = rows_left.split_at(n);
+            let (out, rest) = std::mem::take(&mut out_left).split_at_mut(n * cell_bytes);
+            pieces.push((these, out));
+            (rows_left, out_left) = (more, rest);
+        }
+        let done: Vec<Result<()>> = pieces
+            .into_par_iter()
+            .map(|(rows, out)| self.read_piece(desc, col, rows, cell, &region, out))
+            .collect();
+        done.into_iter().collect::<Result<()>>()?;
+        Ok(data)
+    }
+
+    /// Hypercube `index`, or an error if a damaged header does not have it
+    /// or gives it tiles of no size.
+    fn tiled_cube(&self, desc: &ColumnDesc, index: usize) -> Result<&Cube> {
+        self.cubes
+            .get(index)
+            .filter(|c| {
+                c.shape.len() == self.nrdim
+                    && c.tile.len() == self.nrdim
+                    && c.tile.iter().all(|&n| n > 0)
+            })
+            .ok_or_else(|| {
+                MsError(format!(
+                    "hypercube {index} of {} is missing or has no tiles",
+                    desc.name
+                ))
+            })
+    }
+
+    /// Whether every row at `located` lies in a hypercube with cells of
+    /// shape `cell`, tiles of some size and a file: nothing that
+    /// `read_piece` can fail on before it opens a file.
+    fn sound(&self, located: &[(usize, i64)], cell: &[i64]) -> bool {
+        let last = cell.len();
+        let mut checked = None;
+        located.iter().all(|&(index, pos)| {
+            let Some(cube) = self.cubes.get(index) else {
+                return false;
+            };
+            if checked != Some(index) {
+                let file = cube.file.and_then(|f| self.files.get(f));
+                if cube.shape.len() != last + 1
+                    || cube.shape[..last] != *cell
+                    || cube.tile.len() != last + 1
+                    || cube.tile.iter().any(|&n| n < 1)
+                    || !file.is_some_and(|f| f.is_some())
+                {
+                    return false;
+                }
+                checked = Some(index);
+            }
+            (0..cube.shape[last]).contains(&pos)
+        })
+    }
+
+    /// `read_ascending` of the rows at `located` into `out`, which holds
+    /// exactly their cells: `first` is the cell shape every row must have
+    /// and `region` the first pixel and length per axis read of it.
+    fn read_piece(
+        &self,
+        desc: &ColumnDesc,
+        col: usize,
+        located: &[(usize, i64)],
+        first: &[i64],
+        region: &[(i64, i64)],
+        out: &mut [u8],
+    ) -> Result<()> {
+        let dtype = self.columns[col];
+        let bits = dtype == DataType::Bool;
+        // Units of the runs and pieces: bytes for numbers, in the tile and
+        // in the output alike; for booleans bits in the tile and bytes (one
+        // per value) in the output, so one pixel is one unit on both sides.
+        let size = if bits { 1 } else { dtype.size() };
+        let last = self.nrdim - 1;
+        let lo: Vec<i64> = region.iter().map(|&(a, _)| a).collect();
+        let len: Vec<i64> = region.iter().map(|&(_, n)| n).collect();
+        let cell_bytes = product(&len) * size;
         let mut handles: HashMap<usize, File> = HashMap::new();
-        let mut first_cell: Option<Vec<i64>> = None;
-        let mut lo: Vec<i64> = Vec::new();
-        let mut cell_bytes = 0usize;
         // What depends on the hypercube only, as in `read_cached`.
         let mut geometry_of: Option<usize> = None;
         let mut grid_stride = vec![1i64; self.nrdim];
@@ -2152,7 +2310,7 @@ impl Tsm {
         let mut g = 0;
         while g < located.len() {
             let (cube_index, pos) = located[g];
-            let cube = &self.cubes[cube_index];
+            let cube = self.tiled_cube(desc, cube_index)?;
             let cell = &cube.shape[..last];
             let tile_last = pos / cube.tile[last];
             // The group: rows of this hypercube in this tile along the last
@@ -2165,29 +2323,12 @@ impl Tsm {
             {
                 end += 1;
             }
-            match &first_cell {
-                None => {
-                    let region = match slice {
-                        None => cell.iter().map(|&n| (0, n)).collect(),
-                        Some(s) => resolve_slice(s, cell)?,
-                    };
-                    lo = region.iter().map(|&(a, _)| a).collect();
-                    data.shape = region.iter().map(|&(_, n)| n).collect();
-                    first_cell = Some(cell.to_vec());
-                    cell_bytes = product(&data.shape) * size;
-                    // Every byte is written below; zeroed only because safe
-                    // Rust has no uninitialised read target.
-                    data.bytes = vec![0u8; rows.len().saturating_mul(cell_bytes)];
-                }
-                Some(first) if first.as_slice() != cell => {
-                    return err(format!(
-                        "rows of {} differ in shape; read fewer rows at once",
-                        desc.name
-                    ));
-                }
-                Some(_) => {}
+            if cell != first {
+                return err(format!(
+                    "rows of {} differ in shape; read fewer rows at once",
+                    desc.name
+                ));
             }
-            let len = &data.shape;
             let file_index = cube
                 .file
                 .ok_or_else(|| MsError(format!("hypercube of {} has no file", desc.name)))?;
@@ -2296,12 +2437,22 @@ impl Tsm {
                 }
                 let at =
                     cube.file_offset + tile_nr as u64 * cube.bucket_size as u64 + column_at as u64;
-                if bits {
-                    unpack_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)
+                let limit = if bits {
+                    8 * READ_GAP_BYTES
                 } else {
-                    read_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)
+                    READ_GAP_BYTES
+                };
+                let mut left = &pieces[..];
+                while !left.is_empty() {
+                    let (near, more) = near_pieces(left, limit);
+                    if bits {
+                        unpack_pieces(file, at, near, out, &mut scratch)
+                    } else {
+                        read_pieces(file, at, near, out, &mut scratch)
+                    }
+                    .map_err(|e| MsError(format!("{}: {e}", path.display())))?;
+                    left = more;
                 }
-                .map_err(|e| MsError(format!("{}: {e}", path.display())))?;
                 let mut i = 0;
                 while i < last {
                     tpos[i] += 1;
@@ -2318,11 +2469,11 @@ impl Tsm {
             g = end;
         }
         if self.big != cfg!(target_endian = "big") && size > 1 {
-            for unit in data.bytes.chunks_exact_mut(dtype.swap_unit()) {
+            for unit in out.chunks_exact_mut(dtype.swap_unit()) {
                 unit.reverse();
             }
         }
-        Ok(data)
+        Ok(())
     }
 }
 
@@ -3328,6 +3479,35 @@ mod tests {
         out.extend(version.to_be_bytes());
         out.extend(body);
         out
+    }
+
+    /// The error of a read does not depend on the buffer it reuses, which
+    /// on several threads is not the one of a single thread (#637).
+    #[test]
+    fn read_errors_do_not_depend_on_the_buffer() {
+        let path = std::env::temp_dir().join(format!("snel-637-{}", std::process::id()));
+        std::fs::write(&path, [0u8; 100]).unwrap();
+        let mut file = File::open(&path).unwrap();
+        let n = READ_GAP_BYTES + 1;
+        let end = i64::MAX as u64;
+        for offset in [
+            0,
+            50,
+            1 << 40,
+            end - n as u64,
+            end - 9,
+            end,
+            end + 1,
+            u64::MAX,
+        ] {
+            let mut empty = Vec::new();
+            let a = read_at_into(&mut file, offset, n, &mut empty).unwrap_err();
+            let b = read_at_into(&mut file, offset, n, &mut vec![0; n]).unwrap_err();
+            assert_eq!(a, b);
+            assert_eq!(empty.capacity(), 0);
+        }
+        drop(file);
+        std::fs::remove_file(&path).unwrap();
     }
 
     #[test]
