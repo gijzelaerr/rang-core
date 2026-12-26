@@ -3890,4 +3890,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-24 | fast-subminor-r3 posts (bounds.py q, rq R, rq RF, rfr), shared, nash | final images | 3,478 s + 3,343 s + 3,557 s + 56 s | – | `score-q/`, `score-R-img/`, `score-RF-img/`, `score-rfr/` |
 | 2026-12-25 | fast-subminor-r3 cost runs R-c1/c2/c3, exclusive, node1 16 cores, nash | same | 4,166.4 / 4,167.5 / 4,167.3 s | 66.9 / 66.4 / 66.9 GB | `arms/R-c*/` |
 | 2026-12-25 | fast-subminor-r3 cost runs RF-c1/c2/c3, exclusive, node1 16 cores, nash | same | 4,084.9 / 4,085.7 / 4,088.7 s | 66.4 / 66.0 / 67.4 GB | `arms/RF-c*/` |
-| 2026-12-26 | fast-subminor-674 R-1..3 / RF-1..3 (c5f9e261, whole PSF), exclusive, nash | same | R 1,265.5 / 1,260.1 / ~1,258 s; RF 1,003.3 / 1,005.9 / ~1,008 s (medians 1,260.1 and 1,005.9) | 29.2 GB | `results/fast-subminor-674/receipts/` |
+| 2026-12-26 | fast-subminor-674 R-1..3 / RF-1..3 (c5f9e261, whole PSF), exclusive, nash | same | R 1,265.5 / 1,259.9 / 1,260.1 s; RF 1,003.3 / 1,005.9 / 1,007.0 s (medians 1,260.1 and 1,005.9) | 29.2 GB | `results/fast-subminor-674/receipts/` |
