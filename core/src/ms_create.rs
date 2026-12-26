@@ -932,9 +932,14 @@ mod tests {
                 let mut w = TableWriter::open(&dir, 1, std::time::Duration::ZERO).unwrap();
                 let put = w.put_column("FLAG", start, count, &cell, &vec![1; count as usize * 32]);
                 assert!(put.unwrap_err().0.contains("row 8 beyond the 8 rows"));
-                let _ = w.close();
-                for (was, is) in before.iter().zip(files(&dir)) {
-                    assert!(*was == is, "{}: {start}, {count}", is.0.display());
+                w.close().unwrap();
+                let after = files(&dir);
+                let names = |f: &[(PathBuf, Vec<u8>)]| -> Vec<PathBuf> {
+                    f.iter().map(|(name, _)| name.clone()).collect()
+                };
+                assert_eq!(names(&before), names(&after));
+                for (was, is) in before.iter().zip(&after) {
+                    assert!(was == is, "{}: {start}, {count}", is.0.display());
                 }
             }
             std::fs::remove_dir_all(dir).unwrap();
