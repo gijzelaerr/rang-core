@@ -491,13 +491,15 @@ impl AutoState {
             Some(k) => (sigma * k).max(self.abs_threshold),
             None => self.abs_threshold,
         };
-        if !self.finished {
+        self.threshold = if self.finished {
+            // Single mode and dual with zero gain had no continued loop
+            // to install the final threshold when the mask finished (#675).
+            self.final_threshold
+        } else {
             let combined =
                 (sigma * self.cfg.sigma.unwrap_or(0.0)).max(self.cfg.absolute.unwrap_or(0.0));
-            self.threshold = combined.max(self.abs_threshold);
-        } else if self.auto_threshold.is_some() {
-            self.threshold = self.final_threshold;
-        }
+            combined.max(self.abs_threshold)
+        };
         self.cycles.push(AutoCycle {
             index,
             sigma,
