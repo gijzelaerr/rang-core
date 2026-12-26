@@ -94,7 +94,7 @@ Next, as frozen: if it counts, repeat the L-band row (fast-subminor-r3) with the
   as `venv-M9a7` in the run root `nash:~/rang-data/outputs/20261226-r3m/` (`build.json` records the
   commit). The same build serves the L-band row (fast-subminor-r3, amendment 3).
 - **The pair.** One R and one RF run, in that order, with this note's arms, configs, inputs and
-  harness (`fsd674.py` with the run root `20261226-r3m/uhf`, the venv and the commit replaced;
+  harness (`fsd9a7.py`, which is `fsd674.py` with the run root `20261226-r3m/uhf`, the venv, the commit and the runs replaced;
   `fsd.py` unchanged). Its own copy of K, with the input check passing.
 - **Acceptance range, fixed now from the three pairs above.** Per-pair RF/R ratios at `c5f9e261`:
   wall 0.7928, 0.7984, 0.7991; CPU 0.6841, 0.6844, 0.6834; deconvolution CPU 0.2027, 0.2060, 0.2028.

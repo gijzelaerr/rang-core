@@ -10,7 +10,7 @@ from pathlib import Path
 
 O = Path("/home/gijs/rang-data/outputs")
 R = O / "20261226-r3m"
-T = R / "uhf"
+T = Path(os.environ.get("FSD9A7_T", R / "uhf"))
 os.environ["FSD_T"] = str(T)  # read by fsd.py at import: T and PRISTINE
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fast-subminor-depth"))
 import fsd
@@ -35,10 +35,10 @@ def check():
         v = f[k] / r[k]
         out["ratios"][k] = v
         out["inside"][k] = lo <= v <= hi
-    out["threshold_stops"] = all(
-        im.get("stop") == "Threshold" and im.get("last_cycle_stop") == "Threshold"
-        for x in (r, f)
-        for im in x.get("images", {}).values()
+    # fsd.score's genuine-stop test (last cycle's own stop), and no run without images
+    ims = [x.get("images") or {} for x in (r, f)]
+    out["threshold_stops"] = all(ims) and all(
+        im["last_cycle_stop"] == "Threshold" for d in ims for im in d.values()
     )
     out["rc"] = [r.get("rc"), f.get("rc")]
     out["stands"] = (
