@@ -401,13 +401,14 @@ nothing):
   the round trip.
   *Note, 2026-12-26 (post hoc; the verdict above is unchanged).* rt5 (source
   7234) did not merely stop short: its Q rose from 1.6e-7 after cycle 4 to
-  3.9e-6 and then 0.037 in cycles 5 and 6, and its model holds 7.9 Jy for a
-  0.081 Jy source, all of it in point components (`rt5-report.json`). The
-  run diverged while cleaning noiseless data towards an auto-threshold of
-  about 2e-7 Jy. 7234's flux and PA miss may therefore come from this
-  divergence rather than from the round trip. The cause is not established
-  and the run cannot be repeated (img.ms was deleted, see below). Issue #681
-  holds the details.
+  3.9e-6 and then 0.037 in cycles 5 and 6, all of it on point components
+  (`rt5-report.json`; the signed model flux stays 0.0833 Jy, and the
+  7.92 Jy in cycle 6 is the sum of absolute picks). 7234's flux and PA miss
+  may therefore come from this divergence rather than from the round trip.
+  A stand-in on main (issue #681, measured on synthetic data) shows the
+  shifted-beam mechanism of #678 at this field size. The run itself cannot
+  be repeated (img.ms was deleted, see below), so its cause is not
+  established.
 - **Run root reduced beyond section 9.** Section 9 keeps models, gains and
   residuals in the run root. On the coordinator's instruction (D: nearly
   full) the run root was reduced to `logs/` and `score.json` after the
