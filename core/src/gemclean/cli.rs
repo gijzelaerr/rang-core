@@ -2003,18 +2003,16 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
             }
         }
     }
-    let _concat = if args.ms_list.len() > 1 {
+    let concat = if args.ms_list.len() > 1 {
         if args.apply_gains.is_some() {
             return Err(
                 "-apply-diagonal-gains takes one Measurement Set: its row gains are per MS row"
                     .into(),
             );
         }
-        let source = input::ConcatSource::open(&args.ms_list)?;
-        Some(input::register_source(
-            &args.ms,
-            std::sync::Arc::new(source),
-        ))
+        let source = Arc::new(input::ConcatSource::open(&args.ms_list)?);
+        let guard = input::register_source(&args.ms, source.clone());
+        Some((source, guard))
     } else {
         None
     };
@@ -2048,7 +2046,28 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         Some(c) => c.clone(),
         None if retry_imaged_data(&args, raw)? => "DATA".into(),
         None => {
-            if input::has_column(&args.ms, "CORRECTED_DATA")? {
+            let corrected = input::has_column(&args.ms, "CORRECTED_DATA").map_err(|e| {
+                // No matching init mark survived. Repeating this joint
+                // command would hit the same refusal on the updated member.
+                if let Some((source, _)) = &concat
+                    && args.update_model
+                    && args.model_column == "CORRECTED_DATA"
+                    && let Some((ms, a)) = source.first_pending(&args.model_column)
+                    && a.operation.starts_with("model update ")
+                    && a.model_command() == Some(model_command(raw).as_str())
+                {
+                    return a.interrupted_with_hint(
+                        ms,
+                        &args.model_column,
+                        "model write",
+                        "restore clean inputs and give -data-column explicitly. CORRECTED_DATA was \
+                         partly overwritten, so GeMClean cannot reproduce the original implicit \
+                         input choice from the remaining mark",
+                    ).0;
+                }
+                e
+            })?;
+            if corrected {
                 "CORRECTED_DATA".into()
             } else {
                 "DATA".into()

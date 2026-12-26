@@ -1538,6 +1538,16 @@ pub(crate) mod tests {
             error.contains("SNEL_PENDING: model write to CORRECTED_DATA was interrupted"),
             "{error}"
         );
+        assert!(error.contains("give -data-column explicitly"), "{error}");
+        assert!(
+            error.contains("CORRECTED_DATA was partly overwritten"),
+            "{error}"
+        );
+        assert!(
+            error.contains("cannot reproduce the original implicit input"),
+            "{error}"
+        );
+        assert!(!error.contains("rerun `gemclean"), "{error}");
         assert!(files(&root) == before);
         std::fs::remove_dir_all(root).unwrap();
     }

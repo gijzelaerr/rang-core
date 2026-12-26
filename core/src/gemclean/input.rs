@@ -581,6 +581,13 @@ impl ConcatSource {
         })
     }
 
+    /// The member whose mark blocks fallback, in the same order as check_fallback.
+    pub(super) fn first_pending(&self, name: &str) -> Option<(&Path, &crate::ms_pending::Attempt)> {
+        self.tables
+            .iter()
+            .find_map(|t| Some((t.path.as_path(), t.pending()?.attempt(name)?)))
+    }
+
     /// `CHAN_FREQ`, `CHAN_WIDTH` and `CORR_TYPE` of one MS's data description.
     fn ms_band(path: &Path, ddid: i32) -> Result<SourceBand, String> {
         let (spw, pol) = match Table::open(path.join("DATA_DESCRIPTION")) {

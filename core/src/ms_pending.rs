@@ -196,6 +196,16 @@ impl Attempt {
                 "rerun the original command from clean inputs".into(),
             )
         };
+        self.interrupted_with_hint(path, name, what, &hint)
+    }
+
+    pub(crate) fn interrupted_with_hint(
+        &self,
+        path: &Path,
+        name: &str,
+        what: &str,
+        hint: &str,
+    ) -> MsError {
         MsError(format!(
             "{}: {KEY}: {what} to {name} was interrupted, attempt {}. To repair, {hint}.",
             path.display(),
