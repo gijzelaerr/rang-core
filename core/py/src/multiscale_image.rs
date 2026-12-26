@@ -63,6 +63,7 @@ fn stop_name(stop: StopReason) -> &'static str {
         StopReason::Components => "components",
         StopReason::MajorCycles => "major cycles",
         StopReason::CycleBudget => "cycle budget",
+        StopReason::Diverged => "diverged",
     }
 }
 

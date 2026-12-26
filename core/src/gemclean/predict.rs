@@ -238,6 +238,14 @@ pub fn channel_map(
     Ok(out)
 }
 
+/// Read `name`'s model images, in output-channel order.
+pub fn read_models(name: &str, channels_out: usize) -> Result<Vec<ModelImage>, String> {
+    model_paths(name, channels_out)
+        .iter()
+        .map(|p| read_model(p))
+        .collect()
+}
+
 /// Model images and how the channels of the MS map onto them.
 #[derive(Clone, Debug)]
 pub struct Predictor {
@@ -324,10 +332,31 @@ impl Predictor {
         wgridding: bool,
         single: bool,
     ) -> Result<Predictor, String> {
-        let models = model_paths(name, channels_out)
-            .iter()
-            .map(|p| read_model(p))
-            .collect::<Result<Vec<_>, _>>()?;
+        let models = read_models(name, channels_out)?;
+        Predictor::for_channels(
+            models,
+            freq,
+            channels_out,
+            range,
+            average,
+            epsilon,
+            wgridding,
+            single,
+        )
+    }
+
+    /// Map the channels `freq` onto the model images `models`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn for_channels(
+        models: Vec<ModelImage>,
+        freq: &[f64],
+        channels_out: usize,
+        range: Option<(usize, usize)>,
+        average: usize,
+        epsilon: f64,
+        wgridding: bool,
+        single: bool,
+    ) -> Result<Predictor, String> {
         let map = channel_map(freq, range, average, channels_out)?;
         Predictor::new(models, map, epsilon, wgridding, single)
     }
@@ -550,32 +579,58 @@ fn ms_err(e: crate::ms::MsError) -> String {
     e.to_string()
 }
 
-/// Preflight the destination without adding it or exposing pending values.
-fn column_spec(
-    w: &TableWriter,
-    table: &Table,
+/// Refuse an MS whose column `name` cannot take the model, changing nothing.
+/// Returns None for a column that is there, with every cell the prediction
+/// writes or reads first checked, else the column to add: DATA's comment and
+/// cell shape (then every row is written, zero outside the selection).
+fn check_column(
+    w: &mut TableWriter,
     name: &str,
-    ncorr: usize,
-    nchan: usize,
+    target: &Target,
+    initialize: bool,
 ) -> Result<Option<NewColumn>, String> {
     if name == "DATA" {
         return Err("DATA is never written".into());
     }
+    let (ncorr, nchan) = (target.band.correlations.len(), target.band.freq.len());
     let cell = ncorr * nchan;
+    let shape = vec![ncorr as i64, nchan as i64];
+    w.check_close().map_err(ms_err)?;
     if let Ok(index) = w.dat.column(name) {
         let desc = &w.dat.columns[index];
         if desc.dtype != DataType::Complex.code() || !desc.is_array() {
             return Err(format!("{name} exists but is not a complex array column"));
         }
-        let first = table.read_storage(name, 0, 1, None).map_err(|e| {
+        // A variable cell may be resized by an unread full put. The manager
+        // checks each step below, including the shape of any bytes we keep.
+        let fixed = w.dat.bindings[index]
+            .shape
+            .as_ref()
+            .and_then(Option::as_deref)
+            .or(desc.shape.as_deref())
+            .unwrap_or_default();
+        let wrong_shape =
+            (desc.ndim > 0 && desc.ndim != 2) || (!fixed.is_empty() && fixed != shape);
+        let fixed = !fixed.is_empty();
+        let first = w.read_model_storage(name, 0, 1).map_err(|e| {
             format!("{name}: row 0 cannot be read ({e}); remove the column or write it first")
         })?;
-        if first.shape != [ncorr as i64, nchan as i64] || first.bytes.len() != cell * 8 {
+        if first.bytes.len() != cell * 8 || wrong_shape || (fixed && first.shape != shape) {
             return Err(format!(
                 "{name}: row 0 is not a cell of {ncorr} correlations × {nchan} channels; \
                  WSClean would reset it, gemclean refuses (research/g6-predict.md)"
             ));
         }
+        target.for_each_span(initialize, |range, block| {
+            for s in target.steps(range, block, initialize) {
+                w.check_put(name, s.at, s.count, &shape, s.read)
+                    .map_err(|e| {
+                        format!("{e}; the model has {ncorr} correlations × {nchan} channels")
+                    })?;
+            }
+            Ok(())
+        })?;
+        w.check_room(name, &target.rows).map_err(ms_err)?;
         return Ok(None);
     }
     let data = w.dat.column("DATA").map_err(ms_err)?;
@@ -596,18 +651,12 @@ fn column_spec(
                 .collect::<String>()
     };
     let tile_rows = (TILE_BYTES / (cell * 8)).max(1);
-    if w.manager_name_used(&manager) {
-        return Err(format!("data manager name {manager} is already used"));
-    }
-    if w.nrows == 0 || w.nrows > u64::from(u32::MAX) {
-        return Err("tiled columns are added to tables of 1 to 2^32-1 rows".into());
-    }
-    Ok(Some(NewColumn {
+    let new = NewColumn {
         name: name.to_string(),
         dtype: DataType::Complex.code(),
         array: true,
         ndim: 2,
-        shape: vec![ncorr as i64, nchan as i64],
+        shape,
         option: 4,
         max_length: 0,
         comment,
@@ -618,7 +667,10 @@ fn column_spec(
             name: manager,
             tile: vec![ncorr as i64, nchan as i64, tile_rows as i64],
         },
-    }))
+    };
+    w.check_add_column(&new)
+        .map_err(|e| format!("{name} cannot be added: {e}"))?;
+    Ok(Some(new))
 }
 
 /// Predict `pred`'s model into column `column` of `ms` for the rows `sel`
@@ -651,6 +703,137 @@ struct Layout {
     read_first: bool,
 }
 
+/// What a checked prediction writes, and where.
+struct Target {
+    band: input::Band,
+    /// The parallel hands.
+    hands: (usize, usize),
+    rows: Vec<u64>,
+    per_chunk: u64,
+    per_block: usize,
+    /// Whether a run of rows of a column that is there is written unread:
+    /// only when all of each cell is written.
+    unread: bool,
+}
+
+/// One put of the model column: rows `at..at + count`, of which the block's
+/// selected rows `first..end` get the model; `read` first when the others
+/// or some channels keep their values.
+struct Step {
+    at: u64,
+    count: u64,
+    first: usize,
+    end: usize,
+    read: bool,
+}
+
+/// The rows from a block's first to its last selected row.
+fn span(block: &[u64]) -> (u64, u64) {
+    (block[0], *block.last().unwrap() + 1)
+}
+
+impl Target {
+    /// Preflight and execution use identical block boundaries. A retry
+    /// after column creation must also check the zero-filled gaps.
+    fn for_each_span(
+        &self,
+        initialize: bool,
+        mut visit: impl FnMut((u64, u64), &[u64]) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let mut cursor = 0;
+        for block in self.rows.chunks(self.per_block) {
+            let (lo, hi) = span(block);
+            if initialize && cursor < lo {
+                visit((cursor, lo), &[])?;
+            }
+            visit((lo, hi), block)?;
+            cursor = hi;
+        }
+        if initialize && cursor < self.band.rows_total {
+            visit((cursor, self.band.rows_total), &[])?;
+        }
+        Ok(())
+    }
+
+    /// The puts that write rows `from..to`, chunk by chunk, with the selected
+    /// rows `block`; every row of a column `added` by this prediction.
+    fn steps(&self, (from, to): (u64, u64), block: &[u64], added: bool) -> Vec<Step> {
+        let mut steps = Vec::new();
+        let mut first = block.partition_point(|&r| r < from);
+        let mut start = from;
+        while start < to {
+            let n = self.per_chunk.min(to - start);
+            // The chunk's selected rows are `block[first..end]`.
+            let end = first + block[first..].partition_point(|&r| r < start + n);
+            // One run of rows, every cell of it written: nothing to keep,
+            // and the chunk's other rows stay as they are (issue #481).
+            let run = !added
+                && self.unread
+                && end > first
+                && block[end - 1] - block[first] == (end - first - 1) as u64;
+            // Nothing to change in a chunk without selected rows.
+            if added || end > first {
+                steps.push(Step {
+                    at: if run { block[first] } else { start },
+                    count: if run { (end - first) as u64 } else { n },
+                    first,
+                    end,
+                    read: !added && !run,
+                });
+            }
+            first = end;
+            start += n;
+        }
+        steps
+    }
+}
+
+/// What [`check_model_column`] found, for [`write_checked_column`]: the rows
+/// as runs `(first, count)`, few next to the rows.
+pub struct Checked {
+    sel: Selection,
+    runs: Vec<(u64, u64)>,
+}
+
+/// Refuse, changing nothing, what [`write_model_column`] with the same
+/// arguments would refuse, by the same checks. With several tables, check them all before writing the
+/// first (issue #669).
+pub fn check_model_column(
+    ms: &Path,
+    sel: &Selection,
+    column: &str,
+    pred: &Predictor,
+) -> Result<Checked, String> {
+    let (w, plan) = prepare_single(ms, sel, column, pred, &Layout::default())?;
+    w.discard().map_err(ms_err)?;
+    let mut runs: Vec<(u64, u64)> = Vec::new();
+    for r in plan.target.rows {
+        match runs.last_mut() {
+            Some((first, n)) if *first + *n == r => *n += 1,
+            _ => runs.push((r, 1)),
+        }
+    }
+    Ok(Checked {
+        sel: sel.clone(),
+        runs,
+    })
+}
+
+/// Check the same selection under the write lock before publishing a mark.
+pub fn write_checked_column(
+    ms: &Path,
+    column: &str,
+    pred: &Predictor,
+    checked: Checked,
+) -> Result<Written, String> {
+    let (w, plan) = prepare_single(ms, &checked.sel, column, pred, &Layout::default())?;
+    let rows = checked.runs.iter().flat_map(|&(r, n)| r..r + n);
+    if plan.target.rows.iter().copied().ne(rows) {
+        return Err("model selection changed before write".into());
+    }
+    write_single(w, plan, pred, false).map(|(written, _)| written)
+}
+
 /// [`write_model_column`] with its layout given; also returns the first row
 /// of every chunk of the model column that was read.
 fn write_model_column_with(
@@ -660,9 +843,20 @@ fn write_model_column_with(
     pred: &Predictor,
     layout: &Layout,
 ) -> Result<(Written, Vec<u64>), String> {
+    let (w, plan) = prepare_single(ms, sel, column, pred, layout)?;
+    write_single(w, plan, pred, false)
+}
+
+fn prepare_single(
+    ms: &Path,
+    sel: &Selection,
+    column: &str,
+    pred: &Predictor,
+    layout: &Layout,
+) -> Result<(TableWriter, Plan), String> {
     let band = input::band(ms, sel)?;
     let mut w = open_target(ms)?;
-    let mut plan = Plan::prepare(
+    let plan = Plan::prepare(
         &mut w,
         band,
         sel,
@@ -676,8 +870,17 @@ fn write_model_column_with(
             ms.display()
         ),
     )?;
+    Ok((w, plan))
+}
+
+fn write_single(
+    mut w: TableWriter,
+    mut plan: Plan,
+    pred: &Predictor,
+    python: bool,
+) -> Result<(Written, Vec<u64>), String> {
     plan.begin(&mut w)?;
-    let (mut written, reads) = plan.write(&mut w, pred, false)?;
+    let (mut written, reads) = plan.write(&mut w, pred, python)?;
     plan.finish(&mut w, &mut written)?;
     w.close().map_err(ms_err)?;
     Ok((written, reads))
@@ -704,7 +907,8 @@ fn open_target(ms: &Path) -> Result<TableWriter, String> {
             ms.display()
         ));
     }
-    let mut w = TableWriter::open(ms, 10, std::time::Duration::from_secs(1)).map_err(ms_err)?;
+    let mut w =
+        TableWriter::open_to_check(ms, 10, std::time::Duration::from_secs(1)).map_err(ms_err)?;
     w.explicit_publication();
     Ok(w)
 }
@@ -713,13 +917,8 @@ fn open_target(ms: &Path) -> Result<TableWriter, String> {
 struct Plan {
     column: String,
     spec: Option<NewColumn>,
-    band: input::Band,
-    rows: Vec<u64>,
-    hands: (usize, usize),
+    target: Target,
     mapped: Vec<usize>,
-    per_chunk: u64,
-    per_block: usize,
-    read_first: bool,
     revision: i64,
     marks: ModelMarks,
     mark_seconds: f64,
@@ -784,17 +983,20 @@ impl Plan {
         )
         .map_err(ms_err)?;
         let mark_seconds = start.elapsed().as_secs_f64();
-        let spec = column_spec(w, &table, column, ncorr, nchan)?;
+        let target = Target {
+            band,
+            hands: (a, b),
+            rows,
+            per_chunk,
+            per_block,
+            unread: mapped.len() == nchan && !layout.read_first,
+        };
+        let spec = check_column(w, column, &target, marks.initialize)?;
         Ok(Self {
             column: column.into(),
             spec,
-            band,
-            rows,
-            hands: (a, b),
+            target,
             mapped,
-            per_chunk,
-            per_block,
-            read_first: layout.read_first,
             revision,
             marks,
             mark_seconds,
@@ -829,9 +1031,9 @@ impl Plan {
         python: bool,
     ) -> Result<(Written, Vec<u64>), String> {
         let column = self.column.as_str();
-        let (rows, band, mapped) = (&self.rows, &self.band, &self.mapped);
-        let (per_chunk, per_block) = (self.per_chunk, self.per_block);
-        let (a, b) = self.hands;
+        let target = &self.target;
+        let (rows, band, mapped) = (&target.rows, &target.band, &self.mapped);
+        let (a, b) = target.hands;
         let (ncorr, nchan) = (band.correlations.len(), band.freq.len());
         let nrows = w.nrows;
         let shape = [ncorr as i64, nchan as i64];
@@ -848,54 +1050,37 @@ impl Plan {
             boundary("schema", "before flush");
             w.flush().map_err(ms_err)?;
             boundary("schema", "after flush");
+        } else if !python && !rows.is_empty() {
+            w.enable_model_puts(column).map_err(ms_err)?;
         }
         let initializing = self.marks.initialize;
         let mut covered = 0;
         let mut initialized = 0;
-        let merge = Table::open_with_rows(&w.dir, Some(nrows)).map_err(ms_err)?;
-        // A run of rows is written unread only when all of each cell is written.
-        let unread = mapped.len() == nchan && !self.read_first;
         let mut reads = Vec::new();
         let corr_bytes = ncorr * 8;
         let row_bytes = nchan * corr_bytes;
         let mut scratch_bytes: Vec<u8> = Vec::new();
-        // Write rows `from..to`, the selected ones from `vis` (rows `first..` of
-        // the block's selection), the others zero (added) or as they are.
-        let mut write_span = |w: &mut TableWriter,
-                              from: u64,
-                              to: u64,
-                              block: &[u64],
-                              vis: &[Complex<f32>]|
-         -> Result<(), String> {
-            let mut start = from;
-            let mut next = block.partition_point(|&r| r < from);
-            while start < to {
-                let n = per_chunk.min(to - start);
-                // The chunk's selected rows are `block[next..end]`.
-                let end = next + block[next..].partition_point(|&r| r < start + n);
-                if !initializing && end == next {
-                    start += n; // nothing to change in this chunk
-                    continue;
-                }
-                // One run of rows, every cell of it written: nothing to keep,
-                // and the chunk's other rows stay as they are (issue #481).
-                let run = !initializing
-                    && unread
-                    && block[end - 1] - block[next] == (end - next - 1) as u64;
-                let (at, count) = if run {
-                    (block[next], (end - next) as u64)
-                } else {
-                    (start, n)
-                };
-                let fresh_zero = initializing || run;
+        let mut blocks = 0;
+        target.for_each_span(initializing, |range, block| {
+            let vis = if block.is_empty() {
+                Vec::new()
+            } else {
+                let uvw = input::uvw_of(block, target.per_chunk, |rows| {
+                    w.read_rows("UVW", rows, None).map_err(ms_err)
+                })?;
+                blocks += 1;
+                pred.predict(&uvw, &band.freq)?
+            };
+            for step in target.steps(range, block, initializing) {
+                let (at, count) = (step.at, step.count);
+                let fresh_zero = !step.read;
                 let mut read_buf = if fresh_zero {
                     scratch_bytes.clear();
                     scratch_bytes.resize(count as usize * row_bytes, 0);
                     Vec::new()
                 } else {
-                    reads.push(start);
-                    merge
-                        .read_storage(column, start, n, None)
+                    reads.push(at);
+                    w.read_model_storage(column, at, count)
                         .map_err(ms_err)?
                         .bytes
                 };
@@ -913,7 +1098,7 @@ impl Plan {
                     }
                     initialized += count;
                 }
-                while next < end {
+                for next in step.first..step.end {
                     if rows.get(covered) != Some(&block[next]) {
                         return Err("model row out of order".into());
                     }
@@ -935,7 +1120,6 @@ impl Plan {
                             cell[b * 8 + 4..b * 8 + 8].copy_from_slice(&im);
                         }
                     }
-                    next += 1;
                 }
                 boundary("put", "before");
                 w.put_column(column, at, count, &shape, bytes)
@@ -944,54 +1128,17 @@ impl Plan {
                 boundary("chunk", "before flush");
                 w.flush().map_err(ms_err)?;
                 boundary("chunk", "after flush");
-                start += n;
             }
             Ok(())
-        };
-        let mut cursor = 0u64;
-        let mut blocks = 0;
-        for block in rows.chunks(per_block) {
-            let (lo, hi) = (block[0], *block.last().unwrap() + 1);
-            if initializing && cursor < lo {
-                write_span(w, cursor, lo, &[], &[])?;
-            }
-            let mut uvw = Vec::with_capacity(block.len() * 3);
-            let mut s = lo;
-            let mut next = 0;
-            while s < hi {
-                let n = per_chunk.min(hi - s);
-                let data = w.read_column("UVW", s, n).map_err(ms_err)?;
-                if data.dtype != Some(DataType::Double) || data.bytes.len() != n as usize * 24 {
-                    return Err("UVW is not three doubles per row".into());
-                }
-                while next < block.len() && block[next] < s + n {
-                    let r = (block[next] - s) as usize;
-                    for j in 0..3 {
-                        let at = (3 * r + j) * 8;
-                        uvw.push(f64::from_ne_bytes(
-                            data.bytes[at..at + 8].try_into().unwrap(),
-                        ));
-                    }
-                    next += 1;
-                }
-                s += n;
-            }
-            let vis = pred.predict(&uvw, &band.freq)?;
-            drop(uvw);
-            write_span(w, lo, hi, block, &vis)?;
-            cursor = hi;
-            blocks += 1;
-        }
-        if initializing && cursor < nrows {
-            write_span(w, cursor, nrows, &[], &[])?;
-        }
+        })?;
         if covered != rows.len() || (initializing && initialized != nrows) {
             return Err("incomplete model coverage".into());
         }
-        drop(merge);
         boundary("data", "before sync");
         let t = Instant::now();
-        w.sync_column(column).map_err(ms_err)?;
+        if initializing || !rows.is_empty() {
+            w.sync_column(column).map_err(ms_err)?;
+        }
         let sync_seconds = t.elapsed().as_secs_f64();
         boundary("data", "after sync");
         let written = Written {
@@ -1027,8 +1174,9 @@ pub(super) fn write_joint(
     let mut targets = Vec::new();
     for (ms, band) in paths.iter().zip(bands) {
         let t = Instant::now();
-        let mut w = open_target(ms)?;
-        pred.map = channel_map(&band.freq, range, average, pred.models.len())?;
+        let named = |e: String| format!("{}: {e}", ms.display());
+        let mut w = open_target(ms).map_err(named)?;
+        pred.map = channel_map(&band.freq, range, average, pred.models.len()).map_err(named)?;
         let plan = Plan::prepare(
             &mut w,
             band,
@@ -1038,7 +1186,8 @@ pub(super) fn write_joint(
             &Layout::default(),
             &id,
             command,
-        )?;
+        )
+        .map_err(named)?;
         targets.push((w, plan, pred.map.clone(), t.elapsed().as_secs_f64()));
     }
     for (w, plan, ..) in &mut targets {
@@ -1083,7 +1232,7 @@ pub fn write_session(
         block_rows: Some(block_rows),
         read_first,
     };
-    let mut plan = Plan::prepare(
+    let plan = Plan::prepare(
         &mut w,
         band,
         sel,
@@ -1093,14 +1242,10 @@ pub fn write_session(
         &attempt_id(),
         command,
     )?;
-    if plan.rows != rows {
+    if plan.target.rows != rows {
         return Err("model selection changed before write".into());
     }
-    plan.begin(&mut w)?;
-    let (mut written, reads) = plan.write(&mut w, pred, true)?;
-    plan.finish(&mut w, &mut written)?;
-    w.close().map_err(ms_err)?;
-    Ok(reads)
+    write_single(w, plan, pred, true).map(|(_, reads)| reads)
 }
 
 #[cfg(test)]

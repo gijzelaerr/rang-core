@@ -287,6 +287,33 @@ serve as a complete source. Those requirements drive the estimate.
 - An empty scattered read can still fetch an entire unmarked column for
   its shape. Both findings predate this change.
 
+## Integration with #669, 26 December 2026
+
+Local working tree from `d5245522` and `f0d0b3ca`, base `30734110`.
+The two branches planned model writes separately. Checking just the first
+cell missed refusals on later rows, and opening a writer for puts could
+create a missing IncrementalStMan array file before another MS refused.
+Open for checking, keep the locks, and check every planned put and bucket
+before marking any MS. Preflight and execution now share the same steps,
+including zero-filled gaps when restarting a new column. The joint retry
+test kills after the second schema flush, makes its tile read-only and
+checks every file of both MSs before and after refusal. The second MS has
+no selected rows but still needs initialization. Restoring write access
+allows the retry to finish.
+
+On glacier, Windows, shared four slots and 8 GB, rustc 1.100.1, scratch
+as above. `merge-rust-final.log` covers 52 passing debug tests in 26.53 s
+including the 68-cut matrix and both damaged-manager tests. The initial
+15-test pass took 25.22 s before the sync change. `merge-pytest.log`
+records 128 passes in 123.81 s, no skips, with the debug `MODEL_TEST_BIN`
+above and rebuilt release extension. Run pytest with `--timeout=120` on
+`test_ms_pending`, `test_gemclean_multims_135`, `test_ism_full_bucket_676`,
+`test_gemclean_progress`, `test_g6_model` and `test_line_transfer`.
+Selected quick steps in `outputs/check/20261226T131149Z-quick.log` passed
+in 304 s, including all three fmt and Clippy checks, Ruff, release
+extension build and 335 Windows output hashes against `079b840a` (26.6 s).
+Ruff and Ruff format passed again after formatting the new retry test.
+
 ## For the coordinator
 
 The process-kill gate survives on these Windows fixtures. Reruns used

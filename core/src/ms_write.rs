@@ -445,6 +445,45 @@ impl SyncRecord {
     }
 }
 
+/// Refuse a file that cannot be opened for writing, changing nothing.
+fn check_writable(path: &Path) -> Result<()> {
+    OpenOptions::new()
+        .write(true)
+        .open(path)
+        .map(|_| ())
+        .map_err(|e| MsError(format!("{}: {e}", path.display())))
+}
+
+/// Refuse a directory in which `name` cannot be replaced by a new file
+/// (as each flush replaces `table.dat` and the tiled headers).
+#[cfg(unix)]
+fn check_replaceable(dir: &Path, _name: &str) -> Result<()> {
+    use std::os::unix::ffi::OsStrExt;
+    unsafe extern "C" {
+        fn access(path: *const std::ffi::c_char, mode: i32) -> i32;
+    }
+    const W_OK: i32 = 2;
+    const X_OK: i32 = 1;
+    let path = std::ffi::CString::new(dir.as_os_str().as_bytes())
+        .map_err(|e| MsError(format!("{}: {e}", dir.display())))?;
+    // SAFETY: a NUL-terminated path that lives through the call.
+    if unsafe { access(path.as_ptr(), W_OK | X_OK) } != 0 {
+        let e = std::io::Error::last_os_error();
+        return err(format!("{}: {e}", dir.display()));
+    }
+    Ok(())
+}
+
+/// Windows does not replace a read-only file.
+#[cfg(not(unix))]
+fn check_replaceable(dir: &Path, name: &str) -> Result<()> {
+    let path = dir.join(name);
+    if std::fs::metadata(&path).is_ok_and(|m| m.permissions().readonly()) {
+        return err(format!("{}: the file is read-only", path.display()));
+    }
+    Ok(())
+}
+
 /// An open `table.lock` holding casacore's write lock (lock number 0:
 /// byte 0, length 1) and the "in use" read lock (byte 1).
 pub struct LockFile {
@@ -2378,6 +2417,26 @@ impl SsmW {
         self.event_write(BUCKET_START + u64::from(b) * size as u64, size);
     }
 
+    /// Refuse a put of numeric cells of `shape` the column cannot hold.
+    fn check_shape(&self, col: usize, shape: &[i64]) -> Result<()> {
+        let c = &self.cols[col];
+        match &c.kind {
+            SsmKind::Direct(_) if c.fixed.as_deref() != Some(shape) => {
+                err(format!("cell shape {shape:?} differs from the column's"))
+            }
+            SsmKind::Indirect => match &c.fixed {
+                Some(fixed) if fixed != shape => err(format!(
+                    "the column has the fixed shape {fixed:?}, not {shape:?}"
+                )),
+                _ => Ok(()),
+            },
+            SsmKind::FixedString(_) | SsmKind::String | SsmKind::StrArray => {
+                err("use put_strings for string columns")
+            }
+            _ => Ok(()),
+        }
+    }
+
     /// Write `count` rows of a numeric or Bool column from native bytes.
     fn put(
         &mut self,
@@ -2397,12 +2456,6 @@ impl SsmW {
                 } else {
                     1
                 };
-                if c.kind != SsmKind::Scalar && c.fixed.as_deref() != Some(shape) {
-                    return err(format!(
-                        "{}: cell shape {shape:?} differs from the column's",
-                        c.name
-                    ));
-                }
                 let mut row = start;
                 while row < start + count {
                     let (b, offset, first, last) = self.locate(col, row)?;
@@ -2421,17 +2474,6 @@ impl SsmW {
                 }
             }
             SsmKind::Indirect => {
-                if c.dtype == DataType::Str {
-                    return err(format!("{}: string arrays are not written (E4/E5)", c.name));
-                }
-                if let Some(fixed) = &c.fixed
-                    && fixed.as_slice() != shape
-                {
-                    return err(format!(
-                        "{}: the column has the fixed shape {fixed:?}, not {shape:?}",
-                        c.name
-                    ));
-                }
                 // As `ArrayColumnBase::acbPutColumn(Cells)`: a variable-shape
                 // column first gets every row's shape set (`setShape` reads the
                 // old shape and reserves a new array when it differs), then
@@ -3968,6 +4010,96 @@ impl TsmW {
         Some(self.h.cubes[cube].shape[..self.ncell].to_vec())
     }
 
+    /// Refuse a cell shape a row's hypercube cannot be given.
+    fn fits_hypercolumn(&self, shape: &[i64]) -> Result<()> {
+        let rows = usize::from(!self.h.is_cell());
+        if shape.len() + rows != self.h.nrdim as usize || shape.iter().any(|&s| s < 1) {
+            return err(format!(
+                "cell shape {shape:?} does not fit the {}-dimensional hypercolumn",
+                self.h.nrdim
+            ));
+        }
+        Ok(())
+    }
+
+    /// Refuse, changing nothing, rows of a data column that do not take a
+    /// cell of `shape`. A variable-shape TiledShapeStMan row gets its
+    /// hypercube when its shape is first set (`setShape`); a row that has
+    /// one cannot change shape (as in casacore). A TiledCellStMan row gets a
+    /// cube of the new shape whenever its shape changes (`canChangeShape`).
+    /// With `defined`, every row must hold a cell of `shape` already.
+    /// Returns the tile files the put writes, of those there are.
+    fn check_cells(
+        &self,
+        start: u64,
+        count: u64,
+        shape: &[i64],
+        defined: bool,
+    ) -> Result<BTreeSet<i32>> {
+        let mut files = BTreeSet::new();
+        let mut last = None;
+        let variable = self.fixed_cell.is_none() && !defined;
+        let one_cube = self.h.is_column() && count > 0 && start + count <= self.h.nrows;
+        let rows = if one_cube { 1 } else { count };
+        // The rows below `known` have the hypercube `last`.
+        let mut known = start;
+        for row in start..start + rows {
+            if row < known {
+                continue;
+            }
+            let cube = if self.h.is_shape() && row < self.h.nrows {
+                Some(self.cube_of(row).0).filter(|&c| c > 0)
+            } else {
+                self.place(row)?.map(|(cube, _)| cube)
+            };
+            if cube.is_some() && cube == last {
+                continue;
+            }
+            match cube {
+                Some(cube) => {
+                    let cell = &self.h.cubes[cube].shape[..self.ncell];
+                    if cell == shape {
+                        files.insert(self.h.cubes[cube].file_seq);
+                        last = Some(cube);
+                        if self.h.is_shape() {
+                            let map = &self.h.row_map;
+                            let i = map.partition_point(|&r| u64::from(r) < row);
+                            let end = map.get(i).map_or(row, |&r| u64::from(r)) + 1;
+                            // The map of a damaged table can go further.
+                            known = end.min(self.h.nrows);
+                        }
+                    } else if variable && self.h.is_cell() {
+                        self.fits_hypercolumn(shape)?;
+                        files.insert(0); // `set_cell_shape`
+                    } else if variable && self.h.is_shape() {
+                        return err(format!(
+                            "row {row} has the shape {cell:?}; a TiledShapeStMan cell cannot \
+                             change shape (as in casacore)"
+                        ));
+                    } else {
+                        return err(format!(
+                            "row {row}: cell shape {shape:?} differs from the hypercube's {cell:?}"
+                        ));
+                    }
+                }
+                None if variable && self.h.is_cell() => {
+                    self.fits_hypercolumn(shape)?;
+                    files.insert(0);
+                }
+                None if variable && self.h.is_shape() => {
+                    self.fits_hypercolumn(shape)?;
+                    // `set_shape` extends the hypercube of this cell shape.
+                    let cube = self.h.cubes.iter().skip(1).find(|c| {
+                        c.shape.len() == shape.len() + 1 && c.shape[..shape.len()] == *shape
+                    });
+                    files.extend(cube.map(|c| c.file_seq));
+                }
+                None => return err(format!("row {row} has no array (no hypercube)")),
+            }
+        }
+        Ok(files)
+    }
+
     /// `TiledShapeStMan::setShape` of a row without a hypercube: extend the
     /// hypercube of this cell shape, or add one (with its own tile file),
     /// then `updateRowMap`.
@@ -3975,12 +4107,7 @@ impl TsmW {
         if row >= self.h.nrows {
             return err("TiledShapeStMan::updateRowMap: rownr is too high");
         }
-        if shape.len() + 1 != self.h.nrdim as usize || shape.iter().any(|&s| s < 1) {
-            return err(format!(
-                "cell shape {shape:?} does not fit the {}-dimensional hypercolumn",
-                self.h.nrdim
-            ));
-        }
+        self.fits_hypercolumn(shape)?;
         let found = (1..self.h.cubes.len()).find(|&i| {
             let c = &self.h.cubes[i].shape;
             c.len() == shape.len() + 1 && c[..shape.len()] == *shape
@@ -3989,11 +4116,11 @@ impl TsmW {
             Some(i) => i,
             None => {
                 let file = self.h.files.len();
+                File::create(self.dir.join(format!("table.f{}_TSM{file}", self.h.seq)))?;
                 self.h.files.push(Some(TsmFileEntry {
                     seq: file as u32,
                     length: 0,
                 }));
-                File::create(self.dir.join(format!("table.f{}_TSM{file}", self.h.seq)))?;
                 self.sized.remove(&file);
                 self.event(crate::multifile::Event::Create(format!(
                     "table.f{}_TSM{file}",
@@ -4024,12 +4151,7 @@ impl TsmW {
     /// the cube gets `shape` and new tiles at the end of tile file 0; a
     /// cube that had a shape leaves its old tiles in the file.
     pub(crate) fn set_cell_shape(&mut self, row: u64, shape: &[i64]) -> Result<()> {
-        if shape.len() != self.h.nrdim as usize || shape.iter().any(|&s| s < 1) {
-            return err(format!(
-                "cell shape {shape:?} does not fit the {}-dimensional hypercolumn",
-                self.h.nrdim
-            ));
-        }
+        self.fits_hypercolumn(shape)?;
         let tile = self.h.column_tile.clone().unwrap_or_default();
         let r = row as usize;
         let offset = self.h.files[0].as_ref().map_or(0, |f| f.length);
@@ -4202,6 +4324,11 @@ impl TsmW {
             && let Some((_, gshape, graw)) = crate::tiled::array_field(g, name)
         {
             let n = gshape.first().copied().unwrap_or(0);
+            if n > length || graw.len() != n.max(0) as usize * dt.size() {
+                return err(format!(
+                    "{name}: {n} coordinate values do not fit an axis of {length}"
+                ));
+            }
             let start = (length - n) as usize * dt.size();
             let g = to_order(dt, &graw, true);
             native[start..start + g.len()].copy_from_slice(&g);
@@ -4267,6 +4394,17 @@ impl TsmW {
                 self.h.hypercolumn
             ));
         }
+        // What can be refused comes before the first change.
+        let mut rec = values;
+        for (axis, c) in self.coord_columns() {
+            Self::extend_coordinates(
+                &mut rec,
+                &self.names[c],
+                self.h.dtypes[c],
+                shape[axis],
+                None,
+            )?;
+        }
         let file = if shape[nrdim - 1] == 0 {
             self.h.files.push(None);
             self.h.files.len() - 1
@@ -4286,16 +4424,6 @@ impl TsmW {
             )));
         }
         let offset = self.h.files[file].as_ref().unwrap().length;
-        let mut rec = values;
-        for (axis, c) in self.coord_columns() {
-            Self::extend_coordinates(
-                &mut rec,
-                &self.names[c],
-                self.h.dtypes[c],
-                shape[axis],
-                None,
-            )?;
-        }
         let cube = Self::new_cube(
             shape,
             tile,
@@ -4336,9 +4464,10 @@ impl TsmW {
                 self.h.hypercolumn
             ));
         }
-        self.extend_cube(index, incr)?;
+        // What can be refused comes before the first change.
         let nrdim = self.h.nrdim as usize;
-        let length = self.h.cubes[index].shape[nrdim - 1];
+        let length = shape[nrdim - 1] + incr as i64;
+        let mut coordinates = None;
         if let Some(&(_, c)) = self.coord_columns().iter().find(|(a, _)| *a == nrdim - 1) {
             let mut rec = crate::tiled::parse_values(&self.h.cubes[index].values)?;
             Self::extend_coordinates(
@@ -4348,7 +4477,11 @@ impl TsmW {
                 length,
                 Some(&values),
             )?;
-            self.h.cubes[index].values = crate::tiled::values_bytes(&rec);
+            coordinates = Some(crate::tiled::values_bytes(&rec));
+        }
+        self.extend_cube(index, incr)?;
+        if let Some(values) = coordinates {
+            self.h.cubes[index].values = values;
         }
         self.update_data_row_map(index, incr);
         self.write_header = true;
@@ -4428,6 +4561,24 @@ impl TsmW {
             self.files.insert(index, file);
         }
         Ok(self.files.get_mut(&index).unwrap())
+    }
+
+    /// Refuse tile files that cannot be opened for writing, and a header
+    /// that cannot be replaced.
+    fn check_files(&self, files: &BTreeSet<i32>) -> Result<()> {
+        check_replaceable(&self.dir, &format!("table.f{}", self.h.seq))?;
+        for &index in files {
+            let entry = usize::try_from(index)
+                .ok()
+                .and_then(|i| self.h.files.get(i)?.as_ref())
+                .ok_or_else(|| MsError(format!("tile file {index} is missing")))?;
+            check_writable(
+                &self
+                    .dir
+                    .join(format!("table.f{}_TSM{}", self.h.seq, entry.seq)),
+            )?;
+        }
+        Ok(())
     }
 
     /// The tile grid of a cube: tiles per axis, tile-number strides and
@@ -5573,6 +5724,13 @@ pub struct NewColumn {
     pub manager: NewManager,
 }
 
+impl NewColumn {
+    /// Whether every cell has the shape given here.
+    fn fixed(&self) -> bool {
+        self.array && self.option & 4 != 0 && !self.shape.is_empty()
+    }
+}
+
 /// The kill harness runs only in the Rust test executable.
 #[inline]
 pub(crate) fn boundary(_phase: &str, _event: &str) {
@@ -5621,10 +5779,30 @@ impl TableWriter {
     /// Open an existing table for writing, taking casacore's write lock
     /// (`attempts` tries, `wait` apart).
     pub fn open(path: impl AsRef<Path>, attempts: u32, wait: std::time::Duration) -> Result<Self> {
+        Self::open_with(path.as_ref(), attempts, wait, true)
+    }
+
+    /// [`TableWriter::open`] to ask only what a write would refuse
+    /// ([`TableWriter::check_put`], [`TableWriter::check_add_column`]), then
+    /// [`TableWriter::discard`]: no file of the table is made or changed.
+    pub fn open_to_check(
+        path: impl AsRef<Path>,
+        attempts: u32,
+        wait: std::time::Duration,
+    ) -> Result<Self> {
+        Self::open_with(path.as_ref(), attempts, wait, false)
+    }
+
+    fn open_with(
+        table_dir: &Path,
+        attempts: u32,
+        wait: std::time::Duration,
+        create: bool,
+    ) -> Result<Self> {
         if cfg!(target_endian = "big") {
             return err("writing tables on a big-endian host is not supported (E5)");
         }
-        let table_dir = path.as_ref().to_path_buf();
+        let table_dir = table_dir.to_path_buf();
         let mut lock = LockFile::acquire(&table_dir, attempts, wait)?;
         let dat = TableDat::parse(&std::fs::read(table_dir.join("table.dat"))?)?;
         check_storage(&table_dir, &dat)?;
@@ -5637,14 +5815,24 @@ impl TableWriter {
         };
         let dir = mf.as_ref().map_or(table_dir.clone(), |m| m.staging.clone());
 
-        let lock_bytes = lock.contents()?;
-        let nrows = match SyncRecord::parse(&lock_bytes)? {
-            Some(s) if s.nrows > 0 => s.nrows,
-            _ => dat.nrows,
-        };
         let log = mf.as_ref().map(|m| m.log.clone());
-        let mgrs =
-            crate::multifile::with_log(log.as_ref(), || Self::open_managers(&dir, &dat, nrows))?;
+        let opened = crate::multifile::with_log(log.as_ref(), || {
+            let nrows = match SyncRecord::parse(&lock.contents()?)? {
+                Some(s) if s.nrows > 0 => s.nrows,
+                _ => dat.nrows,
+            };
+            Ok((nrows, Self::open_managers(&dir, &dat, nrows, create)?))
+        });
+        let (nrows, mgrs) = match opened {
+            Ok(opened) => opened,
+            Err(e) => {
+                // Leave no unpacked files behind.
+                if let Some(mf) = &mf {
+                    let _ = mf.close();
+                }
+                return Err(e);
+            }
+        };
         Ok(TableWriter {
             dir: table_dir,
             lock: Some(lock),
@@ -5662,8 +5850,9 @@ impl TableWriter {
         })
     }
 
-    /// The managers of a table opened for writing.
-    fn open_managers(dir: &Path, dat: &TableDat, nrows: u64) -> Result<Vec<Mgr>> {
+    /// The managers of a table opened for writing; without `create`, a missing
+    /// array file of an IncrementalStMan is not made.
+    fn open_managers(dir: &Path, dat: &TableDat, nrows: u64, create: bool) -> Result<Vec<Mgr>> {
         let dir = dir.to_path_buf();
         let mut mgrs = Vec::with_capacity(dat.managers.len());
         for (slot, (kind, seq)) in dat.managers.iter().enumerate() {
@@ -5699,6 +5888,12 @@ impl TableWriter {
                             cols.push(crate::ism::ism_col(c, b)?);
                         }
                     }
+                    let arrays = dir.join(format!("table.f{seq}i"));
+                    let writable = create || std::fs::metadata(&arrays).is_ok_and(|m| m.len() > 0);
+                    if !writable {
+                        // A write opens the file of every such manager.
+                        check_writable(&dir.join(format!("table.f{seq}")))?;
+                    }
                     Mgr::Ism(Box::new(crate::ism::IsmW::open(
                         &dir,
                         *seq,
@@ -5706,7 +5901,7 @@ impl TableWriter {
                         cols,
                         nrows,
                         !dat.little_endian,
-                        true,
+                        writable,
                     )?))
                 }
                 "MemoryStMan" => Mgr::Msm,
@@ -5817,6 +6012,10 @@ impl TableWriter {
         for m in &self.mgrs {
             if let Mgr::Other(reason) = m {
                 return err(format!("rows cannot be added: {reason}"));
+            }
+            // Before any manager has added them.
+            if matches!(m, Mgr::Tsm(_)) && self.nrows.saturating_add(n) > 0x7fff_ffff {
+                return err("tiled managers of 2^31 rows or more are not supported");
             }
         }
         let old = self.nrows;
@@ -6014,6 +6213,17 @@ impl TableWriter {
         })
     }
 
+    /// Only for preserving unselected bytes during a marked model write.
+    /// Use the current reader, since each flush can change the manager index.
+    pub(crate) fn read_model_storage(
+        &mut self,
+        name: &str,
+        start: u64,
+        count: u64,
+    ) -> Result<ColumnData> {
+        self.read_direct(|t| t.read_storage(name, start, count, None))
+    }
+
     /// Flush, then read rows of a column with the task E reader, without
     /// touching `table.lock` (which would drop this process's lock).
     pub fn read_column(&mut self, name: &str, start: u64, count: u64) -> Result<ColumnData> {
@@ -6134,17 +6344,15 @@ impl TableWriter {
         self.put_rows(name, start, count, shape, data, false)
     }
 
-    /// `put_column`, or with `cell` one cell as `ArrayColumn::put` writes
-    /// it (an IncrementalStMan indirect column reads the row's shape first).
-    fn put_rows(
-        &mut self,
+    /// The rows, manager, column of the manager and type of a put of numeric
+    /// cells of `shape`, or why the column does not take them.
+    fn put_target(
+        &self,
         name: &str,
         start: u64,
         count: u64,
         shape: &[i64],
-        data: &[u8],
-        cell: bool,
-    ) -> Result<()> {
+    ) -> Result<(u64, usize, usize, DataType)> {
         let count = self.rows(start, count)?;
         let (index, slot, k) = self.binding(name)?;
         let desc = &self.dat.columns[index];
@@ -6157,6 +6365,133 @@ impl TableWriter {
                 "{name}: cell shape {shape:?} does not fit the column"
             ));
         }
+        Ok((count, slot, k, dtype))
+    }
+
+    /// What a data manager refuses of a put, from what it holds in memory:
+    /// every put asks this first, and `check_put` asks it alone.
+    #[allow(clippy::too_many_arguments)]
+    fn check_manager(
+        &self,
+        name: &str,
+        slot: usize,
+        k: usize,
+        (start, count): (u64, u64),
+        shape: &[i64],
+        dtype: DataType,
+        defined: bool,
+    ) -> Result<BTreeSet<i32>> {
+        match &self.mgrs[slot] {
+            Mgr::Ssm(s) => s.check_shape(k, shape).map(|()| BTreeSet::new()),
+            Mgr::Ism(s) => s.check_shape(k, shape).map(|()| BTreeSet::new()),
+            Mgr::Tsm(t) => {
+                if DataType::from_code(t.h.dtypes[k])? != dtype {
+                    err("tiled header type mismatches the column")
+                } else if t.roles[k] == TsmRole::Data {
+                    t.check_cells(start, count, shape, defined)
+                } else {
+                    Ok(BTreeSet::new())
+                }
+            }
+            Mgr::Msm => Ok(BTreeSet::new()),
+            Mgr::Other(reason) => err(reason.clone()),
+        }
+        .map_err(|e| MsError(format!("{name}: {e}")))
+    }
+
+    /// Refuse, changing nothing, a table whose `table.dat` cannot be
+    /// replaced, as closing the writer does even without a put.
+    pub fn check_close(&self) -> Result<()> {
+        check_replaceable(&self.dir, "table.dat")
+    }
+
+    /// Refuse, changing nothing, what [`TableWriter::put_column`] of these
+    /// rows would refuse for the table's structure; with `read`, also what
+    /// reading them first as cells of `shape` would. A failing disk or a
+    /// damaged data file can still stop the write itself.
+    pub fn check_put(
+        &mut self,
+        name: &str,
+        start: u64,
+        count: u64,
+        shape: &[i64],
+        read: bool,
+    ) -> Result<()> {
+        let (count, slot, k, dtype) = self.put_target(name, start, count, shape)?;
+        let rows = (start, count);
+        let files = self.check_manager(name, slot, k, rows, shape, dtype, read)?;
+        let named = |e: MsError| MsError(format!("{name}: {e}"));
+        // A put finds these out row by row, from the array file. Only a
+        // fixed-shape StandardStMan row cannot be given an array of `shape`.
+        let fixed = match &self.mgrs[slot] {
+            Mgr::Ssm(s) if s.cols[k].kind == SsmKind::Indirect => s.cols[k].fixed.is_some(),
+            Mgr::Ism(s) if matches!(s.cols[k].kind, crate::ism::IsmKind::Indirect(_)) => false,
+            Mgr::Tsm(t) => {
+                if t.roles[k] != TsmRole::Data {
+                    return err(format!(
+                        "{name}: a coordinate or id of its tiled manager, not a data column"
+                    ));
+                }
+                return t.check_files(&files).map_err(named);
+            }
+            _ => return Ok(()),
+        };
+        let seq = self.dat.managers[slot].1;
+        let arrays = self.files.join(format!("table.f{seq}i"));
+        if arrays.exists() {
+            check_writable(&arrays).map_err(named)?;
+        }
+        let expected = (fixed || read).then_some(shape);
+        self.read_direct(|t| t.check_arrays(name, start, count, expected))
+            .map_err(named)
+    }
+
+    /// Refuse, changing nothing, new values in `rows` (ascending) of a
+    /// column of values in an IncrementalStMan that would find no room in
+    /// its buckets. The puts are tried on a copy in memory, with values that
+    /// equal none there; the table must have no unflushed changes.
+    pub fn check_room(&self, name: &str, rows: &[u64]) -> Result<()> {
+        let (index, slot, k) = self.binding(name)?;
+        let Mgr::Ism(s) = &self.mgrs[slot] else {
+            return Ok(());
+        };
+        if !matches!(s.cols[k].kind, crate::ism::IsmKind::Values(_)) {
+            return Ok(());
+        }
+        let seq = self.dat.bindings[index].seq;
+        let cols = self
+            .dat
+            .columns
+            .iter()
+            .zip(&self.dat.bindings)
+            .filter(|(_, b)| b.seq == seq)
+            .map(|(c, b)| crate::ism::ism_col(c, b))
+            .collect::<Result<_>>()?;
+        crate::ism::IsmW::open(
+            &self.files,
+            seq,
+            &self.dat.blobs[slot],
+            cols,
+            self.nrows,
+            !self.dat.little_endian,
+            false,
+        )?
+        .rehearse(k, rows)
+        .map_err(|e| MsError(format!("{name}: {e}")))
+    }
+
+    /// `put_column`, or with `cell` one cell as `ArrayColumn::put` writes
+    /// it (an IncrementalStMan indirect column reads the row's shape first).
+    fn put_rows(
+        &mut self,
+        name: &str,
+        start: u64,
+        count: u64,
+        shape: &[i64],
+        data: &[u8],
+        cell: bool,
+    ) -> Result<()> {
+        let (count, slot, k, dtype) = self.put_target(name, start, count, shape)?;
         let expect = count as usize * product(shape) * dtype.native_size();
         if data.len() != expect {
             return err(format!(
@@ -6164,42 +6499,25 @@ impl TableWriter {
                 data.len()
             ));
         }
+        self.check_manager(name, slot, k, (start, count), shape, dtype, false)?;
         let result = match &mut self.mgrs[slot] {
             Mgr::Ssm(s) => s.put(k, start, count, shape, data),
             Mgr::Ism(s) => s.put(k, start, count, shape, data, cell),
             Mgr::Tsm(t) => {
-                if DataType::from_code(t.h.dtypes[k])? != dtype {
-                    return err(format!("{name}: tiled header type mismatches the column"));
-                }
-                // A variable-shape TiledShapeStMan row gets its hypercube
-                // when its shape is first set (`setShape`); a row that has
-                // one cannot change shape (as in casacore). A TiledCellStMan
-                // row gets a cube of the new shape whenever its shape
-                // changes (`canChangeShape`).
+                // The rows without a cell of this shape that `check_cells`
+                // let through.
                 let data_col = t.roles[k] == TsmRole::Data;
                 if data_col && t.h.is_cell() {
                     for row in start..start + count {
                         if t.cell_shape(row).as_deref() != Some(shape) {
-                            if t.fixed_cell.is_some() {
-                                return err(format!(
-                                    "{name}: the column has a fixed shape, not {shape:?}"
-                                ));
-                            }
                             t.set_cell_shape(row, shape)?;
                         }
                     }
                 }
                 if data_col && t.h.is_shape() && t.fixed_cell.is_none() {
                     for row in start..start + count {
-                        match t.cell_shape(row) {
-                            None => t.set_shape(row, shape)?,
-                            Some(s) if s != shape => {
-                                return err(format!(
-                                    "{name}: row {row} has the shape {s:?}; a TiledShapeStMan \
-                                     cell cannot change shape (as in casacore)"
-                                ));
-                            }
-                            Some(_) => {}
+                        if t.cube_of(row).0 == 0 {
+                            t.set_shape(row, shape)?;
                         }
                     }
                 }
@@ -6268,7 +6586,7 @@ impl TableWriter {
 
     /// Whether a data manager of this name exists (StandardStMan blob name
     /// or tiled hypercolumn name; other managers' blobs name them too).
-    pub(crate) fn manager_name_used(&self, name: &str) -> bool {
+    fn manager_name_used(&self, name: &str) -> bool {
         self.dat.blobs.iter().any(|b| {
             let mut c = Cursor::new(b, true);
             c.magic().is_ok() && c.start().is_ok() && c.string().is_ok_and(|n| n == name)
@@ -6279,6 +6597,43 @@ impl TableWriter {
         })
     }
 
+    /// Refuse, changing nothing, what [`TableWriter::add_column`] refuses of
+    /// the name and of a tiled column.
+    pub fn check_add_column(&self, spec: &NewColumn) -> Result<()> {
+        self.guard()?;
+        if self.dat.column(&spec.name).is_ok() {
+            return err(format!("column {} already exists", spec.name));
+        }
+        check_replaceable(&self.dir, "table.dat")?;
+        match &spec.manager {
+            NewManager::Default => {}
+            NewManager::Standard { name, .. } => {
+                if self.manager_name_used(name) {
+                    return err(format!("data manager name {name} is already used"));
+                }
+            }
+            NewManager::TiledColumn { name, tile } | NewManager::TiledShape { name, tile } => {
+                if !spec.fixed() {
+                    return err("tiled columns are added with a fixed shape only (E4/E5)");
+                }
+                // `TsmHeader::writable`: the header of more rows is not written.
+                if self.nrows == 0 || self.nrows > 0x7fff_ffff {
+                    return err("tiled columns are added to tables of 1 to 2^31-1 rows");
+                }
+                if self.manager_name_used(name) {
+                    return err(format!("data manager name {name} is already used"));
+                }
+                if tile.len() != spec.shape.len() + 1 || tile.iter().any(|&t| t < 1) {
+                    return err(format!(
+                        "tile shape {tile:?} does not fit cells of {:?} and a row axis",
+                        spec.shape
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// `addcols` of one column.
     pub fn add_column(&mut self, spec: &NewColumn) -> Result<()> {
         let log = self.mf.as_ref().map(|m| m.log.clone());
@@ -6286,10 +6641,7 @@ impl TableWriter {
     }
 
     fn add_column_in(&mut self, spec: &NewColumn) -> Result<()> {
-        self.guard()?;
-        if self.dat.column(&spec.name).is_ok() {
-            return err(format!("column {} already exists", spec.name));
-        }
+        self.check_add_column(spec)?;
         let dm_type = if spec.dm_type.is_empty() {
             "StandardStMan".to_string()
         } else {
@@ -6324,7 +6676,7 @@ impl TableWriter {
             keywords: crate::aipsio::Record::default(),
             derived,
         };
-        let fixed = spec.array && spec.option & 4 != 0 && !spec.shape.is_empty();
+        let fixed = spec.fixed();
         let mut binding = ColBinding {
             original_name: spec.name.clone(),
             seq: 0,
@@ -6354,9 +6706,6 @@ impl TableWriter {
                 bucket_size,
                 cache,
             } => {
-                if self.manager_name_used(name) {
-                    return err(format!("data manager name {name} is already used"));
-                }
                 let seq = self.dat.seq_count;
                 binding.seq = seq;
                 let col = ssm_col(&desc, &binding)?;
@@ -6381,22 +6730,8 @@ impl TableWriter {
             }
             NewManager::TiledColumn { name, tile } | NewManager::TiledShape { name, tile } => {
                 let column = matches!(spec.manager, NewManager::TiledColumn { .. });
-                if !fixed {
-                    return err("tiled columns are added with a fixed shape only (E4/E5)");
-                }
-                if self.nrows == 0 || self.nrows > u64::from(u32::MAX) {
-                    return err("tiled columns are added to tables of 1 to 2^32-1 rows");
-                }
-                if self.manager_name_used(name) {
-                    return err(format!("data manager name {name} is already used"));
-                }
                 let mut cube_shape = spec.shape.clone();
                 cube_shape.push(self.nrows as i64);
-                if tile.len() != cube_shape.len() || tile.iter().any(|&t| t < 1) {
-                    return err(format!(
-                        "tile shape {tile:?} does not fit the cube {cube_shape:?}"
-                    ));
-                }
                 // `TSMCube::adjustTileShape`: a tile axis is at most the cube's;
                 // the header keeps the tile shape as given.
                 let cube_tile: Vec<i64> = tile
@@ -6494,6 +6829,33 @@ impl TableWriter {
         Ok(())
     }
 
+    /// An open_to_check writer holds the lock but leaves an IncrementalStMan
+    /// with no array file read-only. Upgrade that manager only after every
+    /// member passed preflight, without dropping the lock.
+    pub(crate) fn enable_model_puts(&mut self, name: &str) -> Result<()> {
+        let (index, slot, _) = self.binding(name)?;
+        let seq = self.dat.bindings[index].seq;
+        if let Mgr::Ism(s) = &self.mgrs[slot]
+            && !std::fs::metadata(self.files.join(format!("table.f{seq}i")))
+                .is_ok_and(|m| m.len() > 0)
+        {
+            let log = self.mf.as_ref().map(|m| m.log.clone());
+            let manager = crate::multifile::with_log(log.as_ref(), || {
+                crate::ism::IsmW::open(
+                    &self.files,
+                    seq,
+                    &self.dat.blobs[slot],
+                    s.cols.clone(),
+                    self.nrows,
+                    !self.dat.little_endian,
+                    true,
+                )
+            })?;
+            self.mgrs[slot] = Mgr::Ism(Box::new(manager));
+        }
+        Ok(())
+    }
+
     /// A prediction owns this session through close. Neither close nor Drop
     /// may retry a failed publication, or flush after a failed preflight.
     pub(crate) fn explicit_publication(&mut self) {
@@ -6586,19 +6948,34 @@ impl TableWriter {
         self.reader = None;
         self.read_files.clear();
         if self.mf.is_none() {
-            let (index, _, _) = self.binding(name)?;
+            let (index, slot, _) = self.binding(name)?;
             let stem = format!("table.f{}", self.dat.bindings[index].seq);
-            for entry in std::fs::read_dir(&self.dir)? {
-                let entry = entry?;
-                let file = entry.file_name();
-                if let Some(suffix) = file.to_string_lossy().strip_prefix(&stem)
-                    && (suffix.is_empty() || suffix == "i" || suffix.starts_with("_TSM"))
-                {
-                    OpenOptions::new()
-                        .write(true)
-                        .open(entry.path())?
-                        .sync_all()?;
+            let sync = |path| OpenOptions::new().write(true).open(path)?.sync_all();
+            // Sync the payloads the manager actually opened. Other tile files
+            // may be read-only and outside every checked step (#669).
+            match &self.mgrs[slot] {
+                Mgr::Tsm(t) => {
+                    sync(self.dir.join(stem))?;
+                    for f in t.files.values() {
+                        f.sync_all()?;
+                    }
                 }
+                Mgr::Ssm(s) => {
+                    s.file.sync_all()?;
+                    if let Some(arrays) = &s.arrays {
+                        arrays.io.file.sync_all()?;
+                    }
+                }
+                Mgr::Ism(s) => {
+                    sync(self.dir.join(&stem))?;
+                    if s.cols
+                        .iter()
+                        .any(|c| matches!(c.kind, crate::ism::IsmKind::Indirect(_)))
+                    {
+                        sync(self.dir.join(format!("{stem}i")))?;
+                    }
+                }
+                Mgr::Msm | Mgr::Other(_) => {}
             }
         }
         Ok(())
@@ -6714,6 +7091,15 @@ impl TableWriter {
 }
 
 impl TableWriter {
+    /// Close without writing anything, as if the table was never opened: for
+    /// a writer that only checked ([`TableWriter::open_to_check`]) or that
+    /// refuses before its first change.
+    pub fn discard(mut self) -> Result<()> {
+        let closed = self.mf.as_ref().map_or(Ok(()), |mf| mf.close());
+        self.lock = None;
+        closed
+    }
+
     /// Release the lock and close the files without writing anything more:
     /// the Python binding after a panic (issue #379), when the writer's
     /// state may be inconsistent and `Drop`'s flush could write it.
@@ -7627,6 +8013,42 @@ mod tests {
             8
         );
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// Rows the row map covers but the manager does not have are refused, in
+    /// a put that starts within the rows it has.
+    #[test]
+    fn cells_past_the_managers_rows_are_refused() {
+        let cell = [4, 8];
+        for fixed in [false, true] {
+            let dir = scratch_dir(if fixed { "past-fixed" } else { "past" });
+            let mut t = TsmW::create(
+                &dir,
+                0,
+                false,
+                "T",
+                vec![DataType::Bool.code()],
+                fixed.then(|| cell.to_vec()),
+                2,
+                vec![4, 8, 4],
+                false,
+            )
+            .unwrap();
+            t.add_rows(12).unwrap();
+            if !fixed {
+                for row in 0..12 {
+                    t.set_shape(row, &cell).unwrap();
+                }
+            }
+            assert!(t.check_cells(0, 12, &cell, false).is_ok());
+            t.h.nrows = 8;
+            assert!(t.check_cells(0, 8, &cell, false).is_ok());
+            for (start, count) in [(0, 12), (6, 3)] {
+                let refused = t.check_cells(start, count, &cell, false).unwrap_err();
+                assert!(refused.0.contains("row 8 beyond the 8 rows"), "{refused}");
+            }
+            std::fs::remove_dir_all(dir).unwrap();
+        }
     }
 
     #[test]

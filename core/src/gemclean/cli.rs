@@ -682,6 +682,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         ..MultiscaleSettings::default()
     };
     let (mut ms_on, mut ms_option) = (false, None::<&str>);
+    let (mut size_given, mut scale_given) = (false, false);
     let mut i = 0;
     let mut positional = Vec::new();
     let (mut mgain_given, mut misfit_given, mut to_threshold) = (false, false, false);
@@ -720,8 +721,12 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                     return Err("gemclean images square fields: -size W H needs W = H".into());
                 }
                 a.size = w;
+                size_given = true;
             }
-            "-scale" => a.scale = parse_angle(&value(&mut i)?)?,
+            "-scale" => {
+                a.scale = parse_angle(&value(&mut i)?)?;
+                scale_given = true;
+            }
             "-weight" => {
                 a.weight = match value(&mut i)?.as_str() {
                     "natural" => WeightClass::Natural,
@@ -1046,13 +1051,11 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     a.ms_list = positional.iter().map(PathBuf::from).collect();
     // -predict takes the size and scale from the model images (and checks
     // them against -size and -scale when given).
-    if !(a.predict && a.size == 0) && (a.size < 2 || !a.size.is_multiple_of(2)) {
+    if (size_given || !a.predict) && (a.size < 2 || !a.size.is_multiple_of(2)) {
         return Err("-size must be an even number of pixels".into());
     }
-    if !(a.predict && a.scale == 0.0)
-        && a.scale.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater)
-    {
-        return Err("-scale must be positive".into());
+    if (scale_given || !a.predict) && !(a.scale > 0.0 && a.scale.is_finite()) {
+        return Err("-scale must be positive and finite".into());
     }
     doppler_options(&mut a)?;
     if a.channels_out == 0 || a.average_channels == 0 {
@@ -1613,7 +1616,7 @@ fn deconvolve<T: Real + Send + Sync>(
             theoretic.map_or(0.0, |b| b / args.scale),
             masking,
         )?;
-        print_multiscale(&out, theoretic);
+        print_multiscale(&out, theoretic, 0);
         report_masking(args, &[out.joined.auto.as_ref()], &[&out.joined.integrated])?;
         if args.save_masks {
             save_masks(args, scale_masks(&out))?;
@@ -1787,7 +1790,16 @@ fn report_masking(
 }
 
 /// WSClean's theoretic beam and the multiscale summary.
-fn print_multiscale(out: &multiscale::Multiscale, theoretic: Option<f64>) {
+fn print_multiscale(out: &multiscale::Multiscale, theoretic: Option<f64>, group: usize) {
+    let run = &out.joined.integrated;
+    if run.stop == StopReason::Diverged
+        && let Some(c) = run.cycles.last()
+    {
+        eprintln!(
+            "warning: gemclean multiscale Diverged in report cycle {}, channel group {group}, Q before {:e}, Q after {:e}",
+            c.index, c.q_before, c.q_after
+        );
+    }
     println!(
         "multiscale: theoretic beam {:.4}\" ({:.4} pixels), {} scales, {} sub-minor loops, end {:?}",
         theoretic.map_or(f64::NAN, |b| b.to_degrees() * 3600.0),
@@ -3505,8 +3517,8 @@ fn deconvolve_channels<T: Real + Send + Sync>(
             }
         }
         memory::mark("clean: end");
-        for r in &runs {
-            print_multiscale(r, theoretic);
+        for (group, r) in runs.iter().enumerate() {
+            print_multiscale(r, theoretic, group);
         }
         if args.save_masks {
             save_masks(args, scale_masks(&runs[0]))?;
@@ -3711,7 +3723,7 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
             masking,
         )?;
         let theoretic = (beam_pixels > 0.0).then_some(beam_pixels * args.scale);
-        print_multiscale(&r, theoretic);
+        print_multiscale(&r, theoretic, 0);
         let json = r.to_json(ms, theoretic);
         (r.joined, json)
     } else {

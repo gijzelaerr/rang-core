@@ -540,6 +540,44 @@ def test_killed_gemclean_refuses_gaincal(tmp_path, existing, predict_only):
 
 
 @needs_test_bin
+def test_joint_retry_checks_unselected_initialization_before_mark(tmp_path, capfd):
+    """#669 and #682. A created column still needs every row zeroed on retry."""
+    a = tiny_ms(tmp_path / "a.ms")
+    b = shutil.copytree(a, tmp_path / "b.ms")
+    with core_ms_write.open_table(b, readonly=False) as t:
+        t.putcol("FIELD_ID", np.ones(t.nrows(), np.int32))
+    sky = tmp_path / "sky"
+    write_fits(f"{sky}-model.fits", np.eye(32), 2.0 / 3600, (0.0, -1.0))
+    args = ["-predict", "-name", str(sky), "-field", "0", "-j", "1", str(a), str(b)]
+    old = set(b.glob("table.f*_TSM*"))
+    _kill_model(args, "schema after flush", 2)
+    (tile,) = set(b.glob("table.f*_TSM*")) - old
+
+    def snapshot():
+        return {
+            p: p.read_bytes() for ms in (a, b) for p in ms.rglob("*") if p.is_file()
+        }
+
+    before = snapshot()
+    mode = tile.stat().st_mode
+    tile.chmod(0o444)
+    try:
+        if os.access(tile, os.W_OK):
+            pytest.skip("read-only tile is writable by this user")
+        capfd.readouterr()
+        assert core.extension().gemclean_main(args) == 2
+        assert tile.name in capfd.readouterr().err
+        assert snapshot() == before
+    finally:
+        tile.chmod(mode)
+    assert core.extension().gemclean_main(args) == 0
+    for ms in (a, b):
+        assert "SNEL_PENDING" not in _aipsio.table_keywords(ms)
+    with core_ms.open_table(b) as t:
+        assert not t.getcol("MODEL_DATA").any()
+
+
+@needs_test_bin
 def test_joint_kill_local_rows_and_gaincal(tmp_path):
     seed = tiny_ms(tmp_path / "seed.ms")
     a, b = tmp_path / "a.ms", tmp_path / "b.ms"
