@@ -1,0 +1,40 @@
+{
+ "ratios": {
+  "wall_s": 0.7975814056692738,
+  "cpu_s": 0.6838976932109074,
+  "deconvolution_cpu_s": 0.20568633132766292
+ },
+ "inside": {
+  "wall_s": true,
+  "cpu_s": true,
+  "deconvolution_cpu_s": true
+ },
+ "threshold_stops": true,
+ "rc": [
+  0,
+  0
+ ],
+ "stands": true,
+ "neighbour": {
+  "R-1": [
+   0.28,
+   0.63
+  ],
+  "RF-1": [
+   0.28,
+   0.65
+  ]
+ },
+ "R-1_fits": {
+  "files": 60,
+  "identical": 60,
+  "only_new": 0,
+  "only_old": 0
+ },
+ "RF-1_fits": {
+  "files": 60,
+  "identical": 60,
+  "only_new": 0,
+  "only_old": 0
+ }
+}

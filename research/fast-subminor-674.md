@@ -115,3 +115,19 @@ Next, as frozen: if it counts, repeat the L-band row (fast-subminor-r3) with the
   - thread placement (cores busy per stage);
   - fewer busy cores after the shorter CLEAN.
   If neither explains them, "not known" is written.
+
+## Check pair on `9a7c0288` (2026-12-26, nash): **the row stands for main**
+
+Run under amendment 1, in `nash:~/rang-data/outputs/20261226-r3m/uhf/`, with the build `venv-M9a7` (`9a7c0288`). R-1 ran from 11:30 to 11:53 SAST and RF-1 from 11:53 to 12:11. Both had rc 0 and both counted as valid for cost. The mean neighbour load was 0.28 cores, with a p95 of 0.63–0.65.
+
+| RF/R | New pair | Frozen range | Inside |
+| --- | ---: | ---: | --- |
+| wall | 0.7976 (1,006.5 / 1,261.9 s) | 0.7865–0.8054 | yes |
+| CPU | 0.6839 (9,377 / 13,712 s) | 0.6824–0.6854 | yes |
+| deconvolution CPU | 0.2057 (1,207 / 5,867 s) | 0.1994–0.2093 | yes |
+
+- Every image of both runs ends on a genuine `Threshold`.
+- Reported, not gated: all 60 FITS of each run are byte-identical to the same run at `c5f9e261`. The source changes between the two commits change neither the pixels nor, within the frozen range, the timing.
+- So, under amendment 1's rule, the row above stands for main `9a7c0288`.
+- Receipts are in [receipts-9a7/](results/fast-subminor-674/receipts-9a7/).
+- The slower degrid, grid and image (other) stages in RF are read from the L-band runs of fast-subminor-r3 amendment 3, which are running on the same build.

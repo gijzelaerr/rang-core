@@ -1,0 +1,29 @@
+{
+ "arm": "RF",
+ "binding": [
+  "numactl",
+  "--physcpubind=5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35",
+  "--membind=1"
+ ],
+ "build": "9a7c0288fee6fd32e1f281afff232143dbd7ee6f",
+ "cmd": [
+  "bash",
+  "/home/gijs/Worktrees/rang/fsd-674/research/results/cpu-430/r-cpu.sh",
+  "/home/gijs/rang-data/outputs/20261226-r3m/uhf/RF-1",
+  "/home/gijs/rang-data/outputs/20261226-r3m/venv-M9a7",
+  "/home/gijs/rang-data/outputs/20261226-r3m/uhf/cfg-RF.yaml",
+  "16"
+ ],
+ "env": {
+  "SNEL_GEMCLEAN_TRACE": "1",
+  "SNEL_WGRIDDER_TIMING": "1"
+ },
+ "harness": "ad640d5c12017cf5efb1adc6e1c16cdb5adf0381",
+ "name": "RF-1",
+ "numastat_after": "                           node0           node1\nnuma_hit            421712890420    425189387258\nnuma_miss            56252786754     58840779249\nnuma_foreign         58752753783     56206374390\ninterleave_hit               491             493\nlocal_node          420101730285    422406023984\nother_node           55127960773     59289504061\n",
+ "numastat_before": "                           node0           node1\nnuma_hit            421709756683    425032973175\nnuma_miss            56252786754     58840779249\nnuma_foreign         58752753783     56206374390\ninterleave_hit               491             493\nlocal_node          420098596560    422250800025\nother_node           55127960773     59289504060\n",
+ "quota": "                  9130G  10240G  10240G           1602k       0       0",
+ "rc": 0,
+ "stage_s": 48.3,
+ "uptime": "11:54:01 up 48 days, 15:49,  9 users,  load average: 4.54, 9.53, 8.29"
+}
