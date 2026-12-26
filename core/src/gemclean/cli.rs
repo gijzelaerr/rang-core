@@ -446,6 +446,8 @@ struct Args {
     stop_tolerance: f64,
     /// `-fast-subminor` (issue #541): radler's sub-minor candidate set.
     fast_subminor: bool,
+    /// `-stale-rule` was given.
+    stale_given: bool,
     /// `-radler-residual` (issue #541): the dual continued loop from radler's residual.
     radler_residual: bool,
     memory_report: bool,
@@ -636,6 +638,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         lazy_bounds: true,
         stop_tolerance: 0.0,
         fast_subminor: false,
+        stale_given: false,
         radler_residual: false,
         memory_report: false,
         memory_limit: None,
@@ -1015,6 +1018,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         i += 1;
     }
     // The rule does not depend on the order of the flags.
+    a.stale_given = stale_rho.is_some();
     a.cycle_stop = if certified {
         CycleStop::Certified { kappa }
     } else if to_threshold {
@@ -1719,12 +1723,24 @@ fn budget_log(o: &gemclean::Outcome) -> String {
     )
 }
 
+impl Args {
+    /// Whether a smaller `-mgain` makes every cycle shallower. The other rules
+    /// do not read it, and `-stale-rule` does so in the first cycle only.
+    fn mgain_helps(&self) -> bool {
+        match self.cycle_stop {
+            CycleStop::PeakFraction(_) => true,
+            CycleStop::MeasuredStale { .. } => !self.stale_given,
+            _ => false,
+        }
+    }
+}
+
 /// One warning line when a run's major cycles lost more than
 /// `LOST_SHARE_LIMIT` of the misfit decrease they predicted (#678), or `None`.
 /// `groups` holds the label and the cycles of every group that did, out of
 /// `total` cleaned separately; the worst one is named.
 fn lost_share_warning(
-    rule: CycleStop,
+    mgain: bool,
     groups: &[(String, gemclean::LostShare)],
     total: usize,
 ) -> Option<String> {
@@ -1746,12 +1762,10 @@ fn lost_share_warning(
             100.0 * l.worst
         ),
     };
-    // -mgain sets the depth of a cycle under these two rules only.
-    let advice = match rule {
-        CycleStop::PeakFraction(_) | CycleStop::MeasuredStale { .. } => {
-            "A smaller -mgain makes the cycles shallower"
-        }
-        _ => "Shallower cycles help: use -mgain in place of the cycle rule given",
+    let advice = if mgain {
+        "A smaller -mgain makes the cycles shallower"
+    } else {
+        "Shallower cycles help: use -mgain in place of the cycle rule given"
     };
     Some(format!(
         "warning: gemclean {what} in report cycle {}{place}: source fluxes can be wrong. \
@@ -1768,7 +1782,7 @@ fn warn(line: &str) {
 
 /// Print [`lost_share_warning`] for `runs`, the label and outcome of each group.
 fn warn_lost_share<'a>(
-    rule: CycleStop,
+    mgain: bool,
     runs: impl IntoIterator<Item = (String, &'a gemclean::Outcome)>,
 ) {
     let mut total = 0;
@@ -1780,7 +1794,7 @@ fn warn_lost_share<'a>(
             lost.extend(o.lost_share().map(|l| (label, l)));
         }
     }
-    if let Some(w) = lost_share_warning(rule, &lost, total) {
+    if let Some(w) = lost_share_warning(mgain, &lost, total) {
         warn(&w);
     }
 }
@@ -2337,7 +2351,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         outcome.timings.major,
         budget_log(&outcome)
     );
-    warn_lost_share(args.cycle_stop, [(String::new(), &outcome)]);
+    warn_lost_share(args.mgain_helps(), [(String::new(), &outcome)]);
 
     let t = Instant::now();
     let mut base = fits::wcs_cards(phase_dir.0, phase_dir.1, n, args.scale, &freq);
@@ -3805,7 +3819,7 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
         o.stop,
         budget_log(o)
     );
-    warn_lost_share(args.cycle_stop, [(String::new(), o)]);
+    warn_lost_share(args.mgain_helps(), [(String::new(), o)]);
     let mut fields = vec![
         ("dump", text(&args.ms.display().to_string())),
         ("channels", weights.len().to_string()),
@@ -4162,7 +4176,7 @@ fn run_channels(
             j.q_final / j.q0,
             budget_log(j)
         );
-        warn_lost_share(args.cycle_stop, [(String::new(), j)]);
+        warn_lost_share(args.mgain_helps(), [(String::new(), j)]);
     } else {
         for (k, o) in out.separate.iter().enumerate() {
             println!(
@@ -4175,7 +4189,7 @@ fn run_channels(
             );
         }
         warn_lost_share(
-            args.cycle_stop,
+            args.mgain_helps(),
             out.separate
                 .iter()
                 .enumerate()
@@ -4799,7 +4813,7 @@ fn deconvolve_pols<T: Real + Send + Sync>(
         }
         memory::mark(&format!("group of {}: clean", runs_json.len()));
     }
-    if let Some(w) = lost_share_warning(args.cycle_stop, &lost, runs_json.len()) {
+    if let Some(w) = lost_share_warning(args.mgain_helps(), &lost, runs_json.len()) {
         warn(&w);
     }
     if !kept_dirty.is_empty() {

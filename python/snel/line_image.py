@@ -27,6 +27,7 @@ channel at its own frequency, no restoring beam and the visibility counts
 0. `line cube` stacks them (and blanks them with `blank_empty`).
 """
 
+import json
 import re
 import shutil
 import subprocess
@@ -94,13 +95,35 @@ def _write_empty(template, path, df_hz):
     fits.PrimaryHDU(np.zeros_like(data), h).writeto(path, overwrite=True)
 
 
-_GROUP = re.compile(r"(?<= in report cycle )(\d+)(?:, channel (?:group )?(\d+))?")
+# The group a warning names, counted within the batch and in gemclean's order.
+_GROUP = re.compile(r", (?:channel (?:group )?\d+|polarization group \[[\d, ]*\])")
 
 
-def _gemclean(args, log, first=0, plane=0):
+def _affected(report, count):
+    """The planes of a batch of `count` whose CLEAN run lost a cycle or
+    diverged (issue #678), from its report; every plane when that is unknown."""
+    try:
+        r = json.loads(Path(report).read_text(encoding="utf-8"))
+        if "runs" in r:  # per polarisation (or joined ones), then per channel
+            runs = [(i % count, o) for i, o in enumerate(r["runs"])]
+        elif r["run"]:
+            runs = [(0, r["run"])]
+        else:
+            runs = [(c["index"], c["run"]) for c in r["channels"]]
+        found = {
+            k
+            for k, o in runs
+            if o["stop"] == "Diverged" or o["major_cycles_over_lost_share"]
+        }
+    except (OSError, ValueError, KeyError, TypeError):
+        found = None
+    return sorted(found) if found else list(range(count))
+
+
+def _gemclean(args, log, plane=0, count=1):
     """gemclean in its own process (its memory is returned at the end).
-    `first` is the MS channel of the batch's channel 0 and `plane` its plane
-    in the cube: gemclean's warnings count channels from the batch's start."""
+    `args` starts with -name. The batch makes `count` planes of the cube from
+    `plane` on; gemclean's warnings are repeated with the planes they are for."""
     command = [sys.executable, "-m", "snel.gemclean", *map(str, args)]
     done = subprocess.run(
         command,
@@ -119,14 +142,16 @@ def _gemclean(args, log, first=0, plane=0):
         if _NO_WEIGHT in tail:
             raise EmptyChannel(message, None)
         raise LineImageError(message)
-
-    def named(m):
-        k = int(m[2] or 0)
-        return f"{m[1]}, input channel {first + k}, output plane {plane + k}"
-
-    for line in done.stderr.splitlines():
-        if line.startswith("warning: gemclean "):  # issue #678
-            log(_GROUP.sub(named, line))
+    warnings = [
+        line
+        for line in done.stderr.splitlines()
+        if line.startswith("warning: gemclean ")
+    ]
+    if warnings:
+        found = _affected(f"{args[1]}-report.json", count)
+        planes = ", ".join(str(plane + k) for k in found)
+        for line in warnings:
+            log(f"{_GROUP.sub('', line)}; output plane {planes}")
     last = done.stdout.strip().splitlines()[-1:] or [""]
     log(last[0])
 
@@ -224,7 +249,7 @@ def run(
             say(f"line image: channels {lo}~{hi - 1}")
             nbatch += 1
             try:
-                _gemclean([*args, *gemclean_args, ms], say, lo, lo - start)
+                _gemclean([*args, *gemclean_args, ms], say, lo - start, hi - lo)
             except EmptyChannel as exc:
                 if exc.k is None and hi - lo > 1:
                     # No weight in the batch, channel not named: one by one.

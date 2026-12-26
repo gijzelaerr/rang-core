@@ -12,6 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from astropy.io import fits
 from snel import core_ms_write, core_pipeline, line_image, watch
 
 HERE = Path(__file__).resolve().parent
@@ -245,13 +246,14 @@ def test_the_warning_says_what_the_misfit_did(tmp_path, cell, options, text):
     assert (over[0]["lost_share"] is None) == (cell == 240)
 
 
-def test_the_advice_fits_the_cycle_rule(tmp_path):
+@pytest.mark.parametrize("rule", ["-minor-to-threshold", "-stale-rule 1"])
+def test_the_advice_fits_the_cycle_rule(tmp_path, rule):
     ms = g8.tiny_ms(tmp_path / "tiny.ms")
     _offset_sky(ms, 20)
     argv = [g8.script(), "-name", tmp_path / "img", *WIDE, "-scale", "20asec"]
     i = argv.index("-mgain")
     del argv[i : i + 2]
-    done = g8.run([*argv, "-minor-to-threshold", ms])
+    done = g8.run([*argv, *rule.split(), ms])
     assert done.returncode == 0, done.stderr
     assert "A smaller -mgain" not in done.stderr
     assert "use -mgain in place of the cycle rule given (#678)" in done.stderr
@@ -300,17 +302,38 @@ def test_a_warning_nobody_reads_does_not_stop_the_run(tmp_path, options):
     assert "-report.json" in outputs[0][0]
 
 
-def test_a_line_cube_names_the_input_channel(tmp_path):
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("options", ["", "-pol I,Q", "-pol I,Q -join-polarizations"])
+def test_a_line_cube_names_the_output_plane(tmp_path, options, reverse):
+    """Only one channel holds the sky that loses its cycles; its plane is the
+    one gemclean's image of that channel ends up in, also when the frequencies
+    descend, where gemclean sorts the channels first."""
     ms = g8.tiny_ms(tmp_path / "tiny.ms")
     _offset_sky(ms, 20)
-    options = [o for o in WIDE if o not in ("-j", 2)] + ["-scale", "20asec"]
+    if reverse:
+        with core_ms_write.open_table(ms / "SPECTRAL_WINDOW", readonly=False) as t:
+            t.putcol("CHAN_FREQ", t.getcol("CHAN_FREQ")[:, ::-1])
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        data = t.getcol("DATA")
+        data[:, [c for c in range(data.shape[1]) if c != 2]] *= 1e-6
+        t.putcol("DATA", data)
+        nchan = data.shape[1]
+    given = [o for o in WIDE if o not in ("-j", 2)] + ["-scale", "20asec"]
     said = []
-    line_image.run(ms, tmp_path / "c", options, (1, 4), batch=2, log=said.append)
+    line_image.run(
+        ms, tmp_path / "c", given + options.split(), (1, nchan - 1), 2, log=said.append
+    )
+    bright = nchan - 4 if reverse else 1
+    if not options:  # line image keeps the files of Stokes I only
+        files = [tmp_path / f"c-{k:04d}-model.fits" for k in range(nchan - 2)]
+        assert np.argmax([abs(fits.getdata(f)).max() for f in files]) == bright
     said = [t for t in said if t.startswith("warning: gemclean ")]
-    assert len(said) == 2
-    found = re.search(r"cycle \d+, input channel (\d), output plane (\d) \(", said[0])
-    assert found and int(found[1]) == int(found[2]) + 1 and int(found[1]) in (1, 2)
-    assert re.search(r"cycle \d+, input channel 3, output plane 2:", said[1])
+    assert len(said) == 1 and said[0].endswith(f"(#678); output plane {bright}")
+    assert "channel" not in said[0] and "polarization" not in said[0]
+
+
+def test_a_line_cube_without_a_report_names_the_batch(tmp_path):
+    assert line_image._affected(tmp_path / "none.json", 3) == [0, 1, 2]
 
 
 def test_the_pipeline_repeats_gemcleans_warning(tmp_path):
