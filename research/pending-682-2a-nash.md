@@ -5,7 +5,7 @@ Written 2026-12-26, before any timed run. It times an engineering change and mak
 ## Arms
 
 - **B**: main `f0d0b3ca`, which is 2a's base.
-- **P**: the commit of `codex/682-step2a` that holds this note (`d23c1ef3` or later; amended 2026-12-26 before any run, for the hint fix). The harness reads it with `git rev-parse HEAD` in its own checkout and records it.
+- **P**: the commit of `codex/682-step2a` that holds this note (`d23c1ef3` or later; amended 2026-12-26 before any run, for the hint fix and a docs-only limits list). The harness reads it with `git rev-parse HEAD` in its own checkout and records it.
 
 Both are built on nash with speed-main-vs-070's `speed.build`.
 
