@@ -1,15 +1,20 @@
 # SPDX-License-Identifier: MIT
-"""#682 step 1. Only tests publish SNEL_PENDING, directly on MAIN."""
+"""#682. MAIN read guards and GeMClean model repair."""
 
+import hashlib
 import json
+import os
 import shutil
+import subprocess
 
 import numpy as np
 import pytest
 from snel import (
     applycal,
+    cal_gain,
     core,
     core_fieldcache,
+    core_model,
     core_ms,
     core_ms_write,
     core_pipeline,
@@ -17,7 +22,10 @@ from snel import (
     lightcurve,
     line_stage,
 )
+from snel.formats import _aipsio
 from test_c4b_applycal import NROW, g_table, make_ms
+from test_g6_model import write_fits
+from test_g8_gemclean import tiny_ms
 from test_spectrum_columns_592 import w1
 
 
@@ -272,3 +280,335 @@ def test_inconsistent_coverage(ms, rows, channels, bitmap):
     mark(ms, record(c))
     with pytest.raises(OSError, match="SNEL_PENDING"):
         core_ms.open_table(ms)
+
+
+def _row_digest(ms):
+    names = [
+        "TIME",
+        "ANTENNA1",
+        "ANTENNA2",
+        "FIELD_ID",
+        "DATA_DESC_ID",
+        "SCAN_NUMBER",
+        "ARRAY_ID",
+        "OBSERVATION_ID",
+        "FEED1",
+        "FEED2",
+    ]
+    with core_ms.open_table(ms) as t:
+        rows = np.empty(
+            t.nrows, dtype=[(n, "<f8" if n == "TIME" else "<i4") for n in names]
+        )
+        for name in names:
+            rows[name] = t.getcol(name)
+    return hashlib.sha256(rows.tobytes()).hexdigest()
+
+
+@pytest.mark.parametrize("python", [True, False])
+def test_model_partial_repair_and_gaincal(tmp_path, python):
+    ms = tiny_ms(tmp_path / "x.ms")
+    sky = tmp_path / "sky"
+    image = np.zeros((32, 32))
+    image[16, 16] = 1.5
+    write_fits(f"{sky}-model.fits", image, 2.0 / 3600, (0.0, -1.0))
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        n = t.nrows()
+        t.putcol("SCAN_NUMBER", np.arange(n, dtype=np.int32) % 2 + 1)
+    with core_writeback.WriteBack(ms, stage="test") as w:
+        w.ensure_column("MODEL_DATA", init="zero")
+        w.write("MODEL_DATA", 0, np.full((n, 8, 4), 5 + 7j, np.complex64))
+
+    def predict(scan, lo, hi):
+        if python:
+            core_model.write_model_data(
+                ms, sky, 0, scans=[scan], channel_range=(lo, hi), chunk_rows=24
+            )
+        else:
+            assert (
+                core.extension().gemclean_main(
+                    [
+                        "-predict",
+                        "-name",
+                        str(sky),
+                        "-j",
+                        "1",
+                        "-wgridder-accuracy",
+                        "1e-6",
+                        "-scans",
+                        str(scan),
+                        "-channel-range",
+                        str(lo),
+                        str(hi),
+                        str(ms),
+                    ]
+                )
+                == 0
+            )
+
+    c = column("MODEL_DATA")
+    c["runs"] = [{"rows": [0, n], "channels": [[1, 7, 15]]}]
+    p = record(c) | {"nrows": n, "row_digest": _row_digest(ms)}
+    p["attempts"][0]["operation"] = (
+        f"model update original | gemclean -predict -name {sky} -channel-range 1 7 {ms}"
+    )
+    mark(ms, p)
+    with pytest.raises(
+        OSError, match=r"MODEL_DATA.*gemclean -predict .*sky -channel-range 1 7"
+    ):
+        cal_gain.gaincal(ms, weight_column=None)
+    predict(1, 1, 4)
+    with core_ms.open_table(ms) as t:
+        a = t.getcol("MODEL_DATA", 0, 1, slice(1, 4))
+        assert np.all(a[..., 1:3] == 0) and np.allclose(a[..., 0], 1.5, atol=1e-5)
+        assert np.all(t.getcol("MODEL_DATA", chans=slice(0, 1)) == 5 + 7j)
+        for row, channel in [(1, 1), (0, 4)]:
+            with pytest.raises(OSError, match="A7"):
+                t.getcol("MODEL_DATA", row, 1, slice(channel, channel + 1))
+    predict(1, 4, 7)
+    predict(2, 1, 7)
+    kw = _aipsio.table_keywords(ms)
+    assert kw["SNEL_REV"] == 6 and "SNEL_PENDING" not in kw
+    with core_ms.open_table(ms) as t:
+        done = t.getcol("MODEL_DATA")
+        assert np.all(done[:, [0, 7]] == 5 + 7j)
+        assert np.all(done[:, 1:7, 1:3] == 0)
+
+
+def test_python_model_rejects_changed_row_identity_before_add(tmp_path):
+    ms = tiny_ms(tmp_path / "a.ms")
+    sky = tmp_path / "sky"
+    write_fits(f"{sky}-model.fits", np.eye(32), 2.0 / 3600, (0.0, -1.0))
+    with core_ms.open_table(ms) as t:
+        n = t.nrows
+        time = t.getcol("TIME", 0, 1)
+    p = record(column("OTHER", shape=[4, 8])) | {
+        "nrows": n,
+        "row_digest": _row_digest(ms),
+    }
+    mark(ms, p)
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.putcol("TIME", time + 1.0, 0)
+    before = (ms / "table.dat").read_bytes()
+    with pytest.raises(OSError, match="ordered row identifiers changed"):
+        core_model.write_model_data(ms, sky, 0, column="ALT_SKY")
+    assert (ms / "table.dat").read_bytes() == before
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.putcol("TIME", time, 0)
+    core_model.write_model_data(ms, sky, 0, column="ALT_SKY")
+    kw = _aipsio.table_keywords(ms)
+    assert kw["SNEL_REV"] == 2 and json.loads(kw["SNEL_PENDING"]) == p
+    with core_ms.open_table(ms) as t:
+        assert np.any(t.getcol("ALT_SKY") != 0)
+
+
+def test_joint_preflight_before_mark_or_add(tmp_path):
+    a = tiny_ms(tmp_path / "a.ms")
+    b = shutil.copytree(a, tmp_path / "b.ms")
+    image = np.eye(32)
+    write_fits(tmp_path / "m-model.fits", image, 2.0 / 3600, (0.0, -1.0))
+    opts = [
+        "-predict",
+        "-name",
+        str(tmp_path / "m"),
+        "-model-column",
+        "CUSTOM",
+        "-j",
+        "1",
+        str(a),
+    ]
+    with core_ms_write.open_table(b, readonly=False) as t:
+        t.addcols(
+            core_ms_write.makearrcoldesc("CUSTOM", 0.0, shape=[8, 4], valuetype="float")
+        )
+    before = [
+        (ms / file).read_bytes()
+        for ms in (a, b)
+        for file in ("table.dat", "table.lock")
+    ]
+    for bad in (str(b), str(a) + "/."):
+        assert core.extension().gemclean_main([*opts, bad]) == 2
+        assert before == [
+            (ms / file).read_bytes()
+            for ms in (a, b)
+            for file in ("table.dat", "table.lock")
+        ]
+
+
+def _kill_model(args, at, hit=1):
+    with subprocess.Popen(
+        [
+            os.environ["MODEL_TEST_BIN"],
+            "--exact",
+            "gemclean::predict::tests::interrupted_child",
+            "--nocapture",
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        env=dict(
+            os.environ,
+            MODEL_TEST_ARGS=json.dumps(args),
+            MODEL_KILL_AT=at,
+            MODEL_HIT=str(hit),
+        ),
+    ) as child:
+        try:
+            for line in child.stdout:
+                if line.strip().endswith("MODEL PAUSED"):
+                    break
+            else:
+                pytest.fail(f"did not reach {at} {hit}")
+        finally:
+            child.kill()
+            child.wait(timeout=15)
+
+
+needs_test_bin = pytest.mark.skipif(
+    not os.environ.get("MODEL_TEST_BIN"),
+    reason="set MODEL_TEST_BIN to the cargo test --lib executable for cross-language kills",
+)
+
+
+@needs_test_bin
+@pytest.mark.parametrize("existing", [True, False])
+@pytest.mark.parametrize("predict_only", [True, False])
+def test_killed_gemclean_refuses_gaincal(tmp_path, existing, predict_only):
+    """Use the Rust unit test's barrier. No fault injection in shipped binaries."""
+    seed = tiny_ms(tmp_path / "seed.ms")
+    ms = tmp_path / "live.ms"
+    sky = tmp_path / "sky"
+    image = np.zeros((64, 64))
+    image[32, 32] = 1.5
+    write_fits(f"{sky}-model.fits", image, 4.0 / 3600, (0.0, -1.0))
+    args = (
+        ["-predict"]
+        if predict_only
+        else [
+            "-size",
+            "64",
+            "64",
+            "-scale",
+            "4asec",
+            "-niter",
+            "2",
+            "-weight",
+            "natural",
+        ]
+    )
+    args += ["-j", "1", "-name", str(sky), "-channel-range", "1", "5", str(ms)]
+    with core_ms_write.open_table(seed, readonly=False) as t:
+        n = t.nrows()
+        ant = t.getcol("ANTENNA2").copy()
+        ant[0] = t.getcol("ANTENNA1", 0, 1)[0]
+        t.putcol("ANTENNA2", ant)
+    if existing:
+        with core_writeback.WriteBack(seed, stage="test") as w:
+            w.ensure_column("MODEL_DATA", init="zero")
+            w.write("MODEL_DATA", 0, np.full((n, 8, 4), 5 + 7j, np.complex64))
+    shutil.copytree(seed, ms)
+    assert core.extension().gemclean_main(args) == 0
+    with core_ms.open_table(ms) as t:
+        expected = t.getcol("MODEL_DATA")
+    cuts = [
+        ("begin after rename", 1),
+        ("finish before rename", 1),
+        ("verify before", 1),
+        ("verify after", 1),
+        ("data before sync", 1),
+        ("data after sync", 1),
+    ]
+    if not existing:
+        cuts.extend(
+            (at, 1)
+            for at in (
+                "add before",
+                "add after",
+                "schema before flush",
+                "schema before rename",
+                "schema after rename",
+                "schema after flush",
+            )
+        )
+    last = (n - 1 + 31) // 32 + int(not existing)
+    for hit in (1, last):
+        cuts.extend(
+            (at, hit)
+            for at in (
+                "put before",
+                "put after",
+                "chunk before flush",
+                "chunk after flush",
+            )
+        )
+    for at, hit in cuts:
+        shutil.rmtree(ms)
+        shutil.copytree(seed, ms)
+        _kill_model(args, at, hit)
+        assert (
+            _row_digest(ms)
+            == json.loads(_aipsio.table_keywords(ms)["SNEL_PENDING"])["row_digest"]
+        )
+        with pytest.raises(
+            OSError, match=r"MODEL_DATA.*rerun .gemclean .*channel-range 1 5"
+        ):
+            cal_gain.gaincal(ms, weight_column=None)
+        with core_ms.open_table(ms) as t:
+            with pytest.raises(OSError, match="SNEL_PENDING"):
+                t.getcol("MODEL_DATA", 1, 1, slice(1, 2))
+            if existing:
+                same(t.getcol("MODEL_DATA", 0, 1), expected[:1])
+                same(t.getcol("MODEL_DATA", chans=slice(5, 8)), expected[:, 5:])
+            t.getcol("DATA")
+        assert core.extension().gemclean_main(args) == 0
+        with core_ms.open_table(ms) as t:
+            same(t.getcol("MODEL_DATA"), expected)
+        assert "SNEL_PENDING" not in _aipsio.table_keywords(ms)
+
+
+@needs_test_bin
+def test_joint_kill_local_rows_and_gaincal(tmp_path):
+    seed = tiny_ms(tmp_path / "seed.ms")
+    a, b = tmp_path / "a.ms", tmp_path / "b.ms"
+    sky = tmp_path / "two fields"
+    image = np.zeros((64, 64))
+    image[32, 32] = 1.5
+    write_fits(f"{sky}-model.fits", image, 4.0 / 3600, (0.0, -1.0))
+    args = ["-predict", "-name", str(sky), "-j", "1", str(a), str(b)]
+    with core_writeback.WriteBack(seed, stage="test") as w:
+        w.ensure_column("MODEL_DATA", init="zero")
+    expected = {}
+    for cut in (None, "begin after rename", "finish after rename"):
+        for skip, ms in enumerate((a, b)):
+            if ms.exists():
+                shutil.rmtree(ms)
+            shutil.copytree(seed, ms)
+            with core_ms_write.open_table(ms, readonly=False) as t:
+                one = t.getcol("ANTENNA1", skip, 1)
+                t.putcol("ANTENNA2", one, skip)
+        if cut:
+            _kill_model(args, cut, 2 if cut.startswith("begin") else 1)
+            ids = set()
+            for skip, ms in enumerate((a, b)):
+                if cut.startswith("finish") and ms == a:
+                    with core_ms.open_table(ms) as t:
+                        same(t.getcol("MODEL_DATA"), expected[ms])
+                    continue
+                p = json.loads(_aipsio.table_keywords(ms)["SNEL_PENDING"])
+                ids.add(p["attempts"][0]["id"])
+                with pytest.raises(OSError, match="SNEL_PENDING.*a.ms.*b.ms"):
+                    cal_gain.gaincal(ms, weight_column=None)
+                with core_ms.open_table(ms) as t:
+                    same(t.getcol("MODEL_DATA", skip, 1), expected[ms][skip : skip + 1])
+                    with pytest.raises(OSError, match="SNEL_PENDING"):
+                        t.getcol("MODEL_DATA", 1 - skip, 1)
+            assert len(ids) == 1
+        assert core.extension().gemclean_main(args) == 0
+        for ms in (a, b):
+            assert "SNEL_PENDING" not in _aipsio.table_keywords(ms)
+            with core_ms.open_table(ms) as t:
+                result = t.getcol("MODEL_DATA")
+                if cut:
+                    same(result, expected[ms])
+                else:
+                    expected[ms] = result

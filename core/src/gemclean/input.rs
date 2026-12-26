@@ -1113,13 +1113,20 @@ pub fn band(path: &Path, sel: &Selection) -> Result<Band, String> {
 /// The rows of `path` the selection takes, in row order.
 pub fn selected_rows(path: &Path, sel: &Selection) -> Result<Vec<u64>, String> {
     let opened = Opened::open(path)?;
-    let main = opened.main();
+    selected(&opened.main(), sel)
+}
+
+pub(super) fn selected_locked(table: &Table, sel: &Selection) -> Result<Vec<u64>, String> {
+    selected(&Main::Table(table), sel)
+}
+
+fn selected(main: &Main, sel: &Selection) -> Result<Vec<u64>, String> {
     let nrows = main.nrows();
     let mut rows = Vec::new();
     let mut start = 0;
     while start < nrows {
         let count = sel.chunk_rows.max(1).min(nrows - start);
-        let keep = mask_rows(&main, sel, start, count)?;
+        let keep = mask_rows(main, sel, start, count)?;
         rows.extend((0..count).filter(|&i| keep[i as usize]).map(|i| start + i));
         start += count;
     }
@@ -1136,7 +1143,26 @@ pub fn selected_uvw(
     mut f: impl FnMut(&[f64]) -> Result<(), String>,
 ) -> Result<(), String> {
     let opened = Opened::open(path)?;
-    let main = opened.main();
+    visit_uvw(&opened.main(), rows, per_block, chunk, &mut f)
+}
+
+pub(super) fn check_locked_uvw(
+    table: &Table,
+    rows: &[u64],
+    per_block: usize,
+    chunk: u64,
+    f: impl FnMut(&[f64]) -> Result<(), String>,
+) -> Result<(), String> {
+    visit_uvw(&Main::Table(table), rows, per_block, chunk, f)
+}
+
+fn visit_uvw(
+    main: &Main,
+    rows: &[u64],
+    per_block: usize,
+    chunk: u64,
+    mut f: impl FnMut(&[f64]) -> Result<(), String>,
+) -> Result<(), String> {
     for block in rows.chunks(per_block.max(1)) {
         let mut out = Vec::with_capacity(3 * block.len());
         let mut next = 0;

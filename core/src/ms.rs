@@ -3096,6 +3096,18 @@ impl Table {
             };
             p.check(&self.path, name, Rows::Range(start, end), slice)?;
         }
+        self.read_storage(name, start, count, slice)
+    }
+
+    /// For the model writer's private read-modify-write and verification only.
+    /// Never return these bytes to a caller or use them as prediction inputs.
+    pub(crate) fn read_storage(
+        &self,
+        name: &str,
+        start: u64,
+        count: u64,
+        slice: Option<&[(i64, i64)]>,
+    ) -> Result<ColumnData> {
         let index = self.column(name)?;
         let desc = &self.columns[index];
         let count = if count == 0 {

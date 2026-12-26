@@ -13,6 +13,7 @@
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use snelkat_core::gemclean::input::{Band, Selection};
 use snelkat_core::gemclean::predict::{self, PredictBuffers, Predictor};
 
 /// Selected rows per gridder call for `nchan` channels.
@@ -78,6 +79,7 @@ pub fn gemclean_predict(
 /// One snapshot of the model files and band, local to a solve or write.
 #[pyclass]
 pub struct GemcleanPredictor {
+    phase_dir: (f64, f64),
     pred: Predictor,
     freq: Vec<f64>,
     buffers: PredictBuffers,
@@ -114,12 +116,59 @@ impl GemcleanPredictor {
             )?;
             pred.check_centre(phase_dir)?;
             Ok(Self {
+                phase_dir,
                 pred,
                 freq,
                 buffers: PredictBuffers::default(),
             })
         })
         .map_err(PyValueError::new_err)
+    }
+
+    /// Use the CLI's complete publication, merge and verification path.
+    /// Never hand a pending buffer to Python.
+    #[allow(clippy::too_many_arguments)]
+    fn write_model(
+        &self,
+        py: Python<'_>,
+        writer: &mut crate::MsWriter,
+        column: &str,
+        field: i32,
+        data_desc: i32,
+        scans: Vec<i32>,
+        correlations: Vec<i32>,
+        rows: Ro<'_, u64>,
+        chunk_rows: u64,
+        block_rows: usize,
+        read_first: bool,
+        command: &str,
+    ) -> PyResult<Vec<u64>> {
+        let rows = c_slice(&rows, "rows")?;
+        let sel = Selection {
+            field,
+            data_desc,
+            scans,
+            ..Selection::default()
+        };
+        // The model publication replaces close's normal flush. Consume the
+        // session so a later put cannot be silently dropped at close.
+        let w = writer
+            .writer
+            .take()
+            .ok_or_else(|| PyValueError::new_err("table is closed"))?;
+        Ok(crate::detach_io(py, || {
+            let band = Band {
+                freq: self.freq.clone(),
+                correlations,
+                phase_dir: self.phase_dir,
+                rows_total: w.nrows,
+            };
+            predict::write_session(
+                w, band, &sel, column, &self.pred, rows, chunk_rows, block_rows, read_first,
+                command,
+            )
+            .map_err(snelkat_core::ms::MsError)
+        })?)
     }
 
     #[getter]

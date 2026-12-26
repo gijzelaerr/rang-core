@@ -5573,6 +5573,13 @@ pub struct NewColumn {
     pub manager: NewManager,
 }
 
+/// The kill harness runs only in the Rust test executable.
+#[inline]
+pub(crate) fn boundary(_phase: &str, _event: &str) {
+    #[cfg(test)]
+    crate::gemclean::predict::tests::boundary(_phase, _event);
+}
+
 /// A casacore table opened for writing; holds the write lock until closed.
 pub struct TableWriter {
     pub dir: PathBuf,
@@ -5581,6 +5588,8 @@ pub struct TableWriter {
     pub nrows: u64,
     mgrs: Vec<Mgr>,
     table_changed: bool,
+    /// Explicit publications own the final header write, even on error.
+    explicit: bool,
     /// `table.info` contents to write with the next `table.dat` write
     /// (`TableInfo::flush` writes only a changed info).
     info: Option<String>,
@@ -5647,6 +5656,7 @@ impl TableWriter {
             fresh: Vec::new(),
             files: dir,
             mf,
+            explicit: false,
             read_files: crate::ms::OpenFiles::default(),
             reader: None,
         })
@@ -5729,6 +5739,7 @@ impl TableWriter {
             fresh,
             files,
             mf,
+            explicit: false,
             read_files: crate::ms::OpenFiles::default(),
             reader: None,
         }
@@ -6266,7 +6277,7 @@ impl TableWriter {
 
     /// Whether a data manager of this name exists (StandardStMan blob name
     /// or tiled hypercolumn name; other managers' blobs name them too).
-    fn manager_name_used(&self, name: &str) -> bool {
+    pub(crate) fn manager_name_used(&self, name: &str) -> bool {
         self.dat.blobs.iter().any(|b| {
             let mut c = Cursor::new(b, true);
             c.magic().is_ok() && c.start().is_ok() && c.string().is_ok_and(|n| n == name)
@@ -6492,6 +6503,122 @@ impl TableWriter {
         Ok(())
     }
 
+    /// A prediction owns this session through close. Neither close nor Drop
+    /// may retry a failed publication, or flush after a failed preflight.
+    pub(crate) fn explicit_publication(&mut self) {
+        self.explicit = true;
+        self.set_sync(true);
+    }
+
+    pub(crate) fn revision(&self) -> Result<i64> {
+        let kw = &self.dat.keywords;
+        let Some(i) = kw.field("SNEL_REV") else {
+            return Ok(0);
+        };
+        if kw.desc.fields[i].dtype == crate::aipsio::tp::INT64
+            && let crate::aipsio::Value::Raw(b) = &kw.values[i]
+            && let Ok(bytes) = b.as_slice().try_into()
+            && (0..=i64::MAX - 2).contains(&i64::from_be_bytes(bytes))
+        {
+            return Ok(i64::from_be_bytes(bytes));
+        }
+        err("invalid SNEL_REV")
+    }
+
+    /// Publish only a candidate. Before rename the old header is authoritative,
+    /// afterwards the new one stands even if the acknowledgement is lost.
+    pub(crate) fn publish(
+        &mut self,
+        phase: &str,
+        revision: i64,
+        pending: Option<String>,
+    ) -> Result<()> {
+        self.guard()?;
+        let mut next = self.dat.clone();
+        next.nrows = self.nrows;
+        next.keywords.define(
+            "SNEL_REV",
+            KeywordValue::Scalar(crate::aipsio::tp::INT64, revision.to_ne_bytes().to_vec()),
+        )?;
+        if let Some(json) = pending {
+            next.keywords
+                .define(ms_pending::KEY, KeywordValue::String(json))?;
+        } else {
+            next.keywords.remove(ms_pending::KEY)?;
+        }
+        ms_pending::from_dat(&next, self.nrows)?;
+        let bytes = next.serialise();
+        self.replace_header(&bytes, &vec![false; self.mgrs.len()], phase)?;
+        self.dat = next;
+        self.reader = None;
+        self.read_files.clear();
+        if std::fs::read(self.dir.join("table.dat"))? != bytes {
+            return err(format!(
+                "{}: table.dat differs after {phase}",
+                self.dir.display()
+            ));
+        }
+        Ok(())
+    }
+
+    fn replace_header(&mut self, bytes: &[u8], changed: &[bool], phase: &str) -> Result<()> {
+        let tmp = self.dir.join("table.dat_tmp");
+        let target = self.dir.join("table.dat");
+        let result = (|| -> Result<()> {
+            let mut file = File::create(&tmp)?;
+            file.write_all(bytes)?;
+            file.sync_all()?;
+            drop(file);
+            self.lock
+                .as_mut()
+                .ok_or_else(|| MsError("table is closed".into()))?
+                .write_sync(self.nrows, self.dat.columns.len() as u32, true, changed)?;
+            boundary(phase, "before rename");
+            std::fs::rename(&tmp, &target).map_err(|e| {
+                let hint = if cfg!(windows) && e.raw_os_error() == Some(5) {
+                    ". Close readers of table.dat and rerun the command"
+                } else {
+                    ""
+                };
+                MsError(format!(
+                    "{phase}: cannot replace {}: {e}{hint}",
+                    target.display()
+                ))
+            })?;
+            boundary(phase, "after rename");
+            Ok(())
+        })();
+        if result.is_err() {
+            let _ = std::fs::remove_file(tmp);
+        }
+        result
+    }
+
+    /// Sync the changed manager's header and payload files. MultiFile's
+    /// pack already syncs the container. Reopen for independent read-back.
+    pub(crate) fn sync_column(&mut self, name: &str) -> Result<()> {
+        self.flush()?;
+        self.reader = None;
+        self.read_files.clear();
+        if self.mf.is_none() {
+            let (index, _, _) = self.binding(name)?;
+            let stem = format!("table.f{}", self.dat.bindings[index].seq);
+            for entry in std::fs::read_dir(&self.dir)? {
+                let entry = entry?;
+                let file = entry.file_name();
+                if let Some(suffix) = file.to_string_lossy().strip_prefix(&stem)
+                    && (suffix.is_empty() || suffix == "i" || suffix.starts_with("_TSM"))
+                {
+                    OpenOptions::new()
+                        .write(true)
+                        .open(entry.path())?
+                        .sync_all()?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// `PlainTable::putFile(always)`: the managers' data; `table.dat`
     /// (through `table.dat_tmp` and a rename) when the table changed or
     /// `always`; then the sync record when anything was written.
@@ -6540,15 +6667,21 @@ impl TableWriter {
                     self.dat.blobs[i] = s.blob.serialise();
                 }
             }
-            let tmp = self.dir.join("table.dat_tmp");
-            std::fs::write(&tmp, self.dat.serialise())?;
-            std::fs::rename(&tmp, self.dir.join("table.dat"))?;
+            if self.explicit {
+                // Column creation also publishes a header. Keep the begin mark.
+                self.replace_header(&self.dat.serialise(), &dm_changed, "schema")?;
+            } else {
+                let tmp = self.dir.join("table.dat_tmp");
+                std::fs::write(&tmp, self.dat.serialise())?;
+                std::fs::rename(&tmp, self.dir.join("table.dat"))?;
+            }
             // `flushTableInfo`: a changed info is written with table.dat.
             if let Some(info) = self.info.take() {
                 std::fs::write(self.dir.join("table.info"), info)?;
             }
         }
         if (write_table || dm_changed.iter().any(|&c| c))
+            && !(self.explicit && write_table)
             && let Some(lock) = self.lock.as_mut()
         {
             lock.write_sync(
@@ -6582,7 +6715,11 @@ impl TableWriter {
     /// record on every release of a write lock (`putFile(True)`), so a
     /// table whose `table.dat` row count is stale gets it corrected.
     pub fn close(mut self) -> Result<()> {
-        let result = self.put_file(true);
+        let result = if self.explicit {
+            Ok(())
+        } else {
+            self.put_file(true)
+        };
         if let Some(mf) = self.mf.as_ref() {
             mf.close()?;
         }
@@ -6603,7 +6740,9 @@ impl TableWriter {
 impl Drop for TableWriter {
     fn drop(&mut self) {
         if self.lock.is_some() {
-            let _ = self.put_file(true);
+            if !self.explicit {
+                let _ = self.put_file(true);
+            }
             if let Some(mf) = self.mf.as_ref() {
                 let _ = mf.close();
             }

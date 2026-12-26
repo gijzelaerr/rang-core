@@ -603,6 +603,7 @@ NOT_ENVIRONMENT = {
     "SNEL_MODEL_SUBTRACTED": "a column keyword of `snel line subtract`",
     "SNEL_UV_CONTSUB": "a column keyword of `snel line uvcontsub`",
     "SNEL_REGRID": "a table keyword of the MS `snel line regrid` writes",
+    "SNEL_REV": "a MAIN table keyword counting pending write publications (#682)",
     "SNEL_PENDING": "a MAIN table keyword marking unfinished cells (#682)",
 }
 

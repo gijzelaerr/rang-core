@@ -134,12 +134,11 @@ def test_runs_of_rows_are_written_unread_with_the_same_bytes(
     one the read-first path leaves."""
     ms = make_ms(tmp_path / "x.ms")
     with core_ms_write.open_table(ms, readonly=False) as t:
-        # Field 0 on rows 10 to 49 but row 30: with chunks of 8 rows, [8, 16)
-        # and [48, 56) hold a run that is part of the chunk, [16, 24) and
-        # [32, 48) are selected wholly, [24, 32) has a gap, the rest nothing.
+        # Rows 10 to 50 except 30 and 41. With chunks of 8 rows,
+        # [26, 34) has a gap, [34, 42) ends with an unselected row.
         field = np.ones(NROW, np.int32)
-        field[10:50] = 0
-        field[30] = 1
+        field[10:51] = 0
+        field[[30, 41]] = 1
         t.putcol("FIELD_ID", field)
     n = 32
     image = np.zeros((n, n))
@@ -152,14 +151,12 @@ def test_runs_of_rows_are_written_unread_with_the_same_bytes(
         w.ensure_column("MODEL_DATA", tile=[4, NCHAN, 5])
         w.write("MODEL_DATA", 0, old)
     reads = []
-    read = core_writeback.WriteBack.read
+    write = core_model._write_session
 
-    def counted(self, name, start, n, chans=None):
-        if name == "MODEL_DATA":
-            reads.append(int(start))
-        return read(self, name, start, n, chans=chans)
+    def counted(*args):
+        reads.extend(write(*args))
 
-    monkeypatch.setattr(core_writeback.WriteBack, "read", counted)
+    monkeypatch.setattr(core_model, "_write_session", counted)
     results = {}
     for arm, read_first in (("before", True), ("after", False)):
         copy = tmp_path / arm / "x.ms"
@@ -172,11 +169,12 @@ def test_runs_of_rows_are_written_unread_with_the_same_bytes(
         )  # fmt: skip
         assert s["rows_written"] == 39 and not s["added"]
         results[arm] = (list(reads), model_column(copy), _files(copy))
-    every = [8, 16, 24, 32, 40, 48]
+    # The shared Rust loop starts each chunk at the block’s first row.
+    every = [10, 18, 26, 34, 42, 50]
     assert results["before"][0] == every
     # A gap in the rows, or a channel without a model image (its old cells
     # are kept): the chunk is read.
-    assert results["after"][0] == ([24] if channel_range is None else every)
+    assert results["after"][0] == ([26] if channel_range is None else every)
     before, after = results["before"][1], results["after"][1]
     assert before.tobytes() == after.tobytes()
     kept = field == 1

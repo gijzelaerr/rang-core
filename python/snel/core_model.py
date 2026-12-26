@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import _core, core_ms, core_writeback
+from . import _core, core_fieldcache, core_ms, core_writeback
 
 __all__ = [
     "ModelRows",
@@ -105,43 +105,6 @@ def check_blocks(ms, natives, blocks):
                 native.check(uvw)
 
 
-class _Blocks:
-    """Predictions of the selected rows, one block of the binary's size at
-    a time, in row order."""
-
-    def __init__(self, w, rows, predict, nchan):
-        self.w, self.rows, self.predict = w, rows, predict
-        self.size = int(_core.gemclean_block_rows(nchan))
-        self.index = -1
-        self.block = np.zeros(0, np.int64)
-        self.vis = None
-
-    def _load(self, index):
-        block = self.rows[index * self.size : (index + 1) * self.size]
-        self.vis = self.predict(_uvw_of(self.w.read, block))
-        self.block, self.index = block, index
-
-    def rows_in(self, start, n):
-        """(rows within [start, start + n), their predictions), loading the
-        blocks they are in."""
-        lo = np.searchsorted(self.rows, start)
-        hi = np.searchsorted(self.rows, start + n)
-        rows, values = [], []
-        i = lo
-        while i < hi:
-            index = i // self.size
-            if index != self.index:
-                self._load(index)
-            end = min(hi, (index + 1) * self.size)
-            a, b = i - index * self.size, end - index * self.size
-            rows.append(self.block[a:b])
-            values.append(self.vis[a:b])
-            i = end
-        if not rows:
-            return np.zeros(0, np.int64), None
-        return np.concatenate(rows), np.concatenate(values)
-
-
 def model_paths(name, channels_out=1):
     """The model images the predictor reads (`snelkat_core::gemclean::predict::
     model_paths`): `<name>-model.fits`, or `<name>-000k-model.fits` for
@@ -206,8 +169,34 @@ def _predictor(
         "ncorr": ncorr,
         "mapped": np.asarray(native.mapped, np.int64),
         "native": native,
+        "correlations": corr,
         "predict": predict,
     }
+
+
+def _write_session(
+    w, p, rows, column, field, data_desc, scans, size, read_first, command
+):
+    """Keep WriteBack's backup and journal, including on a failed publication."""
+    core_fieldcache.dropped(w.table, column)
+    if column not in w.colnames():
+        w._mark("initialising", column)
+    w._mark("written", column)
+    reads = p["native"].write_model(
+        w.table._writer,
+        column,
+        field,
+        data_desc,
+        list(scans or ()),
+        p["correlations"],
+        np.asarray(rows, np.uint64),
+        w.chunk_rows(),
+        size,
+        read_first,
+        command,
+    )
+    w.initialised(column)
+    return reads
 
 
 def write_model_data(
@@ -244,64 +233,31 @@ def write_model_data(
         channel_range=channel_range, average_channels=average_channels,
         epsilon=epsilon, wgridding=wgridding, single=single,
     )  # fmt: skip
-    a, b, nchan, ncorr = p["a"], p["b"], p["nchan"], p["ncorr"]
-    mapped, predict = p["mapped"], p["predict"]
     rows = selected_rows(ms, field, data_desc, scans)
-
-    def fill(values, start, n, blocks):
-        sel, vis = blocks.rows_in(start, n)
-        if vis is None:
-            return values, 0
-        r = sel - start
-        cells = values[r[:, None], mapped[None, :], :]
-        cells[...] = 0
-        cells[..., a] = vis[:, mapped]
-        cells[..., b] = vis[:, mapped]
-        values[r[:, None], mapped[None, :], :] = cells
-        return values, len(r)
-
+    nchan = p["nchan"]
     size = int(_core.gemclean_block_rows(nchan))
     check_blocks(
         ms, [p["native"]], (rows[i : i + size] for i in range(0, len(rows), size))
     )
-    written = 0
+    command = (
+        f"from snel.core_model import write_model_data; write_model_data({str(ms)!r}, "
+        f"{str(name)!r}, {int(field)}, column={column!r}, data_desc={int(data_desc)}, "
+        f"scans={list(map(int, scans)) if scans else None!r}, channels_out={int(channels_out)}, "
+        f"channel_range={tuple(map(int, channel_range)) if channel_range is not None else None!r}, "
+        f"average_channels={int(average_channels)}, epsilon={float(epsilon)!r}, "
+        f"wgridding={bool(wgridding)}, single={bool(single)}, stage={stage!r}, chunk_rows={chunk_rows!r})"
+    )
     with core_writeback.WriteBack(ms, stage=stage, chunk_rows=chunk_rows) as w:
-        blocks = _Blocks(w, rows, predict, nchan)
         added = column not in w.colnames()
-        if added:
-
-            def init(start, n):
-                nonlocal written
-                values = np.zeros((n, nchan, ncorr), np.complex64)
-                values, k = fill(values, start, n, blocks)
-                written += k
-                return values
-
-            w.ensure_column(column, init=init)
-        else:
-            w.ensure_column(column, init=None)  # checks type and cell shape
-            whole = len(mapped) == nchan and not _read_first
-            for start, n in w.chunks():
-                lo = np.searchsorted(rows, start)
-                hi = np.searchsorted(rows, start + n)
-                if lo == hi:
-                    continue
-                if whole and rows[hi - 1] - rows[lo] == hi - lo - 1:
-                    # One run of rows, every cell of it written: nothing to
-                    # keep, and the chunk's other rows stay as they are.
-                    start, n = int(rows[lo]), int(hi - lo)
-                    values = np.zeros((n, nchan, ncorr), np.complex64)
-                else:
-                    values = np.array(w.read(column, start, n), np.complex64)
-                values, k = fill(values, start, n, blocks)
-                written += k
-                w.write(column, start, values)
+        _write_session(
+            w, p, rows, column, field, data_desc, scans, size, _read_first, command
+        )
     return {
         "column": column,
         "added": bool(added),
         "rows_selected": len(rows),
-        "rows_written": int(written),
-        "channels_predicted": len(mapped),
+        "rows_written": len(rows),
+        "channels_predicted": len(p["mapped"]),
         "model_images": int(channels_out),
         "name": str(name),
         "field": int(field),

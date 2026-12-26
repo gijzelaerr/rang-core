@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //! SNEL_PENDING v1, a UTF-8 JSON string in the public keywords of MAIN.
-//! The fields below are the wire names. No marks are published by this reader.
+//! The fields below are the wire names.
 //! A missing keyword is the only unmarked state. See docs/limits.md.
 
 use std::collections::{HashMap, HashSet};
@@ -8,18 +8,19 @@ use std::ops::Range;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 use crate::aipsio::{Record, Value, tp};
 use crate::ms::{Cursor, DataType, MsError, Result, resolve_slice};
 use crate::ms_desc::TableDat;
 
-const KEY: &str = "SNEL_PENDING";
+pub(crate) const KEY: &str = "SNEL_PENDING";
 const LIMIT: usize = 1 << 20;
 
 /// All attempts refer to the same physical rows. row_digest is the 64 lower
 /// case hex digits of the SHA-256 of the ordered row identifiers. Readers
 /// check its syntax only. Rechecking row identity belongs to recovery.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pending {
     pub version: u32,
@@ -29,7 +30,7 @@ pub struct Pending {
 }
 
 /// An interrupted operation. Overlapping attempts protect the union.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Attempt {
     pub id: String,
@@ -40,7 +41,7 @@ pub struct Attempt {
 /// Actual column name (possibly planned), casacore scalar type code and cell
 /// shape in storage order: [], [ncorr] or [ncorr,nchan]. Missing axes have
 /// extent one. Runs are nonempty, sorted and disjoint within an attempt.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Column {
     pub name: String,
@@ -209,15 +210,17 @@ impl Pending {
             }
         }
         if let Some(((row, lo, hi), a)) = first {
-            let hint = if a.operation == "apply" {
-                "run `snel apply … --run-dir run` to restore the flags and weights and apply again from DATA"
-            } else {
-                "rerun the original command from clean inputs"
+            let (what, hint) = match a.operation.split_once(" | ") {
+                Some((kind, command)) if kind.starts_with("model ") => (
+                    "model write", format!("rerun `{command}` with the original inputs"),
+                ),
+                _ if a.operation == "apply" => ("apply",
+                    "run `snel apply … --run-dir run` to restore the flags and weights and apply again from DATA".into()),
+                _ => (a.operation.as_str(), "rerun the original command from clean inputs".into()),
             };
             return Err(MsError(format!(
-                "{}: {KEY}: {} to {name} was interrupted at row {row}, channels [{lo},{hi}), attempt {}. Repair pending (placeholder): {hint}.",
+                "{}: {KEY}: {what} to {name} was interrupted at row {row}, channels [{lo},{hi}), attempt {}. To repair, {hint}.",
                 path.display(),
-                a.operation,
                 a.id
             )));
         }
@@ -239,6 +242,17 @@ impl Pending {
         }
         self.attempts.retain(|a| !a.columns.is_empty());
         Ok(())
+    }
+
+    /// A model initialization can only zero remaining defaults. Do not widen
+    /// an earlier attempt across cells that another command already repaired.
+    pub(crate) fn encode_exact(&self) -> Result<String> {
+        self.validate(self.nrows)?;
+        let value = serde_json::to_string(self).map_err(invalid)?;
+        if value.len() >= LIMIT {
+            return Err(invalid("exact repair record must be under 1 MiB"));
+        }
+        Ok(value)
     }
 
     /// Produce bounded JSON, only *adding* cells under size pressure.
@@ -402,7 +416,7 @@ impl Column {
 }
 
 impl Run {
-    fn selected(&self, row: u64) -> bool {
+    pub(crate) fn selected(&self, row: u64) -> bool {
         let i = row - self.rows[0];
         self.bitmap.is_empty() || (self.bitmap[(i / 8) as usize] >> (i % 8)) & 1 != 0
     }
@@ -501,6 +515,195 @@ fn difference(pending: &[Run], repaired: &[Run]) -> Vec<Run> {
         emit(start..rows.end, &p.channels);
     }
     out
+}
+
+/// Hash physical row identifiers in the order specified in docs/limits.md.
+/// The native reader and writer both require a little-endian host.
+fn row_digest(table: &crate::ms::Table) -> Result<String> {
+    const NAMES: [&str; 10] = [
+        "TIME",
+        "ANTENNA1",
+        "ANTENNA2",
+        "FIELD_ID",
+        "DATA_DESC_ID",
+        "SCAN_NUMBER",
+        "ARRAY_ID",
+        "OBSERVATION_ID",
+        "FEED1",
+        "FEED2",
+    ];
+    let mut hash = Sha256::new();
+    for start in (0..table.nrows).step_by(65536) {
+        let n = (table.nrows - start).min(65536);
+        let mut rows = vec![0; n as usize * 44];
+        let mut offset = 0;
+        for name in NAMES {
+            let data = table.read_column(name, start, n)?;
+            let (ty, width) = if name == "TIME" {
+                (DataType::Double, 8)
+            } else {
+                (DataType::Int, 4)
+            };
+            if data.dtype != Some(ty) || data.bytes.len() != n as usize * width {
+                return Err(invalid(format!("invalid row identifier {name}")));
+            }
+            for (r, x) in rows
+                .as_chunks_mut::<44>()
+                .0
+                .iter_mut()
+                .zip(data.bytes.chunks_exact(width))
+            {
+                r[offset..offset + width].copy_from_slice(x);
+            }
+            offset += width;
+        }
+        hash.update(rows);
+    }
+    Ok(format!("{:x}", hash.finalize()))
+}
+
+/// One band and one hand mask per model selection. Compact fragmented
+/// selections without expanding a row list into millions of Run objects.
+fn model_runs(rows: &[u64], mapped: &[usize], hands: u64) -> Vec<Run> {
+    if rows.is_empty() {
+        return vec![];
+    }
+    let mut channels: Vec<(u32, u32, u64)> = Vec::new();
+    for &c in mapped {
+        let c = c as u32;
+        if let Some(last) = channels.last_mut()
+            && last.1 == c
+        {
+            last.1 += 1;
+        } else {
+            channels.push((c, c + 1, hands));
+        }
+    }
+    let (lo, hi) = (rows[0], rows[rows.len() - 1] + 1);
+    let mut bitmap = Vec::new();
+    if hi - lo != rows.len() as u64 {
+        bitmap.resize((hi - lo).div_ceil(8) as usize, 0);
+        for &r in rows {
+            bitmap[((r - lo) / 8) as usize] |= 1 << ((r - lo) % 8);
+        }
+    }
+    vec![Run {
+        rows: [lo, hi],
+        bitmap,
+        channels,
+    }]
+}
+
+pub(crate) struct ModelMarks {
+    pub begin: Option<String>,
+    pub finish: Option<String>,
+    /// On a retry of a fresh column only these still-pending cells need
+    /// initialization. Never zero a cell repaired by a later selection.
+    pub defaults: Vec<Run>,
+}
+
+impl ModelMarks {
+    #[allow(clippy::too_many_arguments)]
+    pub fn prepare(
+        table: &crate::ms::Table,
+        id: &str,
+        command: &str,
+        name: &str,
+        [ncorr, nchan]: [i64; 2],
+        rows: &[u64],
+        mapped: &[usize],
+        added: bool,
+    ) -> Result<Self> {
+        let nrows = table.nrows;
+        if !(1..=64).contains(&ncorr) || !(1..=i64::from(u32::MAX)).contains(&nchan) {
+            return Err(invalid("invalid model dimensions"));
+        }
+        let digest = row_digest(table)?;
+        let mut old = table.pending().cloned().unwrap_or_else(|| Pending {
+            version: 1,
+            nrows,
+            row_digest: digest.clone(),
+            attempts: vec![],
+        });
+        if old.row_digest != digest {
+            return Err(invalid(
+                "ordered row identifiers changed since the interrupted write",
+            ));
+        }
+        let hands = mask(ncorr as u32);
+        let mut col = Column {
+            name: name.into(),
+            dtype: DataType::Complex.code(),
+            shape: vec![ncorr, nchan],
+            runs: model_runs(rows, mapped, hands),
+        };
+        // The digest identifies the exact selection even if the published
+        // refusal mask needs padding. Only identical plans may drop padding.
+        let key = format!(
+            "{:x}",
+            Sha256::digest(serde_json::to_vec(&col).map_err(invalid)?)
+        );
+        let init = format!("model init {key} | ");
+        let patch = format!("model update {key} | ");
+        let defaults = old
+            .attempts
+            .iter()
+            .find(|a| a.operation.starts_with(&init))
+            .and_then(|a| a.columns.iter().find(|c| c.name == name))
+            .map_or_else(Vec::new, |c| c.runs.clone());
+        // Defaults cover a new column but never repair an unrelated
+        // prediction that stopped before its own column add.
+        let selected = col.runs.clone();
+        if added {
+            col.runs = vec![Run {
+                rows: [0, nrows],
+                bitmap: vec![],
+                channels: vec![(0, nchan as u32, hands)],
+            }];
+        }
+        if col.runs.is_empty() && defaults.is_empty() {
+            return Ok(Self {
+                begin: None,
+                finish: None,
+                defaults,
+            });
+        }
+        let mut begin = old.clone();
+        if col.runs.is_empty() {
+            col.runs.clone_from(&defaults);
+        }
+        begin.attempts.push(Attempt {
+            id: id.into(),
+            operation: format!("{}{command}", if added { &init } else { &patch }),
+            columns: vec![col],
+        });
+        // Only pad this attempt. A previous initialization may already have
+        // holes from successful partial repairs.
+        let begin = begin.encode_exact().or_else(|_| {
+            if let Some(a) = begin.attempts.last_mut()
+                && a.id == id
+            {
+                for r in &mut a.columns[0].runs {
+                    r.bitmap.clear();
+                }
+            }
+            begin.encode_exact()
+        })?;
+        old.attempts.retain(|a| {
+            !(a.columns.len() == 1
+                && a.columns[0].name == name
+                && (a.operation.starts_with(&init) || a.operation.starts_with(&patch)))
+        });
+        old.subtract(name, &selected)?;
+        let finish = (!old.attempts.is_empty())
+            .then(|| old.encode_exact())
+            .transpose()?;
+        Ok(Self {
+            begin: Some(begin),
+            finish,
+            defaults,
+        })
+    }
 }
 
 /// Leave unrelated keyword formats on the old skip path. Only a complete

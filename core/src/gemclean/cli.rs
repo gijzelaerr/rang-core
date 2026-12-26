@@ -1976,6 +1976,21 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     // written: the model column needs an MS.
     // Issue #135: several Measurement Sets are read as one source for the
     // length of the run; the model column is written to each.
+    if args.predict || args.update_model {
+        for (i, ms) in args.ms_list.iter().enumerate() {
+            for other in &args.ms_list[..i] {
+                if same_file::is_same_file(ms.join("table.lock"), other.join("table.lock"))
+                    .map_err(|e| format!("{}: {e}", ms.display()))?
+                {
+                    return Err(format!(
+                        "duplicate model write target: {} and {}",
+                        other.display(),
+                        ms.display()
+                    ));
+                }
+            }
+        }
+    }
     let _concat = if args.ms_list.len() > 1 {
         if args.apply_gains.is_some() {
             return Err(
@@ -2330,7 +2345,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     let t_restore = t_restore.elapsed().as_secs_f64();
     let t_write = t.elapsed().as_secs_f64() - t_restore;
     memory::mark("write");
-    let model_json = update_model(&args)?;
+    let model_json = update_model(&args, raw)?;
     if args.update_model {
         memory::mark("model");
     }
@@ -4092,7 +4107,7 @@ fn run_channels(
             );
         }
     }
-    let model_json = update_model(args)?;
+    let model_json = update_model(args, raw)?;
     // -memory-report on this path too (research/gemclean-mem-32.md, arm 0).
     let memory_json = memory_section(args);
     let argv: Vec<String> = raw.iter().map(|s| text(s)).collect();
@@ -5712,27 +5727,24 @@ fn start_json(args: &Args, prefix: &str, weights: Option<&[f64]>) -> String {
 }
 
 /// Predict `-name`'s model images into the model column (research/g6-predict.md).
-fn write_model(args: &Args) -> Result<String, String> {
-    if args.ms_list.len() <= 1 {
-        let (w, seconds) = write_model_to(args, &args.ms)?;
-        return Ok(written_json(&w, seconds));
-    }
-    // Issue #135: the model column of each MS, from the same model images.
-    let mut out = Vec::new();
-    for ms in &args.ms_list {
-        let (w, seconds) = write_model_to(args, ms)?;
-        let one = written_json(&w, seconds);
-        out.push(format!(
-            "{{\"ms\": {}, {}",
-            text(&ms.display().to_string()),
-            &one[1..]
-        ));
-    }
-    Ok(arr(&out))
-}
-
-fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), String> {
-    let t = Instant::now();
+fn write_model(args: &Args, raw: &[String]) -> Result<String, String> {
+    let start = Instant::now();
+    let command = std::iter::once("gemclean".to_owned())
+        .chain(raw.iter().map(|arg| {
+            if !arg.is_empty()
+                && arg.chars().all(|c| {
+                    c.is_alphanumeric() || "-_./:=+".contains(c) || (cfg!(windows) && c == '\\')
+                })
+            {
+                arg.clone()
+            } else if cfg!(windows) {
+                format!("'{}'", arg.replace('\'', "''"))
+            } else {
+                format!("'{}'", arg.replace('\'', "'\\''"))
+            }
+        }))
+        .collect::<Vec<_>>()
+        .join(" ");
     let sel = Selection {
         field: args.field,
         scans: args.scans.clone(),
@@ -5740,10 +5752,14 @@ fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), Str
         max_uvw_m: args.max_uvw_m,
         ..Selection::default()
     };
-    let band = input::band(ms, &sel)?;
-    let pred = predict::Predictor::from_files(
+    let bands = args
+        .ms_list
+        .iter()
+        .map(|ms| input::band(ms, &sel))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut pred = predict::Predictor::from_files(
         &args.name,
-        &band.freq,
+        &bands[0].freq,
         args.channels_out,
         args.channel_range,
         args.average_channels,
@@ -5768,21 +5784,46 @@ fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), Str
             args.scale.to_degrees() * 3600.0
         ));
     }
-    let w = predict::write_model_column(ms, &sel, &args.model_column, &pred)?;
-    let seconds = t.elapsed().as_secs_f64();
-    println!(
-        "{}: {} of {} rows predicted into {} ({}{} channels from {} model image(s), {} blocks, {:.2} s)",
-        ms.display(),
-        w.rows_selected,
-        w.rows_total,
-        w.column,
-        if w.added { "column added; " } else { "" },
-        w.channels_predicted,
-        pred.models.len(),
-        w.blocks,
-        seconds
-    );
-    Ok((w, seconds))
+    let results = predict::write_joint(
+        &args.ms_list,
+        &sel,
+        &args.model_column,
+        &mut pred,
+        bands,
+        args.channel_range,
+        args.average_channels,
+        &command,
+    )?;
+    let mut out = Vec::new();
+    for (ms, (w, seconds)) in args.ms_list.iter().zip(results) {
+        let seconds = if args.ms_list.len() == 1 {
+            start.elapsed().as_secs_f64()
+        } else {
+            seconds
+        };
+        println!(
+            "{}: {} of {} rows predicted into {} ({}{} channels from {} model image(s), {} blocks, {:.2} s)",
+            ms.display(),
+            w.rows_selected,
+            w.rows_total,
+            w.column,
+            if w.added { "column added; " } else { "" },
+            w.channels_predicted,
+            pred.models.len(),
+            w.blocks,
+            seconds
+        );
+        let one = written_json(&w, seconds);
+        if args.ms_list.len() == 1 {
+            return Ok(one);
+        }
+        out.push(format!(
+            "{{\"ms\": {}, {}",
+            text(&ms.display().to_string()),
+            &one[1..]
+        ));
+    }
+    Ok(arr(&out))
 }
 
 fn written_json(w: &predict::Written, seconds: f64) -> String {
@@ -5793,6 +5834,9 @@ fn written_json(w: &predict::Written, seconds: f64) -> String {
         ("rows_total", w.rows_total.to_string()),
         ("channels_predicted", w.channels_predicted.to_string()),
         ("blocks", w.blocks.to_string()),
+        ("begin_seconds", num(w.begin_seconds)),
+        ("verify_seconds", num(w.verify_seconds)),
+        ("finish_seconds", num(w.finish_seconds)),
         ("seconds", num(seconds)),
     ])
 }
@@ -5821,16 +5865,16 @@ fn model_column_error(model: &str, data: Option<&str>) -> Option<String> {
 }
 
 /// After imaging: the model column, unless -no-update-model-required.
-fn update_model(args: &Args) -> Result<String, String> {
+fn update_model(args: &Args, raw: &[String]) -> Result<String, String> {
     if !args.update_model {
         return Ok("null".into());
     }
-    write_model(args)
+    write_model(args, raw)
 }
 
 /// `-predict`: the model column from existing model images, no imaging.
 fn predict_only(args: &Args, raw: &[String], wall: Instant) -> Result<(), String> {
-    let written = write_model(args)?;
+    let written = write_model(args, raw)?;
     let argv: Vec<String> = raw.iter().map(|s| text(s)).collect();
     let report = obj(&[
         ("tool", text("gemclean")),

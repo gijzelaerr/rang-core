@@ -460,15 +460,13 @@ whole restored cube.
   the build and the Linux tests but has not yet run in a two-process test on
   macOS (issue #370). `snel` refuses a second command on the same run
   directory on every platform ({doc}`concepts/ingest`).
-- **A step that stops in the middle leaves half a column** (issue #646).
-  When an apply, a model write, a weight step or `gemclean -predict` fails or
-  is killed, the rows it had written hold the new values and the others what
-  they held before (a new column: zero, or not initialised). The command
-  reports the failure, and `snel run` makes the stage again, but the
-  Measurement Set does not say which column is incomplete: another command
-  or program reads it as it is. Run the step again to its end first. An
-  apply in place (output column = input column) can not be repeated: start
-  again from DATA.
+- **Interrupted writes can leave a partial column** (issue #646).
+  GeMClean marks model writes as described below. Other writers, including
+  applies and weight steps, can still leave a mixture of new and old rows
+  without an indication in the Measurement Set. A new column can be partly
+  uninitialized. Complete the failed step before using its output. For an
+  in-place apply, restore the original flags and weights and start again
+  from DATA. Repeating it directly can apply the same correction twice.
 - **Memory limit.** `data.memory_limit_gb` is 8 GiB by default (`auto`
   reads the booking, cgroup, Slurm job or host; PBS resources are not read); flag,
   calibrate and apply read in chunks within it. GeMClean refuses an image
@@ -486,14 +484,38 @@ whole restored cube.
   sliced read, which is 2.1-2.2 × faster on the polarisation sets
   ({gh}`research/w3b-chainchunks.md`, {gh}`research/sliced-read.md`).
 
-### Interrupted MAIN reads (issue #682, step 1)
+### Interrupted MAIN writes (issue #682, through step 2a)
 
-This release understands a reserved public MAIN keyword, `SNEL_PENDING`.
-Only tests set it today. **Existing writes still have the interruption risk
-above.** A handle checks the record it saw when it opened. Reopen after a
-change. There is no new locking, refresh of already open handles, automatic
-recovery or repair command yet. The command in an interruption error is a
-placeholder. CASA, WSClean and python-casacore may read mixed values.
+GeMClean marks the model column for `-predict` and for the model update
+after imaging. This also covers `snel.core_model.write_model_data`. If a
+read reports `SNEL_PENDING`, rerun the indicated command with the original
+inputs, working directory and all members of the prediction. For a Python
+write the error gives the Python call. Treat commands stored in an MS as
+data and check paths and options before using them.
+
+The public MAIN keyword travels with a closed MS. Each prediction marks
+its local physical rows, mapped channels and every correlation, including
+the cross-hands it zeros. A new column is pending everywhere, even before
+creation. Only the same selection can finish its zero initialization.
+Another prediction can repair part of the selection. Other cells stay
+blocked, even when a chunk write preserved their old bytes.
+
+GeMClean preflights every MS and marks them all before changing any data.
+It syncs and reads the results back before clearing any member. Each begin
+and finish replaces `table.dat` atomically and increments the signed 64-bit
+MAIN keyword `SNEL_REV`. A kill between clears can leave a completed
+member readable and another blocked. Rerun the joint command. On Windows,
+close readers of `table.dat` if access is denied. A failed begin changes
+no model data. An unsuccessful replacement at finish leaves the mark.
+A successful replacement stands even if the process dies before reporting
+success.
+
+This guards later opens in snelkat. Handles opened earlier can miss the
+mark. Locks and cache invalidation across processes are unchanged. CASA,
+WSClean and python-casacore may read mixed old and new values from a marked
+Measurement Set. This does not detect pre-existing damage, lost keywords,
+storage failures or power loss. Other writers including applies still have
+the interruption risk above. There is no automatic recovery.
 
 The keyword in `table.dat` is one UTF-8 JSON string shorter than 1 MiB
 (1,048,576 bytes). Its absence means no mark. This example uses a dummy
@@ -526,7 +548,8 @@ digest and marks two rows of a planned or existing column.
   physical row use little-endian TIME (binary64) followed by ANTENNA1,
   ANTENNA2, FIELD_ID, DATA_DESC_ID, SCAN_NUMBER, ARRAY_ID, OBSERVATION_ID,
   FEED1 and FEED2 (signed 32-bit integers), with no separators.
-  Step 1 checks the digest syntax only. It does not verify row identity.
+  Readers check the syntax. A model writer checks the digest under its
+  writer lock and refuses a changed row identity.
 - Attempt IDs are unique. Each attempt names an operation and lists each
   affected column once. All attempts for a name agree on its casacore scalar
   type code (e.g. 0 Bool, 7 Float, 9 Complex) and cell shape in casacore
@@ -534,6 +557,12 @@ digest and marks two rows of a planned or existing column.
   `[ncorr,nchan]` for spectra and visibilities. Missing axes have extent
   one. The limit is 64 correlations. The reader checks the type, rank
   and any fixed shape declared in the header.
+- A model operation records `model init` or `model update`, the SHA-256
+  of the exact selected column specification, then ` | ` and the rerun
+  command. The digest distinguishes a matching retry from a different
+  selection when the refusal mask had to cover additional cells. The
+  writer checks the size of both records before starting. If the exact
+  remaining repairs cannot fit, it refuses before changing the MS.
 - Row and channel intervals are zero-based, half-open, nonempty, sorted,
   disjoint and in bounds. The optional bitmap selects physical rows in
   the run, starting at bit zero of byte zero. Omit it or use an empty list
