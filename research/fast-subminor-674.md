@@ -67,6 +67,18 @@ The final model flux is 4.3604 Jy for R-1 and 4.3475 Jy for RF-1. Each row below
 - This replaces job 4's 0.792 and 0.667, which were measured with the cut PSF. So the whole-PSF fix costs about 1 % of wall time in this pipeline. It also replaces fast-subminor-r3's 0.980.
 - The degrid, predict, grid and FFT stages are 6-9 % slower in the RF arm, and the image (other) stage 34 % slower. The cause is not known.
 
+**The void clause fired** (coordinator's ruling, 2026-12-26, recorded before any further run).
+"Status of the result" says: "If the reviewed code changes the gemclean sources before it merges,
+this result is void and is run again on the merged commit." The reviewed code did change gemclean's
+sources before the merge (`59ee3356`, the read-error set). So:
+- The row above stands **as measured at `c5f9e261`**. Its images still count for the bounds. Codex found
+  the 280 FITS on the fast route byte-identical between `c5f9e261` and `59ee3356`, and the normal outputs
+  byte-identical to main. Byte-identical images show that the science holds, but not that the timing does.
+  No default or paper claim rests on this row alone.
+- It is checked on merged main by one R/RF pair, under the amendment below.
+
+The original reading follows, unchanged:
+
 **Whether the result is void.** After `c5f9e261`, the merged code (batch 65) adds `59ee3356` (the removal of
 `-minor-psf`) and the read-error set, which touch gemclean's sources (the CLI, and replay dumps).
 - Codex found 280 FITS on the fast route byte-identical between `c5f9e261` and `59ee3356`, and the
@@ -75,3 +87,31 @@ The final model flux is 4.3604 Jy for R-1 and 4.3475 Jy for RF-1. Each row below
   count is for the coordinator to rule (post hoc question, recorded here before any answer).
 
 Next, as frozen: if it counts, repeat the L-band row (fast-subminor-r3) with the same build, under its own note.
+
+## Amendment 1 (2026-12-26, before any run on main): one check pair on `9a7c0288`
+
+- **Build.** Merged main `9a7c0288` (batch 65), built on nash with speed-main-vs-070's `speed.build`
+  as `venv-M9a7` in the run root `nash:~/rang-data/outputs/20261226-r3m/` (`build.json` records the
+  commit). The same build serves the L-band row (fast-subminor-r3, amendment 3).
+- **The pair.** One R and one RF run, in that order, with this note's arms, configs, inputs and
+  harness (`fsd674.py` with the run root `20261226-r3m/uhf`, the venv and the commit replaced;
+  `fsd.py` unchanged). Its own copy of K, with the input check passing.
+- **Acceptance range, fixed now from the three pairs above.** Per-pair RF/R ratios at `c5f9e261`:
+  wall 0.7928, 0.7984, 0.7991; CPU 0.6841, 0.6844, 0.6834; deconvolution CPU 0.2027, 0.2060, 0.2028.
+  The range is [min − spread, max + spread], where the spread is max − min:
+  - wall: 0.7865 to 0.8054;
+  - CPU: 0.6824 to 0.6854;
+  - deconvolution CPU: 0.1994 to 0.2093.
+- **Rule.**
+  - If the new pair's three ratios all fall inside their ranges, and both runs end every image on a
+    genuine `Threshold`, the row above stands for main.
+  - If not, all three pairs are repeated on `9a7c0288`, and that result replaces the row above.
+  - A failed run is "not decided", and the three pairs are repeated.
+- **Reported, not gated.** Whether the new pair's FITS are byte-identical to R-1's and RF-1's at
+  `c5f9e261`, and the per-stage CPU. That shows whether the 6-9 % slower degrid and grid stages and the
+  34 % slower image (other) stage in RF repeat.
+- **Placement.** Each run is exclusive on node 1 (16 cores), as before. The neighbour load is recorded.
+  The sampler's per-stage attribution is read for a cause of the slower RF stages:
+  - thread placement (cores busy per stage);
+  - fewer busy cores after the shorter CLEAN.
+  If neither explains them, "not known" is written.
