@@ -313,6 +313,12 @@ Python is `snel.formats.flagversions` (`versions`, `save`, `restore`,
 `delete`), and in CASA
 `flagmanager(vis="my.ms", mode="restore", versionname="snel_original")`.
 
+`save` and `restore`, and `snel weightversions my.ms restore`, hold the lock of
+the run directory `<ms>.snel-run`, so they are refused while a stage runs and no
+stage starts meanwhile. Two cases are not covered: without that directory there
+is nothing to lock, so a first run can start during a restore; and a run kept
+elsewhere with `--run-dir` is not seen. Do not restore while either runs.
+
 ## An MSv4 store
 
 `snel flag CONFIG STORE` (and `snel run` with `run.stages: [flag]`)

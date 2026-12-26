@@ -1,0 +1,26 @@
+[package]
+name = "fft-layout"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+# Keep cfg(test) instrumentation out of the measured code.
+[lib]
+path = "passes.rs"
+test = false
+bench = false
+
+[[bench]]
+name = "fft_layout"
+path = "fft_layout.rs"
+harness = false
+
+[dependencies]
+snelkat-sim = { path = "../../.." }
+rayon = "=1.12.0"
+rustfft = "=6.4.1"
+
+[profile.bench]
+lto = "thin"
+codegen-units = 1

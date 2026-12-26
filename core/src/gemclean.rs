@@ -290,22 +290,6 @@ impl Convolver {
         conv64::Convolver::compact_side(n, side)
     }
 
-    /// `-minor-psf n` (issue #158): the `n × n` window of the `2n` PSF,
-    /// circular on [`Convolver::window_side`]'s grid, with `f32` transforms
-    /// when `single`.
-    pub fn circular_window_in(n: usize, psf2n: &[f64], single: bool) -> Result<Convolver, String> {
-        Ok(Convolver(if single {
-            Precise::Single(conv32::Convolver::circular_window(n, psf2n)?)
-        } else {
-            Precise::Double(conv64::Convolver::circular_window(n, psf2n)?)
-        }))
-    }
-
-    /// The grid side of [`Convolver::circular_window_in`].
-    pub fn window_side(n: usize) -> usize {
-        conv64::Convolver::window_side(n)
-    }
-
     /// True with `f32` transforms.
     pub fn is_single(&self) -> bool {
         matches!(self.0, Precise::Single(_))
@@ -401,16 +385,6 @@ impl Convolver {
     /// of the imaginary part left out. Always from `f64` transforms.
     pub fn real_spectrum(n: usize, side: usize, values: &[f64]) -> Result<(Vec<f64>, f64), String> {
         conv64::Convolver::real_spectrum(n, side, values)
-    }
-
-    /// [`Convolver::real_spectrum`] on an `m × m` grid, all `m/2 + 1` columns.
-    pub fn real_spectrum_on(
-        n: usize,
-        m: usize,
-        side: usize,
-        values: &[f64],
-    ) -> Result<(Vec<f64>, f64), String> {
-        conv64::Convolver::real_spectrum_on(n, m, side, values)
     }
 
     /// A convolution combined into `out` by `mode`
@@ -648,7 +622,7 @@ impl Beam {
         patch: usize,
         columns: usize,
     ) -> Result<Beam, String> {
-        Beam::build(n, psf2n, patch, columns, true, false, false)
+        Beam::build(n, psf2n, patch, columns, true, false)
     }
 
     /// [`Beam::from_double_band`] without the exterior, four `n × n` images:
@@ -661,7 +635,7 @@ impl Beam {
         patch: usize,
         columns: usize,
     ) -> Result<Beam, String> {
-        Beam::build(n, psf2n, patch, columns, false, false, false)
+        Beam::build(n, psf2n, patch, columns, false, false)
     }
 
     /// [`Beam::convolving`] whose convolutions use `f32` transforms when
@@ -673,25 +647,7 @@ impl Beam {
         columns: usize,
         single: bool,
     ) -> Result<Beam, String> {
-        Beam::build(n, psf2n, patch, columns, false, single, false)
-    }
-
-    /// [`Beam::convolving_in`] whose convolutions use radler's image-size
-    /// window of the PSF, circularly (`-minor-psf n`, issue #158,
-    /// [`Convolver::circular_window_in`]): for the multiscale resync only.
-    pub fn convolving_window_in(
-        n: usize,
-        psf2n: &[f64],
-        patch: usize,
-        single: bool,
-    ) -> Result<Beam, String> {
-        Beam::build(n, psf2n, patch, n + 1, false, single, true)
-    }
-
-    /// The grid side the beam's convolutions transform on: `2n`, or that of
-    /// [`Beam::convolving_window_in`].
-    pub fn grid(&self) -> usize {
-        self.convolver.grid()
+        Beam::build(n, psf2n, patch, columns, false, single)
     }
 
     fn build(
@@ -701,7 +657,6 @@ impl Beam {
         columns: usize,
         keep_exterior: bool,
         single: bool,
-        window: bool,
     ) -> Result<Beam, String> {
         let m = 2 * n;
         if n < 2 || psf2n.len() != m * m {
@@ -758,12 +713,7 @@ impl Beam {
             })
             .reduce(|| 0.0, f64::max);
         let f = outside / peak;
-        // radler's window (`-minor-psf n`) keeps all its columns.
-        let convolver = if window {
-            Convolver::circular_window_in(n, psf2n, single)?
-        } else {
-            Convolver::with_band_in(n, psf2n, columns, single)?
-        };
+        let convolver = Convolver::with_band_in(n, psf2n, columns, single)?;
         Ok(Beam {
             n,
             peak,
@@ -1405,10 +1355,11 @@ pub(crate) fn subminor_set(r: &[f64], base: Option<&[bool]>, level: f64) -> Vec<
 
 /// radler's sub-minor loop (`SubMinorLoop::Run`, `-fast-subminor`, issue
 /// #541): the residual of every map on the candidate set S, updated after
-/// each component with the beam inside radler's PSF window (the image's
-/// size, centred), so that every pick is the argmax of the (weighted)
-/// residual over S, as radler's is. The lazy working map is kept beside it,
-/// exact, for the resyncs and the end of the cycle.
+/// each component, so that every pick is the argmax of the (weighted)
+/// residual over S. radler leaves out the offsets beyond its image-sized PSF;
+/// here all are subtracted, because the PSF cut there is not positive
+/// semidefinite and a deep loop on it diverges (issue #674). The lazy working
+/// map is kept beside it, exact, for the resyncs and the end of the cycle.
 pub(crate) struct SubMinor {
     n: usize,
     px: Vec<usize>,
@@ -1456,18 +1407,11 @@ impl SubMinor {
             if c == 0.0 {
                 continue;
             }
-            // radler's PSF is the image's size, centred at n/2: offsets in
-            // [-n/2, n - n/2) only (the major cycle corrects the rest).
-            let (lo, hi) = (-((n / 2) as isize), (n - n / 2) as isize);
             rk.par_iter_mut()
                 .zip(pixels.par_iter())
                 .for_each(|(v, &j)| {
                     let (jx, jy) = ((j % n) as isize, (j / n) as isize);
-                    let (dx, dy) = (jx - px_, jy - py_);
-                    if dx < lo || dx >= hi || dy < lo || dy >= hi {
-                        return;
-                    }
-                    *v -= c * beam.at(dx, dy);
+                    *v -= c * beam.at(jx - px_, jy - py_);
                 });
         }
     }
@@ -2825,96 +2769,6 @@ pub fn kernel_benchmark(
 
 #[cfg(test)]
 mod tests {
-    /// #158 `-minor-psf n`: the window beam's convolution, with and without
-    /// a shape's spectrum on its grid, is the direct sum over the PSF window,
-    /// wrapped on the grid of [`Convolver::window_side`].
-    #[test]
-    fn the_window_beam_is_the_windowed_circular_sum() {
-        let n = 20;
-        let psf: Vec<f64> = (0..4 * n * n)
-            .map(|i| {
-                let (x, y) = (
-                    (i % (2 * n)) as f64 - n as f64,
-                    (i / (2 * n)) as f64 - n as f64,
-                );
-                1.0 / (1.0 + 0.3 * x * x + 0.2 * y * y + 0.1 * x * y)
-            })
-            .collect();
-        let p = Convolver::window_side(n) as isize;
-        assert_eq!(
-            p, 24,
-            "ceil(1.1 * 20) = 22 = 2 · 11; the next even 7-smooth size"
-        );
-        let beam = Beam::convolving_window_in(n, &psf, 3, false).unwrap();
-        assert_eq!(beam.grid(), p as usize);
-        let mut delta = vec![0.0; n * n];
-        delta[17 * n + 18] = 1.5; // near a corner: its sidelobes wrap
-        delta[2 * n + 5] = -0.4;
-        delta[10 * n + 10] = 0.7;
-        let side = 5;
-        // Even, as radler's shapes are: its spectrum is real.
-        let shape: Vec<f64> = (0..side * side)
-            .map(|i| {
-                let (x, y) = ((i % side) as f64 - 2.0, (i / side) as f64 - 2.0);
-                1.0 / (1.0 + x * x + 0.5 * y * y)
-            })
-            .collect();
-        let (factor, im) = Convolver::real_spectrum_on(n, p as usize, side, &shape).unwrap();
-        assert!(im < 1e-12, "{im}");
-        let half = (n / 2) as isize;
-        let h = (side / 2) as isize;
-        let wrap = |d: isize| {
-            let r = d.rem_euclid(p);
-            if r >= p / 2 { r - p } else { r }
-        };
-        let window = |dx: isize, dy: isize| {
-            let (dx, dy) = (wrap(dx), wrap(dy));
-            if (-half..half).contains(&dx) && (-half..half).contains(&dy) {
-                psf[(n as isize + dy) as usize * 2 * n + (n as isize + dx) as usize]
-            } else {
-                0.0
-            }
-        };
-        let mut work = ConvolverBuffers::default();
-        for shaped in [false, true] {
-            let mut got = vec![0.0; n * n];
-            let f = shaped.then_some(Factor::Double(&factor[..]));
-            beam.convolve_combine_with(&delta, f, &mut got, Combine::Set, &mut work);
-            let mut wrapped = false;
-            for qy in 0..n as isize {
-                for qx in 0..n as isize {
-                    let mut want = 0.0;
-                    for (i, &m) in delta.iter().enumerate() {
-                        if m == 0.0 {
-                            continue;
-                        }
-                        let (px, py) = ((i % n) as isize, (i / n) as isize);
-                        if !shaped {
-                            let (dx, dy) = (qx - px, qy - py);
-                            if (dx.abs() >= half || dy.abs() >= half) && window(dx, dy) != 0.0 {
-                                wrapped = true;
-                            }
-                            want += m * window(dx, dy);
-                            continue;
-                        }
-                        for sy in -h..=h {
-                            for sx in -h..=h {
-                                let sv = shape[((sy + h) * side as isize + sx + h) as usize];
-                                want += m * sv * window(qx - px - sx, qy - py - sy);
-                            }
-                        }
-                    }
-                    let g = got[qy as usize * n + qx as usize];
-                    assert!(
-                        (g - want).abs() < 1e-10 * (1.0 + want.abs()),
-                        "{shaped} {qx},{qy}: {g} {want}"
-                    );
-                }
-            }
-            assert!(shaped || wrapped, "the test reaches a wrapped offset");
-        }
-    }
-
     /// #541 dual-gap diagnostic: radler's convolution is the `n × n` PSF window
     /// taken circularly on a `ceil(1.1 n)` (even) grid.
     #[test]
@@ -3636,9 +3490,9 @@ mod tests {
     /// default run after the first major cycle whose exact peak is below
     /// `(1 + ε) T`: the cycles before it, and the model, are the default's.
     #[test]
-    fn subminor_set_level_and_window() {
+    fn subminor_set_level_and_update() {
         // radler's findPeakPositions (>= the level, inside the mask),
-        // firstThreshold, first-max picks and the image-sized PSF window.
+        // firstThreshold and first-max picks; every offset is subtracted.
         let r = [0.5, -2.0, 1.0, 2.0];
         assert_eq!(subminor_set(&r, None, 1.0), vec![false, true, true, true]);
         let m = [true, true, false, true];
@@ -3671,14 +3525,11 @@ mod tests {
         // equal |values|: the first in row-major order, with its sign
         let (p, v, _) = t.argmax(&[1.0]);
         assert_eq!((p, v), (3, -2.0));
-        // every offset inside [-n/2, n/2) is subtracted,
-        // the others are left for the major cycle
+        // also the offsets beyond n/2, which radler leaves out (#674)
         t.subtract(0, &[&beam], &[1.0]);
         for (slot, &j) in t.px.iter().enumerate() {
             let (dx, dy) = ((j % n) as isize, (j / n) as isize);
-            let inside = dx < (n / 2) as isize && dy < (n / 2) as isize;
-            let expect = img[j] - if inside { beam.at(dx, dy) } else { 0.0 };
-            assert_eq!(t.value(0, slot), expect, "{dx} {dy}");
+            assert_eq!(t.value(0, slot), img[j] - beam.at(dx, dy), "{dx} {dy}");
         }
     }
 
