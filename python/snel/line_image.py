@@ -114,6 +114,9 @@ def _gemclean(args, log):
         if _NO_WEIGHT in tail:
             raise EmptyChannel(message, None)
         raise LineImageError(message)
+    for line in done.stderr.splitlines():
+        if line.startswith("warning: gemclean "):  # issue #678
+            log(line)
     last = done.stdout.strip().splitlines()[-1:] or [""]
     log(last[0])
 

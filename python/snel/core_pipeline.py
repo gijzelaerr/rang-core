@@ -4566,7 +4566,8 @@ def stage_image(ctx):
                 "apply.reweight (timebin, chanbin, minsamp) and run apply again"
             )
     out_dir = run.stage_dir("image", fresh=True)
-    images = []
+    say = ctx.get("log") or print
+    images, warnings = [], []
     for field in resolve_fields(img["fields"], config, info, "image.fields"):
         name = info["fields"][field]
         field_dir = out_dir / _safe(name)
@@ -4615,6 +4616,7 @@ def stage_image(ctx):
             # round 1 may reuse.
             record["primary_beam"] = _primary_beam_images(img, prefix, info)
         images.append(record)
+        warnings += _gemclean_warnings(log, f"image: field {name}", say)
     summary = {
         "gemclean": str(binary),
         "gemclean_sha256": _sha256_file(binary.path),
@@ -4625,6 +4627,7 @@ def stage_image(ctx):
         "selfcal_attempts_before": int(
             run.state["stages"].get("selfcal", {}).get("attempts", 0)
         ),
+        **({"warnings": warnings} if warnings else {}),
     }
     if store:
         summary["row_order"] = "store (research/msv4-image.md)"
@@ -4793,6 +4796,18 @@ def gemclean_stop(log):
                 found["target_threshold"] = float(budget[2])
             if found["stop"] == "Diverged":
                 return found
+    return found
+
+
+def _gemclean_warnings(log, where, say):
+    """The warnings about its CLEAN loop in a gemclean `log` (issue #678: a
+    diverged run or cycles that lost much of their predicted gain), each
+    said and returned with `where` in front. Gemclean exits 0 with them."""
+    found = []
+    for line in Path(log).read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith("warning: gemclean "):
+            found.append(f"{where}: {line.removeprefix('warning: ')}")
+            say(f"snel: warning: {found[-1]}")
     return found
 
 
@@ -5109,7 +5124,8 @@ def stage_selfcal(ctx):
     out_dir = run.stage_dir("selfcal", fresh=True)
     marker = run.path / "selfcal-input.json"
     written = {}
-    warnings = []  # issue #502: rounds skipped on an empty model
+    # Rounds skipped on an empty model (#502), gemclean's own warnings (#678).
+    warnings = []
     say = ctx.get("log") or print
     targets = resolve_fields(img["fields"], config, info, "image.fields")
     # Issue #49 (research/selfcal-io.md): the copy is made by round 1's
@@ -5178,6 +5194,9 @@ def stage_selfcal(ctx):
                 previous=before,
             )  # fmt: skip
             before = prefix
+            warnings += _gemclean_warnings(
+                where / "gemclean.log", f"selfcal: field {name}: image {k}", say
+            )
             term = selfcal_round_term(config, k)
             if core_model.empty_model(prefix, img["channels_out"]):
                 # Issue #502: no clean component, so a solve would fit the
@@ -5313,6 +5332,11 @@ def stage_selfcal(ctx):
             sc["rounds"] + 1,
             previous=before,
         )
+        warnings += _gemclean_warnings(
+            field_dir / "final" / "gemclean.log",
+            f"selfcal: field {name}: final image",
+            say,
+        )
         fields.append(
             {"field_id": field, "field": name, "rounds": rounds, "final_image": final}
         )
@@ -5339,7 +5363,7 @@ def stage_selfcal(ctx):
             if flag_pass["mode"] != "off"
             else {}
         ),
-        # issue #502: left out when no round was skipped
+        # left out when there are none
         **({"warnings": warnings} if warnings else {}),
         **written,
     }

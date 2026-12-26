@@ -155,3 +155,89 @@ def test_multiscale_divergence_is_reported(tmp_path, options, group):
     summary = core_pipeline.gemclean_stop(log)
     assert summary["stop"] == "Diverged"
     assert summary["components"] == run["components"]
+
+
+def _offset_sky(ms, cell):
+    """Three points far from the centre of a 128-pixel image of `cell` arcsec."""
+    with core_ms_write.open_table(ms / "SPECTRAL_WINDOW") as t:
+        freq = t.getcol("CHAN_FREQ")[0]
+    vis = 0
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        u, v, w = t.getcol("UVW").T
+        for a, b, flux in ((-44.8, 38.4, 1), (38.4, -48.64, 0.6), (12.8, 51.2, 0.4)):
+            x, y = np.deg2rad(np.array([a, b]) * cell / 3600)
+            path = u * x - v * y - w * (np.sqrt(1 - x * x - y * y) - 1)
+            vis = vis + flux * np.exp(-2j * np.pi * path[:, None] * freq / 299792458)
+        data = t.getcol("DATA")
+        data[..., 0] = data[..., 3] = vis
+        t.putcol("DATA", data)
+
+
+WIDE = [
+    "-size", 128, 128, "-weight", "briggs", 0, "-niter", 4000, "-mgain", 0.5,
+    "-abs-threshold", 0.005, "-no-update-model-required", "-j", 2,
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "options, place",
+    [
+        ("", ""),
+        ("-fast-subminor", ""),
+        ("-multiscale -multiscale-scales 0", ""),
+        ("-channels-out 2", r", channel \d \(2 of 2 groups affected\)"),
+        ("-channels-out 2 -join-channels", ""),
+        ("-pol I,Q", r", polarization group \[0\] \(1 of 2 groups affected\)"),
+        ("-no-wgridding", None),
+        ("-mgain 0.1", None),
+    ],
+)
+def test_a_cycle_that_loses_its_gain_is_warned_about(tmp_path, options, place):
+    # Issue #678: the misfit falls in every cycle and the run ends normally.
+    # Without the w-term, or with shallow cycles, nothing is lost.
+    ms = g8.tiny_ms(tmp_path / "tiny.ms")
+    _offset_sky(ms, 20)
+    argv = [g8.script(), "-name", tmp_path / "img", *WIDE, "-scale", "20asec"]
+    done = g8.run([*argv, *options.split(), ms])
+    assert done.returncode == 0, done.stderr
+    report = json.loads((tmp_path / "img-report.json").read_text(encoding="utf-8"))
+    runs = report.get("runs") or [report.get("run")]
+    if runs == [None]:
+        runs = [c["run"] for c in report["channels"]]
+    lost = [[c["lost_share"] or 0 for c in run["cycles"]] for run in runs]
+    over = [sum(x > 0.1 for x in shares) for shares in lost]
+    assert [run["major_cycles_over_lost_share"] for run in runs] == over
+    assert not any(run["ascending_major_cycles"] for run in runs)
+    said = [t for t in done.stderr.splitlines() if t.startswith("warning: ")]
+    if place is None:
+        assert not said and not any(over)
+        return
+    worst = max(x for shares in lost for x in shares)
+    cycle = next(shares.index(worst) for shares in lost if worst in shares)
+    assert len(said) == 1 and re.fullmatch(
+        rf"warning: gemclean lost {100 * worst:.0f} % of the predicted misfit "
+        rf"decrease in report cycle {cycle}{place}: source fluxes can be wrong\. "
+        r".* \(#678\)",
+        said[0],
+    ), said
+
+
+def test_a_runaway_past_the_largest_number_is_warned_about(tmp_path):
+    ms = g8.tiny_ms(tmp_path / "tiny.ms")
+    _offset_sky(ms, 240)
+    argv = [g8.script(), "-name", tmp_path / "img", *WIDE, "-scale", "240asec", ms]
+    done = g8.run(argv)
+    assert done.returncode == 0, done.stderr
+    assert "warning: gemclean raised the misfit instead of lowering it" in done.stderr
+
+
+def test_the_pipeline_repeats_gemcleans_warning(tmp_path):
+    log = tmp_path / "gemclean.log"
+    text = "warning: gemclean lost 36 % of the predicted misfit decrease"
+    log.write_text(
+        f"warning: something else\nstop Threshold\n{text}\n", encoding="utf-8"
+    )
+    said = []
+    found = core_pipeline._gemclean_warnings(log, "image: field A", said.append)
+    assert found == [f"image: field A: {text.removeprefix('warning: ')}"]
+    assert said == [f"snel: warning: {found[0]}"]

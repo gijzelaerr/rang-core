@@ -1717,6 +1717,50 @@ fn budget_log(o: &gemclean::Outcome) -> String {
     )
 }
 
+/// One warning line when a run's major cycles lost more than
+/// `LOST_SHARE_LIMIT` of the misfit decrease they predicted (#678), or `None`.
+/// `groups` holds the label and the cycles of every group that did, out of
+/// `total` cleaned separately; the worst one is named.
+fn lost_share_warning(groups: &[(String, gemclean::LostShare)], total: usize) -> Option<String> {
+    let (label, l) = groups
+        .iter()
+        .max_by(|a, b| a.1.worst.total_cmp(&b.1.worst))?;
+    let place = if total > 1 {
+        format!(", {label} ({} of {total} groups affected)", groups.len())
+    } else {
+        String::new()
+    };
+    let what = if l.worst >= 1.0 {
+        "raised the misfit instead of lowering it".to_string()
+    } else {
+        format!(
+            "lost {:.0} % of the predicted misfit decrease",
+            100.0 * l.worst
+        )
+    };
+    Some(format!(
+        "warning: gemclean {what} in report cycle {}{place}: source fluxes can be wrong. \
+         A smaller -mgain makes the cycles shallower (#678)",
+        l.cycle,
+    ))
+}
+
+/// Print [`lost_share_warning`] for `runs`, the label and outcome of each group.
+fn warn_lost_share<'a>(runs: impl IntoIterator<Item = (String, &'a gemclean::Outcome)>) {
+    let mut total = 0;
+    let mut lost = Vec::new();
+    for (label, o) in runs {
+        total += 1;
+        // A diverged run has its own warning (#681).
+        if o.stop != StopReason::Diverged {
+            lost.extend(o.lost_share().map(|l| (label, l)));
+        }
+    }
+    if let Some(w) = lost_share_warning(&lost, total) {
+        eprintln!("{w}");
+    }
+}
+
 /// The masks of a run (task G4): one log line per auto-masked major cycle
 /// and `<name>-mask.json` (nothing without a mask).
 fn report_masking(
@@ -2269,6 +2313,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         outcome.timings.major,
         budget_log(&outcome)
     );
+    warn_lost_share([(String::new(), &outcome)]);
 
     let t = Instant::now();
     let mut base = fits::wcs_cards(phase_dir.0, phase_dir.1, n, args.scale, &freq);
@@ -3736,6 +3781,7 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
         o.stop,
         budget_log(o)
     );
+    warn_lost_share([(String::new(), o)]);
     let mut fields = vec![
         ("dump", text(&args.ms.display().to_string())),
         ("channels", weights.len().to_string()),
@@ -4092,6 +4138,7 @@ fn run_channels(
             j.q_final / j.q0,
             budget_log(j)
         );
+        warn_lost_share([(String::new(), j)]);
     } else {
         for (k, o) in out.separate.iter().enumerate() {
             println!(
@@ -4103,6 +4150,12 @@ fn run_channels(
                 budget_log(o)
             );
         }
+        warn_lost_share(
+            out.separate
+                .iter()
+                .enumerate()
+                .map(|(k, o)| (format!("channel {k}"), o)),
+        );
     }
     let model_json = update_model(args)?;
     // -memory-report on this path too (research/gemclean-mem-32.md, arm 0).
@@ -4614,7 +4667,9 @@ fn deconvolve_pols<T: Real + Send + Sync>(
     // With -reorder the dirty images stay in their files until the
     // measurements and beams are dropped (research/gemclean-memory2.md).
     let mut kept_dirty: Vec<(RemoveOnDrop, Vec<usize>)> = Vec::new();
+    let mut lost = Vec::new();
     for (members, gpol) in groups {
+        let label = format!("polarization group {members:?}");
         let log_group = |o: &gemclean::Outcome| {
             if o.stop != StopReason::Threshold {
                 println!(
@@ -4631,6 +4686,7 @@ fn deconvolve_pols<T: Real + Send + Sync>(
             let (m, b) = pair(e);
             let o = gemclean::run(m, b, &settings, None)?;
             log_group(&o);
+            lost.extend(o.lost_share().map(|l| (label, l)));
             components[e] = o.steps.len();
             majors[e] = o.cycles.len();
             runs_json.push(o.to_json(None));
@@ -4703,6 +4759,7 @@ fn deconvolve_pols<T: Real + Send + Sync>(
                 reference_frequency = Some(f.reference);
             }
             log_group(&integrated);
+            lost.extend(integrated.lost_share().map(|l| (label, l)));
             runs_json.push(integrated.to_json(None));
             autos.extend(auto);
             let mut dirty_of = images.0.into_iter();
@@ -4716,6 +4773,9 @@ fn deconvolve_pols<T: Real + Send + Sync>(
             outcomes.push(integrated);
         }
         memory::mark(&format!("group of {}: clean", runs_json.len()));
+    }
+    if let Some(w) = lost_share_warning(&lost, runs_json.len()) {
+        eprintln!("{w}");
     }
     if !kept_dirty.is_empty() {
         drop(measurements);

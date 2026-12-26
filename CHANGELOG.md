@@ -33,6 +33,13 @@ the release notes are the section of this file for that version.
 
 ### Fixed
 
+- GeMClean warns when a major cycle loses more than 10 % of the misfit decrease its minor loop predicted (#678). With
+  w-gridding the minor loop uses the phase-centre PSF for every source, so a deep cycle on strong sidelobes can fit that
+  error and end with wrong fluxes, exit status 0 and stop `Threshold`. One 8 s MeerKAT snapshot of a single 1 MHz channel
+  came out up to 18 % too faint at the default settings. `snel image` and `snel selfcal` repeat the warning and keep it in
+  their summaries. The report has `lost_share` for each cycle and `major_cycles_over_lost_share`. The 10 % comes from
+  simulated snapshots, where it found all 31 bad images of 155 and gave 19 false alarms. Images, models and exit status are
+  unchanged; the warning does not cure the error.
 - GeMClean now reports `Diverged` when the multiscale loop detects divergence (#681).
   The log, run and final cycle previously could disagree. A warning gives the cycle, channel
   group and Q before and after the cycle. Exit status, images and models are unchanged.
