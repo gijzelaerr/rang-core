@@ -5,13 +5,14 @@ end-of-run report, and `snel watch` shows the last one."""
 
 import importlib.util
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
 
 import numpy as np
 import pytest
-from snel import core_ms_write, core_pipeline, watch
+from snel import core_ms_write, core_pipeline, line_image, watch
 
 HERE = Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("g8", HERE / "test_g8_gemclean.py")
@@ -222,13 +223,94 @@ def test_a_cycle_that_loses_its_gain_is_warned_about(tmp_path, options, place):
     ), said
 
 
-def test_a_runaway_past_the_largest_number_is_warned_about(tmp_path):
+@pytest.mark.parametrize(
+    "cell, options, text",
+    [
+        (240, "", "left a misfit too large to measure"),
+        (40, "", "raised the misfit instead of lowering it"),
+        (20, "-single -gain 1e-20 -niter 1", "did not lower the misfit"),
+    ],
+)
+def test_the_warning_says_what_the_misfit_did(tmp_path, cell, options, text):
     ms = g8.tiny_ms(tmp_path / "tiny.ms")
-    _offset_sky(ms, 240)
-    argv = [g8.script(), "-name", tmp_path / "img", *WIDE, "-scale", "240asec", ms]
-    done = g8.run(argv)
+    _offset_sky(ms, cell)
+    argv = [g8.script(), "-name", tmp_path / "img", *WIDE, "-scale", f"{cell}asec"]
+    done = g8.run([*argv, *options.split(), ms])
     assert done.returncode == 0, done.stderr
-    assert "warning: gemclean raised the misfit instead of lowering it" in done.stderr
+    assert f"warning: gemclean {text} in report cycle" in done.stderr
+    report = json.loads((tmp_path / "img-report.json").read_text(encoding="utf-8"))
+    cycles = report["run"]["cycles"]
+    over = [c for c in cycles if c["over_lost_share"]]
+    assert len(over) == report["run"]["major_cycles_over_lost_share"] > 0
+    assert (over[0]["lost_share"] is None) == (cell == 240)
+
+
+def test_the_advice_fits_the_cycle_rule(tmp_path):
+    ms = g8.tiny_ms(tmp_path / "tiny.ms")
+    _offset_sky(ms, 20)
+    argv = [g8.script(), "-name", tmp_path / "img", *WIDE, "-scale", "20asec"]
+    i = argv.index("-mgain")
+    del argv[i : i + 2]
+    done = g8.run([*argv, "-minor-to-threshold", ms])
+    assert done.returncode == 0, done.stderr
+    assert "A smaller -mgain" not in done.stderr
+    assert "use -mgain in place of the cycle rule given (#678)" in done.stderr
+
+
+@pytest.mark.parametrize("options", ["", "-channels-out 2", "-multiscale", "-pol I,Q"])
+def test_a_warning_nobody_reads_does_not_stop_the_run(tmp_path, options):
+    ms = g8.tiny_ms(tmp_path / "tiny.ms")
+    _offset_sky(ms, 20)
+    outputs = []
+    for name in ("read", "closed"):
+        argv = [g8.script(), "-name", tmp_path / name, *WIDE, "-scale", "20asec"]
+        argv.remove("-no-update-model-required")
+        update = (
+            "-no-update-model-required"
+            if "-pol" in options
+            else "-update-model-required"
+        )
+        argv += [*options.split(), update, ms]
+        with core_ms_write.open_table(ms, readonly=False) as t:
+            if "MODEL_DATA" in t.colnames():
+                t.putcol("MODEL_DATA", 0 * t.getcol("MODEL_DATA"))
+        if name == "read":
+            done = g8.run(argv)
+            assert "warning: gemclean" in done.stderr
+        else:
+            reader, writer = os.pipe()
+            os.close(reader)
+            try:
+                done = subprocess.run(
+                    [str(a) for a in argv],
+                    check=False,
+                    stdout=subprocess.DEVNULL,
+                    stderr=writer,
+                )
+            finally:
+                os.close(writer)
+        assert done.returncode == 0
+        with core_ms_write.open_table(ms) as t:
+            written = "MODEL_DATA" in t.colnames()
+            model = t.getcol("MODEL_DATA").tobytes() if written else None
+        assert written == ("-pol" not in options)
+        files = {p.name.removeprefix(name) for p in tmp_path.glob(f"{name}-*")}
+        outputs.append((files, model))
+    assert outputs[0] == outputs[1]
+    assert "-report.json" in outputs[0][0]
+
+
+def test_a_line_cube_names_the_input_channel(tmp_path):
+    ms = g8.tiny_ms(tmp_path / "tiny.ms")
+    _offset_sky(ms, 20)
+    options = [o for o in WIDE if o not in ("-j", 2)] + ["-scale", "20asec"]
+    said = []
+    line_image.run(ms, tmp_path / "c", options, (1, 4), batch=2, log=said.append)
+    said = [t for t in said if t.startswith("warning: gemclean ")]
+    assert len(said) == 2
+    found = re.search(r"cycle \d+, input channel (\d), output plane (\d) \(", said[0])
+    assert found and int(found[1]) == int(found[2]) + 1 and int(found[1]) in (1, 2)
+    assert re.search(r"cycle \d+, input channel 3, output plane 2:", said[1])
 
 
 def test_the_pipeline_repeats_gemcleans_warning(tmp_path):

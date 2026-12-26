@@ -94,8 +94,13 @@ def _write_empty(template, path, df_hz):
     fits.PrimaryHDU(np.zeros_like(data), h).writeto(path, overwrite=True)
 
 
-def _gemclean(args, log):
-    """gemclean in its own process (its memory is returned at the end)."""
+_GROUP = re.compile(r"(?<= in report cycle )(\d+)(?:, channel (?:group )?(\d+))?")
+
+
+def _gemclean(args, log, first=0, plane=0):
+    """gemclean in its own process (its memory is returned at the end).
+    `first` is the MS channel of the batch's channel 0 and `plane` its plane
+    in the cube: gemclean's warnings count channels from the batch's start."""
     command = [sys.executable, "-m", "snel.gemclean", *map(str, args)]
     done = subprocess.run(
         command,
@@ -114,9 +119,14 @@ def _gemclean(args, log):
         if _NO_WEIGHT in tail:
             raise EmptyChannel(message, None)
         raise LineImageError(message)
+
+    def named(m):
+        k = int(m[2] or 0)
+        return f"{m[1]}, input channel {first + k}, output plane {plane + k}"
+
     for line in done.stderr.splitlines():
         if line.startswith("warning: gemclean "):  # issue #678
-            log(line)
+            log(_GROUP.sub(named, line))
     last = done.stdout.strip().splitlines()[-1:] or [""]
     log(last[0])
 
@@ -214,7 +224,7 @@ def run(
             say(f"line image: channels {lo}~{hi - 1}")
             nbatch += 1
             try:
-                _gemclean([*args, *gemclean_args, ms], say)
+                _gemclean([*args, *gemclean_args, ms], say, lo, lo - start)
             except EmptyChannel as exc:
                 if exc.k is None and hi - lo > 1:
                     # No weight in the batch, channel not named: one by one.

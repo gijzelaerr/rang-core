@@ -1571,6 +1571,9 @@ pub struct LostShare {
     pub worst: f64,
     /// The index of that cycle, as in the report.
     pub cycle: usize,
+    /// How the misfit compares before and after that cycle; `None` when it
+    /// is not a finite number.
+    pub misfit: Option<std::cmp::Ordering>,
     /// How many cycles are above the limit.
     pub over: usize,
 }
@@ -1582,10 +1585,15 @@ impl Cycle {
     /// misfit; `None` for a cycle that predicted no decrease.
     pub fn lost_share(&self) -> Option<f64> {
         let share = self.gap / -self.dq_predicted;
-        if self.q_after.is_nan() || share.is_nan() && self.dq_predicted != 0.0 {
+        if !self.q_after.is_finite() || share.is_nan() && self.dq_predicted != 0.0 {
             return Some(f64::INFINITY);
         }
         (self.dq_predicted < 0.0).then_some(share)
+    }
+
+    /// Whether the cycle lost more than [`LOST_SHARE_LIMIT`].
+    pub fn over_lost_share(&self) -> bool {
+        self.lost_share().is_some_and(|x| x > LOST_SHARE_LIMIT)
     }
 }
 
@@ -1593,18 +1601,19 @@ impl Outcome {
     /// The cycles above [`LOST_SHARE_LIMIT`], or `None` when there are none.
     pub fn lost_share(&self) -> Option<LostShare> {
         let mut found: Option<LostShare> = None;
-        for c in &self.cycles {
-            let Some(share) = c.lost_share().filter(|&x| x > LOST_SHARE_LIMIT) else {
-                continue;
-            };
-            let f = found.get_or_insert(LostShare {
-                worst: share,
-                cycle: c.index,
-                over: 0,
-            });
-            f.over += 1;
-            if share > f.worst {
-                (f.worst, f.cycle) = (share, c.index);
+        for c in self.cycles.iter().filter(|c| c.over_lost_share()) {
+            let worst = c.lost_share().unwrap_or(f64::INFINITY);
+            let over = found.map_or(0, |f| f.over) + 1;
+            if found.is_none_or(|f| worst > f.worst) {
+                let finite = c.q_before.is_finite() && c.q_after.is_finite();
+                found = Some(LostShare {
+                    worst,
+                    cycle: c.index,
+                    misfit: finite.then(|| c.q_after.total_cmp(&c.q_before)),
+                    over,
+                });
+            } else if let Some(f) = &mut found {
+                f.over = over;
             }
         }
         found
@@ -1717,6 +1726,7 @@ impl Outcome {
                     ("gap", num(c.gap)),
                     ("gap_relative", num(c.gap_relative)),
                     ("lost_share", opt(c.lost_share())),
+                    ("over_lost_share", c.over_lost_share().to_string()),
                     ("ascending", c.ascending.to_string()),
                     ("abs_flux", num(c.abs_flux)),
                     ("stale_linf", num(c.stale_linf)),
@@ -3821,8 +3831,10 @@ mod tests {
         assert_eq!(c.lost_share(), None);
         // One that ran away past the largest number lost everything.
         for q in [f64::INFINITY, f64::NAN] {
-            (c.dq_predicted, c.q_after, c.gap) = (-1e149, q, q);
-            assert_eq!(c.lost_share(), Some(f64::INFINITY));
+            for predicted in [-1e149, 0.0, 1e149] {
+                (c.dq_predicted, c.q_after, c.gap) = (predicted, q, q);
+                assert_eq!(c.lost_share(), Some(f64::INFINITY));
+            }
         }
     }
 
