@@ -874,6 +874,73 @@ mod tests {
         check_manager_kind("TiledCellStMan").unwrap();
     }
 
+    /// Issue #669: a tiled manager of a damaged table declares 8 of the 12
+    /// rows its row map covers. A refused put changes no file, also when the
+    /// writer is closed.
+    #[test]
+    fn a_put_past_the_managers_rows_changes_no_file() {
+        let files = |dir: &Path| -> Vec<(PathBuf, Vec<u8>)> {
+            let mut out: Vec<_> = std::fs::read_dir(dir)
+                .unwrap()
+                .map(|e| e.unwrap().path())
+                .map(|p| (p.clone(), std::fs::read(p).unwrap()))
+                .collect();
+            out.sort();
+            out
+        };
+        let cell = [4, 8];
+        for fixed in [false, true] {
+            let dir =
+                std::env::temp_dir().join(format!("snel-past-{}-{fixed}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            let flag = new_coldesc(&NewColumn {
+                name: "FLAG".into(),
+                dtype: tp::BOOL,
+                array: true,
+                ndim: 2,
+                shape: if fixed { cell.to_vec() } else { Vec::new() },
+                option: if fixed { 4 } else { 0 },
+                max_length: 0,
+                comment: String::new(),
+                dm_type: "TiledShapeStMan".into(),
+                dm_group: "TiledFlag".into(),
+                keywords: Record::default(),
+            })
+            .unwrap();
+            let spec = TableSpec {
+                columns: vec![flag],
+                managers: vec![ManagerSpec {
+                    kind: "TiledShapeStMan".into(),
+                    name: "TiledFlag".into(),
+                    columns: vec!["FLAG".into()],
+                    tile: vec![4, 8, 4],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            };
+            let mut w = create_table(&dir, &spec, 12).unwrap();
+            w.put_column("FLAG", 0, 12, &cell, &[0; 12 * 32]).unwrap();
+            w.close().unwrap();
+            let header = dir.join("table.f0");
+            let mut h =
+                crate::ms_write::TsmHeader::parse(&std::fs::read(&header).unwrap()).unwrap();
+            assert_eq!(h.nrows, 12);
+            h.nrows = 8;
+            std::fs::write(&header, h.serialise()).unwrap();
+            let before = files(&dir);
+            for (start, count) in [(0, 12), (6, 3)] {
+                let mut w = TableWriter::open(&dir, 1, std::time::Duration::ZERO).unwrap();
+                let put = w.put_column("FLAG", start, count, &cell, &vec![1; count as usize * 32]);
+                assert!(put.unwrap_err().0.contains("row 8 beyond the 8 rows"));
+                let _ = w.close();
+                for (was, is) in before.iter().zip(files(&dir)) {
+                    assert!(*was == is, "{}: {start}, {count}", is.0.display());
+                }
+            }
+            std::fs::remove_dir_all(dir).unwrap();
+        }
+    }
+
     #[test]
     fn ms_descriptions_build() {
         for name in DEFAULT_SUBTABLES.iter().chain(&["MAIN", "SOURCE"]) {
