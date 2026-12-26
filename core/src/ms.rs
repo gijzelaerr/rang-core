@@ -23,7 +23,7 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
-use crate::ms_pending::{Pending, Rows, read_keywords};
+use crate::ms_pending::{Pending, read_keywords};
 
 pub const MAGIC: u32 = 0xbebe_bebe;
 /// Buckets of StandardStMan and IncrementalStMan files start after a header.
@@ -2606,7 +2606,7 @@ fn unpack_bits(out: &mut [u8], src: &[u8], bit0: usize) -> Result<()> {
 /// negative length runs to the end of the axis) checked against a cell of
 /// `shape`, with the lengths resolved. A slice of fewer axes than the cell
 /// cuts its last axes (NumPy's first cell axes) and keeps the others whole.
-pub(crate) fn resolve_slice(slice: &[(i64, i64)], shape: &[i64]) -> Result<Vec<(i64, i64)>> {
+fn resolve_slice(slice: &[(i64, i64)], shape: &[i64]) -> Result<Vec<(i64, i64)>> {
     if slice.len() > shape.len() || slice.is_empty() {
         return err(format!(
             "a slice of {} axes for cells of {} axes",
@@ -2997,11 +2997,10 @@ impl Table {
         self.pending.as_ref()
     }
 
-    /// Before substituting another column for this one, check the scope
-    /// of the substitution, including a planned column not yet created.
+    /// Guard reads and substitutions, even before a planned column exists.
     pub fn check_fallback(&self, name: &str) -> Result<()> {
         if let Some(p) = &self.pending {
-            p.check(&self.path, name, Rows::Range(0, self.nrows), None)?;
+            p.check(&self.path, name)?;
         }
         Ok(())
     }
@@ -3016,9 +3015,7 @@ impl Table {
     /// Check the cell's assignment without reading array values. A defined
     /// cell can still fail to read, e.g. if its tile is truncated (#645).
     pub fn cell_defined(&self, name: &str, row: u64) -> Result<bool> {
-        if let Some(p) = &self.pending {
-            p.check(&self.path, name, Rows::Scattered(&[row]), None)?;
-        }
+        self.check_fallback(name)?;
         let index = self.column(name)?;
         if row >= self.nrows {
             return err(format!("{name}: row {row} outside the table"));
@@ -3088,18 +3085,11 @@ impl Table {
         count: u64,
         slice: Option<&[(i64, i64)]>,
     ) -> Result<ColumnData> {
-        if let Some(p) = &self.pending {
-            let end = if count == 0 {
-                self.nrows
-            } else {
-                start.saturating_add(count)
-            };
-            p.check(&self.path, name, Rows::Range(start, end), slice)?;
-        }
+        self.check_fallback(name)?;
         self.read_storage(name, start, count, slice)
     }
 
-    /// For the model writer's private read-modify-write and verification only.
+    /// For the model writer's private read-modify-write only.
     /// Never return these bytes to a caller or use them as prediction inputs.
     pub(crate) fn read_storage(
         &self,
@@ -3159,27 +3149,7 @@ impl Table {
         rows: &[u64],
         slice: Option<&[(i64, i64)]>,
     ) -> Result<ColumnData> {
-        if let Some(p) = &self.pending {
-            p.check(&self.path, name, Rows::Scattered(rows), slice)?;
-            // The legacy empty-row shape probe reads the entire column.
-            if rows.is_empty()
-                && let Some(c) = p.column(name)
-            {
-                self.column(name)?;
-                let shape = match slice {
-                    Some(s) => resolve_slice(s, &c.shape)?
-                        .into_iter()
-                        .map(|(_, n)| n)
-                        .collect(),
-                    None => c.shape.clone(),
-                };
-                return Ok(ColumnData {
-                    dtype: Some(DataType::from_code(c.dtype)?),
-                    shape,
-                    ..Default::default()
-                });
-            }
-        }
+        self.check_fallback(name)?;
         let index = self.column(name)?;
         let desc = &self.columns[index];
         if let Some(&bad) = rows.iter().find(|&&r| r >= self.nrows) {

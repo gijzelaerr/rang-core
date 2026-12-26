@@ -35,13 +35,7 @@ def ms(tmp_path):
 
 
 def column(name="DATA", dtype=9, shape=(4, 8)):
-    return {
-        "name": name,
-        "dtype": dtype,
-        "shape": shape,
-        # Only rows 2 and 5, channels 3 and 4, correlations 1 and 3.
-        "runs": [{"rows": [2, 8], "bitmap": [9], "channels": [[3, 5, 10]]}],
-    }
+    return {"name": name, "dtype": dtype, "shape": list(shape)}
 
 
 def record(*columns):
@@ -67,18 +61,17 @@ def same(a, b):
 @pytest.mark.parametrize("name,dtype", [("DATA", 9), ("FLAG", 0)])
 def test_tiled_and_standard_reads(ms, name, dtype):
     with core_ms.open_table(ms) as t:
-        clean = t.getcol(name)
         time = t.getcol("TIME")
     mark(ms, record(column(name, dtype)))
     other = shutil.copytree(ms, ms.with_name("copy.ms"))
-    match = rf"copy.ms.*SNEL_PENDING.*apply to {name}.*row 2.*\[3,5\).*A7.*snel apply.*from DATA"
+    match = rf"copy.ms.*SNEL_PENDING.*apply to {name}.*A7.*snel apply.*from DATA"
     for readonly in (True, False):
         with core_ms_write.open_table(other, readonly=readonly) as t:
             with pytest.raises(OSError, match=match):
                 t.getcol(name)
             with pytest.raises(OSError, match=match):
                 t.getcol_rows(name, [5, 7, 2, 2])
-            with pytest.raises(OSError, match="row 5.*channels " + r"\[4,5\)"):
+            with pytest.raises(OSError, match=match):
                 t.getcol(name, 3, chans=slice(4, 6))
             with pytest.raises(OSError, match=match):
                 core_ms.read_array(other, t.getcol, name, 2, 1, allow_undefined=True)
@@ -86,43 +79,36 @@ def test_tiled_and_standard_reads(ms, name, dtype):
                 with pytest.raises(OSError, match=match):
                     t.getcell(name, 2)
             same(t.getcol("TIME"), time)
-            same(t.getcol(name, 3, 2), clean[3:5])
-            same(t.getcol_rows(name, [8, 3, 3, 4]), clean[[8, 3, 3, 4]])
-            same(t.getcol_rows(name, []), clean[:0])
-            for cut in (
-                slice(0, 3),
-                slice(5, None),
-                slice(-2, None),
-                slice(0, 8, 6),
-                slice(1, 1),
-            ):
-                same(t.getcol(name, chans=cut), clean[:, cut])
-                same(t.getcol_rows(name, [5, 2], cut), clean[[5, 2], cut])
-            assert t.iscelldefined(name, 3)
+            with pytest.raises(OSError, match=match):
+                t.getcol(name, 3, 2)
+            with pytest.raises(OSError, match=match):
+                t.getcol_rows(name, [])
+            for cut in (slice(0, 3), slice(-2, None), slice(0, 8, 6), slice(1, 1)):
+                with pytest.raises(OSError, match=match):
+                    t.getcol(name, chans=cut)
+                with pytest.raises(OSError, match=match):
+                    t.getcol_rows(name, [8, 3, 3, 4], cut)
+            with pytest.raises(OSError, match=match):
+                t.iscelldefined(name, 3)
     with pytest.raises(OSError, match=match):
-        core_ms_write.read_cells(other, name, 2)
-    same(core_ms_write.read_cells(other, name, 3)[0], clean[3])
+        core_ms_write.read_cells(other, name, 3)
 
 
 def test_extension_correlation_slices_and_to_end(ms):
-    with core_ms.open_table(ms) as t:
-        clean = t.getcol("DATA")
     mark(ms, record(column()))
     t = core.extension().MsTable(str(ms))
-    for read in (
-        lambda cut: t.read("DATA", 2, 1, cut),
-        lambda cut: t.read_rows("DATA", np.array([2], np.uint64), cut),
-    ):
-        same(core_ms._decode(*read([(2, 1), (0, -1)])), clean[2:3, :, 2:3])
+    for cut in ([(2, 1), (0, -1)], [(1, 1), (2, -1)]):
         with pytest.raises(OSError, match="A7"):
-            read([(1, 1), (2, -1)])
+            t.read("DATA", 2, 1, cut)
+        with pytest.raises(OSError, match="A7"):
+            t.read_rows("DATA", np.array([2], np.uint64), cut)
 
 
 def test_field_cache_hit_and_fill(ms):
     rows = np.arange(32)
     with core_fieldcache.active(ms, rows, rows * 0, {"DATA"}) as cache:
         with core_ms.open_table(ms) as t:
-            clean = t.getcol_rows("DATA", rows)
+            t.getcol_rows("DATA", rows)
         assert cache.stats["hits"] == 1
         mark(ms, record(column()))
         for readonly in (True, False):
@@ -131,14 +117,17 @@ def test_field_cache_hit_and_fill(ms):
                     t.getcol("DATA", 2, 1)
                 with pytest.raises(OSError, match="A7"):
                     t.getcol_rows("DATA", [5])
-                same(t.getcol("DATA", 2, 1, slice(5, 8)), clean[2:3, 5:])
-                assert not cache.prefill(t, ["DATA"], [0])
+                with pytest.raises(OSError, match="A7"):
+                    t.getcol("DATA", 2, 1, slice(5, 8))
+                with pytest.raises(OSError, match="A7"):
+                    cache.prefill(t, ["DATA"], [0])
         assert cache.stats["hits"] == 1
     with (
         core_fieldcache.active(ms, rows, rows * 0, {"DATA"}),
         core_ms.open_table(ms) as t,
+        pytest.raises(OSError, match="A7"),
     ):
-        same(t.getcol_rows("DATA", [3]), clean[[3]])
+        t.getcol_rows("DATA", [3])
 
 
 def test_missing_column_is_not_a_default(ms):
@@ -175,14 +164,13 @@ def test_undefined_sample_cannot_authorise_weight_fallback(ms):
                 "WEIGHT_SPECTRUM", 0.0, ndim=2, valuetype="float"
             )
         )
-    c = column("WEIGHT_SPECTRUM", 7)
-    c["runs"] = [{"rows": [1, 2], "channels": [[0, 8, 15]]}]
-    mark(ms, record(c))
+    mark(ms, record(column("WEIGHT_SPECTRUM", 7)))
     with core_ms.open_table(ms) as t:
-        assert not t.iscelldefined("WEIGHT_SPECTRUM", 0)
-        with pytest.raises(OSError, match="row 1.*A7"):
+        with pytest.raises(OSError, match="WEIGHT_SPECTRUM.*A7"):
+            t.iscelldefined("WEIGHT_SPECTRUM", 0)
+        with pytest.raises(OSError, match="WEIGHT_SPECTRUM.*A7"):
             core_pipeline._weight_spectrum_state(ms, t, np.zeros(32), (8, 4))
-    with pytest.raises(OSError, match="row 1.*A7"):
+    with pytest.raises(OSError, match="WEIGHT_SPECTRUM.*A7"):
         core_writeback.solve_column(ms, "WEIGHT_SPECTRUM")
 
 
@@ -220,20 +208,18 @@ def test_multifile_cell_reader_and_sliced_retry(tmp_path):
     with core_ms_write.open_table(path, readonly=False) as t:
         with pytest.raises(OSError, match="container.ms.*A7"):
             t.getcol("DATA")
-        same(t.getcol("DATA", 2, 2, slice(0, 2)), data[2:4, :2])
+        with pytest.raises(OSError, match="container.ms.*A7"):
+            t.getcol("DATA", 2, 2, slice(0, 2))
 
 
-def test_row_and_scalar_masks(ms):
-    weight, flag = column("WEIGHT", 7, [4]), column("FLAG_ROW", 0, [])
-    for c, bits in ((weight, 2), (flag, 1)):
-        c["runs"][0]["channels"] = [[0, 1, bits]]
-    mark(ms, record(weight, flag))
+def test_row_weights_and_scalar_flags(ms):
+    mark(ms, record(column("WEIGHT", 7, [4]), column("FLAG_ROW", 0, [])))
     with core_ms.open_table(ms) as t:
         for name in ("WEIGHT", "FLAG_ROW"):
             with pytest.raises(OSError, match="A7"):
-                t.getcol(name)
-            assert len(t.getcol(name, 3, 1)) == 1
-        assert t.getcol("WEIGHT", chans=slice(2, 4)).shape == (32, 2)
+                t.getcol(name, 3, 1)
+        with pytest.raises(OSError, match="A7"):
+            t.getcol("WEIGHT", chans=slice(2, 4))
 
 
 @pytest.mark.parametrize(
@@ -247,7 +233,15 @@ def test_row_and_scalar_masks(ms):
         (record(column(dtype=7)), "type"),
         (record(column(shape=[4, 9])), "shape"),
         (record(column(), column()), "duplicate"),
-        (" " * (1 << 20), "1 MiB"),
+        (record(column() | {"runs": []}), "unknown field"),
+        (record(column(shape=[0, 8])), "invalid shape"),
+        (record(column(shape=[4, 8, 1])), "invalid shape"),
+        (record(column(dtype=-1)), "SNEL_PENDING"),
+        (record(column("")), "empty"),
+        (record(), "missing"),
+        (record() | {"attempts": []}, "no attempts"),
+        (record(column()) | {"row_digest": "F" * 64}, "row_digest"),
+        (" " * 65536, "64 KiB"),
     ],
 )
 def test_invalid_keyword_fails_closed(ms, value, why):
@@ -259,25 +253,17 @@ def test_invalid_keyword_fails_closed(ms, value, why):
 
 
 @pytest.mark.parametrize(
-    "rows,channels,bitmap",
+    "second",
     [
-        ([[0, 33]], [[0, 1, 1]], []),
-        ([[3, 3]], [[0, 1, 1]], []),
-        ([[1, 4], [2, 5]], [[0, 1, 1]], []),
-        ([[2, 3], [0, 1]], [[0, 1, 1]], []),
-        ([[0, 1]], [[2, 9, 1]], []),
-        ([[0, 1]], [[0, 2, 1], [1, 4, 2]], []),
-        ([[0, 1]], [[0, 1, 16]], []),
-        ([[0, 1]], [[0, 1, 0]], []),
-        ([[0, 9]], [[0, 1, 1]], [1]),
-        ([[0, 2]], [[0, 1, 1]], [4]),
-        ([[0, 2]], [[0, 1, 1]], [0]),
+        {"id": "A7", "operation": "test", "columns": [column("OTHER")]},
+        {"id": "A8", "operation": "test", "columns": [column()]},
+        {"id": "A8", "operation": " ", "columns": [column("OTHER")]},
     ],
 )
-def test_inconsistent_coverage(ms, rows, channels, bitmap):
-    c = column()
-    c["runs"] = [{"rows": r, "channels": channels, "bitmap": bitmap} for r in rows]
-    mark(ms, record(c))
+def test_invalid_attempts(ms, second):
+    p = record(column())
+    p["attempts"].append(second)
+    mark(ms, p)
     with pytest.raises(OSError, match="SNEL_PENDING"):
         core_ms.open_table(ms)
 
@@ -304,8 +290,7 @@ def _row_digest(ms):
     return hashlib.sha256(rows.tobytes()).hexdigest()
 
 
-@pytest.mark.parametrize("python", [True, False])
-def test_model_partial_repair_and_gaincal(tmp_path, python):
+def test_python_model_requires_matching_rerun(tmp_path, monkeypatch):
     ms = tiny_ms(tmp_path / "x.ms")
     sky = tmp_path / "sky"
     image = np.zeros((32, 32))
@@ -314,64 +299,50 @@ def test_model_partial_repair_and_gaincal(tmp_path, python):
     with core_ms_write.open_table(ms, readonly=False) as t:
         n = t.nrows()
         t.putcol("SCAN_NUMBER", np.arange(n, dtype=np.int32) % 2 + 1)
+    old = np.full((n, 8, 4), 5 + 7j, np.complex64)
     with core_writeback.WriteBack(ms, stage="test") as w:
         w.ensure_column("MODEL_DATA", init="zero")
-        w.write("MODEL_DATA", 0, np.full((n, 8, 4), 5 + 7j, np.complex64))
+        w.write("MODEL_DATA", 0, old)
 
-    def predict(scan, lo, hi):
-        if python:
-            core_model.write_model_data(
-                ms, sky, 0, scans=[scan], channel_range=(lo, hi), chunk_rows=24
-            )
-        else:
-            assert (
-                core.extension().gemclean_main(
-                    [
-                        "-predict",
-                        "-name",
-                        str(sky),
-                        "-j",
-                        "1",
-                        "-wgridder-accuracy",
-                        "1e-6",
-                        "-scans",
-                        str(scan),
-                        "-channel-range",
-                        str(lo),
-                        str(hi),
-                        str(ms),
-                    ]
-                )
-                == 0
-            )
+    def predict(scan=1, hi=7):
+        core_model.write_model_data(
+            ms, sky, 0, scans=[scan], channel_range=(1, hi), chunk_rows=24
+        )
 
-    c = column("MODEL_DATA")
-    c["runs"] = [{"rows": [0, n], "channels": [[1, 7, 15]]}]
-    p = record(c) | {"nrows": n, "row_digest": _row_digest(ms)}
-    p["attempts"][0]["operation"] = (
-        f"model update original | gemclean -predict -name {sky} -channel-range 1 7 {ms}"
-    )
+    # Construct a retry record independently from the Rust encoder. Use
+    # the actual Python call text and selection from the uninterrupted run.
+    p = record(column("MODEL_DATA")) | {"nrows": n, "row_digest": _row_digest(ms)}
+    write = core_model._write_session
+
+    def capture(w, pred, rows, *args):
+        selection = np.array([len(rows), *rows, *pred["mapped"]], dtype="<u8")
+        key = hashlib.sha256(selection.tobytes()).hexdigest()
+        p["attempts"][0]["operation"] = f"model update {key} | {args[-1]}"
+        return write(w, pred, rows, *args)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(core_model, "_write_session", capture)
+        predict()
+    with core_ms.open_table(ms) as t:
+        expected = t.getcol("MODEL_DATA")
+    assert np.all(expected[::2, 1:7, 1:3] == 0)
+    assert np.allclose(expected[::2, 1:7, 0], 1.5, atol=1e-5)
+    same(expected[1::2], old[1::2])
+    same(expected[:, [0, 7]], old[:, [0, 7]])
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.putcol("MODEL_DATA", old[24:], 24)
     mark(ms, p)
-    with pytest.raises(
-        OSError, match=r"MODEL_DATA.*gemclean -predict .*sky -channel-range 1 7"
-    ):
+    with pytest.raises(OSError, match=r"MODEL_DATA.*rerun .*write_model_data.*sky"):
         cal_gain.gaincal(ms, weight_column=None)
-    predict(1, 1, 4)
-    with core_ms.open_table(ms) as t:
-        a = t.getcol("MODEL_DATA", 0, 1, slice(1, 4))
-        assert np.all(a[..., 1:3] == 0) and np.allclose(a[..., 0], 1.5, atol=1e-5)
-        assert np.all(t.getcol("MODEL_DATA", chans=slice(0, 1)) == 5 + 7j)
-        for row, channel in [(1, 1), (0, 4)]:
-            with pytest.raises(OSError, match="A7"):
-                t.getcol("MODEL_DATA", row, 1, slice(channel, channel + 1))
-    predict(1, 4, 7)
-    predict(2, 1, 7)
+    for opts in ({"scan": 2}, {"hi": 4}):
+        with pytest.raises(OSError, match="MODEL_DATA.*A7"):
+            predict(**opts)
+        assert json.loads(_aipsio.table_keywords(ms)["SNEL_PENDING"]) == p
+    predict()
     kw = _aipsio.table_keywords(ms)
-    assert kw["SNEL_REV"] == 6 and "SNEL_PENDING" not in kw
+    assert kw["SNEL_REV"] == 4 and "SNEL_PENDING" not in kw
     with core_ms.open_table(ms) as t:
-        done = t.getcol("MODEL_DATA")
-        assert np.all(done[:, [0, 7]] == 5 + 7j)
-        assert np.all(done[:, 1:7, 1:3] == 0)
+        same(t.getcol("MODEL_DATA"), expected)
 
 
 def test_python_model_rejects_changed_row_identity_before_add(tmp_path):
@@ -506,6 +477,8 @@ def test_killed_gemclean_refuses_gaincal(tmp_path, existing, predict_only):
         with core_writeback.WriteBack(seed, stage="test") as w:
             w.ensure_column("MODEL_DATA", init="zero")
             w.write("MODEL_DATA", 0, np.full((n, 8, 4), 5 + 7j, np.complex64))
+    with core_ms.open_table(seed) as t:
+        data = t.getcol("DATA")
     shutil.copytree(seed, ms)
     assert core.extension().gemclean_main(args) == 0
     with core_ms.open_table(ms) as t:
@@ -513,8 +486,6 @@ def test_killed_gemclean_refuses_gaincal(tmp_path, existing, predict_only):
     cuts = [
         ("begin after rename", 1),
         ("finish before rename", 1),
-        ("verify before", 1),
-        ("verify after", 1),
         ("data before sync", 1),
         ("data after sync", 1),
     ]
@@ -556,13 +527,15 @@ def test_killed_gemclean_refuses_gaincal(tmp_path, existing, predict_only):
         with core_ms.open_table(ms) as t:
             with pytest.raises(OSError, match="SNEL_PENDING"):
                 t.getcol("MODEL_DATA", 1, 1, slice(1, 2))
-            if existing:
-                same(t.getcol("MODEL_DATA", 0, 1), expected[:1])
-                same(t.getcol("MODEL_DATA", chans=slice(5, 8)), expected[:, 5:])
-            t.getcol("DATA")
+            with pytest.raises(OSError, match="SNEL_PENDING"):
+                t.getcol("MODEL_DATA", 0, 1)
+            with pytest.raises(OSError, match="SNEL_PENDING"):
+                t.getcol("MODEL_DATA", chans=slice(5, 8))
+            same(t.getcol("DATA"), data)
         assert core.extension().gemclean_main(args) == 0
         with core_ms.open_table(ms) as t:
             same(t.getcol("MODEL_DATA"), expected)
+            same(t.getcol("DATA"), data)
         assert "SNEL_PENDING" not in _aipsio.table_keywords(ms)
 
 
@@ -599,7 +572,8 @@ def test_joint_kill_local_rows_and_gaincal(tmp_path):
                 with pytest.raises(OSError, match="SNEL_PENDING.*a.ms.*b.ms"):
                     cal_gain.gaincal(ms, weight_column=None)
                 with core_ms.open_table(ms) as t:
-                    same(t.getcol("MODEL_DATA", skip, 1), expected[ms][skip : skip + 1])
+                    with pytest.raises(OSError, match="SNEL_PENDING"):
+                        t.getcol("MODEL_DATA", skip, 1)
                     with pytest.raises(OSError, match="SNEL_PENDING"):
                         t.getcol("MODEL_DATA", 1 - skip, 1)
             assert len(ids) == 1

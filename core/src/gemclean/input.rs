@@ -2656,13 +2656,13 @@ mod tests {
         write_chunk_case(&other);
         let clean = Table::open(&path)
             .unwrap()
-            .read_column("DATA", 0, 1)
+            .read_column("TIME", 0, 1)
             .unwrap();
         let json = serde_json::json!({
             "version":1, "nrows":23, "row_digest":"0".repeat(64),
             "attempts":[{"id":"A7","operation":"apply","columns":[
-                {"name":"DATA","dtype":9,"shape":[4,5],"runs":[{"rows":[1,3],"channels":[[0,1,1]]}]},
-                {"name":"CORRECTED_DATA","dtype":9,"shape":[4,5],"runs":[{"rows":[0,23],"channels":[[0,5,15]]}]}
+                {"name":"DATA","dtype":9,"shape":[4,5]},
+                {"name":"CORRECTED_DATA","dtype":9,"shape":[4,5]}
             ]}]
         });
         let mut w = TableWriter::open(&path, 1, std::time::Duration::ZERO).unwrap();
@@ -2685,7 +2685,7 @@ mod tests {
                 .unwrap_err()
                 .contains("tiny.ms")
         );
-        assert!(joint.read("DATA", 23, 2).err().unwrap().contains("row 1"));
+        assert!(joint.read("DATA", 23, 2).err().unwrap().contains("A7"));
         assert!(
             read_ms(&path, &Selection::default())
                 .err()
@@ -2708,7 +2708,7 @@ mod tests {
         unsafe {
             assert_eq!(snelkat_core_ms_open(name.as_ptr(), &mut handle), 0);
             assert_eq!(
-                snelkat_core_ms_read(handle, c"DATA".as_ptr(), 0, 1, &mut out),
+                snelkat_core_ms_read(handle, c"TIME".as_ptr(), 0, 1, &mut out),
                 0
             );
             assert_eq!(
@@ -2717,7 +2717,7 @@ mod tests {
             );
             snelkat_core_ms_free(&mut out);
             assert_eq!(
-                snelkat_core_ms_read(handle, c"DATA".as_ptr(), 0, 0, &mut out),
+                snelkat_core_ms_read(handle, c"DATA".as_ptr(), 0, 1, &mut out),
                 1
             );
             let mut msg = [0; 1024];

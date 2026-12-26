@@ -493,15 +493,15 @@ inputs, working directory and all members of the prediction. For a Python
 write the error gives the Python call. Treat commands stored in an MS as
 data and check paths and options before using them.
 
-The public MAIN keyword travels with a closed MS. Each prediction marks
-its local physical rows, mapped channels and every correlation, including
-the cross-hands it zeros. A new column is pending everywhere, even before
-creation. Only the same selection can finish its zero initialization.
-Another prediction can repair part of the selection. Other cells stay
-blocked, even when a chunk write preserved their old bytes.
+The public MAIN keyword travels with a closed MS. A mark blocks every
+read of the named column, including other scans, channels and hands. It
+also prevents fallback when the planned column is still absent. Other
+columns remain readable. Rerun the complete command with the same arguments.
+A different prediction cannot clear the mark. A rerun of a new column
+restarts its zero initialization, even if the column now exists.
 
-GeMClean preflights every MS and marks them all before changing any data.
-It syncs and reads the results back before clearing any member. Each begin
+GeMClean preflights every MS and marks them all before changing any model
+data. It flushes and syncs all members before clearing any. Each begin
 and finish replaces `table.dat` atomically and increments the signed 64-bit
 MAIN keyword `SNEL_REV`. A kill between clears can leave a completed
 member readable and another blocked. Rerun the joint command. On Windows,
@@ -517,9 +517,9 @@ Measurement Set. This does not detect pre-existing damage, lost keywords,
 storage failures or power loss. Other writers including applies still have
 the interruption risk above. There is no automatic recovery.
 
-The keyword in `table.dat` is one UTF-8 JSON string shorter than 1 MiB
-(1,048,576 bytes). Its absence means no mark. This example uses a dummy
-digest and marks two rows of a planned or existing column.
+The keyword in `table.dat` is one UTF-8 JSON string shorter than 64 KiB.
+Its absence means no mark. This example uses a dummy digest and marks one
+planned or existing column.
 
 ```json
 {
@@ -532,12 +532,7 @@ digest and marks two rows of a planned or existing column.
     "columns": [{
       "name": "CORRECTED_DATA",
       "dtype": 9,
-      "shape": [4, 8],
-      "runs": [{
-        "rows": [2, 8],
-        "bitmap": [9],
-        "channels": [[3, 5, 10]]
-      }]
+      "shape": [4, 8]
     }]
   }]
 }
@@ -550,36 +545,16 @@ digest and marks two rows of a planned or existing column.
   FEED1 and FEED2 (signed 32-bit integers), with no separators.
   Readers check the syntax. A model writer checks the digest under its
   writer lock and refuses a changed row identity.
-- Attempt IDs are unique. Each attempt names an operation and lists each
-  affected column once. All attempts for a name agree on its casacore scalar
-  type code (e.g. 0 Bool, 7 Float, 9 Complex) and cell shape in casacore
-  order. Use `[]` for scalars, `[ncorr]` for row weights and
-  `[ncorr,nchan]` for spectra and visibilities. Missing axes have extent
-  one. The limit is 64 correlations. The reader checks the type, rank
-  and any fixed shape declared in the header.
-- A model operation records `model init` or `model update`, the SHA-256
-  of the exact selected column specification, then ` | ` and the rerun
-  command. The digest distinguishes a matching retry from a different
-  selection when the refusal mask had to cover additional cells. The
-  writer checks the size of both records before starting. If the exact
-  remaining repairs cannot fit, it refuses before changing the MS.
-- Row and channel intervals are zero-based, half-open, nonempty, sorted,
-  disjoint and in bounds. The optional bitmap selects physical rows in
-  the run, starting at bit zero of byte zero. Omit it or use an empty list
-  for all rows. Otherwise supply one byte per eight rows rounded up, with
-  at least one selected row and zero padding bits. Each channel triple gives
-  the first channel, exclusive end and nonzero correlation mask, low bit
-  first. The example selects rows 2 and 5, channels 3 and 4, correlations
-  1 and 3.
-- A malformed record, unsupported version or inconsistent coverage stops
-  reads. A valid record blocks the union of its attempts. Overlap is
-  checked against the actual table read, including definedness probes.
-  A caller that reads a whole chunk before filtering it can therefore
-  encounter a refusal outside its final selection. A missing column cannot
-  silently default to another column while pending.
-- Subtraction uses only the exact repaired cells. Drop empty runs, columns
-  and attempts, and remove the keyword when no attempts remain. To fit
-  the byte limit, the encoder can fill row gaps, merge runs with like
-  masks, widen channel ranges and masks, then cover entire columns.
-  Each step can only add pending cells. Even whole columns may fail to
-  fit if the metadata is too large, in which case encoding fails.
+- Attempt IDs are unique. A column name appears only once across all
+  attempts. Each column gives its casacore scalar type code (e.g. 0 Bool,
+  7 Float, 9 Complex) and cell shape in casacore order. Use `[]` for
+  scalars, `[ncorr]` for row weights and `[ncorr,nchan]` for spectra and
+  visibilities. Readers reject malformed records, unsupported versions
+  and conflicts with a declared type, rank or fixed shape.
+- A model operation records `model init` or `model update`, a space,
+  the lowercase SHA-256 of the selection, ` | ` and the rerun command.
+  Hash the selected row count, ordered physical row indices and mapped
+  channel indices as little-endian unsigned 64-bit integers. A UVW cut
+  can change the selection even with the same command and row identifiers.
+  Reruns must match both. The writer does not verify model files or
+  reread the written data. Clearing the last attempt removes the keyword.

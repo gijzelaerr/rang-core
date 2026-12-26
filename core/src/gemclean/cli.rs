@@ -2034,6 +2034,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     let n = args.size;
     let column = match &args.data_column {
         Some(c) => c.clone(),
+        None if retry_imaged_data(&args, raw)? => "DATA".into(),
         None => {
             if input::has_column(&args.ms, "CORRECTED_DATA")? {
                 "CORRECTED_DATA".into()
@@ -5726,10 +5727,27 @@ fn start_json(args: &Args, prefix: &str, weights: Option<&[f64]>) -> String {
     ])
 }
 
-/// Predict `-name`'s model images into the model column (research/g6-predict.md).
-fn write_model(args: &Args, raw: &[String]) -> Result<String, String> {
-    let start = Instant::now();
-    let command = std::iter::once("gemclean".to_owned())
+// With an implicit input, an interrupted write to CORRECTED_DATA could
+// only have imaged DATA. Creating the output changes the default. Keep the
+// original input for this exact command, including between joint clears.
+fn retry_imaged_data(args: &Args, raw: &[String]) -> Result<bool, String> {
+    if !args.update_model || args.model_column != "CORRECTED_DATA" {
+        return Ok(false);
+    }
+    let command = model_command(raw);
+    for ms in &args.ms_list {
+        let table = crate::ms::Table::open(ms).map_err(|e| e.0)?;
+        if let Some(a) = table.pending().and_then(|p| p.attempt(&args.model_column))
+            && a.model_command() == Some(command.as_str())
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn model_command(raw: &[String]) -> String {
+    std::iter::once("gemclean".to_owned())
         .chain(raw.iter().map(|arg| {
             if !arg.is_empty()
                 && arg.chars().all(|c| {
@@ -5744,7 +5762,13 @@ fn write_model(args: &Args, raw: &[String]) -> Result<String, String> {
             }
         }))
         .collect::<Vec<_>>()
-        .join(" ");
+        .join(" ")
+}
+
+/// Predict `-name`'s model images into the model column (research/g6-predict.md).
+fn write_model(args: &Args, raw: &[String]) -> Result<String, String> {
+    let start = Instant::now();
+    let command = model_command(raw);
     let sel = Selection {
         field: args.field,
         scans: args.scans.clone(),
@@ -5835,7 +5859,8 @@ fn written_json(w: &predict::Written, seconds: f64) -> String {
         ("channels_predicted", w.channels_predicted.to_string()),
         ("blocks", w.blocks.to_string()),
         ("begin_seconds", num(w.begin_seconds)),
-        ("verify_seconds", num(w.verify_seconds)),
+        ("mark_seconds", num(w.mark_seconds)),
+        ("sync_seconds", num(w.sync_seconds)),
         ("finish_seconds", num(w.finish_seconds)),
         ("seconds", num(seconds)),
     ])

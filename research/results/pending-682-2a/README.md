@@ -1,59 +1,155 @@
 # Interrupted GeMClean model writes, #682 step 2a
 
-Engineering, 26 December 2026. Base `30734110`, the step 1 reader branch.
-Glacier, Windows. No archive MSs, oracles or shared Linux runs.
+Engineering, 26 December 2026. Whole-column revision of `2f4d0f35` on
+step 1 (`30734110`). Synthetic fixtures only, glacier, Windows. The
+earlier implementation and measurements are recorded below for comparison.
 
 ## Failure and scope
 
-The writers flushed chunks into a published column. With no record in
-MAIN of what was still being written, a later solve could consume both
-the old tail and the flushed prefix. Round 5 had 224 new model rows and
-2,656 old ones. A sidecar journal could be left behind on copy.
+GeMClean flushed chunks directly into a published column. A later solve
+could consume the old tail and the flushed prefix after a kill. Round 5
+had 224 new model rows and 2,656 old ones. Copying the MS could leave a
+sidecar journal behind.
 
-Both GeMClean commands and Python's `core_model.write_model_data` now use
-the same Rust writer. Python keeps WriteBack's flag backup and journal.
-The active writer alone merges preserved bytes. The plan covers the local
-physical row selection and mapped channels in all hands. All members get
-preflighted under their existing writer locks. One attempt ID links the
-members. Each member has its own atomic begin and finish. The new column
-schema flush retains the mark. Verification hashes each put buffer and
-the same physical span from a new reader after sync. Coverage counts the
-selected rows in order and checks the full initialization span. Only
-regenerated cells count towards clearing earlier marks.
+Both GeMClean commands and Python's `core_model.write_model_data` use
+one Rust writer. Python keeps WriteBack's flag backup and journal.
+Under the existing locks, preflight every member, publish one attempt ID
+to all, then write, flush and sync all members before the first clear.
+Each publication replaces `table.dat` atomically. New columns are marked
+before creation. An interrupted initialization starts again from zeros.
+For an existing column only the writer may merge preserved bytes.
+A complete retry replaces the attempt for that column and leaves other
+attempts in place. See [the format and limits](../../../docs/limits.md).
 
-The v1 `operation` string holds the command, initialization mode and SHA-256
-of the exact physical selection. That suffices for a user-initiated model
-rerun and keeps the existing JSON schema. A matching initialization retry
-zeros only its remaining defaults. An unrelated prediction cannot clear
-those defaults. The writer checks the SHA-256 of the ordered identifiers
-specified in [limits](../../../docs/limits.md). It does not authenticate
-the FITS files or other inputs. Rerun with the same inputs. No new
-recovery keyword, automatic recovery, lock changes, applies or selfcal.
+The whole-column rule removes partial repair, cell masks and coarsening.
+A 64 KiB sanity limit covers the JSON, including the command. No output
+digest, data verification pass or header readback remains. The required
+row digest catches changed row identifiers. The existing selection hash
+now covers the row count of the selection and its physical row and channel
+indices. It catches a narrower retry under unchanged argv and identifiers.
+After killing the first flush with `-minuvw-m 1`, zeroing UVW for row 2
+excludes an already written row. The writer refused without changing any
+MS file. Restoring UVW allowed the retry. Neither hash checks model inputs.
+
+A second retry failure reproduced in scratch `implicit.py`. Imaging
+without `-data-column` into an absent `CORRECTED_DATA` originally read DATA.
+After a kill the default either refused the planned column or selected
+the new output as the input. Both retries exited 2. A matching interrupted
+command now retains DATA. Both cuts passed a whole-column comparison.
 
 ## Reproduction
 
-- Run the core crate's `gemclean::predict` tests. The parent pauses a child
-  test executable at the actual calls and kills the process. Only the
-  test executable has the barrier. The fixture has 60 rows, 5 channels,
-  4 hands, scattered baselines, 32 rows per test chunk, channels [1,4),
-  64², 20 arcsec, natural weights, two iterations and one thread. Exercise
-  a new `ALT_SKY` and existing `MODEL_DATA` on both CLI paths. Compare all
-  column bytes after rerun with an uninterrupted command. Check all four
-  hands, unselected rows, out-of-range channels and DATA. Also kill between
-  joint clears and during a retry, force a mismatch in a zeroed cross-hand
-  and pin the Windows header with and without delete sharing.
-- For the cross-language gate set `MODEL_TEST_BIN` to the executable
-  reported by `cargo test --manifest-path core/Cargo.toml --lib --no-run`.
-  Run `pytest tests/test_ms_pending.py`. This uses the same barrier on
-  `test_g8_gemclean.tiny_ms` (seed 20261180), with row 0 made an
-  autocorrelation. Check a fresh gaincal read while marked. The ordinary
-  tests also exercise alternate scans and channel repairs, CLI and Python
-  writes, bad second members and duplicate targets. Kill a joint attempt
-  with different autocorrelation rows per member, once after both begins
-  and once after the first clear. Compare both members to uninterrupted
-  prediction and run gaincal on each pending member.
+Use the main checkout's `tools/heavy_lock.py`, shared with four slots and
+8 GB for checks, exclusive for timings. Scratch is
+`D:\rang\tmp\codex-682s2a` including TEMP and TMP. Build targets are
+the worktree's existing links to `D:\rang\build\682-2a`.
 
-## Results on Windows
+- Run the core crate's `gemclean::predict` tests. A parent kills the
+  test executable at barriers around the real calls. The 60-row fixture
+  uses 5 channels, 4 hands, scattered baselines, 32 rows per test chunk,
+  channels [1,4), 64², 20 arcsec, natural weights, two iterations and one
+  thread. Compare every model byte with an uninterrupted run. Exercise
+  a new `ALT_SKY` and existing `MODEL_DATA` on both CLI paths. Check the
+  unselected rows and channels, all hands, DATA, joint begins and split
+  clears, a second kill on retry and Windows sharing with and without
+  delete permission. The release CLI contains no pause hook.
+- Set `MODEL_TEST_BIN` to the unit executable from
+  `cargo test --manifest-path core/Cargo.toml --lib --no-run` and run
+  `pytest tests/test_ms_pending.py`. Use `test_g8_gemclean.tiny_ms`
+  (seed 20261180), with row 0 made an autocorrelation. Check a fresh
+  gaincal read, disjoint DATA and exact rerun bytes after each kill.
+  Joint members skip different autocorrelations. The suite also covers
+  planned columns, malformed records, cache hits, scattered, sliced and
+  cell reads, Python retries, duplicate targets and a bad second member.
+
+## Whole-column checks
+
+Windows, 26 December 2026. Logs under scratch unless noted. Use the repo
+venv to launch `tools/check_all.py --quick --linux off` with
+`UV_OFFLINE=1`. It uses the worktree's venv for the checks. An initial
+PyPI refresh failed with error 10051 (`slim-quick.log`). The approval
+request for network access failed. The cached packages sufficed.
+
+- `slim-rust-final.log` ran 14 focused Rust tests in 27.85 s. The 68 kills
+  in the main matrix include before and after both atomic renames, the
+  first and last put and flush, creation and schema publication, and data
+  sync. The earlier eight verification cuts disappeared with the reread.
+  Joint kills, interrupted retries, changed UVW, implicit DATA and pinned
+  headers also passed. The command for the focused group was
+  `cargo +1.100.1 test --manifest-path core/Cargo.toml --offline --locked --lib -- gemclean::predict::tests gemclean::input::tests::pending_reads_include_c_abi_and_joint_defaults`.
+- Worktree `outputs/check/20261226T123714Z-quick.log` passed Rust core
+  and extension formatting, Ruff and Ruff format, diff check, release
+  extension build and extension Clippy in 375 s. Ruff first flagged a
+  nested context manager in the cache test, now combined.
+- `slim-pending.log` passed all 38 tests in 27.59 s with the release unit
+  binary `core/target/release/build/snelkat-core/ac4bc9de9e605c2b/out/snelkat_core-ac4bc9de9e605c2b.exe`.
+  This includes 60 single-MS gaincal kills and two joint kills. Each
+  blocked all reads tested on the marked column. Single-MS cases checked
+  DATA bytes both before and after rerun. All reruns matched the
+  uninterrupted model bytes and cleared the mark.
+- `slim-target.log` passed 305 tests with 6 skips in 133.73 s using
+  `--timeout=120`, the debug barrier binary
+  `core/target/debug/build/snelkat-core/5aa954b794d07a95/out/snelkat_core-5aa954b794d07a95.exe`
+  and the same release extension. The 19 files are the 11 from
+  `repeatpy.log` below plus test_field_cache, test_hidden_read_errors_671,
+  test_sliced_read, test_spectrum_columns_592, test_lightcurve_read_565,
+  test_e5_table_writer_rest, test_e6_table_writer_final and
+  test_mswriter_short_reads.
+- `slim-basecheck.py` and `slim-basecheck.log` repeat the earlier six
+  comparisons below with a debug child kill and a slim release rerun.
+  All eight columns matched the uninterrupted step 1 binary byte for byte
+  (1,720,320 bytes). Scratch directories in order were `cmpd1sz6x9p`,
+  `cmp6m7tu39o`, `cmpmk9uvpw7`, `cmpfmt7ekib`, `cmp_loiyzog` and
+  `cmpm9zzrrx5`. The script removes temporary copies.
+- The Windows quick check (`outputs/check/20261226T123112Z-quick.log`
+  and matching JSON) failed overall after 1,789 s. Rust tests passed
+  (23 root, 568 core, 1 and 6 ignored respectively), as did all three
+  Clippy and formatting checks. The Windows output gate matched all 335
+  items against `079b840a` in 27.2 s. Gain archives were unavailable.
+  Full pytest stopped advancing near 50%. After 120 s with all four
+  workers idle I stopped only that pytest tree (398.30 s total).
+  `slim-progress.log` records the wait. One worker had launched the
+  real-stdio test server. A five-second isolated asyncio probe again
+  timed out in socketpair accept (`slim-asyncio.log`). The cause of
+  each worker's stall is unknown. No Linux leg or GPU gate.
+
+## Whole-column timings on glacier
+
+Indicative, Windows, exclusive, 16 threads. Same fixture and command as
+the earlier measurement below, same step 1 `base.exe`, rustc 1.99.1
+release builds for both binaries. One base-first warm-up pair followed
+by five alternating pairs, slim first in pair one. Run `slim-cost.py`
+under the exclusive lock. See `slim-cost.log` in scratch. The slim binary
+SHA-256 was `bdb6f9d91123a346c2129239954bdda09d05e2f5a92a399474873449acdb0ddc`.
+Temporary fixture directories were `fixturen8z5anmq` and `largerfxqaao25`.
+All 24 model columns including warm-ups matched the first base output
+for their size, with the same byte counts and hashes as below.
+
+Milliseconds, medians [min, max]. Paired differences and publication
+sums are computed before taking medians.
+
+| Measurement | 840 × 8 × 4 | 65,536 × 64 × 4 |
+| --- | ---: | ---: |
+| Base wall | 44.58 [43.67, 64.54] | 202.68 [193.00, 221.34] |
+| Slim wall | 59.31 [54.27, 83.88] | 291.22 [288.44, 344.99] |
+| Paired wall increase | 13.44 [10.60, 39.30] | 94.59 [69.89, 142.31] |
+| Begin publication | 7.85 [6.96, 31.17] | 8.56 [6.18, 42.76] |
+| Finish publication | 8.36 [7.40, 8.56] | 8.45 [7.74, 8.95] |
+| Both publications | 15.35 [15.24, 39.73] | 16.74 [13.92, 51.71] |
+| Paired increase less both publications | −1.91 [−5.54, −0.31] | 75.88 [53.50, 90.60] |
+| Prepare mark | 0.91 [0.65, 0.95] | 45.63 [43.09, 46.03] |
+| Final manager sync | 4.60 [3.17, 5.42] | 34.50 [33.01, 37.37] |
+
+Ratios of median walls are 1.33× and 1.44×. Preparation includes reading
+and hashing row identifiers, hashing the selection and encoding the mark.
+Publication includes assembling, syncing and replacing the header.
+The slim writer replaces the normal close publication. Subtracting the
+four timed sections from paired differences leaves medians of −7.33 and
+−3.09 ms, including differences in close cost and timing noise. No
+isolated speed claim for that residual. These data do not establish
+archive or Linux performance.
+
+## Earlier checks at `2f4d0f35`
 
 `python tools/check_all.py --quick --linux off` used the repo venv to
 launch, then the worktree venv as selected by the script. Shared runs
@@ -115,7 +211,7 @@ imaging were `cmp8et8v65y`, `cmp2nsodh38`, `cmpngbv6qqo`, `cmpujb5fya5`,
 `cmpcdpu88uw` and `cmp803rm95l`. Temporary MS copies removed after each
 comparison. These checks ran shared and are excluded from timings.
 
-## Indicative cost on glacier
+## Earlier timings at `2f4d0f35`
 
 Windows, exclusive host lock, 16 threads, release builds with the same
 rustc 1.99.1. Scratch under `D:\rang\tmp\codex-682s2a` holds
@@ -146,8 +242,7 @@ Milliseconds per prediction, median [min, max].
 The ratios of median wall times are 1.30× and 2.30×. On the larger MS
 verification is the largest separately timed new cost. The remainder
 also includes changes to sync and planning. This comparison cannot
-isolate them. A whole-column design keeping verification still pays
-for readback. These small Windows timings do not predict archive costs.
+isolate them. These small Windows timings do not predict archive costs.
 
 All 24 runs compared every byte to the first base result, including
 warm-ups. The header was 7,478 bytes initially and after base prediction,
@@ -161,54 +256,41 @@ warm-ups. The header was 7,478 bytes initially and after base prediction,
 | Fixture 215,040 bytes | `b4fadba8ebafde595babb11eaa8e6e362b2b63583294a0f5216368ec0e7bb7d6` |
 | Larger 134,217,728 bytes | `7b808556f618c737914d7b586a675491fe87bed9b3309279b217255553335982` |
 
-## What a whole-column mark would lose
+## Combined step 1 and 2a diff
 
-Both designs would block round 5's mixed MODEL_DATA and the same later
-solve after a kill in prediction. Both need the mark before creation and
-the final replacement after all flushes. A bit alone does not prove
-coverage. A different field or a narrower channel rerun could clear the
-bit while damaged rows remain. A safe simpler design records the original
-plan identity and insists on a matching full rerun. It blocks even clean
-fields, scans and channels until that succeeds. Joint prediction still
-needs a common attempt and verification before the first clear.
+Git shortstat, including checks, docs and lockfiles. From `fc0e33ea`
+the original `2f4d0f35` diff was +4,236/−3,584. The slim diff is
++3,572/−3,573. This includes unrelated main changes since the common
+ancestor `9a7c0288`. From that ancestor the branch alone went from
++3,843/−374 to +3,178/−362. No rebase or merge.
 
-At an apply kill either design can block all affected output, FLAG and
-weight reads if every affected column was marked. Neither makes in-place
-repetition safe. To rerun the whole step one still needs the original
-flags and weights, a clean DATA restart and a way to reject replay after
-a committed clear with lost acknowledgement. A bare bit plus rerun offers
-no such protection. These apply paths are outside this branch.
+## Remaining work
 
-Estimated added lines including tests, rounded, for the remaining work.
-The smaller estimates assume whole-step replay with the same safeguards
-for destructive inputs. The lock work remains independent of mask detail.
+Estimated added lines including tests and documentation. These are
+planning estimates for whole-column replay, excluding lock changes.
 
-| Step | Cell coverage | Whole columns |
-| --- | ---: | ---: |
-| 2b, apply and fused copy | 900–1,300 | 600–900 |
-| 3, recovery and receipts | 850–1,200 | 500–800 |
-| 4, shared locks and cache invalidation | 900–1,300 | 900–1,300 |
-| 5, remaining writers | 1,000–1,500 | 700–1,100 |
-| Total | 3,650–5,300 | 2,700–4,100 |
+| Step | Lines | Main work |
+| --- | ---: | --- |
+| 2b | 550–800 | Share the begin and finish path with WriteBack. Group apply outputs, FLAG, FLAG_ROW and weights. Protect selfcal's fused source copy. Test kills between coupled writes and restart from clean inputs. |
+| 3 | 50–120 | Extend the rerun messages and test the command text and documentation. Assumes no separate recovery CLI or manual clear. |
+| 5 | 600–950 | Wrap remaining writers, including flag and weight operations, line products and restores. Test coupled columns and writer-specific restart inputs. |
+| Total | 1,200–1,870 | Excludes step 4. |
 
-The cell estimates for 3–5 follow the coordinator's addendum. The 2b
-estimate allows for coupled-column kill tests. Dropping cell subtraction
-mainly saves coverage tracking and combinations of independent repairs.
-These estimates are planning judgments.
+A mark cannot reconstruct overwritten input. Reapplying from mutated flags
+or weights can apply the correction twice. Step 2b needs clean originals
+and a replay rule for a lost acknowledgement. A partial fused copy cannot
+serve as a complete source. Those requirements drive the estimate.
 
 ## For an issue
 
-- #684 already tracks POSIX lock loss on extra descriptor closes.
-- Empty scattered reads can still read an entire unmarked column for its
-  shape. Both observations predate this change.
+- #684 tracks POSIX lock loss on extra descriptor closes.
+- An empty scattered read can still fetch an entire unmarked column for
+  its shape. Both findings predate this change.
 
 ## For the coordinator
 
-The process-kill gate survives on the tested Windows fixtures for both
-GeMClean commands. Read guards depend on new opens and retained MAIN
-keywords. No claim about power loss, concurrent readers with old handles,
-external tools ignoring the mark, or changed prediction inputs. Step 2b
-still owns the apply and selfcal paths. Please repeat the full check
-with archives and Linux available at integration. Git could not create
-this worktree's index.lock. The changes are uncommitted, including this
-new file. No branch push.
+The process-kill gate survives on these Windows fixtures. Reruns used
+unchanged inputs. The guarantee covers new snelkat opens with the MAIN
+keyword intact. It does not extend to old readers, external tools, power
+loss or storage corruption. Repeat full pytest outside this sandbox and
+the gain gate with archives at integration. No push or merge.

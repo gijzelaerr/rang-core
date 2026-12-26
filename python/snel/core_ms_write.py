@@ -364,9 +364,6 @@ class Table:
     def check_fallback(self, name):
         self._writer.check_fallback(name)
 
-    def _pending_shape(self, name):
-        return self._writer.pending_shape(name)
-
     def _code(self, name):
         try:
             dtype = self._columns[name]["dtype"]
@@ -471,13 +468,7 @@ class Table:
             core_fieldcache.before_ms(self, columnname)
         cut = core_ms.reader_slice(chans)
         if cut is False:
-            return core_ms._take_channels(
-                self,
-                columnname,
-                chans,
-                count or self.nrows() - int(startrow),
-                lambda c: self.getcol(columnname, startrow, nrow, c),
-            )
+            return self.getcol(columnname, startrow, nrow)[:, chans]
         raw, nrows, cell, dtype, nstrings = self._writer.read(
             columnname, int(startrow), count, cut
         )
@@ -502,13 +493,7 @@ class Table:
             core_fieldcache.before_ms(self, columnname)
         cut = core_ms.reader_slice(chans)
         if cut is False:
-            return core_ms._take_channels(
-                self,
-                columnname,
-                chans,
-                len(rows),
-                lambda c: self._getcol_rows(columnname, rows, c, _raw=True),
-            )
+            return self._getcol_rows(columnname, rows, _raw=True)[:, chans]
         rows = np.ascontiguousarray(rows, np.uint64)
         raw, nrows, cell, dtype, nstrings = self._writer.read_rows(
             columnname, rows, cut
@@ -521,11 +506,8 @@ class Table:
         """Flush, then read one cell (None when it is undefined)."""
         if core_fieldcache._ACTIVE:  # issue #79
             core_fieldcache.before_ms(self, columnname)
-        if (
-            columnname not in self._columns
-            and self._pending_shape(columnname) is not None
-        ):
-            self.iscelldefined(columnname, rownr)
+        if columnname not in self._columns:
+            self.check_fallback(columnname)
         code = self._code(columnname)
         if self._columns[columnname]["is_array"]:
             kind, shape, raw, strings = self._writer.read_cells(

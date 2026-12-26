@@ -1870,11 +1870,6 @@ impl MsTable {
         detach_io(py, || Ok(table.describe_json())).map_err(|f| self.fail(f))
     }
 
-    /// Marked columns must bypass field-wide cache fills and hits.
-    fn pending_shape(&self, name: &str) -> Option<Vec<i64>> {
-        self.table.pending()?.column(name).map(|c| c.shape.clone())
-    }
-
     fn check_fallback(&self, name: &str) -> PyResult<()> {
         self.table
             .check_fallback(name)
@@ -2303,25 +2298,8 @@ impl MsWriter {
         self.run(py, |w| w.remove_rows(&rows))
     }
 
-    fn pending_shape(&mut self, py: Python<'_>, name: &str) -> PyResult<Option<Vec<i64>>> {
-        self.run(py, |w| {
-            Ok(w.pending()?
-                .and_then(|p| p.column(name).map(|c| c.shape.clone())))
-        })
-    }
-
     fn check_fallback(&mut self, py: Python<'_>, name: &str) -> PyResult<()> {
-        self.run(py, |w| {
-            if let Some(p) = w.pending()? {
-                p.check(
-                    &w.dir,
-                    name,
-                    snelkat_core::ms_pending::Rows::Range(0, w.nrows),
-                    None,
-                )?;
-            }
-            Ok(())
-        })
+        self.run(py, |w| w.check_fallback(name))
     }
 
     fn is_defined(&mut self, py: Python<'_>, name: &str, row: u64) -> PyResult<bool> {

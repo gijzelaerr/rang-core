@@ -185,10 +185,8 @@ class FieldCache:
         `_getcol_rows` reads the MS."""
         if name not in self.columns or os.getpid() != self.pid:
             return None
-        # Even a hit can predate this handle's mark. A fill would also
-        # read other rows and channels. Let Rust check the exact request.
-        if source._pending_shape(name) is not None:
-            return None
+        # A cache hit can predate the mark on this handle.
+        source.check_fallback(name)
         idx = self._slots(rows)
         if idx is None:
             self.stats["misses"] += 1
@@ -355,8 +353,9 @@ class FieldCache:
         if os.getpid() != self.pid or not set(fields) <= present:
             return False
         for name in names:
-            if name not in self.columns or source._pending_shape(name) is not None:
+            if name not in self.columns:
                 return False
+            source.check_fallback(name)
             col = self._column(source, name)
             if col is None:
                 return False

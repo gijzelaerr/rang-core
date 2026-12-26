@@ -125,7 +125,7 @@ impl GemcleanPredictor {
         .map_err(PyValueError::new_err)
     }
 
-    /// Use the CLI's complete publication, merge and verification path.
+    /// Use the CLI's complete publication and merge path.
     /// Never hand a pending buffer to Python.
     #[allow(clippy::too_many_arguments)]
     fn write_model(
