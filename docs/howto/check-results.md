@@ -34,17 +34,25 @@ are what makes the run reproducible.
 ## Why CLEAN stopped
 
 Read `stop` in the GeMClean report's `run` record. For separate channels,
-check each channel's run. The image and selfcal summaries keep the last
-GeMClean summary line for each image in `clean`.
+check each channel's run. The image and selfcal summaries keep the first
+diverged channel group's summary in `clean`, or the last summary if none diverged.
 
 | Stop | What ended the run |
 | --- | --- |
-| `Threshold` | The loop's threshold rule. For multiscale also check `end` for a stall or divergence. |
+| `Threshold` | The loop's threshold rule. For multiscale also check `end` for a stall. Older reports can say `Threshold` with `end` set to `Diverged`. |
+| `Diverged` | The multiscale minor loop detected excessive peak growth. The final cycle also records `stop: Diverged`. |
 | `Components` | The component limit (`-niter`). |
 | `MajorCycles` | The major iteration limit (`-nmiter`). |
 | `CycleBudget` | The limit after mask construction (`-auto-mask-nmiter`) or the multiscale sub-minor loop countdown in the final cycle. |
 
-For budget stops, compare `residual_peak_abs` with `target_threshold` in Jy.
+For each diverged group, GeMClean warns on stderr with the report cycle,
+channel group and misfit Q before and after the cycle. Both indices start
+at zero. Joined channels form one group. The progress lines count cycles
+from one. GeMClean still writes the model and images and can exit successfully.
+Check `ascending` on each cycle separately. Q can rise without triggering
+the peak-growth limit.
+
+For divergence and budget stops, compare `residual_peak_abs` with `target_threshold` in Jy.
 The peak is the largest absolute value in the final residual image, integrated
 for joined runs. It can lie outside the mask. The target is the CLEAN threshold
 for that iteration, which can be lower than the mask-building threshold.

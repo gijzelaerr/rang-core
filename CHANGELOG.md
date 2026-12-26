@@ -33,6 +33,9 @@ the release notes are the section of this file for that version.
 
 ### Fixed
 
+- GeMClean now reports `Diverged` when the multiscale loop detects divergence (#681).
+  The log, run and final cycle previously could disagree. A warning gives the cycle, channel
+  group and Q before and after the cycle. Exit status, images and models are unchanged.
 - GeMClean now uses the final CLEAN threshold once the automatic mask is complete (#675). With `-auto-mask` or
   `-abs-auto-mask` and no `-auto-threshold`, whether or not an absolute `-threshold` (alias `-abs-threshold`) was
   given (without one the final threshold is 0 Jy), CLEAN could report
