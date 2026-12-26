@@ -42,3 +42,4 @@ whoever reads the option's own arm by its note's rule.
 | 2026-12-22 `v0.7.0-26-g00030d25` eso137-l | phase-lsq | not worse alone; byte-identical to the average_freq-only arm (no calmode p term) | not measurable on this entry; stays on the list |
 | 2026-12-22 `v0.7.0-26-g00030d25` eso137-l | vdiff-reweight | not worse alone; no pipeline product changed (unit imaging weights) | null by vdiff-reweight-417.md section 4 on dirty images with the MS weights (V rms -5.6 %, compact flux 3.3 %); the pipeline images do not see it here; stays on the list |
 | 2026-12-22 `v0.7.0-26-g00030d25` eso137-l | antenna-outliers | not worse alone; 0 cells added (input already flagged), fitted to firstpass-avg8 | not measurable on this entry; stays on the list |
+| no batch run (2026-12-25, owner decision) | minor-psf-n | removed before a batch run: a deep clean without a mask can diverge (research/minor-psf-158.md, last section) | option removed from gemclean |

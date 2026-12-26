@@ -2343,6 +2343,17 @@ def refusals(config, stages):
             )
         )
     img = config["image"]
+    for path, args, used in (
+        ("image.extra_args", img["extra_args"], {"image", "selfcal"}),
+        ("line.cube.extra_args", config["line"]["cube"]["extra_args"], {"line"}),
+    ):
+        if used & stages and "-minor-psf" in args:
+            no(
+                path,
+                "",
+                "gemclean's -minor-psf was removed (research/minor-psf-158.md); "
+                "leave it and its value out",
+            )
     if "image" in stages and img["primary_beam"] != "none":  # issue #166
         if str(img["pol"]).upper() != "I":
             no("image.primary_beam", "", "Stokes I only (image.pol: I)")
@@ -3520,6 +3531,14 @@ def _absolute_masked_clean(img):
     )
 
 
+def _fast_subminor(img):
+    """Whether gemclean takes its `-fast-subminor` route, which up to 0.7.0
+    could diverge (#674). Only extra_args can ask for it; the last use counts."""
+    flags = ("-fast-subminor", "-no-fast-subminor")
+    given = [a for a in img.get("extra_args", ()) if a in flags]
+    return given[-1:] == ["-fast-subminor"]
+
+
 def _selfcal_masked_clean(config):
     # Each round has its own mask and cutoff, as does the final image.
     return any(
@@ -3534,7 +3553,9 @@ def _line_changed_080(config):
     # The first cube has its own auto-mask. The current cube schema always
     # supplies -auto-threshold, even with -threshold in extra_args.
     return cube["enable"] and (
-        line["imcontsub"]["enable"] or _absolute_masked_clean(cube)
+        line["imcontsub"]["enable"]
+        or _absolute_masked_clean(cube)
+        or _fast_subminor(cube)
     )
 
 
@@ -3544,10 +3565,15 @@ BEHAVIOUR_CHANGES_IF = {
     "0.8.0": {
         # `nearest` with an unwritten PHASE_DIR (#671).
         "apply": _applies_nearest,
-        # Automatic masks without an automatic threshold (#675).
-        "image": lambda config: _absolute_masked_clean(config["image"]),
-        "selfcal": _selfcal_masked_clean,
-        # imcontsub (#646) or the cube's own CLEAN settings (#675).
+        # Automatic masks without an automatic threshold (#675) and
+        # -fast-subminor (#674).
+        "image": lambda config: (
+            _absolute_masked_clean(config["image"]) or _fast_subminor(config["image"])
+        ),
+        "selfcal": lambda config: (
+            _selfcal_masked_clean(config) or _fast_subminor(config["image"])
+        ),
+        # imcontsub (#646) or the cube's own CLEAN settings (#674, #675).
         "line": _line_changed_080,
     },
 }

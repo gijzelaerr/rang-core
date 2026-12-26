@@ -33,6 +33,12 @@ the release notes are the section of this file for that version.
 
 ### Fixed
 
+- `gemclean -fast-subminor` (off by default) could diverge in a deep clean without a mask, and end with a wrong or negative
+  model flux (#674, also in 0.7.0). Its picks read a residual from which only the image-sized part of the PSF had been
+  subtracted, as in WSClean. It now subtracts the whole PSF. Results with the option change wherever two candidate pixels
+  are more than half the image apart (`research/major-single-541.md`, section 10). From 0.8.0, resume makes image, selfcal
+  and line images of earlier versions again when their `extra_args` have the option. Very wide fields can still diverge,
+  with and without the option (#678).
 - The table writer now refuses a damaged tiled header with a duplicate file sequence number. A partial write to one
   hypercube could silently undo writes to another (#653).
 - Four read errors that became a default without a word are now refused or reported (#646):
@@ -76,10 +82,6 @@ the release notes are the section of this file for that version.
 - `snel line imcontsub` warns when the continuum fitted under a mask is noisier than a single channel (issue #670). There the
   spline extrapolates, and the line flux can be far off. No pixel changes. `--blank-noise N` (`line.imcontsub.blank_noise`),
   off by default, makes such spectra NaN above `N` times the channel noise. Tested on synthetic spectra only.
-- `gemclean -minor-psf n` (with `-multiscale`, issue #158): the resync after each sub-minor loop subtracts the components
-  with the image-sized PSF window, circularly on a 1.1x grid, as WSClean/radler do, instead of the exact `2n` PSF. Off by
-  default; the major cycles stay exact. On a 2,048² simulated cut: 0.79x the run's CPU time, the same residual, truth
-  error and flux (`research/minor-psf-158.md`); waits for the batch run.
 
 ### Memory
 

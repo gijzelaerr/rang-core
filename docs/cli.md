@@ -2029,11 +2029,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-max-scales <n> at most n automatic scales (default 0: all that fit)
   -multiscale-scale-bias <b> bias towards larger scales, lower is stronger (default 0.6)
   -multiscale-shape <shape> tapered-quadratic (default) or gaussian
-  -minor-psf <n|2n>         the multiscale resync after each sub-minor loop: 2n (default)
-                            makes each map exact with the 2n PSF; n subtracts the
-                            components with the image-sized PSF window, circularly on a
-                            1.1x grid, as WSClean/radler do: faster, not exact between
-                            major cycles. Needs the Fourier resync (research/minor-psf-158.md)
   -multiscale-gain <g>      a sub-minor loop takes its scale's peak down by g (default 0.2)
   -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
                             (default: the memory left under -memory-limit, else half
@@ -2105,8 +2100,9 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             minor loop picks only among the pixels at or above its first
                             threshold, max(threshold, (1 - mgain) peak), at the loop's start.
                             Off (-no-fast-subminor, the default): any pixel, WSClean's
-                            -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold
-                            (research/major-single-541.md, section 6)
+                            -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold.
+                            The whole PSF is subtracted, not only WSClean's image-sized part
+                            (research/major-single-541.md, sections 6 and 10)
   -radler-residual          in dual mode, start the continued loop inside the automatic mask
                             from WSClean 3.7's approximate residual (the minor loop's model
                             convolved with the image-sized PSF, circularly on a 1.1x grid)

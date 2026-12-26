@@ -588,6 +588,32 @@ def test_mask_threshold_resume_uses_each_stages_settings(
     raw["image"].update(image)
     raw["selfcal"] = selfcal
     raw["line"] = {"cube": {"extra_args": ["-threshold", "0.002"]}}
+
+
+FAST = ["-fast-subminor"]
+
+
+@pytest.mark.parametrize(
+    "stage, image, cube, rerun",
+    [
+        ("image", FAST, [], True),
+        ("selfcal", FAST, [], True),
+        ("line", [], FAST, True),
+        ("image", [], FAST, False),
+        ("line", FAST, [], False),
+        ("image", [*FAST, "-no-fast-subminor"], [], False),
+        ("image", ["-no-fast-subminor", *FAST], [], True),
+        ("image", ["-no-multiscale-fast-subminor"], [], False),
+        ("flag", FAST, FAST, False),
+    ],
+)
+def test_fast_subminor_images_of_0_7_0_are_made_again(
+    harness, stage, image, cube, rerun
+):
+    """#674: 0.7.0's images made with the option may have diverged."""
+    raw = core_config.load(harness.path)
+    raw["image"].update(mgain=0.8, extra_args=image)
+    raw["line"] = {"cube": {"extra_args": cube}}
     harness.config.update(core_config.validate(raw, [stage]))
     harness.code = dict(CODE, snelkat="0.7.0")
     assert harness([stage])[0] == [stage]
@@ -670,6 +696,17 @@ def test_a_changed_stage_is_refused_before_a_release_makes_it_stale(
     ran, lines = harness()
     assert ran == ["flag", "image"]
     assert any("flag: stale: snelkat 0.8.0 changed its outputs" in t for t in lines)
+
+
+def test_an_edited_fast_subminor_stage_still_needs_force(harness):
+    harness.config["image"].update(mgain=0.8, extra_args=FAST)
+    harness.code = dict(CODE, snelkat="0.7.0")
+    harness(["image"])
+    harness.code = dict(CODE, snelkat="0.8.0")
+    harness.config["image"]["mgain"] = 0.7
+    with pytest.raises(pipe.Refused, match="different configuration.*--force image"):
+        harness(["image"])
+    assert harness(["image"], force=["image"])[0] == ["image"]
 
 
 def test_the_stage_hash_does_not_include_file_contents(harness):

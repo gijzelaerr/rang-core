@@ -157,3 +157,30 @@ B1-B5 hold and B6 misses: null on speed, stays off, row removed. Any of B1-B5
 fails: null on quality, stays off, row removed, recorded here. A WSClean 3.7
 multiscale run on the same MS is reported beside it where the batch run has
 one; it is not gated here.
+
+## Removed (2026-12-25, owner decision)
+
+The option was removed before any release, and before a batch run read Amendment 1. Its reasoning above, that the
+approximation "only steers the minor loop between major cycles", does not hold for a deep clean without a mask. The PSF cut to
+the image's size is not positive semidefinite, so components can raise the misfit, and the loop can run away before a
+major cycle corrects it. That cause was shown for the same cut in the Högbom loop (`-fast-subminor`, issue #674). For this
+option the same symptom was measured, but the eigenvalues were not.
+
+The case, on the simulated MS that `make_ms` of `tests/test_gemclean_report_determinism.py` writes, built from main e2e38082:
+
+```sh
+python -m snel.gemclean -name img -size 256 256 -scale 30asec -weight briggs 0 -niter 20000 -mgain 0.8 \
+  -threshold 0.002 -multiscale -minor-psf n -no-update-model-required -j 4 x.ms
+```
+
+| image, threshold | arm | model flux (Jy) | components | stop | final misfit |
+|---|---|---:|---:|---|---:|
+| 256², 2 mJy | `-minor-psf n` | **16.146** | 1,497 | Threshold | 0.01434 |
+| 256², 2 mJy | default | 4.179 | 634 | Threshold | 0.00124 |
+| 128², 2 mJy | `-minor-psf n` | 6.430 | 20,000 | Components | 0.36744 |
+| 128², 2 mJy | default | 3.987 | 644 | Threshold | 0.00128 |
+
+The first row reports success. At 5 mJy the option's flux was within 2.2 % of the default's at both sizes. The rules above
+were read with `-auto-mask 5` only, never on a deep clean without a mask.
+
+`gemclean` and the configuration check now refuse `-minor-psf`, with either value.

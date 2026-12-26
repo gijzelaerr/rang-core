@@ -229,12 +229,6 @@ pub struct MultiscaleSettings {
     /// once only as far as their lanes fit beside the caches
     /// ([`channels_at_once`]); fewer at once change no value. None: all at once.
     pub budget: Option<usize>,
-    /// `-minor-psf n` (issue #158, research/minor-psf-158.md): the caller
-    /// made the beams from radler's image-size window of the PSF
-    /// ([`Beam::convolving_window_in`]), so the Fourier resync updates the
-    /// maps as radler's `CorrectResidualDirty` does, not exactly. Opt-in; the
-    /// major cycles stay exact.
-    pub minor_psf_n: bool,
 }
 
 impl Default for MultiscaleSettings {
@@ -254,7 +248,6 @@ impl Default for MultiscaleSettings {
             single: false,
             mask_bounds_scales: false,
             budget: None,
-            minor_psf_n: false,
         }
     }
 }
@@ -1820,11 +1813,7 @@ impl Run<'_> {
         if self.shape2n.reserve(s) {
             let t = Instant::now();
             let sc = &self.scales[s];
-            // On the beams' grid: `2n`, or radler's window grid with
-            // `-minor-psf n` (issue #158).
-            let grid = self.beams.first().map_or(2 * self.n, |b| b.grid());
-            let (spectrum, _) =
-                Convolver::real_spectrum_on(self.n, grid, sc.kernel_side, &sc.kernel)?;
+            let (spectrum, _) = Convolver::real_spectrum(self.n, sc.kernel_side, &sc.kernel)?;
             // In the precision of the beams it multiplies (the run's own
             // with the command line's beams).
             let single = self.beams.iter().all(|b| b.is_single());
@@ -2266,15 +2255,6 @@ pub fn run_multiscale_masked<M: Measurement>(
     let (fourier, line) = resolve_fourier(ms, scales.iter().map(|sc| (sc.scale, sc.kernel_side)))?;
     if let Some(line) = line {
         println!("{line}");
-    }
-    // `-minor-psf n` (issue #158): the beams are radler's window, which only
-    // the Fourier resync's update uses.
-    if !fourier && channels.iter().any(|c| c.1.grid() != 2 * c.1.n) {
-        return Err(
-            "-minor-psf n needs the multiscale Fourier resync, which this run does not use \
-             (research/minor-psf-158.md)"
-                .into(),
-        );
     }
     let ms = &ms.with_fourier(fourier);
     // Every convolver is counted as the widest; a twice-convolved PSF is
@@ -3288,9 +3268,6 @@ impl Multiscale {
         // Only with the Fourier resync: without it the report is as it was.
         if self.fourier_resync {
             fields.push(("fourier_resync", "true".to_string()));
-        }
-        if settings.minor_psf_n {
-            fields.push(("minor_psf", text("n")));
         }
         if settings.single {
             fields.push(("single", "true".to_string()));

@@ -227,11 +227,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-max-scales <n> at most n automatic scales (default 0: all that fit)
   -multiscale-scale-bias <b> bias towards larger scales, lower is stronger (default 0.6)
   -multiscale-shape <shape> tapered-quadratic (default) or gaussian
-  -minor-psf <n|2n>         the multiscale resync after each sub-minor loop: 2n (default)
-                            makes each map exact with the 2n PSF; n subtracts the
-                            components with the image-sized PSF window, circularly on a
-                            1.1x grid, as WSClean/radler do: faster, not exact between
-                            major cycles. Needs the Fourier resync (research/minor-psf-158.md)
   -multiscale-gain <g>      a sub-minor loop takes its scale's peak down by g (default 0.2)
   -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
                             (default: the memory left under -memory-limit, else half
@@ -303,8 +298,9 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             minor loop picks only among the pixels at or above its first
                             threshold, max(threshold, (1 - mgain) peak), at the loop's start.
                             Off (-no-fast-subminor, the default): any pixel, WSClean's
-                            -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold
-                            (research/major-single-541.md, section 6)
+                            -no-fast-subminor. Högbom only; needs -mgain or -minor-to-threshold.
+                            The whole PSF is subtracted, not only WSClean's image-sized part
+                            (research/major-single-541.md, sections 6 and 10)
   -radler-residual          in dual mode, start the continued loop inside the automatic mask
                             from WSClean 3.7's approximate residual (the minor loop's model
                             convolved with the image-sized PSF, circularly on a 1.1x grid)
@@ -978,12 +974,12 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                 ms_option = Some(flag);
             }
             "-minor-psf" => {
-                ms.minor_psf_n = match value(&mut i)?.as_str() {
-                    "n" => true,
-                    "2n" => false,
-                    other => return Err(format!("-minor-psf: n or 2n, not {other}")),
-                };
-                ms_option = Some(flag);
+                return Err(
+                    "-minor-psf was removed: with n a deep clean without a mask could diverge \
+                     (research/minor-psf-158.md). Leave the option out; the exact 2n PSF is \
+                     always used"
+                        .into(),
+                );
             }
             "-multiscale-shape" => {
                 ms.shape = match value(&mut i)?.as_str() {
@@ -1218,13 +1214,6 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     if let Some(flag) = ms_option.filter(|_| !ms_on) {
         return Err(format!("{flag} needs -multiscale"));
     }
-    if ms_on && ms.minor_psf_n && !ms.uses_fourier() {
-        return Err(
-            "-minor-psf n needs the multiscale Fourier resync: not with \
-             -no-multiscale-fourier-resync or -multiscale-shape gaussian (research/minor-psf-158.md)"
-                .into(),
-        );
-    }
     if a.radler_residual
         && (ms_on || a.auto_mask.is_none() || a.auto_mask.as_ref().is_some_and(|m| m.single))
     {
@@ -1391,9 +1380,7 @@ fn make_beam(
     patch: usize,
     columns: usize,
 ) -> Result<Beam, String> {
-    if let Some(ms) = args.multiscale.as_ref().filter(|m| m.minor_psf_n) {
-        Beam::convolving_window_in(n, psf2n, patch, ms.single)
-    } else if let Some(ms) = &args.multiscale {
+    if let Some(ms) = &args.multiscale {
         Beam::convolving_in(n, psf2n, patch, columns, ms.single)
     } else {
         Beam::from_double_band(n, psf2n, patch, columns)
@@ -6756,6 +6743,12 @@ mod tests {
             ..MultiscaleSettings::default()
         };
         assert_eq!(a.multiscale, Some(single.clone()));
+        for value in ["n", "2n"] {
+            let e = parse(&format!(
+                "-size 64 64 -scale 2asec -multiscale -minor-psf {value} x.ms"
+            ));
+            assert!(e.err().unwrap().starts_with("-minor-psf was removed"));
+        }
         let a = parse("-size 64 64 -scale 2asec -multiscale -multiscale-single x.ms").unwrap();
         assert_eq!(a.multiscale, Some(single));
         let a = parse("-size 64 64 -scale 2asec -multiscale -multiscale-double x.ms").unwrap();
