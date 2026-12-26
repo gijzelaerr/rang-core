@@ -124,6 +124,11 @@ def test_only_the_rows_of_the_step_are_refused(tmp_path, monkeypatch):
     gemclean.require_complete([*args, "0", ms])
     with pytest.raises(Incomplete):
         gemclean.require_complete([*args, "1", ms])
+    other = c4b.make_ms(tmp_path / "other.ms")
+    for several in ([ms, other], [other, ms]):  # imaged together
+        gemclean.require_complete([*args, "0", *several])
+        with pytest.raises(Incomplete, match="x.ms"):
+            gemclean.require_complete([*args, "1", *several])
     # Another field's step neither clears the mark nor is stopped by it.
     _apply(ms, table, field="CAL")
     with pytest.raises(Incomplete):
@@ -241,22 +246,34 @@ def _complex_store(ms, path):
     return path
 
 
-def test_a_complex_apply_that_stops_is_not_read(tmp_path, monkeypatch):
+@pytest.mark.parametrize("chained", [False, True])
+def test_a_complex_apply_that_stops_is_not_built_on(tmp_path, monkeypatch, chained):
+    """The first term reads DATA and can run again; a chained one reads the
+    column it writes, so its second run would correct the first rows twice."""
     whole, ms = (c4b.make_ms(tmp_path / n) for n in ("whole.ms", "x.ms"))
     store = _complex_store(ms, tmp_path / "gains.qc")
 
-    def term(ms):
-        applycal.apply_complex(ms, store, "G", (100, c4b.NCHAN), chunk_rows=CHUNK)
+    def term(ms, source):
+        applycal.apply_complex(
+            ms, store, "G", (100, c4b.NCHAN), chunk_rows=CHUNK, input_column=source
+        )
 
-    term(whole)
+    last = "CORRECTED_DATA" if chained else "DATA"
+    for path in (whole, ms):
+        term(path, "DATA")
+    term(whole, last)
     with monkeypatch.context() as m:
         _failing_write(m, "CORRECTED_DATA")
         with pytest.raises(OSError, match="disk full"):
-            term(ms)
+            term(ms, last)
     core_writeback.restore_flags(ms)
     with pytest.raises(Incomplete):
         c4b.column(ms, "CORRECTED_DATA")
-    term(ms)
+    if chained:
+        with pytest.raises(Incomplete):
+            term(ms, last)
+        term(ms, "DATA")
+    term(ms, last)
     want = c4b.column(whole, "CORRECTED_DATA")
     assert np.array_equal(c4b.column(ms, "CORRECTED_DATA"), want)
 

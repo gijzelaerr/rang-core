@@ -116,7 +116,8 @@ def _rewrite(w, ms, column, keyword, state, start_row, resuming, step, say, on_c
     The originals are saved beside the MS before each write and dropped
     once `keyword`'s `rows_done` has moved on: a run killed in between puts
     them back when it resumes, so no chunk is ever done twice."""
-    w.start_column(column, w.read("FIELD_ID", 0, w.nrows), in_place=True)
+    fields = w.read("FIELD_ID", 0, w.nrows)
+    w.start_column(column, fields, in_place=True, resuming=resuming)
     pending = _pending_path(ms, column)
     if resuming and pending.is_file():
         # Read whole and closed: Windows cannot unlink an open file.

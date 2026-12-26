@@ -20,6 +20,7 @@ last line gives the time spent reading the store.
 
 import signal
 import sys
+from pathlib import Path
 
 
 def _store_source(args):
@@ -45,29 +46,34 @@ def require_complete(args):
     from snel import core_ms, core_writeback
 
     args = [str(a) for a in args]
-    if not args or "-predict" in args:
+    if "-predict" in args:
         return
-    found = core_writeback.incomplete_columns(core_writeback.read_journal(args[-1]))
-    if not found:
-        return
+    # Several Measurement Sets are imaged together (issue #135).
+    marked = [
+        a
+        for a in args
+        if (Path(a) / "table.dat").is_file()
+        and core_writeback.incomplete_columns(core_writeback.read_journal(a))
+    ]
 
     def value(flag, default):
         at = [i for i, a in enumerate(args[:-1]) if a == flag]
         return args[at[-1] + 1] if at else default
 
-    with core_ms.open_table(args[-1]) as t:
-        columns = t.colnames()
-    corrected = "CORRECTED_DATA" if "CORRECTED_DATA" in columns else "DATA"
-    names = [value("-data-column", corrected)]
-    if "-unit-weights" not in args:
-        names += [c for c in ("WEIGHT", "WEIGHT_SPECTRUM") if c in columns]
-    want = {"fields": [int(value("-field", 0))]}
-    scans = value("-scans", None)
-    if scans is not None:
-        want["scans"] = [int(s) for s in scans.split(",")]
-    core_writeback.require_complete(
-        args[-1], names, lambda e: core_writeback._overlap(e, want)
-    )
+    for ms in marked:
+        with core_ms.open_table(ms) as t:
+            columns = t.colnames()
+        corrected = "CORRECTED_DATA" if "CORRECTED_DATA" in columns else "DATA"
+        names = [value("-data-column", corrected)]
+        if "-unit-weights" not in args:
+            names += [c for c in ("WEIGHT", "WEIGHT_SPECTRUM") if c in columns]
+        want = {"fields": [int(value("-field", 0))]}
+        scans = value("-scans", None)
+        if scans is not None:
+            want["scans"] = [int(s) for s in scans.split(",")]
+        core_writeback.require_complete(
+            ms, names, lambda e, want=want: core_writeback._overlap(e, want)
+        )
 
 
 def main(argv=None):

@@ -604,12 +604,15 @@ class WriteBack:
                 ]
         _write_journal(self.ms, self._journal)
 
-    def start_column(self, name, fields=None, scans=None, in_place=False):
+    def start_column(
+        self, name, fields=None, scans=None, in_place=False, resuming=False
+    ):
         """Say that a step starts to rewrite column `name` on the rows of
         FIELD_IDs `fields` and scans `scans` (None: all). From its first write
         until `finish_column` those rows count as incomplete and only this
-        session reads them. `in_place`: the new values are made from the column's old
-        ones, so a column that another step left incomplete there is refused."""
+        session reads them. `in_place`: the new values are made from the
+        column's old ones, so a column left incomplete there is refused,
+        unless the step is `resuming` its own work where it stopped."""
         self._require()
 
         def ids(values):
@@ -626,7 +629,10 @@ class WriteBack:
             require_complete(
                 self.ms,
                 [name],
-                lambda e: _overlap(e, entry) and e.get("stage") != self.stage,
+                lambda e: (
+                    _overlap(e, entry)
+                    and not (resuming and e.get("stage") == self.stage)
+                ),
                 self._journal,
             )
         self._writing[name] = entry
