@@ -532,6 +532,50 @@ impl Predictor {
     }
 }
 
+/// Expand complete rows of cached Stokes I to four correlations. Each
+/// row has `nchan` cells and the two parallel hands are distinct.
+pub fn expand_stokes_i(
+    vis: &[Complex<f32>],
+    out: &mut [Complex<f32>],
+    nchan: usize,
+    a: usize,
+    b: usize,
+) {
+    let (cells, tail) = out.as_chunks_mut::<4>();
+    assert!(tail.is_empty() && cells.len() == vis.len());
+    assert!(nchan > 0 && vis.len().is_multiple_of(nchan));
+    assert!(a < 4 && b < 4 && a != b);
+
+    // Choose the layout once per slice. With dynamic indices in the loop
+    // even the usual XX, XY, YX, YY case was slower than NumPy at one thread.
+    fn write<const A: usize, const B: usize>(src: &[Complex<f32>], dst: &mut [[Complex<f32>; 4]]) {
+        for (&i, cell) in src.iter().zip(dst) {
+            let mut hands = [Complex::default(); 4];
+            hands[A] = i;
+            hands[B] = i;
+            *cell = hands;
+        }
+    }
+    let fill = match (a.min(b), a.max(b)) {
+        (0, 1) => write::<0, 1>,
+        (0, 2) => write::<0, 2>,
+        (0, 3) => write::<0, 3>,
+        (1, 2) => write::<1, 2>,
+        (1, 3) => write::<1, 3>,
+        (2, 3) => write::<2, 3>,
+        _ => unreachable!(),
+    };
+    // Split once, between rows. Check for a fork before even asking
+    // Rayon about the pool: its workers don't survive a fork (#660).
+    let mid = vis.len() / nchan / 2 * nchan;
+    if mid == 0 || crate::ms::forked() || rayon::current_num_threads() == 1 {
+        fill(vis, cells);
+    } else {
+        let (left, right) = cells.split_at_mut(mid);
+        rayon::join(|| fill(&vis[..mid], left), || fill(&vis[mid..], right));
+    }
+}
+
 /// What [`write_model_column`] did.
 #[derive(Clone, Debug)]
 pub struct Written {
@@ -972,6 +1016,48 @@ fn write_target(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn expansion_matches_both_strided_copies_bit_for_bit() {
+        let bits = [
+            0,
+            0x8000_0000,
+            1,
+            0x807f_ffff,
+            0x7fc1_2345,
+            0xff80_0042,
+            0x3f80_0000,
+        ];
+        let value = |j: usize| f32::from_bits(bits[j % bits.len()]);
+        let src: Vec<_> = (0..35)
+            .map(|j| Complex::new(value(j), value(j / 5)))
+            .collect();
+        for threads in [1, 16] {
+            let pool = rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .build()
+                .unwrap();
+            for rows in [0, 1, 2, 7] {
+                let vis = &src[..rows * 5];
+                for a in 0..4 {
+                    for b in (0..4).filter(|&b| b != a) {
+                        let mut expected = vec![Complex::default(); 4 * vis.len()];
+                        for h in [a, b] {
+                            for (j, &v) in vis.iter().enumerate() {
+                                expected[4 * j + h] = v;
+                            }
+                        }
+                        let mut got = vec![Complex::new(-1.0, -1.0); expected.len()];
+                        pool.install(|| expand_stokes_i(vis, &mut got, 5, a, b));
+                        for (x, y) in got.iter().zip(expected) {
+                            assert_eq!(x.re.to_bits(), y.re.to_bits());
+                            assert_eq!(x.im.to_bits(), y.im.to_bits());
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn channel_map_follows_the_imaging_groups() {

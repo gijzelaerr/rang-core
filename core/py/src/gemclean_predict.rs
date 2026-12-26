@@ -10,7 +10,8 @@
 //! in the binary's blocks (`gemclean_block_rows`), so both paths call the
 //! gridder on the same rows and give the same bits.
 
-use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
+use crate::{Ro, Rw, c_slice, c_slice_mut, detach, size};
+use numpy::{Complex32, PyArrayDyn, PyArrayMethods, PyUntypedArrayMethods};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use snelkat_core::gemclean::predict::{self, PredictBuffers, Predictor};
@@ -139,6 +140,44 @@ impl GemcleanPredictor {
     /// Drop scratch before a solve that has no room to keep it resident.
     fn release_buffers(&mut self) {
         self.buffers = PredictBuffers::default();
+    }
+
+    /// Copy complete Stokes I rows into the two parallel hands of `out`.
+    fn expand_stokes_i(
+        &self,
+        py: Python<'_>,
+        vis: &Bound<'_, PyArrayDyn<Complex32>>,
+        out: &Bound<'_, PyArrayDyn<Complex32>>,
+        a: usize,
+        b: usize,
+    ) -> PyResult<()> {
+        let nchan = self.freq.len();
+        if nchan == 0 || self.pred.map.iter().any(Option::is_none) {
+            return Err(PyValueError::new_err("a complete band is required"));
+        }
+        if a >= 4 || b >= 4 || a == b {
+            return Err(PyValueError::new_err("expected distinct hands in 0..4"));
+        }
+        let rows = vis.shape().first().copied().unwrap_or(0);
+        if vis.shape() != [rows, nchan] || out.shape() != [rows, nchan, 4] {
+            return Err(PyValueError::new_err(
+                "vis must be rows × nchan and out rows × nchan × 4",
+            ));
+        }
+        let vis = vis
+            .try_readonly()
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let mut out = out
+            .try_readwrite()
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let vis = c_slice(&vis, "vis")?;
+        let out = c_slice_mut(&mut out, "out")?;
+        if vis.len() != size("vis", &[rows, nchan])? || out.len() != size("out", &[rows, nchan, 4])?
+        {
+            return Err(PyValueError::new_err("incorrect expansion buffer lengths"));
+        }
+        detach(py, || predict::expand_stokes_i(vis, out, nchan, a, b));
+        Ok(())
     }
 
     /// Refuse what `predict` of these rows (`rows × 3`, may be none) would

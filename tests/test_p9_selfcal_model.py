@@ -7,8 +7,11 @@ inside each test."""
 
 import importlib.util
 import json
+import multiprocessing
 import os
+import sys
 from pathlib import Path
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -67,6 +70,137 @@ def sky(path, centre, n=64, channels=1):
 def column(ms, name):
     with core_ms.open_table(ms) as t:
         return t.getcol(name)
+
+
+def expansion_predictor(tmp_path, channel_range=None):
+    name = tmp_path / "m"
+    sky(name, g6.CENTRE)
+    return core_model._core.GemcleanPredictor(
+        str(name),
+        1,
+        channel_range,
+        1,
+        1e-6,
+        True,
+        False,
+        g6.CENTRE,
+        np.linspace(1e9, 1.5e9, 8),
+    )
+
+
+def test_expansion_checks_before_writing(tmp_path):
+    expand = expansion_predictor(tmp_path).expand_stokes_i
+    vis = np.ones((3, 8), np.complex64)
+    out = np.full((3, 8, 4), -1, np.complex64)
+    for src, dst, a, b in [
+        (vis, out, 1, 1),
+        (vis, out, 4, 0),
+        (vis, out, 0, 4),
+        (vis.ravel(), out, 0, 3),
+        (vis.reshape(4, 6), out, 0, 3),
+        (vis, out[:-1], 0, 3),
+        (vis, out.reshape(3, 4, 8), 0, 3),
+        (vis[:, ::-1], out, 0, 3),
+        (vis, out[::-1], 0, 3),
+        (out[0].ravel()[:24].reshape(3, 8), out, 0, 3),
+    ]:
+        with pytest.raises(ValueError):
+            expand(src, dst, a, b)
+    with pytest.raises(TypeError):
+        expand(vis.astype(np.complex128), out, 0, 3)
+    with pytest.raises(ValueError, match="complete"):
+        expansion_predictor(tmp_path, (1, 6)).expand_stokes_i(vis, out, 0, 3)
+    out.flags.writeable = False
+    with pytest.raises(ValueError):
+        expand(vis, out, 0, 3)
+    assert (out == -1).all()
+
+
+@pytest.mark.parametrize("short", [0, 1])
+@pytest.mark.parametrize(
+    ("corr", "channel_range", "fast"),
+    [
+        ([9, 10, 11, 12], None, True),
+        ([6, 8, 5, 7], None, True),
+        ([9, 10, 11, 12], (2, 6), False),
+        ([9, 12], None, False),
+        ([1], None, False),
+        ([1, 2, 3, 4], None, False),
+    ],
+)
+def test_expansion_slices_and_replay(
+    tmp_path, monkeypatch, corr, channel_range, fast, short
+):
+    small_blocks(monkeypatch, 7)
+    ms = g6.make_ms(tmp_path / "x.ms")
+    sky(tmp_path / "m", g6.CENTRE)
+    freq, _, centre = core_model.band(ms, 0)
+    monkeypatch.setattr(core_model, "band", lambda *_: (freq, corr, centre))
+    rows = np.arange(g6.NROW)
+    uvw = np.zeros((len(rows), 3))
+    uvw[:, 0] = rows
+    model = core_model.ModelRows(
+        ms, tmp_path / "m", 0, rows, uvw, channel_range=channel_range
+    )
+    # Row-dependent bit patterns, including unmapped channels that must be ignored.
+    bits = np.arange(len(rows) * g6.NCHAN * 2, dtype=np.uint32).reshape(len(rows), -1)
+    bits[:, :5] = [0, 0x80000000, 0x7FC01234, 0xFF800042, 0x80000001]
+    vis = bits.view(np.complex64)
+    model.predict = lambda uvw: vis[uvw[:, 0].astype(int)]
+    model.native = Mock(wraps=model.native)
+    sel = model.selected
+    expected = np.zeros((len(rows), g6.NCHAN, len(corr)), np.complex64)
+    for hand in (model.a, model.b):
+        expected[sel[:, None], model.mapped, hand] = vis[sel][:, model.mapped]
+
+    # Offset source and destination slices, a masked row and a five-row tail.
+    pos = np.r_[2, sel[1:7], 2, sel[-5:]]
+    need = model.native.buffer_bytes(7) + (7 + 5 + 7) * g6.NCHAN * 8
+    with model.replay_cache([pos], need - short):
+        for _ in range(2):
+            assert model(pos).tobytes() == expected[pos].tobytes()
+        assert model.cache_hits == (0 if short else 2)
+        assert model.blocks_predicted == (4 if short else 2)
+    # Nonconsecutive destinations, repeated/reordered and gapped sources.
+    for pos in [
+        rows,
+        sel[[0, 0, 2]],
+        sel[[1, 0, 2]],
+        sel[[0, 2]],
+        rows[2::3],
+        rows[:0],
+    ]:
+        assert model(pos).tobytes() == expected[pos].tobytes()
+    assert model.native.expand_stokes_i.call_count == (4 if fast else 0)
+
+
+@pytest.mark.skipif(
+    sys.platform == "darwin" or "fork" not in multiprocessing.get_all_start_methods(),
+    reason="requires fork after starting threads",
+)
+@pytest.mark.filterwarnings("ignore:.*fork.*:DeprecationWarning")
+def test_expansion_after_fork(tmp_path):
+    expand = expansion_predictor(tmp_path).expand_stokes_i
+    vis = np.arange(40, dtype=np.complex64).reshape(5, 8)
+    out = np.empty((5, 8, 4), np.complex64)
+    expand(vis, out, 0, 3)  # start the pool in the parent
+
+    def child():
+        expected = np.zeros_like(out)
+        expected[..., 1] = vis
+        expected[..., 2] = vis
+        expand(vis, out, 1, 2)
+        assert out.tobytes() == expected.tobytes()
+
+    proc = multiprocessing.get_context("fork").Process(target=child)
+    proc.start()
+    try:
+        proc.join(30)
+        assert proc.exitcode == 0
+    finally:
+        if proc.is_alive():
+            proc.kill()
+            proc.join()
 
 
 @pytest.mark.parametrize("channels", [1, 2])

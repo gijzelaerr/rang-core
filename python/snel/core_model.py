@@ -445,6 +445,9 @@ class ModelRows:
             ):
                 r = slice(int(r[0]), int(r[0]) + len(r))
                 j = slice(int(j[0]), int(j[0]) + len(j))
+                if self.complete and self.ncorr == 4 and self.a != self.b:
+                    self.native.expand_stokes_i(self.vis[j], out[r], self.a, self.b)
+                    continue
             vis = self.vis[j]
             if self.complete:
                 out[r, :, self.a] = vis
